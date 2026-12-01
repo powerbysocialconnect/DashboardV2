@@ -4,9 +4,13 @@ import Link from 'next/link';
 
 interface DisabledStoreViewProps {
   storeName?: string;
+  publicNoticeCopy?: string | null;
 }
 
-export default function DisabledStoreView({ storeName }: DisabledStoreViewProps) {
+export default function DisabledStoreView({
+  storeName,
+  publicNoticeCopy,
+}: DisabledStoreViewProps) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#fafafa] p-6 font-sans">
       <div className="max-w-2xl w-full">
@@ -32,8 +36,8 @@ export default function DisabledStoreView({ storeName }: DisabledStoreViewProps)
             </h1>
             
             <p className="text-lg text-gray-500 leading-relaxed mb-10 max-w-lg mx-auto">
-              {storeName ? `"${storeName}"` : "This store"} is currently experiencing a technical interruption. 
-              Services are temporarily suspended for review.
+              {publicNoticeCopy ||
+                `${storeName ? `"${storeName}"` : "This store"} is temporarily unavailable. Please check back later.`}
             </p>
 
             <div className="inline-block p-1 bg-gray-50 rounded-2xl border border-black/[0.05] mb-12">
@@ -42,7 +46,7 @@ export default function DisabledStoreView({ storeName }: DisabledStoreViewProps)
                   Are you the owner of this store?
                 </p>
                 <p className="text-sm text-gray-500 leading-snug">
-                  It appears there is an issue with your billing account. To reactivate your storefront and resume processing orders, please contact our support team immediately.
+                  Contact support if you need help getting your storefront back online.
                 </p>
               </div>
             </div>
@@ -57,7 +61,7 @@ export default function DisabledStoreView({ storeName }: DisabledStoreViewProps)
                 Contact Support
               </a>
               <Link 
-                href="/"
+                href="https://pixeocommerce.com"
                 className="inline-flex items-center justify-center px-8 py-4 bg-white text-gray-900 font-semibold rounded-2xl border border-black/10 hover:bg-gray-50 transition-all active:scale-[0.98] gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />

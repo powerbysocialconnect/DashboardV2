@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const supabase = createServerSupabaseClient();
+  const supabase = createAdminClient();
   const storeId = params.id;
 
   try {
@@ -16,15 +16,34 @@ export async function POST(
       return NextResponse.json({ error: "No items provided" }, { status: 400 });
     }
 
-    // 1. Fetch store and its Stripe Connect ID
+    // 1. Fetch store, lifecycle status, and Stripe Connect ID
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("stripe_account_id, name, currency, stripe_connected")
+      .select("stripe_account_id, name, currency, stripe_connected, is_disabled, public_status, public_notice_copy")
       .eq("id", storeId)
       .single();
 
     if (storeError || !store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+
+    if (
+      store.is_disabled ||
+      store.public_status === "paused_full" ||
+      store.public_status === "paused_checkout" ||
+      store.public_status === "trashed"
+    ) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "STORE_CHECKOUT_DISABLED",
+            message:
+              store.public_notice_copy ||
+              "Checkout is temporarily unavailable for this store.",
+          },
+        },
+        { status: 403 }
+      );
     }
 
     if (!store.stripe_connected || !store.stripe_account_id) {
@@ -34,13 +53,14 @@ export async function POST(
       );
     }
 
-    // 2. Fetch Shipping Method if provided
+    // 2. Fetch Shipping Method if provided (scoped to storeId)
     let shippingRateData = null;
     if (shipping_rate_id) {
       const { data: shippingMethod } = await supabase
         .from("shipping_methods")
         .select("*")
         .eq("id", shipping_rate_id)
+        .eq("store_id", storeId)
         .single();
       
       if (shippingMethod) {
@@ -81,6 +101,7 @@ export async function POST(
           )
         `)
         .eq("id", item.productId)
+        .eq("store_id", storeId)
         .single();
 
       if (productError || !product) {

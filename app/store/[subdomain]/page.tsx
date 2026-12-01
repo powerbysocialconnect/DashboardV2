@@ -6,7 +6,7 @@ import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 import ThemeRenderer from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
 import type { Product, ThemeSettings } from "@/types/database";
-import DisabledStoreView from "@/components/storefront/DisabledStoreView";
+import { findPausedStore } from "@/lib/storefront/paused-store";
 
 interface PageProps {
   params: { subdomain: string };
@@ -19,7 +19,8 @@ export async function generateMetadata({
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {
-    return { title: "Store Not Found" };
+    const pausedStore = await findPausedStore(params.subdomain);
+    return { title: pausedStore ? pausedStore.name + " temporarily unavailable" : "Store Not Found" };
   }
 
   const { config, isDisabled } = storefront;

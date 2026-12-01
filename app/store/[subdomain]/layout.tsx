@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { findPausedStore } from "@/lib/storefront/paused-store";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import { notFound } from "next/navigation";
@@ -16,12 +17,29 @@ export default async function StorefrontLayout({
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {
-    notFound();
+    const pausedStore = await findPausedStore(params.subdomain);
+    if (!pausedStore) notFound();
+    return <DisabledStoreView storeName={pausedStore.name} publicNoticeCopy={pausedStore.public_notice_copy} />;
   }
 
   if (storefront.isDisabled) {
-    return <DisabledStoreView storeName={storefront.config.store.name} />;
+    return (
+      <DisabledStoreView
+        storeName={storefront.config.store.name}
+        publicNoticeCopy={storefront.publicNoticeCopy}
+      />
+    );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {storefront.publicStatus === "paused_checkout" && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-sm font-medium text-amber-900 dark:text-amber-200">
+          {storefront.publicNoticeCopy ||
+            "This store is currently in browse-only mode. Checkout is temporarily paused."}
+        </div>
+      )}
+      {children}
+    </>
+  );
 }

@@ -32,6 +32,7 @@ interface StoreRow {
   name: string;
   subdomain: string;
   status: StoreStatus;
+  public_status?: string | null;
   created_at: string;
   owner?: { email: string; full_name: string | null; subscription_plan?: string | null } | null;
   billing?: { plan_name: string | null; subscription_plan: string | null } | null;
@@ -67,7 +68,7 @@ export default function AdminStoresPage() {
       let query = supabase
         .from("stores")
         .select(
-          "id, name, subdomain, status, created_at, owner_id",
+          "id, name, subdomain, status, public_status, created_at, owner_id",
           { count: "exact" }
         )
         .order("created_at", { ascending: false })
@@ -140,6 +141,7 @@ export default function AdminStoresPage() {
           name: row.name as string,
           subdomain: row.subdomain as string,
           status: row.status as StoreStatus,
+          public_status: row.public_status ?? null,
           created_at: row.created_at as string,
           owner: profile ? { email: profile.email, full_name: profile.full_name, subscription_plan: profile.subscription_plan } : null,
           billing: { 
@@ -274,7 +276,22 @@ export default function AdminStoresPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <StoreStatusBadge status={store.status} />
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <StoreStatusBadge status={store.status} />
+                            {store.public_status && store.public_status !== "active" && (
+                              <Badge
+                                variant={
+                                  store.public_status === "trashed" ? "destructive" : "secondary"
+                                }
+                              >
+                                {store.public_status === "paused_full"
+                                  ? "Paused"
+                                  : store.public_status === "paused_checkout"
+                                  ? "Checkout Paused"
+                                  : "Trashed"}
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">

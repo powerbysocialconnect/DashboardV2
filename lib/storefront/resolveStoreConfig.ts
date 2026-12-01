@@ -14,6 +14,8 @@ export interface StorefrontData {
   headerPages: NavPageData[];
   footerPages: NavPageData[];
   isDisabled?: boolean;
+  publicStatus?: string;
+  publicNoticeCopy?: string | null;
 }
 
 export async function resolveStorefront(
@@ -24,8 +26,17 @@ export async function resolveStorefront(
 
   if (!config) return null;
 
-  // Check if store is disabled
-  if (config.store.is_disabled) {
+  const storeAny = config.store as any;
+  const publicStatus: string = storeAny.public_status || "active";
+  const publicNoticeCopy: string | null = storeAny.public_notice_copy || null;
+
+  // Trashed stores are hidden from public access
+  if (publicStatus === "trashed") {
+    return null;
+  }
+
+  // Check if store is disabled or fully paused
+  if (config.store.is_disabled || publicStatus === "paused_full") {
     return {
       config,
       products: [],
@@ -33,6 +44,8 @@ export async function resolveStorefront(
       headerPages: [],
       footerPages: [],
       isDisabled: true,
+      publicStatus,
+      publicNoticeCopy,
     };
   }
 
@@ -73,6 +86,8 @@ export async function resolveStorefront(
     categories: categoriesRes.data || [],
     headerPages: (headerPagesRes.data || []) as NavPageData[],
     footerPages: (footerPagesRes.data || []) as NavPageData[],
+    publicStatus,
+    publicNoticeCopy,
   };
 }
 

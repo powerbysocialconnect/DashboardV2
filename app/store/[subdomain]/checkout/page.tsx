@@ -554,6 +554,10 @@ export default function CheckoutPage() {
 
       if (storeData) {
         setStore(storeData);
+        if (storeData.public_status === "paused_checkout") {
+          setLoading(false);
+          return;
+        }
         const { data: shippingData } = await supabase
           .from("shipping_methods")
           .select("*")
@@ -579,6 +583,14 @@ export default function CheckoutPage() {
   }
 
   if (!store) return <div>Store not found</div>;
+  if (store.public_status === "paused_checkout") {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center">
+        <h1 className="text-xl font-semibold">Checkout is temporarily paused</h1>
+        <Link className="underline" href={"/store/" + subdomain}>Continue browsing</Link>
+      </main>
+    );
+  }
 
   return (
     <CoreLayout store={store} currency={store.currency || 'GBP'} products={[]}>

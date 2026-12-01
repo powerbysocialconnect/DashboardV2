@@ -9,6 +9,93 @@ export interface PlanLimitCheck {
   message?: string;
 }
 
+export interface StoreEntitlements {
+  storeId: string;
+  planSlug: string;
+  displayName: string;
+  maxProducts: number | null;
+  currentProducts: number;
+  remaining: number | null;
+  isAtLimit: boolean;
+  isNearLimit: boolean;
+  recommendedUpgrade: string | null;
+}
+
+export async function getStoreEntitlements(
+  supabase: SupabaseClient,
+  storeId: string,
+  fallbackPlanName?: string | null
+): Promise<StoreEntitlements> {
+  // 1. Try canonical DB RPC first
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc("get_store_entitlements", { p_store_id: storeId });
+
+  const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+  if (!rpcError && row) {
+    const plan = getPlan(row.plan_slug);
+    const maxProducts: number | null =
+      row.max_products === null || row.max_products === undefined
+        ? null
+        : Number(row.max_products);
+    const currentProducts = Number(row.current_products ?? 0);
+    const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
+    const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;
+    const isNearLimit =
+      maxProducts !== null && maxProducts > 0 && currentProducts / maxProducts >= 0.8;
+
+    const upgradeMap: Record<string, string> = {
+      "launch-store": "starter-store",
+      "starter-store": "premium-store",
+      "premium-store": "maintain-store",
+    };
+
+    return {
+      storeId,
+      planSlug: row.plan_slug,
+      displayName: plan.displayName,
+      maxProducts,
+      currentProducts,
+      remaining,
+      isAtLimit,
+      isNearLimit,
+      recommendedUpgrade: upgradeMap[row.plan_slug] ?? null,
+    };
+  }
+
+  // 2. Fallback to JS plan registry if RPC isn't deployed yet
+  const plan = getPlan(fallbackPlanName);
+  const maxProducts = plan.maxProducts === -1 ? null : plan.maxProducts;
+  const { count } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("store_id", storeId);
+
+  const currentProducts = count ?? 0;
+  const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
+  const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;
+  const isNearLimit =
+    maxProducts !== null && maxProducts > 0 && currentProducts / maxProducts >= 0.8;
+
+  return {
+    storeId,
+    planSlug: plan.name,
+    displayName: plan.displayName,
+    maxProducts,
+    currentProducts,
+    remaining,
+    isAtLimit,
+    isNearLimit,
+    recommendedUpgrade:
+      plan.name === "launch"
+        ? "starter"
+        : plan.name === "starter"
+        ? "premium"
+        : plan.name === "premium"
+        ? "maintenance"
+        : null,
+  };
+}
+
 export async function checkProductLimit(
   supabase: SupabaseClient,
   storeId: string,

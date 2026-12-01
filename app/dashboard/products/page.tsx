@@ -44,6 +44,8 @@ import {
 import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
+import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
+import type { StoreEntitlements } from "@/lib/billing/enforcement";
 
 const PAGE_SIZE = 10;
 
@@ -84,6 +86,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [entitlements, setEntitlements] = useState<StoreEntitlements | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -153,6 +156,14 @@ export default function ProductsPage() {
       if (cats) setCategories(cats as Category[]);
 
       await loadProducts(currentStore.id, 0, "", "all");
+      try {
+        const entRes = await fetch(`/api/dashboard/stores/${currentStore.id}/entitlements`);
+        if (entRes.ok) {
+          setEntitlements(await entRes.json());
+        }
+      } catch {
+        // Non-blocking quota UI fetch
+      }
       setLoading(false);
     }
 
@@ -228,13 +239,23 @@ export default function ProductsPage() {
             Manage your store&apos;s product catalog
           </p>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/products/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Product
-          </Link>
-        </Button>
+        {entitlements?.isAtLimit ? (
+          <Button asChild variant="destructive">
+            <Link href="/dashboard/billing">
+              Upgrade to Add More
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild>
+            <Link href="/dashboard/products/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Product
+            </Link>
+          </Button>
+        )}
       </div>
+
+      <ProductQuotaBanner entitlements={entitlements} />
 
       {/* Filters */}
       <Card>

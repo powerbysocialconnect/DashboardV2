@@ -59,6 +59,8 @@ import {
   getTotalVariantStock 
 } from "@/lib/commerce/productUtils";
 import type { Category, Store } from "@/types/database";
+import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
+import type { StoreEntitlements } from "@/lib/billing/enforcement";
 
 const optionValueSchema = z.object({
   id: z.string().optional(),
@@ -148,6 +150,7 @@ export default function CreateProductPage() {
   const [submitting, setSubmitting] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [entitlements, setEntitlements] = useState<StoreEntitlements | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -233,6 +236,14 @@ export default function CreateProductPage() {
         .order("name", { ascending: true });
 
       if (cats) setCategories(cats as Category[]);
+      try {
+        const entRes = await fetch(`/api/dashboard/stores/${currentStore.id}/entitlements`);
+        if (entRes.ok) {
+          setEntitlements(await entRes.json());
+        }
+      } catch {
+        // Non-blocking quota UI fetch
+      }
       setLoading(false);
     }
 
@@ -297,6 +308,10 @@ export default function CreateProductPage() {
 
   const onSubmit = async (values: ProductFormValues) => {
     if (!store) return;
+    if (entitlements?.isAtLimit) {
+      toast.error(`Product limit reached (${entitlements.maxProducts}). Upgrade your plan to add more products.`);
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -319,7 +334,14 @@ export default function CreateProductPage() {
         .select("id")
         .single();
 
-      if (error) throw error;
+      if (error) {
+        if (error.message?.includes("QUOTA_EXCEEDED")) {
+          toast.error("Plan product limit reached. Please upgrade your plan in Billing.");
+          setSubmitting(false);
+          return;
+        }
+        throw error;
+      }
 
       // 2. Insert categories
       if (values.category_ids && values.category_ids.length > 0) {
@@ -427,6 +449,8 @@ export default function CreateProductPage() {
           </p>
         </div>
       </div>
+
+      <ProductQuotaBanner entitlements={entitlements} />
 
       <div className="flex items-center gap-2">
         {variantFields.length > 0 ? (

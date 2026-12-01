@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { findOfflineStoreForHost } from "@/lib/storefront/paused-store";
 import { getStoreByHostname } from "@/lib/stores/hostname";
 import { createServerClient } from "@supabase/ssr";
 
@@ -122,8 +123,9 @@ export async function middleware(request: NextRequest) {
     // Rewrite (not redirect) — the URL in the browser stays unchanged
     const response = NextResponse.rewrite(url);
 
-    // Pass the subdomain as a header so server components can read it
+    // Pass the subdomain and lifecycle status as headers so server components can read them
     response.headers.set("x-store-subdomain", subdomain);
+    response.headers.set("x-store-public-status", (store as any).public_status || "active");
     
     // If it's a custom domain, pass that too
     if (!hostname.endsWith(rootDomain) && !hostname.includes("localhost")) {
@@ -131,6 +133,21 @@ export async function middleware(request: NextRequest) {
     }
 
     return response;
+  }
+
+  // Full pauses are hidden from the anonymous hostname lookup.
+  if (!pathname.startsWith("/api/") && !pathname.startsWith("/store/")) {
+    const offlineStore = await findOfflineStoreForHost(
+      hostname.split(":")[0].toLowerCase(), process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com"
+    );
+    if (offlineStore?.public_status === "trashed") {
+      return new NextResponse("Store not found", { status: 404 });
+    }
+    if (offlineStore?.public_status === "paused_full") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/store/" + offlineStore.subdomain + (pathname === "/" ? "" : pathname);
+      return NextResponse.rewrite(url);
+    }
   }
 
   // 5. Unknown hostname - just proceed as normal (likely will 404 if it's a random domain)

@@ -29,7 +29,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { storeId, action, notes, trialEndDate } = await request.json();
+    const {
+      storeId,
+      action,
+      notes,
+      trialEndDate,
+      mode,
+      pauseReason,
+      pauseNotePrivate,
+      publicNoticeCopy,
+      scheduledResumeAt,
+      confirmSubdomain,
+    } = await request.json();
 
     if (!storeId || !action) {
       return NextResponse.json(
@@ -39,6 +50,50 @@ export async function POST(request: NextRequest) {
     }
 
     const adminClient = createAdminClient();
+    const lifecycleActions = ["pause", "resume", "trash", "restore"];
+    const lifecycleStore = lifecycleActions.includes(action)
+      ? await adminClient.from("stores").select("id, public_status, billing_status").eq("id", storeId).maybeSingle()
+      : null;
+    if (lifecycleStore?.error) throw lifecycleStore.error;
+    if (lifecycleStore && !lifecycleStore.data) {
+      return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+    const publicStatus = lifecycleStore?.data?.public_status;
+    if (
+      ((action === "pause" || action === "trash") && publicStatus === "trashed") ||
+      (action === "restore" && publicStatus !== "trashed") ||
+      (action === "resume" && publicStatus !== "paused_full" && publicStatus !== "paused_checkout")
+    ) {
+      return NextResponse.json({ error: "This action is unavailable for the current store status." }, { status: 409 });
+    }
+
+    const updateLifecycle = async (fields: Record<string, unknown>) => {
+      let update = adminClient.from("stores").update(fields).eq("id", storeId);
+      update = publicStatus == null ? update.is("public_status", null) : update.eq("public_status", publicStatus);
+      const { data, error } = await update.select("id").maybeSingle();
+      if (error) throw error;
+      return data ? null : NextResponse.json(
+        { error: "The store status changed. Refresh the page and try again." },
+        { status: 409 }
+      );
+    };
+    const billingSuspended = lifecycleStore?.data?.billing_status === "suspended";
+
+    const writeAudit = async (
+      auditAction: string,
+      reason?: string | null,
+      metadata: Record<string, unknown> = {},
+      outcome: "success" | "failed" | "partial" = "success"
+    ) => {
+      await adminClient.from("admin_audit_logs").insert({
+        actor_id: user.id,
+        site_id: storeId,
+        action: auditAction,
+        reason: reason ?? null,
+        metadata,
+        outcome,
+      });
+    };
 
     switch (action) {
       case "publish":
@@ -52,6 +107,167 @@ export async function POST(request: NextRequest) {
       case "enable":
         await enableStore(adminClient, storeId, user.id);
         break;
+
+      case "pause": {
+        if (mode !== "full" && mode !== "checkout") {
+          return NextResponse.json({ error: "Choose a valid pause mode." }, { status: 400 });
+        }
+        const nextPublicStatus = mode === "checkout" ? "paused_checkout" : "paused_full";
+        const conflict = await updateLifecycle({
+          public_status: nextPublicStatus,
+          is_disabled: billingSuspended || nextPublicStatus === "paused_full",
+          pause_reason: pauseReason || "maintenance",
+          pause_note_private: pauseNotePrivate || null,
+          public_notice_copy: publicNoticeCopy || null,
+          paused_at: new Date().toISOString(),
+          paused_by: user.id,
+          scheduled_resume_at: scheduledResumeAt || null,
+        });
+
+        if (conflict) return conflict;
+        await writeAudit(nextPublicStatus, pauseReason, {
+          mode,
+          scheduledResumeAt: scheduledResumeAt || null,
+        });
+        break;
+      }
+
+      case "resume": {
+        const conflict = await updateLifecycle({
+          public_status: "active",
+          is_disabled: billingSuspended,
+          pause_reason: null,
+          pause_note_private: null,
+          public_notice_copy: null,
+          paused_at: null,
+          paused_by: null,
+          scheduled_resume_at: null,
+        });
+
+        if (conflict) return conflict;
+        await writeAudit("resume", notes);
+        break;
+      }
+
+      case "trash": {
+        const now = new Date();
+        const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        const conflict = await updateLifecycle({
+          public_status: "trashed",
+          is_disabled: true,
+          trashed_at: now.toISOString(),
+          trashed_by: user.id,
+          purge_after: purgeAfter,
+        });
+
+        if (conflict) return conflict;
+        await writeAudit("trash", notes, { purge_after: purgeAfter });
+        break;
+      }
+
+      case "restore": {
+        const conflict = await updateLifecycle({
+          public_status: "active",
+          is_disabled: billingSuspended,
+          trashed_at: null,
+          trashed_by: null,
+          purge_after: null,
+          pause_reason: null,
+          pause_note_private: null,
+          public_notice_copy: null,
+          paused_at: null,
+          paused_by: null,
+          scheduled_resume_at: null,
+        });
+
+        if (conflict) return conflict;
+        await writeAudit("restore", notes);
+        break;
+      }
+
+      case "permanent_delete": {
+        const { data: storeRow, error: storeFetchErr } = await adminClient
+          .from("stores")
+          .select("id, name, subdomain, owner_id")
+          .eq("id", storeId)
+          .single();
+
+        if (storeFetchErr || !storeRow) {
+          return NextResponse.json({ error: "Store not found" }, { status: 404 });
+        }
+
+        if (!confirmSubdomain || confirmSubdomain !== storeRow.subdomain) {
+          return NextResponse.json(
+            { error: `Type "${storeRow.subdomain}" to confirm permanent deletion.` },
+            { status: 400 }
+          );
+        }
+
+        const { data: purgeJob } = await adminClient
+          .from("site_purge_jobs")
+          .insert({
+            site_id: storeRow.id,
+            subdomain: storeRow.subdomain,
+            status: "running",
+            attempts: 1,
+          })
+          .select("id")
+          .single();
+
+        // Preserve order financial history before removing store
+        await adminClient
+          .from("orders")
+          .update({
+            store_snapshot: {
+              id: storeRow.id,
+              name: storeRow.name,
+              subdomain: storeRow.subdomain,
+              owner_id: storeRow.owner_id,
+            },
+            site_deleted_at: new Date().toISOString(),
+          })
+          .eq("store_id", storeId);
+
+        // Clean up child tables (keep orders history with snapshot)
+        const childTables = [
+          "store_domains",
+          "store_pages",
+          "products",
+          "categories",
+          "discounts",
+          "shipping_methods",
+          "customers",
+        ];
+        for (const table of childTables) {
+          await adminClient.from(table).delete().eq("store_id", storeId);
+        }
+
+        const { error: delStoreErr } = await adminClient
+          .from("stores")
+          .delete()
+          .eq("id", storeId);
+
+        if (delStoreErr) {
+          if (purgeJob?.id) {
+            await adminClient
+              .from("site_purge_jobs")
+              .update({ status: "failed", last_error: delStoreErr.message })
+              .eq("id", purgeJob.id);
+          }
+          await writeAudit("permanent_delete", notes, { subdomain: storeRow.subdomain }, "failed");
+          throw delStoreErr;
+        }
+
+        if (purgeJob?.id) {
+          await adminClient
+            .from("site_purge_jobs")
+            .update({ status: "completed", completed_at: new Date().toISOString() })
+            .eq("id", purgeJob.id);
+        }
+
+        await writeAudit("permanent_delete", notes, { subdomain: storeRow.subdomain }, "success");
+        break;
+      }
 
       case "extend_trial":
         if (!trialEndDate) {

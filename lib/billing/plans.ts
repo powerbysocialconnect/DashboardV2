@@ -158,7 +158,7 @@ export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (normalized.includes("launch")) return PLANS.launch;
   if (normalized.includes("starter")) return PLANS.starter;
   if (normalized.includes("premium")) return PLANS.premium;
-  if (normalized.includes("maintenance")) return PLANS.maintenance;
+  if (normalized === "maintain-store" || normalized.includes("maintenance")) return PLANS.maintenance;
   if (normalized.includes("pro")) return PLANS.pro;
   if (normalized.includes("custom")) return PLANS.custom;
   

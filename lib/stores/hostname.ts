@@ -80,6 +80,31 @@ export async function getStoreByHostname(
   // 1. Check if it's a platform domain (apex or localhost)
   const isPlatformLocal = host === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(host);
   const isPlatformApex = host === rootDomain || host === `www.${rootDomain}`;
+
+  // Local IDE preview override only (never used in production)
+  if (isPlatformLocal && process.env.NODE_ENV !== "production") {
+    const previewSubdomain = process.env.NEXT_PUBLIC_STORE_SUBDOMAIN;
+    const previewStoreId = process.env.STORE_ID || process.env.NEXT_PUBLIC_STORE_ID;
+    if (previewSubdomain) {
+      const { data: previewStore } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("subdomain", previewSubdomain)
+        .single();
+      if (previewStore) {
+        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as Store };
+      }
+    } else if (previewStoreId) {
+      const { data: previewStore } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("id", previewStoreId)
+        .single();
+      if (previewStore) {
+        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as Store };
+      }
+    }
+  }
   
   if (isPlatformLocal || isPlatformApex) {
     return { type: "platform", app: "marketing" };
@@ -114,6 +139,22 @@ export async function getStoreByHostname(
         store: actualStore as Store 
       };
     }
+  }
+
+  // Fallback: check stores.custom_domain + domain_verified directly
+  const { data: directDomainStore } = await supabase
+    .from("stores")
+    .select("*")
+    .ilike("custom_domain", host)
+    .eq("domain_verified", true)
+    .maybeSingle();
+
+  if (directDomainStore) {
+    return {
+      type: "store",
+      subdomain: directDomainStore.subdomain,
+      store: directDomainStore as Store,
+    };
   }
 
   // 4. Subdomain Lookup (e.g. mystore.pixeocommerce.com)

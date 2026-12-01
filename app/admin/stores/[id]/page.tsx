@@ -42,6 +42,7 @@ import {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
+import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
 import { PLANS } from "@/lib/billing/plans";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
@@ -636,7 +637,7 @@ export default function StoreDetailPage() {
     }
   };
 
-  if (loading) {
+  if (loading && store?.id !== storeId) {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4">
@@ -717,7 +718,7 @@ export default function StoreDetailPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs key={store.id} defaultValue="overview" className="space-y-6">
         <TabsList className="w-full justify-start gap-6 bg-transparent h-auto p-0 border-b rounded-none pb-px overflow-x-auto">
           <TabsTrigger
             value="overview"
@@ -1557,6 +1558,13 @@ export default function StoreDetailPage() {
 
         {/* ========== ACTIONS TAB ========== */}
         <TabsContent value="actions" className="space-y-6">
+          <StoreLifecycleCard
+            storeId={store.id}
+            subdomain={store.subdomain}
+            publicStatus={(store as any).public_status}
+            purgeAfter={(store as any).purge_after}
+            onUpdated={fetchStore}
+          />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {/* Publish / Unpublish */}
             <Card>

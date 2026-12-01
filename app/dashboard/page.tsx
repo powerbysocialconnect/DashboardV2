@@ -15,6 +15,7 @@ import type {
 } from "@/types/database";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
+import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import {
   Card,
   CardContent,
@@ -66,62 +67,129 @@ interface DashboardStats {
   salesData: { date: string; amount: number }[];
 }
 
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  trend,
+function SalesChart({
+  points,
+  formatCurrency,
 }: {
-  title: string;
-  value: string;
-  subtitle?: string;
-  icon: React.ElementType;
-  trend?: string;
+  points: { label: string; revenue: number }[];
+  formatCurrency: (amount: number) => string;
 }) {
+  const min = Math.min(0, ...points.map((p) => p.revenue));
+  const max = Math.max(1, ...points.map((p) => p.revenue));
+  const y = (value: number) => 190 - ((value - min) / (max - min)) * 160;
+  const x = (index: number) =>
+    points.length === 1 ? 320 : 64 + (index / (points.length - 1)) * 536;
+  const line = points.map((p, i) => `${x(i)},${y(p.revenue)}`).join(" ");
+
   return (
-    <Card className="overflow-hidden transition-all hover:shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-          {title}
-        </CardTitle>
-        <div className="p-2 rounded-lg bg-primary/5">
-          <Icon className="h-4 w-4 text-primary" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <div className="flex items-center gap-2 mt-1">
-          {trend && (
-            <span className="flex items-center text-xs font-medium text-green-600">
-              <TrendingUp className="mr-1 h-3 w-3" />
-              {trend}
-            </span>
-          )}
-          {subtitle && (
-            <p className="text-xs text-muted-foreground">{subtitle}</p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <>
+      <svg
+        role="img"
+        aria-label="Revenue over the last 30 days"
+        viewBox="0 0 640 240"
+        width="640"
+        height="240"
+        className="block h-auto w-full"
+      >
+        {[0, 1, 2, 3, 4].map((i) => {
+          const value = min + ((max - min) * i) / 4;
+          return (
+            <g key={i}>
+              <line
+                x1="64"
+                x2="600"
+                y1={y(value)}
+                y2={y(value)}
+                stroke="#E5E0DA"
+              />
+              <text
+                x="52"
+                y={y(value) + 4}
+                textAnchor="end"
+                fontSize="12"
+                fill="#6B625D"
+              >
+                {formatCurrency(value)}
+              </text>
+            </g>
+          );
+        })}
+        <polyline
+          points={line}
+          fill="none"
+          stroke="#141312"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        {points.map((p, i) => (
+          <circle
+            key={i}
+            cx={x(i)}
+            cy={y(p.revenue)}
+            r="3"
+            fill="#F4B6A6"
+            stroke="#141312"
+          >
+            <title>
+              {p.label}: {formatCurrency(p.revenue)}
+            </title>
+          </circle>
+        ))}
+        <text x="64" y="224" fill="#6B625D" fontSize="12">
+          {points[0].label}
+        </text>
+        {points.length > 1 && (
+          <text
+            x="600"
+            y="224"
+            textAnchor="end"
+            fill="#6B625D"
+            fontSize="12"
+          >
+            {points[points.length - 1].label}
+          </text>
+        )}
+      </svg>
+      <details className="mt-2 text-sm">
+        <summary className={`w-fit cursor-pointer rounded py-2 ${ui.focus}`}>
+          View revenue values
+        </summary>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+          {points.map((p, i) => (
+            <div key={i}>
+              <dt className={ui.muted}>{p.label}</dt>
+              <dd>{formatCurrency(p.revenue)}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+    </>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-8 p-6">
-      <div className="flex justify-between items-center">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-10 w-64" />
+    <div className="space-y-6" aria-busy="true">
+      <div className="flex flex-wrap justify-between gap-4">
+        <div className={`${ui.skeleton} h-10 w-56`} />
+        <div className={`${ui.skeleton} h-10 w-64`} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-32 w-full" />
+          <div key={i} className={`${ui.panel} p-5`}>
+            <div className={`${ui.skeleton} h-4 w-28`} />
+            <div className={`${ui.skeleton} my-4 h-10 w-24`} />
+            <div className={`${ui.skeleton} h-4 w-24`} />
+          </div>
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Skeleton className="h-[400px] lg:col-span-2" />
-        <Skeleton className="h-[400px]" />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        <div className={`${ui.panel} p-6`}>
+          <div className={`${ui.skeleton} h-56 w-full`} />
+        </div>
+        <div className={`${ui.panel} p-6`}>
+          <div className={`${ui.skeleton} h-56 w-full`} />
+        </div>
       </div>
     </div>
   );
@@ -354,220 +422,217 @@ export default function DashboardPage() {
       currency: store.currency || "GBP",
     }).format(amount);
 
+  const storeUrl = store.custom_storefront_url
+    ? store.custom_storefront_url.startsWith("http")
+      ? store.custom_storefront_url
+      : `https://${store.custom_storefront_url}`
+    : `https://${store.subdomain}.pixeocommerce.com`;
+
+  const todayFormatted = new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+
+  const revenuePoints = stats.salesData.map((d) => ({
+    label: new Date(d.date).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+    }),
+    revenue: d.amount,
+  }));
+  const hasRevenue = revenuePoints.some((p) => p.revenue > 0);
+
+  const cards = [
+    ["Total Sales", formatCurrency(stats.totalRevenue), "Last 30 days"],
+    ["Orders Today", stats.ordersToday.toString(), "Today"],
+    [
+      "Products in Stock",
+      stats.productsInStock.toString(),
+      `${stats.lowStockCount} low stock alerts`,
+    ],
+    [
+      "Active Discounts",
+      stats.activeDiscounts.toString(),
+      "Current promotions",
+    ],
+  ];
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white p-6 rounded-2xl border shadow-sm">
+    <div>
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-clip-text">
-            Dashboard Overview
-          </h1>
-          <p className="text-sm text-muted-foreground font-medium">
-            Welcome back! Here&apos;s what&apos;s happening with your store.
+          <h1 className={ui.heading}>Dashboard Overview</h1>
+          <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
+            A clear view of your store, all in one place.
           </p>
         </div>
-
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border text-sm font-medium">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span>
-              {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-            </span>
-          </div>
-          <Button variant="outline" size="sm" asChild>
-            <a
-              href={
-                store.custom_storefront_url 
-                  ? (store.custom_storefront_url.startsWith('http') ? store.custom_storefront_url : `https://${store.custom_storefront_url}`)
-                  : `/store/${store.subdomain}`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Visit my store
-            </a>
-          </Button>
-          <Button variant="outline" size="sm" onClick={loadDashboard}>
-            <RefreshCcw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+          <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5E0DA] bg-white px-4 text-sm">
+            <Icon name="calendar" />
+            {todayFormatted}
+          </span>
+          <a
+            href={storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={ui.button}
+          >
+            Visit my store
+            <Icon name="external" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            disabled={loading}
+            className={ui.button}
+          >
+            <Icon name="refresh" />
+            {loading ? "Refreshing…" : "Refresh"}
+          </button>
         </div>
-      </div>
+      </header>
 
-      {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Sales"
-          value={formatCurrency(stats.totalRevenue)}
-          subtitle="Last 30 days"
-          icon={DollarSign}
-        />
-        <StatCard
-          title="Orders Today"
-          value={stats.ordersToday.toString()}
-          subtitle="Today"
-          icon={ShoppingCart}
-        />
-        <StatCard
-          title="Products in Stock"
-          value={stats.productsInStock.toString()}
-          subtitle={`${stats.lowStockCount} low stock alerts`}
-          icon={Package}
-        />
-        <StatCard
-          title="Active Discounts"
-          value={stats.activeDiscounts.toString()}
-          subtitle="Current promotions"
-          icon={Percent}
-        />
-      </div>
+      <section
+        aria-label="Store metrics"
+        className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {cards.map(([label, value, helper]) => (
+          <article key={label} className={`${ui.panel} p-5`}>
+            <h2 className={`font-medium ${ui.muted}`}>{label}</h2>
+            <p className="my-3 whitespace-nowrap text-[32px] font-semibold leading-tight tracking-[-0.02em]">
+              {value}
+            </p>
+            <p className={`text-sm ${ui.muted}`}>{helper}</p>
+          </article>
+        ))}
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Sales Chart */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-lg">Sales Trends</CardTitle>
-                <CardDescription>
-                  Revenue over the last 30 days
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="h-[350px] pl-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={stats.salesData}>
-                <defs>
-                  <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0f172a" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#0f172a" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: '#64748b' }}
-                  tickFormatter={(str) => {
-                    const d = new Date(str);
-                    return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' });
-                  }}
-                  minTickGap={30}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: '#64748b' }}
-                  tickFormatter={(val) => `£${val}`}
-                />
-                <Tooltip
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #f1f5f9', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
-                  labelFormatter={(str) => new Date(str).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="amount"
-                  stroke="#0f172a"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#colorSales)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        {/* Recent Orders */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Orders</CardTitle>
-            <CardDescription>Latest customer orders</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0 px-6 pb-6">
-            {recentOrders.length === 0 ? (
-              <p className="py-20 text-center text-sm text-muted-foreground italic">
-                No orders yet.
-              </p>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        <section className={`${ui.panel} min-w-0 p-5 sm:p-6`}>
+          <h2 className={ui.subheading}>Sales Trends</h2>
+          <p className={`mt-1 text-sm ${ui.muted}`}>
+            Revenue over the last 30 days
+          </p>
+          <div className="mt-6">
+            {hasRevenue ? (
+              <SalesChart
+                points={revenuePoints}
+                formatCurrency={formatCurrency}
+              />
             ) : (
-              <div className="space-y-4">
-                {recentOrders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="flex items-center justify-between gap-3 py-3 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100"
-                  >
-                    {/* shrink-0 + no truncate: italic + overflow-hidden was clipping the # on the left */}
-                    <div className="shrink-0 pl-0.5">
-                      <p className="text-sm font-bold italic tabular-nums tracking-tight">
-                        #{order.id.slice(0, 8)}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
-                        {new Date(order.created_at).toLocaleDateString("en-GB")}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums">
-                        {formatCurrency(order.total)}
-                      </span>
-                      <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 capitalize">
-                        {order.status}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex min-h-56 flex-col items-center justify-center rounded-lg border border-dashed border-[#E5E0DA] bg-[#FAFAFA] p-6 text-center">
+                <span className="font-medium">No revenue data to display</span>
+                <p className={`mt-2 max-w-[36ch] text-sm ${ui.muted}`}>
+                  Revenue for this period will appear here when it is available.
+                </p>
               </div>
             )}
-            <Button variant="ghost" className="w-full mt-4 text-xs font-bold" asChild>
-              <Link href="/dashboard/orders">
-                View All Orders
+          </div>
+        </section>
+
+        <section className={`${ui.panel} p-5 sm:p-6`}>
+          <h2 className={ui.subheading}>Quick Setup</h2>
+          <p className={`mt-1 text-sm ${ui.muted}`}>
+            Your next steps, within reach.
+          </p>
+          <div className="mt-6 space-y-3">
+            {(
+              [
+                ["New Product", "/dashboard/products/new", "box"],
+                ["Shipping", "/dashboard/shipping", "truck"],
+                ["Discounts", "/dashboard/discounts", "discount"],
+              ] as const
+            ).map(([label, href, icon]) => (
+              <Link
+                key={label}
+                href={href}
+                className={`${ui.button} w-full justify-between`}
+              >
+                <span className="flex items-center gap-3">
+                  <Icon name={icon} />
+                  {label}
+                </span>
+                <Icon name="arrow" />
               </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Onboarding Checklist */}
-        {tasks.length > 0 && !store.onboarding_completed && (
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
-                <CardTitle className="text-lg">Setup Your Store</CardTitle>
-              </div>
-              <CardDescription>
-                Complete these steps to get your store ready
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OnboardingChecklist tasks={tasks} onToggle={handleToggleTask} />
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Quick Setup</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
-            {[
-              { label: "New Product", href: "/dashboard/products/new", icon: Package },
-              { label: "Shipping", href: "/dashboard/settings/shipping", icon: Truck },
-              { label: "Discounts", href: "/dashboard/discounts", icon: Percent },
-            ].map((action) => (
-              <Button key={action.label} variant="outline" className="h-auto py-3 flex-col gap-2 rounded-xl" asChild>
-                <Link href={action.href}>
-                  <action.icon className="h-4 w-4" />
-                  <span className="text-xs">{action.label}</span>
-                </Link>
-              </Button>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
+
+      <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className={ui.subheading}>Recent Orders</h2>
+          <Link
+            href="/dashboard/orders"
+            className={`inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium underline underline-offset-4 ${ui.focus}`}
+          >
+            View All Orders
+            <Icon name="arrow" />
+          </Link>
+        </div>
+        {!recentOrders.length ? (
+          <div className="py-12 text-center">
+            <p className="font-medium">No recent orders</p>
+            <p className={`mt-2 text-sm ${ui.muted}`}>
+              Your latest orders will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <div
+              aria-hidden="true"
+              className={`hidden grid-cols-4 border-b border-[#E5E0DA] pb-3 text-sm md:grid ${ui.muted}`}
+            >
+              <span>Order</span>
+              <span>Date</span>
+              <span>Amount</span>
+              <span>Status</span>
+            </div>
+            <ul>
+              {recentOrders.map((order) => (
+                <li
+                  key={order.id}
+                  className="grid grid-cols-2 gap-3 border-b border-[#E5E0DA] py-4 last:border-b-0 md:grid-cols-4 md:items-center"
+                >
+                  <Link
+                    href="/dashboard/orders"
+                    className={`w-fit break-all rounded font-medium underline underline-offset-4 ${ui.focus}`}
+                  >
+                    #{order.id.slice(0, 8)}
+                  </Link>
+                  <span className={`text-sm ${ui.muted}`}>
+                    {new Date(order.created_at).toLocaleDateString("en-GB")}
+                  </span>
+                  <span className="whitespace-nowrap font-medium">
+                    {formatCurrency(order.total)}
+                  </span>
+                  <span
+                    className={`w-fit rounded-full border px-3 py-1 text-sm capitalize ${
+                      order.status.toLowerCase() === "paid"
+                        ? "border-[#C5D9CC] bg-[#EDF5EF] text-[#28563B]"
+                        : "border-[#E5E0DA] bg-[#FAFAFA] text-[#514A45]"
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {tasks.length > 0 && !store.onboarding_completed && (
+        <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
+          <div className="mb-4 flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-[#141312]" />
+            <h2 className={ui.subheading}>Setup Your Store</h2>
+          </div>
+          <OnboardingChecklist tasks={tasks} onToggle={handleToggleTask} />
+        </section>
+      )}
     </div>
   );
 }

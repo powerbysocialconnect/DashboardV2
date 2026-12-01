@@ -5,45 +5,49 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ShoppingCart, ArrowRight } from "lucide-react";
 import { WelcomeAuthCard } from "@/components/auth/WelcomeAuthCard";
+import { Brand, Icon, ui } from "@/components/dashboard/dashboard-shell";
 
 function PixeoLogo() {
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative h-12 w-12 flex items-center justify-center rounded-xl overflow-hidden">
-        <Image 
-          src="/pimain2.png" 
-          alt="Pixeocommerce Logo" 
-          width={48} 
-          height={48} 
+    <div className="flex items-center gap-3">
+      <div className="relative h-10 w-10 flex items-center justify-center rounded-xl overflow-hidden">
+        <Image
+          src="/pimain2.png"
+          alt="Pixeocommerce Logo"
+          width={40}
+          height={40}
           className="object-contain"
           priority
         />
       </div>
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-        Pixeocommerce
-      </h1>
+      <span className="text-xl font-semibold tracking-[-0.02em] text-[#141312]">
+        PixeoCommerce<span className="text-[#F4B6A6]">.</span>
+      </span>
     </div>
   );
 }
 
 export default function LoginPage() {
   const [showPicker, setShowPicker] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
     async function checkSession() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
+        setSignedInEmail(user.email || null);
         const { data: profile } = await supabase
           .from("profiles")
           .select("is_admin")
           .eq("id", user.id)
           .single();
-        
+
         if (profile?.is_admin) {
           setShowPicker(true);
         } else {
@@ -54,36 +58,47 @@ export default function LoginPage() {
     checkSession();
   }, [supabase, router]);
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    await supabase.auth.signOut();
+    setShowPicker(false);
+    setSignedInEmail(null);
+    setSigningOut(false);
+  }
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafafa] px-4 py-12">
-      {/* Header Logo Area */}
-      <div className="mb-10 animate-in fade-in slide-in-from-top-4 duration-700">
-        <PixeoLogo />
+    <main
+      className={`${ui.root} flex min-h-screen flex-col items-center justify-center px-4 py-12`}
+    >
+      <div className="mb-8">
+        <Brand logo={<PixeoLogo />} />
       </div>
 
-      {/* Main Card */}
-      <div className="w-full max-w-[480px] bg-white rounded-[2rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-8 md:p-12 animate-in fade-in zoom-in-95 duration-700 delay-100">
+      <section
+        aria-labelledby="login-title"
+        className={`${ui.panel} w-full max-w-[440px] p-6 sm:p-8`}
+      >
         {!showPicker ? (
           <>
-            <div className="text-center mb-10">
-              <h2 className="text-3xl font-bold text-slate-900 tracking-tight">
-                Welcome back
-              </h2>
-              <p className="mt-3 text-slate-500 font-medium leading-relaxed">
-                Your ultimate merchant command center for scaling your commerce empire.
+            <div className="mb-8">
+              <h1 id="login-title" className={ui.heading}>
+                Sign in to your store
+              </h1>
+              <p className={`mt-3 ${ui.muted}`}>
+                Everything you need to manage your business.
               </p>
             </div>
 
             <WelcomeAuthCard />
 
-            <div className="pt-8 text-center border-t border-slate-50 mt-8">
-              <p className="text-sm text-slate-500 font-medium">
+            <div className="mt-6 border-t border-[#E5E0DA] pt-6 text-center">
+              <p className={`text-sm ${ui.muted}`}>
                 New to Pixeocommerce?{" "}
-                <Link 
-                  href="https://www.pixeocommerce.com" 
+                <Link
+                  href="https://www.pixeocommerce.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-900 font-bold hover:underline"
+                  className={`font-medium text-[#141312] underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] ${ui.focus}`}
                 >
                   Get started →
                 </Link>
@@ -91,55 +106,61 @@ export default function LoginPage() {
             </div>
           </>
         ) : (
-          <div className="space-y-8 py-4 animate-in fade-in zoom-in-95 duration-300">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Where to next?</h2>
-              <p className="mt-3 text-slate-500 font-medium leading-relaxed">Select the dashboard you want to access</p>
+          <div>
+            <div className="mb-8">
+              <h1 id="login-title" className={ui.heading}>
+                Welcome back
+              </h1>
+              <p className={`mt-3 ${ui.muted}`}>
+                Your store is ready when you are.
+              </p>
             </div>
-            
-            <div className="grid gap-4">
-              <Button
-                onClick={() => router.push("/admin")}
-                className="h-24 bg-slate-900 text-white hover:bg-slate-800 flex flex-col items-center justify-center gap-2 rounded-2xl shadow-lg shadow-slate-200 transition-all active:scale-[0.98] group"
-              >
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5" />
-                  <span className="text-lg font-bold">Admin Dashboard</span>
-                </div>
-                <span className="text-xs font-medium opacity-70">Manage the platform & stores</span>
-              </Button>
-              
-              <Button
-                onClick={() => router.push("/dashboard")}
-                variant="outline"
-                className="h-24 border-slate-200 text-slate-900 hover:bg-slate-50 flex flex-col items-center justify-center gap-2 rounded-2xl transition-all active:scale-[0.98]"
-              >
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5" />
-                  <span className="text-lg font-bold">Merchant Dashboard</span>
-                </div>
-                <span className="text-xs font-medium text-slate-500">Manage your own products & orders</span>
-              </Button>
-            </div>
-            
-            <div className="pt-4 text-center">
+
+            {signedInEmail && (
+              <div className="mb-6 rounded-lg border border-[#E5E0DA] bg-[#FAFAFA] p-4">
+                <span className={`block text-sm ${ui.muted}`}>Signed in as</span>
+                <span className="mt-1 block break-words font-medium">
+                  {signedInEmail}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-3">
               <button
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  setShowPicker(false);
-                }}
-                className="text-sm text-slate-400 hover:text-slate-600 font-medium transition-colors"
+                type="button"
+                onClick={() => router.push("/dashboard")}
+                className={`${ui.primary} w-full`}
               >
-                Switch account or go back
+                Merchant Dashboard
+                <Icon name="arrow" />
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/admin")}
+                className={`${ui.button} w-full`}
+              >
+                Admin Dashboard
+                <Icon name="arrow" />
+              </button>
+            </div>
+
+            <div className="mt-5 text-center">
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className={`min-h-11 rounded px-2 text-sm underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] ${ui.focus}`}
+              >
+                {signingOut ? "Signing out…" : "Not you? Sign out"}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      <footer className="mt-12 text-slate-400 text-sm font-medium">
+      <footer className={`mt-8 text-center text-sm ${ui.muted}`}>
         © 2026 Pixeocommerce. Built for scale.
       </footer>
-    </div>
+    </main>
   );
 }

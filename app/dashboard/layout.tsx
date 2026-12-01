@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
+import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
@@ -16,6 +16,7 @@ export default function DashboardLayout({
 }) {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
   const router = useRouter();
   const supabase = createClient();
@@ -31,12 +32,23 @@ export default function DashboardLayout({
         return;
       }
 
-      const { data: stores } = await supabase
-        .from("stores")
-        .select("*")
-        .eq("owner_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(1);
+      const [{ data: stores }, { data: profile }] = await Promise.all([
+        supabase
+          .from("stores")
+          .select("*")
+          .eq("owner_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(1),
+        supabase
+          .from("profiles")
+          .select("is_admin")
+          .eq("id", user.id)
+          .maybeSingle(),
+      ]);
+
+      if (profile?.is_admin) {
+        setIsAdmin(true);
+      }
 
       if (!stores || stores.length === 0) {
         setNoStore(true);
@@ -51,46 +63,48 @@ export default function DashboardLayout({
     loadStore();
   }, [supabase, router]);
 
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    router.push("/login");
+  }
+
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="flex h-screen items-center justify-center bg-[#FAFAFA]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#141312] border-t-transparent" />
       </div>
     );
   }
 
   if (noStore) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
-        <Card className="max-w-md w-full text-center shadow-lg">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
+        <Card className="max-w-md w-full text-center shadow-lg border-[#E5E0DA]">
           <CardHeader className="space-y-3">
-            <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <StoreIcon className="w-6 h-6 text-primary" />
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#F5F3F1] flex items-center justify-center">
+              <StoreIcon className="w-6 h-6 text-[#141312]" />
             </div>
-            <CardTitle className="text-2xl">Set up your online store</CardTitle>
+            <CardTitle className="text-2xl text-[#141312]">Set up your online store</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-[#6B625D]">
               You&apos;re signed in, but you haven&apos;t created a store yet. Launch your{" "}
               <span className="font-mono">.pixeocommerce.com</span> store in two quick steps.
             </p>
             <div className="flex flex-col gap-2">
-              <Button asChild className="w-full">
+              <Button asChild className="w-full bg-[#141312] hover:bg-[#332E2A]">
                 <a href="https://www.pixeocommerce.com/vision-form">
                   Create Your Store
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full border-[#E5E0DA]">
                 <a href="https://www.pixeocommerce.com/pricing">View Store Plans</a>
               </Button>
               <Button
                 variant="ghost"
-                className="w-full text-muted-foreground"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  router.push("/login");
-                }}
+                className="w-full text-[#6B625D]"
+                onClick={handleSignOut}
               >
                 Sign Out
               </Button>
@@ -102,11 +116,12 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen">
-      <DashboardSidebar storeName={store?.name} />
-      <main className="flex-1 overflow-y-auto bg-background">
-        <div className="p-8">{children}</div>
-      </main>
-    </div>
+    <DashboardShell
+      storeName={store?.name}
+      isAdmin={isAdmin}
+      onSignOut={handleSignOut}
+    >
+      {children}
+    </DashboardShell>
   );
 }

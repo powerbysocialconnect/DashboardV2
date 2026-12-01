@@ -61,6 +61,7 @@ import {
 import type { Category, Store } from "@/types/database";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
+import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 
 const optionValueSchema = z.object({
   id: z.string().optional(),
@@ -436,57 +437,83 @@ export default function CreateProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboard/products">
-            <ArrowLeft className="h-4 w-4" />
+      <header className="flex flex-wrap items-start justify-between gap-5">
+        <div className="flex items-start gap-3">
+          <Link
+            href="/dashboard/products"
+            aria-label="Back to products"
+            className={`${ui.button} mt-1 px-3`}
+          >
+            <Icon name="back" />
           </Link>
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Add Product</h1>
-          <p className="text-sm text-muted-foreground">
-            Create a new product for your store
-          </p>
+          <div>
+            <h1 className={ui.heading}>Add Product</h1>
+            <p className={`mt-2 ${ui.muted}`}>
+              Create a new product for your store
+            </p>
+          </div>
         </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard/products")}
+            className={ui.button}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="product-form"
+            disabled={submitting}
+            className={ui.primary}
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting ? "Creating…" : "Create Product"}
+          </button>
+        </div>
+      </header>
 
       <ProductQuotaBanner entitlements={entitlements} />
 
       <div className="flex items-center gap-2">
         {variantFields.length > 0 ? (
-          <Badge className="bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-50">
-            <CheckCircle2 className="mr-1 h-3 w-3" />
+          <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#C5D9CC] bg-[#EDF5EF] px-4 text-sm font-medium text-[#28563B]">
+            <CheckCircle2 className="h-4 w-4" />
             Variant Product
-          </Badge>
+          </span>
         ) : (
-          <Badge variant="outline" className="text-muted-foreground font-normal">
+          <span className="inline-flex min-h-11 items-center rounded-lg border border-[#E5E0DA] bg-white px-4 text-sm font-medium text-[#141312]">
             Simple Product
-          </Badge>
+          </span>
         )}
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
-          console.error("Form validation errors:", errors);
-          toast.error("Please fill out all required fields correctly.");
-        })} className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+        <form
+          id="product-form"
+          onSubmit={form.handleSubmit(onSubmit, (errors) => {
+            console.error("Form validation errors:", errors);
+            toast.error("Please fill out all required fields correctly.");
+          })}
+          className="space-y-6"
+        >
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             {/* Left Column - Main Details */}
-            <div className="space-y-6 lg:col-span-2">
+            <div className="min-w-0 space-y-6">
               {/* Basic Info */}
-              <Card>
+              <Card className={ui.panel}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Product Details</CardTitle>
+                  <CardTitle className={ui.subheading}>Product Details</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   <FormField
                     control={form.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Name</FormLabel>
+                        <FormLabel className={ui.label}>Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="Product name" {...field} />
+                          <Input placeholder="Product name" className={ui.input} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -497,11 +524,12 @@ export default function CreateProductPage() {
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Description</FormLabel>
+                        <FormLabel className={ui.label}>Description</FormLabel>
                         <FormControl>
                           <Textarea
                             placeholder="Describe your product..."
-                            rows={5}
+                            rows={6}
+                            className={`${ui.input} min-h-40 resize-y`}
                             {...field}
                           />
                         </FormControl>
@@ -513,10 +541,10 @@ export default function CreateProductPage() {
               </Card>
 
               {/* Product Images */}
-              <Card>
+              <Card className={ui.panel}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Product Images</CardTitle>
-                  <CardDescription>
+                  <CardTitle className={ui.subheading}>Product Images</CardTitle>
+                  <CardDescription className={ui.muted}>
                     These are the default images for your product.
                   </CardDescription>
                 </CardHeader>
@@ -922,11 +950,11 @@ export default function CreateProductPage() {
             </div>
 
             {/* Right Column - Pricing, Status */}
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               {/* Pricing */}
-              <Card>
+              <Card className={ui.panel}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Pricing</CardTitle>
+                  <CardTitle className={ui.subheading}>Pricing</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -934,13 +962,14 @@ export default function CreateProductPage() {
                     name="price"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Price</FormLabel>
+                        <FormLabel className={ui.label}>Price</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             step="0.01"
                             min="0"
                             placeholder="0.00"
+                            className={ui.input}
                             {...field}
                           />
                         </FormControl>
@@ -953,13 +982,14 @@ export default function CreateProductPage() {
                     name="compare_at_price"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Compare at Price</FormLabel>
+                        <FormLabel className={ui.label}>Compare at Price</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             step="0.01"
                             min="0"
                             placeholder="0.00"
+                            className={ui.input}
                             {...field}
                             value={field.value ?? ""}
                           />
@@ -972,9 +1002,9 @@ export default function CreateProductPage() {
               </Card>
 
               {/* Inventory */}
-              <Card className={variantFields.length > 0 ? "opacity-60 bg-muted/20" : ""}>
+              <Card className={`${ui.panel} ${variantFields.length > 0 ? "opacity-60 bg-[#F5F3F1]" : ""}`}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Inventory</CardTitle>
+                  <CardTitle className={ui.subheading}>Inventory</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -982,13 +1012,14 @@ export default function CreateProductPage() {
                     name="stock_quantity"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Base Stock Quantity</FormLabel>
+                        <FormLabel className={ui.label}>Base Stock Quantity</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             min="0"
                             step="1"
                             placeholder="0"
+                            className={ui.input}
                             {...field}
                             disabled={variantFields.length > 0}
                           />
@@ -1010,9 +1041,9 @@ export default function CreateProductPage() {
               </Card>
 
               {/* Organization */}
-              <Card>
+              <Card className={ui.panel}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Organization</CardTitle>
+                  <CardTitle className={ui.subheading}>Organization</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField

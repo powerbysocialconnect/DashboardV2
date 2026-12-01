@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,45 +13,110 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Lock, Palette, CheckCircle2, Info } from "lucide-react";
+import {
+  Lock,
+  Palette,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Sparkles,
+  AlertCircle,
+} from "lucide-react";
 import type { Store, StoreThemeConfig } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
+import { getPlan } from "@/lib/billing/plans";
 
 export default function ThemePage() {
   const supabase = createClient();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeThemeCode, setActiveThemeCode] = useState<string | null>(null);
+  const [activeThemeCode, setActiveThemeCode] = useState<string>("core");
+  const [hasPremiumThemes, setHasPremiumThemes] = useState<boolean>(false);
+  const [savingCode, setSavingCode] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const allThemes = getAllThemes();
 
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
 
       const { data: storeData } = await supabase
         .from("stores")
         .select("*")
         .eq("owner_id", user.id)
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      if (!storeData) { setLoading(false); return; }
+      if (!storeData) {
+        setLoading(false);
+        return;
+      }
       setStore(storeData as Store);
 
-      const { data: config } = await supabase
-        .from("store_theme_configs")
-        .select("theme_code")
-        .eq("store_id", storeData.id)
-        .maybeSingle();
+      const [{ data: config }, entRes] = await Promise.all([
+        supabase
+          .from("store_theme_configs")
+          .select("theme_code")
+          .eq("store_id", storeData.id)
+          .maybeSingle(),
+        fetch(`/api/dashboard/stores/${storeData.id}/entitlements`),
+      ]);
 
-      if (config) setActiveThemeCode((config as StoreThemeConfig).theme_code);
+      if (config) {
+        setActiveThemeCode((config as StoreThemeConfig).theme_code || "core");
+      }
+
+      if (entRes.ok) {
+        const entData = await entRes.json();
+        const plan = getPlan(entData.planSlug);
+        setHasPremiumThemes(Boolean(plan.features?.premiumThemes));
+      }
+
       setLoading(false);
     }
     init();
   }, [supabase]);
+
+  const handleSelectTheme = async (themeCode: string) => {
+    setSavingCode(themeCode);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/dashboard/store/theme", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ themeCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMessage({
+          type: "error",
+          text: data.error || "Could not switch theme.",
+        });
+      } else {
+        setActiveThemeCode(data.themeCode);
+        setStatusMessage({
+          type: "success",
+          text: "Theme updated! Your live storefront now uses the new layout.",
+        });
+      }
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Network error while updating theme.",
+      });
+    } finally {
+      setSavingCode(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -57,52 +124,73 @@ export default function ThemePage() {
         <Skeleton className="mb-2 h-9 w-48" />
         <Skeleton className="h-5 w-72" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-48" />
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Skeleton key={i} className="h-56" />
           ))}
         </div>
       </div>
     );
   }
 
+  const customDomain = (store as { custom_domain?: string | null } | null)?.custom_domain;
+  const liveStoreUrl = customDomain
+    ? `https://${customDomain}`
+    : store?.subdomain
+    ? `https://${store.subdomain}.pixeocommerce.com`
+    : null;
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Theme & Design</h1>
-        <p className="text-muted-foreground">
-          View your store&apos;s active theme and available themes
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Theme &amp; Design</h1>
+          <p className="text-muted-foreground">
+            Switch your storefront theme anytime without losing products or orders.
+          </p>
+        </div>
+        {liveStoreUrl && (
+          <Button asChild variant="outline">
+            <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
+              Preview Live Store
+              <ExternalLink className="ml-2 h-4 w-4" />
+            </a>
+          </Button>
+        )}
       </div>
 
-      {/* Info banner */}
-      <Card className="border-blue-200 bg-blue-50/30">
-        <CardContent className="flex items-start gap-3 py-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-          <div>
-            <p className="text-sm font-medium text-blue-900">
-              Theme changes are managed by the PixeoCommerce team
-            </p>
-            <p className="text-xs text-blue-700/80 mt-0.5">
-              To request a theme change or customization, contact our support team.
-              We&apos;ll configure your store&apos;s look and feel to match your brand.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      {statusMessage && (
+        <Card
+          className={
+            statusMessage.type === "success"
+              ? "border-emerald-200 bg-emerald-50/60"
+              : "border-red-200 bg-red-50/60"
+          }
+        >
+          <CardContent className="flex items-center gap-3 py-3">
+            {statusMessage.type === "success" ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />
+            ) : (
+              <AlertCircle className="h-5 w-5 text-red-700 shrink-0" />
+            )}
+            <p className="text-sm font-medium">{statusMessage.text}</p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Theme grid */}
       <div>
         <h2 className="mb-4 text-lg font-semibold">Available Themes</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {allThemes.map((theme: ThemeDefinition) => {
             const isActive = activeThemeCode === theme.code;
+            const isLocked = Boolean(theme.minPlan) && !hasPremiumThemes;
+            const isSaving = savingCode === theme.code;
+
             return (
               <Card
                 key={theme.code}
-                className={`transition-all ${
-                  isActive
-                    ? "ring-2 ring-primary shadow-md"
-                    : "opacity-80 hover:opacity-100"
+                className={`flex flex-col justify-between transition-all ${
+                  isActive ? "ring-2 ring-primary shadow-md" : "hover:shadow-sm"
                 }`}
               >
                 <CardHeader className="pb-3">
@@ -116,18 +204,21 @@ export default function ThemePage() {
                         <CheckCircle2 className="mr-1 h-3 w-3" />
                         Active
                       </Badge>
-                    ) : (
+                    ) : isLocked ? (
                       <Badge variant="outline" className="text-muted-foreground">
                         <Lock className="mr-1 h-3 w-3" />
-                        Locked
+                        {theme.minPlan}+
                       </Badge>
+                    ) : (
+                      <Badge variant="secondary">Ready</Badge>
                     )}
                   </div>
                   <CardDescription className="text-xs">
                     {theme.description || "A professional PixeoCommerce theme."}
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+
+                <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Version</span>
@@ -137,15 +228,35 @@ export default function ThemePage() {
                       <span className="text-muted-foreground">Sections</span>
                       <span>{theme.editableSections.length}</span>
                     </div>
-                    {theme.minPlan && (
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Requires</span>
-                        <Badge variant="secondary" className="text-[10px] h-5">
-                          {theme.minPlan}
-                        </Badge>
-                      </div>
-                    )}
                   </div>
+
+                  {isActive ? (
+                    <Button disabled className="w-full" variant="secondary">
+                      Currently Active
+                    </Button>
+                  ) : isLocked ? (
+                    <Button asChild className="w-full" variant="outline">
+                      <Link href="/dashboard/billing">
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Upgrade to {theme.minPlan}
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      className="w-full"
+                      disabled={isSaving || savingCode !== null}
+                      onClick={() => handleSelectTheme(theme.code)}
+                    >
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Activating...
+                        </>
+                      ) : (
+                        "Activate Theme"
+                      )}
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             );
@@ -154,48 +265,44 @@ export default function ThemePage() {
       </div>
 
       {/* Current theme detail */}
-      {activeThemeCode && (() => {
+      {(() => {
         const activeDef = allThemes.find((t) => t.code === activeThemeCode);
         if (!activeDef) return null;
         return (
-          <>
-            <div>
-              <h2 className="mb-4 text-lg font-semibold">
-                Your Theme: {activeDef.name}
-              </h2>
-              <Card>
-                <CardContent className="py-6">
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      {activeDef.description}
-                    </p>
-                    {activeDef.editableTokens && activeDef.editableTokens.length > 0 && (
-                      <div>
-                        <p className="text-xs font-medium mb-2">Design Tokens</p>
-                        <div className="flex flex-wrap gap-2">
-                          {activeDef.editableTokens.map((t) => (
-                            <Badge key={t.key} variant="outline" className="text-[10px]">
-                              {t.label}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+          <div>
+            <h2 className="mb-4 text-lg font-semibold">
+              Active Theme Details: {activeDef.name}
+            </h2>
+            <Card>
+              <CardContent className="py-6">
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">{activeDef.description}</p>
+                  {activeDef.editableTokens && activeDef.editableTokens.length > 0 && (
                     <div>
-                      <p className="text-xs font-medium mb-2">Editable Sections</p>
+                      <p className="text-xs font-medium mb-2">Design Tokens</p>
                       <div className="flex flex-wrap gap-2">
-                        {activeDef.editableSections.map((s) => (
-                          <Badge key={s.id} variant="outline" className="text-[10px]">
-                            {s.label}
+                        {activeDef.editableTokens.map((t) => (
+                          <Badge key={t.key} variant="outline" className="text-[10px]">
+                            {t.label}
                           </Badge>
                         ))}
                       </div>
                     </div>
+                  )}
+                  <div>
+                    <p className="text-xs font-medium mb-2">Editable Sections</p>
+                    <div className="flex flex-wrap gap-2">
+                      {activeDef.editableSections.map((s) => (
+                        <Badge key={s.id} variant="outline" className="text-[10px]">
+                          {s.label}
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          </>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         );
       })()}
     </div>

@@ -6,10 +6,12 @@ import Stripe from "stripe";
  *
  * Strategy (tried in order):
  * 1. metadata.store_id on the session/payment intent/charge
- * 2. Look up the order by stripe_session_id
- * 3. Look up the order by stripe_payment_intent_id
+ * 2. Look up the store by Stripe Connect account ID
+ * 3. Look up the order by stripe_session_id
+ * 4. Look up the order by stripe_payment_intent_id
  *
  * Returns { storeId, orderId } or null if nothing could be resolved.
+ * Throws on Supabase query errors so webhooks can retry.
  */
 export async function resolveStoreFromStripeEvent(
   supabase: SupabaseClient,
@@ -26,14 +28,15 @@ export async function resolveStoreFromStripeEvent(
     };
   }
 
-  // 1b. If it's a Stripe Connect event, we can resolve the store via the account ID
+  // 1b. If it's a Stripe Connect event, resolve the store via the account ID
   if (event.account) {
-    const { data: store } = await supabase
+    const { data: store, error } = await supabase
       .from("stores")
       .select("id")
       .eq("stripe_account_id", event.account)
-      .single();
+      .maybeSingle();
 
+    if (error) throw error;
     if (store) {
       return {
         storeId: store.id,
@@ -44,12 +47,13 @@ export async function resolveStoreFromStripeEvent(
 
   // 2. For checkout.session.completed, look up by session id
   if (event.type === "checkout.session.completed" && obj.id) {
-    const { data: order } = await supabase
+    const { data: order, error } = await supabase
       .from("orders")
       .select("id, store_id")
       .eq("stripe_session_id", obj.id as string)
-      .single();
+      .maybeSingle();
 
+    if (error) throw error;
     if (order) {
       return { storeId: order.store_id, orderId: order.id };
     }
@@ -61,12 +65,13 @@ export async function resolveStoreFromStripeEvent(
     (obj.id as string); // payment_intent events have .id
 
   if (paymentIntentId && typeof paymentIntentId === "string" && paymentIntentId.startsWith("pi_")) {
-    const { data: order } = await supabase
+    const { data: order, error } = await supabase
       .from("orders")
       .select("id, store_id")
       .eq("stripe_payment_intent_id", paymentIntentId)
-      .single();
+      .maybeSingle();
 
+    if (error) throw error;
     if (order) {
       return { storeId: order.store_id, orderId: order.id };
     }
@@ -81,12 +86,13 @@ export async function resolveStoreFromStripeEvent(
         : (charge.payment_intent as Stripe.PaymentIntent)?.id;
 
     if (piId) {
-      const { data: order } = await supabase
+      const { data: order, error } = await supabase
         .from("orders")
         .select("id, store_id")
         .eq("stripe_payment_intent_id", piId)
-        .single();
+        .maybeSingle();
 
+      if (error) throw error;
       if (order) {
         return { storeId: order.store_id, orderId: order.id };
       }

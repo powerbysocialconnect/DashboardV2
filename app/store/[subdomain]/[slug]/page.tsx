@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/storefront/sections/SectionRenderer";
 import type { StorePage, Store, Product } from "@/types/database";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
@@ -107,14 +107,12 @@ export default async function StorePageRoute({
   const page = pageData as StorePage;
 
   return (
-    <CoreLayout
+    <ThemeShell
+      themeCode={config.themeConfig?.theme_code || "core"}
       store={{
-        name: store.name,
-        logo_url: store.logo_url,
-        description: store.description,
+        ...store,
         currency: store.currency || "USD",
       }}
-      currency={store.currency || "USD"}
       products={products}
       headerPages={headerPages}
       footerPages={footerPages}
@@ -128,6 +126,6 @@ export default async function StorePageRoute({
 
       {/* Page Sections */}
       <PageSectionsRenderer sections={page.content_json || []} />
-    </CoreLayout>
+    </ThemeShell>
   );
 }

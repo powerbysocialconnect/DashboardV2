@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const isProdDomain =
+    host === "pixeocommerce.com" || host.endsWith(".pixeocommerce.com");
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,7 +21,19 @@ export async function updateSession(request: NextRequest) {
           );
           supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options as any)
+            supabaseResponse.cookies.set(
+              name,
+              value,
+              (isProdDomain
+                ? {
+                    ...options,
+                    domain: ".pixeocommerce.com",
+                    path: "/",
+                    sameSite: "lax",
+                    secure: true,
+                  }
+                : options) as any
+            )
           );
         },
       },

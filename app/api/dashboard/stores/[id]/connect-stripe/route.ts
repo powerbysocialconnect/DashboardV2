@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 
 /**
  * POST /api/dashboard/stores/[id]/connect-stripe
@@ -11,18 +11,39 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   const storeId = params.id;
+  const userClient = createServerSupabaseClient();
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const supabase = createAdminClient();
 
   try {
-    // 1. Fetch store and current stripe_account_id
+    // 1. Fetch store and verify ownership
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("id, name, stripe_account_id, currency")
+      .select("id, owner_id, name, stripe_account_id, currency, public_status")
       .eq("id", storeId)
       .single();
 
     if (storeError || !store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+
+    if (store.owner_id !== user.id) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!profile?.is_admin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+
+    if (store.public_status === "trashed") {
+      return NextResponse.json({ error: "Cannot connect Stripe on a trashed store" }, { status: 403 });
     }
 
     let accountId = store.stripe_account_id;

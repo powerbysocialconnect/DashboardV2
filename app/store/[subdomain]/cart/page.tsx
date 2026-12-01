@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -73,7 +73,7 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
   };
 
   return (
-    <div className="bg-white min-h-screen pt-20 pb-32">
+    <div className="min-h-screen pt-20 pb-32">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
         
         <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr_350px] gap-12 lg:gap-24">
@@ -283,6 +283,7 @@ export default function CartPage() {
   const supabase = createClient();
   
   const [store, setStore] = useState<any>(null);
+  const [themeCode, setThemeCode] = useState<string>("core");
   const [shippingMethods, setShippingMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -296,15 +297,25 @@ export default function CartPage() {
 
       if (storeData) {
         setStore(storeData);
-        const { data: shippingData } = await supabase
-          .from("shipping_methods")
-          .select("*")
-          .eq("store_id", storeData.id)
-          .eq("active", true)
-          .order("rate", { ascending: true });
+        const [{ data: shippingData }, { data: themeConfig }] = await Promise.all([
+          supabase
+            .from("shipping_methods")
+            .select("*")
+            .eq("store_id", storeData.id)
+            .eq("active", true)
+            .order("rate", { ascending: true }),
+          supabase
+            .from("store_theme_configs")
+            .select("theme_code")
+            .eq("store_id", storeData.id)
+            .maybeSingle(),
+        ]);
 
         if (shippingData) {
           setShippingMethods(shippingData);
+        }
+        if (themeConfig?.theme_code) {
+          setThemeCode(themeConfig.theme_code);
         }
       }
       setLoading(false);
@@ -323,8 +334,8 @@ export default function CartPage() {
   if (!store) return <div>Store not found</div>;
 
   return (
-    <CoreLayout store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
       <CartContent store={store} subdomain={subdomain} shippingMethods={shippingMethods} />
-    </CoreLayout>
+    </ThemeShell>
   );
 }

@@ -14,8 +14,11 @@ function getStripe() {
   });
 }
 
-function getWebhookSecret() {
-  return process.env.STRIPE_WEBHOOK_SECRET!;
+function getWebhookSecrets(): string[] {
+  return [
+    process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+  ].filter((s): s is string => Boolean(s));
 }
 
 /**
@@ -31,7 +34,7 @@ function getWebhookSecret() {
  * 1. Resolves the store_id safely
  * 2. Inserts a store_events row
  * 3. Performs any order updates needed
- * 4. Never throws — returns 200 to Stripe even if sub-steps fail
+ * 4. Returns a retryable response if processing fails
  */
 export async function POST(request: NextRequest) {
   let event: Stripe.Event;
@@ -50,7 +53,28 @@ export async function POST(request: NextRequest) {
     }
 
     const stripe = getStripe();
-    event = stripe.webhooks.constructEvent(rawBody, sig, getWebhookSecret());
+    const secrets = getWebhookSecrets();
+    if (secrets.length === 0) {
+      return NextResponse.json(
+        { error: "Webhook secret not configured" },
+        { status: 500 }
+      );
+    }
+
+    let verifiedEvent: Stripe.Event | null = null;
+    let lastErr: unknown = null;
+    for (const secret of secrets) {
+      try {
+        verifiedEvent = stripe.webhooks.constructEvent(rawBody, sig, secret);
+        break;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (!verifiedEvent) {
+      throw lastErr instanceof Error ? lastErr : new Error("Webhook verification failed");
+    }
+    event = verifiedEvent;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Webhook verification failed";
     console.error("[stripe-webhook] Verification error:", message);
@@ -58,6 +82,67 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
+
+  // Claim the event before processing it. Stale processing claims can be reclaimed
+  // after a crashed invocation so Stripe retries are not lost.
+  const claimedAt = new Date().toISOString();
+  const { error: dedupError } = await supabase
+    .from("stripe_webhook_events")
+    .insert({
+      event_id: event.id,
+      account_id: event.account ?? null,
+      event_type: event.type,
+      status: "processing",
+      updated_at: claimedAt,
+    });
+
+  if (dedupError) {
+    if (dedupError.code !== "23505") {
+      console.error("[stripe-webhook] Idempotency log error:", dedupError.message);
+      return NextResponse.json(
+        { error: `Idempotency check failed: ${dedupError.message}` },
+        { status: 500 }
+      );
+    }
+
+    const { data: existingEvent, error: readEventError } = await supabase
+      .from("stripe_webhook_events")
+      .select("status")
+      .eq("event_id", event.id)
+      .maybeSingle();
+
+    if (readEventError || !existingEvent) {
+      return NextResponse.json(
+        { error: readEventError?.message || "Could not read webhook event state" },
+        { status: 500 }
+      );
+    }
+
+    if (existingEvent.status === "processed") {
+      console.log(`[stripe-webhook] Duplicate event skipped: ${event.id}`);
+      return NextResponse.json({ received: true, deduplicated: true });
+    }
+
+    const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const { data: reclaimedEvent, error: reclaimError } = await supabase
+      .from("stripe_webhook_events")
+      .update({ updated_at: claimedAt })
+      .eq("event_id", event.id)
+      .eq("status", "processing")
+      .lt("updated_at", staleBefore)
+      .select("event_id")
+      .maybeSingle();
+
+    if (reclaimError) {
+      return NextResponse.json({ error: reclaimError.message }, { status: 500 });
+    }
+    if (!reclaimedEvent) {
+      return NextResponse.json(
+        { error: "Webhook event is already being processed; retry later" },
+        { status: 500 }
+      );
+    }
+  }
 
   try {
     switch (event.type) {
@@ -82,8 +167,40 @@ export async function POST(request: NextRequest) {
         console.log(`[stripe-webhook] Unhandled event type: ${event.type}`);
     }
   } catch (err) {
-    // Log but always return 200 so Stripe doesn't retry indefinitely
-    console.error(`[stripe-webhook] Handler error for ${event.type}:`, err);
+    // Roll back dedupe record so Stripe's retry can re-process the failed event
+    const { error: cleanupError } = await supabase
+      .from("stripe_webhook_events")
+      .delete()
+      .eq("event_id", event.id)
+      .eq("status", "processing")
+      .eq("updated_at", claimedAt);
+
+    if (cleanupError) {
+      console.error(
+        `[stripe-webhook] Failed to roll back dedupe row for ${event.id}:`,
+        cleanupError.message
+      );
+    }
+
+    const message = err instanceof Error ? err.message : "Webhook handler failed";
+    console.error(`[stripe-webhook] Handler error for ${event.type}:`, message);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+
+  const processedAt = new Date().toISOString();
+  const { data: completedEvent, error: completionError } = await supabase
+    .from("stripe_webhook_events")
+    .update({ status: "processed", processed_at: processedAt, updated_at: processedAt })
+    .eq("event_id", event.id)
+    .eq("status", "processing")
+    .eq("updated_at", claimedAt)
+    .select("event_id")
+    .maybeSingle();
+
+  if (completionError || !completedEvent) {
+    const message = completionError?.message || "Could not mark webhook event processed";
+    console.error(`[stripe-webhook] Event completion update failed for ${event.id}:`, message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
@@ -108,11 +225,12 @@ async function handleCheckoutCompleted(
   }
 
   // 1. Check if an order already exists for this session (hollow order created by storefront)
-  const { data: existingOrder } = await supabase
+  const { data: existingOrder, error: existingOrderError } = await supabase
     .from("orders")
     .select("id")
     .eq("stripe_session_id", session.id)
-    .single();
+    .maybeSingle();
+  if (existingOrderError) throw existingOrderError;
 
   const stripe = getStripe();
   console.log(`[stripe-webhook] Processing ${session.id} (Existing order: ${existingOrder?.id || "No"})`);
@@ -246,67 +364,73 @@ async function handleCheckoutCompleted(
       if (orderError) throw orderError;
       order = data;
     }
-  } catch (err: any) {
-    if (err.code === "23505") {
-      console.log(`[stripe-webhook] Conflict detected, order likely handled by parallel webhook: ${fullSession.id}`);
-      return;
-    }
+  } catch (err) {
     console.error(`[stripe-webhook] CRITICAL: Order process failed!`, err);
-    return;
+    throw err;
   }
 
-  // 7. Create individual order items + decrement inventory
+  // 7. Create individual order items + atomically decrement inventory per item.
+  const { data: existingOrderItems, error: existingItemsError } = await supabase
+    .from("order_items")
+    .select("id, product_id, variant_id, quantity")
+    .eq("order_id", order.id)
+    .order("id", { ascending: true });
+
+  if (existingItemsError) throw existingItemsError;
+
+  const unmatchedExistingItems = [...(existingOrderItems || [])];
+
   for (const item of lineItems) {
     const stripeProduct = item.price?.product as Stripe.Product;
     const prodMetadata = stripeProduct.metadata || {};
     const productId = prodMetadata.supabase_product_id || metadata[`product_${item.id}`] || null;
     const variantId = prodMetadata.supabase_variant_id || null;
+    const quantity = item.quantity ?? 1;
 
-    // Check for existing item to avoid duplicates (idempotency within order)
-    const { data: existingItem } = await supabase
-      .from("order_items")
-      .select("id")
-      .eq("order_id", order.id)
-      .eq("product_id", productId)
-      .eq("variant_id", variantId)
-      .single();
+    // Match each line item 1-to-1 against existing order_items so repeated lines in one order stay distinct
+    const matchIndex = unmatchedExistingItems.findIndex(
+      (row) =>
+        (row.product_id ?? null) === (productId ?? null) &&
+        (row.variant_id ?? null) === (variantId ?? null) &&
+        row.quantity === quantity
+    );
 
-    if (existingItem) {
-      console.log(`[stripe-webhook] Order item already exists, skipping: ${productId}`);
-      continue;
+    let orderItemId: string;
+    if (matchIndex !== -1) {
+      const [matched] = unmatchedExistingItems.splice(matchIndex, 1);
+      orderItemId = matched.id;
+      console.log(`[stripe-webhook] Order item already exists (${orderItemId}), skipping insert`);
+    } else {
+      console.log(`[stripe-webhook] Inserting order_items for: ${productId}`);
+      const { data: insertedItem, error: itemsError } = await supabase
+        .from("order_items")
+        .insert({
+          order_id: order.id,
+          product_id: productId,
+          variant_id: variantId,
+          quantity,
+          unit_price: (item.price?.unit_amount ?? 0) / 100,
+          total_price: (item.amount_total ?? 0) / 100,
+        })
+        .select("id")
+        .single();
+
+      if (itemsError || !insertedItem) {
+        console.error(`[stripe-webhook] order_items insert failed:`, itemsError);
+        throw itemsError || new Error("Failed to insert order item");
+      }
+      orderItemId = insertedItem.id;
     }
 
-    console.log(`[stripe-webhook] Inserting order_items for: ${productId}`);
-    const { error: itemsError } = await supabase.from("order_items").insert({
-      order_id: order.id,
-      product_id: productId,
-      variant_id: variantId,
-      quantity: item.quantity ?? 1,
-      unit_price: (item.price?.unit_amount ?? 0) / 100,
-      total_price: (item.amount_total ?? 0) / 100,
-    });
-
-    if (itemsError) {
-      console.error(`[stripe-webhook] order_items insert failed:`, itemsError);
-    }
-
-    // Decrement stock
-    if (productId && item.quantity) {
-      try {
-        if (variantId) {
-          const { data: prod } = await supabase.from("products").select("variants").eq("id", productId).single();
-          if (prod?.variants) {
-            const updatedVariants = prod.variants.map((v: any) => v.id === variantId ? { ...v, stock: Math.max(0, (v.stock || 0) - (item.quantity ?? 1)) } : v);
-            await supabase.from("products").update({ variants: updatedVariants }).eq("id", productId);
-          }
-        } else {
-          await supabase.rpc("decrement_stock", {
-            p_product_id: productId,
-            p_quantity: item.quantity,
-          });
-        }
-      } catch (err) {
-        console.warn(`[stripe-webhook] Stock decrement skipped for ${productId}:`, err);
+    if (productId && quantity > 0) {
+      const { error: inventoryError } = await supabase.rpc(
+        "decrement_order_item_stock",
+        { p_order_item_id: orderItemId }
+      );
+      if (inventoryError) {
+        throw new Error(
+          `Inventory update failed for order item ${orderItemId}: ${inventoryError.message}`
+        );
       }
     }
   }
@@ -360,11 +484,12 @@ async function handlePaymentSucceeded(
 
   // Mark order as paid if it exists and isn't already
   if (resolved.orderId) {
-    await supabase
+    const { error: paidUpdateError } = await supabase
       .from("orders")
       .update({ status: "paid", updated_at: new Date().toISOString() })
       .eq("id", resolved.orderId)
       .in("status", ["pending", "processing"]);
+    if (paidUpdateError) throw paidUpdateError;
   }
 }
 

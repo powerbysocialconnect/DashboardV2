@@ -14,12 +14,22 @@ export async function POST(request: Request) {
     // Using admin client to bypass RLS for updating other users' stores
     const adminClient = createAdminClient();
 
+    const { data: profile } = await adminClient
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!profile?.is_admin) {
+      return NextResponse.json({ error: "Forbidden: admin access required" }, { status: 403 });
+    }
+
     // Parse the payload
     const body = await request.json();
     const { storeIds } = body;
 
-    if (!storeIds || !Array.isArray(storeIds) || storeIds.length === 0) {
-      return NextResponse.json({ error: "No store IDs provided" }, { status: 400 });
+    if (!storeIds || !Array.isArray(storeIds) || storeIds.length === 0 || storeIds.length > 100) {
+      return NextResponse.json({ error: "Provide between 1 and 100 store IDs" }, { status: 400 });
     }
 
     // Update stores

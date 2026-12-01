@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { CheckCircle2, ArrowRight, ShoppingBag, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -103,6 +103,7 @@ export default function SuccessPage() {
   const supabase = createClient();
 
   const [store, setStore] = useState<any>(null);
+  const [themeCode, setThemeCode] = useState<string>("core");
   const [loading, setLoading] = useState(true);
 
   // Clear the cart immediately on mount (using subdomain to target the correct cart)
@@ -126,7 +127,17 @@ export default function SuccessPage() {
         .select("*")
         .eq("subdomain", params.subdomain)
         .single();
-      if (data) setStore(data);
+      if (data) {
+        setStore(data);
+        const { data: themeConfig } = await supabase
+          .from("store_theme_configs")
+          .select("theme_code")
+          .eq("store_id", data.id)
+          .maybeSingle();
+        if (themeConfig?.theme_code) {
+          setThemeCode(themeConfig.theme_code);
+        }
+      }
       setLoading(false);
     }
     fetchStore();
@@ -143,8 +154,8 @@ export default function SuccessPage() {
   if (!store) return <div>Store not found</div>;
 
   return (
-    <CoreLayout store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
       <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} />
-    </CoreLayout>
+    </ThemeShell>
   );
 }

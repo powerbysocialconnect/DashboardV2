@@ -3,8 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { CoreLayout } from './core/CoreLayout';
+import GlowingLayout from './glowing/GlowingLayout';
 import { formatPrice } from '@/lib/currency';
-import { ThemeSectionRenderer } from './sections/SectionRenderer';
 
 export interface ThemeClasses {
   wrapper?: string;
@@ -21,24 +21,21 @@ export interface ThemeClasses {
   heroSubtitleOverride?: string;
 }
 
-/**
- * PRODUCT CARD
- */
 function ProductCard({ product, currency, subdomain = "" }: { product: any; currency: string; subdomain?: string }) {
   const mainImage = product.image_urls?.[0] || product.images?.[0] || 'https://via.placeholder.com/600x800?text=No+Image';
   const isSoldOut = product.stock !== undefined && product.stock <= 0;
 
-  const productHref = subdomain 
-    ? `/store/${subdomain}/product/${product.id}` 
+  const productHref = subdomain
+    ? `/store/${subdomain}/product/${product.id}`
     : `/product/${product.id}`;
 
   return (
     <Link href={productHref} className="group block cursor-pointer">
       <div className="relative w-full overflow-hidden rounded-[20px] bg-white transition-all duration-500 group-hover:shadow-xl">
-        <img 
-          src={mainImage} 
-          alt={product.name} 
-          className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105" 
+        <img
+          src={mainImage}
+          alt={product.name}
+          className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105"
         />
         {isSoldOut && (
           <div className="absolute top-4 left-4">
@@ -60,10 +57,9 @@ function ProductCard({ product, currency, subdomain = "" }: { product: any; curr
   );
 }
 
-export default function ThemeRenderer({
+function CoreThemeRenderer({
   store,
   products = [],
-  sections = [],
   headerPages = [],
   footerPages = [],
 }: any) {
@@ -89,3 +85,59 @@ export default function ThemeRenderer({
   );
 }
 
+/**
+ * Extensible theme component map. Add new themes here as they are registered
+ * in `lib/themes/registry.ts` so every theme shares the same catalog, cart,
+ * and checkout data without losing products when switching.
+ */
+const THEME_COMPONENTS: Record<string, React.ComponentType<any>> = {
+  core: CoreThemeRenderer,
+  glowing: GlowingLayout,
+};
+
+export function ThemeShell({
+  themeCode = 'core',
+  store,
+  products = [],
+  headerPages = [],
+  footerPages = [],
+  settings = {},
+  sections = [],
+  children,
+}: any) {
+  const code = String(themeCode || 'core').toLowerCase();
+  const currency = store?.currency || 'USD';
+
+  if (code === 'glowing') {
+    return (
+      <GlowingLayout
+        store={store}
+        products={products}
+        headerPages={headerPages}
+        footerPages={footerPages}
+        settings={settings}
+        sections={sections}
+      >
+        {children}
+      </GlowingLayout>
+    );
+  }
+
+  return (
+    <CoreLayout
+      store={store}
+      currency={currency}
+      products={products}
+      headerPages={headerPages}
+      footerPages={footerPages}
+    >
+      {children}
+    </CoreLayout>
+  );
+}
+
+export default function ThemeRenderer(props: any) {
+  const code = String(props?.themeCode || 'core').toLowerCase();
+  const SelectedTheme = THEME_COMPONENTS[code] || THEME_COMPONENTS.core;
+  return <SelectedTheme {...props} />;
+}

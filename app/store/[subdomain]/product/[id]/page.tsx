@@ -4,7 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Product, ThemeSettings } from "@/types/database";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
@@ -55,7 +55,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   if (!store) notFound();
 
-  const [{ data: product }, { data: products }, { data: headerPages }, { data: footerPages }] = await Promise.all([
+  const [{ data: product }, { data: products }, { data: headerPages }, { data: footerPages }, { data: themeConfig }] = await Promise.all([
     supabase
       .from("products")
       .select(`
@@ -109,23 +109,31 @@ export default async function ProductPage({ params }: PageProps) {
       .eq("show_in_footer", true)
       .order("footer_order", { ascending: true })
       .order("created_at", { ascending: true }),
+    supabase
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", store.id)
+      .maybeSingle(),
   ]);
 
   if (!product) notFound();
 
+  const themeCode = themeConfig?.theme_code || "core";
+
   return (
-    <CoreLayout 
-      store={store} 
-      currency={store.currency || 'USD'} 
+    <ThemeShell
+      themeCode={themeCode}
+      store={store}
+      currency={store.currency || 'USD'}
       products={products || []}
       headerPages={(headerPages || []) as any}
       footerPages={(footerPages || []) as any}
     >
-      <ProductDetailView 
-        product={product} 
-        store={store} 
-        subdomain={params.subdomain} 
+      <ProductDetailView
+        product={product}
+        store={store}
+        subdomain={params.subdomain}
       />
-    </CoreLayout>
+    </ThemeShell>
   );
 }

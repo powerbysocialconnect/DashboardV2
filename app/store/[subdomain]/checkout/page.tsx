@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
@@ -541,6 +541,7 @@ export default function CheckoutPage() {
   const supabase = createClient();
   
   const [store, setStore] = useState<any>(null);
+  const [themeCode, setThemeCode] = useState<string>("core");
   const [shippingMethods, setShippingMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -558,15 +559,25 @@ export default function CheckoutPage() {
           setLoading(false);
           return;
         }
-        const { data: shippingData } = await supabase
-          .from("shipping_methods")
-          .select("*")
-          .eq("store_id", storeData.id)
-          .eq("active", true)
-          .order("rate", { ascending: true });
+        const [{ data: shippingData }, { data: themeConfig }] = await Promise.all([
+          supabase
+            .from("shipping_methods")
+            .select("*")
+            .eq("store_id", storeData.id)
+            .eq("active", true)
+            .order("rate", { ascending: true }),
+          supabase
+            .from("store_theme_configs")
+            .select("theme_code")
+            .eq("store_id", storeData.id)
+            .maybeSingle(),
+        ]);
 
         if (shippingData) {
           setShippingMethods(shippingData);
+        }
+        if (themeConfig?.theme_code) {
+          setThemeCode(themeConfig.theme_code);
         }
       }
       setLoading(false);
@@ -593,8 +604,8 @@ export default function CheckoutPage() {
   }
 
   return (
-    <CoreLayout store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
       <CheckoutContent store={store} subdomain={subdomain} shippingMethods={shippingMethods} />
-    </CoreLayout>
+    </ThemeShell>
   );
 }

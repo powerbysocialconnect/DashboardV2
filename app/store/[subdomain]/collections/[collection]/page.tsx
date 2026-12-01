@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
-import { CoreLayout } from "@/components/themes/core/CoreLayout";
+import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
@@ -95,13 +95,13 @@ export default async function CollectionPage({
   }
 
   return (
-    <CoreLayout
+    <ThemeShell
+      themeCode={config.themeConfig?.theme_code || "core"}
       store={{
         ...store,
         currency: store.currency || "USD",
       }}
-      currency={store.currency || "USD"}
-      products={[]} // We don't need all products for search overlay here if we want to save bandwidth, or pass them if needed
+      products={[]}
       headerPages={headerPages}
       footerPages={footerPages}
     >
@@ -184,7 +184,7 @@ export default async function CollectionPage({
           </div>
         )}
       </div>
-    </CoreLayout>
+    </ThemeShell>
   );
 }
 

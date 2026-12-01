@@ -14,19 +14,43 @@ export async function POST(req: NextRequest) {
     // 2. Get the file from request
     const formData = await req.formData();
     const file = formData.get("file") as File;
+    const storeId = formData.get("storeId") as string | null;
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+    if (!allowedTypes.includes(file.type)) {
+      return NextResponse.json({ error: "Unsupported file type" }, { status: 400 });
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      return NextResponse.json({ error: "File exceeds 10MB limit" }, { status: 400 });
+    }
+
+    const adminSupabase = createAdminClient();
+
+    if (storeId) {
+      const { data: store } = await adminSupabase
+        .from("stores")
+        .select("id, owner_id, public_status")
+        .eq("id", storeId)
+        .maybeSingle();
+
+      if (!store || store.owner_id !== user.id) {
+        return NextResponse.json({ error: "Forbidden: store not owned by user" }, { status: 403 });
+      }
+      if (store.public_status === "trashed") {
+        return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
+      }
+    }
+
     // 3. Prepare for upload
     const buffer = Buffer.from(await file.arrayBuffer());
-    const fileExt = file.name.split(".").pop();
+    const fileExt = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
     const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-    const filePath = `${user.id}/${fileName}`; // Organized by user ID
-
-    // 4. Use Admin Client to bypass RLS
-    const adminSupabase = createAdminClient();
+    const filePath = storeId ? `stores/${storeId}/${fileName}` : `${user.id}/${fileName}`;
     
     const { data, error: uploadError } = await adminSupabase.storage
       .from("products")

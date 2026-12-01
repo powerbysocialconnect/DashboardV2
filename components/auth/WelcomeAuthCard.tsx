@@ -3,7 +3,19 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+
+const oauthProviders = {
+  google: {
+    label: "Google",
+    icon: "/icons/google.png",
+  },
+  github: {
+    label: "GitHub",
+    icon: "/icons/github.png",
+  },
+} as const;
 
 export function WelcomeAuthCard() {
   const [email, setEmail] = useState("");
@@ -137,22 +149,30 @@ export function WelcomeAuthCard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => handleOAuthLogin("google")}
-          disabled={Boolean(loading)}
-          className={ui.button}
-        >
-          {loading === "google" ? "Connecting…" : "Google"}
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOAuthLogin("github")}
-          disabled={Boolean(loading)}
-          className={ui.button}
-        >
-          {loading === "github" ? "Connecting…" : "GitHub"}
-        </button>
+        {(Object.keys(oauthProviders) as Array<keyof typeof oauthProviders>).map(
+          (provider) => (
+            <button
+              key={provider}
+              type="button"
+              onClick={() => handleOAuthLogin(provider)}
+              disabled={Boolean(loading)}
+              aria-busy={loading === provider}
+              className={ui.button}
+            >
+              <Image
+                src={oauthProviders[provider].icon}
+                alt=""
+                aria-hidden
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] shrink-0 object-contain"
+              />
+              {loading === provider
+                ? "Connecting…"
+                : oauthProviders[provider].label}
+            </button>
+          )
+        )}
       </div>
 
       <span className="sr-only" role="status">

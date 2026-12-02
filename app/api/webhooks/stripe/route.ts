@@ -147,7 +147,13 @@ export async function POST(request: NextRequest) {
   try {
     switch (event.type) {
       case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded":
         await handleCheckoutCompleted(supabase, event);
+        break;
+
+      case "checkout.session.async_payment_failed":
+      case "checkout.session.expired":
+        await handleCheckoutFailed(supabase, event);
         break;
 
       case "payment_intent.succeeded":
@@ -321,16 +327,20 @@ async function handleCheckoutCompleted(
 
   // 6. Create or Enrich the order
   let order;
-  const orderData = {
+  const paid =
+    fullSession.payment_status === "paid" ||
+    fullSession.payment_status === "no_payment_required";
+
+  const orderData: Record<string, unknown> = {
     store_id: resolved.storeId,
     customer_id: customerId,
-    status: "paid",
+    status: paid ? "paid" : "pending",
     total: (fullSession.amount_total ?? 0) / 100,
     subtotal: (fullSession.amount_subtotal ?? 0) / 100,
     tax: 0,
     shipping_cost: (fullSession.shipping_cost?.amount_total ?? 0) / 100,
     discount_amount: (fullSession.total_details?.amount_discount ?? 0) / 100,
-    currency: fullSession.currency?.toUpperCase() ?? "USD",
+    currency: fullSession.currency?.toUpperCase() ?? "GBP",
     stripe_session_id: fullSession.id,
     stripe_payment_intent_id:
       typeof fullSession.payment_intent === "string"
@@ -338,11 +348,26 @@ async function handleCheckoutCompleted(
         : (fullSession.payment_intent as Stripe.PaymentIntent)?.id ?? null,
     fulfillment_status: "unfulfilled",
     products: productsArray,
-    address: addressObj
+    address: addressObj,
   };
 
   try {
     if (existingOrder) {
+      const { data: current, error: currentErr } = await supabase
+        .from("orders")
+        .select("status")
+        .eq("id", existingOrder.id)
+        .single();
+      if (currentErr) throw currentErr;
+
+      if (["refunded", "cancelled"].includes(current?.status ?? "")) {
+        console.log(`[stripe-webhook] Order ${existingOrder.id} is terminal (${current?.status}); skipping overwrite`);
+        return;
+      }
+      if (!paid && current?.status === "paid") {
+        delete orderData.status;
+      }
+
       console.log(`[stripe-webhook] Enriching existing order: ${existingOrder.id}`);
       const { data, error: updateError } = await supabase
         .from("orders")
@@ -379,6 +404,7 @@ async function handleCheckoutCompleted(
   if (existingItemsError) throw existingItemsError;
 
   const unmatchedExistingItems = [...(existingOrderItems || [])];
+  const itemFailures: string[] = [];
 
   for (const item of lineItems) {
     const stripeProduct = item.price?.product as Stripe.Product;
@@ -386,6 +412,11 @@ async function handleCheckoutCompleted(
     const productId = prodMetadata.supabase_product_id || metadata[`product_${item.id}`] || null;
     const variantId = prodMetadata.supabase_variant_id || null;
     const quantity = item.quantity ?? 1;
+    const lineTotal = (item.amount_total ?? 0) / 100;
+    const unitPrice =
+      quantity > 0
+        ? Number((lineTotal / quantity).toFixed(2))
+        : (item.price?.unit_amount ?? 0) / 100;
 
     // Match each line item 1-to-1 against existing order_items so repeated lines in one order stay distinct
     const matchIndex = unmatchedExistingItems.findIndex(
@@ -409,15 +440,17 @@ async function handleCheckoutCompleted(
           product_id: productId,
           variant_id: variantId,
           quantity,
-          unit_price: (item.price?.unit_amount ?? 0) / 100,
-          total_price: (item.amount_total ?? 0) / 100,
+          price: unitPrice,
+          unit_price: unitPrice,
+          total_price: lineTotal,
         })
         .select("id")
         .single();
 
       if (itemsError || !insertedItem) {
         console.error(`[stripe-webhook] order_items insert failed:`, itemsError);
-        throw itemsError || new Error("Failed to insert order item");
+        itemFailures.push(`${productId ?? "unknown"}: ${itemsError?.message ?? "insert failed"}`);
+        continue;
       }
       orderItemId = insertedItem.id;
     }
@@ -428,10 +461,24 @@ async function handleCheckoutCompleted(
         { p_order_item_id: orderItemId }
       );
       if (inventoryError) {
-        throw new Error(
-          `Inventory update failed for order item ${orderItemId}: ${inventoryError.message}`
-        );
+        itemFailures.push(`stock(${orderItemId}): ${inventoryError.message}`);
+        continue;
       }
+    }
+  }
+
+  if (itemFailures.length > 0) {
+    await logStoreEvent(supabase, {
+      store_id: resolved.storeId,
+      order_id: order.id,
+      customer_id: customerId,
+      source: "system",
+      event_type: "order.items_partial_failure",
+      event_status: "failed",
+      payload: { failures: itemFailures, line_item_count: lineItems.length },
+    });
+    if (lineItems.length > 0 && itemFailures.length === lineItems.length) {
+      throw new Error(`All order items failed for order ${order.id}: ${itemFailures.join("; ")}`);
     }
   }
 
@@ -457,6 +504,41 @@ async function handleCheckoutCompleted(
     event_type: "order.created",
     event_status: "success",
     payload: { order_id: order.id },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// checkout.session.async_payment_failed / checkout.session.expired
+// ---------------------------------------------------------------------------
+async function handleCheckoutFailed(
+  supabase: ReturnType<typeof createAdminClient>,
+  event: Stripe.Event
+) {
+  const session = event.data.object as Stripe.Checkout.Session;
+  const resolved = await resolveStoreFromStripeEvent(supabase, event);
+  if (!resolved) return;
+
+  const { data: updatedOrder, error: updateError } = await supabase
+    .from("orders")
+    .update({ status: "failed", updated_at: new Date().toISOString() })
+    .eq("stripe_session_id", session.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (updateError) throw updateError;
+
+  await logStoreEvent(supabase, {
+    store_id: resolved.storeId,
+    order_id: updatedOrder?.id ?? resolved.orderId ?? null,
+    source: "stripe",
+    event_type: "checkout.session.failed",
+    event_status: "failed",
+    payload: {
+      stripe_event_id: event.id,
+      stripe_event_type: event.type,
+      stripe_session_id: session.id,
+    },
   });
 }
 

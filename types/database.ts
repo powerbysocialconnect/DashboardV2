@@ -40,10 +40,13 @@ export type StoreEventSource = "stripe" | "system" | "admin" | "dashboard";
 
 export type StoreEventType =
   | "checkout.session.completed"
+  | "checkout.session.failed"
+  | "checkout.return_url_rejected"
   | "payment.succeeded"
   | "payment.failed"
   | "order.created"
   | "order.paid"
+  | "order.items_partial_failure"
   | "order.refunded"
   | "order.fulfillment_updated"
   | "order.shipped"
@@ -285,7 +288,9 @@ export interface OrderItem {
   id: string;
   order_id: string;
   product_id: string;
+  variant_id?: string | null;
   quantity: number;
+  price?: number;
   unit_price: number;
   total_price: number;
   variant_selections: Record<string, string> | null;

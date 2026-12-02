@@ -1,6 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import { z } from "zod";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolveSafeReturnUrl } from "@/lib/commerce/safeReturnUrl";
+import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+
+const CheckoutItemSchema = z.object({
+  productId: z.string().uuid(),
+  variantId: z.string().uuid().optional().nullable(),
+  quantity: z.number().int().min(1).max(99).optional().default(1),
+});
+
+const CheckoutBodySchema = z.object({
+  items: z.array(CheckoutItemSchema).min(1).max(50),
+  success_url: z.string().optional(),
+  cancel_url: z.string().optional(),
+  discount_code: z.string().trim().max(100).optional().nullable(),
+  customer_details: z
+    .object({
+      email: z.string().email().optional().or(z.literal("")),
+      firstName: z.string().max(100).optional(),
+      lastName: z.string().max(100).optional(),
+      address: z.string().max(500).optional(),
+    })
+    .optional(),
+  shipping_rate_id: z.string().uuid().optional().nullable(),
+});
+
+// shipping_methods has no country column yet; narrowed from 32 countries to UK/IE until per-store shipping zones are added.
+const ALLOWED_SHIPPING_COUNTRIES = ["GB", "IE"] as const;
 
 export async function POST(
   request: NextRequest,
@@ -10,16 +39,38 @@ export async function POST(
   const storeId = params.id;
 
   try {
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id } = await request.json();
-
-    if (!items || items.length === 0) {
-      return NextResponse.json({ error: "No items provided" }, { status: 400 });
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: { code: "BAD_REQUEST", message: "Invalid JSON request body." } },
+        { status: 400 }
+      );
     }
 
-    // 1. Fetch store, lifecycle status, and Stripe Connect ID
+    const parsed = CheckoutBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "BAD_REQUEST",
+            message: parsed.error.issues[0]?.message || "Invalid checkout payload.",
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id } =
+      parsed.data;
+
+    // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("stripe_account_id, name, currency, stripe_connected, is_disabled, public_status, public_notice_copy")
+      .select(
+        "stripe_account_id, name, currency, stripe_connected, is_disabled, public_status, public_notice_copy, subdomain, custom_storefront_url"
+      )
       .eq("id", storeId)
       .single();
 
@@ -53,6 +104,19 @@ export async function POST(
       );
     }
 
+    const currency = (store.currency || "GBP").toLowerCase();
+    if (!/^[a-z]{3}$/.test(currency)) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "STORE_CURRENCY_INVALID",
+            message: "This store's currency is not configured.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+
     // 2. Fetch Shipping Method if provided (scoped to storeId)
     let shippingRateData = null;
     if (shipping_rate_id) {
@@ -62,14 +126,14 @@ export async function POST(
         .eq("id", shipping_rate_id)
         .eq("store_id", storeId)
         .single();
-      
+
       if (shippingMethod) {
         shippingRateData = {
           display_name: shippingMethod.name,
-          type: 'fixed_amount' as const,
+          type: "fixed_amount" as const,
           fixed_amount: {
             amount: Math.round(shippingMethod.rate * 100),
-            currency: store.currency.toLowerCase() || 'gbp',
+            currency,
           },
         };
       }
@@ -77,20 +141,24 @@ export async function POST(
 
     // 3. Prepare line items for Stripe and validate stock
     const lineItems = [];
+    let needsShipping = false;
+
     for (const item of items) {
       // Fetch relational product and variant data
       const { data: product, error: productError } = await supabase
         .from("products")
-        .select(`
-          name, 
-          price, 
-          image_urls, 
+        .select(
+          `
+          name,
+          price,
+          image_urls,
           stock,
+          requires_shipping,
           product_variants(
-            id, 
-            sku, 
-            price, 
-            stock, 
+            id,
+            sku,
+            price,
+            stock,
             active,
             product_variant_options(
               product_option_values(
@@ -99,57 +167,68 @@ export async function POST(
               )
             )
           )
-        `)
+        `
+        )
         .eq("id", item.productId)
         .eq("store_id", storeId)
         .single();
 
       if (productError || !product) {
-        return NextResponse.json({
-          error: {
-            code: "PRODUCT_NOT_FOUND",
-            message: `Product with ID ${item.productId} was not found.`
-          }
-        }, { status: 404 });
+        return NextResponse.json(
+          {
+            error: {
+              code: "PRODUCT_NOT_FOUND",
+              message: `Product with ID ${item.productId} was not found.`,
+            },
+          },
+          { status: 404 }
+        );
+      }
+
+      if (product.requires_shipping !== false) {
+        needsShipping = true;
       }
 
       // Find specific variant if requested
-      const variant = item.variantId 
-        ? (product.product_variants || []).find((v: any) => v.id === item.variantId) 
+      const variant = item.variantId
+        ? (product.product_variants || []).find((v: any) => v.id === item.variantId)
         : null;
-      
+
       // Construct descriptive name
       let displayName = product.name;
       if (variant) {
         const options = (variant.product_variant_options || [])
           .map((vo: any) => vo.product_option_values?.value)
           .filter(Boolean);
-        
+
         if (options.length > 0) {
           displayName = `${product.name} - ${options.join(" / ")}`;
         } else if (variant.sku) {
           displayName = `${product.name} (${variant.sku})`;
         }
       }
-      
+
       // Stock Validation
       const availableStock = variant ? (variant.stock ?? 0) : (product.stock ?? 0);
-      const requestedQuantity = item.quantity || 1;
+      const requestedQuantity = item.quantity;
 
       if (availableStock < requestedQuantity) {
-        return NextResponse.json({
-          error: {
-            code: "OUT_OF_STOCK",
-            message: `Not enough stock for ${displayName}. Available: ${availableStock}`
-          }
-        }, { status: 400 });
+        return NextResponse.json(
+          {
+            error: {
+              code: "OUT_OF_STOCK",
+              message: `Not enough stock for ${displayName}. Available: ${availableStock}`,
+            },
+          },
+          { status: 400 }
+        );
       }
 
       const price = variant ? (variant.price || product.price) : product.price;
 
       lineItems.push({
         price_data: {
-          currency: store.currency.toLowerCase() || "usd",
+          currency,
           product_data: {
             name: displayName,
             images: product.image_urls?.[0] ? [product.image_urls[0]] : [],
@@ -176,67 +255,109 @@ export async function POST(
         .single();
 
       if (discount && discount.is_active) {
-        const subtotal = lineItems.reduce((acc, item) => acc + (item.price_data.unit_amount * item.quantity), 0) / 100;
+        const subtotal =
+          lineItems.reduce((acc, item) => acc + item.price_data.unit_amount * item.quantity, 0) /
+          100;
         if (!discount.min_order_amount || subtotal >= discount.min_order_amount) {
           couponId = discount.stripe_coupon_id;
         } else {
-          return NextResponse.json({
-            error: {
-              code: "DISCOUNT_MIN_AMOUNT_NOT_MET",
-              message: `Discount code requires a minimum order of ${discount.min_order_amount}`
-            }
-          }, { status: 400 });
+          return NextResponse.json(
+            {
+              error: {
+                code: "DISCOUNT_MIN_AMOUNT_NOT_MET",
+                message: `Discount code requires a minimum order of ${discount.min_order_amount}`,
+              },
+            },
+            { status: 400 }
+          );
         }
-      } else if (discount_code) {
-        return NextResponse.json({
-          error: {
-            code: "INVALID_DISCOUNT_CODE",
-            message: "The discount code provided is invalid or expired."
-          }
-        }, { status: 400 });
+      } else {
+        return NextResponse.json(
+          {
+            error: {
+              code: "INVALID_DISCOUNT_CODE",
+              message: "The discount code provided is invalid or expired.",
+            },
+          },
+          { status: 400 }
+        );
       }
     }
 
-    // 5. Create Stripe Checkout Session
+    // 5. Validate return URLs against the store's own origins
+    const safeSuccess = resolveSafeReturnUrl(
+      success_url,
+      store,
+      request.nextUrl.origin,
+      "/success?session_id={CHECKOUT_SESSION_ID}",
+      { requireSessionIdPlaceholder: true }
+    );
+    const safeCancel = resolveSafeReturnUrl(
+      cancel_url,
+      store,
+      request.nextUrl.origin,
+      "/cart"
+    );
+
+    if (safeSuccess.rejected || safeCancel.rejected) {
+      await logStoreEvent(supabase, {
+        store_id: storeId,
+        source: "system",
+        event_type: "checkout.return_url_rejected",
+        event_status: "failed",
+        payload: {
+          rejected_success_url: safeSuccess.rejected ? success_url : null,
+          rejected_cancel_url: safeCancel.rejected ? cancel_url : null,
+        },
+      });
+    }
+
+    // 6. Create Stripe Checkout Session
+    const checkoutRef = crypto.randomUUID();
     const sessionParams: any = {
       payment_method_types: ["card"],
       line_items: lineItems,
       mode: "payment",
       discounts: couponId ? [{ coupon: couponId }] : undefined,
       customer_email: customer_details?.email || undefined,
-      success_url: success_url || `${request.nextUrl.origin}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancel_url || `${request.nextUrl.origin}/cart`,
+      success_url: safeSuccess.url,
+      cancel_url: safeCancel.url,
       metadata: {
         store_id: storeId,
         headless: "true",
         type: "store_order",
+        checkout_ref: checkoutRef,
         discount_code: discount_code || "",
-        customer_name: `${customer_details?.firstName || ''} ${customer_details?.lastName || ''}`.trim(),
+        customer_name: `${customer_details?.firstName || ""} ${customer_details?.lastName || ""}`.trim(),
         customer_address: customer_details?.address || "",
-      },
-      shipping_address_collection: {
-        allowed_countries: ["GB", "US", "CA", "AU", "FR", "DE", "IT", "ES", "NL", "BE", "SE", "NO", "DK", "FI", "IE", "AT", "CH", "PT", "GR", "PL", "CZ", "HU", "NZ", "JP", "CN", "KR", "SG", "AE", "SA", "BR", "MX", "ZA"],
       },
     };
 
-    // Add shipping option if found
-    if (shippingRateData) {
-      sessionParams.shipping_options = [{ shipping_rate_data: shippingRateData }];
+    if (needsShipping) {
+      sessionParams.shipping_address_collection = {
+        allowed_countries: [...ALLOWED_SHIPPING_COUNTRIES],
+      };
+      if (shippingRateData) {
+        sessionParams.shipping_options = [{ shipping_rate_data: shippingRateData }];
+      }
+    } else {
+      sessionParams.billing_address_collection = "required";
     }
 
     const session = await stripe.checkout.sessions.create(sessionParams, {
       stripeAccount: store.stripe_account_id,
+      idempotencyKey: checkoutRef,
     });
 
     return NextResponse.json({ url: session.url });
   } catch (err: any) {
     console.error("[headless-checkout-error]", err);
     return NextResponse.json(
-      { 
-        error: { 
-          code: "INTERNAL_SERVER_ERROR", 
-          message: err.message || "An unexpected error occurred during checkout creation." 
-        } 
+      {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: err.message || "An unexpected error occurred during checkout creation.",
+        },
       },
       { status: 500 }
     );

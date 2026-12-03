@@ -1,0 +1,150 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useMemo } from "react";
+import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
+import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
+import { CartDrawer } from "./CartDrawer";
+import { SearchOverlay } from "./SearchOverlay";
+import { NavSidebar, type NavPage } from "./NavSidebar";
+
+export type { NavPage };
+
+export interface ThemeLayoutProps {
+  themeCode?: string;
+  store: any;
+  products?: any[];
+  categories?: any[];
+  headerPages?: NavPage[];
+  footerPages?: NavPage[];
+  settings?: Record<string, unknown>;
+  sections?: any[];
+  sectionOverrides?: any[];
+  children?: React.ReactNode;
+}
+
+export interface ThemeFrameProps extends ThemeLayoutProps {
+  header?: React.ComponentType<any>;
+  footer?: React.ComponentType<any>;
+  home?: React.ReactNode;
+}
+
+export interface StorefrontContextValue {
+  store: any;
+  products: any[];
+  categories: any[];
+  headerPages: NavPage[];
+  footerPages: NavPage[];
+  currency: string;
+  subdomain: string;
+  themeCode: string;
+  tokens: ResolvedTokens;
+  sections: any[];
+  sectionOverrides: any[];
+  uiStrings: UIStrings;
+}
+
+const StorefrontContext = createContext<StorefrontContextValue | null>(null);
+
+export function useStorefront(): StorefrontContextValue {
+  const ctx = useContext(StorefrontContext);
+  if (!ctx) {
+    throw new Error("useStorefront must be used within a <ThemeFrame>");
+  }
+  return ctx;
+}
+
+export function useStoreLink(): (path: string) => string {
+  const ctx = useContext(StorefrontContext);
+  const subdomain = ctx?.subdomain || "";
+  return useCallback(
+    (path: string) => {
+      const cleanPath = path.startsWith("/") ? path : `/${path}`;
+      return subdomain ? `/store/${subdomain}${cleanPath}` : cleanPath;
+    },
+    [subdomain]
+  );
+}
+
+export function useUIStrings(): UIStrings {
+  const ctx = useContext(StorefrontContext);
+  return ctx?.uiStrings ?? DEFAULT_UI_STRINGS;
+}
+
+export function ThemeFrame({
+  themeCode = "core",
+  store,
+  products = [],
+  categories = [],
+  headerPages = [],
+  footerPages = [],
+  settings = {},
+  sections = [],
+  sectionOverrides = [],
+  header: HeaderComponent,
+  footer: FooterComponent,
+  home,
+  children,
+}: ThemeFrameProps) {
+  const code = String(themeCode || "core").toLowerCase();
+  const themeDef = useMemo(() => getThemeByCode(code), [code]);
+  const tokens = useMemo(() => resolveTokens(settings, themeDef), [settings, themeDef]);
+  const uiStrings = useMemo(() => resolveUIStrings(themeDef?.uiStrings), [themeDef]);
+  const subdomain = store?.subdomain || "";
+  const currency = store?.currency || "GBP";
+
+  const value = useMemo<StorefrontContextValue>(
+    () => ({
+      store,
+      products,
+      categories,
+      headerPages,
+      footerPages,
+      currency,
+      subdomain,
+      themeCode: code,
+      tokens,
+      sections,
+      sectionOverrides,
+      uiStrings,
+    }),
+    [
+      store,
+      products,
+      categories,
+      headerPages,
+      footerPages,
+      currency,
+      subdomain,
+      code,
+      tokens,
+      sections,
+      sectionOverrides,
+      uiStrings,
+    ]
+  );
+
+  return (
+    <StorefrontContext.Provider value={value}>
+      <CartProvider subdomain={subdomain}>
+        <UIProvider>
+          <div
+            data-pc-theme={code}
+            data-pc-button={tokens.buttonStyle}
+            style={tokenStyle(tokens)}
+            className="pc-body min-h-screen flex flex-col bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
+          >
+            {HeaderComponent ? <HeaderComponent /> : null}
+            <CartDrawer />
+            <SearchOverlay />
+            <NavSidebar />
+            <main className="flex-1">{children ?? home ?? null}</main>
+            {FooterComponent ? <FooterComponent /> : null}
+          </div>
+        </UIProvider>
+      </CartProvider>
+    </StorefrontContext.Provider>
+  );
+}

@@ -18,7 +18,7 @@ export const coreTheme: ThemeDefinition = {
 
   editableTokens: [
     { key: "primaryColor", label: "Primary Color", type: "color", defaultValue: "#000000" },
-    { key: "accentColor", label: "Accent Color", type: "color", defaultValue: "#666666" },
+    { key: "accentColor", label: "Accent Color", type: "color", defaultValue: "#000000" },
     { key: "backgroundColor", label: "Background Color", type: "color", defaultValue: "#FFFFFF" },
     { key: "headingFont", label: "Heading Font", type: "font", defaultValue: "Inter" },
     { key: "bodyFont", label: "Body Font", type: "font", defaultValue: "Inter" },

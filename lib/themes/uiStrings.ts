@@ -1,0 +1,83 @@
+export interface UIStrings {
+  // Cart drawer
+  shoppingCart: string;
+  cartEmptyTitle: string;
+  cartEmptyDescription: string;
+  continueShopping: string;
+  subtotal: string;
+  discountCode: string;
+  discountCodePlaceholder: string;
+  apply: string;
+  applying: string;
+  remove: string;
+  discount: string;
+  total: string;
+  goToCheckout: string;
+  defaultVariant: string;
+  offSuffix: string;
+
+  // Search overlay
+  searchProducts: string;
+  searchPlaceholder: string;
+  noProductsFoundPrefix: string;
+  suggestions: string;
+  defaultSuggestions: string[];
+
+  // Navigation sidebar
+  menu: string;
+  home: string;
+  shopAll: string;
+  search: string;
+  social: string;
+
+  // Product / catalog
+  soldOut: string;
+  addToCart: string;
+  noProductsCatalog: string;
+}
+
+export const DEFAULT_UI_STRINGS: UIStrings = {
+  shoppingCart: "Shopping Cart",
+  cartEmptyTitle: "Your cart is empty",
+  cartEmptyDescription: "Items added to your cart will appear here.",
+  continueShopping: "Continue Shopping",
+  subtotal: "Subtotal",
+  discountCode: "Discount code",
+  discountCodePlaceholder: "ENTER CODE",
+  apply: "Apply",
+  applying: "...",
+  remove: "Remove",
+  discount: "Discount",
+  total: "Total",
+  goToCheckout: "Go to Checkout",
+  defaultVariant: "One Size / Default",
+  offSuffix: "OFF",
+
+  searchProducts: "Search Products",
+  searchPlaceholder: "TYPE TO SEARCH...",
+  noProductsFoundPrefix: "No products found for",
+  suggestions: "Suggestions",
+  defaultSuggestions: ["Latest Collections", "Accessories", "New Drops", "Essentials"],
+
+  menu: "Menu",
+  home: "Home",
+  shopAll: "Shop All",
+  search: "Search",
+  social: "Social",
+
+  soldOut: "Sold out",
+  addToCart: "Add to cart",
+  noProductsCatalog: "No products found.",
+};
+
+export function resolveUIStrings(overrides?: Partial<UIStrings>): UIStrings {
+  if (!overrides) return DEFAULT_UI_STRINGS;
+  return {
+    ...DEFAULT_UI_STRINGS,
+    ...overrides,
+    defaultSuggestions:
+      Array.isArray(overrides.defaultSuggestions) && overrides.defaultSuggestions.length > 0
+        ? overrides.defaultSuggestions
+        : DEFAULT_UI_STRINGS.defaultSuggestions,
+  };
+}

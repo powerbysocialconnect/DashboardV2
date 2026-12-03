@@ -1,0 +1,167 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatPrice } from "@/lib/currency";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
+
+export interface SearchOverlayProps {
+  products?: any[];
+  currency?: string;
+  subdomain?: string;
+}
+
+export function SearchOverlay(props: SearchOverlayProps = {}) {
+  const ctx = useStorefrontOptional();
+  const products = props.products ?? ctx?.products ?? [];
+  const currency = props.currency ?? ctx?.currency ?? "GBP";
+  const subdomain = props.subdomain ?? ctx?.subdomain ?? "";
+  const t = useUIStrings();
+  const getStoreLink = useStoreLink();
+
+  const { isSearchOpen, closeSearch } = useUI();
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (isSearchOpen) document.body.style.overflow = "hidden";
+    else document.body.style.overflow = "unset";
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [isSearchOpen]);
+
+  const filteredProducts =
+    query.length > 1
+      ? products
+          .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+          .slice(0, 6)
+      : [];
+
+  const productHref = (id: string) =>
+    subdomain ? `/store/${subdomain}/product/${id}` : getStoreLink(`/product/${id}`);
+
+  return (
+    <div
+      className={cn(
+        "fixed inset-0 z-[100] transition-all duration-500 ease-in-out",
+        isSearchOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
+      )}
+    >
+      <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-bg)_98%,transparent)] backdrop-blur-xl" />
+
+      <div className="relative h-full flex flex-col">
+        <div className="flex items-center justify-between px-6 md:px-12 h-16 md:h-20">
+          <span className="text-[10px] md:text-[11px] uppercase font-bold tracking-[0.25em] text-[var(--pc-text)]">
+            {t.searchProducts}
+          </span>
+          <button onClick={closeSearch} className="p-2 -mr-2 hover:opacity-40 transition-opacity">
+            <X className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
+          <div className="max-w-4xl mx-auto w-full pt-[5%] md:pt-[8%]">
+            <div className="w-full relative group">
+              <input
+                autoFocus={isSearchOpen}
+                type="text"
+                placeholder={t.searchPlaceholder}
+                className="w-full bg-transparent border-none text-3xl md:text-8xl font-black tracking-tighter uppercase placeholder:text-[color-mix(in_srgb,var(--pc-text)_20%,transparent)] focus:outline-none focus:ring-0 py-8 pr-12"
+                style={{
+                  WebkitTextStroke: "1px var(--pc-text)",
+                  WebkitTextFillColor: "transparent",
+                  color: "transparent",
+                }}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+
+              <span
+                className={cn(
+                  "absolute top-1/2 -translate-y-1/2 h-12 md:h-24 w-[2px] md:w-[4px] bg-[var(--pc-text)] pointer-events-none",
+                  query ? "hidden" : "inline-block animate-blink"
+                )}
+                style={{ left: "0", marginLeft: "2px" }}
+              />
+
+              <div className="h-[2px] w-full bg-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] relative">
+                <div
+                  className="absolute inset-y-0 left-0 bg-[var(--pc-text)] transition-transform duration-700 ease-out"
+                  style={{ transform: `scaleX(${query ? 1 : 0})`, transformOrigin: "left" }}
+                />
+              </div>
+            </div>
+
+            <div className="w-full mt-16 md:mt-24">
+              {query.length > 1 && filteredProducts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                  {filteredProducts.map((product) => {
+                    const thumb = product.image_urls?.[0] || product.images?.[0];
+                    return (
+                      <Link
+                        key={product.id}
+                        href={productHref(product.id)}
+                        onClick={closeSearch}
+                        className="flex items-center gap-6 p-4 rounded-[20px] hover:bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] transition-all group"
+                      >
+                        <div className="w-16 md:w-20 aspect-[3/4] bg-[var(--pc-surface)] rounded-lg overflow-hidden shrink-0 shadow-sm">
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt={product.name}
+                              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+                            />
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col">
+                          <h4 className="text-[14px] md:text-[16px] font-bold text-[var(--pc-text)] uppercase tracking-tight leading-tight">
+                            {product.name}
+                          </h4>
+                          <p className="text-[12px] text-[var(--pc-muted)] mt-2 font-bold tabular-nums">
+                            {formatPrice(product.price, currency)}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : query.length > 1 ? (
+                <p className="text-left py-20 text-[14px] font-medium text-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] italic">
+                  {t.noProductsFoundPrefix} &ldquo;{query}&rdquo;
+                </p>
+              ) : (
+                <div className="pt-8">
+                  <span className="text-[10px] md:text-[11px] uppercase font-bold tracking-[0.25em] text-[var(--pc-text)] block mb-8">
+                    {t.suggestions}
+                  </span>
+                  <div className="flex flex-wrap gap-3">
+                    {t.defaultSuggestions.map((tag) => (
+                      <button
+                        key={tag}
+                        onClick={() => setQuery(tag)}
+                        className="px-6 py-3 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-all duration-300"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function useStorefrontOptional() {
+  try {
+    return useStorefront();
+  } catch {
+    return null;
+  }
+}

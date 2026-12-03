@@ -1,0 +1,189 @@
+import type React from "react";
+import type { ThemeDefinition } from "@/lib/themes/types";
+import { isValidCssColor } from "@/lib/themes/validateThemeConfig";
+import type { ThemeSettings } from "@/types/database";
+
+export const PC_TOKEN_KEYS = [
+  "background",
+  "surface",
+  "text",
+  "muted",
+  "accent",
+  "accentText",
+  "border",
+  "headingFont",
+  "bodyFont",
+  "radius",
+  "buttonStyle",
+] as const;
+
+export type PcTokenKey = (typeof PC_TOKEN_KEYS)[number];
+
+export interface ResolvedTokens {
+  background: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+  accentText: string;
+  border: string;
+  headingFont: string;
+  bodyFont: string;
+  radius: number;
+  buttonStyle: "solid" | "outline" | "pill";
+}
+
+export const CORE_DEFAULT_TOKENS: ResolvedTokens = {
+  background: "#FFFFFF",
+  surface: "#FFFFFF",
+  text: "#000000",
+  muted: "#9CA3AF",
+  accent: "#000000",
+  accentText: "#FFFFFF",
+  border: "color-mix(in srgb, var(--pc-text) 5%, transparent)",
+  headingFont: "Inter",
+  bodyFont: "Inter",
+  radius: 0,
+  buttonStyle: "solid",
+};
+
+function sanitizeColor(value: unknown, fallback: string): string {
+  if (isValidCssColor(value)) return value.trim();
+  return fallback;
+}
+
+function coerceRadius(value: unknown, fallback: number): number {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
+
+function coerceButtonStyle(
+  value: unknown,
+  fallback: ResolvedTokens["buttonStyle"]
+): ResolvedTokens["buttonStyle"] {
+  if (value === "solid" || value === "outline" || value === "pill") {
+    return value;
+  }
+  return fallback;
+}
+
+function coerceFont(value: unknown, fallback: string): string {
+  if (typeof value === "string" && value.trim().length > 0) {
+    return value.trim();
+  }
+  return fallback;
+}
+
+export function getThemeTokenDefaults(themeDef?: ThemeDefinition): ResolvedTokens {
+  const fromSchema: Record<string, unknown> = {};
+  for (const token of themeDef?.editableTokens ?? []) {
+    if (token.defaultValue !== undefined) {
+      fromSchema[token.key] = token.defaultValue;
+    }
+  }
+
+  return {
+    background: sanitizeColor(
+      fromSchema.background ?? fromSchema.backgroundColor,
+      CORE_DEFAULT_TOKENS.background
+    ),
+    surface: sanitizeColor(fromSchema.surface, CORE_DEFAULT_TOKENS.surface),
+    text: sanitizeColor(
+      fromSchema.text ?? fromSchema.primaryColor,
+      CORE_DEFAULT_TOKENS.text
+    ),
+    muted: sanitizeColor(fromSchema.muted, CORE_DEFAULT_TOKENS.muted),
+    accent: sanitizeColor(
+      fromSchema.accent ?? fromSchema.accentColor,
+      CORE_DEFAULT_TOKENS.accent
+    ),
+    accentText: sanitizeColor(fromSchema.accentText, CORE_DEFAULT_TOKENS.accentText),
+    border: sanitizeColor(fromSchema.border, CORE_DEFAULT_TOKENS.border),
+    headingFont: coerceFont(fromSchema.headingFont, CORE_DEFAULT_TOKENS.headingFont),
+    bodyFont: coerceFont(fromSchema.bodyFont, CORE_DEFAULT_TOKENS.bodyFont),
+    radius: coerceRadius(fromSchema.radius, 16),
+    buttonStyle: coerceButtonStyle(fromSchema.buttonStyle, CORE_DEFAULT_TOKENS.buttonStyle),
+  };
+}
+
+/**
+ * Resolves global tokens from a stored/merged settings object and optional theme schema.
+ * Supports legacy v2 keys (`primaryColor -> text`, `accentColor -> accent`,
+ * `backgroundColor -> background`) when the new `--pc-*` keys are absent.
+ */
+export function resolveTokens(
+  settings?: Record<string, unknown> | Partial<ThemeSettings> | null,
+  themeDef?: ThemeDefinition
+): ResolvedTokens {
+  const defaults = getThemeTokenDefaults(themeDef);
+  const raw = (settings ?? {}) as Record<string, unknown>;
+
+  return {
+    background: sanitizeColor(raw.background ?? raw.backgroundColor, defaults.background),
+    surface: sanitizeColor(raw.surface, defaults.surface),
+    text: sanitizeColor(raw.text ?? raw.primaryColor, defaults.text),
+    muted: sanitizeColor(raw.muted, defaults.muted),
+    accent: sanitizeColor(raw.accent ?? raw.accentColor, defaults.accent),
+    accentText: sanitizeColor(raw.accentText, defaults.accentText),
+    border: sanitizeColor(raw.border, defaults.border),
+    headingFont: coerceFont(raw.headingFont, defaults.headingFont),
+    bodyFont: coerceFont(raw.bodyFont, defaults.bodyFont),
+    radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
+    buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
+  };
+}
+
+export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
+  return {
+    "--pc-bg": tokens.background,
+    "--pc-surface": tokens.surface,
+    "--pc-text": tokens.text,
+    "--pc-muted": tokens.muted,
+    "--pc-accent": tokens.accent,
+    "--pc-accent-text": tokens.accentText,
+    "--pc-border": tokens.border,
+    "--pc-font-heading": tokens.headingFont,
+    "--pc-font-body": tokens.bodyFont,
+    "--pc-radius": `${tokens.radius}px`,
+  } as React.CSSProperties;
+}
+
+/**
+ * Shared reverse bridge from schema tokens to legacy `ThemeSettings` fields.
+ * Used by `getStoreConfig` so both sides never disagree.
+ */
+export function mapTokensToLegacyThemeSettings(
+  tokens: Record<string, unknown>
+): Partial<ThemeSettings> {
+  return {
+    primaryColor:
+      (tokens.primaryColor as string) ||
+      (tokens.text as string) ||
+      (tokens.accent as string),
+    accentColor:
+      (tokens.accentColor as string) ||
+      (tokens.accent as string),
+    backgroundColor:
+      (tokens.backgroundColor as string) ||
+      (tokens.background as string),
+    headingFont: tokens.headingFont as string,
+    bodyFont: tokens.bodyFont as string,
+    ...(tokens.background !== undefined ? { background: tokens.background } : {}),
+    ...(tokens.surface !== undefined ? { surface: tokens.surface } : {}),
+    ...(tokens.text !== undefined ? { text: tokens.text } : {}),
+    ...(tokens.muted !== undefined ? { muted: tokens.muted } : {}),
+    ...(tokens.accent !== undefined ? { accent: tokens.accent } : {}),
+    ...(tokens.accentText !== undefined ? { accentText: tokens.accentText } : {}),
+    ...(tokens.border !== undefined ? { border: tokens.border } : {}),
+    ...(tokens.radius !== undefined ? { radius: tokens.radius } : {}),
+    ...(tokens.buttonStyle !== undefined ? { buttonStyle: tokens.buttonStyle } : {}),
+  } as Partial<ThemeSettings>;
+}

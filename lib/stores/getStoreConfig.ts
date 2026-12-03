@@ -10,6 +10,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
+import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 
 const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   primaryColor: "#111111",
@@ -64,23 +65,6 @@ function mapResolvedSectionsToHomepageLayout(
       ...(resolvedSection as Record<string, unknown>),
     } as HomepageSection;
   });
-}
-
-function mapTokensToLegacyThemeSettings(tokens: Record<string, unknown>): Partial<ThemeSettings> {
-  return {
-    primaryColor:
-      (tokens.primaryColor as string) ||
-      (tokens.accent as string) ||
-      (tokens.text as string),
-    accentColor:
-      (tokens.accentColor as string) ||
-      (tokens.accent as string),
-    backgroundColor:
-      (tokens.backgroundColor as string) ||
-      (tokens.background as string),
-    headingFont: tokens.headingFont as string,
-    bodyFont: tokens.bodyFont as string,
-  };
 }
 
 export interface StoreConfig {

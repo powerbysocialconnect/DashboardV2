@@ -40,6 +40,7 @@ export function NavSidebar(props: NavSidebarProps = {}) {
 
   const getStoreLink = (path: string) => {
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    // pc-allow: legacy GlowingLayout prop support until Phase 6
     return subdomain ? `/store/${subdomain}${cleanPath}` : cleanPath;
   };
 

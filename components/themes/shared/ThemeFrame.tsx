@@ -62,6 +62,7 @@ export function useStoreLink(): (path: string) => string {
   return useCallback(
     (path: string) => {
       const cleanPath = path.startsWith("/") ? path : `/${path}`;
+      // pc-allow: single getStoreLink implementation
       return subdomain ? `/store/${subdomain}${cleanPath}` : cleanPath;
     },
     [subdomain]
@@ -93,6 +94,7 @@ export function ThemeFrame({
   const tokens = useMemo(() => resolveTokens(settings, themeDef), [settings, themeDef]);
   const uiStrings = useMemo(() => resolveUIStrings(themeDef?.uiStrings), [themeDef]);
   const subdomain = store?.subdomain || "";
+  // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
 
   const value = useMemo<StorefrontContextValue>(

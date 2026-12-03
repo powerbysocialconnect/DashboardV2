@@ -5,16 +5,16 @@
   "scripts": {
     "predev": "npm run theme:registry",
     "dev": "next dev",
-    "prebuild": "npm run theme:registry && npm run theme:check",
+    "prebuild": "npm run theme:registry && node --experimental-strip-types scripts/theme-check.ts --allow-legacy-glowing",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "pretypecheck": "npm run theme:registry",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run theme:registry",
-    "theme:check": "node -e \"console.log('theme:check placeholder')\"",
+    "theme:check": "node --experimental-strip-types scripts/theme-check.ts",
     "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
-    "theme:preview": "node -e \"console.log('theme:preview placeholder')\"",
+    "theme:preview": "node -e \"console.log('Open http://localhost:3000/theme-preview/core after npm run dev')\"",
     "test:themes": "playwright test tests/themes"
   },
   "dependencies": {

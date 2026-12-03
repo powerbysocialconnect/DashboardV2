@@ -15,7 +15,7 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
     children,
   } = props;
 
-  const currency = store?.currency || "GBP";
+  const currency = store?.currency;
   const subdomain = store?.subdomain || "";
   const activeSections =
     Array.isArray(sections) && sections.length > 0

@@ -17,6 +17,7 @@ export interface CartDrawerProps {
 
 export function CartDrawer(props: CartDrawerProps = {}) {
   const ctx = useStorefrontOptional();
+  // pc-allow: platform GBP currency fallback
   const currency = props.currency ?? ctx?.currency ?? "GBP";
   const subdomain = props.subdomain ?? ctx?.subdomain ?? "";
   const storeId = props.storeId ?? ctx?.store?.id ?? "";
@@ -62,9 +63,13 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   }, [isCartOpen]);
 
   const itemHref = (id: string) =>
+    // pc-allow: legacy GlowingLayout prop support until Phase 6
     subdomain ? `/store/${subdomain}/product/${id}` : getStoreLink(`/product/${id}`);
 
-  const checkoutHref = subdomain ? `/store/${subdomain}/checkout` : getStoreLink("/checkout");
+  const checkoutHref = subdomain
+    ? // pc-allow: legacy GlowingLayout prop support until Phase 6
+      `/store/${subdomain}/checkout`
+    : getStoreLink("/checkout");
 
   return (
     <>

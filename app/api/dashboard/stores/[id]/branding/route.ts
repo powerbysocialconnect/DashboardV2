@@ -45,11 +45,19 @@ export async function GET(
     }
 
     const { admin, store } = access;
-    const { data: themeConfig } = await admin
-      .from("store_theme_configs")
-      .select("*")
-      .eq("store_id", storeId)
-      .maybeSingle();
+    const [{ data: themeConfig }, { data: pages }] = await Promise.all([
+      admin
+        .from("store_theme_configs")
+        .select("*")
+        .eq("store_id", storeId)
+        .maybeSingle(),
+      admin
+        .from("store_pages")
+        .select("title, slug")
+        .eq("store_id", storeId)
+        .eq("is_published", true)
+        .order("nav_order", { ascending: true }),
+    ]);
 
     const themeCode = themeConfig?.theme_code || "core";
     const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
@@ -84,6 +92,28 @@ export async function GET(
         mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
         focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
       },
+      announcementBar: {
+        enabled: resolved.sections.announcement_bar?.enabled !== false,
+        text: String(
+          resolved.sections.announcement_bar?.text ??
+            resolved.sections.announcement_bar?.title ??
+            ""
+        ),
+        linkLabel: String(
+          resolved.sections.announcement_bar?.linkLabel ??
+            resolved.sections.announcement_bar?.ctaLabel ??
+            ""
+        ),
+        linkUrl: String(
+          resolved.sections.announcement_bar?.linkUrl ??
+            resolved.sections.announcement_bar?.ctaUrl ??
+            ""
+        ),
+      },
+      pages: (pages || []).map((p: any) => ({
+        title: String(p.title || ""),
+        slug: String(p.slug || ""),
+      })),
     });
   } catch (err: any) {
     console.error("[dashboard/branding GET]", err);
@@ -129,6 +159,18 @@ export async function PUT(
       }
     }
 
+    const rawAnnouncement = (
+      body.announcementBar && typeof body.announcementBar === "object"
+        ? body.announcementBar
+        : null
+    ) as Record<string, unknown> | null;
+    if (rawAnnouncement && typeof rawAnnouncement.linkUrl === "string") {
+      const linkTrimmed = rawAnnouncement.linkUrl.trim();
+      if (linkTrimmed && !SAFE_ASSET_URL_RE.test(linkTrimmed)) {
+        return NextResponse.json({ error: "Invalid announcement linkUrl" }, { status: 400 });
+      }
+    }
+
     const { data: themeConfig } = await admin
       .from("store_theme_configs")
       .select("*")
@@ -164,6 +206,33 @@ export async function PUT(
       ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
       ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
     };
+
+    const prevAnnouncement = nextSections.announcement_bar || {};
+    if (rawAnnouncement) {
+      const stripHtml = (s: string) => s.replace(/<[^>]*>/g, "").trim();
+      const nextText =
+        typeof rawAnnouncement.text === "string"
+          ? stripHtml(rawAnnouncement.text).slice(0, 120)
+          : String(prevAnnouncement.text ?? prevAnnouncement.title ?? "");
+      const nextLinkLabel =
+        typeof rawAnnouncement.linkLabel === "string"
+          ? stripHtml(rawAnnouncement.linkLabel).slice(0, 30)
+          : String(prevAnnouncement.linkLabel ?? prevAnnouncement.ctaLabel ?? "");
+      const nextLinkUrl =
+        typeof rawAnnouncement.linkUrl === "string"
+          ? rawAnnouncement.linkUrl.trim()
+          : String(prevAnnouncement.linkUrl ?? prevAnnouncement.ctaUrl ?? "");
+
+      nextSections.announcement_bar = {
+        ...prevAnnouncement,
+        ...(typeof rawAnnouncement.enabled === "boolean"
+          ? { enabled: rawAnnouncement.enabled }
+          : {}),
+        text: nextText,
+        linkLabel: nextLinkLabel,
+        linkUrl: nextLinkUrl,
+      };
+    }
 
     const validation = validateThemeConfig(themeDef, {
       tokens: nextTokens,
@@ -227,11 +296,13 @@ export async function PUT(
         before: {
           logoUrl: store.logo_url || null,
           hero: prevHero,
+          announcementBar: prevAnnouncement,
           colors: existingSanitized.tokens,
         },
         after: {
           logoUrl: logoUrl !== undefined ? logoUrl || null : store.logo_url || null,
           hero: validation.sanitized.sections.hero,
+          announcementBar: validation.sanitized.sections.announcement_bar,
           colors: rawColors,
         },
       },

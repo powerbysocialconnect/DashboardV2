@@ -95,6 +95,8 @@ export default async function CollectionPage(props: CollectionPageProps) {
   return (
     <ThemeShell
       themeCode={config.themeConfig?.theme_code || "core"}
+      settings={config.effectiveThemeSettings}
+      sections={config.effectiveHomepageLayout}
       store={{
         ...store,
         currency: store.currency || "GBP",

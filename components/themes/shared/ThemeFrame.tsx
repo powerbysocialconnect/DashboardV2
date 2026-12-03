@@ -9,6 +9,7 @@ import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
+import { AnnouncementBarSection } from "../sections/page_blocks/index";
 
 export type { NavPage };
 
@@ -128,6 +129,14 @@ export function ThemeFrame({
     ]
   );
 
+  const announcementBarSection = useMemo(
+    () =>
+      sections.find(
+        (s) => s && (s.type === "announcement_bar" || s.id === "announcement_bar")
+      ),
+    [sections]
+  );
+
   return (
     <StorefrontContext.Provider value={value}>
       <CartProvider subdomain={subdomain}>
@@ -138,6 +147,9 @@ export function ThemeFrame({
             style={tokenStyle(tokens)}
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
+            {announcementBarSection && announcementBarSection.enabled !== false ? (
+              <AnnouncementBarSection section={announcementBarSection} />
+            ) : null}
             {HeaderComponent ? <HeaderComponent /> : null}
             <CartDrawer />
             <SearchOverlay />

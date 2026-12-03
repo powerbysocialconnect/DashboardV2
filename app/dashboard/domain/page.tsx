@@ -126,6 +126,9 @@ export default function DomainPage() {
   const [domainInput, setDomainInput] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [checkResults, setCheckResults] = useState<
+    Record<string, { status: "live" | "ssl_pending" | "dns_pending" | "error"; message: string }>
+  >({});
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string>("godaddy");
@@ -276,15 +279,49 @@ export default function DomainPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Check failed");
+        const errMsg = data.error || "Check failed";
+        toast.error(errMsg);
+        setCheckResults((prev) => ({
+          ...prev,
+          [domainId]: { status: "error", message: errMsg },
+        }));
       } else if (data.domain?.verification_status === "verified" && data.domain?.ssl_status === "active") {
-        toast.success(`${data.domain.domain} is live!`);
+        const msg = `${data.domain.domain} is live!`;
+        toast.success(msg);
+        setCheckResults((prev) => ({
+          ...prev,
+          [domainId]: { status: "live", message: msg },
+        }));
+      } else if (data.domain?.verification_status === "verified") {
+        const msg = `DNS verified for ${data.domain.domain} — SSL certificate is provisioning.`;
+        toast.info(msg);
+        setCheckResults((prev) => ({
+          ...prev,
+          [domainId]: { status: "ssl_pending", message: msg },
+        }));
       } else {
-        toast.info("DNS checked — still propagating. Try again in a few minutes.");
+        const records = Array.isArray(data.domain?.dns_records)
+          ? (data.domain.dns_records as DnsRecordHint[])
+          : [];
+        const recordSummary = records
+          .map((r) => `${r.type} (${r.host} → ${r.value})`)
+          .join(", ");
+        const msg = recordSummary
+          ? `Still waiting for DNS. Required records: ${recordSummary}.`
+          : data.domain?.last_error || "DNS checked — still propagating. Try again shortly.";
+        toast.info(msg);
+        setCheckResults((prev) => ({
+          ...prev,
+          [domainId]: { status: "dns_pending", message: msg },
+        }));
       }
       await loadDomains(store.id);
     } catch {
       toast.error("Network error");
+      setCheckResults((prev) => ({
+        ...prev,
+        [domainId]: { status: "error", message: "Network error while checking domain." },
+      }));
     } finally {
       setCheckingId(null);
     }
@@ -654,10 +691,24 @@ export default function DomainPage() {
                           ))}
                         </div>
 
-                        {d.last_error && (
-                          <p className="text-xs text-amber-600 dark:text-amber-400">
-                            {d.last_error}
+                        {checkResults[d.id] ? (
+                          <p
+                            className={`text-xs ${
+                              checkResults[d.id].status === "live"
+                                ? "text-green-600 dark:text-green-400"
+                                : checkResults[d.id].status === "error"
+                                  ? "text-destructive"
+                                  : "text-amber-600 dark:text-amber-400"
+                            }`}
+                          >
+                            {checkResults[d.id].message}
                           </p>
+                        ) : (
+                          d.last_error && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400">
+                              {d.last_error}
+                            </p>
+                          )
                         )}
                       </div>
                     );
@@ -669,8 +720,9 @@ export default function DomainPage() {
                       <div>
                         <h3 className="text-sm font-semibold">DNS Records to Add</h3>
                         <p className="text-xs text-muted-foreground">
-                          Add these records at your domain provider. DNS changes can take up to 24
-                          hours.
+                          Add these records at your domain provider. Domains are checked
+                          automatically once a day, or click Check now to verify immediately. DNS
+                          changes can take up to 24 hours.
                         </p>
                       </div>
 

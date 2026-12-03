@@ -299,6 +299,18 @@ export async function checkDomain(
   }
 
   if (!options?.skipRateLimit && actorId !== "cron") {
+    if (row.last_checked_at) {
+      const elapsedMs = Date.now() - new Date(row.last_checked_at).getTime();
+      const cooldownMs = 30_000;
+      if (elapsedMs >= 0 && elapsedMs < cooldownMs) {
+        const waitSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
+        throw new DomainServiceError(
+          `Please wait ${waitSeconds}s before checking ${row.domain} again.`,
+          429,
+          "RATE_LIMITED"
+        );
+      }
+    }
     await enforceRateLimit(row.store_id, "domain.check");
   }
 

@@ -51,6 +51,8 @@ function mergeFields(
 export function createAnnouncementBarSection(
   opts: {
     defaultText?: string;
+    defaultLinkLabel?: string;
+    defaultLinkUrl?: string;
     defaultBg?: string;
     defaultTextColor?: string;
   } & SectionOverrides = {}
@@ -64,9 +66,43 @@ export function createAnnouncementBarSection(
     defaultEnabled: opts.defaultEnabled ?? true,
     fields: mergeFields(
       [
-        { key: "text", label: "Announcement Text", type: "text", defaultValue: opts.defaultText ?? "Complimentary shipping on qualifying orders", placeholder: "e.g. Complimentary shipping on qualifying orders" },
-        { key: "backgroundColor", label: "Bar Background", type: "color", defaultValue: opts.defaultBg ?? "#1A1A1A" },
-        { key: "textColor", label: "Bar Text Color", type: "color", defaultValue: opts.defaultTextColor ?? "#FFFFFF" },
+        {
+          key: "text",
+          label: "Announcement Text",
+          type: "text",
+          maxLength: 120,
+          defaultValue: opts.defaultText ?? "",
+          placeholder: "e.g. Free UK delivery this weekend",
+        },
+        {
+          key: "linkLabel",
+          label: "Link Text",
+          type: "text",
+          maxLength: 30,
+          defaultValue: opts.defaultLinkLabel ?? "",
+          placeholder: "e.g. Shop now",
+        },
+        {
+          key: "linkUrl",
+          label: "Link URL",
+          type: "url",
+          defaultValue: opts.defaultLinkUrl ?? "",
+          placeholder: "/collections/all",
+        },
+        {
+          key: "backgroundColor",
+          label: "Bar Background",
+          type: "color",
+          defaultValue: opts.defaultBg ?? "",
+          helpText: "Leave empty to use theme accent color",
+        },
+        {
+          key: "textColor",
+          label: "Bar Text Color",
+          type: "color",
+          defaultValue: opts.defaultTextColor ?? "",
+          helpText: "Leave empty to use theme accent text color",
+        },
       ],
       opts.extraFields
     ),
@@ -118,7 +154,7 @@ export function createHeroSection(
     fields: mergeFields(
       [
         { key: "desktopImage", label: "Desktop Hero Image", type: "image", helpText: "Recommended: 1920×800px landscape" },
-        { key: "mobileImage", label: "Mobile Hero Image (optional)", type: "image", helpText: "Recommended: 800×1000px portrait" },
+        { key: "mobileImage", label: "Mobile Hero Image (optional)", type: "image", helpText: "Recommended: 1080×1350px portrait (4:5)" },
         { key: "overlayHeading", label: "Overlay Heading", type: "text", defaultValue: opts.defaultHeading ?? "", placeholder: "e.g. New Collection" },
         { key: "overlaySubheading", label: "Overlay Subheading", type: "text", defaultValue: opts.defaultSubheading ?? "", placeholder: "e.g. Discover our latest arrivals" },
         { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "Shop Now" },

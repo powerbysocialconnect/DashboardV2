@@ -107,6 +107,8 @@ export default async function StorePageRoute(props: PageProps) {
   return (
     <ThemeShell
       themeCode={config.themeConfig?.theme_code || "core"}
+      settings={config.effectiveThemeSettings}
+      sections={config.effectiveHomepageLayout}
       store={{
         ...store,
         currency: store.currency || "GBP",

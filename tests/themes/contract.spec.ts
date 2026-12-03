@@ -139,5 +139,85 @@ for (const code of THEMES) {
       await expect(page.locator(`[data-pc-theme="${code}"]`)).toBeVisible();
       await expect(page.locator("main")).toContainText("Our Story");
     });
+
+    test(`[${code}] announcement bar renders above header on every page and hides when off`, async ({
+      page,
+    }) => {
+      const onSections = Buffer.from(
+        JSON.stringify({
+          announcement_bar: {
+            enabled: true,
+            text: "Free UK delivery this weekend",
+          },
+        }),
+        "utf8"
+      ).toString("base64");
+
+      for (const p of ["home", "product", "cart", "collection", "page"]) {
+        await page.goto(
+          `${BASE_URL}/theme-preview/${code}?page=${p}&sections=${encodeURIComponent(onSections)}`,
+          { waitUntil: "networkidle" }
+        );
+        const bar = page.locator('[data-pc-announcement-bar="true"]');
+        await expect(bar, `Announcement bar missing on ${code} ${p}`).toHaveCount(1);
+        await expect(bar).toBeVisible();
+        await expect(bar).toContainText("Free UK delivery this weekend");
+
+        const isAboveHeader = await page.evaluate(() => {
+          const b = document.querySelector('[data-pc-announcement-bar="true"]');
+          const h = document.querySelector("header");
+          if (!b || !h) return false;
+          return b.getBoundingClientRect().top <= h.getBoundingClientRect().top;
+        });
+        expect(isAboveHeader, `Announcement bar should be above header on ${code} ${p}`).toBe(
+          true
+        );
+      }
+
+      const offSections = Buffer.from(
+        JSON.stringify({ announcement_bar: { enabled: false, text: "Hidden text" } }),
+        "utf8"
+      ).toString("base64");
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&sections=${encodeURIComponent(offSections)}`,
+        { waitUntil: "networkidle" }
+      );
+      await expect(page.locator('[data-pc-announcement-bar="true"]')).toHaveCount(0);
+    });
+
+    test(`[${code}] announcement bar text, link and colours follow sections override`, async ({
+      page,
+    }) => {
+      const customSections = Buffer.from(
+        JSON.stringify({
+          announcement_bar: {
+            enabled: true,
+            text: "Summer Drop Live",
+            linkLabel: "Shop now",
+            linkUrl: "/collections/all",
+            backgroundColor: "#1E3A8A",
+            textColor: "#FEF08A",
+          },
+        }),
+        "utf8"
+      ).toString("base64");
+
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&sections=${encodeURIComponent(customSections)}`,
+        { waitUntil: "networkidle" }
+      );
+
+      const bar = page.locator('[data-pc-announcement-bar="true"]');
+      await expect(bar).toContainText("Summer Drop Live");
+      await expect(bar).toContainText("Shop now");
+      await expect(bar.locator("a")).toHaveAttribute("href", "/store/fixture-shop/collections/all");
+
+      const styles = await bar.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, color: cs.color };
+      });
+      expect(styles.bg).toBe("rgb(30, 58, 138)");
+      expect(styles.color).toBe("rgb(254, 240, 138)");
+    });
   });
 }

@@ -39,7 +39,8 @@ export function SectionRenderer({
 
   switch (section.type) {
     case "announcement_bar":
-      return <AnnouncementBarSection section={section} />;
+      // Rendered above Header by ThemeFrame on every page
+      return null;
     case "hero":
       return <HeroSection settings={section} subdomain={subdomain} />;
     case "featured_products":

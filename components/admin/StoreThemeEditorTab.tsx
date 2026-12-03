@@ -308,6 +308,13 @@ export function StoreThemeEditorTab({ storeId }: StoreThemeEditorTabProps) {
                       </AccordionTrigger>
                       <AccordionContent className="px-5 pt-0 pb-6 border-t bg-muted/5">
                         <div className="pt-6">
+                          {section.type === "announcement_bar" &&
+                            isEnabled &&
+                            !String(sectionValues.text ?? sectionValues.title ?? "").trim() && (
+                              <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+                                Add text to show the bar
+                              </p>
+                            )}
                            <SectionFieldGroup
                             section={section}
                             values={sectionValues}

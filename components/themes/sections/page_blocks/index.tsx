@@ -312,16 +312,74 @@ export function SpacerSection({ section }: { section: PageSection & Record<strin
 }
 
 export function AnnouncementBarSection({ section }: { section: Record<string, any> }) {
-  if (!section.text) return null;
+  const storeLink = useStoreLink();
+  if (!section || section.enabled === false) return null;
+
+  const text = String(section.text ?? section.title ?? "").trim();
+  if (!text) return null;
+
+  const linkLabel = String(section.linkLabel ?? section.ctaLabel ?? "").trim();
+  const linkUrl = String(section.linkUrl ?? section.ctaUrl ?? "").trim();
+  const isInternal = linkUrl.startsWith("/") && !linkUrl.startsWith("//");
+  const isExternal = /^https?:\/\//i.test(linkUrl);
+  const hasValidLink = isInternal || isExternal;
+
+  const style: React.CSSProperties = {
+    backgroundColor: section.backgroundColor || "var(--pc-accent)",
+    color: section.textColor || "var(--pc-accent-text)",
+  };
+
+  const inner = (
+    <span className="inline-block max-w-full truncate align-bottom">
+      {text}
+      {linkLabel ? (
+        <>
+          <span className="mx-1.5 opacity-60">·</span>
+          <span className="underline underline-offset-2">{linkLabel}</span>
+        </>
+      ) : null}
+    </span>
+  );
+
+  if (hasValidLink) {
+    if (isInternal) {
+      return (
+        <div
+          data-pc-announcement-bar="true"
+          className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]"
+          style={style}
+        >
+          <Link href={storeLink(linkUrl)} className="block w-full truncate hover:opacity-90">
+            {inner}
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <div
+        data-pc-announcement-bar="true"
+        className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]"
+        style={style}
+      >
+        <a
+          href={linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full truncate hover:opacity-90"
+        >
+          {inner}
+        </a>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]"
-      style={{
-        backgroundColor: section.backgroundColor || "var(--pc-accent)",
-        color: section.textColor || "var(--pc-accent-text)",
-      }}
+      data-pc-announcement-bar="true"
+      className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em] truncate"
+      style={style}
     >
-      {section.text}
+      {inner}
     </div>
   );
 }

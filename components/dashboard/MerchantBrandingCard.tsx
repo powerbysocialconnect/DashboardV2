@@ -39,6 +39,13 @@ interface BrandingState {
     mobileImage: string;
     focalPoint: string;
   };
+  announcementBar: {
+    enabled: boolean;
+    text: string;
+    linkLabel: string;
+    linkUrl: string;
+  };
+  pages: Array<{ title: string; slug: string }>;
 }
 
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -136,6 +143,13 @@ export function MerchantBrandingCard({
         logoUrl: data.logoUrl || "",
         colors: data.colors,
         hero: data.hero,
+        announcementBar: data.announcementBar || {
+          enabled: false,
+          text: "",
+          linkLabel: "",
+          linkUrl: "",
+        },
+        pages: Array.isArray(data.pages) ? data.pages : [],
       };
       setState(loaded);
       const firstPreset = loaded.brandingSpec?.colorPresets?.[0];
@@ -217,6 +231,7 @@ export function MerchantBrandingCard({
           logoUrl: state.logoUrl,
           colors: state.colors,
           hero: state.hero,
+          announcementBar: state.announcementBar,
         }),
       });
       const data = await res.json();
@@ -522,6 +537,165 @@ export function MerchantBrandingCard({
               </div>
             )}
           </div>
+
+          {/* 4. Announcement bar */}
+          <div className="space-y-3 rounded-lg border p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-semibold">Announcement bar</h4>
+                <p className="text-xs text-muted-foreground">
+                  Shown above the header on every page of your store.
+                </p>
+              </div>
+              <div className="inline-flex rounded-md border p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState({
+                      ...state,
+                      announcementBar: { ...state.announcementBar, enabled: true },
+                    })
+                  }
+                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                    state.announcementBar.enabled
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  On
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState({
+                      ...state,
+                      announcementBar: { ...state.announcementBar, enabled: false },
+                    })
+                  }
+                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                    !state.announcementBar.enabled
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Off
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-muted-foreground">Message</span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {state.announcementBar.text.length}/120
+                </span>
+              </div>
+              <input
+                type="text"
+                maxLength={120}
+                value={state.announcementBar.text}
+                onChange={(e) =>
+                  setState({
+                    ...state,
+                    announcementBar: {
+                      ...state.announcementBar,
+                      text: e.target.value.slice(0, 120),
+                    },
+                  })
+                }
+                placeholder="e.g. Free UK delivery this weekend"
+                className="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
+              />
+              {state.announcementBar.enabled && !state.announcementBar.text.trim() && (
+                <p className="text-xs text-amber-700">Add text to show the bar</p>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-muted-foreground">Link text (optional)</span>
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={state.announcementBar.linkLabel}
+                  onChange={(e) =>
+                    setState({
+                      ...state,
+                      announcementBar: {
+                        ...state.announcementBar,
+                        linkLabel: e.target.value.slice(0, 30),
+                      },
+                    })
+                  }
+                  placeholder="e.g. Shop the sale"
+                  className="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
+                />
+              </label>
+              <div className="space-y-1 text-xs">
+                <span className="block font-medium text-muted-foreground">Link destination</span>
+                <div className="flex gap-1.5">
+                  <select
+                    value={
+                      state.announcementBar.linkUrl === "/collections/all" ||
+                      state.pages.some((p) => `/${p.slug}` === state.announcementBar.linkUrl)
+                        ? state.announcementBar.linkUrl
+                        : ""
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setState({
+                          ...state,
+                          announcementBar: {
+                            ...state.announcementBar,
+                            linkUrl: e.target.value,
+                          },
+                        });
+                      }
+                    }}
+                    className="w-28 shrink-0 rounded-md border bg-background px-2 py-1.5 text-xs"
+                  >
+                    <option value="">Pick page…</option>
+                    <option value="/collections/all">All products</option>
+                    {state.pages.map((p) => (
+                      <option key={p.slug} value={`/${p.slug}`}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={state.announcementBar.linkUrl}
+                    onChange={(e) =>
+                      setState({
+                        ...state,
+                        announcementBar: {
+                          ...state.announcementBar,
+                          linkUrl: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="/collections/all or https://..."
+                    className="min-w-0 flex-1 rounded-md border bg-background px-2.5 py-1.5 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {state.announcementBar.enabled && state.announcementBar.text.trim() && (
+              <div
+                className="truncate rounded px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-[0.18em]"
+                style={{
+                  backgroundColor: state.colors.accent,
+                  color: state.colors.accentText,
+                }}
+              >
+                {state.announcementBar.text.trim()}
+                {state.announcementBar.linkLabel.trim()
+                  ? ` · ${state.announcementBar.linkLabel.trim()}`
+                  : ""}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Live Mini Storefront Preview */}
@@ -541,6 +715,20 @@ export function MerchantBrandingCard({
               color: state.colors.text,
             }}
           >
+            {state.announcementBar.enabled && state.announcementBar.text.trim() && (
+              <div
+                className="truncate px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-[0.18em]"
+                style={{
+                  backgroundColor: state.colors.accent,
+                  color: state.colors.accentText,
+                }}
+              >
+                {state.announcementBar.text.trim()}
+                {state.announcementBar.linkLabel.trim()
+                  ? ` · ${state.announcementBar.linkLabel.trim()}`
+                  : ""}
+              </div>
+            )}
             <div className="flex h-12 items-center justify-center border-b px-4" style={{ borderColor: "rgba(128,128,128,0.15)" }}>
               {state.logoUrl ? (
                 <img src={state.logoUrl} alt="Preview logo" className="h-7 object-contain" />

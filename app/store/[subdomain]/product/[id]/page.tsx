@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
@@ -30,12 +31,22 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   if (!product) return { title: "Product Not Found" };
 
+  const origin = await getPrimaryStoreOrigin(supabase, {
+    id: store.id,
+    subdomain: params.subdomain,
+  });
+  const canonicalUrl = `${origin}/product/${params.id}`;
+
   return {
     title: `${product.name} | ${store.name}`,
     description: product.description || `${product.name} - Shop at ${store.name}`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title: product.name,
       description: product.description || undefined,
+      url: canonicalUrl,
       images: product.image_urls?.[0] ? [product.image_urls[0]] : undefined,
     },
   };

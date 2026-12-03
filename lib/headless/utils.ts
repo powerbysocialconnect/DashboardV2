@@ -23,17 +23,29 @@ function normalizeOrigin(rawUrl: string | null | undefined): string | null {
 
 export function buildHeadlessCorsHeaders(
   request: Request,
-  customStorefrontUrl: string | null | undefined
+  customStorefrontUrl: string | null | undefined,
+  verifiedDomains?: string[] | null
 ): Record<string, string> {
   const headers: Record<string, string> = {
     Vary: "Origin",
   };
 
   const requestOrigin = request.headers.get("origin");
-  const allowedOrigin = normalizeOrigin(customStorefrontUrl);
+  if (!requestOrigin) return headers;
 
-  if (requestOrigin && allowedOrigin && requestOrigin === allowedOrigin) {
-    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+  const allowedOrigins = new Set<string>();
+  const customOrigin = normalizeOrigin(customStorefrontUrl);
+  if (customOrigin) allowedOrigins.add(customOrigin);
+
+  if (Array.isArray(verifiedDomains)) {
+    for (const d of verifiedDomains) {
+      const origin = normalizeOrigin(d);
+      if (origin) allowedOrigins.add(origin);
+    }
+  }
+
+  if (allowedOrigins.has(requestOrigin)) {
+    headers["Access-Control-Allow-Origin"] = requestOrigin;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type";
     headers["Access-Control-Max-Age"] = "86400";

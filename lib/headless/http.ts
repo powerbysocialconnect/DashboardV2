@@ -25,13 +25,24 @@ export async function getStoreCorsHeaders(
 
   try {
     const supabase = await createServerSupabaseClient();
-    const { data: store } = await supabase
-      .from("stores")
-      .select("custom_storefront_url")
-      .eq("id", storeId)
-      .maybeSingle();
+    const [{ data: store }, { data: domains }] = await Promise.all([
+      supabase
+        .from("stores")
+        .select("custom_storefront_url")
+        .eq("id", storeId)
+        .maybeSingle(),
+      supabase
+        .from("store_domains")
+        .select("domain")
+        .eq("store_id", storeId)
+        .eq("verification_status", "verified"),
+    ]);
 
-    return buildHeadlessCorsHeaders(request, store?.custom_storefront_url);
+    return buildHeadlessCorsHeaders(
+      request,
+      store?.custom_storefront_url,
+      (domains || []).map((d: any) => d.domain)
+    );
   } catch {
     return { Vary: "Origin" };
   }

@@ -3,24 +3,41 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "pixeocommerce.com";
 export interface StoreOriginInput {
   subdomain?: string | null;
   custom_storefront_url?: string | null;
+  verified_domains?: string[] | null;
 }
 
 export function allowedOrigins(store: StoreOriginInput): string[] {
-  const out: string[] = [];
+  const out = new Set<string>();
   if (store.subdomain) {
-    out.push(`https://${store.subdomain}.${ROOT_DOMAIN}`);
+    out.add(`https://${store.subdomain}.${ROOT_DOMAIN}`);
+  }
+  if (Array.isArray(store.verified_domains)) {
+    for (const rawDomain of store.verified_domains) {
+      const host = String(rawDomain || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/+$/, "");
+      if (!host) continue;
+      out.add(`https://${host}`);
+      if (host.startsWith("www.")) {
+        out.add(`https://${host.slice(4)}`);
+      } else if (host.split(".").length === 2) {
+        out.add(`https://www.${host}`);
+      }
+    }
   }
   if (store.custom_storefront_url) {
     try {
-      out.push(new URL(store.custom_storefront_url).origin);
+      out.add(new URL(store.custom_storefront_url).origin);
     } catch {
       /* ignore invalid stored custom_storefront_url */
     }
   }
   if (process.env.NODE_ENV !== "production") {
-    out.push("http://localhost:3000");
+    out.add("http://localhost:3000");
   }
-  return out;
+  return Array.from(out);
 }
 
 function appendCheckoutSessionPlaceholder(rawUrl: string): string {

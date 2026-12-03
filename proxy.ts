@@ -1,32 +1,80 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { findOfflineStoreForHost } from "@/lib/storefront/paused-store";
-import { getStoreByHostname } from "@/lib/stores/hostname";
+import { resolveStoreHostCached } from "@/lib/stores/hostname";
+import {
+  isLocalDevHost,
+  isPlatformAdminPath,
+  isPlatformDomainHost,
+  resolveHostRouting,
+  shouldBypassCanonicalRedirect,
+} from "@/lib/stores/routing";
 import { createServerClient } from "@supabase/ssr";
 
-/**
- * Middleware routing strategy for wildcard subdomains and custom domains.
- *
- * Support:
- * 1. *.pixeocommerce.com  ->  subdomain routing
- * 2. mystore.com          ->  custom domain routing
- *
- * Internal Rewriting:
- * - subdomain.pixeocommerce.com/path  ->  /store/[subdomain]/path
- * - customdomain.com/path             ->  /store/[subdomain]/path
- */
+const PLATFORM_RESERVED_SUBDOMAINS = new Set([
+  "www",
+  "admin",
+  "dashboard",
+  "api",
+  "app",
+]);
+
+function isPlatformControlPlaneHost(host: string, rootDomain: string): boolean {
+  const clean = host.split(":")[0].toLowerCase();
+  if (clean === rootDomain.toLowerCase() || clean === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(clean)) {
+    return true;
+  }
+  if (isPlatformDomainHost(clean, rootDomain)) {
+    const label = clean.split(".")[0];
+    return PLATFORM_RESERVED_SUBDOMAINS.has(label);
+  }
+  if (clean.endsWith("vercel.app") && clean.split(".").length <= 3) {
+    return true;
+  }
+  return false;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Webhooks bypass everything
-  if (pathname.startsWith("/api/webhooks/")) {
+  if (pathname.startsWith("/api/webhooks/") || pathname.startsWith("/auth/")) {
     return NextResponse.next();
   }
 
-  // 2. Resolve Hostname
   const hostname = request.headers.get("host") || "";
-  
-  // Create a supabase client for resolution
+  const cleanHost = hostname.split(":")[0].toLowerCase();
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
+
+  // Platform control-plane hosts (root, www, dashboard, admin, api, localhost, preview vercel.app)
+  if (isPlatformControlPlaneHost(cleanHost, rootDomain)) {
+    if (pathname.startsWith("/store/")) {
+      const parts = pathname.split("/");
+      const storeSlug = parts[2];
+      if (storeSlug) {
+        const restOfPath = parts.slice(3).join("/");
+        const isLocal = cleanHost === "localhost" || isLocalDevHost(cleanHost);
+        const port = hostname.split(":")[1];
+        const targetHost = isLocal
+          ? `${storeSlug}.localhost${port ? `:${port}` : ""}`
+          : `${storeSlug}.${rootDomain}`;
+
+        const redirectUrl = new URL(request.url);
+        redirectUrl.host = targetHost;
+        redirectUrl.pathname = restOfPath ? `/${restOfPath}` : "/";
+        return NextResponse.redirect(redirectUrl);
+      }
+    }
+
+    return await updateSession(request);
+  }
+
+  // Never serve /dashboard or /admin on a custom domain
+  if (!isPlatformDomainHost(cleanHost, rootDomain) && !isLocalDevHost(cleanHost) && isPlatformAdminPath(pathname)) {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.host = `dashboard.${rootDomain}`;
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -36,121 +84,54 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         },
       },
     }
   );
 
-  const resolution = await getStoreByHostname(supabase, hostname);
+  const resolvedHost = await resolveStoreHostCached(supabase, cleanHost);
+  const decision = resolveHostRouting({
+    host: cleanHost,
+    pathname,
+    rootDomain,
+    resolvedHost,
+  });
 
-  // 3. Handle Platform App vs Store
-  if (resolution.type === "platform") {
-    // Canonical Redirect: If on platform and visiting /store/[slug], redirect to the tenant domain
-    if (pathname.startsWith("/store/")) {
-      const parts = pathname.split("/");
-      const storeSlug = parts[2]; // /store/[slug]
-      
-      if (storeSlug) {
-        const restOfPath = parts.slice(3).join("/");
-        const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
-        
-        // Determine the target host
-        const isLocal = hostname.includes("localhost") || hostname.includes(".local");
-        let targetHost = "";
-        
-        if (isLocal) {
-          const port = hostname.split(":")[1];
-          targetHost = `${storeSlug}.localhost${port ? `:${port}` : ""}`;
-        } else {
-          targetHost = `${storeSlug}.${rootDomain}`;
-        }
-        
-        const redirectUrl = new URL(request.url);
-        redirectUrl.host = targetHost;
-        redirectUrl.pathname = restOfPath ? `/${restOfPath}` : "/";
-        
-        return NextResponse.redirect(redirectUrl);
-      }
-    }
-
-    // Default platform behavior (auth, marketing, dashboard)
-    return await updateSession(request);
+  if (decision.action === "redirect_platform" || decision.action === "redirect_primary") {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.host = decision.targetHost;
+    return NextResponse.redirect(redirectUrl, decision.status);
   }
 
-  // 4. Handle Tenant Store (Subdomain or Custom Domain)
-  if (resolution.type === "store") {
-    const { subdomain, store } = resolution;
-
-    // CANONICAL REDIRECT: Subdomain -> Custom Domain
-    // If visiting via *.pixeocommerce.com but a primary custom domain exists, redirect to it.
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
-    if (hostname.endsWith(`.${rootDomain}`)) {
-      const { data: primaryDomain } = await supabase
-        .from("store_domains")
-        .select("domain")
-        .eq("store_id", store.id)
-        .eq("is_primary", true)
-        .eq("verification_status", "verified")
-        .single();
-      
-      if (primaryDomain?.domain) {
-        const redirectUrl = new URL(request.url);
-        redirectUrl.host = primaryDomain.domain;
-        return NextResponse.redirect(redirectUrl);
-      }
-    }
-
-    // Don't double-rewrite if already on a /store/ path
-    if (pathname.startsWith("/store/")) {
-      return await updateSession(request);
-    }
-
-    // Don't rewrite API, _next, or static asset requests
-    if (
-      pathname.startsWith("/api/") ||
-      pathname.startsWith("/_next/") ||
-      pathname.startsWith("/favicon")
-    ) {
-      return await updateSession(request);
-    }
-
+  if (decision.action === "rewrite_store") {
     const url = request.nextUrl.clone();
-    url.pathname = `/store/${subdomain}${pathname === "/" ? "" : pathname}`;
+    url.pathname = `/store/${decision.subdomain}${pathname === "/" ? "" : pathname}`;
 
-    // Rewrite (not redirect) — the URL in the browser stays unchanged
     const response = NextResponse.rewrite(url);
-
-    // Pass the subdomain and lifecycle status as headers so server components can read them
-    response.headers.set("x-store-subdomain", subdomain);
-    response.headers.set("x-store-public-status", (store as any).public_status || "active");
-    
-    // If it's a custom domain, pass that too
-    if (!hostname.endsWith(rootDomain) && !hostname.includes("localhost")) {
-      response.headers.set("x-custom-domain", hostname);
+    response.headers.set("x-store-subdomain", decision.subdomain);
+    response.headers.set("x-store-public-status", decision.publicStatus);
+    if (decision.isCustomDomain) {
+      response.headers.set("x-custom-domain", cleanHost);
     }
-
     return response;
   }
 
-  // Full pauses are hidden from the anonymous hostname lookup.
-  if (!pathname.startsWith("/api/") && !pathname.startsWith("/store/")) {
-    const offlineStore = await findOfflineStoreForHost(
-      hostname.split(":")[0].toLowerCase(), process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com"
-    );
-    if (offlineStore?.public_status === "trashed") {
-      return new NextResponse("Store not found", { status: 404 });
-    }
-    if (offlineStore?.public_status === "paused_full") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/store/" + offlineStore.subdomain + (pathname === "/" ? "" : pathname);
-      return NextResponse.rewrite(url);
-    }
+  if (shouldBypassCanonicalRedirect(pathname) || pathname.startsWith("/store/")) {
+    return await updateSession(request);
   }
 
-  // 5. Unknown hostname - just proceed as normal (likely will 404 if it's a random domain)
+  // Full pauses / trashed stores are hidden from public resolve_store_host
+  const offlineStore = await findOfflineStoreForHost(cleanHost, rootDomain);
+  if (offlineStore?.public_status === "trashed") {
+    return new NextResponse("Store not found", { status: 404 });
+  }
+  if (offlineStore?.public_status === "paused_full") {
+    const url = request.nextUrl.clone();
+    url.pathname = `/store/${offlineStore.subdomain}${pathname === "/" ? "" : pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
   return await updateSession(request);
 }
 

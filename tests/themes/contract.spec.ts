@@ -224,5 +224,104 @@ for (const code of THEMES) {
       expect(styles.bg).toBe("rgb(30, 58, 138)");
       expect(styles.color).toBe("rgb(254, 240, 138)");
     });
+
+    test(`[${code}] hero overrides change images, text and button; mobile image used at 380px`, async ({
+      page,
+    }) => {
+      const desktopImg =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='800'%3E%3Crect width='100%25' height='100%25' fill='%23111'/%3E%3C/svg%3E";
+      const mobileImg =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1080' height='1350'%3E%3Crect width='100%25' height='100%25' fill='%23333'/%3E%3C/svg%3E";
+
+      const heroSections = Buffer.from(
+        JSON.stringify({
+          hero: {
+            enabled: true,
+            desktopImage: desktopImg,
+            mobileImage: mobileImg,
+            overlayHeading: "Autumn Archive 2026",
+            ctaLabel: "Explore Drop",
+            ctaLink: "/collections/autumn",
+          },
+        }),
+        "utf8"
+      ).toString("base64");
+
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&sections=${encodeURIComponent(heroSections)}`,
+        { waitUntil: "networkidle" }
+      );
+
+      await expect(page.locator("main")).toContainText("Autumn Archive 2026");
+      const cta = page.locator("main a", { hasText: "Explore Drop" });
+      await expect(cta).toBeVisible();
+      await expect(cta).toHaveAttribute("href", "/store/fixture-shop/collections/autumn");
+      await expect(page.locator(`main img[src="${desktopImg}"]`)).toBeVisible();
+
+      await page.setViewportSize({ width: 380, height: 800 });
+      await expect(page.locator(`main img[src="${mobileImg}"]`)).toBeVisible();
+      await expect(page.locator(`main img[src="${desktopImg}"]`)).toBeHidden();
+    });
+
+    test(`[${code}] logo=1 shows header img and logo=0 shows store name`, async ({ page }) => {
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home&logo=1`, {
+        waitUntil: "networkidle",
+      });
+      await expect(page.locator("header img")).toHaveCount(1);
+      await expect(page.locator("header img")).toBeVisible();
+
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home&logo=0`, {
+        waitUntil: "networkidle",
+      });
+      await expect(page.locator("header img")).toHaveCount(0);
+      await expect(page.locator("header")).toContainText("Fixture Studio");
+    });
+
+    test(`[${code}] editability check: homepage images, links, currency and section overrides`, async ({
+      page,
+    }) => {
+      const customSections = Buffer.from(
+        JSON.stringify({
+          featured_products: {
+            enabled: true,
+            heading: "Custom Curated Grid",
+          },
+        }),
+        "utf8"
+      ).toString("base64");
+
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&currency=EUR&sections=${encodeURIComponent(
+          customSections
+        )}`,
+        { waitUntil: "networkidle" }
+      );
+
+      await expect(page.locator("main")).toContainText("Custom Curated Grid");
+      await expect(page.locator("main")).not.toContainText("$");
+
+      const badLinks = await page.evaluate(() => {
+        const anchors = Array.from(document.querySelectorAll("a"));
+        return anchors
+          .map((a) => a.getAttribute("href") || "")
+          .filter((href) => !href || href === "#" || href.startsWith("#"));
+      });
+      expect(badLinks).toEqual([]);
+
+      const badImages = await page.evaluate(() => {
+        const imgs = Array.from(document.querySelectorAll("img"));
+        return imgs
+          .map((img) => img.getAttribute("src") || "")
+          .filter(
+            (src) =>
+              !src ||
+              src.includes("unsplash.com") ||
+              src.includes("pexels.com") ||
+              src.includes("shutterstock.com")
+          );
+      });
+      expect(badImages).toEqual([]);
+    });
   });
 }

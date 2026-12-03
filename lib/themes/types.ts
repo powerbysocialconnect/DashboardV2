@@ -91,6 +91,31 @@ export interface ThemeSectionDefinition {
 
 // ─── Full theme definition ──────────────────────────────────────────────────
 
+export interface ThemeColorPreset {
+  name: string;
+  background: string;
+  text: string;
+  accent: string;
+  surface?: string;
+  accentText?: string;
+}
+
+export interface ThemeBrandingSpec {
+  logo: {
+    recommendedSize: string;
+    maxWidth?: number;
+    maxHeight?: number;
+    maxBytesMb?: number;
+  };
+  hero: {
+    recommendedSize: string;
+    aspectRatio: string;
+    mobileRecommendedSize?: string;
+    mobileAspectRatio?: string;
+  };
+  colorPresets: ThemeColorPreset[];
+}
+
 export interface ThemeDefinition {
   code: string;
   name: string;
@@ -101,6 +126,7 @@ export interface ThemeDefinition {
   editableTokens?: ThemeTokenDefinition[];
   editableSections: ThemeSectionDefinition[];
   uiStrings?: Partial<UIStrings>;
+  brandingSpec?: ThemeBrandingSpec;
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

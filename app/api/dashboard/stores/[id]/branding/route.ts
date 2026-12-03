@@ -1,0 +1,249 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
+import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
+import type { ThemeConfigData } from "@/lib/themes/types";
+
+async function assertStoreAccess(storeId: string) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) return { error: "Unauthorized", status: 401 } as const;
+
+  const admin = createAdminClient();
+  const [{ data: store }, { data: profile }] = await Promise.all([
+    admin
+      .from("stores")
+      .select("id, name, subdomain, owner_id, logo_url")
+      .eq("id", storeId)
+      .maybeSingle(),
+    admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+  ]);
+
+  if (!store) return { error: "Store not found", status: 404 } as const;
+  if (store.owner_id !== user.id && !profile?.is_admin) {
+    return { error: "Forbidden", status: 403 } as const;
+  }
+
+  return { user, admin, store } as const;
+}
+
+export async function GET(
+  _request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: storeId } = await props.params;
+    const access = await assertStoreAccess(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const { admin, store } = access;
+    const { data: themeConfig } = await admin
+      .from("store_theme_configs")
+      .select("*")
+      .eq("store_id", storeId)
+      .maybeSingle();
+
+    const themeCode = themeConfig?.theme_code || "core";
+    const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
+    if (!themeDef) {
+      return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });
+    }
+
+    const stored = themeConfig?.theme_settings as ThemeConfigData | null;
+    const sanitized = stored
+      ? sanitizeStoredConfig(themeDef, {
+          tokens: stored.tokens,
+          sections: stored.sections,
+        })
+      : null;
+    const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
+
+    return NextResponse.json({
+      storeId: store.id,
+      subdomain: store.subdomain,
+      themeCode: themeDef.code,
+      brandingSpec: themeDef.brandingSpec || null,
+      logoUrl: store.logo_url || "",
+      colors: {
+        background: resolved.tokens.background || "#FFFFFF",
+        surface: resolved.tokens.surface || resolved.tokens.background || "#FFFFFF",
+        text: resolved.tokens.text || "#000000",
+        accent: resolved.tokens.accent || "#000000",
+        accentText: resolved.tokens.accentText || "#FFFFFF",
+      },
+      hero: {
+        desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
+        mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
+        focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
+      },
+    });
+  } catch (err: any) {
+    console.error("[dashboard/branding GET]", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to load branding" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: storeId } = await props.params;
+    const access = await assertStoreAccess(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const { user, admin, store } = access;
+    const body = await request.json();
+
+    // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors
+    const SAFE_ASSET_URL_RE = /^(\/[^\s]*|https?:\/\/[^\s]+)$/;
+    const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl.trim() : undefined;
+    if (logoUrl && !SAFE_ASSET_URL_RE.test(logoUrl)) {
+      return NextResponse.json({ error: "Invalid logoUrl" }, { status: 400 });
+    }
+    const rawColors = (body.colors && typeof body.colors === "object" ? body.colors : {}) as Record<
+      string,
+      unknown
+    >;
+    const rawHero = (body.hero && typeof body.hero === "object" ? body.hero : {}) as Record<
+      string,
+      unknown
+    >;
+    for (const heroKey of ["desktopImage", "mobileImage"] as const) {
+      const v = rawHero[heroKey];
+      if (typeof v === "string" && v.trim() && !SAFE_ASSET_URL_RE.test(v.trim())) {
+        return NextResponse.json({ error: `Invalid ${heroKey} URL` }, { status: 400 });
+      }
+    }
+
+    const { data: themeConfig } = await admin
+      .from("store_theme_configs")
+      .select("*")
+      .eq("store_id", storeId)
+      .maybeSingle();
+
+    const themeCode = themeConfig?.theme_code || "core";
+    const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
+    if (!themeDef) {
+      return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });
+    }
+
+    const stored = themeConfig?.theme_settings as ThemeConfigData | null;
+    const existingSanitized = stored
+      ? sanitizeStoredConfig(themeDef, {
+          tokens: stored.tokens,
+          sections: stored.sections,
+        })
+      : { tokens: {}, sections: {} };
+
+    const nextTokens: Record<string, unknown> = { ...existingSanitized.tokens };
+    for (const key of ["background", "surface", "text", "accent", "accentText"] as const) {
+      if (typeof rawColors[key] === "string" && rawColors[key]) {
+        nextTokens[key] = rawColors[key];
+      }
+    }
+
+    const nextSections = { ...existingSanitized.sections };
+    const prevHero = nextSections.hero || {};
+    nextSections.hero = {
+      ...prevHero,
+      ...(typeof rawHero.desktopImage === "string" ? { desktopImage: rawHero.desktopImage.trim() } : {}),
+      ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
+      ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
+    };
+
+    const validation = validateThemeConfig(themeDef, {
+      tokens: nextTokens,
+      sections: nextSections,
+    });
+
+    if (!validation.valid) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validation.errors },
+        { status: 422 }
+      );
+    }
+
+    // Preserve focalPoint inside hero section (additive UI metadata)
+    if (typeof rawHero.focalPoint === "string" && /^\d{1,3}%\s+\d{1,3}%$/.test(rawHero.focalPoint)) {
+      validation.sanitized.sections.hero = {
+        ...validation.sanitized.sections.hero,
+        focalPoint: rawHero.focalPoint,
+      };
+    }
+
+    const configPayload: ThemeConfigData = {
+      themeCode: themeDef.code,
+      version: themeDef.version,
+      tokens: validation.sanitized.tokens,
+      sections: validation.sanitized.sections,
+    };
+
+    if (logoUrl !== undefined) {
+      const { error: storeErr } = await admin
+        .from("stores")
+        .update({ logo_url: logoUrl || null })
+        .eq("id", storeId);
+      if (storeErr) throw storeErr;
+    }
+
+    if (themeConfig) {
+      const { error } = await admin
+        .from("store_theme_configs")
+        .update({
+          theme_settings: configPayload,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("store_id", storeId);
+      if (error) throw error;
+    } else {
+      const { error } = await admin.from("store_theme_configs").insert({
+        store_id: storeId,
+        theme_code: themeDef.code,
+        theme_settings: configPayload,
+        homepage_layout: [],
+      });
+      if (error) throw error;
+    }
+
+    await logStoreAction(admin, {
+      store_id: storeId,
+      action: "merchant_branding_updated",
+      details: {
+        theme_code: themeDef.code,
+        before: {
+          logoUrl: store.logo_url || null,
+          hero: prevHero,
+          colors: existingSanitized.tokens,
+        },
+        after: {
+          logoUrl: logoUrl !== undefined ? logoUrl || null : store.logo_url || null,
+          hero: validation.sanitized.sections.hero,
+          colors: rawColors,
+        },
+      },
+      performed_by: user.id,
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    console.error("[dashboard/branding PUT]", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to save branding" },
+      { status: 500 }
+    );
+  }
+}

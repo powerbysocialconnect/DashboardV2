@@ -1,0 +1,584 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertTriangle,
+  Check,
+  Image as ImageIcon,
+  Loader2,
+  Palette,
+  RotateCcw,
+  Save,
+  Upload,
+} from "lucide-react";
+import type { ThemeBrandingSpec } from "@/lib/themes/types";
+
+interface BrandingState {
+  themeCode: string;
+  brandingSpec: ThemeBrandingSpec | null;
+  logoUrl: string;
+  colors: {
+    background: string;
+    surface: string;
+    text: string;
+    accent: string;
+    accentText: string;
+  };
+  hero: {
+    desktopImage: string;
+    mobileImage: string;
+    focalPoint: string;
+  };
+}
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hex1: string, hex2: string): number | null {
+  const a = hexToRgb(hex1);
+  const b = hexToRgb(hex2);
+  if (!a || !b) return null;
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function downscaleImageToWebP(file: File, maxWidth: number): Promise<File> {
+  if (typeof window === "undefined" || !file.type.startsWith("image/")) return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          const base = file.name.replace(/\.[^.]+$/, "");
+          resolve(new File([blob], `${base}.webp`, { type: "image/webp" }));
+        },
+        "image/webp",
+        0.88
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
+export function MerchantBrandingCard({
+  storeId,
+  storeName,
+}: {
+  storeId: string;
+  storeName?: string;
+}) {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [showSafeArea, setShowSafeArea] = useState(true);
+  const [state, setState] = useState<BrandingState | null>(null);
+  const [defaults, setDefaults] = useState<BrandingState["colors"] | null>(null);
+
+  const loadBranding = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/branding`);
+      if (!res.ok) throw new Error("Failed to load branding");
+      const data = await res.json();
+      const loaded: BrandingState = {
+        themeCode: data.themeCode || "core",
+        brandingSpec: data.brandingSpec || null,
+        logoUrl: data.logoUrl || "",
+        colors: data.colors,
+        hero: data.hero,
+      };
+      setState(loaded);
+      const firstPreset = loaded.brandingSpec?.colorPresets?.[0];
+      setDefaults(
+        firstPreset
+          ? {
+              background: firstPreset.background,
+              surface: firstPreset.surface || firstPreset.background,
+              text: firstPreset.text,
+              accent: firstPreset.accent,
+              accentText: firstPreset.accentText || "#FFFFFF",
+            }
+          : data.colors
+      );
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [storeId]);
+
+  useEffect(() => {
+    void loadBranding();
+  }, [loadBranding]);
+
+  const textContrast = useMemo(() => {
+    if (!state) return null;
+    return contrastRatio(state.colors.background, state.colors.text);
+  }, [state]);
+
+  async function handleUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: "logo" | "hero" | "hero_mobile"
+  ) {
+    const raw = e.target.files?.[0];
+    if (!raw || !state) return;
+    setUploadingField(field);
+    try {
+      const maxWidth = field === "logo" ? 1000 : field === "hero_mobile" ? 1080 : 1920;
+      const processed = await downscaleImageToWebP(raw, maxWidth);
+      const formData = new FormData();
+      formData.append("file", processed);
+      formData.append("field", field);
+
+      const res = await fetch(`/api/dashboard/stores/${storeId}/assets`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Upload failed");
+        return;
+      }
+
+      if (field === "logo") {
+        setState({ ...state, logoUrl: data.url });
+      } else if (field === "hero") {
+        setState({ ...state, hero: { ...state.hero, desktopImage: data.url } });
+      } else {
+        setState({ ...state, hero: { ...state.hero, mobileImage: data.url } });
+      }
+      toast.success("Image uploaded — click Save Branding to publish");
+    } catch {
+      toast.error("Upload failed");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  }
+
+  async function handleSave() {
+    if (!state) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/branding`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          logoUrl: state.logoUrl,
+          colors: state.colors,
+          hero: state.hero,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not save branding");
+        return;
+      }
+      toast.success("Branding saved and live on your storefront");
+    } catch {
+      toast.error("Network error while saving branding");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading || !state) {
+    return (
+      <Card>
+        <CardContent className="py-10 flex items-center justify-center text-sm text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Loading branding settings…
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const logoSize = state.brandingSpec?.logo.recommendedSize || "500 × 200 px";
+  const heroSize = state.brandingSpec?.hero.recommendedSize || "1920 × 800 px";
+  const heroRatio = state.brandingSpec?.hero.aspectRatio || "2.4:1";
+  const mobileSize = state.brandingSpec?.hero.mobileRecommendedSize || "1080 × 1350 px";
+  const mobileRatio = state.brandingSpec?.hero.mobileAspectRatio || "4:5";
+  const presets = state.brandingSpec?.colorPresets || [];
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <Palette className="h-5 w-5" />
+            Store Branding
+          </CardTitle>
+          <CardDescription>
+            Customise your logo, hero banner, and theme colours. Layout and sections are managed by PixeoCommerce.
+          </CardDescription>
+        </div>
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Saving…
+            </>
+          ) : (
+            <>
+              <Save className="mr-2 h-4 w-4" />
+              Save Branding
+            </>
+          )}
+        </Button>
+      </CardHeader>
+
+      <CardContent className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+        {/* Left: Controls */}
+        <div className="space-y-8">
+          {/* 1. Logo */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold">Logo</h3>
+                <p className="text-xs text-muted-foreground">
+                  Recommended {logoSize} · PNG or WebP · max {state.brandingSpec?.logo.maxBytesMb || 5} MB
+                </p>
+              </div>
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  accept="image/png,image/webp,image/jpeg"
+                  className="hidden"
+                  onChange={(e) => handleUpload(e, "logo")}
+                  disabled={uploadingField !== null}
+                />
+                <span className="inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted">
+                  {uploadingField === "logo" ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Upload Logo
+                </span>
+              </label>
+            </div>
+            {state.logoUrl && (
+              <div className="flex items-center gap-4 rounded-lg border bg-muted/30 p-3">
+                <img
+                  src={state.logoUrl}
+                  alt="Store logo"
+                  className="h-10 max-w-[160px] object-contain"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setState({ ...state, logoUrl: "" })}
+                >
+                  Remove
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Hero Banner */}
+          <div className="space-y-3 border-t pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold">Hero Banner</h3>
+                <p className="text-xs text-muted-foreground">
+                  Desktop: {heroSize} ({heroRatio}) · Mobile (optional): {mobileSize} ({mobileRatio})
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg"
+                    className="hidden"
+                    onChange={(e) => handleUpload(e, "hero")}
+                    disabled={uploadingField !== null}
+                  />
+                  <span className="inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted">
+                    {uploadingField === "hero" ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ImageIcon className="mr-1.5 h-3.5 w-3.5" />
+                    )}
+                    Desktop Hero
+                  </span>
+                </label>
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg"
+                    className="hidden"
+                    onChange={(e) => handleUpload(e, "hero_mobile")}
+                    disabled={uploadingField !== null}
+                  />
+                  <span className="inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted">
+                    {uploadingField === "hero_mobile" ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="mr-1.5 h-3.5 w-3.5" />
+                    )}
+                    Mobile Hero
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {state.hero.desktopImage && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Tap image to set focal point ({state.hero.focalPoint})</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSafeArea((v) => !v)}
+                    className="underline hover:text-foreground"
+                  >
+                    {showSafeArea ? "Hide 60% safe area" : "Show 60% safe area"}
+                  </button>
+                </div>
+                <div
+                  className="relative aspect-[12/5] w-full cursor-crosshair overflow-hidden rounded-lg border bg-muted"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+                    setState({
+                      ...state,
+                      hero: { ...state.hero, focalPoint: `${x}% ${y}%` },
+                    });
+                  }}
+                >
+                  <img
+                    src={state.hero.desktopImage}
+                    alt="Desktop hero"
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: state.hero.focalPoint }}
+                  />
+                  {showSafeArea && (
+                    <div className="pointer-events-none absolute inset-[20%] border-2 border-dashed border-white/80 bg-black/10 flex items-center justify-center">
+                      <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        60% Safe Area
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Colours */}
+          <div className="space-y-4 border-t pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold">Theme Colours</h3>
+                <p className="text-xs text-muted-foreground">
+                  Choose a preset or pick Background, Text, and Accent colours
+                </p>
+              </div>
+              {defaults && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setState({ ...state, colors: defaults })}
+                >
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  Reset to default
+                </Button>
+              )}
+            </div>
+
+            {presets.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {presets.map((preset) => {
+                  const active =
+                    state.colors.background.toLowerCase() === preset.background.toLowerCase() &&
+                    state.colors.accent.toLowerCase() === preset.accent.toLowerCase();
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() =>
+                        setState({
+                          ...state,
+                          colors: {
+                            background: preset.background,
+                            surface: preset.surface || preset.background,
+                            text: preset.text,
+                            accent: preset.accent,
+                            accentText: preset.accentText || "#FFFFFF",
+                          },
+                        })
+                      }
+                      className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs font-medium transition-colors ${
+                        active ? "border-primary bg-muted" : "hover:bg-muted/50"
+                      }`}
+                    >
+                      <span className="flex -space-x-1">
+                        <span
+                          className="h-4 w-4 rounded-full border"
+                          style={{ backgroundColor: preset.background }}
+                        />
+                        <span
+                          className="h-4 w-4 rounded-full border"
+                          style={{ backgroundColor: preset.accent }}
+                        />
+                      </span>
+                      <span className="truncate">{preset.name}</span>
+                      {active && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["background", "Background"],
+                  ["text", "Text"],
+                  ["accent", "Button / Accent"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="space-y-1.5 text-xs font-medium">
+                  <span className="block text-muted-foreground">{label}</span>
+                  <div className="flex items-center gap-2 rounded-md border px-2 py-1.5">
+                    <input
+                      type="color"
+                      value={state.colors[key]}
+                      onChange={(e) =>
+                        setState({
+                          ...state,
+                          colors: {
+                            ...state.colors,
+                            [key]: e.target.value,
+                            ...(key === "background" ? { surface: e.target.value } : {}),
+                          },
+                        })
+                      }
+                      className="h-6 w-6 cursor-pointer border-0 bg-transparent p-0"
+                    />
+                    <span className="font-mono text-[11px] uppercase">{state.colors[key]}</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+
+            {textContrast !== null && textContrast < 4.5 && (
+              <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  Low contrast ({textContrast.toFixed(1)}:1) between Background and Text — aim for at least 4.5:1.
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Live Mini Storefront Preview */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Live Preview
+            </span>
+            <Badge variant="outline" className="text-[10px]">
+              {state.themeCode}
+            </Badge>
+          </div>
+          <div
+            className="overflow-hidden rounded-xl border shadow-sm"
+            style={{
+              backgroundColor: state.colors.background,
+              color: state.colors.text,
+            }}
+          >
+            <div className="flex h-12 items-center justify-center border-b px-4" style={{ borderColor: "rgba(128,128,128,0.15)" }}>
+              {state.logoUrl ? (
+                <img src={state.logoUrl} alt="Preview logo" className="h-7 object-contain" />
+              ) : (
+                <span className="text-xs font-bold uppercase tracking-[0.2em]">
+                  {storeName || "YOUR STORE"}
+                </span>
+              )}
+            </div>
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/5">
+              {state.hero.desktopImage ? (
+                <img
+                  src={state.hero.desktopImage}
+                  alt="Hero preview"
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: state.hero.focalPoint }}
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-xs opacity-50">
+                  Hero banner preview
+                </div>
+              )}
+            </div>
+            <div className="p-5 text-center space-y-3">
+              <p className="text-sm font-bold uppercase tracking-wide">Featured Collection</p>
+              <span
+                className="inline-block px-5 py-2 text-[11px] font-bold uppercase tracking-widest rounded"
+                style={{
+                  backgroundColor: state.colors.accent,
+                  color: state.colors.accentText,
+                }}
+              >
+                Shop Now
+              </span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

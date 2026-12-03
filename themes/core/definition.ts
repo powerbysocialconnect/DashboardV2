@@ -86,6 +86,29 @@ export const coreTheme: ThemeDefinition = {
       ],
     }),
   ],
+
+  brandingSpec: {
+    logo: {
+      recommendedSize: "500 × 200 px",
+      maxWidth: 1000,
+      maxHeight: 400,
+      maxBytesMb: 5,
+    },
+    hero: {
+      recommendedSize: "1920 × 800 px",
+      aspectRatio: "2.4:1",
+      mobileRecommendedSize: "1080 × 1350 px",
+      mobileAspectRatio: "4:5",
+    },
+    colorPresets: [
+      { name: "Mono White", background: "#FFFFFF", surface: "#FFFFFF", text: "#000000", accent: "#000000", accentText: "#FFFFFF" },
+      { name: "Obsidian", background: "#0F0F10", surface: "#18181B", text: "#F4F4F5", accent: "#FFFFFF", accentText: "#0F0F10" },
+      { name: "Stone", background: "#F7F6F2", surface: "#EFECE6", text: "#1C1917", accent: "#1C1917", accentText: "#F7F6F2" },
+      { name: "Slate Ink", background: "#F8FAFC", surface: "#F1F5F9", text: "#0F172A", accent: "#1E293B", accentText: "#FFFFFF" },
+      { name: "Warm Sand", background: "#FAF7F2", surface: "#F2ECE1", text: "#231F20", accent: "#8C5E3C", accentText: "#FFFFFF" },
+      { name: "Forest", background: "#F4F6F4", surface: "#E8EDE8", text: "#142419", accent: "#1F4D2E", accentText: "#FFFFFF" },
+    ],
+  },
 };
 
 export const theme = coreTheme;

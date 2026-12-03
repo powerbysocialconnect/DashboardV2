@@ -26,6 +26,7 @@ import type { Store, StoreThemeConfig } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan } from "@/lib/billing/plans";
+import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
 
 export default function ThemePage() {
   const supabase = createClient();
@@ -175,6 +176,14 @@ export default function ThemePage() {
             <p className="text-sm font-medium">{statusMessage.text}</p>
           </CardContent>
         </Card>
+      )}
+
+      {store && (
+        <MerchantBrandingCard
+          key={activeThemeCode}
+          storeId={store.id}
+          storeName={store.name}
+        />
       )}
 
       {/* Theme grid */}

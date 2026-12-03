@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminStoreCommandPalette } from "@/components/admin/AdminStoreCommandPalette";
 
 export default function AdminLayout({
   children,
@@ -57,6 +58,7 @@ export default function AdminLayout({
   return (
     <div className="flex h-screen">
       <AdminSidebar />
+      <AdminStoreCommandPalette />
       <main className="flex-1 overflow-y-auto bg-background">
         <div className="p-8">{children}</div>
       </main>

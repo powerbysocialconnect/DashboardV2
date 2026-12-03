@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
+import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
@@ -18,6 +19,7 @@ export default function DashboardLayout({
   const [store, setStore] = useState<Store | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const router = useRouter();
   const supabase = createClient();
 
@@ -119,9 +121,14 @@ export default function DashboardLayout({
     <DashboardShell
       storeName={store?.name}
       isAdmin={isAdmin}
+      unreadMessagesCount={unreadMessages}
       onSignOut={handleSignOut}
     >
       {children}
+      <ProjectChatWidget
+        storeId={store?.id}
+        onUnreadChange={setUnreadMessages}
+      />
     </DashboardShell>
   );
 }

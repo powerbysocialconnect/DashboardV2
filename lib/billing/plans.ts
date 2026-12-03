@@ -21,6 +21,9 @@ export interface PlanDefinition {
   /** Percentage fee taken from each sale (0 = no fee) */
   transactionFeePercent: number;
   isOneTime?: boolean;
+  projectMessagesPerMonth: number | null;
+  projectAttachmentsPerMonth: number | null;
+  replyTimePromise: string;
 }
 
 export const PLANS: Record<string, PlanDefinition> = {
@@ -44,6 +47,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     trialDays: 90,
     transactionFeePercent: 0,
     isOneTime: true,
+    projectMessagesPerMonth: 10,
+    projectAttachmentsPerMonth: 3,
+    replyTimePromise: "2 business days",
   },
   starter: {
     name: "starter",
@@ -64,6 +70,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     priceYearly: 100,
     trialDays: 14,
     transactionFeePercent: 0,
+    projectMessagesPerMonth: 30,
+    projectAttachmentsPerMonth: 10,
+    replyTimePromise: "1–2 business days",
   },
   premium: {
     name: "premium",
@@ -84,6 +93,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     priceYearly: 149.9,
     trialDays: 14,
     transactionFeePercent: 0,
+    projectMessagesPerMonth: 100,
+    projectAttachmentsPerMonth: 30,
+    replyTimePromise: "1 business day",
   },
   maintenance: {
     name: "maintenance",
@@ -104,6 +116,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     priceYearly: 350,
     trialDays: 0,
     transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
   },
   pro: {
     name: "pro",
@@ -125,6 +140,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     priceYearly: 400,
     trialDays: 14,
     transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
   },
   custom: {
     name: "custom",
@@ -147,6 +165,9 @@ export const PLANS: Record<string, PlanDefinition> = {
     priceYearly: 2000,
     trialDays: 0,
     transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
   },
 };
 

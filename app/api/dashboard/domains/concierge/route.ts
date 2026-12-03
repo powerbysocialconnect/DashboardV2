@@ -27,14 +27,22 @@ export async function POST(request: NextRequest) {
     const domains = await connectDomain(store.id, domainInput, user.id, "concierge");
     const admin = createAdminClient();
 
-    await admin.from("project_notes").insert({
+    const { error: noteError } = await admin.from("project_notes").insert({
       store_id: store.id,
-      sender_role: "client",
+      sender_role: "customer",
       sender_name: user.email || store.name || "Store Owner",
       body: `[domain] Done-for-you custom domain setup requested for ${domains[0]?.domain || domainInput}\nProvider: ${provider || "Not specified"}\nPreference: ${contactPreference === "delegate" ? "Delegate / collaborator access" : "Guided call / screen-share"}\nOwnership confirmed: Yes`,
       is_read: false,
       is_urgent: false,
     });
+
+    if (noteError) {
+      throw new DomainServiceError(
+        `Domain saved, but failed to create concierge message: ${noteError.message}`,
+        500,
+        "NOTE_INSERT_FAILED"
+      );
+    }
 
     return NextResponse.json({ domains, ok: true }, { status: 201 });
   } catch (err) {

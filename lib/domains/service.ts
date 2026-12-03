@@ -1,6 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { logStoreAction } from "@/lib/admin/logStoreAction";
 import {
   addProjectDomain,
   getDomainConfig,
@@ -70,7 +69,25 @@ export function buildDnsRecords(
   return records;
 }
 
-async function enforceRateLimit(storeId: string, action: "domain.connect" | "domain.check") {
+async function recordDomainAction(
+  storeId: string,
+  actionType: string,
+  actionDetails: Record<string, unknown>,
+  actorId: string
+) {
+  const admin = createAdminClient();
+  const { error } = await admin.from("store_admin_actions").insert({
+    store_id: storeId,
+    admin_user_id: actorId,
+    action_type: actionType,
+    action_details: actionDetails,
+  });
+  if (error) {
+    console.warn(`[domains] Failed to log ${actionType}:`, error.message);
+  }
+}
+
+async function enforceRateLimit(storeId: string, actionType: "domain.connect" | "domain.check") {
   const admin = createAdminClient();
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
@@ -78,7 +95,7 @@ async function enforceRateLimit(storeId: string, action: "domain.connect" | "dom
     .from("store_admin_actions")
     .select("id", { count: "exact", head: true })
     .eq("store_id", storeId)
-    .eq("action", action)
+    .eq("action_type", actionType)
     .gte("created_at", oneHourAgo);
 
   if ((count ?? 0) >= 10) {
@@ -146,7 +163,7 @@ export async function connectDomain(
     const entitlements = await getStoreEntitlements(admin, storeId);
     if (!entitlements.customDomainAllowed) {
       throw new DomainServiceError(
-        "Custom domains are included from the Starter plan (£10/mo) and up.",
+        "Custom domains are included from the Starter plan (GBP 10/mo) and up.",
         403,
         "PLAN_UPGRADE_REQUIRED"
       );
@@ -176,8 +193,7 @@ export async function connectDomain(
     .from("store_domains")
     .select("id, store_id, domain")
     .in("domain", hostsToCheck)
-    .neq("store_id", storeId)
-    .neq("verification_status", "removed");
+    .neq("store_id", storeId);
 
   if (conflicts && conflicts.length > 0) {
     throw new DomainServiceError(
@@ -251,17 +267,17 @@ export async function connectDomain(
     }
   }
 
-  await logStoreAction(admin, {
-    store_id: storeId,
-    action: "domain.connect",
-    details: {
+  await recordDomainAction(
+    storeId,
+    "domain.connect",
+    {
       primaryHost: parsed.primaryHost,
       bareHost: parsed.bareHost,
       via,
       skipPlanCheckReason: options?.skipPlanCheckReason ?? null,
     },
-    performed_by: actorId,
-  });
+    actorId
+  );
 
   return createdRows;
 }
@@ -367,17 +383,17 @@ export async function checkDomain(
   }
 
   if (actorId !== "cron") {
-    await logStoreAction(admin, {
-      store_id: row.store_id,
-      action: "domain.check",
-      details: {
+    await recordDomainAction(
+      row.store_id,
+      "domain.check",
+      {
         domain: row.domain,
         verification_status,
         ssl_status,
         misconfigured,
       },
-      performed_by: actorId,
-    });
+      actorId
+    );
   }
 
   return updated;
@@ -427,12 +443,12 @@ export async function setPrimaryDomain(domainId: string, actorId: string) {
 
   if (updateErr) throw new DomainServiceError(updateErr.message, 500, "DATABASE_ERROR");
 
-  await logStoreAction(admin, {
-    store_id: row.store_id,
-    action: "domain.set_primary",
-    details: { domain: row.domain },
-    performed_by: actorId,
-  });
+  await recordDomainAction(
+    row.store_id,
+    "domain.set_primary",
+    { domain: row.domain },
+    actorId
+  );
 
   return updated;
 }
@@ -468,12 +484,12 @@ export async function removeDomain(domainId: string, actorId: string) {
     await admin.from("store_domains").delete().eq("id", item.id);
   }
 
-  await logStoreAction(admin, {
-    store_id: row.store_id,
-    action: "domain.remove",
-    details: { removed: toRemove.map((r) => r.domain) },
-    performed_by: actorId,
-  });
+  await recordDomainAction(
+    row.store_id,
+    "domain.remove",
+    { removed: toRemove.map((r) => r.domain) },
+    actorId
+  );
 
   return { removed: toRemove.map((r) => r.domain) };
 }

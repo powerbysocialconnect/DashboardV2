@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { checkDomain } from "@/lib/domains/service";
 import { getDomainConfig } from "@/lib/vercel/domains";
 
+export const maxDuration = 60;
+
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
@@ -20,11 +22,11 @@ export async function GET(request: NextRequest) {
   let checkedVerified = 0;
   let brokenVerified = 0;
 
-  // 1. Check pending/verifying rows < 72h old
+  // 1. Check pending/verifying rows (< 72h) AND verified rows still waiting on SSL
   const { data: activePending } = await admin
     .from("store_domains")
-    .select("id, store_id, domain")
-    .in("verification_status", ["pending", "verifying"])
+    .select("id, store_id, domain, verification_status, ssl_status, created_at")
+    .or("verification_status.in.(pending,verifying),and(verification_status.eq.verified,ssl_status.eq.pending)")
     .gte("created_at", seventyTwoHoursAgo)
     .limit(50);
 
@@ -92,7 +94,7 @@ export async function GET(request: NextRequest) {
 
         await admin.from("project_notes").insert({
           store_id: row.store_id,
-          sender_role: "client",
+          sender_role: "admin",
           sender_name: "System Monitor",
           body: `[domain] Alert: verified domain ${row.domain} reported DNS misconfiguration during daily check (still serving).`,
           is_read: false,

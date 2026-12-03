@@ -20,12 +20,12 @@ export function hasVariants(product: any): boolean {
  */
 export function isProductInStock(product: any): boolean {
   if (!product) return false;
-  if (typeof product.in_stock === "boolean") {
-    return product.in_stock;
-  }
   const activeVariants = getActiveVariants(product);
   if (activeVariants.length > 0) {
     return activeVariants.some((v: any) => (v.stock ?? 0) > 0);
+  }
+  if (typeof product.in_stock === "boolean") {
+    return product.in_stock;
   }
   return (product.stock ?? 0) > 0;
 }

@@ -144,6 +144,11 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
                               <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-black hover:opacity-60 transition-opacity uppercase tracking-tight">
                                 {item.name}
                               </Link>
+                              {(item as any).variant_name && (
+                                <p className="text-[12px] text-gray-500 font-medium">
+                                  {(item as any).variant_name}
+                                </p>
+                              )}
                               <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
@@ -156,7 +161,6 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
                               (item as any).variant_selections?.colour ||
                               (item as any).variant_selections?.Color ||
                               (item as any).variant_selections?.color ||
-                              (item as any).variant_name ||
                               "—"}
                           </span>
                         </td>

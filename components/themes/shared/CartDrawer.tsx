@@ -98,7 +98,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 {items.map((item: any) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
-                      <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      {item.image ? (
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      ) : null}
                     </div>
                     <div className="flex-1 flex flex-col justify-between py-1">
                       <div>

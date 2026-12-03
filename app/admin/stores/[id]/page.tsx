@@ -139,7 +139,9 @@ export default function StoreDetailPage() {
   const [domains, setDomains] = useState<StoreDomain[]>([]);
   const [newDomain, setNewDomain] = useState("");
   const [addingDomain, setAddingDomain] = useState(false);
+  const [checkingDomainId, setCheckingDomainId] = useState<string | null>(null);
   const [domainError, setDomainError] = useState("");
+  const [domainMessage, setDomainMessage] = useState("");
 
   // Social & Footer State
   const [socialLinks, setSocialLinks] = useState<Record<string, string>>({});
@@ -622,17 +624,33 @@ export default function StoreDetailPage() {
   };
 
   const handleCheckDomain = async (domainId: string) => {
+    setCheckingDomainId(domainId);
+    setDomainError("");
+    setDomainMessage("");
     try {
       const res = await fetch(`/api/admin/stores/${storeId}/domains/${domainId}/check`, {
         method: "POST",
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         setDomainError(data.error || "Check failed");
+      } else if (data.domain?.verification_status === "verified" && data.domain?.ssl_status === "active") {
+        setDomainMessage(`${data.domain.domain} is live (DNS verified & SSL active).`);
+      } else if (data.domain?.verification_status === "verified") {
+        setDomainMessage(`${data.domain.domain}: DNS verified, SSL provisioning.`);
+      } else {
+        setDomainMessage(
+          `${data.domain?.domain || "Domain"}: still waiting for DNS${
+            data.domain?.last_error ? ` (${data.domain.last_error})` : ""
+          }.`
+        );
       }
       await fetchDomains();
     } catch (err) {
       console.error("Failed to check domain:", err);
+      setDomainError("Network error while checking domain");
+    } finally {
+      setCheckingDomainId(null);
     }
   };
 
@@ -1074,6 +1092,11 @@ export default function StoreDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {domainMessage && (
+                <p className="text-xs text-muted-foreground rounded-md border bg-muted/40 px-3 py-2">
+                  {domainMessage}
+                </p>
+              )}
               {domains.length > 0 ? (
                 <div className="rounded-md border">
                   <Table>
@@ -1124,12 +1147,18 @@ export default function StoreDetailPage() {
                           <TableCell className="text-right">
                             <div className="inline-flex items-center gap-1">
                               <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
+                                disabled={checkingDomainId === d.id}
                                 onClick={() => handleCheckDomain(d.id)}
                                 title="Check DNS & SSL"
                               >
-                                <RefreshCw className="h-3.5 w-3.5" />
+                                <RefreshCw
+                                  className={`h-3.5 w-3.5 mr-1 ${
+                                    checkingDomainId === d.id ? "animate-spin" : ""
+                                  }`}
+                                />
+                                {checkingDomainId === d.id ? "Checking..." : "Check now"}
                               </Button>
                               <Button
                                 variant="ghost"

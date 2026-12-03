@@ -102,12 +102,8 @@ import {
   ExternalLink,
   FileText,
   Settings,
-  Facebook,
-  Instagram,
-  Youtube,
-  Twitter,
-  Linkedin,
 } from "lucide-react";
+import { Facebook, Instagram, Youtube, Twitter } from "@/components/ui/social-icons";
 
 interface StoreDetail extends Store {
   owner?: Profile | null;

@@ -15,7 +15,7 @@ import { createServerClient } from "@supabase/ssr";
  * - subdomain.pixeocommerce.com/path  ->  /store/[subdomain]/path
  * - customdomain.com/path             ->  /store/[subdomain]/path
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1. Webhooks bypass everything

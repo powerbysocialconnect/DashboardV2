@@ -6,10 +6,8 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
  * Update the owner of a store.
  * Admins only.
  */
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const storeId = params.id;
   const { ownerId } = await request.json();
 
@@ -17,7 +15,7 @@ export async function PUT(
     return NextResponse.json({ error: "Missing ownerId" }, { status: 400 });
   }
 
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   const adminClient = createAdminClient();
 
   // 1. Verify admin status

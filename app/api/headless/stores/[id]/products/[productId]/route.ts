@@ -3,9 +3,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; productId: string } }
+  props: { params: Promise<{ id: string; productId: string }> }
 ) {
-  const supabase = createServerSupabaseClient();
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const productIdOrSlug = params.productId;
 

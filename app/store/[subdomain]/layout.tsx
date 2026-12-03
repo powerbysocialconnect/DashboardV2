@@ -6,14 +6,17 @@ import { notFound } from "next/navigation";
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;
-  params: { subdomain: string };
+  params: Promise<{ subdomain: string }>;
 }
 
-export default async function StorefrontLayout({
-  children,
-  params,
-}: StorefrontLayoutProps) {
-  const supabase = createServerSupabaseClient();
+export default async function StorefrontLayout(props: StorefrontLayoutProps) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {

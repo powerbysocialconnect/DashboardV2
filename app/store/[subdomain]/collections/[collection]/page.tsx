@@ -9,16 +9,15 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface CollectionPageProps {
-  params: { subdomain: string; collection: string };
-  searchParams: { page?: string };
+  params: Promise<{ subdomain: string; collection: string }>;
+  searchParams: Promise<{ page?: string }>;
 }
 
 const ITEMS_PER_PAGE = 12;
 
-export async function generateMetadata({
-  params,
-}: CollectionPageProps): Promise<Metadata> {
-  const supabase = createServerSupabaseClient();
+export async function generateMetadata(props: CollectionPageProps): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) return { title: "Store Not Found" };
@@ -30,11 +29,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function CollectionPage({
-  params,
-  searchParams,
-}: CollectionPageProps) {
-  const supabase = createServerSupabaseClient();
+export default async function CollectionPage(props: CollectionPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) notFound();

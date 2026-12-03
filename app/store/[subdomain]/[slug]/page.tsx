@@ -7,15 +7,14 @@ import type { StorePage, Store, Product } from "@/types/database";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 
 interface PageProps {
-  params: { subdomain: string; slug: string };
-  searchParams: { preview?: string };
+  params: Promise<{ subdomain: string; slug: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }
 
-export async function generateMetadata({
-  params,
-  searchParams,
-}: PageProps): Promise<Metadata> {
-  const supabase = createServerSupabaseClient();
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {
@@ -53,11 +52,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function StorePageRoute({
-  params,
-  searchParams,
-}: PageProps) {
-  const supabase = createServerSupabaseClient();
+export default async function StorePageRoute(props: PageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {

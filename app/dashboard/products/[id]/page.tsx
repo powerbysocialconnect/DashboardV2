@@ -523,7 +523,7 @@ export default function EditProductPage() {
           const variantOptionsToInsert = Object.entries(v.option_values).map(([groupName, valueName]) => {
             const ov = allOptionValues?.find(ov => (ov.group as any).name === groupName && ov.value === valueName);
             return ov ? { variant_id: variantData.id, option_value_id: ov.id } : null;
-          }).filter(Boolean);
+          }).filter((item): item is { variant_id: string; option_value_id: string } => item !== null);
 
           if (variantOptionsToInsert.length > 0) {
             const { error: voError } = await supabase

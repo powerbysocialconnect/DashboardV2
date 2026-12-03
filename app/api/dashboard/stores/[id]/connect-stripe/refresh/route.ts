@@ -7,7 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  await context.params;
   return NextResponse.redirect(new URL("/dashboard/settings?stripe=refresh", request.nextUrl.origin));
 }

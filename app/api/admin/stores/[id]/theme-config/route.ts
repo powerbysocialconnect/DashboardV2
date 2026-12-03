@@ -5,7 +5,7 @@ import { validateThemeConfig, sanitizeStoredConfig } from "@/lib/themes/validate
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 
-async function requireAdmin(supabase: ReturnType<typeof createServerSupabaseClient>) {
+async function requireAdmin(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized", status: 401 } as const;
 
@@ -23,12 +23,10 @@ async function requireAdmin(supabase: ReturnType<typeof createServerSupabaseClie
  * GET /api/admin/stores/[id]/theme-config
  * Returns the store's current theme config merged with schema defaults.
  */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const auth = await requireAdmin(supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -87,12 +85,10 @@ export async function GET(
  *
  * Body: { themeCode: string, tokens: Record<string, unknown>, sections: Record<string, Record<string, unknown>> }
  */
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const auth = await requireAdmin(supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

@@ -31,10 +31,8 @@ const CheckoutBodySchema = z.object({
 // shipping_methods has no country column yet; narrowed from 32 countries to UK/IE until per-store shipping zones are added.
 const ALLOWED_SHIPPING_COUNTRIES = ["GB", "IE"] as const;
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const supabase = createAdminClient();
   const storeId = params.id;
 

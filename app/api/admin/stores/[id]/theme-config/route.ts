@@ -3,6 +3,7 @@ import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/se
 import { getThemeByCode } from "@/lib/themes/registry";
 import { validateThemeConfig, sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData } from "@/lib/themes/types";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
@@ -137,7 +138,7 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
 
     const { data: existing } = await adminClient
       .from("store_theme_configs")
-      .select("id")
+      .select("id, theme_code, theme_settings")
       .eq("store_id", storeId)
       .maybeSingle();
 
@@ -164,6 +165,19 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
 
       if (error) throw error;
     }
+
+    await logStoreAction(adminClient, {
+      store_id: storeId,
+      action: "theme_config_updated",
+      details: {
+        theme_code: themeCode,
+        before: existing
+          ? { theme_code: existing.theme_code, theme_settings: existing.theme_settings }
+          : null,
+        after: { theme_code: themeCode, theme_settings: configPayload },
+      },
+      performed_by: auth.user.id,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {

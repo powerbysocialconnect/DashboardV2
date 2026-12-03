@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -28,7 +28,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Save, Check, Palette, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Save, Check, Palette, AlertTriangle, Monitor, Smartphone, Eye } from "lucide-react";
 import { toast } from "sonner";
 
 import type { ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
@@ -54,6 +54,31 @@ export default function AdminThemeEditorPage() {
   const [themeDef, setThemeDef] = useState<ThemeDefinition | null>(null);
   const [tokens, setTokens] = useState<Record<string, unknown>>({});
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
+  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
+
+  const computedPreviewUrl = useMemo(() => {
+    try {
+      const toB64 = (obj: unknown) => {
+        const bytes = new TextEncoder().encode(JSON.stringify(obj));
+        let bin = "";
+        bytes.forEach((b) => {
+          bin += String.fromCharCode(b);
+        });
+        return btoa(bin);
+      };
+      return `/theme-preview/${encodeURIComponent(themeCode)}?tokens=${encodeURIComponent(
+        toB64(tokens)
+      )}&sections=${encodeURIComponent(toB64(sections))}`;
+    } catch {
+      return `/theme-preview/${encodeURIComponent(themeCode)}`;
+    }
+  }, [themeCode, tokens, sections]);
+
+  const [previewUrl, setPreviewUrl] = useState(computedPreviewUrl);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPreviewUrl(computedPreviewUrl), 400);
+    return () => window.clearTimeout(timer);
+  }, [computedPreviewUrl]);
 
   const allThemes = getAllThemes();
 
@@ -346,6 +371,54 @@ export default function AdminThemeEditorPage() {
               })}
             </Accordion>
           </div>
+
+          <Separator />
+
+          {/* Live Draft Preview */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Eye className="h-4 w-4" />
+                  Live Draft Preview
+                </CardTitle>
+                <CardDescription>
+                  Reflects unsaved token and section changes before saving
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-1 rounded-md border p-1">
+                <Button
+                  type="button"
+                  variant={previewMode === "desktop" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewMode("desktop")}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  <Monitor className="mr-1.5 h-3.5 w-3.5" />
+                  Desktop
+                </Button>
+                <Button
+                  type="button"
+                  variant={previewMode === "mobile" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewMode("mobile")}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  <Smartphone className="mr-1.5 h-3.5 w-3.5" />
+                  Phone
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="flex justify-center bg-muted/30 p-4 rounded-b-lg">
+              <iframe
+                title="Theme draft preview"
+                src={previewUrl}
+                className={`border rounded-md bg-white transition-all duration-200 ${
+                  previewMode === "mobile" ? "w-[380px] h-[720px]" : "w-full h-[720px]"
+                }`}
+              />
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

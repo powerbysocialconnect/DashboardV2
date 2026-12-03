@@ -19,10 +19,10 @@ async function canAccessPreview(): Promise<boolean> {
     if (!user) return false;
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("is_admin")
       .eq("id", user.id)
       .maybeSingle();
-    return profile?.role === "admin";
+    return profile?.is_admin === true;
   } catch {
     return false;
   }

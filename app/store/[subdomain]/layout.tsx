@@ -47,7 +47,13 @@ export default async function StorefrontLayout(props: StorefrontLayoutProps) {
   if (!storefront) {
     const pausedStore = await findPausedStore(params.subdomain);
     if (!pausedStore) notFound();
-    return <DisabledStoreView storeName={pausedStore.name} publicNoticeCopy={pausedStore.public_notice_copy} />;
+    return (
+      <DisabledStoreView
+        state="paused_full"
+        storeName={pausedStore.name}
+        publicNoticeCopy={pausedStore.public_notice_copy}
+      />
+    );
   }
 
   if (storefront.isDisabled) {

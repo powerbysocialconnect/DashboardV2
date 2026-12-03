@@ -25,7 +25,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import type { StoreStatus } from "@/types/database";
-import { Search, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Palette, FileText, MessageSquare, Globe } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface StoreRow {
   id: string;
@@ -65,6 +71,28 @@ export default function AdminStoresPage() {
   const fetchStores = useCallback(async () => {
     setLoading(true);
     try {
+      let matchedIds: string[] | null = null;
+      if (search.trim()) {
+        const findRes = await fetch(
+          `/api/admin/stores/find?q=${encodeURIComponent(search.trim())}&limit=50`
+        );
+        if (!findRes.ok) {
+          setStores([]);
+          setTotalCount(0);
+          setLoading(false);
+          return;
+        }
+        const findData = await findRes.json();
+        matchedIds = (findData.stores || []).map((s: any) => s.id);
+      }
+
+      if (matchedIds && matchedIds.length === 0) {
+        setStores([]);
+        setTotalCount(0);
+        setLoading(false);
+        return;
+      }
+
       let query = supabase
         .from("stores")
         .select(
@@ -78,10 +106,8 @@ export default function AdminStoresPage() {
         query = query.eq("status", statusFilter);
       }
 
-      if (search.trim()) {
-        query = query.or(
-          `name.ilike.%${search.trim()}%,subdomain.ilike.%${search.trim()}%`
-        );
+      if (matchedIds) {
+        query = query.in("id", matchedIds);
       }
 
       const { data, count, error } = await query;
@@ -184,9 +210,12 @@ export default function AdminStoresPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by store name or subdomain..."
+                placeholder="Search by name, subdomain, domain, or owner email..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
                 className="pl-9"
               />
             </div>
@@ -302,12 +331,45 @@ export default function AdminStoresPage() {
                           {new Date(store.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/admin/stores/${store.id}`}>
-                              <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                              View
-                            </Link>
-                          </Button>
+                          <div className="inline-flex items-center gap-1">
+                            <Button variant="ghost" size="sm" asChild>
+                              <Link href={`/admin/stores/${store.id}`}>
+                                <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                                View
+                              </Link>
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for ${store.name}`}>
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/admin/stores/${store.id}/theme-editor`}>
+                                    <Palette className="mr-2 h-4 w-4" />
+                                    Edit theme
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/admin/stores/${store.id}/pages`}>
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    Pages
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <a
+                                    href={`https://${store.subdomain}.pixeocommerce.com`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <Globe className="mr-2 h-4 w-4" />
+                                    Open live store
+                                  </a>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

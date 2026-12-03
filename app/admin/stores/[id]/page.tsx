@@ -102,6 +102,8 @@ import {
   ExternalLink,
   FileText,
   Settings,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Facebook, Instagram, Youtube, Twitter } from "@/components/ui/social-icons";
 
@@ -678,25 +680,41 @@ export default function StoreDetailPage() {
             </Link>
           </Button>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-bold tracking-tight">
                 {store.name}
               </h1>
               <StoreStatusBadge status={store.is_disabled ? "disabled" : store.status} />
             </div>
-            <a 
-              href={
-                store.custom_storefront_url 
-                  ? (store.custom_storefront_url.startsWith('http') ? store.custom_storefront_url : `https://${store.custom_storefront_url}`)
-                  : `https://${store.subdomain}.pixeocommerce.com`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group"
-            >
-              {store.custom_storefront_url || `${store.subdomain}.pixeocommerce.com`}
-              <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </a>
+            <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 font-mono text-sm font-semibold text-foreground">
+                {store.subdomain}
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(store.subdomain);
+                    toast.success(`Copied subdomain "${store.subdomain}"`);
+                  }}
+                  aria-label="Copy store subdomain"
+                  className="ml-1 rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+              </span>
+              <a
+                href={
+                  store.custom_storefront_url
+                    ? (store.custom_storefront_url.startsWith("http") ? store.custom_storefront_url : `https://${store.custom_storefront_url}`)
+                    : `https://${store.subdomain}.pixeocommerce.com`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group"
+              >
+                {store.custom_storefront_url || `${store.subdomain}.pixeocommerce.com`}
+                <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+              </a>
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">

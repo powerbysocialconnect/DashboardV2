@@ -13,6 +13,7 @@ export interface StoreEntitlements {
   storeId: string;
   planSlug: string;
   displayName: string;
+  customDomainAllowed: boolean;
   maxProducts: number | null;
   currentProducts: number;
   remaining: number | null;
@@ -53,6 +54,7 @@ export async function getStoreEntitlements(
       storeId,
       planSlug: row.plan_slug,
       displayName: plan.displayName,
+      customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan.features.customDomain),
       maxProducts,
       currentProducts,
       remaining,
@@ -80,6 +82,7 @@ export async function getStoreEntitlements(
     storeId,
     planSlug: plan.name,
     displayName: plan.displayName,
+    customDomainAllowed: plan.features.customDomain,
     maxProducts,
     currentProducts,
     remaining,

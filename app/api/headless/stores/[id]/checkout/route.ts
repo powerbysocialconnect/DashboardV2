@@ -5,6 +5,16 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveSafeReturnUrl } from "@/lib/commerce/safeReturnUrl";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import {
+  buildHeadlessCorsHeaders,
+  handleHeadlessOptions,
+  HEADLESS_NO_STORE_HEADER,
+} from "@/lib/headless/http";
+
+export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
 
 const CheckoutItemSchema = z.object({
   productId: z.string().uuid(),
@@ -347,7 +357,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       idempotencyKey: checkoutRef,
     });
 
-    return NextResponse.json({ url: session.url });
+    const corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url);
+    return NextResponse.json(
+      { url: session.url },
+      {
+        headers: {
+          ...corsHeaders,
+          "Cache-Control": HEADLESS_NO_STORE_HEADER,
+        },
+      }
+    );
   } catch (err: any) {
     console.error("[headless-checkout-error]", err);
     return NextResponse.json(
@@ -357,7 +376,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           message: err.message || "An unexpected error occurred during checkout creation.",
         },
       },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": HEADLESS_NO_STORE_HEADER } }
     );
   }
 }

@@ -1,10 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getStoreCorsHeaders,
+  handleHeadlessOptions,
+  HEADLESS_READ_CACHE_HEADER,
+  headlessJson,
+} from "@/lib/headless/http";
+
+export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const supabase = await createServerSupabaseClient();
   const storeId = params.id;
+  const corsHeaders = await getStoreCorsHeaders(request, storeId);
 
   try {
     const { data: shippingMethods, error } = await supabase
@@ -15,22 +27,31 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
       .order("rate", { ascending: true });
 
     if (error) {
-      return NextResponse.json({ 
-        error: { 
-          code: "DATABASE_ERROR", 
-          message: error.message 
-        } 
-      }, { status: 400 });
+      return headlessJson(
+        {
+          error: {
+            code: "DATABASE_ERROR",
+            message: error.message,
+          },
+        },
+        { status: 400, corsHeaders }
+      );
     }
 
-    return NextResponse.json({ shippingMethods });
-  } catch (err: any) {
+    return headlessJson(
+      { shippingMethods },
+      { cacheControl: HEADLESS_READ_CACHE_HEADER, corsHeaders }
+    );
+  } catch (err) {
     console.error(`[HEADLESS SHIPPING METHODS ERROR]`, err);
-    return NextResponse.json({ 
-      error: { 
-        code: "INTERNAL_SERVER_ERROR", 
-        message: "An unexpected error occurred while fetching shipping methods." 
-      } 
-    }, { status: 500 });
+    return headlessJson(
+      {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "An unexpected error occurred while fetching shipping methods.",
+        },
+      },
+      { status: 500, corsHeaders }
+    );
   }
 }

@@ -1,100 +1,118 @@
 "use client";
 
-import React from 'react';
-import { Hero } from './Hero';
-import { FeaturedProducts } from './FeaturedProducts';
-import CategoryGrid from './CategoryGrid';
+import React from "react";
+import type { PageSection } from "@/types/database";
+import { HeroSection } from "./hero/index";
+import { FeaturedProductsSection } from "./featured_products/index";
+import { CategoryGridSection } from "./category_grid/index";
+import { BrandStatementSection } from "./brand_statement/index";
+import { NewsletterSection } from "./newsletter/index";
+import {
+  AnnouncementBarSection,
+  ContactSection,
+  CTABannerSection,
+  FAQSection,
+  ImageTextSection,
+  LogoCloudSection,
+  PromoTilesSection,
+  ServiceFeaturesSection,
+  SocialGridSection,
+  SpacerSection,
+  TestimonialsSection,
+  TextSection,
+} from "./page_blocks/index";
 
-export function ThemeSectionRenderer({ 
-  section, 
-  products, 
-  categories = [],
-  currency, 
-  subdomain 
-}: any) {
-  const isEnabled = section.enabled !== false;
-  
-  if (!isEnabled) return null;
+export function SectionRenderer({
+  section,
+  products,
+  categories,
+  currency,
+  subdomain,
+}: {
+  section: (PageSection & Record<string, any>) | Record<string, any>;
+  products?: any[];
+  categories?: any[];
+  currency?: string;
+  subdomain?: string;
+}) {
+  if (!section || section.enabled === false) return null;
 
   switch (section.type) {
-    case 'hero':
-      return <Hero settings={section} subdomain={subdomain} />;
-    
-    case 'featured_products':
+    case "announcement_bar":
+      return <AnnouncementBarSection section={section} />;
+    case "hero":
+      return <HeroSection settings={section} subdomain={subdomain} />;
+    case "featured_products":
       return (
-        <FeaturedProducts 
-          settings={section} 
-          products={products} 
-          currency={currency} 
-          subdomain={subdomain} 
+        <FeaturedProductsSection
+          settings={section}
+          products={products}
+          currency={currency}
+          subdomain={subdomain}
         />
       );
-    
-    case 'category_grid':
-      return (
-        <CategoryGrid 
-          section={section} 
-          categories={categories}
-          settings={{
-            primaryColor: section.primaryColor || '#000000',
-            accentColor: section.accentColor || '#666666',
-            backgroundColor: section.backgroundColor || '#FFFFFF',
-            headingFont: 'Inter',
-            bodyFont: 'Inter',
-            buttonStyle: 'rounded',
-            logoAlignment: 'left'
-          }} 
-        />
-      );
-    
-    case 'brand_statement':
-      return (
-        <section className="bg-white py-24 md:py-32 border-b border-black/[0.05]">
-          <div className="max-w-4xl mx-auto px-6 text-center">
-             <h2 className="text-2xl md:text-4xl font-black uppercase tracking-tighter leading-tight mb-8">
-               {section.heading}
-             </h2>
-             <p className="text-[16px] md:text-[18px] text-gray-500 leading-relaxed font-normal">
-               {section.body}
-             </p>
-          </div>
-        </section>
-      );
-
-    case 'newsletter':
-      return (
-        <section 
-          className="py-24 md:py-32"
-          style={{ 
-            backgroundColor: section.backgroundColor || '#1A1A1A',
-            color: section.textColor || '#FFFFFF'
-          }}
-        >
-          <div className="max-w-2xl mx-auto px-6 text-center">
-             <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6">
-                {section.heading || "STAY IN TOUCH"}
-             </h2>
-             <p className="text-white/60 mb-10 text-[14px] uppercase font-bold tracking-widest">
-                {section.subheading}
-             </p>
-             <form className="flex flex-col sm:flex-row gap-4">
-                <input 
-                  type="email" 
-                  placeholder="YOUR@EMAIL.COM" 
-                  className="flex-1 h-14 bg-white/5 border border-white/20 px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-white transition-colors"
-                />
-                <button 
-                  className="h-14 px-10 bg-white text-black text-[12px] font-bold uppercase tracking-[0.2em] hover:bg-black hover:text-white transition-colors"
-                >
-                  {section.buttonLabel || "SUBSCRIBE"}
-                </button>
-             </form>
-          </div>
-        </section>
-      );
-
+    case "category_grid":
+      return <CategoryGridSection settings={section} categories={categories} />;
+    case "brand_statement":
+      return <BrandStatementSection settings={section} />;
+    case "service_features":
+      return <ServiceFeaturesSection section={section} />;
+    case "logo_cloud":
+      return <LogoCloudSection section={section} />;
+    case "collection_promo":
+    case "promo_tiles":
+      return <PromoTilesSection section={section} />;
+    case "newsletter":
+      return <NewsletterSection settings={section} />;
+    case "social_grid":
+    case "social_gallery":
+      return <SocialGridSection section={section} />;
+    case "text":
+    case "rich_text":
+      return <TextSection section={section as PageSection} />;
+    case "image_text":
+    case "image_with_text":
+      return <ImageTextSection section={section as PageSection} />;
+    case "faq_accordion":
+    case "faq":
+      return <FAQSection section={section as PageSection} />;
+    case "contact_form":
+      return <ContactSection section={section as PageSection} />;
+    case "cta_banner":
+      return <CTABannerSection section={section as PageSection} />;
+    case "testimonials":
+      return <TestimonialsSection section={section as PageSection} />;
+    case "spacer":
+      return <SpacerSection section={section as PageSection} />;
+    case "header":
+    case "footer":
+      // Header and Footer are rendered by ThemeFrame
+      return null;
     default:
-      console.warn(`Unknown section type: ${section.type}`);
       return null;
   }
+}
+
+export function ThemeSectionRenderer(props: {
+  section: Record<string, any>;
+  products?: any[];
+  categories?: any[];
+  currency?: string;
+  subdomain?: string;
+}) {
+  return <SectionRenderer {...props} />;
+}
+
+export function PageSectionsRenderer({
+  sections,
+}: {
+  sections: PageSection[];
+}) {
+  return (
+    <div className="page-sections">
+      {sections.map((section) => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
+    </div>
+  );
 }

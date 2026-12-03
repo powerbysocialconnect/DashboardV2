@@ -1,13 +1,23 @@
-import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getStoreCorsHeaders,
+  handleHeadlessOptions,
+  HEADLESS_READ_CACHE_HEADER,
+  headlessJson,
+} from "@/lib/headless/http";
+
+export async function OPTIONS(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
 
 export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const supabase = await createServerSupabaseClient();
   const storeId = params.id;
+  const corsHeaders = await getStoreCorsHeaders(request, storeId);
 
   try {
-    // Fetch all categories belonging to this store
     const { data: categories, error } = await supabase
       .from("categories")
       .select("*")
@@ -15,21 +25,27 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       .order("name", { ascending: true });
 
     if (error) {
-      return NextResponse.json({ 
-        error: { 
-          code: "DATABASE_ERROR", 
-          message: error.message 
-        } 
-      }, { status: 400 });
+      return headlessJson(
+        {
+          error: {
+            code: "DATABASE_ERROR",
+            message: error.message,
+          },
+        },
+        { status: 400, corsHeaders }
+      );
     }
 
-    return NextResponse.json({ categories });
-  } catch (err) {
-    return NextResponse.json({ 
-      error: { 
-        code: "INTERNAL_SERVER_ERROR", 
-        message: "An unexpected error occurred while fetching categories." 
-      } 
-    }, { status: 500 });
+    return headlessJson({ categories }, { cacheControl: HEADLESS_READ_CACHE_HEADER, corsHeaders });
+  } catch {
+    return headlessJson(
+      {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "An unexpected error occurred while fetching categories.",
+        },
+      },
+      { status: 500, corsHeaders }
+    );
   }
 }

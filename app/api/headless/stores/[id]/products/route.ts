@@ -1,5 +1,17 @@
-import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getStoreCorsHeaders,
+  handleHeadlessOptions,
+  HEADLESS_READ_CACHE_HEADER,
+  headlessJson,
+  slugifyProductName,
+} from "@/lib/headless/http";
+import { normalizeHeadlessVariants } from "@/lib/headless/variants";
+
+export async function OPTIONS(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
 
 export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -10,37 +22,52 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
   const categoryId = searchParams.get("category_id");
   const q = searchParams.get("q");
   const sort = searchParams.get("sort") || "latest";
-  const page = parseInt(searchParams.get("page") || "1");
-  const limit = parseInt(searchParams.get("limit") || "100");
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "100", 10) || 100));
   const offset = (page - 1) * limit;
+  const includeSet = new Set(
+    (searchParams.get("include") || "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const includeVariants = includeSet.has("variants");
+
+  const corsHeaders = await getStoreCorsHeaders(request, storeId);
 
   try {
-    // 1. Build the base query
-    // We include lightweight variant summaries to derive commerce status without heavy payloads.
-    // We use !inner on product_categories when filtering by category to perform an efficient join.
+    const categorySelect = categoryId
+      ? "product_categories!inner(category_id,categories(id,name))"
+      : "product_categories(category_id,categories(id,name))";
+
+    const variantSelect = includeVariants
+      ? "product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))"
+      : "product_variants(price,compare_at_price,stock,active)";
+
     let query = supabase
       .from("products")
-      .select(`
+      .select(
+        `
         id,name,description,price,compare_at_price,image_urls,stock,active,
-        ${categoryId ? 'product_categories!inner(category_id)' : 'product_categories(category_id)'},
-        product_variants(price,compare_at_price,stock,active)
-      `, { count: "exact" })
+        ${categorySelect},
+        ${variantSelect}
+      `,
+        { count: "exact" }
+      )
       .eq("store_id", storeId)
       .eq("active", true);
 
-    // 2. Filter by category
     if (categoryId) {
-      // Since products.category_id is synced to product_categories (from migration 031),
-      // filtering by the junction table covers both single and multi-category assignments.
       query = query.eq("product_categories.category_id", categoryId);
     }
 
-    // 3. Search query
     if (q) {
-      query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
+      const safeQ = q.replace(/[,()%\\]/g, " ").trim();
+      if (safeQ) {
+        query = query.or(`name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`);
+      }
     }
 
-    // 4. Sorting
     if (sort === "price_asc") {
       query = query.order("price", { ascending: true });
     } else if (sort === "price_desc") {
@@ -48,49 +75,51 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
     } else if (sort === "oldest") {
       query = query.order("created_at", { ascending: true });
     } else {
-      // Default: latest
       query = query.order("created_at", { ascending: false });
     }
 
-    // 5. Apply pagination AFTER all filters
     const { data: rawProducts, error, count } = await query.range(offset, offset + limit - 1);
 
     if (error) {
       console.error("[HEADLESS PRODUCTS ERROR]", error);
-      return NextResponse.json({ 
-        error: { 
-          code: "DATABASE_ERROR", 
-          message: error.message,
-          details: error.details,
-          hint: error.hint
-        } 
-      }, { status: 400 });
+      return headlessJson(
+        {
+          error: {
+            code: "DATABASE_ERROR",
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+          },
+        },
+        { status: 400, corsHeaders }
+      );
     }
 
-    // 6. Normalize and derive commerce convenience fields
     const products = (rawProducts || []).map((p: any) => {
       const activeVariants = (p.product_variants || []).filter((v: any) => v.active);
       const has_variants = activeVariants.length > 0;
-      
-      // Mode-aware stock resolution
-      const in_stock = has_variants 
+
+      const in_stock = has_variants
         ? activeVariants.some((v: any) => v.stock > 0)
         : (p.stock || 0) > 0;
 
-      // Price range calculation
       let price_min = p.price;
       let price_max = p.price;
 
       if (has_variants) {
-        const prices = activeVariants.map((v: any) => v.price || p.price);
+        const prices = activeVariants.map((v: any) => v.price ?? p.price);
         price_min = Math.min(...prices);
         price_max = Math.max(...prices);
       }
 
-      return {
+      const categories = (p.product_categories || [])
+        .map((pc: any) => pc.categories)
+        .filter((c: any) => c && c.id);
+
+      const base = {
         id: p.id,
         name: p.name,
-        slug: p.slug || p.id,
+        slug: slugifyProductName(p.name) || p.id,
         description: p.description,
         price: p.price,
         compare_at_price: p.compare_at_price,
@@ -102,27 +131,58 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         in_stock,
         price_min,
         price_max,
-        // Include lightweight variant count
-        variant_count: activeVariants.length
+        variant_count: activeVariants.length,
+        categories,
+      };
+
+      if (!includeVariants) {
+        return base;
+      }
+
+      const normalizedVariants = normalizeHeadlessVariants(
+        p.product_variants,
+        p.product_option_groups,
+        p.price,
+        p.compare_at_price
+      ).map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        price: v.price,
+        compare_at_price: v.compare_at_price,
+        stock: v.stock,
+        image_url: v.image_url,
+        is_default: v.is_default,
+        option_values: v.option_values,
+      }));
+
+      return {
+        ...base,
+        variants: normalizedVariants,
       };
     });
 
-    return NextResponse.json({ 
-      products,
-      pagination: {
-        total: count || 0,
-        page,
-        limit,
-        totalPages: count ? Math.ceil(count / limit) : 0
-      }
-    });
+    return headlessJson(
+      {
+        products,
+        pagination: {
+          total: count || 0,
+          page,
+          limit,
+          totalPages: count ? Math.ceil(count / limit) : 0,
+        },
+      },
+      { cacheControl: HEADLESS_READ_CACHE_HEADER, corsHeaders }
+    );
   } catch (err) {
     console.error("[HEADLESS PRODUCTS CRITICAL ERROR]", err);
-    return NextResponse.json({ 
-      error: { 
-        code: "INTERNAL_SERVER_ERROR", 
-        message: "An unexpected error occurred while fetching products." 
-      } 
-    }, { status: 500 });
+    return headlessJson(
+      {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "An unexpected error occurred while fetching products.",
+        },
+      },
+      { status: 500, corsHeaders }
+    );
   }
 }

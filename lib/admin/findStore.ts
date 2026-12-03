@@ -86,7 +86,7 @@ export async function findStores(
     const { data: customUrlStores } = await supabase
       .from("stores")
       .select("id, name, subdomain, status, custom_storefront_url, owner_id")
-      .or(`custom_storefront_url.eq.${domainKey},custom_storefront_url.eq.https://${domainKey}`)
+      .in("custom_storefront_url", [domainKey, `https://${domainKey}`])
       .limit(limit);
     collect(customUrlStores);
   }

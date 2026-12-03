@@ -76,10 +76,14 @@ export default function AdminStoresPage() {
         const findRes = await fetch(
           `/api/admin/stores/find?q=${encodeURIComponent(search.trim())}&limit=50`
         );
-        if (findRes.ok) {
-          const findData = await findRes.json();
-          matchedIds = (findData.stores || []).map((s: any) => s.id);
+        if (!findRes.ok) {
+          setStores([]);
+          setTotalCount(0);
+          setLoading(false);
+          return;
         }
+        const findData = await findRes.json();
+        matchedIds = (findData.stores || []).map((s: any) => s.id);
       }
 
       if (matchedIds && matchedIds.length === 0) {
@@ -351,12 +355,6 @@ export default function AdminStoresPage() {
                                   <Link href={`/admin/stores/${store.id}/pages`}>
                                     <FileText className="mr-2 h-4 w-4" />
                                     Pages
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/admin/stores/${store.id}?tab=messages`}>
-                                    <MessageSquare className="mr-2 h-4 w-4" />
-                                    Messages
                                   </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>

@@ -358,6 +358,12 @@ export default function AdminStoresPage() {
                                   </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
+                                  <Link href={`/admin/stores/${store.id}?tab=messages`}>
+                                    <MessageSquare className="mr-2 h-4 w-4" />
+                                    Messages
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
                                   <a
                                     href={`https://${store.subdomain}.pixeocommerce.com`}
                                     target="_blank"

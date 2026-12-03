@@ -11,6 +11,7 @@ import {
   CreditCard,
   Cog,
   LogOut,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +20,7 @@ import { useRouter } from "next/navigation";
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/stores", label: "Stores", icon: Store },
+  { href: "/admin/messages", label: "Messages", icon: MessageSquare },
   { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
   { href: "/admin/templates", label: "Templates", icon: Palette },
   { href: "/admin/billing", label: "Billing", icon: CreditCard },

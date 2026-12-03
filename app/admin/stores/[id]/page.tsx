@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -43,6 +43,7 @@ import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
+import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
 import { PLANS } from "@/lib/billing/plans";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
@@ -104,6 +105,7 @@ import {
   Settings,
   Copy,
   Check,
+  MessageSquare,
 } from "lucide-react";
 import { Facebook, Instagram, Youtube, Twitter } from "@/components/ui/social-icons";
 
@@ -113,6 +115,8 @@ interface StoreDetail extends Store {
 
 export default function StoreDetailPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab") || "overview";
   const router = useRouter();
   const storeId = params.id as string;
   const supabase = createClient();
@@ -732,7 +736,7 @@ export default function StoreDetailPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs key={store.id} defaultValue="overview" className="space-y-6">
+      <Tabs key={`${store.id}-${initialTab}`} defaultValue={initialTab} className="space-y-6">
         <TabsList className="w-full justify-start gap-6 bg-transparent h-auto p-0 border-b rounded-none pb-px overflow-x-auto">
           <TabsTrigger
             value="overview"
@@ -775,6 +779,13 @@ export default function StoreDetailPage() {
           >
             <History className="h-4 w-4" />
             <span>History</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="messages"
+            className="gap-2 whitespace-nowrap data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 font-semibold text-sm transition-all hover:text-primary"
+          >
+            <MessageSquare className="h-4 w-4" />
+            <span>Messages</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1959,6 +1970,16 @@ export default function StoreDetailPage() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* ========== MESSAGES TAB ========== */}
+        <TabsContent value="messages" className="space-y-6">
+          <AdminThreadPanel
+            storeId={store.id}
+            storeName={store.name}
+            subdomain={store.subdomain}
+            ownerEmail={store.owner?.email || null}
+          />
         </TabsContent>
       </Tabs>
     </div>

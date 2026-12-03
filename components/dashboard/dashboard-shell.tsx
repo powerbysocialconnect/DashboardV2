@@ -43,7 +43,8 @@ export type IconName =
   | "close"
   | "upload"
   | "chevron"
-  | "calendar";
+  | "calendar"
+  | "message";
 
 const paths: Record<IconName, ReactNode> = {
   home: (
@@ -130,6 +131,11 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M7 3v4m10-4v4M3 11h18" />
     </>
   ),
+  message: (
+    <>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </>
+  ),
 };
 
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {
@@ -170,6 +176,7 @@ export const navigation = [
   { label: "Customers", href: "/dashboard/customers", icon: "users" as IconName },
   { label: "Discounts", href: "/dashboard/discounts", icon: "discount" as IconName },
   { label: "Theme & Design", href: "/dashboard/theme", icon: "theme" as IconName },
+  { label: "Messages", href: "/dashboard/messages", icon: "message" as IconName },
   { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
 ] as const;
 
@@ -179,6 +186,7 @@ export type ShellProps = {
   logo?: ReactNode;
   storeName?: string;
   isAdmin?: boolean;
+  unreadMessagesCount?: number;
 };
 
 export default function DashboardShell({
@@ -187,6 +195,7 @@ export default function DashboardShell({
   logo,
   storeName = "My Store",
   isAdmin = false,
+  unreadMessagesCount = 0,
 }: ShellProps) {
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -228,7 +237,12 @@ export default function DashboardShell({
               }`}
             >
               <Icon name={icon} />
-              <span>{label}</span>
+              <span className="flex-1">{label}</span>
+              {href === "/dashboard/messages" && unreadMessagesCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
+                  {unreadMessagesCount}
+                </span>
+              )}
             </Link>
           );
         })}

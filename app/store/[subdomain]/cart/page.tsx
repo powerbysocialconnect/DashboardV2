@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
+import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -302,7 +303,7 @@ export default function CartPage() {
     async function fetchData() {
       const { data: storeData } = await supabase
         .from("stores")
-        .select("*")
+        .select(PUBLIC_STORE_SELECT)
         .eq("subdomain", subdomain)
         .single();
 

@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import type { Store } from "@/types/database";
+import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 
 /**
  * Platform domains that are NOT store subdomains.
@@ -88,20 +89,20 @@ export async function getStoreByHostname(
     if (previewSubdomain) {
       const { data: previewStore } = await supabase
         .from("stores")
-        .select("*")
+        .select(PUBLIC_STORE_SELECT)
         .eq("subdomain", previewSubdomain)
         .single();
       if (previewStore) {
-        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as Store };
+        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as unknown as Store };
       }
     } else if (previewStoreId) {
       const { data: previewStore } = await supabase
         .from("stores")
-        .select("*")
+        .select(PUBLIC_STORE_SELECT)
         .eq("id", previewStoreId)
         .single();
       if (previewStore) {
-        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as Store };
+        return { type: "store", subdomain: previewStore.subdomain, store: previewStore as unknown as Store };
       }
     }
   }
@@ -123,7 +124,7 @@ export async function getStoreByHostname(
   // Check if this exact hostname is registered as a custom domain
   const { data: domainData } = await supabase
     .from("store_domains")
-    .select("store_id, stores (*)")
+    .select(`store_id, stores (${PUBLIC_STORE_SELECT})`)
     .eq("domain", host)
     .single();
 
@@ -144,7 +145,7 @@ export async function getStoreByHostname(
   // Fallback: check stores.custom_domain + domain_verified directly
   const { data: directDomainStore } = await supabase
     .from("stores")
-    .select("*")
+    .select(PUBLIC_STORE_SELECT)
     .ilike("custom_domain", host)
     .eq("domain_verified", true)
     .maybeSingle();
@@ -153,7 +154,7 @@ export async function getStoreByHostname(
     return {
       type: "store",
       subdomain: directDomainStore.subdomain,
-      store: directDomainStore as Store,
+      store: directDomainStore as unknown as Store,
     };
   }
 
@@ -161,12 +162,12 @@ export async function getStoreByHostname(
   if (subdomain) {
     const { data: store } = await supabase
       .from("stores")
-      .select("*")
+      .select(PUBLIC_STORE_SELECT)
       .eq("subdomain", subdomain)
       .single();
 
     if (store) {
-      return { type: "store", subdomain, store: store as Store };
+      return { type: "store", subdomain, store: store as unknown as Store };
     }
   }
 

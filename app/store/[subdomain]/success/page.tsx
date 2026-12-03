@@ -7,6 +7,7 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { CheckCircle2, ArrowRight, ShoppingBag, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 
 /**
  * SUCCESS CONTENT COMPONENT
@@ -124,7 +125,7 @@ export default function SuccessPage() {
     async function fetchStore() {
       const { data } = await supabase
         .from("stores")
-        .select("*")
+        .select(PUBLIC_STORE_SELECT)
         .eq("subdomain", params.subdomain)
         .single();
       if (data) {

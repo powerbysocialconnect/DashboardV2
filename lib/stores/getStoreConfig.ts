@@ -11,6 +11,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
+import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 
 function getFallbackCoreConfig(): {
   settings: ThemeSettings;
@@ -92,7 +93,7 @@ export async function getStoreConfig(
 ): Promise<StoreConfig | null> {
   const { data: store, error: storeError } = await supabase
     .from("stores")
-    .select("*")
+    .select(PUBLIC_STORE_SELECT)
     .eq("id", storeId)
     .single();
 
@@ -144,7 +145,7 @@ export async function getStoreConfig(
         );
 
         return {
-          store: store as Store,
+          store: store as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
           effectiveThemeSettings: mappedSettings,
           effectiveHomepageLayout:
@@ -158,7 +159,7 @@ export async function getStoreConfig(
     // Legacy settings shape fallback
     const fallback = getFallbackCoreConfig();
     return {
-      store: store as Store,
+      store: store as unknown as Store,
       themeConfig: themeConfig as StoreThemeConfig,
       effectiveThemeSettings: {
         ...fallback.settings,
@@ -185,7 +186,7 @@ export async function getStoreConfig(
   };
 
   return {
-    store: store as Store,
+    store: store as unknown as Store,
     themeConfig: null,
     effectiveThemeSettings: fallbackSettings,
     effectiveHomepageLayout: fallback.layout,
@@ -200,7 +201,7 @@ export async function getStoreConfigBySubdomain(
 ): Promise<StoreConfig | null> {
   const { data: store } = await supabase
     .from("stores")
-    .select("*")
+    .select(PUBLIC_STORE_SELECT)
     .eq("subdomain", subdomain)
     .single();
 

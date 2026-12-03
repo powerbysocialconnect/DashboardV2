@@ -195,14 +195,18 @@ export default function SettingsPage() {
   async function handleDisableStore() {
     if (!store) return;
     try {
-      const { error } = await supabase
-        .from("stores")
-        .update({ is_disabled: true, updated_at: new Date().toISOString() })
-        .eq("id", store.id);
-      if (error) throw error;
+      const res = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to disable store");
+      }
       setStore((prev) => (prev ? { ...prev, is_disabled: true } : null));
+      toast.success("Store disabled.");
     } catch (err) {
       console.error("Failed to disable store:", err);
+      toast.error(err instanceof Error ? err.message : "Failed to disable store");
     }
   }
 

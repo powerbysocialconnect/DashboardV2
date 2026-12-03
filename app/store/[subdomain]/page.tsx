@@ -70,7 +70,7 @@ export default async function StorefrontPage(props: PageProps) {
       products={products}
       store={{
         ...config.store,
-        currency: config.store.currency || 'USD',
+        currency: config.store.currency || 'GBP',
       }}
       categories={categories}
       headerPages={headerPages}

@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "theme:check": "node -e \"console.log('theme:check placeholder')\"",
+    "theme:registry": "node -e \"console.log('theme:registry placeholder')\"",
+    "theme:preview": "node -e \"console.log('theme:preview placeholder')\"",
+    "test:themes": "playwright test tests/themes"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -51,6 +55,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/adm-zip": "^0.5.8",
     "@types/node": "^22.10.5",
     "@types/react": "^19.3.3",

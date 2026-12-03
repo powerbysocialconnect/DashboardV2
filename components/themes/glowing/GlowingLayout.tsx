@@ -106,7 +106,7 @@ export default function GlowingLayout({
   sections = [],
   children,
 }: any) {
-  const currency = store?.currency || "USD";
+  const currency = store?.currency || "GBP";
   const subdomain = store?.subdomain || "";
   const bg = settings?.backgroundColor || "#F5F1EB";
   const accent = settings?.accentColor || "#C8B28A";

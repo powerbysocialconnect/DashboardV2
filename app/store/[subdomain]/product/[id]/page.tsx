@@ -124,7 +124,7 @@ export default async function ProductPage(props: PageProps) {
     <ThemeShell
       themeCode={themeCode}
       store={store}
-      currency={store.currency || 'USD'}
+      currency={store.currency || 'GBP'}
       products={products || []}
       headerPages={(headerPages || []) as any}
       footerPages={(footerPages || []) as any}

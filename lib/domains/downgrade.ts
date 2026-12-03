@@ -38,13 +38,15 @@ async function getActiveDomainGrace(storeId: string): Promise<{
  */
 export async function handlePlanDowngradeDomainCheck(
   storeId: string,
-  newPlanName: string
-) {
+  newPlanName: string,
+  customDomainAllowedOverride?: boolean
+): Promise<{ downgraded: boolean; cleared?: boolean; graceEndsAt?: string }> {
   const admin = createAdminClient();
   const plan = getPlan(newPlanName);
+  const allowed = customDomainAllowedOverride ?? plan.features.customDomain;
   const existingGrace = await getActiveDomainGrace(storeId);
 
-  if (plan.features.customDomain) {
+  if (allowed) {
     if (existingGrace) {
       await admin.from("store_admin_actions").insert({
         store_id: storeId,
@@ -118,7 +120,11 @@ export async function processExpiredDomainGracePeriods() {
 
   for (const storeId of storeIds) {
     const entitlements = await getStoreEntitlements(admin, storeId);
-    const result = await handlePlanDowngradeDomainCheck(storeId, entitlements.planSlug);
+    const result = await handlePlanDowngradeDomainCheck(
+      storeId,
+      entitlements.planSlug,
+      entitlements.customDomainAllowed
+    );
 
     if (!result.downgraded || !result.graceEndsAt) continue;
 
@@ -127,21 +133,25 @@ export async function processExpiredDomainGracePeriods() {
 
     if (graceEndMs <= now) {
       const storeDomains = (domainRows || []).filter((r: any) => r.store_id === storeId);
+      let allRemoved = true;
       for (const d of storeDomains) {
         try {
           await removeDomain(d.id, "cron");
           removedCount++;
         } catch (err) {
+          allRemoved = false;
           console.warn(`[downgrade] Failed removing domain ${d.id}:`, err);
         }
       }
 
-      await admin.from("store_admin_actions").insert({
-        store_id: storeId,
-        admin_user_id: null,
-        action_type: "domain.downgrade_grace_cleared",
-        action_details: { reason: "grace_expired", grace_ends_at: result.graceEndsAt },
-      });
+      if (allRemoved) {
+        await admin.from("store_admin_actions").insert({
+          store_id: storeId,
+          admin_user_id: null,
+          action_type: "domain.downgrade_grace_cleared",
+          action_details: { reason: "grace_expired", grace_ends_at: result.graceEndsAt },
+        });
+      }
     } else if (graceEndMs - now <= sevenDaysMs) {
       const activeGrace = await getActiveDomainGrace(storeId);
       const { count } = await admin

@@ -1,56 +1,19 @@
 "use client";
 
 import React from "react";
-import { CoreLayout } from "./core/CoreLayout";
-import GlowingLayout from "./glowing/GlowingLayout";
-import { SectionRenderer } from "./sections/SectionRenderer";
+import { THEME_LAYOUTS } from "./layouts.generated";
 
-function CoreThemeRenderer({
-  store,
-  products = [],
-  categories = [],
-  headerPages = [],
-  footerPages = [],
-  settings = {},
-  sections = [],
-  sectionOverrides = [],
-}: any) {
-  const currency = store?.currency || "GBP";
-  const subdomain = store?.subdomain || "";
-  const activeSections =
-    Array.isArray(sections) && sections.length > 0
-      ? sections
-      : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
-
-  return (
-    <CoreLayout
-      store={store}
-      products={products}
-      categories={categories}
-      headerPages={headerPages}
-      footerPages={footerPages}
-      settings={settings}
-      sections={activeSections}
-      sectionOverrides={sectionOverrides}
-    >
-      {activeSections.map((section: any, idx: number) => (
-        <SectionRenderer
-          key={section.id || `${section.type}-${idx}`}
-          section={section}
-          products={products}
-          categories={categories}
-          currency={currency}
-          subdomain={subdomain}
-        />
-      ))}
-    </CoreLayout>
-  );
+function resolveLayout(themeCode?: string): React.ComponentType<any> {
+  const code = String(themeCode || "core").toLowerCase();
+  const Layout = THEME_LAYOUTS[code];
+  if (!Layout) {
+    if (code && code !== "core") {
+      console.warn(`[ThemeRenderer] Unknown theme code "${code}", falling back to "core".`);
+    }
+    return THEME_LAYOUTS.core;
+  }
+  return Layout;
 }
-
-const THEME_COMPONENTS: Record<string, React.ComponentType<any>> = {
-  core: CoreThemeRenderer,
-  glowing: GlowingLayout,
-};
 
 export function ThemeShell({
   themeCode = "core",
@@ -64,26 +27,11 @@ export function ThemeShell({
   sectionOverrides = [],
   children,
 }: any) {
-  const code = String(themeCode || "core").toLowerCase();
-
-  if (code === "glowing") {
-    return (
-      <GlowingLayout
-        store={store}
-        products={products}
-        categories={categories}
-        headerPages={headerPages}
-        footerPages={footerPages}
-        settings={settings}
-        sections={sections}
-      >
-        {children}
-      </GlowingLayout>
-    );
-  }
+  const Layout = resolveLayout(themeCode);
 
   return (
-    <CoreLayout
+    <Layout
+      themeCode={themeCode}
       store={store}
       products={products}
       categories={categories}
@@ -94,13 +42,11 @@ export function ThemeShell({
       sectionOverrides={sectionOverrides}
     >
       {children}
-    </CoreLayout>
+    </Layout>
   );
 }
 
 export default function ThemeRenderer(props: any) {
-  const code = String(props?.themeCode || "core").toLowerCase();
-  const Component = THEME_COMPONENTS[code] || CoreThemeRenderer;
-
-  return <Component {...props} />;
+  const Layout = resolveLayout(props?.themeCode);
+  return <Layout {...props} />;
 }

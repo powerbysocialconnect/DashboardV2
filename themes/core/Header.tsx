@@ -3,22 +3,30 @@
 import React from "react";
 import Link from "next/link";
 import { Menu, Search, ShoppingBag } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
 export default function CoreHeader() {
-  const { store } = useStorefront();
+  const { store, sections } = useStorefront();
   const getStoreLink = useStoreLink();
   const { toggleSidebar, toggleSearch, toggleCart } = useUI();
   const { itemCount } = useCart();
 
-  const storeName = store?.name || "";
+  const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const isSticky = headerSection.sticky !== false;
+  const storeName = headerSection.logoText || store?.name || "";
   const logoUrl = store?.logo_url;
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[color-mix(in_srgb,var(--pc-bg)_95%,transparent)] backdrop-blur-sm border-b border-[var(--pc-border)] pc-body">
+    <header
+      className={cn(
+        "z-50 w-full bg-[color-mix(in_srgb,var(--pc-bg)_95%,transparent)] backdrop-blur-sm border-b border-[var(--pc-border)] pc-body",
+        isSticky ? "sticky top-0" : "relative"
+      )}
+    >
       <div className="max-w-[1600px] mx-auto h-16 md:h-20 grid grid-cols-3 items-center px-4 md:px-8 lg:px-12">
         <div className="flex items-center">
           <button onClick={toggleSidebar} className="p-2 -ml-2 hover:opacity-40 transition-opacity">

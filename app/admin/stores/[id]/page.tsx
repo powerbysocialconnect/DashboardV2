@@ -43,6 +43,8 @@ import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
+import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
+import { getEffectiveState } from "@/lib/stores/storeState";
 import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
 import { PLANS } from "@/lib/billing/plans";
@@ -1667,7 +1669,20 @@ export default function StoreDetailPage() {
             storeId={store.id}
             subdomain={store.subdomain}
             publicStatus={(store as any).public_status}
+            billingStatus={(store as any).billing_status}
+            isDisabled={store.is_disabled}
+            disabledReason={(store as any).disabled_reason}
+            disabledAt={(store as any).disabled_at}
+            suspendedAt={(store as any).suspended_at}
+            graceEndsAt={(store as any).grace_ends_at}
             purgeAfter={(store as any).purge_after}
+            onUpdated={fetchStore}
+          />
+          <HostedWebsiteCard
+            storeId={store.id}
+            hostedVercelProjectId={(store as any).hosted_vercel_project_id}
+            hostedSitePausedAt={(store as any).hosted_site_paused_at}
+            effectiveState={getEffectiveState(store as any)}
             onUpdated={fetchStore}
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

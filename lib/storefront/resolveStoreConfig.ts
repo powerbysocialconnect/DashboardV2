@@ -52,7 +52,7 @@ export async function resolveStorefront(
   const [productsRes, categoriesRes, headerPagesRes, footerPagesRes] = await Promise.all([
     supabase
       .from("products")
-      .select("*, product_categories(category_id)")
+      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
       .eq("store_id", config.store.id)
       .eq("active", true)
       .order("created_at", { ascending: false })

@@ -103,7 +103,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     <div className="flex-1 flex flex-col justify-between py-1">
                       <div>
                         <div className="flex justify-between items-start">
-                          <Link href={itemHref(item.id)} onClick={closeCart} className="block group">
+                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="block group">
                             <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-4 group-hover:text-[var(--pc-muted)] transition-colors">
                               {item.name}
                             </h4>

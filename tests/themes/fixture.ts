@@ -9,6 +9,10 @@ export interface ThemeFixtureData {
 
 const PIXEL_SVG =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='1000' viewBox='0 0 800 1000'%3E%3Crect width='800' height='1000' fill='%23e5e5e5'/%3E%3C/svg%3E";
+const BLACK_SVG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='1000' viewBox='0 0 800 1000'%3E%3Crect width='800' height='1000' fill='%23111111'/%3E%3C/svg%3E";
+const BROWN_SVG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='1000' viewBox='0 0 800 1000'%3E%3Crect width='800' height='1000' fill='%236b4226'/%3E%3C/svg%3E";
 
 export function buildThemeFixture(options?: {
   productCount?: number;
@@ -50,6 +54,72 @@ export function buildThemeFixture(options?: {
       is_active: true,
     };
   });
+
+  allProducts[1] = {
+    ...allProducts[1],
+    id: "fixture-prod-bodysuit",
+    name: "Test Bodysuit",
+    description: "Sculpted studio bodysuit with variant colourways.",
+    price: 55,
+    compare_at_price: null,
+    stock: 0,
+    sku: "BODY-001",
+    image_urls: [BLACK_SVG, BROWN_SVG],
+    images: [BLACK_SVG, BROWN_SVG],
+    product_option_groups: [
+      {
+        id: "og-colour",
+        name: "Colour",
+        position: 0,
+        product_option_values: [
+          { id: "ov-black", value: "Black" },
+          { id: "ov-brown", value: "Brown" },
+        ],
+      },
+    ],
+    product_variants: [
+      {
+        id: "var-black",
+        sku: "BODY-BLK",
+        price: 55,
+        compare_at_price: null,
+        stock: 5,
+        image_url: BLACK_SVG,
+        active: true,
+        is_default: true,
+        product_variant_options: [
+          {
+            option_value_id: "ov-black",
+            product_option_values: {
+              id: "ov-black",
+              value: "Black",
+              option_group_id: "og-colour",
+            },
+          },
+        ],
+      },
+      {
+        id: "var-brown",
+        sku: "BODY-BRN",
+        price: 60,
+        compare_at_price: null,
+        stock: 0,
+        image_url: BROWN_SVG,
+        active: true,
+        is_default: false,
+        product_variant_options: [
+          {
+            option_value_id: "ov-brown",
+            product_option_values: {
+              id: "ov-brown",
+              value: "Brown",
+              option_group_id: "og-colour",
+            },
+          },
+        ],
+      },
+    ],
+  } as any;
 
   return {
     store: {

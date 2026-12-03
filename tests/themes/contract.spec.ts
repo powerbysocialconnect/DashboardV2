@@ -323,5 +323,53 @@ for (const code of THEMES) {
       });
       expect(badImages).toEqual([]);
     });
+
+    test(`[${code}] product variants: Black (stock 5) vs Brown (stock 0) image, sold-out state, and cart`, async ({
+      page,
+    }) => {
+      // B1: Homepage card for Test Bodysuit (parent stock 0, Black variant stock 5) is NOT Sold Out
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home`, {
+        waitUntil: "networkidle",
+      });
+      const bodysuitCard = page.locator("main a", { hasText: "Test Bodysuit" }).first();
+      await expect(bodysuitCard).toBeVisible();
+      await expect(bodysuitCard).not.toContainText(/sold out/i);
+
+      // B2/B4/B5/B6/B8/B10: Variant PDP
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=product&product=fixture-prod-bodysuit`,
+        { waitUntil: "networkidle" }
+      );
+
+      await expect(page.locator("main h1")).toContainText("Test Bodysuit");
+      await expect(page.locator("main")).toContainText("Only 5 left");
+
+      const mainImg = page.locator("main img").first();
+      const blackSrc = await mainImg.getAttribute("src");
+      expect(blackSrc).toContain("%23111111");
+
+      // Select Brown (stock 0): still selectable, switches to brown image, shows Sold Out
+      const brownBtn = page.locator("main button", { hasText: "Brown" });
+      await expect(brownBtn).toContainText(/sold out/i);
+      await brownBtn.click();
+
+      await expect(mainImg).toHaveAttribute("src", /%236b4226/);
+      await expect(
+        page.locator("main").getByRole("button", { name: "Sold Out", exact: true })
+      ).toBeDisabled();
+
+      // Switch back to Black and add to cart
+      await page.locator("main button", { hasText: "Black" }).click();
+      await expect(mainImg).toHaveAttribute("src", blackSrc!);
+
+      const addBtn = page.locator("main button", { hasText: /add to cart/i });
+      await expect(addBtn).toBeEnabled();
+      await addBtn.click();
+
+      // Cart drawer opens with variant name "Black" and variant image
+      const cartDrawer = page.locator("aside", { hasText: "Test Bodysuit" });
+      await expect(cartDrawer).toBeVisible();
+      await expect(cartDrawer).toContainText("Black");
+    });
   });
 }

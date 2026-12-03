@@ -1,9 +1,7 @@
 import { Metadata } from "next";
-import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { Product, ThemeSettings } from "@/types/database";
+import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
@@ -46,94 +44,61 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 export default async function ProductPage(props: PageProps) {
   const params = await props.params;
   const supabase = await createServerSupabaseClient();
+  const storefront = await resolveStorefront(supabase, params.subdomain);
 
-  const { data: store } = await supabase
-    .from("stores")
-    .select("*")
-    .eq("subdomain", params.subdomain)
-    .single();
+  if (!storefront) notFound();
 
-  if (!store) notFound();
+  const { config, products, categories, headerPages, footerPages } = storefront;
+  const store = config.store;
 
-  const [{ data: product }, { data: products }, { data: headerPages }, { data: footerPages }, { data: themeConfig }] = await Promise.all([
-    supabase
-      .from("products")
-      .select(`
-        *,
-        categories(name),
-        product_categories(categories(name)),
-        product_option_groups(
-          id,
-          name,
-          position,
-          product_option_values(id, value)
-        ),
-        product_variants(
-          id,
-          sku,
-          price,
-          stock,
-          image_url,
-          active,
-          is_default,
-          product_variant_options(
-            option_value_id,
-            product_option_values(id, value, option_group_id)
-          )
+  const { data: product } = await supabase
+    .from("products")
+    .select(`
+      *,
+      categories(name),
+      product_categories(categories(name)),
+      product_option_groups(
+        id,
+        name,
+        position,
+        product_option_values(id, value)
+      ),
+      product_variants(
+        id,
+        sku,
+        price,
+        compare_at_price,
+        stock,
+        image_url,
+        active,
+        is_default,
+        product_variant_options(
+          option_value_id,
+          product_option_values(id, value, option_group_id)
         )
-      `)
-      .eq("id", params.id)
-      .eq("store_id", store.id)
-      .eq("active", true)
-      .single(),
-    supabase
-      .from("products")
-      .select("*")
-      .eq("store_id", store.id)
-      .eq("active", true)
-      .order("created_at", { ascending: false })
-      .limit(12),
-    supabase
-      .from("store_pages")
-      .select("title, slug")
-      .eq("store_id", store.id)
-      .eq("is_published", true)
-      .eq("show_in_header", true)
-      .order("nav_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("store_pages")
-      .select("title, slug")
-      .eq("store_id", store.id)
-      .eq("is_published", true)
-      .eq("show_in_footer", true)
-      .order("footer_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("store_theme_configs")
-      .select("theme_code")
-      .eq("store_id", store.id)
-      .maybeSingle(),
-  ]);
+      )
+    `)
+    .eq("id", params.id)
+    .eq("store_id", store.id)
+    .eq("active", true)
+    .single();
 
   if (!product) notFound();
 
-  const themeCode = themeConfig?.theme_code || "core";
+  const themeCode = config.themeConfig?.theme_code || "core";
 
   return (
     <ThemeShell
       themeCode={themeCode}
+      settings={config.effectiveThemeSettings}
+      sections={config.effectiveHomepageLayout}
       store={store}
-      currency={store.currency || 'GBP'}
-      products={products || []}
-      headerPages={(headerPages || []) as any}
-      footerPages={(footerPages || []) as any}
+      products={products}
+      categories={categories}
+      headerPages={headerPages}
+      footerPages={footerPages}
     >
-      <ProductDetailView
-        product={product}
-        store={store}
-        subdomain={params.subdomain}
-      />
+      <ProductDetailView product={product} store={store} subdomain={params.subdomain} />
     </ThemeShell>
   );
 }

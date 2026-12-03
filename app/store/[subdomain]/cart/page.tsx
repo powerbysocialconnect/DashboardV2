@@ -152,12 +152,19 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                           <span className="text-[14px] text-gray-500 font-medium capitalize">
-                            {(item as any).variant_selections?.Colour || (item as any).variant_selections?.Color || "—"}
+                            {(item as any).variant_selections?.Colour ||
+                              (item as any).variant_selections?.colour ||
+                              (item as any).variant_selections?.Color ||
+                              (item as any).variant_selections?.color ||
+                              (item as any).variant_name ||
+                              "—"}
                           </span>
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                            <span className="text-[14px] text-gray-500 font-medium uppercase">
-                            {(item as any).variant_selections?.Size || "—"}
+                            {(item as any).variant_selections?.Size ||
+                              (item as any).variant_selections?.size ||
+                              "—"}
                           </span>
                         </td>
                         <td className="py-10 px-4" style={{ verticalAlign: 'top' }}>

@@ -168,6 +168,7 @@ export default async function ThemePreviewPage({
     <ThemePreviewClient
       themeCode={themeDef.code}
       page={page}
+      productId={typeof sp.product === "string" ? sp.product : undefined}
       fixture={previewData}
       settings={settings}
       sections={sections}

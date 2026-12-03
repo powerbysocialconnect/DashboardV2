@@ -223,8 +223,8 @@ function validateTokens(
     const val = tokens[key];
 
     if (def.type === "color" && typeof val === "string" && val.length > 0) {
-      if (!HEX_COLOR_RE.test(val)) {
-        errors.push({ path: `tokens.${key}`, message: `Token "${def.label}" is not a valid hex color` });
+      if (!isValidCssColor(val)) {
+        errors.push({ path: `tokens.${key}`, message: `Token "${def.label}" is not a valid CSS color` });
         continue;
       }
     }
@@ -357,9 +357,25 @@ export function sanitizeStoredConfig(
   }
 ): { tokens: Record<string, unknown>; sections: Record<string, ThemeSectionConfigData> } {
   const tokenKeys = new Set((themeDef.editableTokens || []).map((t) => t.key));
+  const rawTokens = stored.tokens || {};
   const cleanTokens: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(stored.tokens || {})) {
+  for (const [k, v] of Object.entries(rawTokens)) {
     if (tokenKeys.has(k)) cleanTokens[k] = v;
+  }
+  // Migration-free v2 -> v3 token bridge at read time
+  const legacyToNew: Record<string, string> = {
+    primaryColor: "text",
+    accentColor: "accent",
+    backgroundColor: "background",
+  };
+  for (const [legacyKey, newKey] of Object.entries(legacyToNew)) {
+    if (
+      rawTokens[legacyKey] !== undefined &&
+      cleanTokens[newKey] === undefined &&
+      tokenKeys.has(newKey)
+    ) {
+      cleanTokens[newKey] = rawTokens[legacyKey];
+    }
   }
 
   const sectionMap = new Map(

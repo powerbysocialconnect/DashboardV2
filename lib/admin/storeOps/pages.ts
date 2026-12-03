@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logStoreAction } from "../logStoreAction";
+import { plainTextToTiptapDoc } from "../../pages/richText";
 
 const RESERVED_SLUGS = new Set([
   "cart",
@@ -94,6 +95,7 @@ export async function addStorePage(
         type: "text",
         heading: title.trim(),
         content: content.trim(),
+        content_doc: plainTextToTiptapDoc(content.trim()),
       },
     ],
   };
@@ -151,6 +153,7 @@ export async function updateStorePage(
             type: "text",
             heading: title?.trim() || existing.title,
             content: content.trim(),
+            content_doc: plainTextToTiptapDoc(content.trim()),
           },
         ]
       : existing.content_json;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
 export function TextSection({ section }: { section: PageSection & Record<string, any> }) {
@@ -17,19 +18,7 @@ export function TextSection({ section }: { section: PageSection & Record<string,
           {heading}
         </h2>
       )}
-      <div className="mx-auto">
-        {String(body)
-          .split("\n")
-          .filter(Boolean)
-          .map((paragraph, i) => (
-            <p
-              key={i}
-              className="text-[15px] leading-[1.8] text-[var(--pc-muted)] mb-4 last:mb-0"
-            >
-              {paragraph}
-            </p>
-          ))}
-      </div>
+      <RichText doc={section.content_doc} fallbackText={String(body)} />
     </section>
   );
 }
@@ -67,18 +56,9 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
               {section.heading}
             </h2>
           )}
-          {body && (
+          {(body || section.content_doc) && (
             <div className="mt-6">
-              {String(body)
-                .split("\n")
-                .map((p, i) => (
-                  <p
-                    key={i}
-                    className="text-[15px] leading-[1.8] text-[var(--pc-muted)] mb-4 last:mb-0"
-                  >
-                    {p}
-                  </p>
-                ))}
+              <RichText doc={section.content_doc} fallbackText={String(body)} />
             </div>
           )}
         </div>

@@ -1,0 +1,205 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, CreditCard, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { getEffectiveState } from "@/lib/stores/storeState";
+import type { Store } from "@/types/database";
+import { toast } from "sonner";
+
+interface StoreStatusBannerProps {
+  store: Store | null;
+  onStoreUpdated?: (patch: Partial<Store>) => void;
+}
+
+function formatShortDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerProps) {
+  const [busy, setBusy] = useState(false);
+
+  if (!store) return null;
+
+  const state = getEffectiveState(store);
+  const isPastDue = store.billing_status === "past_due" && state === "active";
+
+  if (state === "active" && !isPastDue) {
+    return null;
+  }
+
+  async function handleOwnerAction(action: "enable" | "restore") {
+    if (!store) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not update store status.");
+      }
+      if (action === "enable") {
+        onStoreUpdated?.({ is_disabled: false, disabled_reason: null, disabled_at: null });
+        toast.success("Store re-opened.");
+      } else {
+        onStoreUpdated?.({ public_status: "active", trashed_at: null, purge_after: null });
+        toast.success("Store restored from trash.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update store.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (isPastDue) {
+    const deadline = formatShortDate(store.grace_ends_at);
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+        <div className="flex items-start gap-3">
+          <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+          <div className="text-sm">
+            <p className="font-medium">Payment past due</p>
+            <p className="text-xs text-amber-800">
+              {deadline
+                ? `Update your payment method by ${deadline} to keep your store online.`
+                : "Update your payment method to keep your store online."}
+            </p>
+          </div>
+        </div>
+        <Button asChild size="sm" variant="outline" className="border-amber-400 bg-white">
+          <Link href="/dashboard/billing">Manage Billing</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (state === "suspended_unpaid") {
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+        <div className="flex items-start gap-3">
+          <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+          <div className="text-sm">
+            <p className="font-medium">Store offline — payment required</p>
+            <p className="text-xs text-red-800">
+              Your store is currently unavailable to shoppers because your subscription payment is overdue. Pay or update your card to restore it immediately.
+            </p>
+          </div>
+        </div>
+        <Button asChild size="sm" variant="destructive">
+          <Link href="/dashboard/billing">Update Payment</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (state === "disabled") {
+    const ownerCanReopen =
+      !store.disabled_reason || store.disabled_reason === "owner_request";
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+          <div className="text-sm">
+            <p className="font-medium">Store disabled</p>
+            <p className="text-xs text-red-800">
+              {ownerCanReopen
+                ? "You disabled this store. Shoppers see the Store Unavailable page until you re-open it."
+                : "This store has been disabled by PixeoCommerce support. Contact support for assistance."}
+            </p>
+          </div>
+        </div>
+        {ownerCanReopen ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-red-300 bg-white"
+            disabled={busy}
+            onClick={() => handleOwnerAction("enable")}
+          >
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+            {busy ? "Re-opening..." : "Re-open Store"}
+          </Button>
+        ) : (
+          <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+            <Link href="/dashboard/messages">Contact Support</Link>
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  if (state === "trashed") {
+    const purgeDate = formatShortDate(store.purge_after);
+    const ownerCanRestore =
+      store.billing_status !== "suspended" &&
+      (!store.disabled_reason || store.disabled_reason === "owner_request");
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+        <div className="flex items-start gap-3">
+          <Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+          <div className="text-sm">
+            <p className="font-medium">Store closed (in Trash)</p>
+            <p className="text-xs text-red-800">
+              {purgeDate
+                ? `Your store is closed and eligible for permanent removal after ${purgeDate}. Export your data or restore it before then.`
+                : "Your store is closed. Export your data or restore it from Settings."}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {ownerCanRestore && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-red-300 bg-white"
+              disabled={busy}
+              onClick={() => handleOwnerAction("restore")}
+            >
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              {busy ? "Restoring..." : "Restore Store"}
+            </Button>
+          )}
+          <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+            <Link href="/dashboard/settings">Export / Settings</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // paused_full or paused_checkout
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+      <div className="flex items-start gap-3">
+        <PauseCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+        <div className="text-sm">
+          <p className="font-medium">
+            {state === "paused_full" ? "Storefront paused" : "Checkout paused (browse-only)"}
+          </p>
+          <p className="text-xs text-amber-800">
+            {store.pause_reason
+              ? store.pause_reason
+              : state === "paused_full"
+              ? "Your storefront is showing a Back Soon notice to shoppers."
+              : "Shoppers can browse products, but checkout is temporarily disabled."}
+          </p>
+        </div>
+      </div>
+      <Button asChild size="sm" variant="outline" className="border-amber-400 bg-white">
+        <Link href="/dashboard/messages">Contact Support</Link>
+      </Button>
+    </div>
+  );
+}

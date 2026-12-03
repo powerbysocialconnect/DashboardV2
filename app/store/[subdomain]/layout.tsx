@@ -45,6 +45,24 @@ export default async function StorefrontLayout(props: StorefrontLayoutProps) {
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {
+    const { data: gateRows } = await supabase.rpc("resolve_store_gate", {
+      p_host: `${params.subdomain.toLowerCase()}.pixeocommerce.com`,
+    });
+    const gate = Array.isArray(gateRows) ? gateRows[0] : gateRows;
+    if (
+      gate?.effective_state &&
+      gate.effective_state !== "active" &&
+      gate.effective_state !== "paused_checkout"
+    ) {
+      return (
+        <DisabledStoreView
+          state={gate.effective_state}
+          storeName={gate.store_name}
+          publicNoticeCopy={gate.public_notice_copy}
+        />
+      );
+    }
+
     const pausedStore = await findPausedStore(params.subdomain);
     if (!pausedStore) notFound();
     return (

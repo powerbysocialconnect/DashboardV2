@@ -46,6 +46,9 @@ import {
   CheckCircle2,
   ExternalLink,
   Truck,
+  Download,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 
 const CURRENCIES = [
@@ -192,21 +195,49 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleDisableStore() {
+  async function handleStoreLifecycleAction(action: "disable" | "enable" | "close" | "restore") {
     if (!store) return;
     try {
       const res = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to disable store");
+        throw new Error(data.error || `Failed to ${action} store`);
       }
-      setStore((prev) => (prev ? { ...prev, is_disabled: true } : null));
-      toast.success("Store disabled.");
+      if (action === "disable") {
+        setStore((prev) =>
+          prev ? { ...prev, is_disabled: true, disabled_reason: "owner_request" } : null
+        );
+        toast.success("Store disabled.");
+      } else if (action === "enable") {
+        setStore((prev) =>
+          prev ? { ...prev, is_disabled: false, disabled_reason: null } : null
+        );
+        toast.success("Store re-opened.");
+      } else if (action === "close") {
+        setStore((prev) =>
+          prev
+            ? {
+                ...prev,
+                public_status: "trashed",
+                trashed_at: data.trashed_at ?? new Date().toISOString(),
+                purge_after: data.purge_after ?? null,
+              }
+            : null
+        );
+        toast.success("Store moved to trash. You can restore it within 30 days.");
+      } else {
+        setStore((prev) =>
+          prev ? { ...prev, public_status: "active", trashed_at: null, purge_after: null } : null
+        );
+        toast.success("Store restored from trash.");
+      }
     } catch (err) {
-      console.error("Failed to disable store:", err);
-      toast.error(err instanceof Error ? err.message : "Failed to disable store");
+      console.error(`Failed to ${action} store:`, err);
+      toast.error(err instanceof Error ? err.message : `Failed to ${action} store`);
     }
   }
 
@@ -538,47 +569,149 @@ export default function SettingsPage() {
             Irreversible and destructive actions for your store
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {store && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+              <div>
+                <p className="text-sm font-medium">Export Store Data</p>
+                <p className="text-xs text-muted-foreground">
+                  Download your products or orders as CSV files before closing or migrating.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/api/dashboard/stores/${store.id}/export?type=products`}>
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    Products CSV
+                  </a>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/api/dashboard/stores/${store.id}/export?type=orders`}>
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    Orders CSV
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between rounded-lg border border-destructive/30 p-4">
             <div>
-              <p className="text-sm font-medium">Disable Store</p>
+              <p className="text-sm font-medium">
+                {store?.is_disabled ? "Re-open Disabled Store" : "Disable Store"}
+              </p>
               <p className="text-xs text-muted-foreground">
-                This will take your store offline. Customers will not be able to
-                access it.
+                {store?.is_disabled
+                  ? store.billing_status === "suspended"
+                    ? "Your store is offline due to unpaid billing. Update your payment in Billing."
+                    : store.disabled_reason && store.disabled_reason !== "owner_request"
+                    ? "Disabled by PixeoCommerce support. Contact support to re-enable."
+                    : "Your store is currently offline. You can re-open it at any time."
+                  : "This will take your store offline. Customers will not be able to access it."}
               </p>
             </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={store?.is_disabled}
-                >
-                  {store?.is_disabled ? "Store Disabled" : "Disable Store"}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    Are you sure you want to disable your store?
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will immediately take your store offline. Customers will
-                    no longer be able to access your storefront or make
-                    purchases. You can contact support to re-enable it.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDisableStore}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            {store?.is_disabled ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  store.billing_status === "suspended" ||
+                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
+                }
+                onClick={() => handleStoreLifecycleAction("enable")}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                Re-open Store
+              </Button>
+            ) : (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={store?.public_status === "trashed"}
                   >
-                    Yes, Disable Store
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                    Disable Store
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Are you sure you want to disable your store?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will immediately take your store offline. Customers will
+                      no longer be able to access your storefront or make
+                      purchases. You can re-open it later from Settings.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => handleStoreLifecycleAction("disable")}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Yes, Disable Store
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between rounded-lg border border-destructive/30 p-4">
+            <div>
+              <p className="text-sm font-medium">
+                {store?.public_status === "trashed" ? "Restore Closed Store" : "Close Store (Move to Trash)"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {store?.public_status === "trashed"
+                  ? "Your store is currently closed in Trash. Restore it within 30 days to bring it back."
+                  : "Closes your storefront with a 30-day restore window before permanent removal."}
+              </p>
+            </div>
+            {store?.public_status === "trashed" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  store.billing_status === "suspended" ||
+                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
+                }
+                onClick={() => handleStoreLifecycleAction("restore")}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                Restore Store
+              </Button>
+            ) : (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm">
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                    Close Store
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Close your store and move it to Trash?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Your storefront will immediately show as closed (410 Gone). You have 30 days to restore it or export your CSV data before it can be permanently deleted.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => handleStoreLifecycleAction("close")}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Yes, Close Store
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -106,4 +106,58 @@ test("canStoreAcceptCheckout blocks paused_checkout, disabled, trashed, and expi
     canStoreAcceptCheckout({ public_status: "active", billing_status: "suspended", is_disabled: false }).allowed,
     false
   );
+  assert.equal(
+    canStoreAcceptCheckout({ public_status: "active", billing_status: "grace", is_disabled: false }).allowed,
+    true
+  );
+});
+
+test("B8 live Supabase anon RLS enforces store_effective_state on public storefront tables", async (t) => {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) {
+    t.skip("Live Supabase env vars not set in this shell");
+    return;
+  }
+
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${anonKey}`,
+    "Content-Type": "application/json",
+  };
+
+  // Active store (nyla-clothing) is visible to anon with products
+  const nylaRes = await fetch(
+    `${supabaseUrl}/rest/v1/stores?subdomain=eq.nyla-clothing&select=id,subdomain`,
+    { headers }
+  );
+  assert.equal(nylaRes.status, 200);
+  const nylaRows = (await nylaRes.json()) as Array<{ id: string; subdomain: string }>;
+  assert.equal(nylaRows.length, 1);
+
+  const nylaProductsRes = await fetch(
+    `${supabaseUrl}/rest/v1/products?store_id=eq.${nylaRows[0].id}&select=id&limit=1`,
+    { headers }
+  );
+  assert.equal(nylaProductsRes.status, 200);
+  const nylaProducts = (await nylaProductsRes.json()) as Array<{ id: string }>;
+  assert.ok(nylaProducts.length >= 1, "active store should expose products to anon");
+
+  // Disabled store (lafamousboutique) is hidden from anon on stores & resolve_store_gate reports disabled
+  const disabledRes = await fetch(
+    `${supabaseUrl}/rest/v1/stores?subdomain=eq.lafamousboutique&select=id`,
+    { headers }
+  );
+  assert.equal(disabledRes.status, 200);
+  const disabledRows = (await disabledRes.json()) as Array<{ id: string }>;
+  assert.equal(disabledRows.length, 0, "disabled store should be hidden from anon");
+
+  const gateRes = await fetch(`${supabaseUrl}/rest/v1/rpc/resolve_store_gate`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ p_host: "lafamousboutique.pixeocommerce.com" }),
+  });
+  assert.equal(gateRes.status, 200);
+  const gateRows = (await gateRes.json()) as Array<{ effective_state: string }>;
+  assert.equal(gateRows[0]?.effective_state, "disabled");
 });

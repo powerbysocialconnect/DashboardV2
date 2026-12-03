@@ -222,12 +222,13 @@ export async function POST(request: NextRequest) {
       }
 
       case "comp_billing": {
+        const compUntil = trialEndDate || "2099-12-31T23:59:59.000Z";
         const { error } = await adminClient
           .from("stores")
           .update({
-            billing_status: "free",
+            billing_status: "grace",
             suspended_at: null,
-            grace_ends_at: trialEndDate || null,
+            grace_ends_at: compUntil,
             is_disabled: false,
             disabled_reason: null,
             disabled_note_private: null,
@@ -236,7 +237,7 @@ export async function POST(request: NextRequest) {
           })
           .eq("id", storeId);
         if (error) throw error;
-        await writeAudit("comp_billing", notes, { compUntil: trialEndDate || null });
+        await writeAudit("comp_billing", notes, { compUntil });
         clearHostResolutionCache();
         break;
       }

@@ -4,9 +4,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string, discountId: string } }
+  props: { params: Promise<{ id: string, discountId: string }> }
 ) {
-  const supabase = createServerSupabaseClient();
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const discountId = params.discountId;
 
@@ -60,9 +61,10 @@ export async function DELETE(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string, discountId: string } }
+  props: { params: Promise<{ id: string, discountId: string }> }
 ) {
-  const supabase = createServerSupabaseClient();
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const discountId = params.discountId;
 

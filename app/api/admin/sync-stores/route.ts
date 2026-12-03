@@ -3,7 +3,7 @@ import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/se
 
 export async function POST(request: Request) {
   try {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
 
     // Verify admin status

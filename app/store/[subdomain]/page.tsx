@@ -9,13 +9,12 @@ import type { Product, ThemeSettings } from "@/types/database";
 import { findPausedStore } from "@/lib/storefront/paused-store";
 
 interface PageProps {
-  params: { subdomain: string };
+  params: Promise<{ subdomain: string }>;
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const supabase = createServerSupabaseClient();
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storefront = await resolveStorefront(supabase, params.subdomain);
 
   if (!storefront) {
@@ -24,7 +23,7 @@ export async function generateMetadata({
   }
 
   const { config, isDisabled } = storefront;
-  
+
   if (isDisabled) {
     return { title: `Store Suspended | ${config.store.name}` };
   }
@@ -40,12 +39,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function StorefrontPage({ params }: PageProps) {
-  const supabase = createServerSupabaseClient();
-  
+export default async function StorefrontPage(props: PageProps) {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
+
   console.log(`[DIAGNOSTIC] StorefrontPage Rendering for: ${params.subdomain}`);
   const storefront = await resolveStorefront(supabase, params.subdomain);
-  
+
   if (!storefront) {
     console.log(`[DIAGNOSTIC] Storefront NOT FOUND: ${params.subdomain}`);
     return (
@@ -58,7 +58,7 @@ export default async function StorefrontPage({ params }: PageProps) {
   const { config, products, categories, headerPages, footerPages } = storefront;
 
   const themeToUse = config.themeConfig?.theme_code || "core";
-  
+
   console.log(`[DIAGNOSTIC] Storefront Found. Theme: ${themeToUse}. Products: ${products.length}`);
 
   return (

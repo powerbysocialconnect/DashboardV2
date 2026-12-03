@@ -5,7 +5,7 @@ import { createDefaultOnboardingTasks } from "@/lib/stores/onboarding";
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

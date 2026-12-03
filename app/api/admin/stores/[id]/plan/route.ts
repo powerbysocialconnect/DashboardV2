@@ -7,10 +7,8 @@ import { PLANS } from "@/lib/billing/plans";
  * Update the billing plan for a store.
  * Admins only.
  */
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const storeId = params.id;
   const { planName } = await request.json();
 
@@ -27,7 +25,7 @@ export async function PUT(
     );
   }
 
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   const adminClient = createAdminClient();
 
   // 1. Verify admin status

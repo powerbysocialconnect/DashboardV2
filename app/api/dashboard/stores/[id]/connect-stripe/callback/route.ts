@@ -7,12 +7,10 @@ import { completeOnboardingTask } from "@/lib/stores/onboarding";
  * GET /api/dashboard/stores/[id]/connect-stripe/callback
  * Handles the return from Stripe after onboarding.
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const storeId = params.id;
-  const userClient = createServerSupabaseClient();
+  const userClient = await createServerSupabaseClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) {
     return NextResponse.redirect(new URL("/login", request.nextUrl.origin));

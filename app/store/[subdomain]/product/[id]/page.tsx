@@ -8,13 +8,12 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
-  params: { subdomain: string; id: string };
+  params: Promise<{ subdomain: string; id: string }>;
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const supabase = createServerSupabaseClient();
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
 
   const { data: store } = await supabase
     .from("stores")
@@ -44,8 +43,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductPage({ params }: PageProps) {
-  const supabase = createServerSupabaseClient();
+export default async function ProductPage(props: PageProps) {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
 
   const { data: store } = await supabase
     .from("stores")

@@ -4,7 +4,7 @@ import { checkProductLimit } from "@/lib/billing/enforcement";
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

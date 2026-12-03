@@ -1,5 +1,6 @@
 import React from 'react';
-import { Mail, Github, Instagram, Twitter } from 'lucide-react';
+import { Mail } from 'lucide-react';
+import { Github, Instagram, Twitter } from '@/components/ui/social-icons';
 import { defineSection } from '../../../packages/pixeo-theme-sdk/src/core';
 
 const FooterSection = defineSection(

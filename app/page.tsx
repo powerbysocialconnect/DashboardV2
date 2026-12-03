@@ -26,16 +26,17 @@ function PixeoLogo() {
   );
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: { code?: string; error?: string };
-}) {
+export default async function HomePage(
+  props: {
+    searchParams: Promise<{ code?: string; error?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   if (searchParams.code) {
     redirect(`/auth/callback?code=${searchParams.code}`);
   }
 
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

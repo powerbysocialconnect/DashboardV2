@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  const supabase = createServerSupabaseClient();
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const { searchParams } = new URL(request.url);
-  
+
   const categoryId = searchParams.get("category_id");
   const q = searchParams.get("q");
   const sort = searchParams.get("sort") || "latest";

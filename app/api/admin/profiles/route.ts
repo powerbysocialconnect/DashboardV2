@@ -7,7 +7,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
  * Admins only.
  */
 export async function GET(request: NextRequest) {
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   const adminClient = createAdminClient();
 
   // 1. Verify admin status

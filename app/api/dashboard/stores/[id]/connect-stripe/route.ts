@@ -6,12 +6,10 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
  * POST /api/dashboard/stores/[id]/connect-stripe
  * Initializes Stripe Connect onboarding for a merchant store.
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const storeId = params.id;
-  const userClient = createServerSupabaseClient();
+  const userClient = await createServerSupabaseClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

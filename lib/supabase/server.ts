@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 
-export function createServerSupabaseClient() {
-  const cookieStore = cookies();
-  const host = (headers().get("host") || "").split(":")[0].toLowerCase();
+export async function createServerSupabaseClient() {
+  const cookieStore = await cookies();
+  const host = ((await headers()).get("host") || "").split(":")[0].toLowerCase();
   const isProdDomain =
     host === "pixeocommerce.com" || host.endsWith(".pixeocommerce.com");
 

@@ -4,7 +4,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate the user (security check)
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {

@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Menu, Search, ShoppingBag, X, Plus, Minus, 
-  Instagram, Facebook, Youtube, Twitter, Music, ExternalLink,
+  Music, ExternalLink,
   Ticket
 } from 'lucide-react';
+import { Instagram, Facebook, Youtube, Twitter } from '@/components/ui/social-icons';
 import Link from 'next/link';
 import { cn } from "@/lib/utils";
 import {

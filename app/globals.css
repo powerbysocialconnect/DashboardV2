@@ -78,6 +78,12 @@
   .animate-blink {
     animation: blink 1s step-end infinite;
   }
+  .pc-heading {
+    font-family: var(--pc-font-heading), ui-sans-serif, system-ui;
+  }
+  .pc-body {
+    font-family: var(--pc-font-body), ui-sans-serif, system-ui;
+  }
 }
 
 @keyframes blink {

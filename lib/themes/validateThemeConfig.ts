@@ -30,8 +30,22 @@ export interface ValidationResult {
 
 // ─── Field-level validators ──────────────────────────────────────────────────
 
-const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
 const SAFE_URL_RE = /^(\/[^\s]*|https?:\/\/[^\s]+)$/;
+
+export function isValidCssColor(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    HEX_COLOR_RE.test(trimmed) ||
+    CSS_COLOR_FN_RE.test(trimmed) ||
+    trimmed === "transparent" ||
+    trimmed === "currentColor" ||
+    /^var\(--pc-[a-z0-9-]+\)$/i.test(trimmed)
+  );
+}
 
 function isNonEmpty(v: unknown): boolean {
   return v !== undefined && v !== null && v !== "";

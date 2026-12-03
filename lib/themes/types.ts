@@ -10,6 +10,8 @@
  *  3. Import + register in lib/themes/registry.ts
  */
 
+import type { UIStrings } from "./uiStrings";
+
 // ─── Field types ──────────────────────────────────────────────────────────────
 
 export type ThemeFieldType =
@@ -98,6 +100,7 @@ export interface ThemeDefinition {
   minPlan?: string;
   editableTokens?: ThemeTokenDefinition[];
   editableSections: ThemeSectionDefinition[];
+  uiStrings?: Partial<UIStrings>;
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

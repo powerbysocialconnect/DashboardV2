@@ -30,13 +30,14 @@ export const URGENT_MONTHLY_LIMIT = 3;
 export function normalizeMessagePlanKey(planName?: string | null): PlanKey {
   if (!planName) return "lead";
   const normalized = planName.trim().toLowerCase();
+  if (normalized in PLAN_MESSAGE_LIMITS) return normalized as PlanKey;
+  if (normalized === "maintain-store") return "maintenance";
   if (normalized.includes("launch")) return "launch";
   if (normalized.includes("starter")) return "starter";
   if (normalized.includes("premium")) return "premium";
-  if (normalized === "maintain-store" || normalized.includes("maintenance")) return "maintenance";
-  if (normalized.includes("pro")) return "pro";
+  if (normalized.includes("maintenance")) return "maintenance";
+  if (normalized === "pro" || /\bpro\b/.test(normalized)) return "pro";
   if (normalized.includes("custom")) return "custom";
-  if (normalized in PLAN_MESSAGE_LIMITS) return normalized as PlanKey;
   return "starter";
 }
 
@@ -90,6 +91,37 @@ export function getLondonMonthWindow(now: Date = new Date()): {
     resetsAt: nextStart.toISOString(),
     resetsLabel,
   };
+}
+
+export class MessageValidationError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = "MessageValidationError";
+    this.status = status;
+  }
+}
+
+export function isAllowedAttachmentUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.includes("..")) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    const expectedBase = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (expectedBase) {
+      const base = new URL(expectedBase);
+      if (parsed.origin !== base.origin) return false;
+    } else if (
+      !parsed.hostname.endsWith(".supabase.co") &&
+      parsed.hostname !== "supabase.co"
+    ) {
+      return false;
+    }
+    return parsed.pathname.startsWith("/storage/v1/object/public/store-images/");
+  } catch {
+    return false;
+  }
 }
 
 export class MessageLimitError extends Error {
@@ -185,10 +217,9 @@ export async function assertThreadAccess(
     if (error || !store) {
       return { allowed: false, status: 404, error: "Store not found" };
     }
-    if (store.owner_id === userId) {
-      return { allowed: true, status: 200 };
+    if (store.owner_id !== userId) {
+      return { allowed: false, status: 403, error: "Forbidden" };
     }
-    return { allowed: false, status: 403, error: "Forbidden" };
   }
 
   if (target.visionFormId) {
@@ -200,13 +231,12 @@ export async function assertThreadAccess(
     if (error || !vf) {
       return { allowed: false, status: 404, error: "Vision form not found" };
     }
-    if (vf.user_id === userId) {
-      return { allowed: true, status: 200 };
+    if (vf.user_id !== userId) {
+      return { allowed: false, status: 403, error: "Forbidden" };
     }
-    return { allowed: false, status: 403, error: "Forbidden" };
   }
 
-  return { allowed: false, status: 403, error: "Forbidden" };
+  return { allowed: true, status: 200 };
 }
 
 function applyThreadFilter(query: any, target: ThreadTarget) {
@@ -303,8 +333,13 @@ export async function postMessage(
 ): Promise<{ note: ProjectNoteRow; usage: ThreadUsageSummary }> {
   const trimmed = opts.message.trim();
   const attachmentUrl = opts.attachmentUrl?.trim() || null;
+  if (attachmentUrl && !isAllowedAttachmentUrl(attachmentUrl)) {
+    throw new MessageValidationError(
+      "Attachment URL must be a valid store-images public URL."
+    );
+  }
   if (!trimmed && !attachmentUrl) {
-    throw new Error("Message cannot be empty");
+    throw new MessageValidationError("Message cannot be empty");
   }
 
   const isUrgent = Boolean(opts.isUrgent);
@@ -402,7 +437,8 @@ export async function markRead(
     const { error } = await admin
       .from("project_notes")
       .update({ is_read: true })
-      .eq("id", opts.noteId);
+      .eq("id", opts.noteId)
+      .eq("sender_role", targetSenderRole);
     if (error) throw error;
     return;
   }

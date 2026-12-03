@@ -56,12 +56,12 @@ export async function POST(req: NextRequest) {
     const admin = createAdminClient();
 
     if (storeId) {
-      const { data: store } = await admin
-        .from("stores")
-        .select("id, owner_id")
-        .eq("id", storeId)
-        .maybeSingle();
-      if (!store || store.owner_id !== user.id) {
+      const [{ data: store }, { data: profile }] = await Promise.all([
+        admin.from("stores").select("id, owner_id").eq("id", storeId).maybeSingle(),
+        admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+      ]);
+      const isAdmin = Boolean(profile?.is_admin);
+      if (!store || (!isAdmin && store.owner_id !== user.id)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
     }

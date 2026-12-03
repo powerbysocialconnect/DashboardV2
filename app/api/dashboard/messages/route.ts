@@ -3,6 +3,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import {
   MessageLimitError,
+  MessageValidationError,
   assertThreadAccess,
   getThreadUsage,
   listThread,
@@ -168,6 +169,9 @@ export async function POST(req: NextRequest) {
     if (err instanceof MessageLimitError) {
       return NextResponse.json(err.toJSON(), { status: err.status });
     }
+    if (err instanceof MessageValidationError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("POST /api/dashboard/messages error:", err);
     return NextResponse.json({ error: err?.message || "Failed to send message" }, { status: 500 });
   }
@@ -188,7 +192,32 @@ export async function PATCH(req: NextRequest) {
     const requestedStoreId = body?.storeId ? String(body.storeId) : null;
     const noteId = body?.noteId ? String(body.noteId) : undefined;
 
-    const { admin, store, visionFormId } = await resolveMerchantContext(
+    const admin = createAdminClient();
+
+    if (noteId) {
+      const { data: note } = await admin
+        .from("project_notes")
+        .select("id, store_id, vision_form_id")
+        .eq("id", noteId)
+        .maybeSingle();
+      if (!note) {
+        return NextResponse.json({ error: "Note not found" }, { status: 404 });
+      }
+      const access = await assertThreadAccess(admin, user.id, false, {
+        storeId: note.store_id,
+        visionFormId: note.vision_form_id,
+      });
+      if (!access.allowed) {
+        return NextResponse.json({ error: access.error || "Forbidden" }, { status: access.status });
+      }
+      await markRead(admin, {
+        noteId,
+        readerRole: "customer",
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    const { store, visionFormId } = await resolveMerchantContext(
       user.id,
       requestedStoreId
     );
@@ -199,7 +228,6 @@ export async function PATCH(req: NextRequest) {
     await markRead(admin, {
       storeId: store?.id ?? null,
       visionFormId,
-      noteId,
       readerRole: "customer",
     });
 

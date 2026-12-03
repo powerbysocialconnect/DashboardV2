@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
+  MessageValidationError,
   getLondonMonthWindow,
   getMessageLimitsForPlan,
   getThreadUsage,
@@ -271,6 +272,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (err: any) {
+    if (err instanceof MessageValidationError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("POST /api/admin/messages error:", err);
     return NextResponse.json({ error: err?.message || "Failed to post reply" }, { status: 500 });
   }

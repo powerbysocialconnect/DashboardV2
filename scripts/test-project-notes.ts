@@ -2,18 +2,30 @@ import assert from "node:assert/strict";
 
 const {
   MessageLimitError,
+  MessageValidationError,
+  assertThreadAccess,
   getLondonMonthWindow,
   getThreadUsage,
+  normalizeMessagePlanKey,
   postMessage,
 } = await import(new URL("../lib/messages/projectNotes.ts", import.meta.url).href);
 
-function createMockSupabase(initialRows: any[] = []) {
+function createMockSupabase(
+  initialRows: any[] = [],
+  opts?: { stores?: any[]; visionForms?: any[] }
+) {
   const rows = [...initialRows];
+  const tables: Record<string, any[]> = {
+    project_notes: rows,
+    stores: opts?.stores || [],
+    vision_forms: opts?.visionForms || [],
+  };
 
   return {
     rows,
     from(table: string) {
-      assert.equal(table, "project_notes");
+      const targetRows = tables[table];
+      assert.ok(Array.isArray(targetRows), `Unexpected table ${table}`);
       const filters: Array<(r: any) => boolean> = [];
       let orderAsc = true;
       let mode: "select" | "insert" | "update" = "select";
@@ -56,6 +68,10 @@ function createMockSupabase(initialRows: any[] = []) {
           updatePayload = payload;
           return chain;
         },
+        async maybeSingle() {
+          const matched = targetRows.filter((r) => filters.every((fn) => fn(r)));
+          return { data: matched[0] || null, error: null };
+        },
         async single() {
           if (mode === "insert") {
             const created = {
@@ -70,18 +86,18 @@ function createMockSupabase(initialRows: any[] = []) {
         },
         then(resolve: any) {
           if (mode === "update") {
-            for (const r of rows) {
+            for (const r of targetRows) {
               if (filters.every((fn) => fn(r))) {
                 Object.assign(r, updatePayload);
               }
             }
             return Promise.resolve({ data: null, error: null }).then(resolve);
           }
-          const matched = rows.filter((r) => filters.every((fn) => fn(r)));
+          const matched = targetRows.filter((r) => filters.every((fn) => fn(r)));
           matched.sort((a, b) =>
             orderAsc
-              ? a.created_at.localeCompare(b.created_at)
-              : b.created_at.localeCompare(a.created_at)
+              ? String(a.created_at || "").localeCompare(String(b.created_at || ""))
+              : String(b.created_at || "").localeCompare(String(a.created_at || ""))
           );
           return Promise.resolve({ data: matched, error: null }).then(resolve);
         },
@@ -214,7 +230,63 @@ async function runTests() {
   assert.equal(proUsage.limit, null);
   assert.equal(proUsage.atLimit, false);
 
-  console.log("All projectNotes unit tests passed (5/5).");
+  // 6. Cross-tenant assertThreadAccess must verify both storeId and visionFormId when both are provided
+  const dbAccess = createMockSupabase([], {
+    stores: [{ id: "store-own", owner_id: "user-1" }],
+    visionForms: [
+      { id: "vf-own", user_id: "user-1" },
+      { id: "vf-victim", user_id: "user-2" },
+    ],
+  });
+  const crossTenant = await assertThreadAccess(dbAccess, "user-1", false, {
+    storeId: "store-own",
+    visionFormId: "vf-victim",
+  });
+  assert.equal(crossTenant.allowed, false);
+  assert.equal(crossTenant.status, 403);
+
+  const ownBoth = await assertThreadAccess(dbAccess, "user-1", false, {
+    storeId: "store-own",
+    visionFormId: "vf-own",
+  });
+  assert.equal(ownBoth.allowed, true);
+
+  // 7. Attachment URL validation
+  let rejectedBadUrl = false;
+  try {
+    await postMessage(db2, {
+      storeId: "store-pro",
+      senderId: "user-pro",
+      senderRole: "customer",
+      message: "Bad attachment",
+      attachmentUrl: "https://evil.example/payload.png",
+      planName: "pro",
+      now: jan15,
+    });
+  } catch (err: any) {
+    assert.ok(err instanceof MessageValidationError);
+    assert.equal(err.status, 400);
+    rejectedBadUrl = true;
+  }
+  assert.equal(rejectedBadUrl, true);
+
+  const validAtt = await postMessage(db2, {
+    storeId: "store-pro",
+    senderId: "user-pro",
+    senderRole: "customer",
+    message: "Valid attachment",
+    attachmentUrl: "https://xyzproject.supabase.co/storage/v1/object/public/store-images/store-pro/messages/a.png",
+    planName: "pro",
+    now: jan15,
+  });
+  assert.ok(validAtt.note.attachment_url?.includes("/store-images/"));
+
+  // 8. normalizeMessagePlanKey exact matching before substring
+  assert.equal(normalizeMessagePlanKey("provisional"), "starter");
+  assert.equal(normalizeMessagePlanKey("pro"), "pro");
+  assert.equal(normalizeMessagePlanKey("Pro Plan"), "pro");
+
+  console.log("All projectNotes unit tests passed (8/8).");
 }
 
 runTests().catch((err) => {

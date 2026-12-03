@@ -58,7 +58,7 @@ export const PLANS: Record<string, PlanDefinition> = {
     maxOrdersPerMonth: null,
     maxStorageMb: 5000,
     features: {
-      customDomain: false,
+      customDomain: true,
       themeCustomization: true,
       premiumThemes: false,
       prioritySupport: false,

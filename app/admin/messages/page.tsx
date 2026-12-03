@@ -26,6 +26,7 @@ interface InboxThread {
 export default function AdminMessagesPage() {
   const [threads, setThreads] = useState<InboxThread[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [filterMode, setFilterMode] = useState<"all" | "domain">("all");
   const [loading, setLoading] = useState(true);
 
   const fetchThreads = useCallback(async () => {
@@ -47,7 +48,12 @@ export default function AdminMessagesPage() {
     return () => clearInterval(timer);
   }, [fetchThreads]);
 
-  const selected = threads.find((t) => t.key === selectedKey) || null;
+  const visibleThreads =
+    filterMode === "domain"
+      ? threads.filter((t) => t.lastMessage.toLowerCase().includes("[domain]"))
+      : threads;
+
+  const selected = visibleThreads.find((t) => t.key === selectedKey) || visibleThreads[0] || null;
 
   return (
     <div className="space-y-6">
@@ -58,10 +64,26 @@ export default function AdminMessagesPage() {
             Unified customer threads across PixeoCommerce and Shopi, sorted urgent &amp; unread first.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchThreads}>
-          <RefreshCw className="h-4 w-4 mr-1.5" />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant={filterMode === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterMode("all")}
+          >
+            All
+          </Button>
+          <Button
+            variant={filterMode === "domain" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterMode("domain")}
+          >
+            Domain
+          </Button>
+          <Button variant="outline" size="sm" onClick={fetchThreads}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -77,7 +99,7 @@ export default function AdminMessagesPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 border rounded-lg divide-y bg-card max-h-[660px] overflow-y-auto">
-            {threads.map((t) => {
+            {visibleThreads.map((t) => {
               const active = t.key === selectedKey;
               return (
                 <button

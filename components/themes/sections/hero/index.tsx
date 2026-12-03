@@ -53,7 +53,23 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           </div>
           <div className="relative aspect-[4/3] md:aspect-auto md:h-[70vh] min-h-[360px] bg-[var(--pc-surface)] overflow-hidden">
             {desktopImage ? (
-              <img src={desktopImage} alt={heading || ""} className="w-full h-full object-cover" />
+              <>
+                <img
+                  src={desktopImage}
+                  alt={heading || ""}
+                  className={cn(
+                    "w-full h-full object-cover hidden md:block",
+                    !mobileImage && "block"
+                  )}
+                />
+                {mobileImage && (
+                  <img
+                    src={mobileImage}
+                    alt={heading || ""}
+                    className="w-full h-full object-cover md:hidden"
+                  />
+                )}
+              </>
             ) : (
               <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_6%,transparent)]" />
             )}

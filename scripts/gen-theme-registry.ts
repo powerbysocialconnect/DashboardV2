@@ -153,6 +153,17 @@ function main() {
         errors.push(`themes/${dir}/definition.ts is missing a numeric 'version'`);
       }
 
+      const hasAnnouncementBar =
+        Array.isArray(def.editableSections) &&
+        def.editableSections.some(
+          (s: any) => s && (s.type === "announcement_bar" || s.id === "announcement_bar")
+        );
+      if (!hasAnnouncementBar) {
+        errors.push(
+          `themes/${dir}/definition.ts must include createAnnouncementBarSection(...) in editableSections`
+        );
+      }
+
       for (const token of def.editableTokens || []) {
         if (!STANDARD_TOKEN_KEYS.has(token.key) && !token.key.startsWith(`${code}_`)) {
           errors.push(

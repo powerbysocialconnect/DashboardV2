@@ -51,7 +51,7 @@ function loadTs(specifier: string, fromDir = ROOT): any {
 const { findStores } = loadTs("@/lib/admin/findStore");
 const { listStorePages, addStorePage, updateStorePage } = loadTs("@/lib/admin/storeOps/pages");
 const { setStoreThemeFields } = loadTs("@/lib/admin/storeOps/theme");
-const { uploadStoreAsset } = loadTs("@/lib/admin/storeOps/assets");
+const { uploadStoreAsset, validateStoreAsset } = loadTs("@/lib/admin/storeOps/assets");
 const { logStoreAction } = loadTs("@/lib/admin/logStoreAction");
 
 function loadEnvLocal() {
@@ -83,26 +83,28 @@ async function resolveSingleStore(admin: any, query: string) {
     console.error(`No store found matching "${query}".`);
     process.exit(1);
   }
-  if (matches.length > 1) {
+  const exact = matches.find(
+    (m: any) => String(m.subdomain || "").toLowerCase() === query.trim().toLowerCase()
+  );
+  if (matches.length > 1 && !exact) {
     console.error(`Multiple stores matched "${query}". Please specify the exact subdomain:`);
     for (const m of matches) {
-      console.error(`  - ${m.name} (${m.subdomain}) · ${m.ownerEmail || "no owner"} · ${m.liveUrl}`);
+      console.error(`  - ${m.name} (${m.subdomain}) | ${m.ownerEmail || "no owner"} | ${m.liveUrl}`);
     }
     process.exit(1);
   }
-  const s = matches[0];
+  const s = exact || matches[0];
   console.log(`Store: ${s.name} (${s.subdomain}) | Owner: ${s.ownerEmail || "none"} | Live: ${s.liveUrl}`);
   return s;
 }
 
-async function resolveActorId(admin: any): Promise<string> {
-  const { data } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("is_admin", true)
-    .limit(1)
-    .maybeSingle();
-  return data?.id || "00000000-0000-0000-0000-000000000000";
+function resolveActorId(apply: boolean): string {
+  const envActor = process.env.CLI_ACTOR_ID?.trim();
+  if (apply && !envActor) {
+    console.error("CLI_ACTOR_ID env var must be set to your admin profile UUID when using --apply.");
+    process.exit(1);
+  }
+  return envActor || "dry-run";
 }
 
 async function main() {
@@ -144,7 +146,7 @@ async function main() {
   }
 
   const store = await resolveSingleStore(admin, target);
-  const actorId = await resolveActorId(admin);
+  const actorId = resolveActorId(apply);
 
   if (cmd === "show") {
     const [{ data: storeRow }, { data: themeRow }, pages] = await Promise.all([
@@ -274,6 +276,7 @@ async function main() {
     const ext = path.extname(abs).toLowerCase();
     const contentType = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
     const buffer = fs.readFileSync(abs);
+    validateStoreAsset({ field, buffer, contentType });
 
     if (dryRun) {
       console.log(`[DRY RUN] Would upload ${abs} (${buffer.byteLength} bytes, ${contentType}) to field "${field}" on ${store.subdomain}`);
@@ -287,7 +290,11 @@ async function main() {
       contentType,
     });
     if (field === "logo") {
-      await admin.from("stores").update({ logo_url: uploaded.url }).eq("id", store.id);
+      const { error: logoErr } = await admin
+        .from("stores")
+        .update({ logo_url: uploaded.url })
+        .eq("id", store.id);
+      if (logoErr) throw logoErr;
     } else {
       const heroKey = field === "hero_mobile" ? "sections.hero.mobileImage" : "sections.hero.desktopImage";
       await setStoreThemeFields(admin, {
@@ -335,6 +342,12 @@ async function main() {
       is_read: false,
     });
     if (error) throw error;
+    await logStoreAction(admin, {
+      store_id: store.id,
+      action: "cli_message_posted",
+      details: { actor: "orion-cli", message: text },
+      performed_by: actorId,
+    });
     console.log(`[APPLIED] Posted message to ${store.subdomain}.`);
     return;
   }

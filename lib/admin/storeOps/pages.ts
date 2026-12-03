@@ -1,6 +1,35 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logStoreAction } from "../logStoreAction";
 
+const RESERVED_SLUGS = new Set([
+  "cart",
+  "checkout",
+  "products",
+  "product",
+  "collections",
+  "collection",
+  "login",
+  "api",
+  "account",
+  "orders",
+  "search",
+  "admin",
+  "dashboard",
+  "pages",
+  "success",
+]);
+
+function normalizeAndValidateSlug(rawSlug: string): string {
+  const cleanSlug = rawSlug.trim().toLowerCase().replace(/^\/+/, "");
+  if (!cleanSlug || !/^[a-z0-9-]+$/.test(cleanSlug)) {
+    throw new Error(`Invalid page slug "${rawSlug}": only lowercase letters, numbers, and hyphens ([a-z0-9-]) are allowed.`);
+  }
+  if (RESERVED_SLUGS.has(cleanSlug)) {
+    throw new Error(`Slug "${cleanSlug}" is reserved and cannot be used for a custom page.`);
+  }
+  return cleanSlug;
+}
+
 export async function listStorePages(admin: SupabaseClient, storeId: string) {
   const { data, error } = await admin
     .from("store_pages")
@@ -40,7 +69,7 @@ export async function addStorePage(
     actorLabel,
   } = opts;
 
-  const cleanSlug = slug.trim().toLowerCase().replace(/^\/+/, "");
+  const cleanSlug = normalizeAndValidateSlug(slug);
   const { data: existing } = await admin
     .from("store_pages")
     .select("id, slug")
@@ -102,7 +131,7 @@ export async function updateStorePage(
   }
 ) {
   const { storeId, slug, title, content, isPublished, dryRun, actorId, actorLabel } = opts;
-  const cleanSlug = slug.trim().toLowerCase().replace(/^\/+/, "");
+  const cleanSlug = normalizeAndValidateSlug(slug);
 
   const { data: existing, error: fetchErr } = await admin
     .from("store_pages")

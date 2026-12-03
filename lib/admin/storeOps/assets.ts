@@ -3,16 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const ALLOWED_FIELDS = new Set(["logo", "hero", "hero_mobile"]);
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
 
-export async function uploadStoreAsset(
-  adminSupabase: SupabaseClient,
-  opts: {
-    storeId: string;
-    field: string;
-    buffer: Buffer;
-    contentType: string;
-  }
-): Promise<{ url: string; field: string }> {
-  const { storeId, field, buffer, contentType } = opts;
+export function validateStoreAsset(opts: {
+  field: string;
+  buffer: Buffer;
+  contentType: string;
+}) {
+  const { field, buffer, contentType } = opts;
 
   if (!ALLOWED_FIELDS.has(field)) {
     throw new Error("Invalid asset field (must be logo, hero, or hero_mobile)");
@@ -49,6 +45,19 @@ export async function uploadStoreAsset(
   ) {
     throw new Error("File contents do not match declared image type");
   }
+}
+
+export async function uploadStoreAsset(
+  adminSupabase: SupabaseClient,
+  opts: {
+    storeId: string;
+    field: string;
+    buffer: Buffer;
+    contentType: string;
+  }
+): Promise<{ url: string; field: string }> {
+  const { storeId, field, buffer, contentType } = opts;
+  validateStoreAsset({ field, buffer, contentType });
 
   const ext =
     contentType === "image/png"

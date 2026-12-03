@@ -42,17 +42,10 @@ export async function setStoreThemeFields(
   );
 
   for (const [keyPath, rawVal] of Object.entries(assignments)) {
-    const coerced: unknown =
-      rawVal === "true"
-        ? true
-        : rawVal === "false"
-        ? false
-        : /^-?\d+(\.\d+)?$/.test(rawVal) && !keyPath.endsWith(".radius")
-        ? Number(rawVal)
-        : rawVal;
-
     if (keyPath.startsWith("tokens.")) {
       const tokenKey = keyPath.slice("tokens.".length);
+      const coerced: unknown =
+        rawVal === "true" ? true : rawVal === "false" ? false : rawVal;
       nextTokens[tokenKey] = coerced;
     } else if (keyPath.startsWith("sections.")) {
       const rest = keyPath.slice("sections.".length);
@@ -62,6 +55,16 @@ export async function setStoreThemeFields(
       }
       const sectionId = rest.slice(0, dotIdx);
       const fieldKey = rest.slice(dotIdx + 1);
+      const sectionSchema = (themeDef.editableSections || []).find((s) => s.id === sectionId);
+      const fieldSchema = (sectionSchema?.fields || []).find((f) => f.key === fieldKey);
+      const coerced: unknown =
+        rawVal === "true"
+          ? true
+          : rawVal === "false"
+          ? false
+          : fieldSchema?.type === "number" && /^-?\d+(\.\d+)?$/.test(rawVal)
+          ? Number(rawVal)
+          : rawVal;
       if (!nextSections[sectionId]) nextSections[sectionId] = {};
       nextSections[sectionId][fieldKey] = coerced;
     } else {

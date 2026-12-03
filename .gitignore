@@ -33,6 +33,10 @@ yarn-error.log*
 /playwright-report/
 /test-results/
 
+# generated theme registry
+/lib/themes/registry.generated.ts
+/components/themes/layouts.generated.ts
+
 
 # typescript
 *.tsbuildinfo

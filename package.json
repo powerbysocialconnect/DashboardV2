@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "npm run theme:registry",
     "dev": "next dev",
+    "prebuild": "npm run theme:registry && npm run theme:check",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "pretypecheck": "npm run theme:registry",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run theme:registry",
     "theme:check": "node -e \"console.log('theme:check placeholder')\"",
-    "theme:registry": "node -e \"console.log('theme:registry placeholder')\"",
+    "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
     "theme:preview": "node -e \"console.log('theme:preview placeholder')\"",
     "test:themes": "playwright test tests/themes"
   },

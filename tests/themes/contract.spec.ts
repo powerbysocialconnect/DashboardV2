@@ -1,0 +1,143 @@
+import { test, expect } from "@playwright/test";
+import path from "node:path";
+
+const BASE_URL = process.env.PREVIEW_BASE_URL || "http://localhost:3100";
+const THEMES = ["core"];
+
+const VIEWPORTS = [
+  { name: "desktop", width: 1440, height: 900 },
+  { name: "mobile", width: 380, height: 800 },
+];
+
+for (const code of THEMES) {
+  test.describe(`theme:${code} contract`, () => {
+    for (const vp of VIEWPORTS) {
+      test(`[${code}] no horizontal overflow and console-clean at ${vp.name}`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on("pageerror", (err) => errors.push(err.message));
+        page.on("console", (msg) => {
+          if (msg.type() === "error") errors.push(msg.text());
+        });
+
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+
+        for (const p of ["home", "product", "cart", "collection"]) {
+          await page.goto(`${BASE_URL}/theme-preview/${code}?page=${p}`, {
+            waitUntil: "networkidle",
+          });
+          await expect(page.locator(`[data-pc-theme="${code}"]`)).toBeVisible();
+
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth
+          );
+          expect(overflow, `Horizontal overflow on ${code} ${p} (${vp.name})`).toBe(false);
+        }
+
+        if (vp.name === "desktop") {
+          await page.goto(`${BASE_URL}/theme-preview/${code}?page=home`, {
+            waitUntil: "networkidle",
+          });
+          await page.setViewportSize({ width: 1600, height: 1000 });
+          await page.screenshot({
+            path: path.join(process.cwd(), "themes", code, "preview.png"),
+          });
+        }
+
+        expect(errors, `Console errors on ${code}: ${errors.join("; ")}`).toEqual([]);
+      });
+    }
+
+    test(`[${code}] all internal links start with /store/fixture-shop`, async ({ page }) => {
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home`, {
+        waitUntil: "networkidle",
+      });
+      const badLinks = await page.evaluate(() => {
+        const links = Array.from(document.querySelectorAll('a[href^="/"]'));
+        return links
+          .map((a) => a.getAttribute("href") || "")
+          .filter((href) => !href.startsWith("/store/fixture-shop"));
+      });
+      expect(badLinks).toEqual([]);
+    });
+
+    test(`[${code}] currency formatting respects GBP and EUR without USD/$`, async ({ page }) => {
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home&currency=GBP`, {
+        waitUntil: "networkidle",
+      });
+      const gbpText = await page.locator("body").innerText();
+      expect(gbpText).not.toContain("$");
+      expect(gbpText).not.toContain("USD");
+      expect(gbpText).toContain("£");
+
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=home&currency=EUR`, {
+        waitUntil: "networkidle",
+      });
+      const eurText = await page.locator("body").innerText();
+      expect(eurText).toContain("€");
+    });
+
+    test(`[${code}] token overrides change computed CSS variables and colors`, async ({ page }) => {
+      const tokens = Buffer.from(
+        JSON.stringify({ background: "#FAF0E6", accent: "#E11D48" }),
+        "utf8"
+      ).toString("base64");
+
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=product&tokens=${encodeURIComponent(tokens)}`,
+        { waitUntil: "networkidle" }
+      );
+
+      const bg = await page
+        .locator(`[data-pc-theme="${code}"]`)
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg).toBe("rgb(250, 240, 230)");
+
+      const btnBg = await page
+        .locator("button", { hasText: /add to cart/i })
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(btnBg).toBe("rgb(225, 29, 72)");
+    });
+
+    test(`[${code}] toggling featured_products off removes it`, async ({ page }) => {
+      const sections = Buffer.from(
+        JSON.stringify({ featured_products: { enabled: false } }),
+        "utf8"
+      ).toString("base64");
+
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&sections=${encodeURIComponent(sections)}`,
+        { waitUntil: "networkidle" }
+      );
+      await expect(page.locator('a[href*="/product/"]')).toHaveCount(0);
+    });
+
+    test(`[${code}] empty states (0 products, 0 categories, no logo) render without crash`, async ({
+      page,
+    }) => {
+      await page.goto(
+        `${BASE_URL}/theme-preview/${code}?page=home&products=0&categories=0&logo=0`,
+        { waitUntil: "networkidle" }
+      );
+      await expect(page.locator(`[data-pc-theme="${code}"]`)).toBeVisible();
+      await expect(page.locator("header")).toContainText("Fixture Studio");
+    });
+
+    test(`[${code}] product -> add to cart opens drawer with item`, async ({ page }) => {
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=product`, {
+        waitUntil: "networkidle",
+      });
+      await page.locator("button", { hasText: /add to cart/i }).click();
+      await expect(page.locator("aside", { hasText: /shopping cart/i })).toContainText(
+        "Studio Piece 01"
+      );
+    });
+
+    test(`[${code}] custom page renders inside theme frame`, async ({ page }) => {
+      await page.goto(`${BASE_URL}/theme-preview/${code}?page=page`, {
+        waitUntil: "networkidle",
+      });
+      await expect(page.locator(`[data-pc-theme="${code}"]`)).toBeVisible();
+      await expect(page.locator("main")).toContainText("Our Story");
+    });
+  });
+}

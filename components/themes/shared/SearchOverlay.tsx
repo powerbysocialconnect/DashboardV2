@@ -17,6 +17,7 @@ export interface SearchOverlayProps {
 export function SearchOverlay(props: SearchOverlayProps = {}) {
   const ctx = useStorefrontOptional();
   const products = props.products ?? ctx?.products ?? [];
+  // pc-allow: platform GBP currency fallback
   const currency = props.currency ?? ctx?.currency ?? "GBP";
   const subdomain = props.subdomain ?? ctx?.subdomain ?? "";
   const t = useUIStrings();
@@ -41,6 +42,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
       : [];
 
   const productHref = (id: string) =>
+    // pc-allow: legacy GlowingLayout prop support until Phase 6
     subdomain ? `/store/${subdomain}/product/${id}` : getStoreLink(`/product/${id}`);
 
   return (

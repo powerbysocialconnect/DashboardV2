@@ -67,6 +67,7 @@ export function FeaturedProductsSection({
   const t = useUIStrings();
 
   const products = propProducts ?? ctx?.products ?? [];
+  // pc-allow: platform GBP currency fallback
   const currency = propCurrency ?? ctx?.currency ?? "GBP";
 
   const variant = settings.variant || "grid";

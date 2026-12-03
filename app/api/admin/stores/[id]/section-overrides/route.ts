@@ -39,7 +39,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       .eq("store_id", storeId)
       .single();
 
-    const themeCode = themeConfig?.theme_code || "starter";
+    const themeCode = themeConfig?.theme_code || "core";
 
     // Fetch published overrides for this store + theme
     const { data: overrides, error } = await adminClient
@@ -250,7 +250,7 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ id
       .eq("store_id", storeId)
       .single();
 
-    const themeCode = themeConfig?.theme_code || "starter";
+    const themeCode = themeConfig?.theme_code || "core";
 
     const { error: deleteError } = await adminClient
       .from("store_section_overrides")

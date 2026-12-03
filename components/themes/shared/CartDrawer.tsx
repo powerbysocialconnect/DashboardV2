@@ -265,10 +265,19 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 </div>
               </div>
               <button
-                className="w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90"
-                onClick={() => (window.location.href = checkoutHref)}
+                type="button"
+                disabled={Boolean(ctx?.isPreview)}
+                className={cn(
+                  "w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90",
+                  ctx?.isPreview && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
+                )}
+                onClick={() => {
+                  if (!ctx?.isPreview) {
+                    window.location.href = checkoutHref;
+                  }
+                }}
               >
-                {t.goToCheckout}
+                {ctx?.isPreview ? "Preview only" : t.goToCheckout}
               </button>
             </div>
           )}

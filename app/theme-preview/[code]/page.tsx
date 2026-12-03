@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 import { buildThemeFixture } from "@/tests/themes/fixture";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
@@ -59,6 +60,8 @@ export default async function ThemePreviewPage({
   const currency = typeof sp.currency === "string" && sp.currency ? sp.currency : "GBP";
   const showLogo = sp.logo === "1";
   const page = typeof sp.page === "string" && sp.page ? sp.page : "home";
+  const storeSubdomain =
+    typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
 
   const tokenOverrides = decodeBase64Json(typeof sp.tokens === "string" ? sp.tokens : undefined);
   const sectionOverrides = decodeBase64Json(
@@ -81,18 +84,91 @@ export default async function ThemePreviewPage({
     ...(resolved.sections[def.id] || {}),
   }));
 
-  const fixture = buildThemeFixture({
-    productCount: Number.isFinite(productCount) ? productCount : 12,
-    categoryCount: Number.isFinite(categoryCount) ? categoryCount : 4,
-    currency,
-    showLogo,
-  });
+  let previewData: ReturnType<typeof buildThemeFixture>;
+
+  if (storeSubdomain) {
+    let storefront = null;
+    let customPageRow: {
+      title: string;
+      slug: string;
+      content_json: unknown;
+      content: string | null;
+    } | null = null;
+
+    try {
+      const admin = createAdminClient();
+      storefront = await resolveStorefront(admin, storeSubdomain);
+      if (storefront) {
+        const { data } = await admin
+          .from("store_pages")
+          .select("title, slug, content_json, content")
+          .eq("store_id", storefront.config.store.id)
+          .eq("is_published", true)
+          .order("nav_order", { ascending: true })
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        customPageRow = data;
+      }
+    } catch {
+      storefront = null;
+    }
+
+    if (!storefront) notFound();
+
+    const realStore = storefront.config.store;
+    const realCurrency =
+      typeof sp.currency === "string" && sp.currency
+        ? sp.currency
+        : realStore.currency || "GBP";
+
+    const fallbackSections = customPageRow
+      ? Array.isArray(customPageRow.content_json) && customPageRow.content_json.length > 0
+        ? customPageRow.content_json
+        : [
+            {
+              id: "preview-page-richtext",
+              type: "rich_text",
+              heading: customPageRow.title,
+              body: customPageRow.content || "",
+            },
+          ]
+      : [];
+
+    previewData = {
+      store: {
+        id: realStore.id,
+        name: realStore.name,
+        subdomain: realStore.subdomain,
+        logo_url: sp.logo === "0" ? null : realStore.logo_url ?? null,
+        currency: realCurrency,
+        description: realStore.description ?? "",
+        social_links: realStore.social_links ?? {},
+      } as any,
+      products: storefront.products as any,
+      categories: storefront.categories as any,
+      headerPages: storefront.headerPages,
+      footerPages: storefront.footerPages,
+      customPage: {
+        title: customPageRow?.title || realStore.name,
+        slug: customPageRow?.slug || "about",
+        content_json: fallbackSections as any,
+      },
+    };
+  } else {
+    previewData = buildThemeFixture({
+      productCount: Number.isFinite(productCount) ? productCount : 12,
+      categoryCount: Number.isFinite(categoryCount) ? categoryCount : 4,
+      currency,
+      showLogo,
+    });
+  }
 
   return (
     <ThemePreviewClient
       themeCode={themeDef.code}
       page={page}
-      fixture={fixture}
+      fixture={previewData}
       settings={settings}
       sections={sections}
     />

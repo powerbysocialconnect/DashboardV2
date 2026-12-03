@@ -130,6 +130,11 @@ for (const code of THEMES) {
       await expect(page.locator("aside", { hasText: /shopping cart/i })).toContainText(
         "Studio Piece 01"
       );
+      const previewCheckoutBtn = page
+        .locator("aside", { hasText: /shopping cart/i })
+        .locator("button", { hasText: /preview only/i });
+      await expect(previewCheckoutBtn).toBeVisible();
+      await expect(previewCheckoutBtn).toBeDisabled();
     });
 
     test(`[${code}] custom page renders inside theme frame`, async ({ page }) => {

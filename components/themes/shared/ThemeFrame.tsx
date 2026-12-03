@@ -23,6 +23,7 @@ export interface ThemeLayoutProps {
   settings?: Record<string, unknown>;
   sections?: any[];
   sectionOverrides?: any[];
+  isPreview?: boolean;
   children?: React.ReactNode;
 }
 
@@ -45,6 +46,7 @@ export interface StorefrontContextValue {
   sections: any[];
   sectionOverrides: any[];
   uiStrings: UIStrings;
+  isPreview?: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -85,6 +87,7 @@ export function ThemeFrame({
   settings = {},
   sections = [],
   sectionOverrides = [],
+  isPreview = false,
   header: HeaderComponent,
   footer: FooterComponent,
   home,
@@ -112,6 +115,7 @@ export function ThemeFrame({
       sections,
       sectionOverrides,
       uiStrings,
+      isPreview,
     }),
     [
       store,
@@ -126,8 +130,11 @@ export function ThemeFrame({
       sections,
       sectionOverrides,
       uiStrings,
+      isPreview,
     ]
   );
+
+  const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;
 
   const announcementBarSection = useMemo(
     () =>
@@ -139,7 +146,7 @@ export function ThemeFrame({
 
   return (
     <StorefrontContext.Provider value={value}>
-      <CartProvider subdomain={subdomain}>
+      <CartProvider subdomain={cartSubdomain}>
         <UIProvider>
           <div
             data-pc-theme={code}

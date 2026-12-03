@@ -1,5 +1,5 @@
 -- B1: Custom Domains & Store RLS Hardening
--- Fixes A1 (protected store columns), A2 (drop overly-broad public read + add public_stores view),
+-- Fixes A1 (protected store columns), A2 (drop overly-broad public read + scope anon SELECT + add public_stores view),
 -- A3 (store_domains columns, constraints, indexes, RLS policies, grants),
 -- and B1.4 (resolve_store_host SECURITY DEFINER RPC).
 
@@ -9,7 +9,16 @@
 
 DROP POLICY IF EXISTS "Store owners can update their own store" ON public.stores;
 DROP POLICY IF EXISTS "stores_merchant_update_own" ON public.stores;
+DROP POLICY IF EXISTS "Owners can update safe store fields" ON public.stores;
 DROP POLICY IF EXISTS "Public can read stores" ON public.stores;
+
+DROP POLICY IF EXISTS "Owners can update own active stores" ON public.stores;
+CREATE POLICY "Owners can update own active stores"
+  ON public.stores
+  FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = owner_id AND public_status <> 'trashed')
+  WITH CHECK (auth.uid() = owner_id AND public_status <> 'trashed');
 
 CREATE OR REPLACE FUNCTION public.protect_stores_columns()
 RETURNS trigger
@@ -20,8 +29,9 @@ AS $$
 DECLARE
   v_is_admin boolean := false;
 BEGIN
-  -- Allow service_role and internal postgres superuser/admin roles
-  IF auth.role() = 'service_role' OR current_user IN ('postgres', 'supabase_admin') THEN
+  -- Allow service_role requests and direct SQL-editor/migration sessions (where JWT role is NULL)
+  IF auth.role() = 'service_role'
+     OR (auth.role() IS NULL AND auth.uid() IS NULL AND session_user IN ('postgres', 'supabase_admin')) THEN
     RETURN NEW;
   END IF;
 
@@ -130,7 +140,28 @@ CREATE TRIGGER trg_stores_protect_columns
   FOR EACH ROW
   EXECUTE FUNCTION public.protect_stores_columns();
 
--- Public-columns view for storefront reads (excludes private fields like contact_email, pause_note_private, stripe_account_id, billing_status, deleted_snapshot)
+-- Restrict anon on public.stores to safe public columns only (no write grants)
+REVOKE ALL ON public.stores FROM anon;
+GRANT SELECT (
+  id,
+  name,
+  subdomain,
+  description,
+  logo_url,
+  currency,
+  branding,
+  social_links,
+  footer_headline,
+  footer_description,
+  status,
+  public_status,
+  public_notice_copy,
+  is_disabled,
+  custom_storefront_url,
+  stripe_connected
+) ON public.stores TO anon;
+
+-- Public-columns view for storefront reads
 CREATE OR REPLACE VIEW public.public_stores AS
 SELECT
   id,
@@ -250,9 +281,31 @@ CREATE POLICY "Owners can view own store domains"
     )
   );
 
-REVOKE ALL ON public.store_domains FROM anon, authenticated;
+DROP POLICY IF EXISTS "Admins can manage store domains" ON public.store_domains;
+CREATE POLICY "Admins can manage store domains"
+  ON public.store_domains
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = auth.uid()
+        AND p.is_admin = true
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = auth.uid()
+        AND p.is_admin = true
+    )
+  );
+
+REVOKE ALL ON public.store_domains FROM anon;
 GRANT SELECT (id, store_id, domain, is_primary, verification_status, ssl_status, redirect_target) ON public.store_domains TO anon;
-GRANT SELECT ON public.store_domains TO authenticated;
+
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.store_domains FROM authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.store_domains TO authenticated;
 
 -- ============================================================================
 -- 3. RPC: resolve_store_host(p_host text)

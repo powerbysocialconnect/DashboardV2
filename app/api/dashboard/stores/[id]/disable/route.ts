@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
 
 /**
  * POST /api/dashboard/stores/[id]/disable
@@ -58,6 +59,13 @@ export async function POST(
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
+
+  await logStoreAction(admin, {
+    store_id: storeId,
+    action: "merchant_disable_store",
+    details: { is_disabled: true },
+    performed_by: user.id,
+  });
 
   return NextResponse.json({ ok: true, is_disabled: true });
 }

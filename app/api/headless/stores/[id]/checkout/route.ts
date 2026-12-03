@@ -5,6 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveSafeReturnUrl } from "@/lib/commerce/safeReturnUrl";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { getStoreOrigin, getVerifiedStoreDomains } from "@/lib/stores/origin";
 import {
   buildHeadlessCorsHeaders,
   getStoreCorsHeaders,
@@ -92,7 +93,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url);
+    const { primaryDomain, domains: verifiedDomains } = await getVerifiedStoreDomains(supabase, storeId);
+    corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url, verifiedDomains);
 
     if (
       store.is_disabled ||
@@ -303,17 +305,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     // 5. Validate return URLs against the store's own origins
+    const storeOriginInput = {
+      ...store,
+      verified_domains: primaryDomain
+        ? [primaryDomain, ...verifiedDomains.filter((d) => d !== primaryDomain)]
+        : verifiedDomains,
+    };
+    const primaryOrigin = getStoreOrigin({ subdomain: store.subdomain, primaryDomain });
     const safeSuccess = resolveSafeReturnUrl(
       success_url,
-      store,
-      request.nextUrl.origin,
+      storeOriginInput,
+      primaryOrigin,
       "/success?session_id={CHECKOUT_SESSION_ID}",
       { requireSessionIdPlaceholder: true }
     );
     const safeCancel = resolveSafeReturnUrl(
       cancel_url,
-      store,
-      request.nextUrl.origin,
+      storeOriginInput,
+      primaryOrigin,
       "/cart"
     );
 

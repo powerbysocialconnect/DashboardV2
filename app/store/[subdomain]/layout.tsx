@@ -1,12 +1,37 @@
+import type { Metadata } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { findPausedStore } from "@/lib/storefront/paused-store";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import { notFound } from "next/navigation";
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;
   params: Promise<{ subdomain: string }>;
+}
+
+export async function generateMetadata(props: {
+  params: Promise<{ subdomain: string }>;
+}): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createServerSupabaseClient();
+  const storefront = await resolveStorefront(supabase, params.subdomain);
+
+  if (!storefront) {
+    return {};
+  }
+
+  const origin = await getPrimaryStoreOrigin(supabase, storefront.config.store);
+  return {
+    metadataBase: new URL(origin),
+    alternates: {
+      canonical: "./",
+    },
+    openGraph: {
+      url: origin,
+    },
+  };
 }
 
 export default async function StorefrontLayout(props: StorefrontLayoutProps) {

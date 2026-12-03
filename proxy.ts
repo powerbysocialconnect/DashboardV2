@@ -50,13 +50,9 @@ function rewriteToGate(
     url.searchParams.set("notice", publicNoticeCopy);
   }
 
-  const status = state === "trashed" ? 410 : 503;
-  const response = NextResponse.rewrite(url, { status });
+  const response = NextResponse.rewrite(url);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
-  if (status === 503) {
-    response.headers.set("Retry-After", "3600");
-  }
   return response;
 }
 

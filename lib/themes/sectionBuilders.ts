@@ -64,7 +64,7 @@ export function createAnnouncementBarSection(
     defaultEnabled: opts.defaultEnabled ?? true,
     fields: mergeFields(
       [
-        { key: "text", label: "Announcement Text", type: "text", defaultValue: opts.defaultText ?? "FREE SHIPPING ON ALL ORDERS OVER $75", placeholder: "e.g. Free shipping on orders over $75" },
+        { key: "text", label: "Announcement Text", type: "text", defaultValue: opts.defaultText ?? "Complimentary shipping on qualifying orders", placeholder: "e.g. Complimentary shipping on qualifying orders" },
         { key: "backgroundColor", label: "Bar Background", type: "color", defaultValue: opts.defaultBg ?? "#1A1A1A" },
         { key: "textColor", label: "Bar Text Color", type: "color", defaultValue: opts.defaultTextColor ?? "#FFFFFF" },
       ],
@@ -172,7 +172,7 @@ export function createServiceFeaturesSection(
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   const defaults = opts.defaults ?? [
-    { title: "Free Shipping", subtitle: "On all orders over $75" },
+    { title: "Free Shipping", subtitle: "On qualifying orders" },
     { title: "Easy Returns", subtitle: "30-day return policy" },
     { title: "100% Organic", subtitle: "Natural ingredients only" },
     { title: "Secure Payment", subtitle: "100% secure checkout" },

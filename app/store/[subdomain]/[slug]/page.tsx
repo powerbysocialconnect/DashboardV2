@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
-import { PageSectionsRenderer } from "@/components/storefront/sections/SectionRenderer";
+import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
 import type { StorePage, Store, Product } from "@/types/database";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 

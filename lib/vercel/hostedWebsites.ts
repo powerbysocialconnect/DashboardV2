@@ -54,7 +54,12 @@ export async function getLatestSavedDomainsForProject(
 
   for (const row of rows) {
     const meta = row.metadata;
-    if (meta && meta.projectId === projectId && Array.isArray(meta.domains)) {
+    if (
+      meta &&
+      meta.projectId === projectId &&
+      Array.isArray(meta.domains) &&
+      meta.domains.length > 0
+    ) {
       return meta.domains as SavedHostedDomain[];
     }
   }
@@ -80,19 +85,12 @@ export async function takeHostedWebsiteOffline(params: {
     redirectStatusCode: d.redirectStatusCode ?? null,
   }));
 
-  for (const d of savedDomains) {
-    await removeDomainFromProject(projectId, d.name);
+  if (savedDomains.length === 0) {
+    throw new Error("This Vercel project has no custom domains attached to take offline.");
   }
 
-  const now = new Date().toISOString();
-  if (storeId) {
-    await adminClient
-      .from("stores")
-      .update({ hosted_site_paused_at: now })
-      .eq("id", storeId);
-  }
-
-  await adminClient.from("admin_audit_logs").insert({
+  // Persist the domain list BEFORE removing any domain from Vercel so partial failures never lose it
+  const { error: auditErr } = await adminClient.from("admin_audit_logs").insert({
     actor_id: actorId,
     site_id: storeId ?? null,
     action: "take_website_offline",
@@ -103,6 +101,22 @@ export async function takeHostedWebsiteOffline(params: {
     },
     outcome: "success",
   });
+  if (auditErr) {
+    throw new Error(`Failed to save domain backup before taking offline: ${auditErr.message}`);
+  }
+
+  for (const d of savedDomains) {
+    await removeDomainFromProject(projectId, d.name);
+  }
+
+  const now = new Date().toISOString();
+  if (storeId) {
+    const { error: storeErr } = await adminClient
+      .from("stores")
+      .update({ hosted_site_paused_at: now })
+      .eq("id", storeId);
+    if (storeErr) throw storeErr;
+  }
 
   return { removedDomains: savedDomains };
 }

@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
             ? disabledReason
             : "admin";
         await disableStore(adminClient, storeId, user.id, notes);
-        await adminClient
+        const { error: disableMetaErr } = await adminClient
           .from("stores")
           .update({
             disabled_reason: reasonValue,
@@ -148,14 +148,15 @@ export async function POST(request: NextRequest) {
             disabled_by: user.id,
           })
           .eq("id", storeId);
+        if (disableMetaErr) throw disableMetaErr;
         await writeAudit("disable", notes || reasonValue, { disabledReason: reasonValue });
         clearHostResolutionCache();
         break;
       }
 
-      case "enable":
+      case "enable": {
         await enableStore(adminClient, storeId, user.id);
-        await adminClient
+        const { error: enableMetaErr } = await adminClient
           .from("stores")
           .update({
             disabled_reason: null,
@@ -164,9 +165,11 @@ export async function POST(request: NextRequest) {
             disabled_by: null,
           })
           .eq("id", storeId);
+        if (enableMetaErr) throw enableMetaErr;
         await writeAudit("enable", notes);
         clearHostResolutionCache();
         break;
+      }
 
       case "suspend_unpaid": {
         const now = new Date().toISOString();
@@ -403,7 +406,7 @@ export async function POST(request: NextRequest) {
           .select("id")
           .single();
 
-        await adminClient
+        const { error: snapshotErr } = await adminClient
           .from("orders")
           .update({
             store_snapshot: {
@@ -415,6 +418,7 @@ export async function POST(request: NextRequest) {
             site_deleted_at: new Date().toISOString(),
           })
           .eq("store_id", storeId);
+        if (snapshotErr) throw snapshotErr;
 
         const childTables = [
           "store_domains",
@@ -426,7 +430,8 @@ export async function POST(request: NextRequest) {
           "customers",
         ];
         for (const table of childTables) {
-          await adminClient.from(table).delete().eq("store_id", storeId);
+          const { error: childErr } = await adminClient.from(table).delete().eq("store_id", storeId);
+          if (childErr) throw childErr;
         }
 
         const { error: delStoreErr } = await adminClient

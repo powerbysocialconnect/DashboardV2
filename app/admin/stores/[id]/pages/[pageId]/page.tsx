@@ -57,6 +57,7 @@ export default function PageEditorPage() {
   const [saving, setSaving] = useState(false);
   const [storeName, setStoreName] = useState("");
   const [storeSubdomain, setStoreSubdomain] = useState("");
+  const [storePages, setStorePages] = useState<Array<{ slug: string; title: string }>>([]);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -77,14 +78,24 @@ export default function PageEditorPage() {
   const [saveError, setSaveError] = useState("");
 
   const fetchStore = useCallback(async () => {
-    const { data } = await supabase
-      .from("stores")
-      .select("name, subdomain")
-      .eq("id", storeId)
-      .single();
+    const [{ data }, { data: pagesData }] = await Promise.all([
+      supabase
+        .from("stores")
+        .select("name, subdomain")
+        .eq("id", storeId)
+        .single(),
+      supabase
+        .from("store_pages")
+        .select("slug, title")
+        .eq("store_id", storeId)
+        .order("title"),
+    ]);
     if (data) {
       setStoreName(data.name);
       setStoreSubdomain(data.subdomain);
+    }
+    if (pagesData) {
+      setStorePages(pagesData);
     }
   }, [supabase, storeId]);
 
@@ -412,7 +423,12 @@ export default function PageEditorPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <PageBuilder sections={sections} onChange={setSections} />
+              <PageBuilder
+                sections={sections}
+                onChange={setSections}
+                storeId={storeId}
+                storePages={storePages}
+              />
             </CardContent>
           </Card>
         </div>

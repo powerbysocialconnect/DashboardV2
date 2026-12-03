@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
+import { RichTextEditor } from "@/components/admin/pages/RichTextEditor";
 import { Plus, Trash2 } from "lucide-react";
 import type { PageSection, PageSectionType } from "@/types/database";
 import { SECTION_LABELS } from "@/lib/pages/schemas";
@@ -20,13 +21,15 @@ import { SECTION_LABELS } from "@/lib/pages/schemas";
 interface SectionEditorProps {
   section: PageSection;
   onChange: (updated: PageSection) => void;
+  storeId?: string;
+  storePages?: Array<{ slug: string; title: string }>;
 }
 
 /**
  * Renders the editing fields for a specific section type.
  * Strictly typed — only renders fields defined in the PageSection interface.
  */
-export function SectionEditor({ section, onChange }: SectionEditorProps) {
+export function SectionEditor({ section, onChange, storeId, storePages }: SectionEditorProps) {
   const update = (fields: Partial<PageSection>) => {
     onChange({ ...section, ...fields });
   };
@@ -85,11 +88,15 @@ export function SectionEditor({ section, onChange }: SectionEditorProps) {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Content</Label>
-            <Textarea
-              value={section.content || ""}
-              onChange={(e) => update({ content: e.target.value })}
+            <RichTextEditor
+              valueDoc={section.content_doc}
+              valueText={section.content}
+              storeId={storeId}
+              storePages={storePages}
               placeholder="Enter your text content..."
-              rows={6}
+              onChange={(doc, plainText) =>
+                update({ content_doc: doc, content: plainText })
+              }
             />
           </div>
         </div>
@@ -108,11 +115,15 @@ export function SectionEditor({ section, onChange }: SectionEditorProps) {
           </div>
           <div className="space-y-2">
             <Label>Content</Label>
-            <Textarea
-              value={section.content || ""}
-              onChange={(e) => update({ content: e.target.value })}
+            <RichTextEditor
+              valueDoc={section.content_doc}
+              valueText={section.content}
+              storeId={storeId}
+              storePages={storePages}
               placeholder="Section text content..."
-              rows={4}
+              onChange={(doc, plainText) =>
+                update({ content_doc: doc, content: plainText })
+              }
             />
           </div>
           <div className="space-y-2">

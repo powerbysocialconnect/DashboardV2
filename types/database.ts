@@ -498,6 +498,7 @@ export interface PageSection {
   background_image_url?: string;
   // Text
   content?: string;
+  content_doc?: Record<string, unknown>;
   // Image + Text
   image_url?: string;
   image_alt?: string;

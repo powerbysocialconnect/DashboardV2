@@ -25,6 +25,8 @@ import {
   Quote,
   Minus,
   LayoutTemplate,
+  Eye,
+  Pencil,
 } from "lucide-react";
 import type { PageSection, PageSectionType } from "@/types/database";
 import {
@@ -33,11 +35,14 @@ import {
   ALLOWED_SECTION_TYPES,
   createBlankSection,
 } from "@/lib/pages/schemas";
+import { RichText } from "@/components/themes/sections/page_blocks/RichText";
 import { SectionEditor } from "./SectionEditor";
 
 interface PageBuilderProps {
   sections: PageSection[];
   onChange: (sections: PageSection[]) => void;
+  storeId?: string;
+  storePages?: Array<{ slug: string; title: string }>;
 }
 
 const SECTION_ICONS: Record<PageSectionType, React.ReactNode> = {
@@ -51,11 +56,12 @@ const SECTION_ICONS: Record<PageSectionType, React.ReactNode> = {
   spacer: <Minus className="h-4 w-4" />,
 };
 
-export function PageBuilder({ sections, onChange }: PageBuilderProps) {
+export function PageBuilder({ sections, onChange, storeId, storePages }: PageBuilderProps) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(sections.map((s) => s.id))
   );
   const [addSectionType, setAddSectionType] = useState<PageSectionType>("text");
+  const [showPreview, setShowPreview] = useState(false);
 
   const toggleExpanded = (id: string) => {
     setExpandedSections((prev) => {
@@ -95,6 +101,78 @@ export function PageBuilder({ sections, onChange }: PageBuilderProps) {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-end">
+        <Button
+          type="button"
+          variant={showPreview ? "default" : "outline"}
+          size="sm"
+          onClick={() => setShowPreview((v) => !v)}
+        >
+          {showPreview ? (
+            <>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" />
+              Back to Editor
+            </>
+          ) : (
+            <>
+              <Eye className="mr-1.5 h-3.5 w-3.5" />
+              Live Preview
+            </>
+          )}
+        </Button>
+      </div>
+
+      {showPreview ? (
+        <Card className="border bg-background">
+          <CardHeader className="border-b py-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Page Preview ({sections.length} section{sections.length === 1 ? "" : "s"})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="divide-y p-6 space-y-8">
+            {sections.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No sections to preview.
+              </p>
+            ) : (
+              sections.map((s) => (
+                <div key={s.id} className="pt-6 first:pt-0">
+                  {s.type === "text" && (
+                    <div className="max-w-3xl mx-auto">
+                      {s.heading && <h2 className="text-2xl font-bold mb-4">{s.heading}</h2>}
+                      <RichText doc={s.content_doc} fallbackText={s.content || ""} />
+                    </div>
+                  )}
+                  {s.type === "image_text" && (
+                    <div className="grid md:grid-cols-2 gap-6 items-center">
+                      {s.image_url && (
+                        <img
+                          src={s.image_url}
+                          alt={s.image_alt || ""}
+                          className={`rounded-lg w-full object-cover ${
+                            s.image_position === "right" ? "md:order-2" : ""
+                          }`}
+                        />
+                      )}
+                      <div>
+                        {s.heading && <h2 className="text-2xl font-bold mb-3">{s.heading}</h2>}
+                        <RichText doc={s.content_doc} fallbackText={s.content || ""} />
+                      </div>
+                    </div>
+                  )}
+                  {s.type !== "text" && s.type !== "image_text" && (
+                    <div className="rounded-md border bg-muted/20 p-4 text-sm">
+                      <span className="font-semibold">{SECTION_LABELS[s.type]}</span>
+                      {s.heading && <span className="ml-2 text-muted-foreground">— {s.heading}</span>}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <>
       {/* Section List */}
       {sections.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted/20 py-16">
@@ -185,6 +263,8 @@ export function PageBuilder({ sections, onChange }: PageBuilderProps) {
               <CardContent className="p-4 pt-4">
                 <SectionEditor
                   section={section}
+                  storeId={storeId}
+                  storePages={storePages}
                   onChange={(updated) => updateSection(section.id, updated)}
                 />
               </CardContent>
@@ -227,6 +307,8 @@ export function PageBuilder({ sections, onChange }: PageBuilderProps) {
           </Button>
         </CardContent>
       </Card>
+        </>
+      )}
     </div>
   );
 }

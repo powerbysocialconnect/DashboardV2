@@ -139,7 +139,7 @@ export async function PUT(
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors
-    const SAFE_ASSET_URL_RE = /^(\/[^\s]*|https?:\/\/[^\s]+)$/;
+    const SAFE_ASSET_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
     const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl.trim() : undefined;
     if (logoUrl && !SAFE_ASSET_URL_RE.test(logoUrl)) {
       return NextResponse.json({ error: "Invalid logoUrl" }, { status: 400 });

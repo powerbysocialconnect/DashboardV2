@@ -111,7 +111,9 @@ export async function processExpiredDomainGracePeriods() {
     .select("id, store_id")
     .neq("verification_status", "removed");
 
-  const storeIds = Array.from(new Set((domainRows || []).map((r: any) => r.store_id)));
+  const storeIds: string[] = Array.from(
+    new Set((domainRows || []).map((r: any) => String(r.store_id)).filter(Boolean))
+  );
   let removedCount = 0;
 
   for (const storeId of storeIds) {

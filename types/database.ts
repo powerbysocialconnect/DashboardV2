@@ -88,6 +88,19 @@ export interface Store {
   branding: Record<string, unknown> | null;
   currency: string;
   is_disabled: boolean;
+  public_status?: string | null;
+  billing_status?: string | null;
+  grace_ends_at?: string | null;
+  suspended_at?: string | null;
+  disabled_reason?: string | null;
+  disabled_note_private?: string | null;
+  disabled_at?: string | null;
+  disabled_by?: string | null;
+  pause_reason?: string | null;
+  trashed_at?: string | null;
+  purge_after?: string | null;
+  hosted_vercel_project_id?: string | null;
+  hosted_site_paused_at?: string | null;
   stripe_account_id: string | null;
   stripe_connected: boolean;
   // New additive columns

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
+import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
@@ -124,6 +125,12 @@ export default function DashboardLayout({
       unreadMessagesCount={unreadMessages}
       onSignOut={handleSignOut}
     >
+      <StoreStatusBanner
+        store={store}
+        onStoreUpdated={(patch) =>
+          setStore((prev) => (prev ? { ...prev, ...patch } : prev))
+        }
+      />
       {children}
       <ProjectChatWidget
         storeId={store?.id}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkDomain } from "@/lib/domains/service";
 import { processExpiredDomainGracePeriods } from "@/lib/domains/downgrade";
+import { processBillingGraceAndLifecycle } from "@/lib/billing/lifecycleCron";
 import { getDomainConfig } from "@/lib/vercel/domains";
 
 export const maxDuration = 60;
@@ -124,6 +125,7 @@ export async function GET(request: NextRequest) {
   }
 
   const downgradeResult = await processExpiredDomainGracePeriods();
+  const billingLifecycle = await processBillingGraceAndLifecycle();
 
   return NextResponse.json({
     ok: true,
@@ -132,5 +134,6 @@ export async function GET(request: NextRequest) {
     checkedVerified,
     brokenVerified,
     downgradedRemoved: downgradeResult.removedCount,
+    billingLifecycle,
   });
 }

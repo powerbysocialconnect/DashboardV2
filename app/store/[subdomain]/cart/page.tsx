@@ -144,6 +144,11 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
                               <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-black hover:opacity-60 transition-opacity uppercase tracking-tight">
                                 {item.name}
                               </Link>
+                              {(item as any).variant_name && (
+                                <p className="text-[12px] text-gray-500 font-medium">
+                                  {(item as any).variant_name}
+                                </p>
+                              )}
                               <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
@@ -152,12 +157,18 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                           <span className="text-[14px] text-gray-500 font-medium capitalize">
-                            {(item as any).variant_selections?.Colour || (item as any).variant_selections?.Color || "—"}
+                            {(item as any).variant_selections?.Colour ||
+                              (item as any).variant_selections?.colour ||
+                              (item as any).variant_selections?.Color ||
+                              (item as any).variant_selections?.color ||
+                              "—"}
                           </span>
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                            <span className="text-[14px] text-gray-500 font-medium uppercase">
-                            {(item as any).variant_selections?.Size || "—"}
+                            {(item as any).variant_selections?.Size ||
+                              (item as any).variant_selections?.size ||
+                              "—"}
                           </span>
                         </td>
                         <td className="py-10 px-4" style={{ verticalAlign: 'top' }}>

@@ -8,6 +8,7 @@ import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/s
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { formatPrice } from "@/lib/currency";
+import ProductDetailView from "@/app/store/[subdomain]/product/[id]/ProductDetailView";
 
 function PreviewProductPage({ product }: { product: any }) {
   const { currency } = useStorefront();
@@ -140,16 +141,21 @@ function PreviewCollectionPage({ products }: { products: any[] }) {
 export function ThemePreviewClient({
   themeCode,
   page,
+  productId,
   fixture,
   settings,
   sections,
 }: {
   themeCode: string;
   page: string;
+  productId?: string;
   fixture: any;
   settings: Record<string, unknown>;
   sections: any[];
 }) {
+  const selectedProduct =
+    (productId && fixture.products?.find((p: any) => p.id === productId)) ||
+    fixture.products?.[0];
   if (page === "home") {
     return (
       <ThemeRenderer
@@ -178,7 +184,9 @@ export function ThemePreviewClient({
       sections={sections}
       isPreview
     >
-      {page === "product" && <PreviewProductPage product={fixture.products[0]} />}
+      {page === "product" && selectedProduct && (
+        <ProductDetailView product={selectedProduct} store={fixture.store} />
+      )}
       {page === "cart" && <PreviewCartPage />}
       {page === "collection" && <PreviewCollectionPage products={fixture.products} />}
       {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} />}

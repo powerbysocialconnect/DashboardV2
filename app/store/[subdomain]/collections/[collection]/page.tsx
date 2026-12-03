@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
+import { isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -45,7 +46,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   // Fetch paginated products
   let query = supabase
     .from("products")
-    .select("*, product_categories!inner(category_id)", { count: "exact" })
+    .select("*, product_categories!inner(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
     .eq("store_id", store.id)
     .eq("active", true)
     .order("created_at", { ascending: false });
@@ -70,7 +71,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
     // we use a simpler select if collection is "all"
     query = supabase
       .from("products")
-      .select("*, product_categories(category_id)", { count: "exact" })
+      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
       .eq("store_id", store.id)
       .eq("active", true)
       .order("created_at", { ascending: false });
@@ -195,7 +196,7 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
   const images = (product.image_urls as string[]) || [];
   const mainImage = images[0] || "/placeholder-product.png";
   const hoverImage = images[1] || mainImage;
-  const isOutOfStock = (product.stock ?? 0) <= 0;
+  const isOutOfStock = isProductSoldOut(product);
 
   return (
     <Link href={`/store/${subdomain}/product/${product.id}`} className="group block">

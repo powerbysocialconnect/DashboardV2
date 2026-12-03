@@ -175,6 +175,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
             sku,
             price,
             stock,
+            image_url,
             active,
             product_variant_options(
               product_option_values(
@@ -242,12 +243,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
       const price = variant ? (variant.price || product.price) : product.price;
 
+      const lineImage = variant?.image_url || product.image_urls?.[0];
       lineItems.push({
         price_data: {
           currency,
           product_data: {
             name: displayName,
-            images: product.image_urls?.[0] ? [product.image_urls[0]] : [],
+            images: lineImage ? [lineImage] : [],
             metadata: {
               supabase_product_id: item.productId,
               supabase_variant_id: item.variantId || "",

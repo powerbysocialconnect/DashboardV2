@@ -1,11 +1,37 @@
-import { Product, ProductVariant } from "@/types/database";
+/**
+ * Shared product & variant commerce helpers used across themes, storefront pages, and tests.
+ */
+
+export function getActiveVariants(product: any): any[] {
+  if (!product || !Array.isArray(product.product_variants)) return [];
+  return product.product_variants.filter((v: any) => v && v.active !== false);
+}
 
 /**
  * Determines if a product has active relational variants
  */
 export function hasVariants(product: any): boolean {
+  return getActiveVariants(product).length > 0;
+}
+
+/**
+ * Mode-aware product-level stock check (for product cards on homepage & collections).
+ * Variant products are in stock if ANY active variant has stock > 0.
+ */
+export function isProductInStock(product: any): boolean {
   if (!product) return false;
-  return (product.product_variants && product.product_variants.length > 0);
+  const activeVariants = getActiveVariants(product);
+  if (activeVariants.length > 0) {
+    return activeVariants.some((v: any) => (v.stock ?? 0) > 0);
+  }
+  if (typeof product.in_stock === "boolean") {
+    return product.in_stock;
+  }
+  return (product.stock ?? 0) > 0;
+}
+
+export function isProductSoldOut(product: any): boolean {
+  return !isProductInStock(product);
 }
 
 /**
@@ -25,9 +51,9 @@ export function resolvePrice(product: any, selectedVariant?: any): number {
 export function resolveCompareAtPrice(product: any, selectedVariant?: any): number | null {
   if (!product) return null;
   if (hasVariants(product)) {
-    return selectedVariant?.compare_at_price ?? product.compare_at_price;
+    return selectedVariant?.compare_at_price ?? product.compare_at_price ?? null;
   }
-  return product.compare_at_price;
+  return product.compare_at_price ?? null;
 }
 
 /**
@@ -36,34 +62,54 @@ export function resolveCompareAtPrice(product: any, selectedVariant?: any): numb
 export function resolveInventory(product: any, selectedVariant?: any): number {
   if (!product) return 0;
   if (hasVariants(product)) {
-    // If variants exist but none selected, we can't reliably return a single stock value,
-    // so we return 0 or the sum? Shopify treats them as separate.
-    // For resolution purposes, we return the selected variant's stock.
     return selectedVariant?.stock ?? 0;
   }
   return product.stock ?? 0;
 }
 
 /**
- * Resolves the featured image for a product or selected variant
+ * Resolves the featured image for a product or selected variant (no stock-photo placeholder).
  */
 export function resolveImage(product: any, selectedVariant?: any): string {
-  if (!product) return 'https://via.placeholder.com/1200x1600';
-  
-  // 1. Specific variant image
+  if (!product) return "";
+
   if (selectedVariant?.image_url) {
     return selectedVariant.image_url;
   }
-  
-  // 2. Fallback to product gallery
-  const galleryImage = 
-    product.image_urls?.[0] || 
-    product.images?.[0]?.url;
 
-  if (galleryImage) return galleryImage;
+  const galleryImage =
+    product.image_urls?.[0] ||
+    product.images?.[0]?.url ||
+    (typeof product.images?.[0] === "string" ? product.images[0] : "");
 
-  // 3. Default fallback
-  return "https://via.placeholder.com/1200x1600";
+  return galleryImage || "";
+}
+
+/**
+ * Builds an ordered, deduplicated gallery with the selected variant's image first,
+ * followed by all product images.
+ */
+export function buildProductGallery(product: any, selectedVariant?: any): string[] {
+  if (!product) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  const pushUrl = (url: unknown) => {
+    if (typeof url === "string" && url.trim() && !seen.has(url)) {
+      seen.add(url);
+      out.push(url);
+    }
+  };
+
+  pushUrl(selectedVariant?.image_url);
+  if (Array.isArray(product.image_urls)) {
+    product.image_urls.forEach(pushUrl);
+  }
+  if (Array.isArray(product.images)) {
+    product.images.forEach((img: any) => pushUrl(typeof img === "string" ? img : img?.url));
+  }
+
+  return out;
 }
 
 /**
@@ -95,6 +141,77 @@ export function isSoldOut(product: any, selectedVariant?: any): boolean {
  * Calculates total stock across all variants (useful for dashboard)
  */
 export function getTotalVariantStock(product: any): number {
-  if (!hasVariants(product)) return product.stock || 0;
-  return (product.product_variants || []).reduce((sum: number, v: any) => sum + (v.stock || 0), 0);
+  const activeVariants = getActiveVariants(product);
+  if (activeVariants.length === 0) return product?.stock || 0;
+  return activeVariants.reduce((sum: number, v: any) => sum + (v.stock || 0), 0);
+}
+
+/**
+ * Finds the active variant matching all selected option values (lowercase-normalized).
+ */
+export function findMatchingVariant(
+  variants: any[],
+  selectedOptions: Record<string, string>
+): any | null {
+  const entries = Object.entries(selectedOptions);
+  if (entries.length === 0) return variants[0] ?? null;
+
+  return (
+    variants.find((v: any) => {
+      if (v.active === false) return false;
+      const ov = v.optionValues || {};
+      return entries.every(([key, value]) => ov[key.toLowerCase().trim()] === value.toLowerCase().trim());
+    }) ?? null
+  );
+}
+
+/**
+ * Returns true if selecting `valueLower` for `groupKey` (given other selected options)
+ * corresponds to at least one active variant.
+ */
+export function isOptionValueAvailable(
+  variants: any[],
+  selectedOptions: Record<string, string>,
+  groupKey: string,
+  valueLower: string
+): boolean {
+  const normalizedGroup = groupKey.toLowerCase().trim();
+  const normalizedVal = valueLower.toLowerCase().trim();
+  const otherSelections = Object.entries(selectedOptions).filter(
+    ([k]) => k.toLowerCase().trim() !== normalizedGroup
+  );
+
+  return variants.some((v: any) => {
+    if (v.active === false) return false;
+    const ov = v.optionValues || {};
+    if (ov[normalizedGroup] !== normalizedVal) return false;
+    return otherSelections.every(([k, val]) => ov[k.toLowerCase().trim()] === val.toLowerCase().trim());
+  });
+}
+
+/**
+ * Returns true if at least one active variant for `valueLower` (compatible with other selected options)
+ * has stock > 0.
+ */
+export function isOptionValueInStock(
+  variants: any[],
+  selectedOptions: Record<string, string>,
+  groupKey: string,
+  valueLower: string
+): boolean {
+  const normalizedGroup = groupKey.toLowerCase().trim();
+  const normalizedVal = valueLower.toLowerCase().trim();
+  const otherSelections = Object.entries(selectedOptions).filter(
+    ([k]) => k.toLowerCase().trim() !== normalizedGroup
+  );
+
+  return variants.some((v: any) => {
+    if (v.active === false) return false;
+    const ov = v.optionValues || {};
+    if (ov[normalizedGroup] !== normalizedVal) return false;
+    const matchesOthers = otherSelections.every(
+      ([k, val]) => ov[k.toLowerCase().trim()] === val.toLowerCase().trim()
+    );
+    return matchesOthers && (v.stock ?? 0) > 0;
+  });
 }

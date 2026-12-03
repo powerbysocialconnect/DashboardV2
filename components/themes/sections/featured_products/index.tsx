@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
+import { isProductSoldOut } from "@/lib/commerce/productUtils";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 
 function ProductCard({
@@ -18,7 +19,7 @@ function ProductCard({
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
   const mainImage = product.image_urls?.[0] || product.images?.[0];
-  const isSoldOut = product.stock !== undefined && product.stock <= 0;
+  const isSoldOut = isProductSoldOut(product);
 
   return (
     <Link href={getStoreLink(`/product/${product.id}`)} className="group block cursor-pointer">

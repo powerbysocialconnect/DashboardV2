@@ -31,7 +31,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
     return (
       <section className="w-full bg-[var(--pc-bg)] border-b border-[var(--pc-border)]">
         <div className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 items-center">
-          <div className="px-6 py-16 md:px-12 lg:px-16 md:py-24">
+          <div className="min-w-0 px-6 py-16 md:px-12 lg:px-16 md:py-24">
             {heading && (
               <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}

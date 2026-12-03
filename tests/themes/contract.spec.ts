@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 
 const BASE_URL = process.env.PREVIEW_BASE_URL || "http://localhost:3100";
-const THEMES = ["core"];
+const THEMES = ["core", "glowing"];
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },

@@ -136,7 +136,7 @@ export function ThemeFrame({
             data-pc-theme={code}
             data-pc-button={tokens.buttonStyle}
             style={tokenStyle(tokens)}
-            className="pc-body min-h-screen flex flex-col bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
+            className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
             {HeaderComponent ? <HeaderComponent /> : null}
             <CartDrawer />

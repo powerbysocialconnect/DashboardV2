@@ -1,0 +1,473 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import type { PageSection } from "@/types/database";
+
+export function TextSection({ section }: { section: PageSection & Record<string, any> }) {
+  const body = section.content ?? section.body ?? "";
+  const heading = section.heading;
+  return (
+    <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
+      {heading && (
+        <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
+          {heading}
+        </h2>
+      )}
+      <div className="mx-auto">
+        {String(body)
+          .split("\n")
+          .filter(Boolean)
+          .map((paragraph, i) => (
+            <p
+              key={i}
+              className="text-[15px] leading-[1.8] text-[var(--pc-muted)] mb-4 last:mb-0"
+            >
+              {paragraph}
+            </p>
+          ))}
+      </div>
+    </section>
+  );
+}
+
+export function ImageTextSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isLeftImage = (section.image_position ?? section.imagePosition) !== "right";
+  const imageUrl = section.image_url ?? section.image;
+  const body = section.content ?? section.body ?? "";
+
+  return (
+    <section className="mx-auto max-w-[1400px] px-6 py-16 md:py-24">
+      <div
+        className={cn(
+          "grid items-center gap-12 md:grid-cols-2 lg:gap-20",
+          !isLeftImage && "md:[direction:rtl]"
+        )}
+      >
+        <div className="aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] md:[direction:ltr]">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={section.image_alt || ""}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)] text-[var(--pc-muted)]">
+              <span className="text-sm uppercase tracking-widest">Image</span>
+            </div>
+          )}
+        </div>
+
+        <div className="md:[direction:ltr]">
+          {section.heading && (
+            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+              {section.heading}
+            </h2>
+          )}
+          {body && (
+            <div className="mt-6">
+              {String(body)
+                .split("\n")
+                .map((p, i) => (
+                  <p
+                    key={i}
+                    className="text-[15px] leading-[1.8] text-[var(--pc-muted)] mb-4 last:mb-0"
+                  >
+                    {p}
+                  </p>
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function FAQSection({ section }: { section: PageSection & Record<string, any> }) {
+  return (
+    <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
+      {section.heading && (
+        <h2 className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+          {section.heading}
+        </h2>
+      )}
+      <div className="space-y-0 divide-y divide-[var(--pc-border)]">
+        {(section.items || []).map((item: any, index: number) => (
+          <FAQItem key={index} question={item.question} answer={item.answer} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FAQItem({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="py-6">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between text-left group"
+      >
+        <span className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
+          {question}
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-5 w-5 shrink-0 text-[var(--pc-muted)] transition-transform duration-300",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+      <div
+        className={cn(
+          "overflow-hidden transition-all duration-300 ease-out",
+          open ? "mt-4 max-h-96 opacity-100" : "max-h-0 opacity-0"
+        )}
+      >
+        <p className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
+      </div>
+    </div>
+  );
+}
+
+export function ContactSection({ section }: { section: PageSection & Record<string, any> }) {
+  const [sent, setSent] = useState(false);
+
+  return (
+    <section className="mx-auto max-w-5xl px-6 py-16 md:py-24">
+      <div className="grid gap-16 md:grid-cols-2">
+        <div>
+          {section.form_heading && (
+            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+              {section.form_heading}
+            </h2>
+          )}
+          <div className="mt-8 space-y-6">
+            {section.email && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] mb-2">
+                  Email
+                </p>
+                <a
+                  href={`mailto:${section.email}`}
+                  className="text-[14px] font-medium text-[var(--pc-text)] hover:text-[var(--pc-muted)] transition-colors"
+                >
+                  {section.email}
+                </a>
+              </div>
+            )}
+            {section.phone && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] mb-2">
+                  Phone
+                </p>
+                <a
+                  href={`tel:${section.phone}`}
+                  className="text-[14px] font-medium text-[var(--pc-text)] hover:text-[var(--pc-muted)] transition-colors"
+                >
+                  {section.phone}
+                </a>
+              </div>
+            )}
+            {section.address && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] mb-2">
+                  Address
+                </p>
+                <p className="text-[14px] leading-relaxed text-[var(--pc-muted)]">
+                  {section.address}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSent(true);
+            }}
+          >
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] block mb-2">
+                Name
+              </label>
+              <input
+                type="text"
+                required
+                className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] block mb-2">
+                Email
+              </label>
+              <input
+                type="email"
+                required
+                className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] block mb-2">
+                Message
+              </label>
+              <textarea
+                required
+                rows={4}
+                className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors resize-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] py-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-90"
+            >
+              {sent ? "✓" : section.submit_label || "Send"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CTABannerSection({ section }: { section: PageSection & Record<string, any> }) {
+  const getStoreLink = useStoreLink();
+  const bgColor = section.cta_background_color || "var(--pc-accent)";
+  const fgColor = section.cta_background_color ? "var(--pc-bg)" : "var(--pc-accent-text)";
+  const href = section.cta_button_url
+    ? section.cta_button_url.startsWith("http")
+      ? section.cta_button_url
+      : getStoreLink(section.cta_button_url)
+    : undefined;
+
+  return (
+    <section
+      className="px-6 py-20 md:py-28 text-center"
+      style={{ backgroundColor: bgColor, color: fgColor }}
+    >
+      <div className="mx-auto max-w-2xl">
+        {section.cta_heading && (
+          <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
+            {section.cta_heading}
+          </h2>
+        )}
+        {section.cta_description && (
+          <p className="mt-4 text-[14px] leading-relaxed opacity-80">
+            {section.cta_description}
+          </p>
+        )}
+        {section.cta_button_text && href && (
+          <Link
+            href={href}
+            className="mt-8 inline-block border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
+          >
+            {section.cta_button_text}
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function TestimonialsSection({ section }: { section: PageSection & Record<string, any> }) {
+  const list = section.testimonials || section.items || [];
+  if (list.length === 0) return null;
+
+  return (
+    <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
+      <div className="mx-auto max-w-5xl">
+        {section.heading && (
+          <h2 className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            {section.heading}
+          </h2>
+        )}
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          {list.map((t: any, index: number) => (
+            <div
+              key={index}
+              className="rounded-[var(--pc-radius)] bg-[var(--pc-bg)] border border-[var(--pc-border)] p-8 shadow-sm transition-shadow hover:shadow-md"
+            >
+              <p className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
+                &ldquo;{t.quote}&rdquo;
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                {t.avatar_url ? (
+                  <img
+                    src={t.avatar_url}
+                    alt={t.name || ""}
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--pc-surface)] text-[12px] font-bold text-[var(--pc-muted)]">
+                    {(t.name || "")
+                      .split(" ")
+                      .map((n: string) => n[0])
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <p className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
+                  {t.role && <p className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function SpacerSection({ section }: { section: PageSection & Record<string, any> }) {
+  return <div style={{ height: `${section.height || 64}px` }} />;
+}
+
+export function AnnouncementBarSection({ section }: { section: Record<string, any> }) {
+  if (!section.text) return null;
+  return (
+    <div
+      className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]"
+      style={{
+        backgroundColor: section.backgroundColor || "var(--pc-accent)",
+        color: section.textColor || "var(--pc-accent-text)",
+      }}
+    >
+      {section.text}
+    </div>
+  );
+}
+
+export function ServiceFeaturesSection({ section }: { section: Record<string, any> }) {
+  const items = Array.isArray(section.items) ? section.items : [];
+  if (items.length === 0) return null;
+  return (
+    <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        {items.map((item: any, idx: number) => (
+          <div key={idx} className="space-y-2">
+            {item.icon && (
+              <img src={item.icon} alt="" className="w-6 h-6 mx-auto object-contain" />
+            )}
+            <h3 className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
+              {item.title}
+            </h3>
+            {item.subtitle && (
+              <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LogoCloudSection({ section }: { section: Record<string, any> }) {
+  const logos = Array.isArray(section.logos) ? section.logos : [];
+  if (logos.length === 0) return null;
+  return (
+    <section className="w-full py-12 md:py-16 bg-[var(--pc-bg)]">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+        {section.heading && (
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-8">
+            {section.heading}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-8 md:gap-14">
+          {logos.map((logo: any, idx: number) =>
+            logo.image ? (
+              <img key={idx} src={logo.image} alt={logo.name || ""} className="h-6 object-contain" />
+            ) : (
+              <span
+                key={idx}
+                className="pc-heading text-sm font-black uppercase tracking-[0.25em] text-[var(--pc-muted)]"
+              >
+                {logo.name}
+              </span>
+            )
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function PromoTilesSection({ section }: { section: Record<string, any> }) {
+  const getStoreLink = useStoreLink();
+  const tiles = Array.isArray(section.tiles) ? section.tiles : [];
+  if (tiles.length === 0) return null;
+  return (
+    <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        {tiles.map((tile: any, idx: number) => (
+          <div
+            key={idx}
+            className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
+          >
+            {tile.image ? (
+              <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
+            ) : (
+              <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+            )}
+            <div className="relative z-10 space-y-3">
+              {tile.title && (
+                <h3 className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
+              )}
+              {tile.buttonLabel && (
+                <Link
+                  href={getStoreLink(tile.buttonLink || "/collections/all")}
+                  className="inline-block px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
+                >
+                  {tile.buttonLabel}
+                </Link>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function SocialGridSection({ section }: { section: Record<string, any> }) {
+  const images = [
+    section.image1,
+    section.image2,
+    section.image3,
+    section.image4,
+    section.image5,
+    section.image6,
+  ].filter(Boolean);
+
+  return (
+    <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+        {section.heading && (
+          <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-2">
+            {section.heading}
+          </h2>
+        )}
+        {section.instagramHandle && (
+          <p className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>
+        )}
+        {images.length > 0 && (
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+            {images.map((src: string, idx: number) => (
+              <div key={idx} className="aspect-square overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+                <img src={src} alt="" className="w-full h-full object-cover" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

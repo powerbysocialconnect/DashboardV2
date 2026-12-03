@@ -1,0 +1,144 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+
+export function CategoryGridSection({
+  settings = {},
+  categories: propCategories,
+}: {
+  settings?: Record<string, any>;
+  categories?: any[];
+}) {
+  const ctx = useStorefrontOptional();
+  const getStoreLink = useStoreLink();
+  const categories = propCategories ?? ctx?.categories ?? [];
+
+  if (!categories || categories.length === 0) return null;
+
+  const variant = settings.variant || "cards";
+  const heading = settings.heading;
+  const columns = parseInt(settings.columns, 10) || 3;
+  const shape = settings.shape || "landscape";
+  const ctaLabel = settings.ctaLabel;
+  const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
+
+  const selectedIds = Array.isArray(settings.categoryIds) ? settings.categoryIds : [];
+  const items =
+    settings.source === "manual" && selectedIds.length > 0
+      ? categories.filter((c) => selectedIds.includes(c.id))
+      : categories;
+
+  if (items.length === 0) return null;
+
+  const aspectClass =
+    shape === "square"
+      ? "aspect-square"
+      : shape === "portrait"
+      ? "aspect-[3/4]"
+      : "aspect-[4/3]";
+
+  const colsClass =
+    columns === 2
+      ? "grid-cols-2 md:grid-cols-2"
+      : columns === 4
+      ? "grid-cols-2 md:grid-cols-4"
+      : "grid-cols-2 md:grid-cols-3";
+
+  if (variant === "pills") {
+    return (
+      <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+          {heading && (
+            <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
+              {heading}
+            </h2>
+          )}
+          <div className="flex flex-wrap gap-3">
+            {items.map((cat) => (
+              <Link
+                key={cat.id}
+                href={getStoreLink(`/collections/${cat.slug}`)}
+                className="px-6 py-3 rounded-full border border-[var(--pc-border)] bg-[var(--pc-surface)] text-[11px] font-bold uppercase tracking-widest text-[var(--pc-text)] hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-colors"
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+        {(heading || ctaLabel) && (
+          <div className="flex items-end justify-between mb-10 gap-4">
+            {heading ? (
+              <h2 className="pc-heading text-2xl md:text-3xl font-bold tracking-tight text-[var(--pc-text)]">
+                {heading}
+              </h2>
+            ) : (
+              <span />
+            )}
+            {ctaLabel && (
+              <Link
+                href={ctaLink}
+                className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+              >
+                {ctaLabel}
+              </Link>
+            )}
+          </div>
+        )}
+
+        <div className={cn("grid gap-4 sm:gap-6", colsClass)}>
+          {items.map((cat) => (
+            <Link
+              key={cat.id}
+              href={getStoreLink(`/collections/${cat.slug}`)}
+              className={cn(
+                "group relative flex items-end overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]",
+                aspectClass
+              )}
+            >
+              {cat.image_url ? (
+                <img
+                  src={cat.image_url}
+                  alt={cat.name}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+              )}
+              {variant !== "minimal" && (
+                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_30%,transparent)]" />
+              )}
+              <div className="relative z-10 w-full p-5">
+                <h3
+                  className={cn(
+                    "pc-heading text-lg font-semibold md:text-xl",
+                    cat.image_url ? "text-[var(--pc-bg)]" : "text-[var(--pc-text)]"
+                  )}
+                >
+                  {cat.name}
+                </h3>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function useStorefrontOptional() {
+  try {
+    return useStorefront();
+  } catch {
+    return null;
+  }
+}

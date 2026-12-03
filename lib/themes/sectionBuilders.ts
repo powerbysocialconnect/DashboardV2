@@ -10,22 +10,40 @@
  *   const hero = createHeroSection({ defaultHeading: "Welcome" });
  */
 
-import type { ThemeFieldDefinition, ThemeSectionDefinition } from "./types";
+import type { ThemeFieldDefinition, ThemeFieldOption, ThemeSectionDefinition } from "./types";
 
 type SectionOverrides = Partial<
   Pick<ThemeSectionDefinition, "description" | "supportsToggle" | "defaultEnabled">
 > & {
   extraFields?: ThemeFieldDefinition[];
+  variants?: ThemeFieldOption[];
+  defaultVariant?: string;
 };
 
 function mergeFields(
   base: ThemeFieldDefinition[],
-  extra?: ThemeFieldDefinition[]
+  extra?: ThemeFieldDefinition[],
+  variants?: ThemeFieldOption[],
+  defaultVariant?: string
 ): ThemeFieldDefinition[] {
-  if (!extra || extra.length === 0) return base;
-  const baseKeys = new Set(base.map((f) => f.key));
+  const withVariant: ThemeFieldDefinition[] =
+    variants && variants.length > 0
+      ? [
+          {
+            key: "variant",
+            label: "Layout style",
+            type: "select",
+            defaultValue: defaultVariant ?? variants[0].value,
+            options: variants,
+          },
+          ...base,
+        ]
+      : base;
+
+  if (!extra || extra.length === 0) return withVariant;
+  const baseKeys = new Set(withVariant.map((f) => f.key));
   const deduped = extra.filter((f) => !baseKeys.has(f.key));
-  return [...base, ...deduped];
+  return [...withVariant, ...deduped];
 }
 
 // ─── Announcement Bar ────────────────────────────────────────────────────────
@@ -114,7 +132,9 @@ export function createHeroSection(
           ],
         },
       ],
-      opts.extraFields
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
     ),
   };
 }
@@ -334,7 +354,72 @@ export function createFeaturedProductsSection(
           ],
         },
       ],
-      opts.extraFields
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
+    ),
+  };
+}
+
+// ─── Category Grid ───────────────────────────────────────────────────────────
+
+export function createCategoryGridSection(
+  opts: {
+    defaultHeading?: string;
+    defaultColumns?: string;
+    defaultShape?: "landscape" | "square" | "portrait";
+    defaultCtaLabel?: string;
+    defaultCtaLink?: string;
+  } & SectionOverrides = {}
+): ThemeSectionDefinition {
+  return {
+    id: "category_grid",
+    type: "category_grid",
+    label: "Category Grid",
+    description: opts.description ?? "Grid of store categories",
+    supportsToggle: opts.supportsToggle ?? true,
+    defaultEnabled: opts.defaultEnabled ?? true,
+    fields: mergeFields(
+      [
+        { key: "heading", label: "Section Heading", type: "text", defaultValue: opts.defaultHeading ?? "Shop by Category" },
+        {
+          key: "source",
+          label: "Category Source",
+          type: "select",
+          defaultValue: "all",
+          options: [
+            { label: "All Categories", value: "all" },
+            { label: "Selected Categories", value: "manual" },
+          ],
+        },
+        {
+          key: "columns",
+          label: "Grid Columns",
+          type: "select",
+          defaultValue: opts.defaultColumns ?? "3",
+          options: [
+            { label: "2 Columns", value: "2" },
+            { label: "3 Columns", value: "3" },
+            { label: "4 Columns", value: "4" },
+          ],
+        },
+        {
+          key: "shape",
+          label: "Card Shape",
+          type: "select",
+          defaultValue: opts.defaultShape ?? "landscape",
+          options: [
+            { label: "Landscape (4:3)", value: "landscape" },
+            { label: "Square (1:1)", value: "square" },
+            { label: "Portrait (3:4)", value: "portrait" },
+          ],
+        },
+        { key: "ctaLabel", label: "Archive Link Text", type: "text", defaultValue: opts.defaultCtaLabel ?? "" },
+        { key: "ctaLink", label: "Archive Link URL", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
+      ],
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
     ),
   };
 }
@@ -365,7 +450,9 @@ export function createNewsletterSection(
         { key: "backgroundColor", label: "Background Color", type: "color", defaultValue: opts.defaultBg ?? "#1A1A1A" },
         { key: "textColor", label: "Text Color", type: "color", defaultValue: opts.defaultTextColor ?? "#FFFFFF" },
       ],
-      opts.extraFields
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
     ),
   };
 }

@@ -12,30 +12,34 @@ import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 
-const DEFAULT_THEME_SETTINGS: ThemeSettings = {
-  primaryColor: "#111111",
-  accentColor: "#D4AF37",
-  backgroundColor: "#FFFFFF",
-  headingFont: "Inter",
-  bodyFont: "Inter",
-  buttonStyle: "rounded",
-  logoAlignment: "left",
-};
-
-const DEFAULT_HOMEPAGE_LAYOUT: HomepageSection[] = [
-  {
-    type: "hero",
-    variant: "centered",
-    title: "Welcome to our store",
-    subtitle: "Discover amazing products",
-    ctaLabel: "Shop now",
-  },
-  {
-    type: "featured_products",
-    title: "Featured Products",
-    limit: 8,
-  },
-];
+function getFallbackCoreConfig(): {
+  settings: ThemeSettings;
+  layout: HomepageSection[];
+} {
+  const coreDef = getThemeByCode("core");
+  if (!coreDef) {
+    return {
+      settings: {
+        primaryColor: "#000000",
+        accentColor: "#000000",
+        backgroundColor: "#FFFFFF",
+        headingFont: "Inter",
+        bodyFont: "Inter",
+        buttonStyle: "square",
+        logoAlignment: "center",
+      },
+      layout: [],
+    };
+  }
+  const resolved = mergeThemeConfigWithDefaults(coreDef, { tokens: {}, sections: {} });
+  return {
+    settings: mapTokensToLegacyThemeSettings(resolved.tokens) as ThemeSettings,
+    layout: mapResolvedSectionsToHomepageLayout(
+      "core",
+      resolved.sections as Record<string, Record<string, unknown>>
+    ),
+  };
+}
 
 function isSchemaDrivenThemeSettings(value: unknown): value is ThemeConfigData {
   if (!value || typeof value !== "object") return false;
@@ -128,8 +132,9 @@ export async function getStoreConfig(
         });
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
+        const fallback = getFallbackCoreConfig();
         const mappedSettings: ThemeSettings = {
-          ...DEFAULT_THEME_SETTINGS,
+          ...fallback.settings,
           ...mapTokensToLegacyThemeSettings(resolved.tokens),
         };
 
@@ -143,7 +148,7 @@ export async function getStoreConfig(
           themeConfig: themeConfig as StoreThemeConfig,
           effectiveThemeSettings: mappedSettings,
           effectiveHomepageLayout:
-            mappedLayout.length > 0 ? mappedLayout : DEFAULT_HOMEPAGE_LAYOUT,
+            mappedLayout.length > 0 ? mappedLayout : fallback.layout,
           sectionOverrides,
           isUsingNewConfig: true,
         };
@@ -151,37 +156,39 @@ export async function getStoreConfig(
     }
 
     // Legacy settings shape fallback
+    const fallback = getFallbackCoreConfig();
     return {
       store: store as Store,
       themeConfig: themeConfig as StoreThemeConfig,
       effectiveThemeSettings: {
-        ...DEFAULT_THEME_SETTINGS,
+        ...fallback.settings,
         ...(rawThemeSettings as ThemeSettings),
       },
       effectiveHomepageLayout:
         (themeConfig.homepage_layout as HomepageSection[])?.length > 0
           ? (themeConfig.homepage_layout as HomepageSection[])
-          : DEFAULT_HOMEPAGE_LAYOUT,
+          : fallback.layout,
       sectionOverrides,
       isUsingNewConfig: true,
     };
   }
 
   // Fallback: derive settings from old branding field
+  const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
   const fallbackSettings: ThemeSettings = {
-    ...DEFAULT_THEME_SETTINGS,
+    ...fallback.settings,
     primaryColor:
-      (branding.primaryColor as string) || DEFAULT_THEME_SETTINGS.primaryColor,
+      (branding.primaryColor as string) || fallback.settings.primaryColor,
     accentColor:
-      (branding.accentColor as string) || DEFAULT_THEME_SETTINGS.accentColor,
+      (branding.accentColor as string) || fallback.settings.accentColor,
   };
 
   return {
     store: store as Store,
     themeConfig: null,
     effectiveThemeSettings: fallbackSettings,
-    effectiveHomepageLayout: DEFAULT_HOMEPAGE_LAYOUT,
+    effectiveHomepageLayout: fallback.layout,
     sectionOverrides: [],
     isUsingNewConfig: false,
   };

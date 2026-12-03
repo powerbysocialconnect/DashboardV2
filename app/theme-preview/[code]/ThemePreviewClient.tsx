@@ -92,6 +92,13 @@ function PreviewCartPage() {
             <span>{t.total}</span>
             <span>{formatPrice(total, currency)}</span>
           </div>
+          <button
+            type="button"
+            disabled
+            className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-xs font-bold uppercase tracking-[0.2em] opacity-60 cursor-not-allowed"
+          >
+            Preview only
+          </button>
         </div>
       )}
     </div>
@@ -154,6 +161,7 @@ export function ThemePreviewClient({
         footerPages={fixture.footerPages}
         settings={settings}
         sections={sections}
+        isPreview
       />
     );
   }
@@ -168,6 +176,7 @@ export function ThemePreviewClient({
       footerPages={fixture.footerPages}
       settings={settings}
       sections={sections}
+      isPreview
     >
       {page === "product" && <PreviewProductPage product={fixture.products[0]} />}
       {page === "cart" && <PreviewCartPage />}

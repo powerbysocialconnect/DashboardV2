@@ -1,14 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { findOfflineStoreForHost } from "@/lib/storefront/paused-store";
-import { resolveStoreHostCached } from "@/lib/stores/hostname";
+import { resolveStoreGateCached } from "@/lib/stores/hostname";
 import {
   isLocalDevHost,
   isPlatformAdminPath,
   isPlatformDomainHost,
   resolveHostRouting,
   shouldBypassCanonicalRedirect,
+  type ResolvedHostRecord,
 } from "@/lib/stores/routing";
+import { isStorePubliclyAccessible, type EffectiveStoreState } from "@/lib/stores/storeState";
 import { createServerClient } from "@supabase/ssr";
 
 const PLATFORM_RESERVED_SUBDOMAINS = new Set([
@@ -32,6 +34,30 @@ function isPlatformControlPlaneHost(host: string, rootDomain: string): boolean {
     return true;
   }
   return false;
+}
+
+function rewriteToGate(
+  request: NextRequest,
+  subdomain: string,
+  state: EffectiveStoreState,
+  publicNoticeCopy?: string | null
+) {
+  const url = request.nextUrl.clone();
+  url.pathname = `/store/${subdomain}/_gate`;
+  url.search = "";
+  url.searchParams.set("state", state);
+  if (state === "paused_full" && publicNoticeCopy) {
+    url.searchParams.set("notice", publicNoticeCopy);
+  }
+
+  const status = state === "trashed" ? 410 : 503;
+  const response = NextResponse.rewrite(url, { status });
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (status === 503) {
+    response.headers.set("Retry-After", "3600");
+  }
+  return response;
 }
 
 export async function proxy(request: NextRequest) {
@@ -90,7 +116,32 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  const resolvedHost = await resolveStoreHostCached(supabase, cleanHost);
+  const gate = await resolveStoreGateCached(supabase, cleanHost);
+
+  if (
+    gate &&
+    !isStorePubliclyAccessible(gate.effective_state) &&
+    !shouldBypassCanonicalRedirect(pathname) &&
+    pathname !== "/robots.txt"
+  ) {
+    return rewriteToGate(
+      request,
+      gate.subdomain,
+      gate.effective_state,
+      gate.public_notice_copy
+    );
+  }
+
+  const resolvedHost: ResolvedHostRecord | null =
+    gate && isStorePubliclyAccessible(gate.effective_state)
+      ? {
+          store_id: gate.store_id,
+          subdomain: gate.subdomain,
+          public_status: gate.effective_state,
+          primary_domain: gate.primary_domain,
+        }
+      : null;
+
   const decision = resolveHostRouting({
     host: cleanHost,
     pathname,
@@ -121,15 +172,18 @@ export async function proxy(request: NextRequest) {
     return await updateSession(request);
   }
 
-  // Full pauses / trashed stores are hidden from public resolve_store_host
+  // Fallback for pre-B1 databases where resolve_store_gate does not exist yet
   const offlineStore = await findOfflineStoreForHost(cleanHost, rootDomain);
   if (offlineStore?.public_status === "trashed") {
-    return new NextResponse("Store not found", { status: 404 });
+    return rewriteToGate(request, offlineStore.subdomain, "trashed");
   }
   if (offlineStore?.public_status === "paused_full") {
-    const url = request.nextUrl.clone();
-    url.pathname = `/store/${offlineStore.subdomain}${pathname === "/" ? "" : pathname}`;
-    return NextResponse.rewrite(url);
+    return rewriteToGate(
+      request,
+      offlineStore.subdomain,
+      "paused_full",
+      null
+    );
   }
 
   return await updateSession(request);

@@ -6,6 +6,7 @@ import {
   HEADLESS_READ_CACHE_HEADER,
   headlessJson,
 } from "@/lib/headless/http";
+import { assertStorePublic } from "@/lib/headless/storeGate";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -16,7 +17,10 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
   const params = await props.params;
   const supabase = await createServerSupabaseClient();
   const storeId = params.id;
-  const corsHeaders = await getStoreCorsHeaders(request, storeId);
+  const gate = await assertStorePublic(request, storeId);
+  if (!gate.ok) return gate.response;
+
+  const corsHeaders = gate.corsHeaders;
 
   try {
     const { data: shippingMethods, error } = await supabase

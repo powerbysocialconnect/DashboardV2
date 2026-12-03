@@ -1,6 +1,11 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import type { Store, StoreThemeConfig, Product } from "@/types/database";
 import { getStoreConfigBySubdomain, type StoreConfig } from "@/lib/stores/getStoreConfig";
+import {
+  getEffectiveState,
+  isStorePubliclyAccessible,
+  type EffectiveStoreState,
+} from "@/lib/stores/storeState";
 
 export interface NavPageData {
   title: string;
@@ -14,6 +19,7 @@ export interface StorefrontData {
   headerPages: NavPageData[];
   footerPages: NavPageData[];
   isDisabled?: boolean;
+  gateState?: EffectiveStoreState;
   publicStatus?: string;
   publicNoticeCopy?: string | null;
 }
@@ -29,14 +35,10 @@ export async function resolveStorefront(
   const storeAny = config.store as any;
   const publicStatus: string = storeAny.public_status || "active";
   const publicNoticeCopy: string | null = storeAny.public_notice_copy || null;
+  const gateState = getEffectiveState(storeAny);
 
-  // Trashed stores are hidden from public access
-  if (publicStatus === "trashed") {
-    return null;
-  }
-
-  // Check if store is disabled or fully paused
-  if (config.store.is_disabled || publicStatus === "paused_full") {
+  // Check if store is gated (disabled, suspended_unpaid, paused_full, trashed)
+  if (!isStorePubliclyAccessible(gateState)) {
     return {
       config,
       products: [],
@@ -44,6 +46,7 @@ export async function resolveStorefront(
       headerPages: [],
       footerPages: [],
       isDisabled: true,
+      gateState,
       publicStatus,
       publicNoticeCopy,
     };

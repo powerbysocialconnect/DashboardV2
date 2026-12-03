@@ -13,6 +13,7 @@ import {
   HEADLESS_NO_STORE_HEADER,
   headlessJson,
 } from "@/lib/headless/http";
+import { assertStoreCanSell } from "@/lib/headless/storeGate";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -48,7 +49,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
   const params = await props.params;
   const supabase = createAdminClient();
   const storeId = params.id;
-  let corsHeaders = await getStoreCorsHeaders(request, storeId);
+  const gate = await assertStoreCanSell(request, storeId);
+  if (!gate.ok) return gate.response;
+
+  let corsHeaders = gate.corsHeaders;
 
   try {
     let rawBody: unknown;

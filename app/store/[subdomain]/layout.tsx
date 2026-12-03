@@ -57,8 +57,13 @@ export default async function StorefrontLayout(props: StorefrontLayoutProps) {
   }
 
   if (storefront.isDisabled) {
+    const gateState =
+      storefront.gateState && storefront.gateState !== "active" && storefront.gateState !== "paused_checkout"
+        ? storefront.gateState
+        : "disabled";
     return (
       <DisabledStoreView
+        state={gateState}
         storeName={storefront.config.store.name}
         publicNoticeCopy={storefront.publicNoticeCopy}
       />

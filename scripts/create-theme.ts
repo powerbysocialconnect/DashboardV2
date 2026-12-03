@@ -9,9 +9,9 @@ import path from "node:path";
 const ROOT = process.cwd();
 const rawCode = process.argv[2];
 
-if (!rawCode || !/^[a-z0-9-]+$/.test(rawCode)) {
+if (!rawCode || !/^[a-z](?:[a-z0-9]|-[a-z0-9])*$/.test(rawCode)) {
   console.error("Usage: npm run theme:new -- <lowercase-code>");
-  console.error("Example: npm run theme:new -- market");
+  console.error("Code must start with a-z and use only lowercase letters, digits, and single hyphens (e.g. market).");
   process.exit(1);
 }
 

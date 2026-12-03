@@ -192,16 +192,14 @@ export default function StoreDetailPage() {
 
   const fetchDomains = useCallback(async () => {
     try {
-      const { data } = await supabase
-        .from("store_domains")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: true });
-      setDomains((data as StoreDomain[]) || []);
+      const res = await fetch(`/api/admin/stores/${storeId}/domains`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setDomains((data.domains as StoreDomain[]) || []);
     } catch (err) {
       console.error("Failed to fetch domains:", err);
     }
-  }, [supabase, storeId]);
+  }, [storeId]);
 
   const fetchStore = useCallback(async () => {
     setLoading(true);
@@ -600,14 +598,19 @@ export default function StoreDetailPage() {
     setAddingDomain(true);
     setDomainError("");
     try {
-      const { error } = await supabase.from("store_domains").insert({
-        store_id: store.id,
-        domain: trimmed,
-        is_primary: domains.length === 0,
-        verification_status: "verified", // Admins skip verification usually or we define it here
-        ssl_status: "pending",
+      const res = await fetch(`/api/admin/stores/${store.id}/domains`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: trimmed,
+          skipPlanCheckReason: "admin_panel_connect",
+        }),
       });
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok) {
+        setDomainError(data.error || "Failed to add domain");
+        return;
+      }
       setNewDomain("");
       await fetchDomains();
     } catch (err) {
@@ -618,12 +621,31 @@ export default function StoreDetailPage() {
     }
   };
 
-  const handleTogglePrimaryDomain = async (domainId: string, isPrimary: boolean) => {
+  const handleCheckDomain = async (domainId: string) => {
     try {
-      if (isPrimary) {
-        await supabase.from("store_domains").update({ is_primary: false }).eq("store_id", storeId);
+      const res = await fetch(`/api/admin/stores/${storeId}/domains/${domainId}/check`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDomainError(data.error || "Check failed");
       }
-      await supabase.from("store_domains").update({ is_primary: isPrimary }).eq("id", domainId);
+      await fetchDomains();
+    } catch (err) {
+      console.error("Failed to check domain:", err);
+    }
+  };
+
+  const handleTogglePrimaryDomain = async (domainId: string, isPrimary: boolean) => {
+    if (!isPrimary) return;
+    try {
+      const res = await fetch(`/api/admin/stores/${storeId}/domains/${domainId}/primary`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDomainError(data.error || "Failed to set primary");
+      }
       await fetchDomains();
     } catch (err) {
       console.error("Failed to toggle primary:", err);
@@ -632,7 +654,9 @@ export default function StoreDetailPage() {
 
   const handleRemoveDomain = async (domainId: string) => {
     try {
-      await supabase.from("store_domains").delete().eq("id", domainId);
+      await fetch(`/api/admin/stores/${storeId}/domains/${domainId}`, {
+        method: "DELETE",
+      });
       await fetchDomains();
     } catch (err) {
       console.error("Failed to remove domain:", err);
@@ -1063,32 +1087,59 @@ export default function StoreDetailPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {domains.map((d) => (
+                      {domains.map((d: any) => (
                         <TableRow key={d.id}>
-                          <TableCell className="font-mono text-sm">{d.domain}</TableCell>
+                          <TableCell className="font-mono text-sm">
+                            <div className="flex items-center gap-2">
+                              <span>{d.domain}</span>
+                              {d.requested_via === "concierge" && (
+                                <Link href={`/admin/stores/${storeId}?tab=messages`}>
+                                  <Badge variant="outline" className="cursor-pointer">
+                                    Concierge
+                                  </Badge>
+                                </Link>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell>
-                            <Switch 
-                              checked={d.is_primary} 
+                            <Switch
+                              checked={d.is_primary}
+                              disabled={d.is_primary || d.verification_status !== "verified" || d.ssl_status !== "active"}
                               onCheckedChange={(checked) => handleTogglePrimaryDomain(d.id, checked)}
                             />
                           </TableCell>
                           <TableCell>
-                            <Badge variant={d.verification_status === "verified" ? "default" : "secondary"}>
-                              {d.verification_status}
-                            </Badge>
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant={d.verification_status === "verified" ? "default" : "secondary"}>
+                                {d.verification_status}
+                              </Badge>
+                              <Badge variant="outline" className="text-[10px]">
+                                SSL: {d.ssl_status || "pending"}
+                              </Badge>
+                            </div>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
                             {formatDate(d.created_at)}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => handleRemoveDomain(d.id)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleCheckDomain(d.id)}
+                                title="Check DNS & SSL"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                onClick={() => handleRemoveDomain(d.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

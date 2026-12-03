@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/billing/plans";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { handlePlanDowngradeDomainCheck } from "@/lib/domains/downgrade";
 
 /**
  * PUT /api/admin/stores/[id]/plan
@@ -84,8 +86,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
       .eq("id", store.owner_id);
   }
 
-  // 5. Log the action
-  await adminClient.from("store_admin_actions").insert({
+  // 5. Log the action & check domain downgrade grace period
+  await logStoreAction(adminClient, {
     store_id: storeId,
     action: "plan_changed",
     details: {
@@ -96,6 +98,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     },
     performed_by: user.id,
   });
+
+  await handlePlanDowngradeDomainCheck(storeId, plan.name);
 
   return NextResponse.json({
     success: true,

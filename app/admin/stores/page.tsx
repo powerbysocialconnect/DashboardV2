@@ -42,6 +42,7 @@ interface StoreRow {
   created_at: string;
   owner?: { email: string; full_name: string | null; subscription_plan?: string | null } | null;
   billing?: { plan_name: string | null; subscription_plan: string | null } | null;
+  domainStatus?: { domain: string; verification_status: string; ssl_status: string } | null;
 }
 
 const PAGE_SIZE = 15;
@@ -154,6 +155,28 @@ export default function AdminStoresPage() {
         }
       }
 
+      // Fetch custom domain status for displayed stores
+      const storeIds = (data || []).map((row: any) => row.id).filter(Boolean);
+      const domainMap: Record<string, { domain: string; verification_status: string; ssl_status: string }> = {};
+      if (storeIds.length > 0) {
+        const { data: domainRows } = await supabase
+          .from("store_domains")
+          .select("store_id, domain, is_primary, verification_status, ssl_status")
+          .in("store_id", storeIds)
+          .neq("verification_status", "removed")
+          .order("is_primary", { ascending: false });
+
+        for (const d of domainRows || []) {
+          if (!domainMap[d.store_id]) {
+            domainMap[d.store_id] = {
+              domain: d.domain,
+              verification_status: d.verification_status,
+              ssl_status: d.ssl_status,
+            };
+          }
+        }
+      }
+
       const rows: StoreRow[] = (data || []).map((row: any) => {
         const profile = profileMap[row.owner_id] || null;
         
@@ -174,6 +197,7 @@ export default function AdminStoresPage() {
             plan_name: planName,
             subscription_plan: profile?.subscription_plan || null
           },
+          domainStatus: domainMap[row.id] || null,
         };
       });
 
@@ -290,9 +314,28 @@ export default function AdminStoresPage() {
                           </Link>
                         </TableCell>
                         <TableCell>
-                          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {store.subdomain}
-                          </code>
+                          <div className="flex items-center gap-1.5">
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                              {store.subdomain}
+                            </code>
+                            {store.domainStatus && (
+                              <span
+                                title={`${store.domainStatus.domain} (${store.domainStatus.verification_status} / SSL: ${store.domainStatus.ssl_status})`}
+                                className="inline-flex items-center"
+                              >
+                                <Globe
+                                  className={`h-3.5 w-3.5 ${
+                                    store.domainStatus.verification_status === "verified" &&
+                                    store.domainStatus.ssl_status === "active"
+                                      ? "text-green-600"
+                                      : store.domainStatus.verification_status === "failed"
+                                      ? "text-destructive"
+                                      : "text-amber-500"
+                                  }`}
+                                />
+                              </span>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div className="max-w-[180px]">

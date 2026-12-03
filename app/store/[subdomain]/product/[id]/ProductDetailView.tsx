@@ -148,12 +148,12 @@ export default function ProductDetailView({ product, store, subdomain }: Product
             </h1>
             <div className="flex items-center gap-3">
               <p className="text-2xl font-bold text-black tabular-nums">
-                {formatPrice(currentPrice, store.currency || 'USD')} {store.currency || 'USD'}
+                {formatPrice(currentPrice, store.currency || 'GBP')} {store.currency || 'GBP'}
               </p>
               {hasDiscount && (
                 <>
                   <p className="text-lg text-gray-400 line-through tabular-nums">
-                    {formatPrice(currentCompareAtPrice, store.currency || 'USD')}
+                    {formatPrice(currentCompareAtPrice, store.currency || 'GBP')}
                   </p>
                   <Badge className="bg-red-50 text-red-600 border-none">-{discountPercent}%</Badge>
                 </>
@@ -211,7 +211,7 @@ export default function ProductDetailView({ product, store, subdomain }: Product
                  selectedVariant={selectedVariant}
                  currentPrice={currentPrice}
                  isSoldOut={isProductSoldOut}
-                 currency={store.currency || 'USD'} 
+                 currency={store.currency || 'GBP'} 
                />
                
                <div className="mt-8 pt-8 border-t border-black/[0.05]">

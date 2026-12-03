@@ -97,7 +97,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       themeCode={config.themeConfig?.theme_code || "core"}
       store={{
         ...store,
-        currency: store.currency || "USD",
+        currency: store.currency || "GBP",
       }}
       products={[]}
       headerPages={headerPages}
@@ -118,7 +118,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
             products.map((product) => (
-              <ProductItem key={product.id} product={product} currency={store.currency || "USD"} subdomain={params.subdomain} />
+              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} />
             ))
           ) : (
             <div className="col-span-full py-40 text-center border-t border-black/[0.05]">

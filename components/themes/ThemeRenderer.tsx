@@ -6,21 +6,6 @@ import { CoreLayout } from './core/CoreLayout';
 import GlowingLayout from './glowing/GlowingLayout';
 import { formatPrice } from '@/lib/currency';
 
-export interface ThemeClasses {
-  wrapper?: string;
-  header?: string;
-  headerInner?: string;
-  storeName?: string;
-  nav?: string;
-  navLink?: string;
-  main?: string;
-  sectionWrapper?: string;
-  footer?: string;
-  footerInner?: string;
-  heroTitleOverride?: string;
-  heroSubtitleOverride?: string;
-}
-
 function ProductCard({ product, currency, subdomain = "" }: { product: any; currency: string; subdomain?: string }) {
   const mainImage = product.image_urls?.[0] || product.images?.[0] || 'https://via.placeholder.com/600x800?text=No+Image';
   const isSoldOut = product.stock !== undefined && product.stock <= 0;
@@ -63,7 +48,7 @@ function CoreThemeRenderer({
   headerPages = [],
   footerPages = [],
 }: any) {
-  const currency = store?.currency || 'USD';
+  const currency = store?.currency || 'GBP';
   const subdomain = store?.subdomain;
 
   return (
@@ -106,7 +91,7 @@ export function ThemeShell({
   children,
 }: any) {
   const code = String(themeCode || 'core').toLowerCase();
-  const currency = store?.currency || 'USD';
+  const currency = store?.currency || 'GBP';
 
   if (code === 'glowing') {
     return (

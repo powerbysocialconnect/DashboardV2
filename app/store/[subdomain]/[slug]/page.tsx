@@ -109,7 +109,7 @@ export default async function StorePageRoute(props: PageProps) {
       themeCode={config.themeConfig?.theme_code || "core"}
       store={{
         ...store,
-        currency: store.currency || "USD",
+        currency: store.currency || "GBP",
       }}
       products={products}
       headerPages={headerPages}

@@ -45,7 +45,7 @@ function ProductCard({ product, currency, subdomain = "" }: ProductCardProps) {
 export function FeaturedProducts({ 
   settings = {}, 
   products = [], 
-  currency = 'USD',
+  currency = 'GBP',
   subdomain = ""
 }: any) {
   const heading = settings.heading || "Featured Products";

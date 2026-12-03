@@ -676,7 +676,7 @@ export function CoreLayout({
 
               <div className="pt-8 border-t border-black/[0.03] w-full">
                 <p className="text-[10px] text-gray-400 uppercase tracking-[0.3em] font-medium leading-none">
-                  &copy; {new Date().getFullYear()} {store.name} &mdash; PIXEO CORE
+                  &copy; {new Date().getFullYear()} {store.name}
                 </p>
               </div>
             </div>

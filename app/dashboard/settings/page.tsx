@@ -66,7 +66,7 @@ export default function SettingsPage() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("GBP");
   const [logoUrl, setLogoUrl] = useState("");
 
   useEffect(() => {
@@ -93,7 +93,7 @@ export default function SettingsPage() {
         setStore(s);
         setName(s.name || "");
         setDescription(s.description || "");
-        setCurrency(s.currency || "USD");
+        setCurrency(s.currency || "GBP");
         setLogoUrl(s.logo_url || "");
       }
 
@@ -108,28 +108,23 @@ export default function SettingsPage() {
 
     setIsUploading(true);
     try {
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${store.id}/logo_${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("field", "logo");
 
-      const { error: uploadError, data } = await supabase.storage
-        .from("store-images")
-        .upload(filePath, file, {
-          upsert: true,
-          cacheControl: "3600",
-        });
+      const res = await fetch(`/api/dashboard/stores/${store.id}/assets`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to upload logo");
 
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from("store-images")
-        .getPublicUrl(filePath);
-
-      setLogoUrl(publicUrl);
+      setLogoUrl(data.url);
       setSaved(false);
+      toast.success("Logo uploaded — save settings to apply");
     } catch (err) {
       console.error("Failed to upload logo:", err);
-      alert("Failed to upload image. Please try again.");
+      toast.error("Failed to upload image. Please try again.");
     } finally {
       setIsUploading(false);
     }

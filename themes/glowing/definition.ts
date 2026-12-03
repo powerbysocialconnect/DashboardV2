@@ -126,6 +126,29 @@ export const glowingTheme: ThemeDefinition = {
       supportsToggle: false,
     }),
   ],
+
+  brandingSpec: {
+    logo: {
+      recommendedSize: "500 × 200 px",
+      maxWidth: 1000,
+      maxHeight: 400,
+      maxBytesMb: 5,
+    },
+    hero: {
+      recommendedSize: "1920 × 800 px",
+      aspectRatio: "2.4:1",
+      mobileRecommendedSize: "1080 × 1350 px",
+      mobileAspectRatio: "4:5",
+    },
+    colorPresets: [
+      { name: "Warm Cream", background: "#F5F1EB", surface: "#EDE8E0", text: "#111111", accent: "#C8B28A", accentText: "#111111" },
+      { name: "Rose Clay", background: "#FAF4F2", surface: "#F2E6E2", text: "#241917", accent: "#B87A6D", accentText: "#FFFFFF" },
+      { name: "Sage Linen", background: "#F3F5F1", surface: "#E6EBE2", text: "#192018", accent: "#6F8268", accentText: "#FFFFFF" },
+      { name: "Espresso", background: "#1C1815", surface: "#26211D", text: "#F5F1EB", accent: "#C8B28A", accentText: "#1C1815" },
+      { name: "Ivory Gold", background: "#FFFDF9", surface: "#F6F1E7", text: "#1A1815", accent: "#A68952", accentText: "#FFFFFF" },
+      { name: "Oatmeal", background: "#F4EFE6", surface: "#EAE2D3", text: "#1F1D1A", accent: "#1F1D1A", accentText: "#F4EFE6" },
+    ],
+  },
 };
 
 export const theme = glowingTheme;

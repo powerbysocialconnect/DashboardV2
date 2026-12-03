@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "pretest": "npm run theme:registry",
     "theme:check": "node --experimental-strip-types scripts/theme-check.ts",
+    "theme:new": "node --experimental-strip-types scripts/create-theme.ts",
     "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
     "theme:preview": "node -e \"console.log('Open http://localhost:3000/theme-preview/core after npm run dev')\"",
     "test:themes": "playwright test tests/themes"

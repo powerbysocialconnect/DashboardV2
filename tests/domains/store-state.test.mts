@@ -5,6 +5,7 @@ import {
   getEffectiveState,
   isStorePubliclyAccessible,
 } from "../../lib/stores/storeState.ts";
+import { buildOrdersCsv, buildProductsCsv } from "../../lib/stores/exportCsv.ts";
 
 test("store effective state precedence: trashed > suspended_unpaid > disabled > paused_full > paused_checkout > active", () => {
   assert.equal(
@@ -160,4 +161,40 @@ test("B8 live Supabase anon RLS enforces store_effective_state on public storefr
   assert.equal(gateRes.status, 200);
   const gateRows = (await gateRes.json()) as Array<{ effective_state: string }>;
   assert.equal(gateRows[0]?.effective_state, "disabled");
+});
+
+test("B7/B8 export CSV builders format live products & orders columns and escape formula cells", () => {
+  const productsCsv = buildProductsCsv(
+    [
+      {
+        id: "prod_1",
+        name: "=SUM(A1:A2)",
+        description: 'Line "one", two',
+        price: 19.99,
+        stock: 5,
+        active: true,
+        created_at: "2026-12-03T00:00:00Z",
+      },
+    ],
+    "GBP"
+  );
+  assert.match(productsCsv, /^id,name,description,price,currency,stock,active,created_at\r\n/);
+  assert.match(productsCsv, /prod_1,'=SUM\(A1:A2\),"Line ""one"", two",19\.99,GBP,5,true/);
+
+  const ordersCsv = buildOrdersCsv(
+    [
+      {
+        id: "ord_1",
+        total: 42.5,
+        currency: "GBP",
+        status: "paid",
+        fulfillment_status: "unfulfilled",
+        created_at: "2026-12-03T00:00:00Z",
+        customers: { name: "Ada Lovelace", email: "ada@example.com" },
+      },
+    ],
+    "GBP"
+  );
+  assert.match(ordersCsv, /^id,customer_email,customer_name,total,currency,status,fulfillment_status,created_at\r\n/);
+  assert.match(ordersCsv, /ord_1,ada@example\.com,Ada Lovelace,42\.5,GBP,paid,unfulfilled/);
 });

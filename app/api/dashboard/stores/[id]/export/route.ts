@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
-
-function escapeCsvCell(value: unknown): string {
-  const raw = value == null ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
-function toCsv(headers: string[], rows: unknown[][]): string {
-  const headerLine = headers.map(escapeCsvCell).join(",");
-  const dataLines = rows.map((row) => row.map(escapeCsvCell).join(","));
-  return [headerLine, ...dataLines].join("\r\n");
-}
+import {
+  buildOrdersCsv,
+  buildProductsCsv,
+  type OrderExportRow,
+  type ProductExportRow,
+} from "@/lib/stores/exportCsv";
 
 export async function GET(
   request: NextRequest,
@@ -67,7 +58,7 @@ export async function GET(
   if (exportType === "products") {
     const { data: products, error } = await admin
       .from("products")
-      .select("id, name, description, price, stock_quantity, is_active, created_at")
+      .select("id, name, description, price, stock, active, created_at")
       .eq("store_id", storeId)
       .order("created_at", { ascending: false });
 
@@ -75,18 +66,9 @@ export async function GET(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const csv = toCsv(
-      ["id", "name", "description", "price", "currency", "stock_quantity", "is_active", "created_at"],
-      (products || []).map((p: Record<string, unknown>) => [
-        p.id,
-        p.name,
-        p.description,
-        p.price,
-        store.currency || "GBP",
-        p.stock_quantity,
-        p.is_active,
-        p.created_at,
-      ])
+    const csv = buildProductsCsv(
+      (products || []) as ProductExportRow[],
+      store.currency || "GBP"
     );
 
     return new NextResponse(csv, {
@@ -101,7 +83,9 @@ export async function GET(
 
   const { data: orders, error } = await admin
     .from("orders")
-    .select("id, customer_email, customer_name, total_amount, currency, status, fulfillment_status, created_at")
+    .select(
+      "id, total, currency, status, fulfillment_status, created_at, address, customers!customer_id(name, email)"
+    )
     .eq("store_id", storeId)
     .order("created_at", { ascending: false });
 
@@ -109,27 +93,9 @@ export async function GET(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const csv = toCsv(
-    [
-      "id",
-      "customer_email",
-      "customer_name",
-      "total_amount",
-      "currency",
-      "status",
-      "fulfillment_status",
-      "created_at",
-    ],
-    (orders || []).map((o: Record<string, unknown>) => [
-      o.id,
-      o.customer_email,
-      o.customer_name,
-      o.total_amount,
-      o.currency || store.currency || "GBP",
-      o.status,
-      o.fulfillment_status,
-      o.created_at,
-    ])
+  const csv = buildOrdersCsv(
+    (orders || []) as unknown as OrderExportRow[],
+    store.currency || "GBP"
   );
 
   return new NextResponse(csv, {

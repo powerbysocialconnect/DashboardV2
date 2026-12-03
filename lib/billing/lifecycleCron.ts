@@ -7,6 +7,70 @@ export interface BillingLifecycleCronResult {
   trashedAfterGrace: number;
 }
 
+async function recordCronTransition(
+  admin: ReturnType<typeof createAdminClient>,
+  opts: {
+    storeId: string;
+    actorId: string | null;
+    action: string;
+    reason: string;
+    metadata: Record<string, unknown>;
+    ownerMessage: string;
+  }
+) {
+  const tasks: Promise<void>[] = [];
+
+  if (opts.actorId) {
+    tasks.push(
+      (async () => {
+        const { error } = await admin.from("admin_audit_logs").insert({
+          actor_id: opts.actorId,
+          site_id: opts.storeId,
+          action: opts.action,
+          reason: opts.reason,
+          metadata: opts.metadata,
+          outcome: "success",
+        });
+        if (error) {
+          console.error(`[lifecycleCron] admin_audit_logs insert failed (${opts.action}):`, error);
+        }
+      })()
+    );
+  } else {
+    tasks.push(
+      (async () => {
+        const { error } = await admin.from("store_admin_actions").insert({
+          store_id: opts.storeId,
+          admin_user_id: null,
+          action_type: opts.action,
+          action_details: { reason: opts.reason, ...opts.metadata },
+        });
+        if (error) {
+          console.error(`[lifecycleCron] store_admin_actions insert failed (${opts.action}):`, error);
+        }
+      })()
+    );
+  }
+
+  tasks.push(
+    (async () => {
+      const { error } = await admin.from("project_notes").insert({
+        store_id: opts.storeId,
+        sender_role: "admin",
+        sender_id: opts.actorId,
+        message: opts.ownerMessage,
+        is_read: false,
+        is_urgent: true,
+      });
+      if (error) {
+        console.error(`[lifecycleCron] project_notes insert failed (${opts.action}):`, error);
+      }
+    })()
+  );
+
+  await Promise.all(tasks);
+}
+
 /**
  * Daily cron fallback for B6 billing lifecycle transitions:
  * 1. past_due with expired grace_ends_at -> billing_status = 'suspended'
@@ -19,6 +83,14 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
   const nowIso = now.toISOString();
   const thirtyDaysAgoIso = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const thirtyDaysLaterIso = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  const { data: systemAdmin } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("is_admin", true)
+    .limit(1)
+    .maybeSingle();
+  const actorId: string | null = systemAdmin?.id ?? null;
 
   let suspendedPastDue = 0;
   let suspendedCanceled = 0;
@@ -44,26 +116,22 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
       .eq("id", store.id)
       .eq("billing_status", "past_due");
 
-    if (error) continue;
+    if (error) {
+      console.error("[lifecycleCron] suspend past_due failed:", store.id, error);
+      continue;
+    }
     suspendedPastDue++;
     if (store.subdomain) clearHostResolutionCache(store.subdomain);
 
-    await Promise.allSettled([
-      admin.from("admin_audit_logs").insert({
-        action: "billing_grace_expired_suspend",
-        target_type: "store",
-        target_id: store.id,
-        metadata: { reason: "past_due_grace_expired", suspended_at: nowIso },
-      }),
-      admin.from("project_notes").insert({
-        store_id: store.id,
-        sender_role: "admin",
-        sender_name: "PixeoCommerce Billing",
-        body: "[billing] Your 7-day payment grace period has ended and your store is now offline. Update your payment method in Billing (/dashboard/billing) to restore it immediately.",
-        is_read: false,
-        is_urgent: true,
-      }),
-    ]);
+    await recordCronTransition(admin, {
+      storeId: store.id,
+      actorId,
+      action: "billing_grace_expired_suspend",
+      reason: "past_due_grace_expired",
+      metadata: { suspended_at: nowIso },
+      ownerMessage:
+        "[billing] Your 7-day payment grace period has ended and your store is now offline. Update your payment method in Billing (/dashboard/billing) to restore it immediately.",
+    });
   }
 
   // 2. canceled with period ended (grace_ends_at <= now) -> suspended
@@ -86,26 +154,22 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
       .eq("id", store.id)
       .eq("billing_status", "canceled");
 
-    if (error) continue;
+    if (error) {
+      console.error("[lifecycleCron] suspend canceled failed:", store.id, error);
+      continue;
+    }
     suspendedCanceled++;
     if (store.subdomain) clearHostResolutionCache(store.subdomain);
 
-    await Promise.allSettled([
-      admin.from("admin_audit_logs").insert({
-        action: "billing_canceled_period_ended_suspend",
-        target_type: "store",
-        target_id: store.id,
-        metadata: { reason: "canceled_period_ended", suspended_at: nowIso },
-      }),
-      admin.from("project_notes").insert({
-        store_id: store.id,
-        sender_role: "admin",
-        sender_name: "PixeoCommerce Billing",
-        body: "[billing] Your canceled subscription period has ended and your store is now offline. Renew in Billing (/dashboard/billing) to restore it.",
-        is_read: false,
-        is_urgent: true,
-      }),
-    ]);
+    await recordCronTransition(admin, {
+      storeId: store.id,
+      actorId,
+      action: "billing_canceled_period_ended_suspend",
+      reason: "canceled_period_ended",
+      metadata: { suspended_at: nowIso },
+      ownerMessage:
+        "[billing] Your canceled subscription period has ended and your store is now offline. Renew in Billing (/dashboard/billing) to restore it.",
+    });
   }
 
   // 3. D3: suspended for >= 30 days -> move to trash (30-day restore window; no auto-purge per D4)
@@ -134,26 +198,22 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
       .eq("id", store.id)
       .eq("billing_status", "suspended");
 
-    if (error) continue;
+    if (error) {
+      console.error("[lifecycleCron] trash 30d suspended failed:", store.id, error);
+      continue;
+    }
     trashedAfterGrace++;
     if (store.subdomain) clearHostResolutionCache(store.subdomain);
 
-    await Promise.allSettled([
-      admin.from("admin_audit_logs").insert({
-        action: "billing_suspended_30d_trash",
-        target_type: "store",
-        target_id: store.id,
-        metadata: { trashed_at: nowIso, purge_after: thirtyDaysLaterIso },
-      }),
-      admin.from("project_notes").insert({
-        store_id: store.id,
-        sender_role: "admin",
-        sender_name: "PixeoCommerce Billing",
-        body: "[billing] After 30 days offline, your store has been moved to Trash. Export your data or renew billing within 30 days to restore it.",
-        is_read: false,
-        is_urgent: true,
-      }),
-    ]);
+    await recordCronTransition(admin, {
+      storeId: store.id,
+      actorId,
+      action: "billing_suspended_30d_trash",
+      reason: "suspended_30d_trash",
+      metadata: { trashed_at: nowIso, purge_after: thirtyDaysLaterIso },
+      ownerMessage:
+        "[billing] After 30 days offline, your store has been moved to Trash. Export your data or renew billing within 30 days to restore it.",
+    });
   }
 
   return { suspendedPastDue, suspendedCanceled, trashedAfterGrace };

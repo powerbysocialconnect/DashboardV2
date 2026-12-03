@@ -57,7 +57,7 @@ export default async function StorefrontLayout(props: StorefrontLayoutProps) {
       return (
         <DisabledStoreView
           state={gate.effective_state}
-          storeName={gate.store_name}
+          storeName={gate.name}
           publicNoticeCopy={gate.public_notice_copy}
         />
       );

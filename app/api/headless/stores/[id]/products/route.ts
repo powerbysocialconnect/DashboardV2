@@ -62,7 +62,10 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
     }
 
     if (q) {
-      query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
+      const safeQ = q.replace(/[,()%\\]/g, " ").trim();
+      if (safeQ) {
+        query = query.or(`name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`);
+      }
     }
 
     if (sort === "price_asc") {

@@ -7,8 +7,10 @@ import { resolveSafeReturnUrl } from "@/lib/commerce/safeReturnUrl";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
 import {
   buildHeadlessCorsHeaders,
+  getStoreCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_NO_STORE_HEADER,
+  headlessJson,
 } from "@/lib/headless/http";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -45,28 +47,29 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
   const params = await props.params;
   const supabase = createAdminClient();
   const storeId = params.id;
+  let corsHeaders = await getStoreCorsHeaders(request, storeId);
 
   try {
     let rawBody: unknown;
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json(
+      return headlessJson(
         { error: { code: "BAD_REQUEST", message: "Invalid JSON request body." } },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     const parsed = CheckoutBodySchema.safeParse(rawBody);
     if (!parsed.success) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "BAD_REQUEST",
             message: parsed.error.issues[0]?.message || "Invalid checkout payload.",
           },
         },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
@@ -83,8 +86,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .single();
 
     if (storeError || !store) {
-      return NextResponse.json({ error: "Store not found" }, { status: 404 });
+      return headlessJson(
+        { error: "Store not found" },
+        { status: 404, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
     }
+
+    corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url);
 
     if (
       store.is_disabled ||
@@ -92,7 +100,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       store.public_status === "paused_checkout" ||
       store.public_status === "trashed"
     ) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "STORE_CHECKOUT_DISABLED",
@@ -101,27 +109,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
               "Checkout is temporarily unavailable for this store.",
           },
         },
-        { status: 403 }
+        { status: 403, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     if (!store.stripe_connected || !store.stripe_account_id) {
-      return NextResponse.json(
+      return headlessJson(
         { error: "Store has not completed Stripe onboarding" },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     const currency = (store.currency || "GBP").toLowerCase();
     if (!/^[a-z]{3}$/.test(currency)) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "STORE_CURRENCY_INVALID",
             message: "This store's currency is not configured.",
           },
         },
-        { status: 409 }
+        { status: 409, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
@@ -357,26 +365,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       idempotencyKey: checkoutRef,
     });
 
-    const corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url);
-    return NextResponse.json(
+    return headlessJson(
       { url: session.url },
-      {
-        headers: {
-          ...corsHeaders,
-          "Cache-Control": HEADLESS_NO_STORE_HEADER,
-        },
-      }
+      { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );
   } catch (err: any) {
     console.error("[headless-checkout-error]", err);
-    return NextResponse.json(
+    return headlessJson(
       {
         error: {
           code: "INTERNAL_SERVER_ERROR",
           message: err.message || "An unexpected error occurred during checkout creation.",
         },
       },
-      { status: 500, headers: { "Cache-Control": HEADLESS_NO_STORE_HEADER } }
+      { status: 500, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );
   }
 }

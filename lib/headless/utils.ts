@@ -36,6 +36,7 @@ export function buildHeadlessCorsHeaders(
     headers["Access-Control-Allow-Origin"] = allowedOrigin;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Max-Age"] = "86400";
   }
 
   return headers;

@@ -43,7 +43,7 @@ function rewriteToGate(
   publicNoticeCopy?: string | null
 ) {
   const url = request.nextUrl.clone();
-  url.pathname = `/store/${subdomain}/_gate`;
+  url.pathname = `/store/${subdomain}/gate`;
   url.search = "";
   url.searchParams.set("state", state);
   if (state === "paused_full" && publicNoticeCopy) {

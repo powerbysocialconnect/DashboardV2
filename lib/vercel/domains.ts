@@ -149,20 +149,88 @@ export async function getDomainConfig(domain: string): Promise<VercelDomainConfi
   );
 }
 
-export async function removeProjectDomain(domain: string): Promise<void> {
-  const { projectId } = getVercelConfig();
+export interface VercelTeamProject {
+  id: string;
+  name: string;
+  framework?: string | null;
+  updatedAt?: number;
+  createdAt?: number;
+}
+
+export async function listTeamProjects(): Promise<VercelTeamProject[]> {
+  const data = await vercelFetch<{ projects?: VercelTeamProject[] }>(
+    "/v9/projects?limit=100",
+    { method: "GET" }
+  );
+  return Array.isArray(data.projects) ? data.projects : [];
+}
+
+export async function listDomainsForProject(
+  targetProjectId: string
+): Promise<VercelProjectDomain[]> {
+  const data = await vercelFetch<{ domains?: VercelProjectDomain[] }>(
+    `/v9/projects/${encodeURIComponent(targetProjectId)}/domains?limit=100`,
+    { method: "GET" }
+  );
+  return Array.isArray(data.domains) ? data.domains : [];
+}
+
+export async function addDomainToProject(
+  targetProjectId: string,
+  domain: string,
+  options?: { redirect?: string | null; redirectStatusCode?: 301 | 302 | 307 | 308 | null }
+): Promise<VercelProjectDomain> {
+  try {
+    return await vercelFetch<VercelProjectDomain>(
+      `/v10/projects/${encodeURIComponent(targetProjectId)}/domains`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          name: domain,
+          ...(options?.redirect
+            ? {
+                redirect: options.redirect,
+                redirectStatusCode: options.redirectStatusCode ?? 308,
+              }
+            : {}),
+        }),
+      }
+    );
+  } catch (err) {
+    if (err instanceof VercelDomainError && err.code === "domain_already_in_use") {
+      try {
+        return await vercelFetch<VercelProjectDomain>(
+          `/v9/projects/${encodeURIComponent(targetProjectId)}/domains/${encodeURIComponent(domain)}`,
+          { method: "GET" }
+        );
+      } catch {
+        throw err;
+      }
+    }
+    throw err;
+  }
+}
+
+export async function removeDomainFromProject(
+  targetProjectId: string,
+  domain: string
+): Promise<void> {
   try {
     await vercelFetch<unknown>(
-      `/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(domain)}`,
+      `/v9/projects/${encodeURIComponent(targetProjectId)}/domains/${encodeURIComponent(domain)}`,
       { method: "DELETE" }
     );
   } catch (err) {
-    // Treat 404 (already removed on Vercel) as idempotent success
     if (err instanceof VercelDomainError && err.status === 404) {
       return;
     }
     throw err;
   }
+}
+
+export async function removeProjectDomain(domain: string): Promise<void> {
+  const { projectId } = getVercelConfig();
+  return removeDomainFromProject(projectId, domain);
 }
 
 /**

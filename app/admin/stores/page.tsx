@@ -25,13 +25,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import type { StoreStatus } from "@/types/database";
-import { Search, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Palette, FileText, MessageSquare, Globe } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Palette, FileText, MessageSquare, Globe, Ban, CheckCircle2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getEffectiveState } from "@/lib/stores/storeState";
+import { toast } from "sonner";
 
 interface StoreRow {
   id: string;
@@ -39,6 +50,9 @@ interface StoreRow {
   subdomain: string;
   status: StoreStatus;
   public_status?: string | null;
+  is_disabled?: boolean | null;
+  billing_status?: string | null;
+  grace_ends_at?: string | null;
   created_at: string;
   owner?: { email: string; full_name: string | null; subscription_plan?: string | null } | null;
   billing?: { plan_name: string | null; subscription_plan: string | null } | null;
@@ -65,6 +79,13 @@ export default function AdminStoresPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  const [toggleTarget, setToggleTarget] = useState<{
+    store: StoreRow;
+    action: "disable" | "enable";
+  } | null>(null);
+  const [disableReason, setDisableReason] = useState("admin");
+  const [disableNote, setDisableNote] = useState("");
+  const [toggling, setToggling] = useState(false);
   const supabase = createClient();
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -97,7 +118,7 @@ export default function AdminStoresPage() {
       let query = supabase
         .from("stores")
         .select(
-          "id, name, subdomain, status, public_status, created_at, owner_id",
+          "id, name, subdomain, status, public_status, is_disabled, billing_status, grace_ends_at, created_at, owner_id",
           { count: "exact" }
         )
         .order("created_at", { ascending: false })
@@ -350,19 +371,29 @@ export default function AdminStoresPage() {
                         <TableCell>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <StoreStatusBadge status={store.status} />
-                            {store.public_status && store.public_status !== "active" && (
-                              <Badge
-                                variant={
-                                  store.public_status === "trashed" ? "destructive" : "secondary"
-                                }
-                              >
-                                {store.public_status === "paused_full"
-                                  ? "Paused"
-                                  : store.public_status === "paused_checkout"
-                                  ? "Checkout Paused"
-                                  : "Trashed"}
-                              </Badge>
-                            )}
+                            {(() => {
+                              const eff = getEffectiveState(store);
+                              if (eff === "active") return null;
+                              return (
+                                <Badge
+                                  variant={
+                                    eff === "trashed" || eff === "disabled" || eff === "suspended_unpaid"
+                                      ? "destructive"
+                                      : "secondary"
+                                  }
+                                >
+                                  {eff === "suspended_unpaid"
+                                    ? "Suspended"
+                                    : eff === "paused_full"
+                                    ? "Paused"
+                                    : eff === "paused_checkout"
+                                    ? "Browse-Only"
+                                    : eff === "trashed"
+                                    ? "Trashed"
+                                    : "Disabled"}
+                                </Badge>
+                              );
+                            })()}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -416,6 +447,30 @@ export default function AdminStoresPage() {
                                     Open live store
                                   </a>
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {store.is_disabled ? (
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setToggleTarget({ store, action: "enable" });
+                                      setDisableNote("");
+                                    }}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    Re-enable store
+                                  </DropdownMenuItem>
+                                ) : (
+                                  <DropdownMenuItem
+                                    className="text-destructive focus:text-destructive"
+                                    onClick={() => {
+                                      setToggleTarget({ store, action: "disable" });
+                                      setDisableReason("admin");
+                                      setDisableNote("");
+                                    }}
+                                  >
+                                    <Ban className="mr-2 h-4 w-4" />
+                                    Disable store
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
@@ -460,6 +515,89 @@ export default function AdminStoresPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={Boolean(toggleTarget)} onOpenChange={(open) => !open && setToggleTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {toggleTarget?.action === "disable"
+                ? `Disable ${toggleTarget.store.name}?`
+                : `Re-enable ${toggleTarget?.store.name}?`}
+            </DialogTitle>
+            <DialogDescription>
+              {toggleTarget?.action === "disable"
+                ? "Visitors will see the Store Unavailable page and headless APIs will stop serving."
+                : "This will clear the disable flag and restore storefront access."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {toggleTarget?.action === "disable" && (
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Reason</label>
+                <Select value={disableReason} onValueChange={setDisableReason}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin decision</SelectItem>
+                    <SelectItem value="policy">Policy violation</SelectItem>
+                    <SelectItem value="fraud">Fraud / risk</SelectItem>
+                    <SelectItem value="owner_request">Owner request</SelectItem>
+                    <SelectItem value="unpaid">Unpaid</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Note (audit log)</label>
+              <Input
+                placeholder="Optional internal note"
+                value={disableNote}
+                onChange={(e) => setDisableNote(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToggleTarget(null)} disabled={toggling}>
+              Cancel
+            </Button>
+            <Button
+              variant={toggleTarget?.action === "disable" ? "destructive" : "default"}
+              disabled={toggling}
+              onClick={async () => {
+                if (!toggleTarget) return;
+                setToggling(true);
+                try {
+                  const res = await fetch("/api/admin/store-status", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      storeId: toggleTarget.store.id,
+                      action: toggleTarget.action,
+                      disabledReason:
+                        toggleTarget.action === "disable" ? disableReason : undefined,
+                      notes: disableNote.trim() || undefined,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || "Action failed");
+                  toast.success(
+                    toggleTarget.action === "disable" ? "Store disabled" : "Store re-enabled"
+                  );
+                  setToggleTarget(null);
+                  await fetchStores();
+                } catch (err: any) {
+                  toast.error(err?.message || "Action failed");
+                } finally {
+                  setToggling(false);
+                }
+              }}
+            >
+              {toggling ? "Saving..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

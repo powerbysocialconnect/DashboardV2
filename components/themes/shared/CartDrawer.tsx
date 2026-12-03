@@ -62,14 +62,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     };
   }, [isCartOpen]);
 
-  const itemHref = (id: string) =>
-    // pc-allow: legacy GlowingLayout prop support until Phase 6
-    subdomain ? `/store/${subdomain}/product/${id}` : getStoreLink(`/product/${id}`);
+  const itemHref = (id: string) => getStoreLink(`/product/${id}`);
 
-  const checkoutHref = subdomain
-    ? // pc-allow: legacy GlowingLayout prop support until Phase 6
-      `/store/${subdomain}/checkout`
-    : getStoreLink("/checkout");
+  const checkoutHref = getStoreLink("/checkout");
 
   return (
     <>

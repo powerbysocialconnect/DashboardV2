@@ -195,20 +195,6 @@ function main() {
     }
   }
 
-  // Bridge glowing until Phase 6 moves it into themes/glowing/
-  if (!seenCodes.has("glowing")) {
-    const glowingDef = path.join(ROOT, "lib", "themes", "definitions", "glowing.ts");
-    const glowingLayout = path.join(ROOT, "components", "themes", "glowing", "GlowingLayout.tsx");
-    if (fs.existsSync(glowingDef) && fs.existsSync(glowingLayout)) {
-      entries.push({
-        code: "glowing",
-        defImport: "@/lib/themes/definitions/glowing",
-        layoutImport: "@/components/themes/glowing/GlowingLayout",
-        exportName: "theme_glowing",
-      });
-    }
-  }
-
   if (errors.length > 0) {
     console.error("Theme registry consistency check failed:");
     for (const err of errors) {

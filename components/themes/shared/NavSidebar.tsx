@@ -6,7 +6,7 @@ import { Music, X } from "lucide-react";
 import { Facebook, Instagram, Youtube } from "@/components/ui/social-icons";
 import { cn } from "@/lib/utils";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { useStorefront, useUIStrings } from "./ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
 
 export interface NavPage {
   title: string;
@@ -38,11 +38,7 @@ export function NavSidebar(props: NavSidebarProps = {}) {
     };
   }, [isSidebarOpen]);
 
-  const getStoreLink = (path: string) => {
-    const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    // pc-allow: legacy GlowingLayout prop support until Phase 6
-    return subdomain ? `/store/${subdomain}${cleanPath}` : cleanPath;
-  };
+  const getStoreLink = useStoreLink();
 
   const navLinks = [
     { name: t.home, href: getStoreLink("/") },

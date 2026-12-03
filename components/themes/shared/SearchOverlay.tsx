@@ -41,9 +41,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
           .slice(0, 6)
       : [];
 
-  const productHref = (id: string) =>
-    // pc-allow: legacy GlowingLayout prop support until Phase 6
-    subdomain ? `/store/${subdomain}/product/${id}` : getStoreLink(`/product/${id}`);
+  const productHref = (id: string) => getStoreLink(`/product/${id}`);
 
   return (
     <div

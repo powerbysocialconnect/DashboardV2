@@ -13,6 +13,7 @@ export interface ResolvedGateRecord {
   name: string | null;
   logo_url: string | null;
   primary_domain: string | null;
+  storefront_password_version: number;
 }
 
 const hostCache = new Map<
@@ -25,11 +26,24 @@ const gateCache = new Map<
   { value: ResolvedGateRecord | null; expiresAt: number }
 >();
 
-export function clearHostResolutionCache(host?: string) {
-  if (host) {
-    const clean = host.split(":")[0].toLowerCase();
+export function clearHostResolutionCache(hostOrSubdomain?: string) {
+  if (hostOrSubdomain) {
+    const clean = hostOrSubdomain.split(":")[0].toLowerCase().trim();
+    if (!clean) return;
     hostCache.delete(clean);
     gateCache.delete(clean);
+
+    const prefix = `${clean}.`;
+    for (const [key, entry] of hostCache.entries()) {
+      if (key.startsWith(prefix) || entry.value?.subdomain === clean) {
+        hostCache.delete(key);
+      }
+    }
+    for (const [key, entry] of gateCache.entries()) {
+      if (key.startsWith(prefix) || entry.value?.subdomain === clean) {
+        gateCache.delete(key);
+      }
+    }
   } else {
     hostCache.clear();
     gateCache.clear();
@@ -107,6 +121,7 @@ export async function resolveStoreGateCached(
       name: null,
       logo_url: null,
       primary_domain: fallback.primary_domain,
+      storefront_password_version: 0,
     };
   }
 
@@ -120,6 +135,10 @@ export async function resolveStoreGateCached(
         name: row.name ?? null,
         logo_url: row.logo_url ?? null,
         primary_domain: row.primary_domain ?? null,
+        storefront_password_version:
+          typeof row.storefront_password_version === "number"
+            ? row.storefront_password_version
+            : 0,
       }
     : null;
 

@@ -1,4 +1,5 @@
-export const HEADLESS_READ_CACHE_HEADER = "s-maxage=60, stale-while-revalidate=300";
+// Store access can change at any time, including after a public response.
+export const HEADLESS_READ_CACHE_HEADER = "no-store, private";
 export const HEADLESS_NO_STORE_HEADER = "no-store";
 
 export function slugifyProductName(name: string | null | undefined): string {
@@ -47,7 +48,7 @@ export function buildHeadlessCorsHeaders(
   if (allowedOrigins.has(requestOrigin)) {
     headers["Access-Control-Allow-Origin"] = requestOrigin;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, X-PXC-Storefront-Token";
     headers["Access-Control-Max-Age"] = "86400";
   }
 

@@ -1,11 +1,9 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
-  buildHeadlessCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_READ_CACHE_HEADER,
   headlessJson,
 } from "@/lib/headless/http";
-import { assertStorePublic } from "@/lib/headless/storeGate";
+import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 
 export async function OPTIONS(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -14,11 +12,11 @@ export async function OPTIONS(request: Request, props: { params: Promise<{ id: s
 
 export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
 
   const gate = await assertStorePublic(request, storeId);
   if (!gate.ok) return gate.response;
+  const supabase = await getHeadlessStoreClient(gate);
 
   try {
     const { data: storeRow, error } = await supabase
@@ -49,12 +47,12 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       );
     }
 
-    const corsHeaders = buildHeadlessCorsHeaders(request, storeRow.custom_storefront_url);
+    const corsHeaders = gate.corsHeaders;
     const { custom_storefront_url: _omit, ...store } = storeRow;
 
     const { data: themeConfig } = await supabase
       .from("store_theme_configs")
-      .select("*")
+      .select("theme_code, theme_settings, homepage_layout")
       .eq("store_id", storeId)
       .maybeSingle();
 

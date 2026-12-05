@@ -1,56 +1,17 @@
-import { SupabaseClient } from "@supabase/supabase-js";
-import type { Store, StoreThemeConfig, Product } from "@/types/database";
-import { getStoreConfigBySubdomain, type StoreConfig } from "@/lib/stores/getStoreConfig";
-import {
-  getEffectiveState,
-  isStorePubliclyAccessible,
-  type EffectiveStoreState,
-} from "@/lib/stores/storeState";
+import "server-only";
 
-export interface NavPageData {
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Product } from "@/types/database";
+import { getStoreConfig } from "@/lib/stores/getStoreConfig";
+
+interface NavPageData {
   title: string;
   slug: string;
 }
 
-export interface StorefrontData {
-  config: StoreConfig;
-  products: Product[];
-  categories: { id: string; name: string; slug: string }[];
-  headerPages: NavPageData[];
-  footerPages: NavPageData[];
-  isDisabled?: boolean;
-  gateState?: EffectiveStoreState;
-  publicStatus?: string;
-  publicNoticeCopy?: string | null;
-}
-
-export async function resolveStorefront(
-  supabase: SupabaseClient,
-  subdomain: string
-): Promise<StorefrontData | null> {
-  const config = await getStoreConfigBySubdomain(supabase, subdomain);
-
+export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
+  const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
-
-  const storeAny = config.store as any;
-  const publicStatus: string = storeAny.public_status || "active";
-  const publicNoticeCopy: string | null = storeAny.public_notice_copy || null;
-  const gateState = getEffectiveState(storeAny);
-
-  // Check if store is gated (disabled, suspended_unpaid, paused_full, trashed)
-  if (!isStorePubliclyAccessible(gateState)) {
-    return {
-      config,
-      products: [],
-      categories: [],
-      headerPages: [],
-      footerPages: [],
-      isDisabled: true,
-      gateState,
-      publicStatus,
-      publicNoticeCopy,
-    };
-  }
 
   const [productsRes, categoriesRes, headerPagesRes, footerPagesRes] = await Promise.all([
     supabase
@@ -83,14 +44,15 @@ export async function resolveStorefront(
       .order("created_at", { ascending: true }),
   ]);
 
+  if ([productsRes, categoriesRes, headerPagesRes, footerPagesRes].some(result => result.error)) {
+    return null;
+  }
+
   return {
     config,
     products: (productsRes.data || []) as Product[],
     categories: categoriesRes.data || [],
     headerPages: (headerPagesRes.data || []) as NavPageData[],
     footerPages: (footerPagesRes.data || []) as NavPageData[],
-    publicStatus,
-    publicNoticeCopy,
   };
 }
-

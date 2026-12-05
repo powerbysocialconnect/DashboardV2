@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
 import { isProductSoldOut } from "@/lib/commerce/productUtils";
@@ -18,25 +17,24 @@ const ITEMS_PER_PAGE = 12;
 
 export async function generateMetadata(props: CollectionPageProps): Promise<Metadata> {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-  const storefront = await resolveStorefront(supabase, params.subdomain);
-
-  if (!storefront) return { title: "Store Not Found" };
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
 
   const collectionName = params.collection === "all" ? "Shop All" : params.collection;
   return {
-    title: `${collectionName} — ${storefront.config.store.name}`,
-    description: `Browse our ${collectionName} collection at ${storefront.config.store.name}.`,
+    title: `${collectionName} — ${access.store.name}`,
+    description: `Browse our ${collectionName} collection at ${access.store.name}.`,
   };
 }
 
 export default async function CollectionPage(props: CollectionPageProps) {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-  const storefront = await resolveStorefront(supabase, params.subdomain);
-
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client) return null;
+  const storefront = await getStorefrontCatalog(params.subdomain);
   if (!storefront) notFound();
+  const supabase = access.client;
 
   const { config, headerPages, footerPages } = storefront;
   const store = config.store;
@@ -51,15 +49,17 @@ export default async function CollectionPage(props: CollectionPageProps) {
     .eq("active", true)
     .order("created_at", { ascending: false });
 
+  let collectionTitle = "Shop All";
   if (params.collection !== "all") {
     const { data: category } = await supabase
       .from("categories")
-      .select("id")
+      .select("id, name")
       .eq("store_id", store.id)
       .ilike("slug", params.collection)
       .single();
 
     if (category) {
+      collectionTitle = category.name;
       query = query.eq("product_categories.category_id", category.id);
     } else {
       // If collection slug doesn't exist as a category, return empty or notFound
@@ -81,17 +81,6 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
   const totalProducts = count || 0;
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
-
-  // Get collection title
-  let collectionTitle = "Shop All";
-  if (params.collection !== "all") {
-    const { data: cat } = await supabase
-      .from("categories")
-      .select("name")
-      .ilike("slug", params.collection)
-      .single();
-    if (cat) collectionTitle = cat.name;
-  }
 
   return (
     <ThemeShell
@@ -120,7 +109,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         {/* Product Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
-            products.map((product) => (
+            products.map((product: Product) => (
               <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} />
             ))
           ) : (

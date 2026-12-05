@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
-import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
@@ -96,10 +96,10 @@ export default async function ThemePreviewPage({
     } | null = null;
 
     try {
-      const admin = createAdminClient();
-      storefront = await resolveStorefront(admin, storeSubdomain);
-      if (storefront) {
-        const { data } = await admin
+      const access = await getStorefrontRequest(storeSubdomain);
+      storefront = await getStorefrontCatalog(storeSubdomain);
+      if (access?.client && storefront) {
+        const { data } = await access.client
           .from("store_pages")
           .select("title, slug, content_json, content")
           .eq("store_id", storefront.config.store.id)

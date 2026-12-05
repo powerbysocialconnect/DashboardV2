@@ -1,0 +1,74 @@
+import "server-only";
+
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
+import { ACCESS_COOKIE, verifyAccessToken } from "./access";
+import { resolveStorefront } from "./resolveStoreConfig";
+import { getStorefrontSessionRole } from "./storefrontSession";
+
+const getSessionRole = cache(async (ownerId: string | null) =>
+  getStorefrontSessionRole(
+    await createServerSupabaseClient(),
+    ownerId ? { owner_id: ownerId } : null
+  )
+);
+
+export const getStorefrontRequest = cache(async (subdomain: string) => {
+  const admin = createAdminClient();
+  const { data: store, error } = await admin
+    .from("stores")
+    .select("id, owner_id, subdomain, name, description, logo_url, branding, public_status, public_notice_copy, billing_status, is_disabled, access_mode, storefront_password_version, storefront_page")
+    .eq("subdomain", subdomain.toLowerCase())
+    .maybeSingle();
+
+  if (error || !store || (store.access_mode !== "public" && store.access_mode !== "password")) {
+    return null;
+  }
+
+  const state = getEffectiveState(store);
+  let ownerPreview = false;
+  let client = null;
+
+  if (isStorePubliclyAccessible(state)) {
+    client = await createServerSupabaseClient();
+  } else if (state === "password_locked") {
+    const version = store.storefront_password_version;
+    const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+    const unlocked = typeof version === "number" &&
+      await verifyAccessToken(token, { storeId: store.id, version });
+    ownerPreview = !unlocked && Boolean(await getSessionRole(store.owner_id));
+    if (unlocked || ownerPreview) client = admin;
+  }
+
+  return {
+    store,
+    state,
+    ownerPreview,
+    client,
+    isAdmin: async () => Boolean(await getSessionRole(null)),
+  };
+});
+
+export const getStorefrontCatalog = cache(async (subdomain: string) => {
+  const access = await getStorefrontRequest(subdomain);
+  if (!access?.client) return null;
+
+  return resolveStorefront(access.client, access.store.id);
+});
+
+export const storefrontNoIndex = { robots: { index: false, follow: false } };
+
+type StorefrontRequest = NonNullable<Awaited<ReturnType<typeof getStorefrontRequest>>>;
+
+export function getPasswordPageStore(store: StorefrontRequest["store"]) {
+  return {
+    name: store.name,
+    logoUrl: store.logo_url,
+    headline: store.storefront_page?.headline,
+    message: store.storefront_page?.message,
+    subdomain: store.subdomain,
+    accentColor: store.branding?.accentColor,
+  };
+}

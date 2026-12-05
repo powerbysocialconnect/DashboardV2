@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
@@ -12,21 +11,16 @@ interface PageProps {
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-
-  const { data: store } = await supabase
-    .from("stores")
-    .select("id, name")
-    .eq("subdomain", params.subdomain)
-    .single();
-
-  if (!store) return { title: "Product Not Found" };
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  const { client: supabase, store } = access;
 
   const { data: product } = await supabase
     .from("products")
     .select("name, description, image_urls")
     .eq("id", params.id)
     .eq("store_id", store.id)
+    .eq("active", true)
     .single();
 
   if (!product) return { title: "Product Not Found" };
@@ -54,10 +48,11 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
 export default async function ProductPage(props: PageProps) {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-  const storefront = await resolveStorefront(supabase, params.subdomain);
-
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client) return null;
+  const storefront = await getStorefrontCatalog(params.subdomain);
   if (!storefront) notFound();
+  const supabase = access.client;
 
   const { config, products, categories, headerPages, footerPages } = storefront;
   const store = config.store;

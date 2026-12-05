@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import {
   buildHeadlessCorsHeaders,
   HEADLESS_NO_STORE_HEADER,
@@ -24,7 +24,7 @@ export async function getStoreCorsHeaders(
   }
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createAdminClient();
     const [{ data: store }, { data: domains }] = await Promise.all([
       supabase
         .from("stores")

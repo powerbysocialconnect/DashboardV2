@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { buildHeadlessCorsHeaders, headlessJson } from "@/lib/headless/http";
 import {
   canStoreAcceptCheckout,
@@ -6,6 +6,9 @@ import {
   type EffectiveStoreState,
 } from "@/lib/stores/storeState";
 import { getVerifiedStoreDomains } from "@/lib/stores/origin";
+import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/storefront/access";
+
+export const STOREFRONT_TOKEN_HEADER = "X-PXC-Storefront-Token";
 
 export interface GateCheckedStore {
   id: string;
@@ -16,6 +19,17 @@ export interface GateCheckedStore {
   is_disabled: boolean | null;
   grace_ends_at: string | null;
   custom_storefront_url: string | null;
+  access_mode: string | null;
+  storefront_password_version: number | null;
+}
+
+export interface StoreGateDeps {
+  loadStore: (storeId: string) => Promise<GateCheckedStore | null>;
+  getVerifiedDomains: (storeId: string) => Promise<string[]>;
+  verifyToken: (
+    token: string | undefined,
+    opts: { storeId: string; version: number }
+  ) => Promise<boolean>;
 }
 
 type GateResult =
@@ -32,21 +46,60 @@ type GateResult =
 
 async function loadStoreForGate(storeId: string): Promise<GateCheckedStore | null> {
   const admin = createAdminClient();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("stores")
     .select(
-      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url"
+      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url, access_mode, storefront_password_version"
     )
     .eq("id", storeId)
     .maybeSingle();
-  return (data as GateCheckedStore | null) ?? null;
+  if (error || !data || (data.access_mode !== "public" && data.access_mode !== "password")) return null;
+  return data as GateCheckedStore;
 }
 
-export async function assertStorePublic(
+const DEFAULT_GATE_DEPS: StoreGateDeps = {
+  loadStore: loadStoreForGate,
+  getVerifiedDomains: async (storeId: string) => {
+    const { domains } = await getVerifiedStoreDomains(createAdminClient(), storeId).catch(
+      () => ({ domains: [] as string[] })
+    );
+    return domains;
+  },
+  verifyToken: verifyAccessToken,
+};
+
+/**
+ * Extracts the storefront unlock token from X-PXC-Storefront-Token or the __pxc_store cookie.
+ */
+export function extractStorefrontAccessToken(request: Request): string | undefined {
+  const headerToken = request.headers.get(STOREFRONT_TOKEN_HEADER)?.trim();
+  if (headerToken) return headerToken;
+
+  const cookieHeader = request.headers.get("cookie");
+  if (!cookieHeader) return undefined;
+
+  for (const part of cookieHeader.split(";")) {
+    const eqIndex = part.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const name = part.slice(0, eqIndex).trim();
+    if (name !== ACCESS_COOKIE) continue;
+    const rawValue = part.slice(eqIndex + 1).trim();
+    if (!rawValue) return undefined;
+    try {
+      return decodeURIComponent(rawValue);
+    } catch {
+      return rawValue;
+    }
+  }
+  return undefined;
+}
+
+export async function assertStorePublicWithDeps(
   request: Request,
-  storeId: string
+  storeId: string,
+  deps: StoreGateDeps = DEFAULT_GATE_DEPS
 ): Promise<GateResult> {
-  const store = await loadStoreForGate(storeId);
+  const store = await deps.loadStore(storeId);
   if (!store) {
     return {
       ok: false,
@@ -62,10 +115,7 @@ export async function assertStorePublic(
     };
   }
 
-  const { domains: verifiedDomains } = await getVerifiedStoreDomains(
-    createAdminClient(),
-    storeId
-  ).catch(() => ({ domains: [] as string[] }));
+  const verifiedDomains = await deps.getVerifiedDomains(storeId).catch(() => [] as string[]);
   const corsHeaders = buildHeadlessCorsHeaders(
     request,
     store.custom_storefront_url,
@@ -118,15 +168,58 @@ export async function assertStorePublic(
     };
   }
 
+  if (state === "password_locked") {
+    const token = extractStorefrontAccessToken(request);
+    const version = store.storefront_password_version;
+    const unlocked = typeof version === "number" &&
+      await deps.verifyToken(token, { storeId: store.id, version });
+    if (!unlocked) {
+      const response = headlessJson(
+        {
+          error: {
+            code: "STOREFRONT_LOCKED",
+            message: "This storefront is password protected.",
+          },
+        },
+        { status: 403, cacheControl: "no-store, private", corsHeaders }
+      );
+      response.headers.set("Vary", "Origin, Cookie, X-PXC-Storefront-Token");
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return { ok: false, response };
+    }
+  }
+
   return { ok: true, store, state, corsHeaders };
 }
 
-export async function assertStoreCanSell(
+export async function assertStorePublic(
   request: Request,
   storeId: string
 ): Promise<GateResult> {
-  const res = await assertStorePublic(request, storeId);
+  return assertStorePublicWithDeps(request, storeId, DEFAULT_GATE_DEPS);
+}
+
+export async function assertStoreCanSellWithDeps(
+  request: Request,
+  storeId: string,
+  deps: StoreGateDeps = DEFAULT_GATE_DEPS
+): Promise<GateResult> {
+  const res = await assertStorePublicWithDeps(request, storeId, deps);
   if (!res.ok) return res;
+
+  if (res.state === "password_locked") {
+    const response = headlessJson(
+      {
+        error: {
+          code: "STOREFRONT_LOCKED",
+          message: "Checkout is unavailable while this storefront is password protected.",
+        },
+      },
+      { status: 403, cacheControl: "no-store, private", corsHeaders: res.corsHeaders }
+    );
+    response.headers.set("Vary", "Origin, Cookie, X-PXC-Storefront-Token");
+    return { ok: false, response };
+  }
 
   const checkoutCheck = canStoreAcceptCheckout(res.store);
   if (!checkoutCheck.allowed) {
@@ -160,4 +253,17 @@ export async function assertStoreCanSell(
   }
 
   return res;
+}
+
+export async function assertStoreCanSell(
+  request: Request,
+  storeId: string
+): Promise<GateResult> {
+  return assertStoreCanSellWithDeps(request, storeId, DEFAULT_GATE_DEPS);
+}
+
+export function getHeadlessStoreClient(gate: Extract<GateResult, { ok: true }>) {
+  return gate.state === "password_locked"
+    ? createAdminClient() as Awaited<ReturnType<typeof createServerSupabaseClient>>
+    : createServerSupabaseClient();
 }

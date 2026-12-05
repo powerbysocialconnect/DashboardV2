@@ -382,7 +382,19 @@ async function main() {
         !!sc &&
         COOKIE_ATTRS.every((a) => sc.attrs.some((x) => x.toLowerCase() === a.toLowerCase())) &&
         !sc.attrs.some((x) => x.toLowerCase().startsWith("domain="));
-      const locationOk = !header(res, "location") || header(res, "location").startsWith("/");
+      // The route may send an absolute Location; accept it when it resolves to "/" on the
+      // store host or on BASE_URL's host (local next start can answer on localhost:<port>).
+      const rawLocation = header(res, "location");
+      let locationOk = !rawLocation;
+      if (rawLocation) {
+        try {
+          const loc = new URL(rawLocation, storeOrigin);
+          const allowedHosts = new Set([storeHost, base.host]);
+          locationOk = loc.pathname === "/" && allowedHosts.has(loc.host);
+        } catch {
+          locationOk = false;
+        }
+      }
       record(
         "Unlock correct password -> 303 + HttpOnly/Secure/SameSite=Lax/Path=/",
         res.status === 303 && flagsOk && locationOk,

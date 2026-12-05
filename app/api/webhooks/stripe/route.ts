@@ -558,17 +558,11 @@ async function handleCheckoutCompleted(
         ownerEmail = ownerProfile?.email ?? null;
       }
 
-      const merchantRecipients = Array.from(
-        new Set(
-          [ownerEmail, process.env.ADMIN_NOTIFICATION_EMAIL]
-            .map((e) => e?.trim())
-            .filter((e): e is string => Boolean(e))
-        )
-      );
+      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || null;
 
-      if (merchantRecipients.length > 0) {
+      if (ownerEmail) {
         const res = await sendMerchantNewOrderEmail({
-          to: merchantRecipients,
+          to: ownerEmail,
           storeName,
           orderId: order.id,
           customerEmail: shopperEmail,
@@ -579,6 +573,23 @@ async function handleCheckoutCompleted(
         });
         if (!res.ok) {
           console.error(`[stripe-webhook] Merchant alert email failed for order ${order.id}:`, res.error);
+        }
+      }
+
+      if (adminEmail && adminEmail.toLowerCase() !== ownerEmail?.toLowerCase()) {
+        const res = await sendMerchantNewOrderEmail({
+          to: adminEmail,
+          storeName,
+          orderId: order.id,
+          customerEmail: shopperEmail,
+          customerName: shopperName,
+          currency,
+          total: Number(orderData.total ?? 0),
+          items: emailItems,
+          idempotencyKey: `admin-alert/${order.id}`,
+        });
+        if (!res.ok) {
+          console.error(`[stripe-webhook] Admin alert email failed for order ${order.id}:`, res.error);
         }
       }
     } catch (emailErr) {

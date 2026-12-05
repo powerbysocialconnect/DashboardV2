@@ -35,7 +35,13 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     return NextResponse.json({ error: "Forbidden - Admin only" }, { status: 403 });
   }
 
-  // 2. Perform ownership update
+  // 2. Read previous owner & perform ownership update
+  const { data: existingStore } = await adminClient
+    .from("stores")
+    .select("owner_id, name, subdomain")
+    .eq("id", storeId)
+    .maybeSingle();
+
   const { error: updateError } = await adminClient
     .from("stores")
     .update({ owner_id: ownerId })
@@ -54,21 +60,24 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     performed_by: user.id,
   });
 
-  // 4. Send store-ready welcome email to the assigned owner (best-effort, logs on failure)
-  try {
-    const [{ data: storeRow }, { data: ownerProfile }] = await Promise.all([
-      adminClient.from("stores").select("name, subdomain").eq("id", storeId).maybeSingle(),
-      adminClient.from("profiles").select("email").eq("id", ownerId).maybeSingle(),
-    ]);
-    if (ownerProfile?.email && storeRow) {
-      await sendStoreReadyWelcomeEmail({
-        to: ownerProfile.email,
-        storeName: storeRow.name || "Your Store",
-        subdomain: storeRow.subdomain,
-      });
+  // 4. Send store-ready welcome email only when owner actually changed
+  if (existingStore && existingStore.owner_id !== ownerId) {
+    try {
+      const { data: ownerProfile } = await adminClient
+        .from("profiles")
+        .select("email")
+        .eq("id", ownerId)
+        .maybeSingle();
+      if (ownerProfile?.email) {
+        await sendStoreReadyWelcomeEmail({
+          to: ownerProfile.email,
+          storeName: existingStore.name || "Your Store",
+          subdomain: existingStore.subdomain,
+        });
+      }
+    } catch (emailErr) {
+      console.error("[admin-owner-update] Welcome email dispatch failed:", emailErr);
     }
-  } catch (emailErr) {
-    console.error("[admin-owner-update] Welcome email dispatch failed:", emailErr);
   }
 
   return NextResponse.json({ success: true });

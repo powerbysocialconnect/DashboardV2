@@ -30,6 +30,7 @@ export async function sendResendEmail(opts: {
   subject: string;
   text: string;
   html?: string;
+  idempotencyKey?: string;
 }): Promise<ResendSendResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const recipients = (Array.isArray(opts.to) ? opts.to : [opts.to])
@@ -50,9 +51,11 @@ export async function sendResendEmail(opts: {
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(5000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,
@@ -76,7 +79,6 @@ export async function sendResendEmail(opts: {
       console.error("[email/resend] Resend API rejected email:", {
         status: response.status,
         subject: opts.subject,
-        recipients,
         error: errorMsg,
       });
       return { ok: false, error: errorMsg };
@@ -87,7 +89,6 @@ export async function sendResendEmail(opts: {
     const errorMsg = err instanceof Error ? err.message : "Network error";
     console.error("[email/resend] Resend request failed:", {
       subject: opts.subject,
-      recipients,
       error: errorMsg,
     });
     return { ok: false, error: errorMsg };
@@ -169,6 +170,7 @@ export async function sendOrderConfirmationEmail(opts: {
     subject: `Order confirmed (#${shortRef}) — ${opts.storeName}`,
     text,
     html,
+    idempotencyKey: `order-confirm/${opts.orderId}`,
   });
 }
 
@@ -181,6 +183,7 @@ export async function sendMerchantNewOrderEmail(opts: {
   currency: string;
   total: number;
   items: OrderEmailLineItem[];
+  idempotencyKey?: string;
 }): Promise<ResendSendResult> {
   const shortRef = opts.orderId.slice(0, 8).toUpperCase();
   const dashboardBase =
@@ -219,6 +222,7 @@ export async function sendMerchantNewOrderEmail(opts: {
     subject: `New order #${shortRef} (${formatMoney(opts.total, opts.currency)}) — ${opts.storeName}`,
     text,
     html,
+    idempotencyKey: opts.idempotencyKey || `merchant-alert/${opts.orderId}`,
   });
 }
 

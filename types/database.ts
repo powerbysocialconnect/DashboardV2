@@ -419,11 +419,11 @@ export interface ShippingMethod {
   store_id: string;
   name: string;
   description: string | null;
-  price: number;
-  estimated_delivery: string | null;
+  rate: number;
+  estimated_days: string | null;
   sort_order: number;
-  min_order_amount: number | null;
-  is_active: boolean;
+  active: boolean;
+  currency: string | null;
   created_at: string;
 }
 

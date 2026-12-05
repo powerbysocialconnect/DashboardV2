@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import Stripe from "stripe";
+import { sendOrderShippedEmail } from "@/lib/email/send";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { updateOrderFulfillment, isValidFulfillmentStatus } from "@/lib/commerce/fulfillment";
 
@@ -55,7 +57,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    await updateOrderFulfillment(adminClient, {
+    const { becameShipped } = await updateOrderFulfillment(adminClient, {
       orderId: params.id,
       storeId: order.store_id,
       fulfillmentStatus: fulfillment_status,
@@ -66,6 +68,18 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       updatedBy: user.id,
       source: "admin",
     });
+
+    if (becameShipped) {
+      after(() =>
+        sendOrderShippedEmail({
+          admin: adminClient,
+          stripe: process.env.STRIPE_SECRET_KEY
+            ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" })
+            : null,
+          orderId: params.id,
+        })
+      );
+    }
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

@@ -22,6 +22,27 @@ import {
   Upload,
 } from "lucide-react";
 import type { ThemeBrandingSpec } from "@/lib/themes/types";
+import {
+  SOCIAL_LABELS,
+  SOCIAL_PLATFORMS,
+  type SocialPlatform,
+} from "@/lib/social/links";
+
+const SOCIAL_PLACEHOLDERS: Record<SocialPlatform, string> = {
+  instagram: "@yourbrand or https://instagram.com/yourbrand",
+  tiktok: "@yourbrand or https://tiktok.com/@yourbrand",
+  x: "@yourbrand or https://x.com/yourbrand",
+  facebook: "yourbrand or https://facebook.com/yourbrand",
+  youtube: "@yourbrand or https://youtube.com/@yourbrand",
+};
+
+const EMPTY_SOCIAL_LINKS: Record<SocialPlatform, string> = {
+  instagram: "",
+  tiktok: "",
+  x: "",
+  facebook: "",
+  youtube: "",
+};
 
 interface BrandingState {
   themeCode: string;
@@ -45,6 +66,7 @@ interface BrandingState {
     linkLabel: string;
     linkUrl: string;
   };
+  socialLinks: Record<SocialPlatform, string>;
   pages: Array<{ title: string; slug: string }>;
 }
 
@@ -149,6 +171,10 @@ export function MerchantBrandingCard({
           linkLabel: "",
           linkUrl: "",
         },
+        socialLinks: {
+          ...EMPTY_SOCIAL_LINKS,
+          ...(data.socialLinks && typeof data.socialLinks === "object" ? data.socialLinks : {}),
+        },
         pages: Array.isArray(data.pages) ? data.pages : [],
       };
       setState(loaded);
@@ -232,6 +258,7 @@ export function MerchantBrandingCard({
           colors: state.colors,
           hero: state.hero,
           announcementBar: state.announcementBar,
+          socialLinks: state.socialLinks,
         }),
       });
       const data = await res.json();
@@ -274,7 +301,7 @@ export function MerchantBrandingCard({
             Store Branding
           </CardTitle>
           <CardDescription>
-            Customise your logo, hero banner, and theme colours. Layout and sections are managed by PixeoCommerce.
+            Customise your logo, hero banner, theme colours, announcement bar, and social links. Layout and sections are managed by PixeoCommerce.
           </CardDescription>
         </div>
         <Button onClick={handleSave} disabled={saving}>
@@ -695,6 +722,44 @@ export function MerchantBrandingCard({
                   : ""}
               </div>
             )}
+          </div>
+
+          {/* 5. Social media */}
+          <div className="space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold">Social media</h3>
+              <p className="text-xs text-muted-foreground">
+                Paste a full URL, domain, or @handle to show icons in your storefront footer. Leave blank to remove.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {SOCIAL_PLATFORMS.map((platform) => (
+                <div key={platform} className="space-y-1">
+                  <label
+                    htmlFor={`social-${platform}`}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    {SOCIAL_LABELS[platform]}
+                  </label>
+                  <input
+                    id={`social-${platform}`}
+                    type="text"
+                    value={state.socialLinks[platform] || ""}
+                    onChange={(e) =>
+                      setState({
+                        ...state,
+                        socialLinks: {
+                          ...state.socialLinks,
+                          [platform]: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder={SOCIAL_PLACEHOLDERS[platform]}
+                    className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 

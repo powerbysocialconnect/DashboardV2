@@ -2,7 +2,9 @@
 
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
 /** Shared presentation tokens from OpenDesign handoff. */
 export const ui = {
@@ -182,7 +184,7 @@ export const navigation = [
 
 export type ShellProps = {
   children: ReactNode;
-  onSignOut: () => void;
+  onSignOut: () => Promise<void>;
   logo?: ReactNode;
   storeName?: string;
   isAdmin?: boolean;
@@ -198,8 +200,10 @@ export default function DashboardShell({
   unreadMessagesCount = 0,
 }: ShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const close = () => drawer.current?.close();
 
   const isNavActive = (href: string) =>
@@ -274,7 +278,10 @@ export default function DashboardShell({
           )}
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => {
+              if (mobile) close();
+              setConfirmSignOut(true);
+            }}
             className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-[#A8A29E] hover:bg-[#2A2725] hover:text-white ${ui.focus}`}
           >
             <Icon name="logout" />
@@ -324,6 +331,12 @@ export default function DashboardShell({
       >
         <div className="min-h-full">{content(true)}</div>
       </dialog>
+      <SignOutConfirmDialog
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onSignOut={onSignOut}
+        onSuccess={() => router.push("/login")}
+      />
     </div>
   );
 }

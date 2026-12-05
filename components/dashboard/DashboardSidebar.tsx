@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
 const navItems = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -39,6 +40,7 @@ export function DashboardSidebar({ storeName }: DashboardSidebarProps) {
   const supabase = createClient();
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   useEffect(() => {
     async function checkAdmin() {
@@ -59,8 +61,8 @@ export function DashboardSidebar({ storeName }: DashboardSidebarProps) {
   }, [supabase]);
 
   async function handleLogout() {
-    await supabase.auth.signOut();
-    router.push("/login");
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }
 
   return (
@@ -106,13 +108,19 @@ export function DashboardSidebar({ storeName }: DashboardSidebarProps) {
           </Link>
         )}
         <button
-          onClick={handleLogout}
+          onClick={() => setConfirmSignOut(true)}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
         >
           <LogOut className="h-4 w-4" />
           Sign Out
         </button>
       </div>
+      <SignOutConfirmDialog
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onSignOut={handleLogout}
+        onSuccess={() => router.push("/login")}
+      />
     </aside>
   );
 }

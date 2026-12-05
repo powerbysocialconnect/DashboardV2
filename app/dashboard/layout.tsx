@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
 import type { Store } from "@/types/database";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
 export default function DashboardLayout({
   children,
@@ -21,6 +22,7 @@ export default function DashboardLayout({
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const isMessagesPage = pathname === "/dashboard/messages";
@@ -75,8 +77,8 @@ export default function DashboardLayout({
   }, [isMessagesPage]);
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push("/login");
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }
 
   if (loading) {
@@ -115,13 +117,19 @@ export default function DashboardLayout({
               <Button
                 variant="ghost"
                 className="w-full text-[#6B625D]"
-                onClick={handleSignOut}
+                onClick={() => setConfirmSignOut(true)}
               >
                 Sign Out
               </Button>
             </div>
           </CardContent>
         </Card>
+        <SignOutConfirmDialog
+          open={confirmSignOut}
+          onOpenChange={setConfirmSignOut}
+          onSignOut={handleSignOut}
+          onSuccess={() => router.push("/login")}
+        />
       </div>
     );
   }

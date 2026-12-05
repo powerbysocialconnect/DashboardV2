@@ -7,6 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { WelcomeAuthCard } from "@/components/auth/WelcomeAuthCard";
 import { Brand, Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { setAuthNotice } from "@/lib/auth-notice";
 
 function PixeoLogo() {
   return (
@@ -32,6 +34,7 @@ export default function LoginPage() {
   const [showPicker, setShowPicker] = useState(false);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -60,10 +63,19 @@ export default function LoginPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setSigningOut(false);
+      throw error;
+    }
     setShowPicker(false);
     setSignedInEmail(null);
     setSigningOut(false);
+  }
+
+  function chooseDashboard(path: "/dashboard" | "/admin") {
+    setAuthNotice("welcome");
+    router.push(path);
   }
 
   return (
@@ -128,7 +140,7 @@ export default function LoginPage() {
             <div className="space-y-3">
               <button
                 type="button"
-                onClick={() => router.push("/dashboard")}
+                onClick={() => chooseDashboard("/dashboard")}
                 className={`${ui.primary} w-full`}
               >
                 Merchant Dashboard
@@ -136,7 +148,7 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
-                onClick={() => router.push("/admin")}
+                onClick={() => chooseDashboard("/admin")}
                 className={`${ui.button} w-full`}
               >
                 Admin Dashboard
@@ -147,7 +159,7 @@ export default function LoginPage() {
             <div className="mt-5 text-center">
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => setConfirmSignOut(true)}
                 disabled={signingOut}
                 className={`min-h-11 rounded px-2 text-sm underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] ${ui.focus}`}
               >
@@ -157,6 +169,14 @@ export default function LoginPage() {
           </div>
         )}
       </section>
+
+      <SignOutConfirmDialog
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onSignOut={handleSignOut}
+        onSuccess={() => router.push("/login")}
+        message="You'll need to sign in again to access your account."
+      />
 
       <footer className={`mt-8 text-center text-sm ${ui.muted}`}>
         © 2026 Pixeocommerce. Built for scale.

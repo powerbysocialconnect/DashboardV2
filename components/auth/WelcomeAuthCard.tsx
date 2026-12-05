@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { setAuthNotice, takeAuthNotice } from "@/lib/auth-notice";
 
 const oauthProviders = {
   google: {
@@ -34,6 +35,7 @@ export function WelcomeAuthCard() {
   const handleOAuthLogin = async (provider: "google" | "github") => {
     setLoading(provider);
     setErrors({});
+    setAuthNotice("welcome");
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
@@ -42,6 +44,7 @@ export function WelcomeAuthCard() {
       },
     });
     if (oauthError) {
+      takeAuthNotice();
       setErrors({ form: oauthError.message });
       setLoading(null);
     }
@@ -59,6 +62,7 @@ export function WelcomeAuthCard() {
 
     setLoading("email");
     setErrors({});
+    setAuthNotice("welcome");
 
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -66,6 +70,7 @@ export function WelcomeAuthCard() {
     });
 
     if (signInError) {
+      takeAuthNotice();
       setErrors({ form: signInError.message });
       setLoading(null);
       return;

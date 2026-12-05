@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { setAuthNotice } from "@/lib/auth-notice";
+import { clearAuthNotice, setAuthNotice } from "@/lib/auth-notice";
 
 interface SignOutConfirmDialogProps {
   open: boolean;
@@ -43,6 +43,7 @@ export function SignOutConfirmDialog({
       onOpenChange(false);
       onSuccess?.();
     } catch {
+      clearAuthNotice();
       toast.error("Could not sign out. Please try again.");
       setSigningOut(false);
       requestAnimationFrame(() => cancelRef.current?.focus());

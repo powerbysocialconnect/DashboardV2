@@ -23,3 +23,13 @@ export function takeAuthNotice(): AuthNoticeKind | null {
     return null;
   }
 }
+
+export function clearAuthNotice(): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.removeItem(AUTH_NOTICE_KEY);
+  } catch {
+    // Storage may be disabled in private browsing.
+  }
+}

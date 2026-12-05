@@ -1,31 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { takeAuthNotice } from "@/lib/auth-notice";
+import { clearAuthNotice, takeAuthNotice } from "@/lib/auth-notice";
 
 export function AuthNoticeToaster() {
   const pathname = usePathname();
+  const waitingForSession = useRef(false);
+  const welcomeShown = useRef(false);
 
   useEffect(() => {
     const notice = takeAuthNotice();
     if (!notice) return;
 
     if (notice === "signed_out") {
+      waitingForSession.current = false;
+      welcomeShown.current = false;
+      clearAuthNotice();
       toast.success("You've been signed out.", { duration: 3500 });
       return;
     }
 
-    let cancelled = false;
-    const timeout = window.setTimeout(() => {
-      cancelled = true;
-    }, 3000);
+    if (welcomeShown.current || waitingForSession.current) return;
+
+    waitingForSession.current = true;
     const supabase = createClient();
 
     async function showWelcomeWhenSignedIn() {
-      while (!cancelled) {
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        if (welcomeShown.current) break;
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -35,22 +41,23 @@ export function AuthNoticeToaster() {
           const firstName =
             typeof fullName === "string" ? fullName.trim().split(/\s+/)[0] : "";
           toast.success(
-            firstName ? `Welcome back, ${firstName}` : `Signed in as ${user.email}`,
+            firstName
+              ? `Welcome back, ${firstName}`
+              : `Signed in as ${user.email || "your account"}`,
             { duration: 3500 },
           );
-          window.clearTimeout(timeout);
+          welcomeShown.current = true;
+          waitingForSession.current = false;
           return;
         }
 
         await new Promise((resolve) => window.setTimeout(resolve, 200));
       }
+      if (!welcomeShown.current) clearAuthNotice();
+      waitingForSession.current = false;
     }
 
     void showWelcomeWhenSignedIn();
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-    };
   }, [pathname]);
 
   return null;

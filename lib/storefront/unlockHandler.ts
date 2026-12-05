@@ -47,7 +47,7 @@ export function sanitizeReturnTo(
   try {
     const base = new URL(requestUrl);
     const resolved = new URL(trimmed, base);
-    if (resolved.origin !== base.origin) {
+    if (resolved.origin !== base.origin || resolved.pathname.startsWith("//")) {
       return "/";
     }
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;

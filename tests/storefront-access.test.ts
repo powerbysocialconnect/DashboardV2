@@ -38,11 +38,11 @@ test("signAccessToken and verifyAccessToken lifecycle", async () => {
     true
   );
 
-  // Tampered HMAC
+  // Tampered HMAC (flip first char so used bits always change)
   const parts = token.split(".");
-  const lastChar = parts[5].slice(-1);
-  const flipped = lastChar === "A" ? "B" : "A";
-  const tampered = [...parts.slice(0, 5), parts[5].slice(0, -1) + flipped].join(".");
+  const firstChar = parts[5][0];
+  const flipped = firstChar === "A" ? "B" : "A";
+  const tampered = [...parts.slice(0, 5), flipped + parts[5].slice(1)].join(".");
   assert.equal(
     await verifyAccessToken(tampered, { storeId: "store-1", version: 3, now: now + 60 }),
     false

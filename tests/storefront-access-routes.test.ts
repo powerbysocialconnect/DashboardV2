@@ -306,12 +306,15 @@ test("F1, open-redirect sanitizeReturnTo, fail-closed rate limit, and clearHostR
   );
   assert.equal(hFallbackA, hFallbackB);
 
-  // 2. sanitizeReturnTo blocks control chars, backslashes, and cross-origin redirects
+  // 2. sanitizeReturnTo blocks control chars, backslashes, path-normalized //, and cross-origin redirects
   const originUrl = "https://nyla.pixeocommerce.com/api/storefront/unlock";
   assert.equal(sanitizeReturnTo("/\t/evil.example", originUrl), "/");
   assert.equal(sanitizeReturnTo("/\r/evil.example", originUrl), "/");
   assert.equal(sanitizeReturnTo("/\\evil.example", originUrl), "/");
   assert.equal(sanitizeReturnTo("//evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/..//evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/.//evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/%2e%2e//evil.example", originUrl), "/");
   assert.equal(sanitizeReturnTo("https://evil.example/a", originUrl), "/");
   assert.equal(sanitizeReturnTo("/products/jacket?v=1#top", originUrl), "/products/jacket?v=1#top");
 

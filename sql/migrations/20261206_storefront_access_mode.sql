@@ -49,12 +49,12 @@ REVOKE ALL ON TABLE public.storefront_unlock_attempts FROM PUBLIC, anon, authent
 GRANT ALL ON TABLE public.storefront_unlock_attempts TO service_role;
 
 -- 4. Update store_effective_state (order: trashed > suspended_unpaid > disabled > paused_full > password_locked > paused_checkout > active)
--- Create 4-arg version without default first so existing 3-arg dependents can be updated cleanly before dropping 3-arg overload.
+-- Keep DEFAULT 'public' here so re-running the migration is idempotent.
 CREATE OR REPLACE FUNCTION public.store_effective_state(
   p_public_status text,
   p_billing_status text,
   p_is_disabled boolean,
-  p_access_mode text
+  p_access_mode text DEFAULT 'public'
 )
 RETURNS text
 LANGUAGE sql
@@ -70,6 +70,9 @@ AS $$
     ELSE 'active'
   END;
 $$;
+
+REVOKE ALL ON FUNCTION public.store_effective_state(text, text, boolean, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.store_effective_state(text, text, boolean, text) TO anon, authenticated, service_role;
 
 -- 5. Update is_store_publicly_accessible so password-locked stores return false
 CREATE OR REPLACE FUNCTION public.is_store_publicly_accessible(p_store_id uuid)
@@ -260,29 +263,5 @@ $$;
 REVOKE ALL ON FUNCTION public.resolve_store_gate(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.resolve_store_gate(text) TO anon, authenticated, service_role;
 
--- 8. Drop legacy 3-arg store_effective_state and add DEFAULT 'public' to the 4-arg version
+-- 8. Drop legacy 3-arg store_effective_state now that all dependents pass 4 arguments
 DROP FUNCTION IF EXISTS public.store_effective_state(text, text, boolean);
-
-CREATE OR REPLACE FUNCTION public.store_effective_state(
-  p_public_status text,
-  p_billing_status text,
-  p_is_disabled boolean,
-  p_access_mode text DEFAULT 'public'
-)
-RETURNS text
-LANGUAGE sql
-IMMUTABLE
-AS $$
-  SELECT CASE
-    WHEN p_public_status = 'trashed' THEN 'trashed'
-    WHEN p_billing_status = 'suspended' THEN 'suspended_unpaid'
-    WHEN p_is_disabled = true THEN 'disabled'
-    WHEN p_public_status = 'paused_full' THEN 'paused_full'
-    WHEN p_access_mode = 'password' THEN 'password_locked'
-    WHEN p_public_status = 'paused_checkout' THEN 'paused_checkout'
-    ELSE 'active'
-  END;
-$$;
-
-REVOKE ALL ON FUNCTION public.store_effective_state(text, text, boolean, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.store_effective_state(text, text, boolean, text) TO anon, authenticated, service_role;

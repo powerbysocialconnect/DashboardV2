@@ -9,6 +9,13 @@ import {
   normaliseSocialUrl,
   type SocialPlatform,
 } from "@/lib/social/links";
+import {
+  buildMerchantSectionValues,
+  getMerchantEditableSections,
+  sanitizeAndValidateSectionUpdates,
+  themeHasFooter,
+  themeHasHero,
+} from "@/lib/themes/merchantBrandingSchema";
 import type { ThemeConfigData } from "@/lib/themes/types";
 
 async function assertStoreAccess(storeId: string) {
@@ -93,6 +100,14 @@ export async function GET(
       })
     ) as Record<SocialPlatform, string>;
 
+    const editableSections = getMerchantEditableSections(themeDef);
+    const sections = buildMerchantSectionValues(
+      editableSections,
+      resolved.sections as Record<string, Record<string, unknown>>
+    );
+    const hasHero = themeHasHero(themeDef);
+    const hasFooter = themeHasFooter(themeDef);
+
     return NextResponse.json({
       storeId: store.id,
       subdomain: store.subdomain,
@@ -100,6 +115,10 @@ export async function GET(
       brandingSpec: themeDef.brandingSpec || null,
       logoUrl: store.logo_url || "",
       socialLinks,
+      hasHero,
+      hasFooter,
+      editableSections,
+      sections,
       colors: {
         background: resolved.tokens.background || "#FFFFFF",
         surface: resolved.tokens.surface || resolved.tokens.background || "#FFFFFF",
@@ -107,11 +126,13 @@ export async function GET(
         accent: resolved.tokens.accent || "#000000",
         accentText: resolved.tokens.accentText || "#FFFFFF",
       },
-      hero: {
-        desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
-        mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
-        focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
-      },
+      hero: hasHero
+        ? {
+            desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
+            mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
+            focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
+          }
+        : null,
       announcementBar: {
         enabled: resolved.sections.announcement_bar?.enabled !== false,
         text: String(
@@ -254,14 +275,39 @@ export async function PUT(
       }
     }
 
-    const nextSections = { ...existingSanitized.sections };
+    const hasHero = themeHasHero(themeDef);
+    if (body.hero && typeof body.hero === "object" && Object.keys(rawHero).length > 0 && !hasHero) {
+      return NextResponse.json(
+        { error: "Hero section is not supported by the active theme" },
+        { status: 400 }
+      );
+    }
+
+    let nextSections = { ...existingSanitized.sections };
+    if (Object.hasOwn(body, "sections")) {
+      if (!body.sections || typeof body.sections !== "object" || Array.isArray(body.sections)) {
+        return NextResponse.json({ error: "Invalid sections payload" }, { status: 400 });
+      }
+      const sectionResult = sanitizeAndValidateSectionUpdates(
+        themeDef,
+        nextSections,
+        body.sections as Record<string, unknown>
+      );
+      if (!sectionResult.ok) {
+        return NextResponse.json({ error: sectionResult.error }, { status: 400 });
+      }
+      nextSections = sectionResult.sections;
+    }
+
     const prevHero = nextSections.hero || {};
-    nextSections.hero = {
-      ...prevHero,
-      ...(typeof rawHero.desktopImage === "string" ? { desktopImage: rawHero.desktopImage.trim() } : {}),
-      ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
-      ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
-    };
+    if (hasHero && body.hero && typeof body.hero === "object") {
+      nextSections.hero = {
+        ...prevHero,
+        ...(typeof rawHero.desktopImage === "string" ? { desktopImage: rawHero.desktopImage.trim() } : {}),
+        ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
+        ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
+      };
+    }
 
     const prevAnnouncement = nextSections.announcement_bar || {};
     if (rawAnnouncement) {
@@ -303,7 +349,11 @@ export async function PUT(
     }
 
     // Preserve focalPoint inside hero section (additive UI metadata)
-    if (typeof rawHero.focalPoint === "string" && /^\d{1,3}%\s+\d{1,3}%$/.test(rawHero.focalPoint)) {
+    if (
+      hasHero &&
+      typeof rawHero.focalPoint === "string" &&
+      /^\d{1,3}%\s+\d{1,3}%$/.test(rawHero.focalPoint)
+    ) {
       validation.sanitized.sections.hero = {
         ...validation.sanitized.sections.hero,
         focalPoint: rawHero.focalPoint,

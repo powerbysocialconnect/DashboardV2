@@ -22,7 +22,7 @@ import {
   Sparkles,
   AlertCircle,
 } from "lucide-react";
-import type { Store, StoreThemeConfig } from "@/types/database";
+import type { Store } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan } from "@/lib/billing/plans";
@@ -63,17 +63,14 @@ export default function ThemePage() {
       }
       setStore(storeData as Store);
 
-      const [{ data: config }, entRes] = await Promise.all([
-        supabase
-          .from("store_theme_configs")
-          .select("theme_code")
-          .eq("store_id", storeData.id)
-          .maybeSingle(),
+      const [brandingRes, entRes] = await Promise.all([
+        fetch(`/api/dashboard/stores/${storeData.id}/branding`),
         fetch(`/api/dashboard/stores/${storeData.id}/entitlements`),
       ]);
 
-      if (config) {
-        setActiveThemeCode((config as StoreThemeConfig).theme_code || "core");
+      if (brandingRes.ok) {
+        const brandingData = await brandingRes.json();
+        setActiveThemeCode(brandingData.themeCode || "core");
       }
 
       if (entRes.ok) {

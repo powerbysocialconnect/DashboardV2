@@ -92,6 +92,12 @@ export default function OrdersPage() {
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [shipForm, setShipForm] = useState<{
+    orderId: string;
+    trackingNumber: string;
+    trackingUrl: string;
+  } | null>(null);
+  const [shipError, setShipError] = useState("");
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -190,37 +196,71 @@ export default function OrdersPage() {
     }
   }
 
-  async function updateOrderStatus(orderId: string, newStatus: string) {
+  function changeOrderStatus(order: OrderRow, newStatus: string) {
+    // Shipping emails the customer once, so ask for tracking before it goes out.
+    if (newStatus === "shipped" && order.fulfillment_status !== "shipped") {
+      setShipForm({
+        orderId: order.id,
+        trackingNumber: order.tracking_number || "",
+        trackingUrl: order.tracking_url || "",
+      });
+      setShipError("");
+      return;
+    }
+    updateOrderStatus(order.id, newStatus);
+  }
+
+  async function confirmShipped(event: React.FormEvent) {
+    event.preventDefault();
+    if (!shipForm || updatingStatus) return;
+    setShipError("");
+    const trackingUrl = shipForm.trackingUrl.trim();
+    if (trackingUrl && !/^https?:\/\//i.test(trackingUrl)) {
+      setShipError("The tracking link must start with https:// or http://");
+      return;
+    }
+    const saved = await updateOrderStatus(shipForm.orderId, "shipped", {
+      fulfillment_status: "shipped",
+      tracking_number: shipForm.trackingNumber.trim() || undefined,
+      tracking_url: trackingUrl || undefined,
+    });
+    if (saved) setShipForm(null);
+    else setShipError("Could not mark the order shipped. Please try again.");
+  }
+
+  async function updateOrderStatus(
+    orderId: string,
+    newStatus: string,
+    shipment?: { fulfillment_status: "shipped"; tracking_number?: string; tracking_url?: string }
+  ) {
     setUpdatingStatus(true);
     try {
+      // Fulfilment first: it saves the tracking and sends the dispatch email.
+      if (shipment) {
+        const res = await fetch(`/api/dashboard/orders/${orderId}/fulfillment`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(shipment),
+        });
+        if (!res.ok) throw new Error("Could not update fulfilment");
+      }
+
       const { error } = await supabase
         .from("orders")
         .update({ status: newStatus, updated_at: new Date().toISOString() })
         .eq("id", orderId);
       if (error) throw error;
 
-      // "Shipped" goes through fulfilment so the customer gets the dispatch email.
-      let shipped = false;
-      if (newStatus === "shipped") {
-        const res = await fetch(`/api/dashboard/orders/${orderId}/fulfillment`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fulfillment_status: "shipped" }),
-        });
-        if (!res.ok) throw new Error("Could not update fulfilment");
-        shipped = true;
-      }
-
       setSelectedOrder((prev) =>
-        prev
-          ? { ...prev, status: newStatus, ...(shipped ? { fulfillment_status: "shipped" } : {}) }
-          : null
+        prev ? { ...prev, ...shipment, status: newStatus } : null
       );
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+        prev.map((o) => (o.id === orderId ? { ...o, ...shipment, status: newStatus } : o))
       );
+      return true;
     } catch (err) {
       console.error("Failed to update status:", err);
+      return false;
     } finally {
       setUpdatingStatus(false);
     }
@@ -461,9 +501,7 @@ export default function OrdersPage() {
                 <div className="flex items-center gap-2">
                   <Select
                     value={selectedOrder.status}
-                    onValueChange={(val) =>
-                      updateOrderStatus(selectedOrder.id, val)
-                    }
+                    onValueChange={(val) => changeOrderStatus(selectedOrder, val)}
                     disabled={updatingStatus}
                   >
                     <SelectTrigger className="w-[160px]">
@@ -603,7 +641,7 @@ export default function OrdersPage() {
               <Separator />
 
               <FulfillmentPanel
-                key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}`}
+                key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}-${selectedOrder.tracking_number}-${selectedOrder.tracking_url}`}
                 order={selectedOrder as Order}
                 apiBasePath="/api/dashboard/orders"
                 onUpdated={() => {
@@ -612,6 +650,46 @@ export default function OrdersPage() {
                 }}
               />
             </div>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={!!shipForm} onOpenChange={(open) => !open && !updatingStatus && setShipForm(null)}>
+        {shipForm && (
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Mark order as shipped</DialogTitle>
+              <DialogDescription>
+                The customer gets one shipping email now. Add tracking first if you have it.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={confirmShipped} className="space-y-3">
+              <label className="block space-y-1 text-sm">
+                <span>Tracking number (optional)</span>
+                <Input
+                  value={shipForm.trackingNumber}
+                  onChange={(e) => setShipForm({ ...shipForm, trackingNumber: e.target.value })}
+                />
+              </label>
+              <label className="block space-y-1 text-sm">
+                <span>Tracking link (optional)</span>
+                <Input
+                  type="url"
+                  placeholder="https://"
+                  value={shipForm.trackingUrl}
+                  onChange={(e) => setShipForm({ ...shipForm, trackingUrl: e.target.value })}
+                />
+              </label>
+              {shipError && <p role="alert" className="text-sm text-red-600">{shipError}</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" disabled={updatingStatus} onClick={() => setShipForm(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updatingStatus}>
+                  {updatingStatus ? "Saving…" : "Mark shipped & email customer"}
+                </Button>
+              </div>
+            </form>
           </DialogContent>
         )}
       </Dialog>

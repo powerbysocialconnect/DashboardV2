@@ -106,6 +106,10 @@ test("welcome is PixeoCommerce branded; address needs a street line", () => {
   const email = renderWelcome({ storeName: "Willow", dashboardUrl: "https://dashboard.example/dashboard" });
   assert.ok(email.html.includes("https://www.pixeocommerce.com/PixeoLogo.png"));
   assert.ok(!email.html.includes("Powered by"));
+  assert.ok(!/#(E9F1F9|285D97|173F6D|9DC7F5)/i.test(email.html), "no blue in the welcome email");
+  for (const [fg, bg] of [["#FFFFFF", "#111111"], ["#111111", "#F7F3EE"], ["#625F5B", "#F7F3EE"], ["#17191B", "#F4B6A6"], ["#F4B6A6", "#292C2F"]]) {
+    assert.ok(contrastRatio(fg, bg) >= 4.5, `${fg} on ${bg}`);
+  }
   assert.equal(addressLines("J", { country: "GB", postal_code: "N1" }), null);
   assert.deepEqual(addressLines("J", { line1: "1 Road", city: "London", country: "GB" }), ["J", "1 Road", "London", "United Kingdom"]);
 });

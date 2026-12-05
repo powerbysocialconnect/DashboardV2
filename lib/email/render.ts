@@ -681,7 +681,8 @@ export interface WelcomeInput {
 }
 
 export function renderWelcome(input: WelcomeInput): RenderedEmail {
-  const palette: EmailPalette = { tint: "#E9F1F9", accent: "#285D97", action: "#173F6D", darkAccent: "#9DC7F5" };
+  // Colours of www.pixeocommerce.com: warm cream, peach and near-black.
+  const palette: EmailPalette = { tint: "#F7F3EE", accent: "#F4B6A6", action: "#111111", darkAccent: "#F4B6A6" };
   const subject = "Your PixeoCommerce store is ready";
   const intro = `Welcome${input.firstName ? `, ${input.firstName}` : ""}. ${input.storeName} is ready to set up in PixeoCommerce.`;
   const dashboard = safeUrl(input.dashboardUrl);

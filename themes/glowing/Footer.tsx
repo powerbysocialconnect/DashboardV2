@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function GlowingFooter() {
   const { store, footerPages, sections } = useStorefront();
@@ -38,6 +39,7 @@ export default function GlowingFooter() {
             {description}
           </p>
         )}
+        {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-6">
             {footerPages.map((page) => (

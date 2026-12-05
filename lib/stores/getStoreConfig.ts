@@ -11,7 +11,9 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
+import { createAdminClient } from "@/lib/supabase/server";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
+import { readStoreThemeConfig } from "./readStoreThemeConfig";
 
 function getFallbackCoreConfig(): {
   settings: ThemeSettings;
@@ -99,11 +101,10 @@ export async function getStoreConfig(
 
   if (storeError || !store) return null;
 
-  const { data: themeConfig } = await supabase
-    .from("store_theme_configs")
-    .select("*")
-    .eq("store_id", storeId)
-    .maybeSingle();
+  // The public gate above runs on the caller's client. The theme config table
+  // has RLS with no policies, so read it with the service-role client or every
+  // storefront silently falls back to defaults.
+  const themeConfig = await readStoreThemeConfig(createAdminClient(), storeId);
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];

@@ -548,8 +548,6 @@ export function createFooterSection(
         { key: "brandName", label: "Brand Name", type: "text", defaultValue: opts.defaultBrandName ?? "" },
         { key: "brandDescription", label: "Brand Description", type: "textarea", defaultValue: opts.defaultBrandDescription ?? "" },
         { key: "copyrightText", label: "Copyright Text", type: "text", defaultValue: opts.defaultCopyright ?? "" },
-        { key: "termsLink", label: "Terms Link", type: "url", defaultValue: "/terms" },
-        { key: "privacyLink", label: "Privacy Link", type: "url", defaultValue: "/privacy" },
       ],
       opts.extraFields
     ),

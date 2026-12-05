@@ -4,6 +4,18 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
+import {
+  SOCIAL_PLATFORMS,
+  normaliseSocialUrl,
+  type SocialPlatform,
+} from "@/lib/social/links";
+import {
+  buildMerchantSectionValues,
+  getMerchantEditableSections,
+  sanitizeAndValidateSectionUpdates,
+  themeHasFooter,
+  themeHasHero,
+} from "@/lib/themes/merchantBrandingSchema";
 import type { ThemeConfigData } from "@/lib/themes/types";
 
 async function assertStoreAccess(storeId: string) {
@@ -19,7 +31,7 @@ async function assertStoreAccess(storeId: string) {
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, owner_id, logo_url")
+      .select("id, name, subdomain, owner_id, logo_url, social_links")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
@@ -74,12 +86,39 @@ export async function GET(
       : null;
     const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
+    const storedSocial =
+      store.social_links && typeof store.social_links === "object"
+        ? (store.social_links as Record<string, unknown>)
+        : {};
+    const socialLinks = Object.fromEntries(
+      SOCIAL_PLATFORMS.map((platform) => {
+        const direct = typeof storedSocial[platform] === "string" ? storedSocial[platform] : "";
+        if (!direct && platform === "x" && typeof storedSocial.twitter === "string") {
+          return [platform, storedSocial.twitter];
+        }
+        return [platform, direct];
+      })
+    ) as Record<SocialPlatform, string>;
+
+    const editableSections = getMerchantEditableSections(themeDef);
+    const sections = buildMerchantSectionValues(
+      editableSections,
+      resolved.sections as Record<string, Record<string, unknown>>
+    );
+    const hasHero = themeHasHero(themeDef);
+    const hasFooter = themeHasFooter(themeDef);
+
     return NextResponse.json({
       storeId: store.id,
       subdomain: store.subdomain,
       themeCode: themeDef.code,
       brandingSpec: themeDef.brandingSpec || null,
       logoUrl: store.logo_url || "",
+      socialLinks,
+      hasHero,
+      hasFooter,
+      editableSections,
+      sections,
       colors: {
         background: resolved.tokens.background || "#FFFFFF",
         surface: resolved.tokens.surface || resolved.tokens.background || "#FFFFFF",
@@ -87,11 +126,12 @@ export async function GET(
         accent: resolved.tokens.accent || "#000000",
         accentText: resolved.tokens.accentText || "#FFFFFF",
       },
-      hero: {
-        desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
-        mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
-        focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
-      },
+      hero: hasHero
+        ? {
+            desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
+            mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
+          }
+        : null,
       announcementBar: {
         enabled: resolved.sections.announcement_bar?.enabled !== false,
         text: String(
@@ -171,6 +211,42 @@ export async function PUT(
       }
     }
 
+    const hasSocialField =
+      Object.hasOwn(body, "socialLinks") || Object.hasOwn(body, "social_links");
+    const prevSocialLinks: Record<string, string> =
+      store.social_links && typeof store.social_links === "object"
+        ? { ...(store.social_links as Record<string, string>) }
+        : {};
+    let nextSocialLinks: Record<string, string> | undefined;
+
+    if (hasSocialField) {
+      const rawSocial = body.socialLinks ?? body.social_links;
+      if (!rawSocial || typeof rawSocial !== "object" || Array.isArray(rawSocial)) {
+        return NextResponse.json({ error: "Invalid socialLinks payload" }, { status: 400 });
+      }
+      const socialRec = rawSocial as Record<string, unknown>;
+      nextSocialLinks = { ...prevSocialLinks };
+      for (const platform of SOCIAL_PLATFORMS) {
+        if (!Object.hasOwn(socialRec, platform)) continue;
+        const rawVal = socialRec[platform];
+        if (rawVal !== null && rawVal !== undefined && typeof rawVal !== "string") {
+          return NextResponse.json({ error: `Invalid ${platform} link` }, { status: 400 });
+        }
+        const normalised = normaliseSocialUrl(platform, typeof rawVal === "string" ? rawVal : "");
+        if (!normalised.ok) {
+          return NextResponse.json({ error: normalised.error }, { status: 400 });
+        }
+        if (normalised.url === "") {
+          delete nextSocialLinks[platform];
+        } else {
+          nextSocialLinks[platform] = normalised.url;
+        }
+        if (platform === "x") {
+          delete nextSocialLinks.twitter;
+        }
+      }
+    }
+
     const { data: themeConfig } = await admin
       .from("store_theme_configs")
       .select("*")
@@ -198,14 +274,39 @@ export async function PUT(
       }
     }
 
-    const nextSections = { ...existingSanitized.sections };
+    const hasHero = themeHasHero(themeDef);
+    if (body.hero && typeof body.hero === "object" && Object.keys(rawHero).length > 0 && !hasHero) {
+      return NextResponse.json(
+        { error: "Hero section is not supported by the active theme" },
+        { status: 400 }
+      );
+    }
+
+    let nextSections = { ...existingSanitized.sections };
+    if (Object.hasOwn(body, "sections")) {
+      if (!body.sections || typeof body.sections !== "object" || Array.isArray(body.sections)) {
+        return NextResponse.json({ error: "Invalid sections payload" }, { status: 400 });
+      }
+      const sectionResult = sanitizeAndValidateSectionUpdates(
+        themeDef,
+        nextSections,
+        body.sections as Record<string, unknown>
+      );
+      if (!sectionResult.ok) {
+        return NextResponse.json({ error: sectionResult.error }, { status: 400 });
+      }
+      nextSections = sectionResult.sections;
+    }
+
     const prevHero = nextSections.hero || {};
-    nextSections.hero = {
-      ...prevHero,
-      ...(typeof rawHero.desktopImage === "string" ? { desktopImage: rawHero.desktopImage.trim() } : {}),
-      ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
-      ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
-    };
+    if (hasHero && body.hero && typeof body.hero === "object") {
+      nextSections.hero = {
+        ...prevHero,
+        ...(typeof rawHero.desktopImage === "string" ? { desktopImage: rawHero.desktopImage.trim() } : {}),
+        ...(typeof rawHero.mobileImage === "string" ? { mobileImage: rawHero.mobileImage.trim() } : {}),
+        ...(typeof rawHero.desktopImage === "string" && rawHero.desktopImage.trim() ? { enabled: true } : {}),
+      };
+    }
 
     const prevAnnouncement = nextSections.announcement_bar || {};
     if (rawAnnouncement) {
@@ -246,14 +347,6 @@ export async function PUT(
       );
     }
 
-    // Preserve focalPoint inside hero section (additive UI metadata)
-    if (typeof rawHero.focalPoint === "string" && /^\d{1,3}%\s+\d{1,3}%$/.test(rawHero.focalPoint)) {
-      validation.sanitized.sections.hero = {
-        ...validation.sanitized.sections.hero,
-        focalPoint: rawHero.focalPoint,
-      };
-    }
-
     const configPayload: ThemeConfigData = {
       themeCode: themeDef.code,
       version: themeDef.version,
@@ -261,10 +354,13 @@ export async function PUT(
       sections: validation.sanitized.sections,
     };
 
-    if (logoUrl !== undefined) {
+    if (logoUrl !== undefined || nextSocialLinks !== undefined) {
+      const storeUpdate: Record<string, unknown> = {};
+      if (logoUrl !== undefined) storeUpdate.logo_url = logoUrl || null;
+      if (nextSocialLinks !== undefined) storeUpdate.social_links = nextSocialLinks;
       const { error: storeErr } = await admin
         .from("stores")
-        .update({ logo_url: logoUrl || null })
+        .update(storeUpdate)
         .eq("id", storeId);
       if (storeErr) throw storeErr;
     }
@@ -295,12 +391,14 @@ export async function PUT(
         theme_code: themeDef.code,
         before: {
           logoUrl: store.logo_url || null,
+          socialLinks: prevSocialLinks,
           hero: prevHero,
           announcementBar: prevAnnouncement,
           colors: existingSanitized.tokens,
         },
         after: {
           logoUrl: logoUrl !== undefined ? logoUrl || null : store.logo_url || null,
+          socialLinks: nextSocialLinks !== undefined ? nextSocialLinks : prevSocialLinks,
           hero: validation.sanitized.sections.hero,
           announcementBar: validation.sanitized.sections.announcement_bar,
           colors: rawColors,

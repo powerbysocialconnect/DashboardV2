@@ -116,6 +116,15 @@ export interface ThemeBrandingSpec {
   colorPresets: ThemeColorPreset[];
 }
 
+/**
+ * Branding spec declared by a theme package. Themes without a hero section
+ * (for example Core) omit `hero`; a theme that declares a hero section must
+ * supply it.
+ */
+export interface ThemeBrandingDefinition extends Omit<ThemeBrandingSpec, "hero"> {
+  hero?: ThemeBrandingSpec["hero"];
+}
+
 export interface ThemeDefinition {
   code: string;
   name: string;
@@ -126,7 +135,7 @@ export interface ThemeDefinition {
   editableTokens?: ThemeTokenDefinition[];
   editableSections: ThemeSectionDefinition[];
   uiStrings?: Partial<UIStrings>;
-  brandingSpec?: ThemeBrandingSpec;
+  brandingSpec?: ThemeBrandingDefinition;
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

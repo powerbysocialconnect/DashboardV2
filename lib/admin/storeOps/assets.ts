@@ -7,11 +7,15 @@ export function validateStoreAsset(opts: {
   field: string;
   buffer: Buffer;
   contentType: string;
+  skipFieldAllowlist?: boolean;
 }) {
-  const { field, buffer, contentType } = opts;
+  const { field, buffer, contentType, skipFieldAllowlist } = opts;
 
-  if (!ALLOWED_FIELDS.has(field)) {
+  if (!skipFieldAllowlist && !ALLOWED_FIELDS.has(field)) {
     throw new Error("Invalid asset field (must be logo, hero, or hero_mobile)");
+  }
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(field)) {
+    throw new Error("Invalid asset field name");
   }
   if (!ALLOWED_MIME.has(contentType)) {
     throw new Error("Only PNG, JPEG, or WebP images are allowed");
@@ -54,10 +58,11 @@ export async function uploadStoreAsset(
     field: string;
     buffer: Buffer;
     contentType: string;
+    skipFieldAllowlist?: boolean;
   }
 ): Promise<{ url: string; field: string }> {
-  const { storeId, field, buffer, contentType } = opts;
-  validateStoreAsset({ field, buffer, contentType });
+  const { storeId, field, buffer, contentType, skipFieldAllowlist } = opts;
+  validateStoreAsset({ field, buffer, contentType, skipFieldAllowlist });
 
   const ext =
     contentType === "image/png"

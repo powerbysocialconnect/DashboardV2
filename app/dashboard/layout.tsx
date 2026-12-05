@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
 import type { Store } from "@/types/database";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 
 export default function DashboardLayout({
   children,
@@ -21,6 +22,7 @@ export default function DashboardLayout({
   const [store, setStore] = useState<Store | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
+  const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
@@ -39,7 +41,7 @@ export default function DashboardLayout({
         return;
       }
 
-      const [{ data: stores }, { data: profile }] = await Promise.all([
+      const [{ data: stores }, { data: profile }, { data: visionForms }] = await Promise.all([
         supabase
           .from("stores")
           .select("*")
@@ -51,6 +53,11 @@ export default function DashboardLayout({
           .select("is_admin")
           .eq("id", user.id)
           .maybeSingle(),
+        supabase
+          .from("vision_forms")
+          .select("id")
+          .eq("user_id", user.id)
+          .limit(1),
       ]);
 
       if (profile?.is_admin) {
@@ -58,6 +65,7 @@ export default function DashboardLayout({
       }
 
       if (!stores || stores.length === 0) {
+        setHasVisionForm(Boolean(visionForms?.length));
         setNoStore(true);
         setLoading(false);
         return;
@@ -90,6 +98,7 @@ export default function DashboardLayout({
   }
 
   if (noStore) {
+    const noStoreState = getNoStoreState(hasVisionForm);
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
         <Card className="max-w-md w-full text-center shadow-lg border-[#E5E0DA]">
@@ -97,17 +106,16 @@ export default function DashboardLayout({
             <div className="mx-auto w-12 h-12 rounded-full bg-[#F5F3F1] flex items-center justify-center">
               <StoreIcon className="w-6 h-6 text-[#141312]" />
             </div>
-            <CardTitle className="text-2xl text-[#141312]">Set up your online store</CardTitle>
+            <CardTitle className="text-2xl text-[#141312]">{noStoreState.title}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-[#6B625D]">
-              You&apos;re signed in, but you haven&apos;t created a store yet. Launch your{" "}
-              <span className="font-mono">.pixeocommerce.com</span> store in two quick steps.
+              {noStoreState.body}
             </p>
             <div className="flex flex-col gap-2">
               <Button asChild className="w-full bg-[#141312] hover:bg-[#332E2A]">
-                <a href="https://www.pixeocommerce.com/vision-form">
-                  Create Your Store
+                <a href={noStoreState.primaryHref}>
+                  {noStoreState.primaryLabel}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>

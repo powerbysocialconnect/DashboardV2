@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { clearAuthNotice, setAuthNotice } from "@/lib/auth-notice";
+import { announceAuthNotice, clearAuthNotice } from "@/lib/auth-notice";
 
 interface SignOutConfirmDialogProps {
   open: boolean;
@@ -32,6 +32,7 @@ export function SignOutConfirmDialog({
 }: SignOutConfirmDialogProps) {
   const [signingOut, setSigningOut] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   async function confirmSignOut() {
     if (signingOut) return;
@@ -39,7 +40,8 @@ export function SignOutConfirmDialog({
     setSigningOut(true);
     try {
       await onSignOut();
-      setAuthNotice("signed_out");
+      announceAuthNotice("signed_out");
+      setSigningOut(false);
       onOpenChange(false);
       onSuccess?.();
     } catch {
@@ -57,7 +59,21 @@ export function SignOutConfirmDialog({
         if (!signingOut) onOpenChange(nextOpen);
       }}
     >
-      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm grid-cols-1">
+      <AlertDialogContent
+        className="w-[calc(100%-2rem)] max-w-sm grid-cols-1"
+        onOverlayClick={() => {
+          if (!signingOut) onOpenChange(false);
+        }}
+        onOpenAutoFocus={() => {
+          returnFocus.current = document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocus.current?.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Sign out?</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
@@ -66,7 +82,7 @@ export function SignOutConfirmDialog({
           <AlertDialogCancel
             ref={cancelRef}
             disabled={signingOut}
-            className="mt-0 h-12 w-full sm:w-auto"
+            className="mt-0 h-12 w-full sm:w-36"
           >
             Cancel
           </AlertDialogCancel>
@@ -75,7 +91,7 @@ export function SignOutConfirmDialog({
             variant="destructive"
             onClick={confirmSignOut}
             disabled={signingOut}
-            className="h-12 w-full sm:w-auto"
+            className="h-12 w-full sm:w-36"
           >
             {signingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {signingOut ? "Signing out…" : "Sign out"}

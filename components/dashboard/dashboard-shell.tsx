@@ -279,7 +279,10 @@ export default function DashboardShell({
           <button
             type="button"
             onClick={() => {
-              if (mobile) close();
+              if (mobile) {
+                close();
+                trigger.current?.focus();
+              }
               setConfirmSignOut(true);
             }}
             className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-[#A8A29E] hover:bg-[#2A2725] hover:text-white ${ui.focus}`}
@@ -326,7 +329,9 @@ export default function DashboardShell({
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        onClose={() => trigger.current?.focus()}
+        onClose={() => {
+          if (!confirmSignOut) trigger.current?.focus();
+        }}
         className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(320px,calc(100%-32px))] max-w-none border-0 bg-[#141312] p-0 text-white backdrop:bg-black/40"
       >
         <div className="min-h-full">{content(true)}</div>

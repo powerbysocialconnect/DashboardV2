@@ -12,6 +12,13 @@ export function setAuthNotice(kind: AuthNoticeKind): void {
   }
 }
 
+export function announceAuthNotice(kind: AuthNoticeKind): void {
+  setAuthNotice(kind);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("pxc-auth-notice"));
+  }
+}
+
 export function takeAuthNotice(): AuthNoticeKind | null {
   if (typeof window === "undefined") return null;
 

@@ -12,23 +12,24 @@ export function AuthNoticeToaster() {
   const welcomeShown = useRef(false);
 
   useEffect(() => {
-    const notice = takeAuthNotice();
-    if (!notice) return;
+    const consumeNotice = () => {
+      const notice = takeAuthNotice();
+      if (!notice) return;
 
-    if (notice === "signed_out") {
-      waitingForSession.current = false;
-      welcomeShown.current = false;
-      clearAuthNotice();
-      toast.success("You've been signed out.", { duration: 3500 });
-      return;
-    }
+      if (notice === "signed_out") {
+        waitingForSession.current = false;
+        welcomeShown.current = false;
+        clearAuthNotice();
+        toast.success("You've been signed out.", { duration: 3500 });
+        return;
+      }
 
-    if (welcomeShown.current || waitingForSession.current) return;
+      if (welcomeShown.current || waitingForSession.current) return;
 
-    waitingForSession.current = true;
-    const supabase = createClient();
+      waitingForSession.current = true;
+      const supabase = createClient();
 
-    async function showWelcomeWhenSignedIn() {
+      async function showWelcomeWhenSignedIn() {
       const deadline = Date.now() + 3000;
       while (Date.now() < deadline) {
         if (welcomeShown.current) break;
@@ -55,9 +56,14 @@ export function AuthNoticeToaster() {
       }
       if (!welcomeShown.current) clearAuthNotice();
       waitingForSession.current = false;
-    }
+      }
 
-    void showWelcomeWhenSignedIn();
+      void showWelcomeWhenSignedIn();
+    };
+
+    window.addEventListener("pxc-auth-notice", consumeNotice);
+    consumeNotice();
+    return () => window.removeEventListener("pxc-auth-notice", consumeNotice);
   }, [pathname]);
 
   return null;

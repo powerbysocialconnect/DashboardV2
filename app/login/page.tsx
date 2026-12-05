@@ -8,7 +8,7 @@ import Link from "next/link";
 import { WelcomeAuthCard } from "@/components/auth/WelcomeAuthCard";
 import { Brand, Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
-import { setAuthNotice } from "@/lib/auth-notice";
+import { announceAuthNotice } from "@/lib/auth-notice";
 
 function PixeoLogo() {
   return (
@@ -74,7 +74,7 @@ export default function LoginPage() {
   }
 
   function chooseDashboard(path: "/dashboard" | "/admin") {
-    setAuthNotice("welcome");
+    announceAuthNotice("welcome");
     router.push(path);
   }
 

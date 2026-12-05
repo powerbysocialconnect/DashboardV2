@@ -6,7 +6,8 @@
  */
 
 export const PIXEO_SITE_URL = "https://www.pixeocommerce.com";
-export const PIXEO_LOGO_URL = `${PIXEO_SITE_URL}/PixeoCommercelogo.png`;
+// The mark used in the header and footer of www.pixeocommerce.com (square, transparent padding).
+export const PIXEO_LOGO_URL = `${PIXEO_SITE_URL}/PixeoLogo.png`;
 export const PIXEO_HELP_URL = `${PIXEO_SITE_URL}/contact`;
 
 export interface EmailStoreBrand {
@@ -221,9 +222,9 @@ function storeMark(brand: EmailStoreBrand, palette: EmailPalette, compact: boole
   return `<span class="wordmark" style="color:${palette.action};font:700 ${compact ? "17px" : "22px"}/1.3 ${FONT};">${e(brand.name)}</span>`;
 }
 
-function pixeoLogo(width: number): string {
-  // The logo has dark lettering, so it keeps its own light plate in dark mode.
-  return `<img src="${PIXEO_LOGO_URL}" alt="PixeoCommerce" width="${width}" height="${Math.round((width * 156) / 416)}" style="display:inline-block;vertical-align:middle;background-color:#FFFFFF;color:#202020;border-radius:6px;">`;
+/** Decorative: the name is always written beside or below it, so it survives blocked images. */
+function pixeoLogo(size: number): string {
+  return `<img src="${PIXEO_LOGO_URL}" alt="" width="${size}" height="${size}" style="display:inline-block;vertical-align:middle;width:${size}px;height:${size}px;border:0;margin:0 ${-Math.round(size / 6)}px;">`;
 }
 
 function tracker(palette: EmailPalette, steps: [string, string | null][], current: number): string {
@@ -315,7 +316,7 @@ function storeFooter(brand: EmailStoreBrand): string {
   const badge =
     brand.showPlatformBadge === false
       ? ""
-      : `<div style="margin-top:8px;"><a class="muted" href="${PIXEO_SITE_URL}" style="color:#625F5B;text-decoration:none;">Powered by &nbsp;${pixeoLogo(80)}</a></div>`;
+      : `<div style="margin-top:8px;"><a class="muted" href="${PIXEO_SITE_URL}" style="color:#625F5B;text-decoration:none;">Powered by ${pixeoLogo(48)} <span style="vertical-align:middle;">PixeoCommerce</span></a></div>`;
   return policies + badge;
 }
 
@@ -696,7 +697,7 @@ export function renderWelcome(input: WelcomeInput): RenderedEmail {
     palette,
     subject,
     preheader: "Your dashboard is ready for setup.",
-    header: pixeoLogo(208),
+    header: `${pixeoLogo(144)}<div class="wordmark" style="margin-top:-20px;font:700 22px/28px ${FONT};color:${palette.action};">PixeoCommerce</div>`,
     headline: "Your store is ready",
     intro,
     cta: dashboard ? { label: "Open your dashboard", url: dashboard } : null,

@@ -104,8 +104,24 @@ test("shipped: tracking link when entered, otherwise visit store and no number",
 
 test("welcome is PixeoCommerce branded; address needs a street line", () => {
   const email = renderWelcome({ storeName: "Willow", dashboardUrl: "https://dashboard.example/dashboard" });
-  assert.ok(email.html.includes("PixeoCommercelogo.png"));
+  assert.ok(email.html.includes("https://www.pixeocommerce.com/PixeoLogo.png"));
   assert.ok(!email.html.includes("Powered by"));
   assert.equal(addressLines("J", { country: "GB", postal_code: "N1" }), null);
   assert.deepEqual(addressLines("J", { line1: "1 Road", city: "London", country: "GB" }), ["J", "1 Road", "London", "United Kingdom"]);
+});
+
+test("current logo in store footers; no subject carries a literal Subject: label", () => {
+  const base = { brand, orderNumber: "#ABCDEF12", currency: "GBP", items: order.items };
+  const emails = [
+    renderOrderConfirmation(order),
+    renderMerchantAlert({ ...base, total: 33, dashboardUrl: "https://dashboard.example" }),
+    renderShipped(base),
+    renderWelcome({ storeName: "Willow", dashboardUrl: "https://dashboard.example" }),
+  ];
+  for (const email of emails) {
+    assert.ok(email.html.includes("/PixeoLogo.png"), email.subject);
+    assert.ok(!email.html.includes("PixeoCommercelogo"), email.subject);
+    assert.ok(!/subject\s*:/i.test(`${email.subject}
+${email.text}`), email.subject);
+  }
 });

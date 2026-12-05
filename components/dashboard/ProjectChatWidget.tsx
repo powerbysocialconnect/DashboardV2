@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   MessageSquare,
@@ -46,6 +46,9 @@ export function ProjectChatWidget({
   onUnreadChange,
 }: ProjectChatWidgetProps) {
   const supabase = useMemo(() => createClient(), []);
+  // Each mounted widget needs its own realtime topic: two widgets sharing one
+  // topic make the second .on() throw after the first .subscribe().
+  const channelInstanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [open, setOpen] = useState(mode === "embedded");
   const [notes, setNotes] = useState<ProjectNoteRow[]>([]);
   const [usage, setUsage] = useState<ThreadUsageSummary | null>(null);
@@ -111,7 +114,7 @@ export function ProjectChatWidget({
   useEffect(() => {
     if (!resolvedStoreId) return;
     const channel = supabase
-      .channel(`project-notes-store-${resolvedStoreId}`)
+      .channel(`project-notes-store-${resolvedStoreId}-${channelInstanceId}`)
       .on(
         "postgres_changes",
         {
@@ -129,7 +132,7 @@ export function ProjectChatWidget({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, resolvedStoreId, fetchThread]);
+  }, [supabase, resolvedStoreId, fetchThread, channelInstanceId]);
 
   useEffect(() => {
     if ((open || mode === "embedded") && unreadCount > 0) {

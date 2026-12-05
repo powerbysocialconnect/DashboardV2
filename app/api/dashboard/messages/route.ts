@@ -23,7 +23,7 @@ async function resolveMerchantContext(userId: string, requestedStoreId?: string 
   if (requestedStoreId) {
     storeQuery = storeQuery.eq("id", requestedStoreId);
   } else {
-    storeQuery = storeQuery.order("created_at", { ascending: true }).limit(1);
+    storeQuery = storeQuery.order("created_at", { ascending: false }).limit(1);
   }
 
   const { data: store } = await storeQuery.maybeSingle();

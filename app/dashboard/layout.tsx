@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
@@ -22,6 +22,8 @@ export default function DashboardLayout({
   const [noStore, setNoStore] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const router = useRouter();
+  const pathname = usePathname();
+  const isMessagesPage = pathname === "/dashboard/messages";
   const supabase = createClient();
 
   useEffect(() => {
@@ -65,6 +67,12 @@ export default function DashboardLayout({
 
     loadStore();
   }, [supabase, router]);
+
+  useEffect(() => {
+    // The messages page mounts the thread itself; the layout's floating
+    // widget would open a second realtime channel for the same store.
+    if (isMessagesPage) setUnreadMessages(0);
+  }, [isMessagesPage]);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -132,10 +140,12 @@ export default function DashboardLayout({
         }
       />
       {children}
-      <ProjectChatWidget
-        storeId={store?.id}
-        onUnreadChange={setUnreadMessages}
-      />
+      {isMessagesPage ? null : (
+        <ProjectChatWidget
+          storeId={store?.id}
+          onUnreadChange={setUnreadMessages}
+        />
+      )}
     </DashboardShell>
   );
 }

@@ -236,6 +236,22 @@ test("proxy: public active store rewrites normally without noindex or Retry-Afte
   assert.equal(res.headers.get("retry-after"), null);
 });
 
+test("proxy: unknown *.pixeocommerce.com subdomain at / returns 404 instead of platform homepage", async () => {
+  const req = new NextRequest("https://aura.pixeocommerce.com/", {
+    headers: { host: "aura.pixeocommerce.com" },
+  });
+  const res = await runProxy(
+    req,
+    makeProxyDeps({
+      resolveGate: async () => null,
+      findOfflineStoreFn: async () => null,
+    })
+  );
+  assert.equal(res.status, 404);
+  assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
 test("storeGate: public store passes assertStorePublic and assertStoreCanSell", async () => {
   const deps = makeGateDeps(makeGateStore({ access_mode: "public" }));
   const req = new Request("https://northform.pixeocommerce.com/api/headless/stores/store-1/products");

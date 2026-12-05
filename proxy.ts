@@ -318,6 +318,16 @@ export async function runProxy(
     );
   }
 
+  if (!gate && cleanHost) {
+    return new NextResponse("Store not found.", {
+      status: 404,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+
   return deps ? await deps.updateSessionFn(request) : await updateSession(request);
 }
 

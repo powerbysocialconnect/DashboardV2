@@ -2,6 +2,7 @@ export type EffectiveStoreState =
   | "active"
   | "paused_checkout"
   | "paused_full"
+  | "password_locked"
   | "disabled"
   | "suspended_unpaid"
   | "trashed";
@@ -11,6 +12,11 @@ export interface StoreStateFields {
   billing_status?: string | null;
   is_disabled?: boolean | null;
   grace_ends_at?: string | null;
+  access_mode?: string | null;
+}
+
+export function isPasswordProtected(store: StoreStateFields): boolean {
+  return store.access_mode === "password";
 }
 
 export function getEffectiveState(store: StoreStateFields): EffectiveStoreState {
@@ -18,6 +24,7 @@ export function getEffectiveState(store: StoreStateFields): EffectiveStoreState 
   if (store.billing_status === "suspended") return "suspended_unpaid";
   if (store.is_disabled) return "disabled";
   if (store.public_status === "paused_full") return "paused_full";
+  if (isPasswordProtected(store)) return "password_locked";
   if (store.public_status === "paused_checkout") return "paused_checkout";
   return "active";
 }

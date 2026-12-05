@@ -1,0 +1,2 @@
+-- Draft migration stub for WS3 storefront password mode (DO NOT APPLY TO LIVE DB WITHOUT APPROVAL)
+-- Full DDL added in implementation step.

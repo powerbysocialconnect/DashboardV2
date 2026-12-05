@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 process.env.STOREFRONT_ACCESS_SECRET =
   "test-secret-key-at-least-32-bytes-long-123456";
 
-import { ACCESS_COOKIE, hashStorefrontPassword } from "../lib/storefront/access";
-import { handleUnlockRequest } from "../lib/storefront/unlockHandler";
+import { ACCESS_COOKIE, hashIp, hashStorefrontPassword } from "../lib/storefront/access";
+import { extractClientIp, handleUnlockRequest } from "../lib/storefront/unlockHandler";
 import { handleAccessPatch } from "../lib/storefront/accessHandler";
+import { getStoresByOwner } from "../lib/stores/getStoreByOwner";
 
 test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnTo, and cross-origin", async () => {
   const pwHash = await hashStorefrontPassword("SecretDrop#2026");
@@ -267,4 +268,55 @@ test("PATCH /api/dashboard/stores/[id]/access enforces ownership, validation, ro
     true
   );
   assert.notEqual(state.savedPatch.storefront_password_hash, genBody.generatedPassword);
+});
+
+test("F1 & F6: spoofed first XFF does not change IP bucket, and getStoresByOwner strips hash", async () => {
+  const hSpoofA = await hashIp(
+    extractClientIp(
+      new Headers({
+        "x-forwarded-for": "1.1.1.1, 198.51.100.2",
+        "x-real-ip": "198.51.100.2",
+      })
+    )
+  );
+  const hSpoofB = await hashIp(
+    extractClientIp(
+      new Headers({
+        "x-forwarded-for": "9.9.9.9, 198.51.100.2",
+        "x-real-ip": "198.51.100.2",
+      })
+    )
+  );
+  assert.equal(hSpoofA, hSpoofB);
+
+  const hFallbackA = await hashIp(
+    extractClientIp(new Headers({ "x-forwarded-for": "1.1.1.1, 203.0.113.5" }))
+  );
+  const hFallbackB = await hashIp(
+    extractClientIp(new Headers({ "x-forwarded-for": "8.8.8.8, 203.0.113.5" }))
+  );
+  assert.equal(hFallbackA, hFallbackB);
+
+  const mockSupabase = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          order: async () => ({
+            data: [
+              {
+                id: "store-1",
+                subdomain: "nyla",
+                storefront_password_hash: "$argon2id$secret",
+              },
+            ],
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  } as unknown as Parameters<typeof getStoresByOwner>[0];
+
+  const stores = await getStoresByOwner(mockSupabase, "owner-1");
+  assert.equal(stores.length, 1);
+  assert.equal("storefront_password_hash" in stores[0], false);
 });

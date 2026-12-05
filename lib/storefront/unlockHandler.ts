@@ -67,12 +67,24 @@ export function isSameOriginRequest(headers: Headers, requestUrl: string): boole
 }
 
 export function extractClientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
+  const vercelIp = headers.get("x-vercel-forwarded-for");
+  if (vercelIp) {
+    const first = vercelIp.split(",")[0]?.trim();
     if (first) return first;
   }
-  return headers.get("x-real-ip")?.trim() || "0.0.0.0";
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
+  }
+  return "0.0.0.0";
 }
 
 function wantsJsonResponse(headers: Headers): boolean {
@@ -196,8 +208,9 @@ export async function handleUnlockRequest(
 
   const cookieHeader = accessCookieHeader(token, ACCESS_COOKIE_TTL_SECONDS);
   if (prefersJson) {
+    const accept = request.headers.get("accept") || "";
     return Response.json(
-      { ok: true, token },
+      accept.includes("application/json") ? { ok: true, token } : { ok: true },
       { status: 200, headers: { "Set-Cookie": cookieHeader } }
     );
   }

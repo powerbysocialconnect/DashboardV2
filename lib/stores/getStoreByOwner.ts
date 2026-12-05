@@ -1,6 +1,14 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import type { Store, StoreWithConfig } from "@/types/database";
 
+function stripStoreSecret(row: Record<string, unknown>): Store {
+  if ("storefront_password_hash" in row) {
+    const { storefront_password_hash: _omitted, ...safe } = row;
+    return safe as unknown as Store;
+  }
+  return row as unknown as Store;
+}
+
 export async function getStoresByOwner(
   supabase: SupabaseClient,
   ownerId: string
@@ -12,7 +20,7 @@ export async function getStoresByOwner(
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data || []) as Store[];
+  return ((data || []) as Record<string, unknown>[]).map(stripStoreSecret);
 }
 
 export async function getStoreWithConfig(
@@ -46,7 +54,7 @@ export async function getStoreWithConfig(
   ]);
 
   return {
-    ...(store as Store),
+    ...stripStoreSecret(store as Record<string, unknown>),
     theme_config: themeConfigRes.data || null,
     onboarding_tasks: tasksRes.data || [],
     domains: domainsRes.data || [],

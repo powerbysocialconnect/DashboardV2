@@ -3,6 +3,7 @@ import path from "node:path";
 
 const BASE_URL = process.env.PREVIEW_BASE_URL || "http://localhost:3100";
 const THEMES = ["core", "glowing"];
+const THEMES_WITH_HERO = new Set(["glowing"]);
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -228,6 +229,7 @@ for (const code of THEMES) {
     test(`[${code}] hero overrides change images, text and button; mobile image used at 380px`, async ({
       page,
     }) => {
+      test.skip(!THEMES_WITH_HERO.has(code), `${code} does not declare a hero section`);
       const desktopImg =
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='800'%3E%3Crect width='100%25' height='100%25' fill='%23111'/%3E%3C/svg%3E";
       const mobileImg =

@@ -124,6 +124,9 @@ export const glowingTheme: ThemeDefinition = {
       defaultBrandDescription: "",
       defaultCopyright: "",
       supportsToggle: false,
+      extraFields: [
+        { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+      ],
     }),
   ],
 

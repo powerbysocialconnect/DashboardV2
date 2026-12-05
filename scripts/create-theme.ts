@@ -35,7 +35,6 @@ fs.writeFileSync(
 import {
   createAnnouncementBarSection,
   createHeaderSection,
-  createHeroSection,
   createFeaturedProductsSection,
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
@@ -68,7 +67,6 @@ export const theme: ThemeDefinition = {
   editableSections: [
     createAnnouncementBarSection({ defaultEnabled: false }),
     createHeaderSection({ defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
-    createHeroSection({ defaultHeading: "", defaultCtaLabel: "Shop Now", defaultCtaLink: "/collections/all" }),
     createFeaturedProductsSection({ defaultHeading: "Featured Products", defaultLimit: 12, defaultColumns: "4" }),
     createFooterSection({ defaultBrandName: "", defaultBrandDescription: "", defaultCopyright: "", supportsToggle: false }),
   ],
@@ -299,7 +297,9 @@ fs.writeFileSync(
 - **Look:** Token-driven storefront theme built on \`ThemeFrame\`.
 - **Target merchants:** General retail / studio storefronts.
 - **Tokens:** Uses the 11 shared \`--pc-*\` tokens in \`definition.ts\`.
-- **Sections:** \`announcement_bar\`, \`header\`, \`hero\`, \`featured_products\`, \`footer\`.
+- **Sections:** \`announcement_bar\`, \`header\`, \`featured_products\`, \`footer\`.
+- **Hero is optional:** this scaffold has no hero. If you add \`createHeroSection(...)\`, you must also add \`brandingSpec.hero\`; if you remove the hero, omit \`brandingSpec.hero\`. \`npm run theme:contract\` enforces the match.
+- **Field contract:** every merchant-editable field must be read by the renderer for its section type. Do not declare a field the theme does not render; remove it from the definition instead. Repeater item fields are checked too. Header fields are skipped because the header is global.
 - **Known limits:** Custom section variants can be added under \`themes/${code}/sections/\`.
 `,
   "utf8"

@@ -1,0 +1,225 @@
+/**
+ * Theme contract gate.
+ *
+ * Walks every `themes/<code>/definition.ts`, then checks that each declared
+ * merchant-editable section/field is actually rendered by the storefront code.
+ * Run by `npm run theme:contract`, which `theme:check` calls before prebuild.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import ts from "typescript";
+import {
+  validateThemeContract,
+  type ThemeContractField,
+  type ThemeContractSection,
+// Node's strip-types loader needs the explicit `.ts` extension; the bundler-style
+// tsconfig rejects it, so the directive keeps `tsc --noEmit` quiet.
+// @ts-ignore TS5097
+} from "../lib/themes/contract.ts";
+
+const ROOT = process.cwd();
+const THEMES_DIR = path.join(ROOT, "themes");
+const PAGE_BLOCKS = "components/themes/sections/page_blocks/index.tsx";
+const FRAME = "components/themes/shared/ThemeFrame.tsx";
+const SECTION_RENDERER = "components/themes/sections/SectionRenderer.tsx";
+
+/** Section type -> files whose source must read its fields. */
+const SECTION_SOURCES: Record<string, string[]> = {
+  announcement_bar: [FRAME, PAGE_BLOCKS],
+  hero: ["components/themes/sections/hero/index.tsx"],
+  featured_products: ["components/themes/sections/featured_products/index.tsx"],
+  category_grid: ["components/themes/sections/category_grid/index.tsx"],
+  brand_statement: ["components/themes/sections/brand_statement/index.tsx"],
+  newsletter: ["components/themes/sections/newsletter/index.tsx"],
+  service_features: [PAGE_BLOCKS],
+  logo_cloud: [PAGE_BLOCKS],
+  collection_promo: [PAGE_BLOCKS],
+  promo_tiles: [PAGE_BLOCKS],
+  social_grid: [PAGE_BLOCKS],
+  social_gallery: [PAGE_BLOCKS],
+  text: [PAGE_BLOCKS],
+  rich_text: [PAGE_BLOCKS],
+  image_text: [PAGE_BLOCKS],
+  image_with_text: [PAGE_BLOCKS],
+  faq: [PAGE_BLOCKS],
+  faq_accordion: [PAGE_BLOCKS],
+  contact_form: [PAGE_BLOCKS],
+  cta_banner: [PAGE_BLOCKS],
+  testimonials: [PAGE_BLOCKS],
+  spacer: [PAGE_BLOCKS],
+};
+
+function evaluateDefinition(defPath: string): Record<string, any> {
+  const source = fs.readFileSync(defPath, "utf8");
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      esModuleInterop: true,
+    },
+  }).outputText;
+
+  const mod = { exports: {} as Record<string, any> };
+  const localRequire = (specifier: string) => {
+    const resolved = specifier.startsWith("@/")
+      ? path.join(ROOT, specifier.slice(2))
+      : path.resolve(path.dirname(defPath), specifier);
+    const candidates = [
+      resolved,
+      `${resolved}.ts`,
+      `${resolved}.tsx`,
+      path.join(resolved, "index.ts"),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        if (candidate.endsWith(".ts") || candidate.endsWith(".tsx")) {
+          const subSrc = fs.readFileSync(candidate, "utf8");
+          const subOut = ts.transpileModule(subSrc, {
+            compilerOptions: {
+              module: ts.ModuleKind.CommonJS,
+              target: ts.ScriptTarget.ES2020,
+              esModuleInterop: true,
+            },
+          }).outputText;
+          const subMod = { exports: {} };
+          const fn = new vm.Script(
+            `(function(exports, require, module) {\n${subOut}\n})`
+          ).runInThisContext();
+          fn(subMod.exports, localRequire, subMod);
+          return subMod.exports;
+        }
+        return require(candidate);
+      }
+    }
+    return {};
+  };
+
+  const fn = new vm.Script(
+    `(function(exports, require, module) {\n${transpiled}\n})`
+  ).runInThisContext();
+  fn(mod.exports, localRequire, mod);
+
+  return mod.exports.theme || mod.exports.default || mod.exports;
+}
+
+function readSource(files: string[]): string {
+  return files
+    .map((rel) => {
+      const full = path.join(ROOT, rel);
+      return fs.existsSync(full) ? fs.readFileSync(full, "utf8") : "";
+    })
+    .join("\n");
+}
+
+function hasCase(source: string, type: string): boolean {
+  const escaped = type.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`case\\s+["']${escaped}["']\\s*:`).test(source);
+}
+
+function contractSection(
+  code: string,
+  section: any,
+  rendererSource: string
+): ThemeContractSection {
+  const type = String(section?.type || section?.id || "");
+  const base = {
+    id: String(section?.id || type),
+    type,
+    fields: Array.isArray(section?.fields)
+      ? (section.fields as ThemeContractField[])
+      : [],
+  };
+
+  if (type === "header") {
+    return {
+      ...base,
+      source: "",
+      rendered: true,
+      skipFieldCheck: true,
+    };
+  }
+
+  if (type === "footer") {
+    const file = `themes/${code}/Footer.tsx`;
+    const exists = fs.existsSync(path.join(ROOT, file));
+    return { ...base, source: exists ? readSource([file]) : "", rendered: exists };
+  }
+
+  // The announcement bar renders in the shared frame, not SectionRenderer.
+  if (type === "announcement_bar") {
+    const source = readSource([FRAME, PAGE_BLOCKS]);
+    return {
+      ...base,
+      source,
+      rendered: source.includes("AnnouncementBarSection"),
+    };
+  }
+
+  const files = SECTION_SOURCES[type];
+  if (!files) {
+    return { ...base, source: "", rendered: false };
+  }
+
+  return {
+    ...base,
+    source: readSource(files),
+    rendered: hasCase(rendererSource, type) && files.some((f) => fs.existsSync(path.join(ROOT, f))),
+  };
+}
+
+function main() {
+  const issues: string[] = [];
+  const summaries: string[] = [];
+  const rendererSource = readSource([SECTION_RENDERER]);
+
+  if (!fs.existsSync(THEMES_DIR)) {
+    console.error("theme:contract - no themes directory found");
+    process.exit(1);
+  }
+
+  const dirs = fs
+    .readdirSync(THEMES_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+
+  for (const dir of dirs) {
+    const defPath = path.join(THEMES_DIR, dir, "definition.ts");
+    if (!fs.existsSync(defPath)) continue;
+
+    const def = evaluateDefinition(defPath);
+    const code = String(def.code || dir);
+    const sections = (def.editableSections || []).map((section: unknown) =>
+      contractSection(code, section, rendererSource)
+    );
+    const fieldCount = sections.reduce(
+      (sum: number, section: ThemeContractSection) => sum + section.fields.length,
+      0
+    );
+
+    const themeIssues = validateThemeContract({
+      code,
+      sections,
+      brandingSpec: def.brandingSpec || null,
+    });
+    issues.push(...themeIssues);
+
+    summaries.push(
+      `${code}: ${sections.length} sections, ${fieldCount} fields` +
+        `${def.brandingSpec?.hero ? ", hero branding" : ", no hero"}`
+    );
+  }
+
+  console.log(`theme:contract checked ${summaries.length} themes`);
+  for (const summary of summaries) console.log(`  ${summary}`);
+
+  if (issues.length > 0) {
+    console.error("Theme contract failures:");
+    for (const issue of issues) console.error(`  - ${issue}`);
+    process.exit(1);
+  }
+}
+
+main();

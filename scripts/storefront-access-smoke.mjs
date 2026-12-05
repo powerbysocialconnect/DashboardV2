@@ -362,7 +362,17 @@ async function main() {
   if (isPassword && PASSWORD) {
     let res;
     try {
-      res = await unlock({ subdomain: SUBDOMAIN, password: PASSWORD, returnTo: "/" });
+      // Browser form post: the route answers 303 + Set-Cookie (JSON callers get 200 instead).
+      res = await request("/api/storefront/unlock", {
+        method: "POST",
+        host: storeHost,
+        headers: {
+          accept: "text/html",
+          origin: storeOrigin,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({ subdomain: SUBDOMAIN, password: PASSWORD, returnTo: "/" }).toString(),
+      });
     } catch (err) {
       record("Unlock correct password -> 303 + Set-Cookie", false, `request failed: ${err.message}`);
     }

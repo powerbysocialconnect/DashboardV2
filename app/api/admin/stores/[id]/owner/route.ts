@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { sendStoreReadyWelcomeEmail } from "@/lib/email/resend";
 
 /**
  * PUT /api/admin/stores/[id]/owner
@@ -52,6 +53,23 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     details: { new_owner_id: ownerId, performed_by: user.email },
     performed_by: user.id,
   });
+
+  // 4. Send store-ready welcome email to the assigned owner (best-effort, logs on failure)
+  try {
+    const [{ data: storeRow }, { data: ownerProfile }] = await Promise.all([
+      adminClient.from("stores").select("name, subdomain").eq("id", storeId).maybeSingle(),
+      adminClient.from("profiles").select("email").eq("id", ownerId).maybeSingle(),
+    ]);
+    if (ownerProfile?.email && storeRow) {
+      await sendStoreReadyWelcomeEmail({
+        to: ownerProfile.email,
+        storeName: storeRow.name || "Your Store",
+        subdomain: storeRow.subdomain,
+      });
+    }
+  } catch (emailErr) {
+    console.error("[admin-owner-update] Welcome email dispatch failed:", emailErr);
+  }
 
   return NextResponse.json({ success: true });
 }

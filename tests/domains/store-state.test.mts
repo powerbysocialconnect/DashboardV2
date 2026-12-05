@@ -6,6 +6,7 @@ import {
   isStorePubliclyAccessible,
 } from "../../lib/stores/storeState.ts";
 import { buildOrdersCsv, buildProductsCsv } from "../../lib/stores/exportCsv.ts";
+import { renderStoreGateHtml } from "../../lib/storefront/renderStoreGateHtml.ts";
 
 test("store effective state precedence: trashed > suspended_unpaid > disabled > paused_full > paused_checkout > active", () => {
   assert.equal(
@@ -197,4 +198,22 @@ test("B7/B8 export CSV builders format live products & orders columns and escape
   );
   assert.match(ordersCsv, /^id,customer_email,customer_name,total,currency,status,fulfillment_status,created_at\r\n/);
   assert.match(ordersCsv, /ord_1,ada@example\.com,Ada Lovelace,42\.5,GBP,paid,unfulfilled/);
+});
+
+test("B2/B8 renderStoreGateHtml renders Iris gate page with noindex and HTML escaping", () => {
+  const disabledHtml = renderStoreGateHtml({ state: "disabled" });
+  assert.match(disabledHtml, /STORE UNAVAILABLE/);
+  assert.match(disabledHtml, /This store is currently unavailable/);
+  assert.match(disabledHtml, /noindex, nofollow/);
+
+  const trashedHtml = renderStoreGateHtml({ state: "trashed" });
+  assert.match(trashedHtml, /STORE CLOSED/);
+
+  const pausedHtml = renderStoreGateHtml({
+    state: "paused_full",
+    publicNoticeCopy: '<script>alert(1)</script> Back Monday',
+  });
+  assert.match(pausedHtml, /BACK SOON/);
+  assert.doesNotMatch(pausedHtml, /<script>alert\(1\)<\/script>/);
+  assert.match(pausedHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt; Back Monday/);
 });

@@ -396,7 +396,7 @@ export default function OrdersPage() {
                           </code>
                         </TableCell>
                         <TableCell>
-                          <div>
+                          <div className="max-w-[14rem] break-words">
                             <p className="text-sm font-medium">
                               {customerName(order)}
                             </p>
@@ -435,7 +435,7 @@ export default function OrdersPage() {
                 </Table>
               </div>
 
-              <div className="flex items-center justify-between pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
                 <p className="text-sm text-muted-foreground">
                   Showing {page * PAGE_SIZE + 1}–
                   {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount}
@@ -475,7 +475,7 @@ export default function OrdersPage() {
         }}
       >
         {selectedOrder && (
-          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl grid-cols-1 overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
@@ -487,7 +487,7 @@ export default function OrdersPage() {
             </DialogHeader>
 
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">
                     Status
@@ -523,7 +523,7 @@ export default function OrdersPage() {
               <Separator />
 
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="font-medium text-muted-foreground">Customer</p>
                   <p>{customerName(selectedOrder)}</p>
                   {selectedOrder.customer?.email && (
@@ -545,7 +545,7 @@ export default function OrdersPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                 <div>
                   <p className="font-medium text-muted-foreground">Subtotal</p>
                   <p>{formatCurrency(selectedOrder.subtotal, selectedOrder.currency || storeCurrency)}</p>
@@ -583,13 +583,13 @@ export default function OrdersPage() {
                     {(orderItems.length > 0 ? orderItems : (selectedOrder.products || [])).map((item: any, idx: number) => (
                       <div
                         key={item.id || idx}
-                        className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white border font-bold text-xs">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white border font-bold text-xs">
                             {item.quantity}x
                           </div>
-                          <div>
+                          <div className="min-w-0 break-words">
                             <p className="text-sm font-bold">
                               {item.name || (item.products?.name) || `Product #${(item.product_id || "").slice(0, 5)}`}
                             </p>
@@ -611,7 +611,7 @@ export default function OrdersPage() {
 
               <Separator />
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 break-words sm:grid-cols-2">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
                     Shipping Address
@@ -633,7 +633,7 @@ export default function OrdersPage() {
                     <p className="mb-1 text-sm font-medium text-muted-foreground">
                       Notes
                     </p>
-                    <p className="text-sm">{selectedOrder.notes}</p>
+                    <p className="break-words text-sm">{selectedOrder.notes}</p>
                   </div>
                 </>
               )}
@@ -656,7 +656,7 @@ export default function OrdersPage() {
 
       <Dialog open={!!shipForm} onOpenChange={(open) => !open && !updatingStatus && setShipForm(null)}>
         {shipForm && (
-          <DialogContent className="max-w-md">
+          <DialogContent className="w-[calc(100%-2rem)] max-w-md">
             <DialogHeader>
               <DialogTitle>Mark order as shipped</DialogTitle>
               <DialogDescription>

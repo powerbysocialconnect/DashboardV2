@@ -447,7 +447,7 @@ export default function DomainPage() {
           <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-4">
             <Globe className="h-5 w-5 text-primary" />
             <div>
-              <p className="font-mono text-sm font-semibold">
+              <p className="break-all font-mono text-sm font-semibold">
                 {store?.subdomain}.pixeocommerce.com
               </p>
               <p className="text-xs text-muted-foreground">
@@ -468,7 +468,7 @@ export default function DomainPage() {
             <div className="space-y-3 rounded-lg border p-4">
               <Label htmlFor="subdomain-input">Change Subdomain</Label>
               <div className="flex items-center gap-2">
-                <div className="flex flex-1 items-center rounded-md border">
+                <div className="flex min-w-0 flex-1 items-center rounded-md border">
                   <Input
                     id="subdomain-input"
                     value={subdomainValue}
@@ -595,16 +595,16 @@ export default function DomainPage() {
                     return (
                       <div key={d.id} className="rounded-lg border p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <Globe className="h-4 w-4 text-primary" />
-                            <span className="font-mono text-sm font-semibold">{d.domain}</span>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                            <Globe className="h-4 w-4 shrink-0 text-primary" />
+                            <span className="min-w-0 break-all font-mono text-sm font-semibold">{d.domain}</span>
                             {d.is_primary && <Badge>Main</Badge>}
                             {d.requested_via === "concierge" && (
                               <Badge variant="outline">Concierge</Badge>
                             )}
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             {!(
                               d.verification_status === "verified" && d.ssl_status === "active"
                             ) && (
@@ -667,7 +667,7 @@ export default function DomainPage() {
                         </div>
 
                         {confirmRemoveId === d.id && d.is_primary && (
-                          <p className="text-xs text-destructive bg-destructive/10 rounded p-2.5">
+                          <p className="break-words text-xs text-destructive bg-destructive/10 rounded p-2.5">
                             Warning: removing your main domain will immediately switch visitors back
                             to {store?.subdomain}.pixeocommerce.com.
                           </p>
@@ -732,11 +732,11 @@ export default function DomainPage() {
                             key={`${rec.type}-${rec.host}-${idx}`}
                             className="flex flex-wrap items-center justify-between gap-2 rounded border bg-background px-3 py-2 text-xs"
                           >
-                            <div className="flex items-center gap-3 font-mono">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono">
                               <Badge variant="outline">{rec.type}</Badge>
-                              <span className="font-semibold">{rec.host}</span>
+                              <span className="min-w-0 break-all font-semibold">{rec.host}</span>
                               <span className="text-muted-foreground">→</span>
-                              <span>{rec.value}</span>
+                              <span className="min-w-0 break-all">{rec.value}</span>
                             </div>
                             <Button
                               type="button"

@@ -582,16 +582,16 @@ export default function EditProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link href="/dashboard/products">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-3xl font-bold tracking-tight">Edit Product</h1>
-            <p className="text-sm text-muted-foreground">{product?.name}</p>
+            <p className="break-words text-sm text-muted-foreground">{product?.name}</p>
           </div>
         </div>
         <AlertDialog>
@@ -601,10 +601,10 @@ export default function EditProductPage() {
               Delete
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent>
+          <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1">
             <AlertDialogHeader>
               <AlertDialogTitle>Delete Product</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogDescription className="break-words">
                 Are you sure you want to delete &quot;{product?.name}&quot;?
                 This action cannot be undone.
               </AlertDialogDescription>
@@ -651,9 +651,9 @@ export default function EditProductPage() {
         <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
           console.error("Form validation errors:", errors);
         })} className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Left Column - Main Details */}
-            <div className="space-y-6 lg:col-span-2">
+            <div className="min-w-0 space-y-6 lg:col-span-2">
               {/* Basic Info */}
               <Card>
                 <CardHeader>
@@ -752,7 +752,7 @@ export default function EditProductPage() {
                       </div>
                     </div>
 
-                    <div className="grid gap-6">
+                    <div className="grid grid-cols-1 gap-6">
                       {optionGroupFields.map((field, index) => (
                         <div key={field.id} className="relative group space-y-6 rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary/30">
                           <button
@@ -781,14 +781,14 @@ export default function EditProductPage() {
 
                             {/* Choices Section */}
                             <div className="space-y-4">
-                              <div className="flex items-center justify-between">
+                              <div className="flex flex-wrap items-center justify-between gap-1">
                                 <FormLabel className="text-[13px] font-bold">Step 2 — Add choices for each option</FormLabel>
                                 <span className="text-[11px] text-muted-foreground italic">Size Example: Small, Medium, Large</span>
                               </div>
                               <div className="flex flex-wrap gap-2 min-h-[48px] p-3 rounded-lg border-2 border-dashed bg-muted/10 items-center">
                                 {(form.watch(`option_groups.${index}.values`) || []).map((val, valIndex) => (
-                                  <Badge key={valIndex} variant="secondary" className="gap-1.5 px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
-                                    {val.value}
+                                  <Badge key={valIndex} variant="secondary" className="max-w-full gap-1.5 whitespace-normal px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
+                                    <span className="min-w-0 break-words">{val.value}</span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -798,7 +798,7 @@ export default function EditProductPage() {
                                           currentValues.filter((_, i) => i !== valIndex)
                                         );
                                       }}
-                                      className="ml-1 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
+                                      className="ml-1 shrink-0 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
                                     >
                                       <X className="h-3 w-3" />
                                     </button>
@@ -811,7 +811,7 @@ export default function EditProductPage() {
 
                                 <Input
                                   placeholder="Type a choice and press Enter"
-                                  className="h-9 w-48 border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
+                                  className="h-9 w-48 max-w-full border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
@@ -1204,6 +1204,7 @@ export default function EditProductPage() {
                         <FormLabel>Categories</FormLabel>
                         <FormControl>
                           <MultiSelect
+                            className="[&_.flex-wrap>div]:max-w-full [&_.flex-wrap>div]:[overflow-wrap:anywhere] [&_[cmdk-item]]:[overflow-wrap:anywhere] [&_input]:min-w-0"
                             options={categories.map((cat) => ({
                               label: cat.name,
                               value: cat.id,

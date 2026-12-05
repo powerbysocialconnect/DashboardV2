@@ -497,7 +497,7 @@ export default function CreateProductPage() {
           })}
           className="space-y-6"
         >
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             {/* Left Column - Main Details */}
             <div className="min-w-0 space-y-6">
               {/* Basic Info */}
@@ -599,7 +599,7 @@ export default function CreateProductPage() {
                       </div>
                     </div>
 
-                    <div className="grid gap-6">
+                    <div className="grid grid-cols-1 gap-6">
                       {optionGroupFields.map((field, index) => (
                         <div key={field.id} className="relative group space-y-6 rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary/30">
                           <button
@@ -628,14 +628,14 @@ export default function CreateProductPage() {
 
                             {/* Choices Section */}
                             <div className="space-y-4">
-                              <div className="flex items-center justify-between">
+                              <div className="flex flex-wrap items-center justify-between gap-1">
                                 <FormLabel className="text-[13px] font-bold">Step 2 — Add choices for each option</FormLabel>
                                 <span className="text-[11px] text-muted-foreground italic">Size Example: Small, Medium, Large</span>
                               </div>
                               <div className="flex flex-wrap gap-2 min-h-[48px] p-3 rounded-lg border-2 border-dashed bg-muted/10 items-center">
                                 {(form.watch(`option_groups.${index}.values`) || []).map((val, valIndex) => (
-                                  <Badge key={valIndex} variant="secondary" className="gap-1.5 px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
-                                    {val.value}
+                                  <Badge key={valIndex} variant="secondary" className="max-w-full gap-1.5 whitespace-normal px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
+                                    <span className="min-w-0 break-words">{val.value}</span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -645,7 +645,7 @@ export default function CreateProductPage() {
                                           currentValues.filter((_, i) => i !== valIndex)
                                         );
                                       }}
-                                      className="ml-1 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
+                                      className="ml-1 shrink-0 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
                                     >
                                       <X className="h-3 w-3" />
                                     </button>
@@ -658,7 +658,7 @@ export default function CreateProductPage() {
 
                                 <Input
                                   placeholder="Type a choice and press Enter"
-                                  className="h-9 w-48 border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
+                                  className="h-9 w-48 max-w-full border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
@@ -1054,6 +1054,7 @@ export default function CreateProductPage() {
                         <FormLabel>Categories</FormLabel>
                         <FormControl>
                           <MultiSelect
+                            className="[&_.flex-wrap>div]:max-w-full [&_.flex-wrap>div]:[overflow-wrap:anywhere] [&_[cmdk-item]]:[overflow-wrap:anywhere] [&_input]:min-w-0"
                             options={categories.map((cat) => ({
                               label: cat.name,
                               value: cat.id,

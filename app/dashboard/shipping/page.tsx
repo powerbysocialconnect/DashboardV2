@@ -225,7 +225,7 @@ export default function ShippingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Shipping</h1>
           <p className="text-sm text-muted-foreground">
@@ -239,7 +239,7 @@ export default function ShippingPage() {
               Add Shipping Method
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Add Shipping Method</DialogTitle>
               <DialogDescription>
@@ -351,9 +351,9 @@ export default function ShippingPage() {
                 {methods.map((method: any) => (
                   <TableRow key={method.id}>
                     <TableCell>
-                      <div className="font-medium">{method.name}</div>
+                      <div className="max-w-[12rem] break-words font-medium">{method.name}</div>
                       {method.description && (
-                        <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                        <div className="max-w-[12rem] break-words text-xs text-muted-foreground">
                           {method.description}
                         </div>
                       )}
@@ -402,7 +402,7 @@ export default function ShippingPage() {
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent>
+                          <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1 break-words">
                             <AlertDialogHeader>
                               <AlertDialogTitle>Delete Shipping Method</AlertDialogTitle>
                               <AlertDialogDescription>
@@ -434,7 +434,7 @@ export default function ShippingPage() {
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Edit Shipping Method</DialogTitle>
             <DialogDescription>

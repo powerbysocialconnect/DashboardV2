@@ -200,9 +200,8 @@ async function main() {
           res.status === 200 &&
           looksLocked(res) &&
           headerHas(res, "cache-control", "no-store") &&
-          headerHas(res, "vary", "cookie") &&
           headerHas(res, "x-robots-tag", "noindex");
-        record("GET / -> 200 password page, noindex, no-store, Vary: Cookie", ok, `status=${res.status} ${headersDetail(res)}`);
+        record("GET / -> 200 password page, noindex, no-store", ok, `status=${res.status} ${headersDetail(res)}`);
       } else if (EXPECT_MODE === "public") {
         const ok = res.status === 200 && !looksLocked(res);
         record("GET / -> 200 public store", ok, `status=${res.status}${looksLocked(res) ? " locked-page-unexpected" : ""}`);

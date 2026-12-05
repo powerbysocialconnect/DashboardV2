@@ -212,6 +212,9 @@ export default function AdminStoresPage() {
           subdomain: row.subdomain as string,
           status: row.status as StoreStatus,
           public_status: row.public_status ?? null,
+          is_disabled: row.is_disabled ?? false,
+          billing_status: row.billing_status ?? null,
+          grace_ends_at: row.grace_ends_at ?? null,
           created_at: row.created_at as string,
           owner: profile ? { email: profile.email, full_name: profile.full_name, subscription_plan: profile.subscription_plan } : null,
           billing: { 

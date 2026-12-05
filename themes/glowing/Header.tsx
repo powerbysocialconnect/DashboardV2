@@ -24,7 +24,7 @@ export default function GlowingHeader() {
   return (
     <header
       className={cn(
-        "z-40 border-b border-[var(--pc-border)] bg-[color-mix(in_srgb,var(--pc-bg)_95%,transparent)] backdrop-blur-md",
+        "z-40 border-b border-[var(--pc-border)] bg-[var(--pc-bg)]",
         isSticky ? "sticky top-0" : "relative"
       )}
     >

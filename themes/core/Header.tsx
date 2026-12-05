@@ -23,26 +23,28 @@ export default function CoreHeader() {
   return (
     <header
       className={cn(
-        "z-50 w-full bg-[var(--pc-bg)] border-b border-[var(--pc-border)] pc-body",
+        "z-50 w-full bg-[var(--pc-bg)] border-b border-[var(--pc-border)] pc-body [container-type:inline-size]",
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="max-w-[1600px] mx-auto h-16 md:h-20 grid grid-cols-3 items-center px-4 md:px-8 lg:px-12">
+      <div className="max-w-[1600px] mx-auto h-16 md:h-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 md:gap-4 md:px-8 lg:px-12">
         <div className="flex items-center">
-          <button onClick={toggleSidebar} className="p-2 -ml-2 hover:opacity-40 transition-opacity">
+          <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
         </div>
-        <div className="flex min-w-0 justify-center items-center px-1 sm:px-2">
+        {/* Reserve room for two action buttons on each side so the wordmark stays centered. */}
+        <div className="flex min-w-0 max-w-[min(60vw,640px,calc(100cqw_-_232px))] justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]">
           <Link
             href={getStoreLink("/")}
-            className="flex max-w-full items-center justify-center transition-transform active:scale-95"
+            className="flex min-w-0 max-w-full items-center justify-center transition-transform active:scale-95"
           >
             {logoUrl ? (
-              <img src={logoUrl} alt={storeName} className={STOREFRONT_LOGO_HEADER_CLASSES} />
+              <img src={logoUrl} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
             ) : (
               <span
-                className="pc-heading text-lg md:text-2xl font-black tracking-[0.3em] uppercase whitespace-nowrap"
+                title={storeName}
+                className="pc-heading block min-w-0 truncate whitespace-nowrap text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
                 style={{
                   WebkitTextStroke: "1px var(--pc-text)",
                   WebkitTextFillColor: "transparent",
@@ -54,11 +56,11 @@ export default function CoreHeader() {
             )}
           </Link>
         </div>
-        <div className="flex justify-end items-center space-x-2 md:space-x-6">
-          <button onClick={toggleSearch} className="p-2 hover:opacity-40 transition-opacity">
+        <div className="flex shrink-0 justify-end items-center gap-1 md:gap-4">
+          <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
-          <button onClick={toggleCart} className="p-2 relative hover:opacity-40 transition-opacity">
+          <button type="button" onClick={toggleCart} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
             {itemCount > 0 && (
               <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">

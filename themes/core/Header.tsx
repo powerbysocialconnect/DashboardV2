@@ -23,7 +23,7 @@ export default function CoreHeader() {
   return (
     <header
       className={cn(
-        "z-50 w-full bg-[color-mix(in_srgb,var(--pc-bg)_95%,transparent)] backdrop-blur-sm border-b border-[var(--pc-border)] pc-body",
+        "z-50 w-full bg-[var(--pc-bg)] border-b border-[var(--pc-border)] pc-body",
         isSticky ? "sticky top-0" : "relative"
       )}
     >

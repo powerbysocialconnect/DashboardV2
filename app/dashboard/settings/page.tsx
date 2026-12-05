@@ -33,6 +33,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
+import {
+  publishStoreStatusChange,
+  subscribeToStoreStatusChanges,
+  type MerchantStoreStatusPatch,
+} from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
@@ -59,9 +65,11 @@ const CURRENCIES = [
   { value: "AUD", label: "AUD — Australian Dollar" },
 ];
 
+type SettingsStore = Store & StoreAccessSettings;
+
 export default function SettingsPage() {
   const supabase = createClient();
-  const [store, setStore] = useState<Store | null>(null);
+  const [store, setStore] = useState<SettingsStore | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -81,8 +89,9 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("*")
+        .select("id, name, description, currency, logo_url, branding, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
         .eq("owner_id", user.id)
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
@@ -92,7 +101,7 @@ export default function SettingsPage() {
       }
 
       if (data) {
-        const s = data as Store;
+        const s = data as SettingsStore;
         setStore(s);
         setName(s.name || "");
         setDescription(s.description || "");
@@ -195,49 +204,50 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleStoreLifecycleAction(action: "disable" | "enable" | "close" | "restore") {
+  useEffect(() => subscribeToStoreStatusChanges((storeId, patch) => {
+    setStore((previous) => previous?.id === storeId ? { ...previous, ...patch } : previous);
+  }), []);
+
+  function updateStoreStatus(patch: MerchantStoreStatusPatch) {
     if (!store) return;
+    publishStoreStatusChange(store.id, patch);
+  }
+
+  async function requestLifecycleAction(action: "disable" | "enable" | "close" | "restore") {
+    if (!store) throw new Error("Store settings are unavailable.");
+
+    const response = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Failed to ${action} store.`);
+    return data;
+  }
+
+  async function setStoreOffline(offline: boolean) {
+    await requestLifecycleAction(offline ? "disable" : "enable");
+    updateStoreStatus({ is_disabled: offline, disabled_reason: offline ? "owner_request" : null });
+    toast.success(offline ? "Store taken offline." : "Store re-opened.");
+  }
+
+  async function handleStoreLifecycleAction(action: "close" | "restore") {
     try {
-      const res = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Failed to ${action} store`);
-      }
-      if (action === "disable") {
-        setStore((prev) =>
-          prev ? { ...prev, is_disabled: true, disabled_reason: "owner_request" } : null
-        );
-        toast.success("Store disabled.");
-      } else if (action === "enable") {
-        setStore((prev) =>
-          prev ? { ...prev, is_disabled: false, disabled_reason: null } : null
-        );
-        toast.success("Store re-opened.");
-      } else if (action === "close") {
-        setStore((prev) =>
-          prev
-            ? {
-                ...prev,
-                public_status: "trashed",
-                trashed_at: data.trashed_at ?? new Date().toISOString(),
-                purge_after: data.purge_after ?? null,
-              }
-            : null
-        );
+      const data = await requestLifecycleAction(action);
+      if (action === "close") {
+        updateStoreStatus({
+          public_status: "trashed",
+          trashed_at: data.trashed_at ?? new Date().toISOString(),
+          purge_after: data.purge_after ?? null,
+        });
         toast.success("Store moved to trash. You can restore it within 30 days.");
       } else {
-        setStore((prev) =>
-          prev ? { ...prev, public_status: "active", trashed_at: null, purge_after: null } : null
-        );
+        updateStoreStatus({ public_status: "active", trashed_at: null, purge_after: null });
         toast.success("Store restored from trash.");
       }
     } catch (err) {
-      console.error(`Failed to ${action} store:`, err);
-      toast.error(err instanceof Error ? err.message : `Failed to ${action} store`);
+      toast.error(err instanceof Error ? err.message : `Failed to ${action} store.`);
     }
   }
 
@@ -556,6 +566,16 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      {store && (
+        <StoreAccessCard
+          key={store.id}
+          store={store}
+          onAccessUpdate={updateStoreStatus}
+          onOffline={() => setStoreOffline(true)}
+          onReopen={() => setStoreOffline(false)}
+        />
+      )}
+
       <Separator />
 
       {/* Danger Zone */}
@@ -595,71 +615,7 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-lg border border-destructive/30 p-4">
-            <div>
-              <p className="text-sm font-medium">
-                {store?.is_disabled ? "Re-open Disabled Store" : "Disable Store"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {store?.is_disabled
-                  ? store.billing_status === "suspended"
-                    ? "Your store is offline due to unpaid billing. Update your payment in Billing."
-                    : store.disabled_reason && store.disabled_reason !== "owner_request"
-                    ? "Disabled by PixeoCommerce support. Contact support to re-enable."
-                    : "Your store is currently offline. You can re-open it at any time."
-                  : "This will take your store offline. Customers will not be able to access it."}
-              </p>
-            </div>
-            {store?.is_disabled ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={
-                  store.billing_status === "suspended" ||
-                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
-                }
-                onClick={() => handleStoreLifecycleAction("enable")}
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Re-open Store
-              </Button>
-            ) : (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={store?.public_status === "trashed"}
-                  >
-                    Disable Store
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Are you sure you want to disable your store?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will immediately take your store offline. Customers will
-                      no longer be able to access your storefront or make
-                      purchases. You can re-open it later from Settings.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => handleStoreLifecycleAction("disable")}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Yes, Disable Store
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border border-destructive/30 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
             <div>
               <p className="text-sm font-medium">
                 {store?.public_status === "trashed" ? "Restore Closed Store" : "Close Store (Move to Trash)"}

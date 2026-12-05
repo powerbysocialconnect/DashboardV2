@@ -1,12 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CreditCard, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, CreditCard, LockKeyhole, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getEffectiveState } from "@/lib/stores/storeState";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
+
+export type MerchantStoreStatusPatch = Partial<Pick<Store,
+  "is_disabled" | "disabled_reason" | "disabled_at" | "public_status" | "trashed_at" | "purge_after"
+>> & {
+  access_mode?: "public" | "password";
+  storefront_page?: { headline?: string; message?: string };
+};
+
+const storeStatusChangeEvent = "pixeo:merchant-store-status";
+
+export function publishStoreStatusChange(storeId: string, patch: MerchantStoreStatusPatch) {
+  window.dispatchEvent(new CustomEvent(storeStatusChangeEvent, { detail: { storeId, patch } }));
+}
+
+export function subscribeToStoreStatusChanges(
+  onChange: (storeId: string, patch: MerchantStoreStatusPatch) => void,
+) {
+  function handleChange(event: Event) {
+    const { storeId, patch } = (event as CustomEvent<{ storeId: string; patch: MerchantStoreStatusPatch }>).detail;
+    onChange(storeId, patch);
+  }
+
+  window.addEventListener(storeStatusChangeEvent, handleChange);
+  return () => window.removeEventListener(storeStatusChangeEvent, handleChange);
+}
 
 interface StoreStatusBannerProps {
   store: Store | null;
@@ -26,11 +51,16 @@ function formatShortDate(value: string | null | undefined): string | null {
 
 export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerProps) {
   const [busy, setBusy] = useState(false);
+  const storeId = store?.id;
+
+  useEffect(() => subscribeToStoreStatusChanges((changedStoreId, patch) => {
+    if (changedStoreId === storeId) onStoreUpdated?.(patch);
+  }), [storeId, onStoreUpdated]);
 
   if (!store) return null;
 
   const state = getEffectiveState(store);
-  const isPastDue = store.billing_status === "past_due" && state === "active";
+  const isPastDue = store.billing_status === "past_due" && (state === "active" || state === "password_locked");
 
   if (state === "active" && !isPastDue) {
     return null;
@@ -50,10 +80,12 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         throw new Error(data.error || "Could not update store status.");
       }
       if (action === "enable") {
-        onStoreUpdated?.({ is_disabled: false, disabled_reason: null, disabled_at: null });
+        const patch = { is_disabled: false, disabled_reason: null, disabled_at: null };
+        publishStoreStatusChange(store.id, patch);
         toast.success("Store re-opened.");
       } else {
-        onStoreUpdated?.({ public_status: "active", trashed_at: null, purge_after: null });
+        const patch = { public_status: "active" as const, trashed_at: null, purge_after: null };
+        publishStoreStatusChange(store.id, patch);
         toast.success("Store restored from trash.");
       }
     } catch (err) {
@@ -175,6 +207,22 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
             <Link href="/dashboard/settings">Export / Settings</Link>
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  if (state === "password_locked") {
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-foreground">
+        <div className="flex min-w-0 items-start gap-3">
+          <LockKeyhole aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+          <p className="text-sm font-medium">
+            Password protected: only people with the password can see your store
+          </p>
+        </div>
+        <Button asChild variant="outline" className="min-h-12 bg-background">
+          <Link href="/dashboard/settings#store-access">Manage store access</Link>
+        </Button>
       </div>
     );
   }

@@ -512,8 +512,8 @@ export default function TemplatesPage() {
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-1 items-end gap-4">
-          <div className="relative w-full max-w-sm">
+        <div className="flex flex-1 flex-wrap items-end gap-4">
+          <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search templates..."
@@ -522,7 +522,7 @@ export default function TemplatesPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <div className="w-48">
+          <div className="w-full sm:w-48">
             <label className="mb-1.5 block text-sm font-medium">Category</label>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger>
@@ -703,7 +703,7 @@ export default function TemplatesPage() {
 
       {/* Add / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-3xl p-0 border-none shadow-2xl bg-white">
+        <DialogContent className="max-h-[95vh] overflow-y-auto max-w-[calc(100vw-2rem)] sm:max-w-3xl p-0 border-none shadow-2xl bg-white">
           <DialogHeader className="p-8 pb-0">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -1042,7 +1042,7 @@ export default function TemplatesPage() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Delete Template</DialogTitle>
             <DialogDescription>

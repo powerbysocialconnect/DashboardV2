@@ -279,7 +279,7 @@ export default function CategoriesPage() {
               Add Category
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Add New Category</DialogTitle>
               <DialogDescription>
@@ -415,10 +415,10 @@ export default function CategoriesPage() {
                           <ImageIcon className="h-4 w-4 text-muted-foreground/50" />
                         </div>
                       )}
-                      {cat.name}
+                      <span className="max-w-[12rem] break-words">{cat.name}</span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground font-mono text-xs">{cat.slug}</TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="min-w-32 max-w-[12rem] break-all text-muted-foreground font-mono text-xs">{cat.slug}</TableCell>
+                    <TableCell className="max-w-[12rem] break-words text-xs">
                       {cat.parent_id ? categories.find(c => c.id === cat.parent_id)?.name : "—"}
                     </TableCell>
                     <TableCell>{cat.sort_order}</TableCell>
@@ -459,7 +459,7 @@ export default function CategoriesPage() {
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent>
+                          <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1 break-words">
                             <AlertDialogHeader>
                               <AlertDialogTitle>Delete Category</AlertDialogTitle>
                               <AlertDialogDescription>
@@ -491,7 +491,7 @@ export default function CategoriesPage() {
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Edit Category</DialogTitle>
             <DialogDescription>

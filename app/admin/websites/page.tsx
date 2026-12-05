@@ -277,7 +277,7 @@ export default function AdminWebsitesPage() {
       </Card>
 
       <Dialog open={Boolean(pendingAction)} onOpenChange={(open) => !open && setPendingAction(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {pendingAction?.action === "take_offline"

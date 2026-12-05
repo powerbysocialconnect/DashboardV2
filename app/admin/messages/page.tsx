@@ -57,14 +57,14 @@ export default function AdminMessagesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Messages Inbox</h1>
           <p className="text-sm text-muted-foreground">
             Unified customer threads across PixeoCommerce and Shopi, sorted urgent &amp; unread first.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant={filterMode === "all" ? "default" : "outline"}
             size="sm"
@@ -98,7 +98,7 @@ export default function AdminMessagesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 border rounded-lg divide-y bg-card max-h-[660px] overflow-y-auto">
+          <div className="lg:col-span-5 min-w-0 border rounded-lg divide-y bg-card max-h-[660px] overflow-y-auto">
             {visibleThreads.map((t) => {
               const active = t.key === selectedKey;
               return (
@@ -110,7 +110,7 @@ export default function AdminMessagesPage() {
                     active ? "bg-muted/60" : ""
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-semibold text-sm truncate">{t.storeName}</span>
                       {t.hasUrgent && (
@@ -142,7 +142,7 @@ export default function AdminMessagesPage() {
             })}
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             {selected ? (
               <AdminThreadPanel
                 storeId={selected.storeId}

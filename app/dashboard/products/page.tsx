@@ -347,7 +347,7 @@ export default function ProductsPage() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="max-w-[12rem] break-words font-medium">
                         {product.name}
                       </TableCell>
                       <TableCell>
@@ -414,12 +414,12 @@ export default function ProductsPage() {
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent>
+                            <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1">
                               <AlertDialogHeader>
                                 <AlertDialogTitle>
                                   Delete Product
                                 </AlertDialogTitle>
-                                <AlertDialogDescription>
+                                <AlertDialogDescription className="break-words">
                                   Are you sure you want to delete &quot;
                                   {product.name}&quot;? This action cannot be
                                   undone.
@@ -448,7 +448,7 @@ export default function ProductsPage() {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">
                     Page {page + 1} of {totalPages}
                   </p>

@@ -56,7 +56,7 @@ export function AdminStoreCommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg max-w-lg">
+      <DialogContent className="overflow-hidden p-0 shadow-lg w-[calc(100vw-2rem)] max-w-lg">
         <DialogTitle className="sr-only">Jump to store</DialogTitle>
         <Command shouldFilter={false} className="w-full">
           <div className="flex items-center border-b px-3">

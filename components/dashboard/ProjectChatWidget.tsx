@@ -225,7 +225,7 @@ export function ProjectChatWidget({
       className={
         mode === "embedded"
           ? "flex flex-col h-[620px] border"
-          : "w-[360px] sm:w-[400px] h-[520px] flex flex-col shadow-2xl border"
+          : "w-[360px] max-w-[calc(100vw-2.5rem)] sm:w-[400px] h-[520px] max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl border"
       }
     >
       <CardHeader className="py-3 px-4 border-b flex flex-row items-center justify-between space-y-0">
@@ -291,7 +291,7 @@ export function ProjectChatWidget({
                         URGENT
                       </Badge>
                     )}
-                    <p>{text.replace(/^\[URGENT\]\s*/i, "")}</p>
+                    <p className="break-words">{text.replace(/^\[URGENT\]\s*/i, "")}</p>
                     {fileUrl && (
                       <a
                         href={fileUrl}
@@ -392,8 +392,8 @@ export function ProjectChatWidget({
                 }}
               />
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"

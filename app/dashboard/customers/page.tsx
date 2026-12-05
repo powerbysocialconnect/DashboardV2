@@ -220,13 +220,13 @@ export default function CustomersPage() {
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => setSelectedCustomer(customer)}
                       >
-                        <TableCell className="font-medium">
+                        <TableCell className="max-w-[12rem] break-words font-medium">
                           {customerName(customer)}
                         </TableCell>
-                        <TableCell className="text-sm">
+                        <TableCell className="min-w-36 max-w-[14rem] break-all text-sm">
                           {customer.email}
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                           {customer.phone || "—"}
                         </TableCell>
                         <TableCell className="text-center">
@@ -246,7 +246,7 @@ export default function CustomersPage() {
                 </Table>
               </div>
 
-              <div className="flex items-center justify-between pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
                 <p className="text-sm text-muted-foreground">
                   Showing {page * PAGE_SIZE + 1}–
                   {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount}
@@ -286,9 +286,9 @@ export default function CustomersPage() {
         }}
       >
         {selectedCustomer && (
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] grid-cols-1 overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{customerName(selectedCustomer)}</DialogTitle>
+              <DialogTitle className="break-words">{customerName(selectedCustomer)}</DialogTitle>
               <DialogDescription>
                 Customer since {formatDate(selectedCustomer.created_at)}
               </DialogDescription>
@@ -297,13 +297,13 @@ export default function CustomersPage() {
             <div className="space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span>{selectedCustomer.email}</span>
+                  <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 break-all">{selectedCustomer.email}</span>
                 </div>
                 {selectedCustomer.phone && (
                   <div className="flex items-center gap-3 text-sm">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
-                    <span>{selectedCustomer.phone}</span>
+                    <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 break-words">{selectedCustomer.phone}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-3 text-sm">

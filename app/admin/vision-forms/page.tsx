@@ -155,7 +155,7 @@ export default function VisionFormsQueuePage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-64">
+        <div className="w-full sm:w-64">
           <label className="mb-1.5 block text-sm font-medium">Search</label>
           <Input
             placeholder="Search by brand name..."
@@ -164,7 +164,7 @@ export default function VisionFormsQueuePage() {
           />
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Status</label>
           <Select
             value={statusFilter}
@@ -183,7 +183,7 @@ export default function VisionFormsQueuePage() {
           </Select>
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">Plan</label>
           <Select value={planFilter} onValueChange={setPlanFilter}>
             <SelectTrigger>
@@ -199,7 +199,7 @@ export default function VisionFormsQueuePage() {
           </Select>
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">From</label>
           <Input
             type="date"
@@ -208,7 +208,7 @@ export default function VisionFormsQueuePage() {
           />
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">To</label>
           <Input
             type="date"

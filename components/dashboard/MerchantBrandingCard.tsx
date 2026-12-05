@@ -506,12 +506,12 @@ export function MerchantBrandingCard({
         </Button>
       </CardHeader>
 
-      <CardContent className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+      <CardContent className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         {/* Left: Controls */}
         <div className="space-y-8">
           {/* 1. Logo */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold">Logo</h3>
                 <p className="text-xs text-muted-foreground">
@@ -564,7 +564,7 @@ export function MerchantBrandingCard({
 
           {/* 2. Colours */}
           <div className="space-y-4 border-t pt-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold">Theme Colours</h3>
                 <p className="text-xs text-muted-foreground">
@@ -620,7 +620,7 @@ export function MerchantBrandingCard({
                           style={{ backgroundColor: preset.accent }}
                         />
                       </span>
-                      <span className="truncate">{preset.name}</span>
+                      <span className="min-w-0 break-words">{preset.name}</span>
                       {active && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
                     </button>
                   );
@@ -628,7 +628,7 @@ export function MerchantBrandingCard({
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
               {(
                 [
                   ["background", "Background"],

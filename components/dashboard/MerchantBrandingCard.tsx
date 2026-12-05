@@ -23,7 +23,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import type { ThemeBrandingSpec, ThemeFieldDefinition } from "@/lib/themes/types";
+import type { ThemeBrandingDefinition, ThemeFieldDefinition } from "@/lib/themes/types";
 import type { MerchantEditableSection } from "@/lib/themes/merchantBrandingSchema";
 import {
   SOCIAL_LABELS,
@@ -49,7 +49,7 @@ const EMPTY_SOCIAL_LINKS: Record<SocialPlatform, string> = {
 
 interface BrandingState {
   themeCode: string;
-  brandingSpec: ThemeBrandingSpec | null;
+  brandingSpec: ThemeBrandingDefinition | null;
   logoUrl: string;
   hasHero: boolean;
   hasFooter: boolean;

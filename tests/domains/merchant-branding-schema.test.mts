@@ -5,7 +5,6 @@ import { glowingTheme } from "../../themes/glowing/definition";
 import { getAllThemes } from "../../lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "../../lib/themes/resolveThemeConfig";
 import { validateThemeConfig } from "../../lib/themes/validateThemeConfig";
-import type { ThemeDefinition } from "../../lib/themes/types";
 import {
   buildMerchantSectionValues,
   getMerchantEditableSections,
@@ -15,26 +14,19 @@ import {
   themeHasHero,
 } from "../../lib/themes/merchantBrandingSchema";
 
-const coreWithoutHero: ThemeDefinition = {
-  ...coreTheme,
-  editableSections: coreTheme.editableSections.filter(
-    (s) => s.id !== "hero" && s.type !== "hero"
-  ),
-};
+test("core theme without hero excludes hero from schema, asset uploads, and accepted writes", () => {
+  assert.equal(themeHasHero(coreTheme), false);
+  assert.equal(themeHasFooter(coreTheme), true);
 
-test("theme without hero excludes hero from schema, asset uploads, and accepted writes", () => {
-  assert.equal(themeHasHero(coreWithoutHero), false);
-  assert.equal(themeHasFooter(coreWithoutHero), true);
-
-  const sections = getMerchantEditableSections(coreWithoutHero);
+  const sections = getMerchantEditableSections(coreTheme);
   assert.equal(sections.some((s) => s.id === "hero" || s.type === "hero"), false);
   assert.equal(sections.some((s) => s.id === "header" || s.type === "header"), false);
 
-  assert.equal(isAllowedAssetFieldForTheme(coreWithoutHero, "logo"), true);
-  assert.equal(isAllowedAssetFieldForTheme(coreWithoutHero, "hero"), false);
-  assert.equal(isAllowedAssetFieldForTheme(coreWithoutHero, "hero_mobile"), false);
+  assert.equal(isAllowedAssetFieldForTheme(coreTheme, "logo"), true);
+  assert.equal(isAllowedAssetFieldForTheme(coreTheme, "hero"), false);
+  assert.equal(isAllowedAssetFieldForTheme(coreTheme, "hero_mobile"), false);
 
-  const writeRes = sanitizeAndValidateSectionUpdates(coreWithoutHero, {}, {
+  const writeRes = sanitizeAndValidateSectionUpdates(coreTheme, {}, {
     hero: { desktopImage: "https://example.com/hero.webp" },
   });
   assert.equal(writeRes.ok, false);

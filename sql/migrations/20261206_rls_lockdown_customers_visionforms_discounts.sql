@@ -67,10 +67,4 @@ create trigger protect_profile_privileges before insert or update on public.prof
   for each row execute function public.protect_profile_privileges();
 revoke truncate, trigger, references on public.profiles from anon, authenticated;
 
--- 5) Addendum B: Keep client sites that check the "site disabled" flag without signing in (aura) online.
---    Must come after "revoke all ... from anon". Only these two columns are readable.
-grant select (subdomain, is_disabled) on public.vision_forms to anon;
-drop policy if exists "Public can read site disabled flag" on public.vision_forms;
-create policy "Public can read site disabled flag" on public.vision_forms for select to anon using (true);
-
 commit;

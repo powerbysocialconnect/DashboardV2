@@ -1,5 +1,5 @@
-import React from "react";
-import StoreGatePage, { type StoreGateState } from "./StoreGatePage";
+import type { StoreGateState } from "./StoreGatePage";
+import { StorefrontHoldingPage } from "./StorefrontPasswordPage";
 
 interface DisabledStoreViewProps {
   storeName?: string;
@@ -12,11 +12,16 @@ export default function DisabledStoreView({
   publicNoticeCopy,
   state = "disabled",
 }: DisabledStoreViewProps) {
+  const closed = state === "trashed";
+  const publicNotice = state === "disabled" || state === "paused_full"
+    ? publicNoticeCopy?.trim()
+    : undefined;
+
   return (
-    <StoreGatePage
-      state={state}
-      storeName={storeName}
-      publicNoticeCopy={publicNoticeCopy}
+    <StorefrontHoldingPage
+      name={storeName}
+      headline={closed ? "This store has closed" : "We'll be back soon"}
+      message={publicNotice || (closed ? "This storefront is no longer open for orders." : "Please check back later.")}
     />
   );
 }

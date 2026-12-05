@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveStoreHostCached } from "@/lib/stores/hostname";
+import { resolveStoreGateCached, resolveStoreHostCached } from "@/lib/stores/hostname";
+import { isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { getStoreOrigin } from "@/lib/stores/origin";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -12,6 +13,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!host) return [];
 
   const supabase = await createServerSupabaseClient();
+  const gate = await resolveStoreGateCached(supabase, host);
+  if (gate && !isStorePubliclyAccessible(gate.effective_state)) {
+    return [];
+  }
+
   const resolved = await resolveStoreHostCached(supabase, host);
   if (!resolved) {
     return [{ url: `https://${rootDomain}`, lastModified: new Date() }];

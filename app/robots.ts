@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveStoreHostCached } from "@/lib/stores/hostname";
+import { resolveStoreGateCached, resolveStoreHostCached } from "@/lib/stores/hostname";
+import { isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { getStoreOrigin } from "@/lib/stores/origin";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -11,6 +12,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
 
   if (host) {
     const supabase = await createServerSupabaseClient();
+    const gate = await resolveStoreGateCached(supabase, host);
+    if (gate && !isStorePubliclyAccessible(gate.effective_state)) {
+      return {
+        rules: [{ userAgent: "*", disallow: "/" }],
+      };
+    }
+
     const resolved = await resolveStoreHostCached(supabase, host);
     if (resolved) {
       const origin = getStoreOrigin({

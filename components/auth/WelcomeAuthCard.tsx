@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import { reloadAfterSignIn } from "@/lib/auth/afterEmailSignIn";
 import Image from "next/image";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 
@@ -28,7 +28,6 @@ export function WelcomeAuthCard() {
     password?: string;
     form?: string;
   }>({});
-  const router = useRouter();
   const supabase = createClient();
 
   const handleOAuthLogin = async (provider: "google" | "github") => {
@@ -71,7 +70,7 @@ export function WelcomeAuthCard() {
       return;
     }
 
-    router.refresh();
+    reloadAfterSignIn();
   };
 
   return (

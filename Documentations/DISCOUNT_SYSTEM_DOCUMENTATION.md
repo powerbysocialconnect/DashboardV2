@@ -1,8 +1,8 @@
-# Aura Ecommerce Discount System Documentation
+# Demo Store Discount System Documentation
 
 ## Overview
 
-This document provides a comprehensive guide to the discount system implementation in the Aura Ecommerce project, designed to be replicated across all Pixeocommerce websites.
+This document provides a comprehensive guide to the discount system implementation in the Demo Store project, designed to be replicated across all Pixeocommerce websites.
 
 ## Architecture Overview
 

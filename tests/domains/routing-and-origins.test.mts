@@ -9,34 +9,34 @@ const ROOT = "pixeocommerce.com";
 test("B5 routing: subdomain and bare domain 308 to primary www host; webhooks/api bypass; /dashboard redirects", () => {
   const resolved = {
     store_id: "store-1",
-    subdomain: "aura",
+    subdomain: "demo-store",
     public_status: "active",
-    primary_domain: "www.aura.com",
+    primary_domain: "www.demo-store.com",
   };
 
   assert.deepEqual(
     resolveHostRouting({
-      host: "aura.pixeocommerce.com",
+      host: "demo-store.pixeocommerce.com",
       pathname: "/product/123",
       rootDomain: ROOT,
       resolvedHost: resolved,
     }),
-    { action: "redirect_primary", targetHost: "www.aura.com", status: 308 }
+    { action: "redirect_primary", targetHost: "www.demo-store.com", status: 308 }
   );
 
   assert.deepEqual(
     resolveHostRouting({
-      host: "aura.com",
+      host: "demo-store.com",
       pathname: "/",
       rootDomain: ROOT,
       resolvedHost: resolved,
     }),
-    { action: "redirect_primary", targetHost: "www.aura.com", status: 308 }
+    { action: "redirect_primary", targetHost: "www.demo-store.com", status: 308 }
   );
 
   assert.deepEqual(
     resolveHostRouting({
-      host: "aura.pixeocommerce.com",
+      host: "demo-store.pixeocommerce.com",
       pathname: "/api/webhooks/stripe",
       rootDomain: ROOT,
       resolvedHost: resolved,
@@ -46,7 +46,7 @@ test("B5 routing: subdomain and bare domain 308 to primary www host; webhooks/ap
 
   assert.deepEqual(
     resolveHostRouting({
-      host: "www.aura.com",
+      host: "www.demo-store.com",
       pathname: "/dashboard/domain",
       rootDomain: ROOT,
       resolvedHost: resolved,
@@ -56,43 +56,43 @@ test("B5 routing: subdomain and bare domain 308 to primary www host; webhooks/ap
 
   assert.deepEqual(
     resolveHostRouting({
-      host: "www.aura.com",
+      host: "www.demo-store.com",
       pathname: "/product/123",
       rootDomain: ROOT,
       resolvedHost: resolved,
     }),
-    { action: "rewrite_store", subdomain: "aura", publicStatus: "active", isCustomDomain: true }
+    { action: "rewrite_store", subdomain: "demo-store", publicStatus: "active", isCustomDomain: true }
   );
 
   assert.equal(isPlatformDomainHost("fakepixeocommerce.com", ROOT), false);
-  assert.equal(isPlatformDomainHost("aura.pixeocommerce.com", ROOT), true);
+  assert.equal(isPlatformDomainHost("demo-store.pixeocommerce.com", ROOT), true);
 });
 
 test("B5 allowedOrigins & getStoreOrigin include verified custom domains", () => {
   const origins = allowedOrigins({
-    subdomain: "aura",
-    verified_domains: ["www.aura.com"],
+    subdomain: "demo-store",
+    verified_domains: ["www.demo-store.com"],
   });
-  assert.ok(origins.includes("https://www.aura.com"));
-  assert.ok(origins.includes("https://aura.com"));
-  assert.ok(origins.includes("https://aura.pixeocommerce.com"));
+  assert.ok(origins.includes("https://www.demo-store.com"));
+  assert.ok(origins.includes("https://demo-store.com"));
+  assert.ok(origins.includes("https://demo-store.pixeocommerce.com"));
 
   const safe = resolveSafeReturnUrl(
-    "https://www.aura.com/success",
-    { subdomain: "aura", verified_domains: ["www.aura.com"] },
-    "https://www.aura.com",
+    "https://www.demo-store.com/success",
+    { subdomain: "demo-store", verified_domains: ["www.demo-store.com"] },
+    "https://www.demo-store.com",
     "/success",
     { requireSessionIdPlaceholder: true }
   );
   assert.equal(safe.rejected, false);
-  assert.equal(safe.url, "https://www.aura.com/success?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(safe.url, "https://www.demo-store.com/success?session_id={CHECKOUT_SESSION_ID}");
 
   assert.equal(
-    getStoreOrigin({ subdomain: "aura", primaryDomain: "www.aura.com" }),
-    "https://www.aura.com"
+    getStoreOrigin({ subdomain: "demo-store", primaryDomain: "www.demo-store.com" }),
+    "https://www.demo-store.com"
   );
   assert.equal(
-    getStoreOrigin({ subdomain: "aura", primaryDomain: null }),
-    "https://aura.pixeocommerce.com"
+    getStoreOrigin({ subdomain: "demo-store", primaryDomain: null }),
+    "https://demo-store.pixeocommerce.com"
   );
 });

@@ -435,7 +435,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 
 # Site Configuration
-NEXT_PUBLIC_SITE_URL=https://aura.pixeocommerce.com
+NEXT_PUBLIC_SITE_URL=https://demo-store.pixeocommerce.com
 ```
 
 ### 4. Email Configuration

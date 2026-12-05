@@ -53,7 +53,7 @@ CREATE TABLE public.stores (
 
 **Key Fields:**
 - `id`: Unique store identifier
-- `subdomain`: Store subdomain (e.g., "aura")
+- `subdomain`: Store subdomain (e.g., "demo-store")
 - `is_disabled`: Boolean flag to disable the entire store
 - `stripe_account_id`: Connected Stripe account
 - `currency`: Store currency (default: GBP)
@@ -98,7 +98,7 @@ CREATE TABLE public.vision_forms (
 
 **Key Fields:**
 - `id`: Unique vision form identifier
-- `subdomain`: Vision form subdomain (e.g., "aura")
+- `subdomain`: Vision form subdomain (e.g., "demo-store")
 - `is_disabled`: Boolean flag to disable the vision form
 - `is_launched`: Whether the vision form is launched
 - `status`: Current status of the vision form
@@ -369,7 +369,7 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 NEXT_PUBLIC_STORE_ID=7a92d0ab-4311-478b-9bf4-cd8c194fc07c
 
 # Site Configuration
-NEXT_PUBLIC_SITE_URL=https://aura.pixeocommerce.com
+NEXT_PUBLIC_SITE_URL=https://demo-store.pixeocommerce.com
 ```
 
 ### 2. Environment-Specific Behavior
@@ -389,7 +389,7 @@ function getSubdomain() {
   const parts = host.split('.');
   
   // Examples:
-  // "aura.pixeocommerce.com" -> ["aura", "pixeocommerce", "com"] -> "aura"
+  // "demo-store.pixeocommerce.com" -> ["demo-store", "pixeocommerce", "com"] -> "demo-store"
   // "localhost:3000" -> ["localhost:3000"] -> null
   // "subdomain.example.com" -> ["subdomain", "example", "com"] -> "subdomain"
   
@@ -419,7 +419,7 @@ CREATE INDEX IF NOT EXISTS idx_vision_forms_subdomain ON vision_forms(subdomain)
 
 -- Test queries
 SELECT * FROM stores WHERE is_disabled = true;
-SELECT * FROM vision_forms WHERE subdomain = 'aura' AND is_disabled = true;
+SELECT * FROM vision_forms WHERE subdomain = 'demo-store' AND is_disabled = true;
 ```
 
 ### 3. Monitoring Setup
@@ -450,7 +450,7 @@ console.log('[ClientLayout] Environment check:', {
 SELECT * FROM stores WHERE id = 'your-store-id';
 
 -- Check vision_forms
-SELECT * FROM vision_forms WHERE subdomain = 'aura';
+SELECT * FROM vision_forms WHERE subdomain = 'demo-store';
 
 -- Check RLS policies
 SELECT * FROM pg_policies WHERE tablename = 'stores';
@@ -518,7 +518,7 @@ FROM vision_forms WHERE is_disabled = true;
 [ClientLayout] Checking disabled status, storeId: 7a92d0ab-4311-478b-9bf4-cd8c194fc07c
 [ClientLayout] Store query result: { store: null, storeError: { code: 'PGRST116', ... } }
 [ClientLayout] Store not found, falling back to vision_forms check
-[ClientLayout] getSubdomain - host: aura.pixeocommerce.com parts: ["aura", "pixeocommerce", "com"]
+[ClientLayout] getSubdomain - host: demo-store.pixeocommerce.com parts: ["demo-store", "pixeocommerce", "com"]
 [ClientLayout] Vision query result: { vision: { is_disabled: false }, visionError: null }
 [ClientLayout] Vision disabled status: false
 ```
@@ -607,7 +607,7 @@ export async function GET() {
 ```sql
 -- Monitor query performance
 EXPLAIN ANALYZE SELECT is_disabled FROM stores WHERE id = 'store-id';
-EXPLAIN ANALYZE SELECT is_disabled FROM vision_forms WHERE subdomain = 'aura';
+EXPLAIN ANALYZE SELECT is_disabled FROM vision_forms WHERE subdomain = 'demo-store';
 
 -- Add additional indexes if needed
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_stores_id_is_disabled ON stores(id, is_disabled);

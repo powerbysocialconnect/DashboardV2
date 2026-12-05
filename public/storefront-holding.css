@@ -1,0 +1,27 @@
+/* CSS for the static 503 response, which is served without the Next.js app layout. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
+body > div { --gate-background: #FAF7F2; --gate-paper: #FFFDFA; --gate-border: #E9DFD4; --gate-input-border: #918477; --gate-ink: #18181B; --gate-muted: #6F665D; --gate-error: #9A3D2A; display: flex; flex-direction: column; min-height: 100dvh; background: var(--gate-background); color: var(--gate-ink); padding-inline: 1.25rem; }
+main { display: grid; flex: 1; place-items: center; padding-block: 2.5rem; }
+section { width: min(100%, 28rem); padding: 2rem 1.5rem; overflow-wrap: anywhere; border: 1px solid var(--gate-border); border-radius: 1rem; background: var(--gate-paper); }
+section > img { display: block; height: 3rem; max-width: 100%; object-fit: contain; margin-bottom: 1.5rem; }
+section > div[aria-hidden] { width: 2rem; height: 2px; background: var(--gate-accent); margin-bottom: 1.25rem; }
+h1 { margin: 0; font: 2.25rem/1.15 Georgia, serif; text-wrap: balance; }
+section > p { white-space: pre-line; color: var(--gate-muted); }
+form { margin-top: 1.75rem; }
+label { display: block; margin-bottom: .5rem; font-size: .875rem; font-weight: 500; }
+input, button { width: 100%; min-height: 3rem; border-radius: .5rem; font: inherit; }
+input { padding: 0 .75rem; border: 1px solid var(--gate-input-border); background: var(--gate-paper); }
+input[aria-invalid="true"] { border-color: var(--gate-error); }
+p[role="alert"] { color: var(--gate-error); }
+button { margin-top: 1rem; background: var(--gate-ink); color: var(--gate-paper); border: 0; cursor: pointer; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--gate-ink); outline-offset: 2px; }
+footer, nav, footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+footer { width: min(100%, 64rem); margin-inline: auto; justify-content: space-between; padding-block: 1.5rem; border-top: 1px solid var(--gate-border); color: var(--gate-muted); font-size: .875rem; }
+footer a { color: inherit; text-underline-offset: .2em; }
+@media (min-width: 40rem) {
+  body > div { padding-inline: 2rem; }
+  main { padding-block: 4rem; }
+  section { padding: 2.75rem 2.5rem; }
+  h1 { font-size: 3rem; }
+}

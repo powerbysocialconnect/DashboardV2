@@ -58,7 +58,7 @@ test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnT
   assert.equal(okRes.status, 303);
   assert.equal(
     okRes.headers.get("location"),
-    "https://nyla.pixeocommerce.com/products/jacket"
+    "/products/jacket"
   );
   const setCookie = okRes.headers.get("set-cookie") || "";
   assert.ok(setCookie.startsWith(`${ACCESS_COOKIE}=`));
@@ -85,7 +85,7 @@ test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnT
     makeDeps()
   );
   assert.equal(evilRes.status, 303);
-  assert.equal(evilRes.headers.get("location"), "https://nyla.pixeocommerce.com/");
+  assert.equal(evilRes.headers.get("location"), "/");
 
   // 2b. Form POST wrong password -> 303 redirect with ?error=incorrect, and rate limit -> 303 ?error=rate_limited
   const badFormRes = await handleUnlockRequest(
@@ -110,7 +110,7 @@ test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnT
   assert.equal(badFormRes.status, 303);
   assert.equal(
     badFormRes.headers.get("location"),
-    "https://nyla.pixeocommerce.com/products/jacket?error=incorrect"
+    "/products/jacket?error=incorrect"
   );
 
   const rateFormRes = await handleUnlockRequest(
@@ -134,7 +134,7 @@ test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnT
   assert.equal(rateFormRes.status, 303);
   assert.equal(
     rateFormRes.headers.get("location"),
-    "https://nyla.pixeocommerce.com/?error=rate_limited"
+    "/?error=rate_limited"
   );
   assert.equal(rateFormRes.headers.get("retry-after"), "60");
 
@@ -372,7 +372,7 @@ test("F1, open-redirect sanitizeReturnTo, fail-closed rate limit, and clearHostR
   assert.equal(recordErrRes.status, 303);
   assert.equal(
     recordErrRes.headers.get("location"),
-    "https://nyla.pixeocommerce.com/?error=rate_limited"
+    "/?error=rate_limited"
   );
   assert.equal(recordErrRes.headers.get("set-cookie"), null);
 

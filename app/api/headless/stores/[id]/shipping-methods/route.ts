@@ -1,12 +1,11 @@
 import { NextRequest } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   getStoreCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_READ_CACHE_HEADER,
   headlessJson,
 } from "@/lib/headless/http";
-import { assertStorePublic } from "@/lib/headless/storeGate";
+import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -15,10 +14,10 @@ export async function OPTIONS(request: NextRequest, props: { params: Promise<{ i
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const gate = await assertStorePublic(request, storeId);
   if (!gate.ok) return gate.response;
+  const supabase = await getHeadlessStoreClient(gate);
 
   const corsHeaders = gate.corsHeaders;
 

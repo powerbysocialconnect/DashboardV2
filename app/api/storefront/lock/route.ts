@@ -7,11 +7,11 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const location = new URL("/", request.url).toString();
   return new Response(null, {
     status: 303,
     headers: {
-      Location: location,
+      Location: "/",
+      "Cache-Control": "no-store",
       "Set-Cookie": clearAccessCookieHeader(),
     },
   });

@@ -26,6 +26,7 @@ function resolveTsFile(basePath) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true };
   if (specifier.startsWith("next/") && !specifier.endsWith(".js")) {
     return nextResolve(specifier + ".js", context);
   }
@@ -52,7 +53,6 @@ const {
   assertStorePublicWithDeps,
   extractStorefrontAccessToken,
 } = await import("../lib/headless/storeGate");
-const { resolveStorefront } = await import("../lib/storefront/resolveStoreConfig");
 const { ACCESS_COOKIE } = await import("../lib/storefront/access");
 
 type ProxyDeps = Parameters<typeof runProxy>[1];
@@ -71,7 +71,6 @@ function makeProxyDeps(overrides: Partial<NonNullable<ProxyDeps>> = {}): NonNull
       primary_domain: null,
       storefront_password_version: 3,
     }),
-    loadPasswordVersion: async () => 3,
     verifyToken: async (token) => token === "valid-token",
     updateSessionFn: async () => NextResponse.next(),
     findOfflineStoreFn: async () => null,
@@ -120,13 +119,13 @@ test("proxy: password_locked GET / without cookie returns 200 + noindex + no-sto
   assert.equal(res.headers.get("x-store-public-status"), "password_locked");
 });
 
-test("proxy: password_locked deep link GET /products/x without cookie returns 503 + Retry-After", async () => {
+test("proxy: locked deep link rewrites to the HTTP 503 handler", async () => {
   const req = new NextRequest("https://northform.pixeocommerce.com/products/x", {
     headers: { host: "northform.pixeocommerce.com" },
   });
   const res = await runProxy(req, makeProxyDeps());
 
-  assert.equal(res.status, 503);
+  assert.match(res.headers.get("x-middleware-rewrite") || "", /\/storefront-holding\/northform$/);
   assert.equal(res.headers.get("retry-after"), "3600");
   assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.equal(res.headers.get("cache-control"), "no-store, private");
@@ -204,6 +203,7 @@ test("proxy: disabled and suspended_unpaid states use existing store-gate rewrit
           effective_state: state,
           public_notice_copy: null,
           primary_domain: null,
+          storefront_password_version: null,
         }),
       })
     );
@@ -226,6 +226,7 @@ test("proxy: public active store rewrites normally without noindex or Retry-Afte
         effective_state: "active",
         public_notice_copy: null,
         primary_domain: null,
+        storefront_password_version: null,
       }),
     })
   );
@@ -254,7 +255,7 @@ test("storeGate: password_locked without token returns 403 STOREFRONT_LOCKED", a
   assert.equal(res.ok, false);
   if (!res.ok) {
     assert.equal(res.response.status, 403);
-    assert.equal(res.response.headers.get("vary"), "Cookie");
+    assert.equal(res.response.headers.get("vary"), "Origin, Cookie, X-PXC-Storefront-Token");
     const body = await res.response.json();
     assert.equal(body.error.code, "STOREFRONT_LOCKED");
   }
@@ -313,8 +314,7 @@ test("extractStorefrontAccessToken prefers header and parses __pxc_store cookie"
   assert.equal(extractStorefrontAccessToken(reqWithCookie), "cookie-tok+1");
 });
 
-test("resolveStorefront exports function and security invariant: gate files never select storefront_password_hash", () => {
-  assert.equal(typeof resolveStorefront, "function");
+test("gate files never select storefront_password_hash", () => {
   for (const rel of [
     "proxy.ts",
     "lib/headless/storeGate.ts",

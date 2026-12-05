@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { findOfflineStoreForHost } from "@/lib/storefront/paused-store";
-import { resolveStoreGateCached } from "@/lib/stores/hostname";
+import { resolveStorefrontHostGate, type StorefrontHostGate } from "@/lib/storefront/resolveHostGate";
 import {
   isLocalDevHost,
   isPlatformAdminPath,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/stores/routing";
 import { isStorePubliclyAccessible, type EffectiveStoreState } from "@/lib/stores/storeState";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/storefront/access";
+import { getStorefrontSessionRole } from "@/lib/storefront/storefrontSession";
 import { createServerClient } from "@supabase/ssr";
 
 const PLATFORM_RESERVED_SUBDOMAINS = new Set([
@@ -78,35 +79,30 @@ function rewriteToPasswordGate(
   const { pathname } = request.nextUrl;
   const isRootPath = pathname === "/";
   const url = request.nextUrl.clone();
-  url.pathname = `/store/${subdomain}${isRootPath ? "" : pathname}`;
+  url.pathname = isRootPath ? `/store/${subdomain}` : `/storefront-holding/${subdomain}`;
+  url.search = "";
 
-  const response = NextResponse.rewrite(url, {
-    status: isRootPath ? 200 : 503,
-  });
+  const requestHeaders = new Headers(request.headers);
+  const returnTo = request.nextUrl.clone();
+  const unlockError = returnTo.searchParams.get("error");
+  returnTo.searchParams.delete("error");
+  requestHeaders.set("x-store-pathname", returnTo.pathname + returnTo.search);
+  requestHeaders.delete("x-store-unlock-error");
+  if (unlockError === "incorrect" || unlockError === "rate_limited") {
+    requestHeaders.set("x-store-unlock-error", unlockError);
+  }
+
+  const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   applyPasswordLockedHeaders(response.headers, isRootPath);
   response.headers.set("x-store-subdomain", subdomain);
   response.headers.set("x-store-public-status", "password_locked");
   response.headers.set("x-store-pathname", pathname);
-  const unlockError = request.nextUrl.searchParams.get("error");
-  if (unlockError === "incorrect" || unlockError === "rate_limited") {
-    response.headers.set("x-store-unlock-error", unlockError);
-  }
-  if (isCustomDomain) {
-    response.headers.set("x-custom-domain", cleanHost);
-  }
+  if (isCustomDomain) response.headers.set("x-custom-domain", cleanHost);
   return response;
 }
 
 export interface ProxyDeps {
-  resolveGate: (cleanHost: string) => Promise<{
-    store_id: string;
-    subdomain: string;
-    effective_state: EffectiveStoreState;
-    public_notice_copy: string | null;
-    primary_domain: string | null;
-    storefront_password_version?: number | null;
-  } | null>;
-  loadPasswordVersion: (storeId: string) => Promise<number>;
+  resolveGate: (cleanHost: string) => Promise<StorefrontHostGate | null>;
   verifyToken: (
     token: string | undefined,
     opts: { storeId: string; version: number }
@@ -125,7 +121,8 @@ export async function runProxy(
     pathname.startsWith("/api/webhooks/") ||
     pathname.startsWith("/auth/") ||
     pathname === "/api/storefront/unlock" ||
-    pathname === "/api/storefront/lock"
+    pathname === "/api/storefront/lock" ||
+    pathname === "/storefront-holding.css"
   ) {
     return NextResponse.next();
   }
@@ -181,20 +178,26 @@ export async function runProxy(
         }
       );
 
-  const gate = deps
-    ? await deps.resolveGate(cleanHost)
-    : await resolveStoreGateCached(supabase!, cleanHost);
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") {
+    return NextResponse.next();
+  }
+  const bypassStoreGate = shouldBypassCanonicalRedirect(pathname);
 
-  const isMetadataOrBypass =
-    shouldBypassCanonicalRedirect(pathname) ||
-    pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml";
+  let gate: StorefrontHostGate | null;
+  try {
+    gate = deps ? await deps.resolveGate(cleanHost) : await resolveStorefrontHostGate(supabase!, cleanHost);
+  } catch {
+    if (bypassStoreGate) return NextResponse.next();
+    const response = new NextResponse("Storefront temporarily unavailable.", { status: 503 });
+    applyPasswordLockedHeaders(response.headers, false);
+    return response;
+  }
 
   if (
     gate &&
     gate.effective_state !== "password_locked" &&
     !isStorePubliclyAccessible(gate.effective_state) &&
-    !isMetadataOrBypass
+    !bypassStoreGate
   ) {
     return rewriteToGate(
       request,
@@ -227,33 +230,19 @@ export async function runProxy(
       return NextResponse.redirect(redirectUrl, canonicalDecision.status);
     }
 
-    if (!isMetadataOrBypass) {
-      let version =
-        typeof (gate as { storefront_password_version?: unknown }).storefront_password_version ===
-        "number"
-          ? (gate as { storefront_password_version: number }).storefront_password_version
-          : undefined;
-      if (version === undefined) {
-        if (deps) {
-          version = await deps.loadPasswordVersion(gate.store_id);
-        } else {
-          const { data: versionRow } = await supabase!
-            .from("stores")
-            .select("access_mode, storefront_password_version")
-            .eq("id", gate.store_id)
-            .maybeSingle();
-          version =
-            typeof (versionRow as { storefront_password_version?: unknown } | null)
-              ?.storefront_password_version === "number"
-              ? (versionRow as { storefront_password_version: number }).storefront_password_version
-              : 0;
-        }
-      }
-
+    if (!bypassStoreGate) {
+      const version = gate.storefront_password_version;
       const token = request.cookies.get(ACCESS_COOKIE)?.value;
-      passwordUnlocked = deps
-        ? await deps.verifyToken(token, { storeId: gate.store_id, version })
-        : await verifyAccessToken(token, { storeId: gate.store_id, version });
+      const verifyToken = deps?.verifyToken ?? verifyAccessToken;
+      passwordUnlocked = typeof version === "number" &&
+        await verifyToken(token, { storeId: gate.store_id, version });
+
+      // Deep links need an explicit HTTP status. Check only requests carrying a
+      // Supabase session here so an owner preview can reach the original page.
+      if (!passwordUnlocked && pathname !== "/" && supabase &&
+        request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+        passwordUnlocked = Boolean(await getStorefrontSessionRole(supabase, { id: gate.store_id }));
+      }
 
       if (!passwordUnlocked) {
         const isCustomDomain =
@@ -300,6 +289,12 @@ export async function runProxy(
     if (decision.isCustomDomain) {
       response.headers.set("x-custom-domain", cleanHost);
     }
+    return response;
+  }
+
+  if (passwordUnlocked && gate && (pathname === `/store/${gate.subdomain}` || pathname.startsWith(`/store/${gate.subdomain}/`))) {
+    const response = NextResponse.next();
+    applyPasswordLockedHeaders(response.headers, true);
     return response;
   }
 

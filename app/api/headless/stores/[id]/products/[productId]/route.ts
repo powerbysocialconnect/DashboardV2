@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   getStoreCorsHeaders,
   handleHeadlessOptions,
@@ -8,7 +7,7 @@ import {
   slugifyProductName,
 } from "@/lib/headless/http";
 import { normalizeHeadlessVariants, pruneOptionGroups } from "@/lib/headless/variants";
-import { assertStorePublic } from "@/lib/headless/storeGate";
+import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 
 export async function OPTIONS(
   request: NextRequest,
@@ -26,10 +25,10 @@ export async function GET(
   props: { params: Promise<{ id: string; productId: string }> }
 ) {
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
   const storeId = params.id;
   const gate = await assertStorePublic(request, storeId);
   if (!gate.ok) return gate.response;
+  const supabase = await getHeadlessStoreClient(gate);
 
   const productIdOrSlug = decodeURIComponent(params.productId);
   const corsHeaders = await getStoreCorsHeaders(request, storeId);

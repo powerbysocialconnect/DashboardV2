@@ -118,7 +118,8 @@ function redirectWithError(
   return new Response(null, {
     status: 303,
     headers: {
-      Location: target.toString(),
+      Location: target.pathname + target.search + target.hash,
+      "Cache-Control": "no-store",
       ...(retryAfter ? { "Retry-After": retryAfter } : {}),
     },
   });
@@ -239,7 +240,7 @@ export async function handleUnlockRequest(
     const accept = request.headers.get("accept") || "";
     return Response.json(
       accept.includes("application/json") ? { ok: true, token } : { ok: true },
-      { status: 200, headers: { "Set-Cookie": cookieHeader } }
+      { status: 200, headers: { "Set-Cookie": cookieHeader, "Cache-Control": "no-store" } }
     );
   }
 
@@ -249,7 +250,10 @@ export async function handleUnlockRequest(
   return new Response(null, {
     status: 303,
     headers: {
-      Location: successUrl.toString(),
+      // Relative Location keeps the browser on the storefront host even when
+      // Next.js uses its internal listening address in request.url.
+      Location: successUrl.pathname + successUrl.search + successUrl.hash,
+      "Cache-Control": "no-store",
       "Set-Cookie": cookieHeader,
     },
   });

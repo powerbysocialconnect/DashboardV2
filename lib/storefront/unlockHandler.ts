@@ -75,6 +75,29 @@ export function extractClientIp(headers: Headers): string {
   return headers.get("x-real-ip")?.trim() || "0.0.0.0";
 }
 
+function wantsJsonResponse(headers: Headers): boolean {
+  const accept = headers.get("accept") || "";
+  const contentType = headers.get("content-type") || "";
+  return accept.includes("application/json") || contentType.includes("application/json");
+}
+
+function redirectWithError(
+  requestUrl: string,
+  returnToRaw: string | undefined,
+  errorCode: "incorrect" | "rate_limited",
+  retryAfter?: string
+): Response {
+  const target = new URL(sanitizeReturnTo(returnToRaw), requestUrl);
+  target.searchParams.set("error", errorCode);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: target.toString(),
+      ...(retryAfter ? { "Retry-After": retryAfter } : {}),
+    },
+  });
+}
+
 export async function handleUnlockRequest(
   request: Request,
   deps: UnlockDeps
@@ -83,6 +106,7 @@ export async function handleUnlockRequest(
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const prefersJson = wantsJsonResponse(request.headers);
   let subdomain = "";
   let password = "";
   let returnToRaw: string | undefined;
@@ -108,12 +132,16 @@ export async function handleUnlockRequest(
   }
 
   if (!subdomain || !password) {
-    return Response.json({ error: "Incorrect password" }, { status: 401 });
+    return prefersJson
+      ? Response.json({ error: "Incorrect password" }, { status: 401 })
+      : redirectWithError(request.url, returnToRaw, "incorrect");
   }
 
   const store = await deps.findStoreBySubdomain(subdomain);
   if (!store || store.access_mode !== "password" || !store.storefront_password_hash) {
-    return Response.json({ error: "Incorrect password" }, { status: 401 });
+    return prefersJson
+      ? Response.json({ error: "Incorrect password" }, { status: 401 })
+      : redirectWithError(request.url, returnToRaw, "incorrect");
   }
 
   const ipHash = await hashIp(extractClientIp(request.headers));
@@ -128,16 +156,20 @@ export async function handleUnlockRequest(
   ]);
 
   if (recentMinuteFailures >= 5) {
-    return Response.json(
-      { error: "Too many attempts. Try again shortly." },
-      { status: 429, headers: { "Retry-After": "60" } }
-    );
+    return prefersJson
+      ? Response.json(
+          { error: "Too many attempts. Try again shortly." },
+          { status: 429, headers: { "Retry-After": "60" } }
+        )
+      : redirectWithError(request.url, returnToRaw, "rate_limited", "60");
   }
   if (recentHourFailures >= 20) {
-    return Response.json(
-      { error: "Too many attempts. Try again later." },
-      { status: 429, headers: { "Retry-After": "3600" } }
-    );
+    return prefersJson
+      ? Response.json(
+          { error: "Too many attempts. Try again later." },
+          { status: 429, headers: { "Retry-After": "3600" } }
+        )
+      : redirectWithError(request.url, returnToRaw, "rate_limited", "3600");
   }
 
   const verifyFn = deps.verifyPassword ?? verifyStorefrontPassword;
@@ -150,7 +182,9 @@ export async function handleUnlockRequest(
   });
 
   if (!ok) {
-    return Response.json({ error: "Incorrect password" }, { status: 401 });
+    return prefersJson
+      ? Response.json({ error: "Incorrect password" }, { status: 401 })
+      : redirectWithError(request.url, returnToRaw, "incorrect");
   }
 
   const version = store.storefront_password_version ?? 0;
@@ -161,8 +195,7 @@ export async function handleUnlockRequest(
   });
 
   const cookieHeader = accessCookieHeader(token, ACCESS_COOKIE_TTL_SECONDS);
-  const accept = request.headers.get("accept") || "";
-  if (accept.includes("application/json")) {
+  if (prefersJson) {
     return Response.json(
       { ok: true, token },
       { status: 200, headers: { "Set-Cookie": cookieHeader } }
@@ -170,11 +203,12 @@ export async function handleUnlockRequest(
   }
 
   const safeReturnTo = sanitizeReturnTo(returnToRaw);
-  const location = new URL(safeReturnTo, request.url).toString();
+  const successUrl = new URL(safeReturnTo, request.url);
+  successUrl.searchParams.delete("error");
   return new Response(null, {
     status: 303,
     headers: {
-      Location: location,
+      Location: successUrl.toString(),
       "Set-Cookie": cookieHeader,
     },
   });

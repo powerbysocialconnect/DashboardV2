@@ -58,24 +58,76 @@ test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnT
   assert.ok(setCookie.includes("SameSite=Lax"));
   assert.equal(/Domain=/i.test(setCookie), false);
 
-  // 2. Evil returnTo -> redirects to /
+  // 2. Evil returnTo -> redirects to / (form POST)
+  const evilForm = new URLSearchParams({
+    subdomain: "nyla",
+    password: "SecretDrop#2026",
+    returnTo: "https://evil.com",
+  });
   const evilRes = await handleUnlockRequest(
     new Request("https://nyla.pixeocommerce.com/api/storefront/unlock", {
       method: "POST",
       headers: {
         origin: "https://nyla.pixeocommerce.com",
-        "content-type": "application/json",
+        "content-type": "application/x-www-form-urlencoded",
       },
-      body: JSON.stringify({
-        subdomain: "nyla",
-        password: "SecretDrop#2026",
-        returnTo: "https://evil.com",
-      }),
+      body: evilForm,
     }),
     makeDeps()
   );
   assert.equal(evilRes.status, 303);
   assert.equal(evilRes.headers.get("location"), "https://nyla.pixeocommerce.com/");
+
+  // 2b. Form POST wrong password -> 303 redirect with ?error=incorrect, and rate limit -> 303 ?error=rate_limited
+  const badFormRes = await handleUnlockRequest(
+    new Request("https://nyla.pixeocommerce.com/api/storefront/unlock", {
+      method: "POST",
+      headers: {
+        origin: "https://nyla.pixeocommerce.com",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        subdomain: "nyla",
+        password: "wrong-password-123",
+        returnTo: "/products/jacket",
+      }),
+    }),
+    {
+      ...makeDeps(),
+      countRecentFailures: async () => 0,
+      recordAttempt: async () => {},
+    }
+  );
+  assert.equal(badFormRes.status, 303);
+  assert.equal(
+    badFormRes.headers.get("location"),
+    "https://nyla.pixeocommerce.com/products/jacket?error=incorrect"
+  );
+
+  const rateFormRes = await handleUnlockRequest(
+    new Request("https://nyla.pixeocommerce.com/api/storefront/unlock", {
+      method: "POST",
+      headers: {
+        origin: "https://nyla.pixeocommerce.com",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        subdomain: "nyla",
+        password: "SecretDrop#2026",
+        returnTo: "https://evil.com",
+      }),
+    }),
+    {
+      ...makeDeps(),
+      countRecentFailures: async () => 5,
+    }
+  );
+  assert.equal(rateFormRes.status, 303);
+  assert.equal(
+    rateFormRes.headers.get("location"),
+    "https://nyla.pixeocommerce.com/?error=rate_limited"
+  );
+  assert.equal(rateFormRes.headers.get("retry-after"), "60");
 
   // 3. Cross-site Origin -> 403
   const crossRes = await handleUnlockRequest(

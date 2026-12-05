@@ -1,13 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
 import { handleRefundEvent } from "@/lib/commerce/refund";
-import {
-  sendMerchantNewOrderEmail,
-  sendOrderConfirmationEmail,
-} from "@/lib/email/resend";
+import { sendNewOrderEmails } from "@/lib/email/send";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -511,90 +508,26 @@ async function handleCheckoutCompleted(
   });
 
   if (paid) {
-    try {
-      const { data: storeInfo } = await supabase
-        .from("stores")
-        .select("name, owner_id")
-        .eq("id", resolved.storeId)
-        .maybeSingle();
-
-      const storeName = storeInfo?.name || "PixeoCommerce Store";
-      const emailItems = productsArray.map((item) => ({
-        name: item.name,
-        quantity: item.quantity,
-        lineTotal: item.price,
-      }));
-      const currency = String(orderData.currency || "GBP");
-
-      const shopperEmail = fullSession.customer_details?.email;
-      const shopperName =
-        fullSession.customer_details?.name || metadata.customer_name || null;
-
-      if (shopperEmail) {
-        const res = await sendOrderConfirmationEmail({
-          to: shopperEmail,
-          customerName: shopperName,
-          storeName,
-          orderId: order.id,
-          currency,
-          subtotal: Number(orderData.subtotal ?? 0),
-          shippingCost: Number(orderData.shipping_cost ?? 0),
-          discountAmount: Number(orderData.discount_amount ?? 0),
-          total: Number(orderData.total ?? 0),
-          items: emailItems,
-        });
-        if (!res.ok) {
-          console.error(`[stripe-webhook] Shopper confirmation email failed for order ${order.id}:`, res.error);
-        }
-      }
-
-      let ownerEmail: string | null = null;
-      if (storeInfo?.owner_id) {
-        const { data: ownerProfile } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("id", storeInfo.owner_id)
-          .maybeSingle();
-        ownerEmail = ownerProfile?.email ?? null;
-      }
-
-      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || null;
-
-      if (ownerEmail) {
-        const res = await sendMerchantNewOrderEmail({
-          to: ownerEmail,
-          storeName,
-          orderId: order.id,
-          customerEmail: shopperEmail,
-          customerName: shopperName,
-          currency,
-          total: Number(orderData.total ?? 0),
-          items: emailItems,
-        });
-        if (!res.ok) {
-          console.error(`[stripe-webhook] Merchant alert email failed for order ${order.id}:`, res.error);
-        }
-      }
-
-      if (adminEmail && adminEmail.toLowerCase() !== ownerEmail?.toLowerCase()) {
-        const res = await sendMerchantNewOrderEmail({
-          to: adminEmail,
-          storeName,
-          orderId: order.id,
-          customerEmail: shopperEmail,
-          customerName: shopperName,
-          currency,
-          total: Number(orderData.total ?? 0),
-          items: emailItems,
-          idempotencyKey: `admin-alert/${order.id}`,
-        });
-        if (!res.ok) {
-          console.error(`[stripe-webhook] Admin alert email failed for order ${order.id}:`, res.error);
-        }
-      }
-    } catch (emailErr) {
-      console.error(`[stripe-webhook] Order email dispatch error for order ${order.id}:`, emailErr);
-    }
+    // Sent after the response, so a slow or failing email never delays the order or webhook.
+    after(() =>
+      sendNewOrderEmails({
+        admin: supabase,
+        stripe,
+        session: fullSession,
+        stripeAccount: event.account,
+        storeId: resolved.storeId,
+        orderId: order.id,
+        paymentIntentId: orderData.stripe_payment_intent_id as string | null,
+        currency: String(orderData.currency || "GBP"),
+        subtotal: fullSession.amount_subtotal == null ? null : Number(orderData.subtotal),
+        shippingCost: Number(orderData.shipping_cost ?? 0),
+        discountAmount: Number(orderData.discount_amount ?? 0),
+        // Stripe's own figure; the order row still stores tax as 0.
+        tax: (fullSession.total_details?.amount_tax ?? 0) / 100,
+        total: Number(orderData.total ?? 0),
+        products: productsArray,
+      })
+    );
   }
 }
 

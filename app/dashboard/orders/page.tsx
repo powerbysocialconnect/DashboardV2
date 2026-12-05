@@ -199,8 +199,22 @@ export default function OrdersPage() {
         .eq("id", orderId);
       if (error) throw error;
 
+      // "Shipped" goes through fulfilment so the customer gets the dispatch email.
+      let shipped = false;
+      if (newStatus === "shipped") {
+        const res = await fetch(`/api/dashboard/orders/${orderId}/fulfillment`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fulfillment_status: "shipped" }),
+        });
+        if (!res.ok) throw new Error("Could not update fulfilment");
+        shipped = true;
+      }
+
       setSelectedOrder((prev) =>
-        prev ? { ...prev, status: newStatus } : null
+        prev
+          ? { ...prev, status: newStatus, ...(shipped ? { fulfillment_status: "shipped" } : {}) }
+          : null
       );
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
@@ -589,6 +603,7 @@ export default function OrdersPage() {
               <Separator />
 
               <FulfillmentPanel
+                key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}`}
                 order={selectedOrder as Order}
                 apiBasePath="/api/dashboard/orders"
                 onUpdated={() => {

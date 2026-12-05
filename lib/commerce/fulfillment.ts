@@ -69,6 +69,15 @@ export async function updateOrderFulfillment(
     }
   }
 
+  const { data: previous } = await supabase
+    .from("orders")
+    .select("fulfillment_status")
+    .eq("id", input.orderId)
+    .eq("store_id", input.storeId)
+    .maybeSingle();
+  const becameShipped =
+    input.fulfillmentStatus === "shipped" && previous?.fulfillment_status !== "shipped";
+
   const { error } = await supabase
     .from("orders")
     .update(updateData)
@@ -114,5 +123,5 @@ export async function updateOrderFulfillment(
     });
   }
 
-  return { success: true };
+  return { success: true, becameShipped };
 }

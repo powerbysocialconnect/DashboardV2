@@ -141,6 +141,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
     // 2. Fetch Shipping Method if provided (scoped to storeId)
     let shippingRateData = null;
+    let shippingChoice: Record<string, string> = {};
     if (shipping_rate_id) {
       const { data: shippingMethod } = await supabase
         .from("shipping_methods")
@@ -150,6 +151,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         .single();
 
       if (shippingMethod) {
+        // Kept on the session for the order emails; orders have no column for either.
+        shippingChoice = {
+          shipping_method: String(shippingMethod.name || "").slice(0, 500),
+          delivery_estimate: String(shippingMethod.estimated_days || "").slice(0, 500),
+        };
         shippingRateData = {
           display_name: shippingMethod.name,
           type: "fixed_amount" as const,
@@ -361,6 +367,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         discount_code: discount_code || "",
         customer_name: `${customer_details?.firstName || ""} ${customer_details?.lastName || ""}`.trim(),
         customer_address: customer_details?.address || "",
+        ...(needsShipping ? shippingChoice : {}),
       },
     };
 

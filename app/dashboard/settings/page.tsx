@@ -548,7 +548,7 @@ export default function SettingsPage() {
               </p>
             </div>
             <Button variant="outline" asChild>
-              <Link href="/dashboard/settings/shipping">
+              <Link href="/dashboard/shipping">
                 Configure Methods
               </Link>
             </Button>

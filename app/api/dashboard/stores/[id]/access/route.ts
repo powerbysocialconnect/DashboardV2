@@ -24,16 +24,28 @@ export async function PATCH(
       return user.id;
     },
     findStoreById: async (id) => {
-      const { data, error } = await admin
+      const { data: store, error } = await admin
         .from("stores")
         .select(
-          "id, owner_id, subdomain, access_mode, storefront_password_hash, storefront_password_version, storefront_page"
+          "id, owner_id, subdomain, access_mode, storefront_password_version, storefront_page"
         )
         .eq("id", id)
         .maybeSingle();
 
-      if (error || !data) return null;
-      return data;
+      if (error || !store) return null;
+
+      const { data: secret, error: secretError } = await admin
+        .from("store_access_secrets")
+        .select("password_hash")
+        .eq("store_id", store.id)
+        .maybeSingle();
+
+      if (secretError) return null;
+
+      return {
+        ...store,
+        storefront_password_hash: secret?.password_hash ?? null,
+      };
     },
     isAdminUser: async (userId) => {
       const { data } = await admin
@@ -44,8 +56,43 @@ export async function PATCH(
       return Boolean(data?.is_admin);
     },
     updateStoreAccess: async (id, patch) => {
-      const { error } = await admin.from("stores").update(patch).eq("id", id);
-      return { error: error ? error.message : null };
+      const { storefront_password_hash, ...storePatch } = patch;
+
+      if (typeof storefront_password_hash === "string") {
+        const { error: secretError } = await admin
+          .from("store_access_secrets")
+          .upsert(
+            {
+              store_id: id,
+              password_hash: storefront_password_hash,
+              updated_at: patch.updated_at,
+            },
+            { onConflict: "store_id" }
+          );
+        if (secretError) {
+          return { error: secretError.message };
+        }
+      }
+
+      const { error: storeError } = await admin
+        .from("stores")
+        .update(storePatch)
+        .eq("id", id);
+      if (storeError) {
+        return { error: storeError.message };
+      }
+
+      if (storefront_password_hash === null) {
+        const { error: deleteError } = await admin
+          .from("store_access_secrets")
+          .delete()
+          .eq("store_id", id);
+        if (deleteError) {
+          return { error: deleteError.message };
+        }
+      }
+
+      return { error: null };
     },
     clearHostCache: (subdomain) => {
       clearHostResolutionCache(subdomain);

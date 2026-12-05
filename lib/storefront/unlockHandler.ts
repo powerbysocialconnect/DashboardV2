@@ -32,14 +32,28 @@ export interface UnlockDeps {
   verifyPassword?: (hash: string, pw: string) => Promise<boolean>;
 }
 
-export function sanitizeReturnTo(raw: string | undefined | null): string {
+export function sanitizeReturnTo(
+  raw: string | undefined | null,
+  requestUrl = "https://placeholder.local"
+): string {
   if (!raw || typeof raw !== "string") return "/";
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
     return "/";
   }
-  if (/[\r\n\0]/.test(trimmed)) return "/";
-  return trimmed;
+  if (/[\u0000-\u001F\u007F\\]/.test(trimmed)) {
+    return "/";
+  }
+  try {
+    const base = new URL(requestUrl);
+    const resolved = new URL(trimmed, base);
+    if (resolved.origin !== base.origin) {
+      return "/";
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return "/";
+  }
 }
 
 export function isSameOriginRequest(headers: Headers, requestUrl: string): boolean {
@@ -99,7 +113,7 @@ function redirectWithError(
   errorCode: "incorrect" | "rate_limited",
   retryAfter?: string
 ): Response {
-  const target = new URL(sanitizeReturnTo(returnToRaw), requestUrl);
+  const target = new URL(sanitizeReturnTo(returnToRaw, requestUrl), requestUrl);
   target.searchParams.set("error", errorCode);
   return new Response(null, {
     status: 303,
@@ -161,11 +175,19 @@ export async function handleUnlockRequest(
   const oneMinuteAgo = new Date(now - 60 * 1000).toISOString();
   const oneHourAgo = new Date(now - 60 * 60 * 1000).toISOString();
 
-  // Check rate limit BEFORE Argon2 verification
-  const [recentMinuteFailures, recentHourFailures] = await Promise.all([
-    deps.countRecentFailures(store.id, ipHash, oneMinuteAgo),
-    deps.countRecentFailures(store.id, ipHash, oneHourAgo),
-  ]);
+  // Check rate limit BEFORE Argon2 verification (fail closed on DB errors)
+  let recentMinuteFailures: number;
+  let recentHourFailures: number;
+  try {
+    [recentMinuteFailures, recentHourFailures] = await Promise.all([
+      deps.countRecentFailures(store.id, ipHash, oneMinuteAgo),
+      deps.countRecentFailures(store.id, ipHash, oneHourAgo),
+    ]);
+  } catch {
+    return prefersJson
+      ? Response.json({ error: "Service temporarily unavailable" }, { status: 503 })
+      : redirectWithError(request.url, returnToRaw, "rate_limited", "60");
+  }
 
   if (recentMinuteFailures >= 5) {
     return prefersJson
@@ -187,11 +209,17 @@ export async function handleUnlockRequest(
   const verifyFn = deps.verifyPassword ?? verifyStorefrontPassword;
   const ok = await verifyFn(store.storefront_password_hash, password);
 
-  await deps.recordAttempt({
-    storeId: store.id,
-    ipHash,
-    success: ok,
-  });
+  try {
+    await deps.recordAttempt({
+      storeId: store.id,
+      ipHash,
+      success: ok,
+    });
+  } catch {
+    return prefersJson
+      ? Response.json({ error: "Service temporarily unavailable" }, { status: 503 })
+      : redirectWithError(request.url, returnToRaw, "rate_limited", "60");
+  }
 
   if (!ok) {
     return prefersJson
@@ -215,7 +243,7 @@ export async function handleUnlockRequest(
     );
   }
 
-  const safeReturnTo = sanitizeReturnTo(returnToRaw);
+  const safeReturnTo = sanitizeReturnTo(returnToRaw, request.url);
   const successUrl = new URL(safeReturnTo, request.url);
   successUrl.searchParams.delete("error");
   return new Response(null, {

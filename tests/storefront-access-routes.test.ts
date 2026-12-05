@@ -5,9 +5,17 @@ process.env.STOREFRONT_ACCESS_SECRET =
   "test-secret-key-at-least-32-bytes-long-123456";
 
 import { ACCESS_COOKIE, hashIp, hashStorefrontPassword } from "../lib/storefront/access";
-import { extractClientIp, handleUnlockRequest } from "../lib/storefront/unlockHandler";
+import {
+  extractClientIp,
+  handleUnlockRequest,
+  sanitizeReturnTo,
+} from "../lib/storefront/unlockHandler";
 import { handleAccessPatch } from "../lib/storefront/accessHandler";
-import { getStoresByOwner } from "../lib/stores/getStoreByOwner";
+import {
+  clearHostResolutionCache,
+  resolveStoreGateCached,
+  resolveStoreHostCached,
+} from "../lib/stores/hostname";
 
 test("POST /api/storefront/unlock handles valid, wrong, rate limit, evil returnTo, and cross-origin", async () => {
   const pwHash = await hashStorefrontPassword("SecretDrop#2026");
@@ -270,7 +278,8 @@ test("PATCH /api/dashboard/stores/[id]/access enforces ownership, validation, ro
   assert.notEqual(state.savedPatch.storefront_password_hash, genBody.generatedPassword);
 });
 
-test("F1 & F6: spoofed first XFF does not change IP bucket, and getStoresByOwner strips hash", async () => {
+test("F1, open-redirect sanitizeReturnTo, fail-closed rate limit, and clearHostResolutionCache by subdomain", async () => {
+  // 1. F1: spoofed first XFF does not change IP bucket
   const hSpoofA = await hashIp(
     extractClientIp(
       new Headers({
@@ -297,26 +306,122 @@ test("F1 & F6: spoofed first XFF does not change IP bucket, and getStoresByOwner
   );
   assert.equal(hFallbackA, hFallbackB);
 
-  const mockSupabase = {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          order: async () => ({
-            data: [
-              {
-                id: "store-1",
-                subdomain: "nyla",
-                storefront_password_hash: "$argon2id$secret",
-              },
-            ],
-            error: null,
-          }),
-        }),
+  // 2. sanitizeReturnTo blocks control chars, backslashes, and cross-origin redirects
+  const originUrl = "https://nyla.pixeocommerce.com/api/storefront/unlock";
+  assert.equal(sanitizeReturnTo("/\t/evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/\r/evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/\\evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("//evil.example", originUrl), "/");
+  assert.equal(sanitizeReturnTo("https://evil.example/a", originUrl), "/");
+  assert.equal(sanitizeReturnTo("/products/jacket?v=1#top", originUrl), "/products/jacket?v=1#top");
+
+  // 3. Fail-closed rate limit on countRecentFailures / recordAttempt errors
+  const pwHash = await hashStorefrontPassword("SecretDrop#2026");
+  const baseStore = async () => ({
+    id: "store-uuid-1",
+    subdomain: "nyla",
+    access_mode: "password",
+    storefront_password_hash: pwHash,
+    storefront_password_version: 2,
+  });
+
+  const countErrRes = await handleUnlockRequest(
+    new Request(originUrl, {
+      method: "POST",
+      headers: {
+        origin: "https://nyla.pixeocommerce.com",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ subdomain: "nyla", password: "SecretDrop#2026" }),
+    }),
+    {
+      findStoreBySubdomain: baseStore,
+      countRecentFailures: async () => {
+        throw new Error("DB down");
+      },
+      recordAttempt: async () => {},
+    }
+  );
+  assert.equal(countErrRes.status, 503);
+  assert.equal(countErrRes.headers.get("set-cookie"), null);
+
+  const recordErrRes = await handleUnlockRequest(
+    new Request(originUrl, {
+      method: "POST",
+      headers: {
+        origin: "https://nyla.pixeocommerce.com",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        subdomain: "nyla",
+        password: "SecretDrop#2026",
+        returnTo: "/\t/evil.example",
       }),
     }),
-  } as unknown as Parameters<typeof getStoresByOwner>[0];
+    {
+      findStoreBySubdomain: baseStore,
+      countRecentFailures: async () => 0,
+      recordAttempt: async () => {
+        throw new Error("Insert failed");
+      },
+    }
+  );
+  assert.equal(recordErrRes.status, 303);
+  assert.equal(
+    recordErrRes.headers.get("location"),
+    "https://nyla.pixeocommerce.com/?error=rate_limited"
+  );
+  assert.equal(recordErrRes.headers.get("set-cookie"), null);
 
-  const stores = await getStoresByOwner(mockSupabase, "owner-1");
-  assert.equal(stores.length, 1);
-  assert.equal("storefront_password_hash" in stores[0], false);
+  // 4. clearHostResolutionCache(subdomain) evicts full-host and custom-domain entries
+  let rpcCalls = 0;
+  const mockSupabase = {
+    rpc: async (fn: string, params: { p_host: string }) => {
+      rpcCalls += 1;
+      if (fn === "resolve_store_host") {
+        return {
+          data: [
+            {
+              store_id: "store-1",
+              subdomain: "nyla",
+              public_status: "active",
+              primary_domain: "shop.nyla.com",
+            },
+          ],
+          error: null,
+        };
+      }
+      return {
+        data: [
+          {
+            store_id: "store-1",
+            subdomain: "nyla",
+            effective_state: "password_locked",
+            public_notice_copy: null,
+            name: "Nyla",
+            logo_url: null,
+            primary_domain: "shop.nyla.com",
+            storefront_password_version: 2,
+          },
+        ],
+        error: null,
+      };
+    },
+  } as unknown as Parameters<typeof resolveStoreHostCached>[0];
+
+  clearHostResolutionCache();
+  await resolveStoreHostCached(mockSupabase, "nyla.pixeocommerce.com");
+  await resolveStoreGateCached(mockSupabase, "shop.nyla.com");
+  assert.equal(rpcCalls, 2);
+
+  // Cached hit
+  await resolveStoreHostCached(mockSupabase, "nyla.pixeocommerce.com");
+  await resolveStoreGateCached(mockSupabase, "shop.nyla.com");
+  assert.equal(rpcCalls, 2);
+
+  // Evict by subdomain only -> both full-host entries must be cleared
+  clearHostResolutionCache("nyla");
+  await resolveStoreHostCached(mockSupabase, "nyla.pixeocommerce.com");
+  await resolveStoreGateCached(mockSupabase, "shop.nyla.com");
+  assert.equal(rpcCalls, 4);
 });

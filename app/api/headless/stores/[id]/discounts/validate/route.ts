@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import {
-  getStoreCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_NO_STORE_HEADER,
   headlessJson,
 } from "@/lib/headless/http";
 import { assertStorePublic } from "@/lib/headless/storeGate";
+import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -17,7 +17,6 @@ async function validateDiscountCode(request: NextRequest, storeId: string, code:
   const gate = await assertStorePublic(request, storeId);
   if (!gate.ok) return gate.response;
 
-  const supabase = await createServerSupabaseClient();
   const corsHeaders = gate.corsHeaders;
 
   if (!code || !code.trim()) {
@@ -33,60 +32,16 @@ async function validateDiscountCode(request: NextRequest, storeId: string, code:
   }
 
   try {
-    const { data: discount, error } = await supabase
-      .from("discounts")
-      .select("*")
-      .eq("store_id", storeId)
-      .eq("code", code.trim().toUpperCase())
-      .eq("is_active", true)
-      .maybeSingle();
+    const admin = createAdminClient();
+    const result = await lookupAndValidateDiscount(admin, storeId, code);
 
-    if (error || !discount) {
+    if (!result.valid) {
       return headlessJson(
         {
           valid: false,
           error: {
-            code: "INVALID_DISCOUNT",
-            message: "Invalid or inactive discount code",
-          },
-        },
-        { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
-      );
-    }
-
-    if (discount.expires_at && new Date(discount.expires_at) < new Date()) {
-      return headlessJson(
-        {
-          valid: false,
-          error: {
-            code: "DISCOUNT_EXPIRED",
-            message: "This discount code has expired",
-          },
-        },
-        { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
-      );
-    }
-
-    if (discount.max_uses && discount.uses_count >= discount.max_uses) {
-      return headlessJson(
-        {
-          valid: false,
-          error: {
-            code: "DISCOUNT_LIMIT_REACHED",
-            message: "This discount code has reached its usage limit",
-          },
-        },
-        { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
-      );
-    }
-
-    if (discount.starts_at && new Date(discount.starts_at) > new Date()) {
-      return headlessJson(
-        {
-          valid: false,
-          error: {
-            code: "DISCOUNT_NOT_YET_ACTIVE",
-            message: "This discount code is not yet active",
+            code: result.reason,
+            message: result.message,
           },
         },
         { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
@@ -96,13 +51,7 @@ async function validateDiscountCode(request: NextRequest, storeId: string, code:
     return headlessJson(
       {
         valid: true,
-        discount: {
-          id: discount.id,
-          code: discount.code,
-          type: discount.type,
-          value: discount.value,
-          min_order_amount: discount.min_order_amount,
-        },
+        discount: result.discount,
       },
       { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );

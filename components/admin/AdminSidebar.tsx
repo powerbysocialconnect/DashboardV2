@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -38,6 +39,7 @@ export function AdminSidebar() {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const [, setIsAdmin] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   useEffect(() => {
     async function checkAdmin() {
@@ -63,10 +65,16 @@ export function AdminSidebar() {
     drawerRef.current?.close();
   };
 
-  async function handleLogout() {
-    closeDrawer();
-    await supabase.auth.signOut();
-    router.push("/login");
+  async function performSignOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  }
+
+  function requestSignOut(fromMobile: boolean) {
+    if (fromMobile) {
+      closeDrawer();
+    }
+    setSignOutOpen(true);
   }
 
   const renderContent = (mobile: boolean) => (
@@ -121,7 +129,7 @@ export function AdminSidebar() {
         </Link>
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => requestSignOut(mobile)}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
         >
           <LogOut className="h-4 w-4 shrink-0" />
@@ -164,6 +172,13 @@ export function AdminSidebar() {
       >
         <div className="min-h-full">{renderContent(true)}</div>
       </dialog>
+
+      <SignOutConfirmDialog
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        onSignOut={performSignOut}
+        onSuccess={() => router.push("/login")}
+      />
     </>
   );
 }

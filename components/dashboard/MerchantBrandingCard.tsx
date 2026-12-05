@@ -155,7 +155,6 @@ export function MerchantBrandingCard({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
-  const [showSafeArea, setShowSafeArea] = useState(true);
   const [state, setState] = useState<BrandingState | null>(null);
   const [defaults, setDefaults] = useState<BrandingState["colors"] | null>(null);
 
@@ -379,27 +378,29 @@ export function MerchantBrandingCard({
 
     if (field.type === "url") {
       const strVal = typeof value === "string" ? value : "";
+      const isKnownOption =
+        strVal === "/collections/all" ||
+        Boolean(state && state.pages.some((p) => `/${p.slug}` === strVal));
       return (
         <div className="space-y-1">
           <span className="text-xs font-medium text-muted-foreground">{field.label}</span>
           <div className="flex gap-1.5">
-            {state && state.pages.length > 0 && (
-              <select
-                value={state.pages.some((p) => `/${p.slug}` === strVal) ? strVal : ""}
-                onChange={(e) => {
-                  if (e.target.value) onChange(e.target.value);
-                }}
-                aria-label={`${field.label} page`}
-                className="w-28 shrink-0 rounded-md border bg-background px-2 py-1.5 text-xs"
-              >
-                <option value="">Page…</option>
-                {state.pages.map((p) => (
-                  <option key={p.slug} value={`/${p.slug}`}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            )}
+            <select
+              value={isKnownOption ? strVal : ""}
+              onChange={(e) => {
+                if (e.target.value) onChange(e.target.value);
+              }}
+              aria-label={`${field.label} page`}
+              className="w-32 shrink-0 rounded-md border bg-background px-2 py-1.5 text-xs"
+            >
+              <option value="">Page…</option>
+              <option value="/collections/all">All products</option>
+              {state?.pages.map((p) => (
+                <option key={p.slug} value={`/${p.slug}`}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
             <input
               type="text"
               value={strVal}
@@ -471,8 +472,6 @@ export function MerchantBrandingCard({
       : typeof heroValues.backgroundImage === "string"
       ? heroValues.backgroundImage
       : "";
-  const heroFocalPoint =
-    typeof heroValues.focalPoint === "string" ? heroValues.focalPoint : "50% 50%";
   const announcementValues = state.sections.announcement_bar || {};
   const announcementEnabled = announcementValues.enabled !== false;
   const announcementText =
@@ -814,44 +813,6 @@ export function MerchantBrandingCard({
                       </div>
                     );
                   })}
-
-                  {isHeroSection && heroDesktopImage && (
-                    <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Tap image to set focal point ({heroFocalPoint})</span>
-                        <button
-                          type="button"
-                          onClick={() => setShowSafeArea((v) => !v)}
-                          className="underline hover:text-foreground"
-                        >
-                          {showSafeArea ? "Hide 60% safe area" : "Show 60% safe area"}
-                        </button>
-                      </div>
-                      <div
-                        className="relative aspect-[12/5] w-full cursor-crosshair overflow-hidden rounded-lg border bg-muted"
-                        onClick={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-                          const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-                          updateSectionField(section.id, "focalPoint", `${x}% ${y}%`);
-                        }}
-                      >
-                        <img
-                          src={heroDesktopImage}
-                          alt="Desktop hero"
-                          className="h-full w-full object-cover"
-                          style={{ objectPosition: heroFocalPoint }}
-                        />
-                        {showSafeArea && (
-                          <div className="pointer-events-none absolute inset-[20%] border-2 border-dashed border-white/80 bg-black/10 flex items-center justify-center">
-                            <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
-                              60% Safe Area
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             );
@@ -946,7 +907,6 @@ export function MerchantBrandingCard({
                     src={heroDesktopImage}
                     alt="Hero preview"
                     className="h-full w-full object-cover"
-                    style={{ objectPosition: heroFocalPoint }}
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs opacity-50">

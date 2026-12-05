@@ -17,7 +17,6 @@ export const MERCHANT_EDITABLE_FIELD_TYPES = new Set<ThemeFieldType>([
 ]);
 
 const SAFE_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
-const FOCAL_POINT_RE = /^\d{1,3}%\s+\d{1,3}%$/;
 
 export interface MerchantEditableSection {
   id: string;
@@ -155,13 +154,6 @@ export function buildMerchantSectionValues(
         entry[field.key] = src[field.key] ?? field.defaultValue ?? "";
       }
     }
-    if (
-      sec.id === "hero" &&
-      typeof src.focalPoint === "string" &&
-      FOCAL_POINT_RE.test(src.focalPoint)
-    ) {
-      entry.focalPoint = src.focalPoint;
-    }
     result[sec.id] = entry;
   }
   return result;
@@ -254,10 +246,7 @@ export function sanitizeAndValidateSectionUpdates(
       }
 
       if (sectionId === "hero" && key === "focalPoint") {
-        if (typeof val !== "string" || !FOCAL_POINT_RE.test(val)) {
-          return { ok: false, error: "Invalid hero focalPoint" };
-        }
-        merged.focalPoint = val;
+        // Ignore legacy focalPoint from older clients; storefront hero does not use it.
         continue;
       }
 

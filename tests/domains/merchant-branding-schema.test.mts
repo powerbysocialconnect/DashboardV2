@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { coreTheme } from "../../themes/core/definition";
 import { glowingTheme } from "../../themes/glowing/definition";
+import { getAllThemes } from "../../lib/themes/registry";
+import { mergeThemeConfigWithDefaults } from "../../lib/themes/resolveThemeConfig";
+import { validateThemeConfig } from "../../lib/themes/validateThemeConfig";
 import type { ThemeDefinition } from "../../lib/themes/types";
 import {
+  buildMerchantSectionValues,
   getMerchantEditableSections,
   isAllowedAssetFieldForTheme,
   sanitizeAndValidateSectionUpdates,
@@ -94,4 +98,48 @@ test("sanitizeAndValidateSectionUpdates strips HTML, validates URLs, and rejects
     featured_products: { columns: "2" },
   });
   assert.equal(unknownField.ok, false);
+});
+
+test("buildMerchantSectionValues round-trips through sanitizeAndValidateSectionUpdates and validateThemeConfig for all themes", () => {
+  for (const themeDef of getAllThemes()) {
+    const resolved = mergeThemeConfigWithDefaults(themeDef, null);
+    const editable = getMerchantEditableSections(themeDef);
+    const values = buildMerchantSectionValues(
+      editable,
+      resolved.sections as Record<string, Record<string, unknown>>
+    );
+    const updated = sanitizeAndValidateSectionUpdates(themeDef, {}, values);
+    assert.equal(updated.ok, true, `${themeDef.code} sanitizeAndValidateSectionUpdates should succeed`);
+    if (updated.ok) {
+      const validation = validateThemeConfig(themeDef, {
+        tokens: resolved.tokens,
+        sections: updated.sections,
+      });
+      assert.equal(
+        validation.valid,
+        true,
+        `${themeDef.code} validateThemeConfig failed: ${JSON.stringify(validation.errors)}`
+      );
+    }
+  }
+});
+
+test("incoming legacy hero.focalPoint is ignored without failing validation", () => {
+  const resolved = mergeThemeConfigWithDefaults(glowingTheme, null);
+  const heroTextKey = getMerchantEditableSections(glowingTheme)
+    .find((s) => s.id === "hero")!
+    .fields.find((f) => f.type === "text")!.key;
+  const res = sanitizeAndValidateSectionUpdates(glowingTheme, {}, {
+    hero: { focalPoint: "30% 40%", [heroTextKey]: "Hello" },
+  });
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal("focalPoint" in res.sections.hero, false);
+    assert.equal(res.sections.hero[heroTextKey], "Hello");
+    const validation = validateThemeConfig(glowingTheme, {
+      tokens: resolved.tokens,
+      sections: res.sections,
+    });
+    assert.equal(validation.valid, true);
+  }
 });

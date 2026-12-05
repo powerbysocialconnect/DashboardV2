@@ -130,7 +130,6 @@ export async function GET(
         ? {
             desktopImage: (resolved.sections.hero?.desktopImage as string) || "",
             mobileImage: (resolved.sections.hero?.mobileImage as string) || "",
-            focalPoint: (resolved.sections.hero?.focalPoint as string) || "50% 50%",
           }
         : null,
       announcementBar: {
@@ -346,18 +345,6 @@ export async function PUT(
         { error: "Validation failed", details: validation.errors },
         { status: 422 }
       );
-    }
-
-    // Preserve focalPoint inside hero section (additive UI metadata)
-    if (
-      hasHero &&
-      typeof rawHero.focalPoint === "string" &&
-      /^\d{1,3}%\s+\d{1,3}%$/.test(rawHero.focalPoint)
-    ) {
-      validation.sanitized.sections.hero = {
-        ...validation.sanitized.sections.hero,
-        focalPoint: rawHero.focalPoint,
-      };
     }
 
     const configPayload: ThemeConfigData = {

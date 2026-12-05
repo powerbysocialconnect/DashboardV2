@@ -251,7 +251,7 @@ export default function VisionFormDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight">{form.brand_name}</h1>
             <Badge variant={statusVariant[form.status]}>
               {form.status.replace(/_/g, " ")}
@@ -262,7 +262,7 @@ export default function VisionFormDetailPage() {
             {form.subdomain ? `${form.subdomain}.pixeocommerce.com` : "No subdomain set"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/vision-forms">Back to Queue</Link>
           </Button>

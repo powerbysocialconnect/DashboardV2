@@ -316,7 +316,7 @@ export default function BillingPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">Plan</label>
           <Select value={planFilter} onValueChange={setPlanFilter}>
             <SelectTrigger>
@@ -333,7 +333,7 @@ export default function BillingPage() {
           </Select>
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Billing Status</label>
           <Select value={billingFilter} onValueChange={setBillingFilter}>
             <SelectTrigger>
@@ -350,7 +350,7 @@ export default function BillingPage() {
           </Select>
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Trial</label>
           <Select value={trialFilter} onValueChange={setTrialFilter}>
             <SelectTrigger>
@@ -510,7 +510,7 @@ export default function BillingPage() {
 
       {/* Extend Trial Dialog */}
       <Dialog open={extendDialogOpen} onOpenChange={setExtendDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Extend Trial</DialogTitle>
             <DialogDescription>
@@ -545,7 +545,7 @@ export default function BillingPage() {
 
       {/* Comp Free Month Dialog */}
       <Dialog open={compDialogOpen} onOpenChange={setCompDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Comp Free Month</DialogTitle>
             <DialogDescription>
@@ -570,7 +570,7 @@ export default function BillingPage() {
 
       {/* Disable Store Dialog */}
       <Dialog open={disableDialogOpen} onOpenChange={setDisableDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {selectedStore?.is_disabled ? "Enable Store" : "Disable Store"}

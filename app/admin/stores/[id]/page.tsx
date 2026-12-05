@@ -757,7 +757,7 @@ export default function StoreDetailPage() {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group"
+                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group break-all"
               >
                 {store.custom_storefront_url || `${store.subdomain}.pixeocommerce.com`}
                 <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -765,7 +765,7 @@ export default function StoreDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="default" size="sm" asChild>
             <Link href={`/admin/stores/${storeId}/pages`}>
               <FileText className="mr-2 h-4 w-4" />
@@ -909,7 +909,7 @@ export default function StoreDetailPage() {
                         Subdomain
                       </span>
                       {subdomainEditing ? (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div className="flex items-center rounded-md border">
                             <Input
                               value={subdomainValue}
@@ -930,7 +930,7 @@ export default function StoreDetailPage() {
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
                             {store.subdomain}
                           </code>
@@ -965,7 +965,7 @@ export default function StoreDetailPage() {
                   <Separator />
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Owner</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium">
                         {store.owner?.email || "N/A"}
                       </span>
@@ -1115,7 +1115,7 @@ export default function StoreDetailPage() {
                       {domains.map((d: any) => (
                         <TableRow key={d.id}>
                           <TableCell className="font-mono text-sm">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span>{d.domain}</span>
                               {d.requested_via === "concierge" && (
                                 <Link href={`/admin/stores/${storeId}?tab=messages`}>
@@ -1510,7 +1510,7 @@ export default function StoreDetailPage() {
                     { id: "x", label: "X / Twitter", icon: Twitter, placeholder: "https://x.com/..." },
                   ].map((platform) => (
                     <div key={platform.id} className="space-y-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <platform.icon className="h-4 w-4 text-muted-foreground" />
                         <label className="text-sm font-medium">{platform.label}</label>
                       </div>
@@ -1560,7 +1560,7 @@ export default function StoreDetailPage() {
                     </div>
                     <div className="flex-1 space-y-3">
                        <label className="text-sm font-medium block">Store Logo</label>
-                       <div className="flex items-center gap-2">
+                       <div className="flex flex-wrap items-center gap-2">
                          <Button variant="outline" size="sm" className="relative cursor-pointer" disabled={isUploading} asChild>
                            <label>
                              {isUploading ? "Uploading..." : "Upload New Logo"}
@@ -1999,7 +1999,7 @@ export default function StoreDetailPage() {
                           )}
                         </div>
                         <div className="flex-1 pb-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="capitalize">
                               {entry.status.replace(/_/g, " ")}
                             </Badge>

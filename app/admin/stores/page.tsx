@@ -283,7 +283,7 @@ export default function AdminStoresPage() {
       {/* Table */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">
               {totalCount} store{totalCount !== 1 ? "s" : ""}
             </CardTitle>
@@ -517,7 +517,7 @@ export default function AdminStoresPage() {
       </Card>
 
       <Dialog open={Boolean(toggleTarget)} onOpenChange={(open) => !open && setToggleTarget(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {toggleTarget?.action === "disable"

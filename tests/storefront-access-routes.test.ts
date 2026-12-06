@@ -210,6 +210,7 @@ test("PATCH /api/dashboard/stores/[id]/access enforces ownership, validation, ro
       storefront_page: {},
     }),
     isAdminUser: async () => false,
+    getPublishingBlock: async () => null,
     updateStoreAccess: async (_id: string, patch: Record<string, unknown>) => {
       state.savedPatch = patch;
       state.currentVersion = patch.storefront_password_version as number;

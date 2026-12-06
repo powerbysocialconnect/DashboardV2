@@ -70,7 +70,7 @@ export async function verifyStorefrontPassword(
   if (!storedHash || !pw) return false;
   try {
     const { verify } = await import("@node-rs/argon2");
-    return await verify(storedHash, pw);
+    return await verify(storedHash.split("~", 1)[0], pw);
   } catch {
     return false;
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ExternalLink, Eye, EyeOff, Globe, LockKeyhole, Power } from "lucide-react";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ interface StoreAccessCardProps {
 
 export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: StoreAccessCardProps) {
   const id = useId();
+  const passwordInput = useRef<HTMLInputElement>(null);
   const state = getEffectiveState(store);
   const savedMode = isPasswordProtected(store) ? "password" : "public";
   const currentMode = state === "disabled" || state === "suspended_unpaid" ? "offline" : savedMode;
@@ -60,6 +61,35 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
   const [generatedPassword, setGeneratedPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState<{ publishBlock: string | null; hasPassword: boolean; canReveal: boolean } | null>(null);
+  const [statusError, setStatusError] = useState("");
+  const [statusRevision, setStatusRevision] = useState(0);
+  const accessUrl = `/api/dashboard/stores/${store.id}/access`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadStatus() {
+      try {
+        const response = await fetch(accessUrl, { signal: controller.signal, cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not check storefront access.");
+        if (!controller.signal.aborted) {
+          setStatus(result);
+          setStatusError("");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatus(null);
+          setStatusError(error instanceof Error ? error.message : "Could not check storefront access.");
+        }
+      }
+    }
+    void loadStatus();
+    return () => controller.abort();
+  }, [accessUrl, statusRevision]);
+
+  const publishBlock = status?.publishBlock ?? statusError;
+  const canGoPublic = Boolean(status && !publishBlock);
 
   const hasPasswordFieldsChanged =
     headline !== (store.storefront_page?.headline ?? "") ||
@@ -93,9 +123,9 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
   }
 
   async function saveAccess(nextMode: AccessMode, generate = false) {
-    if (busy) return;
+    if (busy || (nextMode === "public" && !canGoPublic)) return;
     if (nextMode === "password" && !generate) {
-      if (!password && savedMode !== "password") {
+      if (!password && !status?.hasPassword && savedMode !== "password") {
         setError("Enter a password or choose Generate.");
         return;
       }
@@ -108,7 +138,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
     setGeneratedPassword("");
     await runChange(async () => {
       const page = { headline: headline.trim(), message: message.trim() };
-      const response = await fetch(`/api/dashboard/stores/${store.id}/access`, {
+      const response = await fetch(accessUrl, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -123,6 +153,9 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) {
+        if (response.status === 403 && nextMode === "public") {
+          setStatus((previous) => previous && { ...previous, publishBlock: result.error || "This store cannot go public yet." });
+        }
         throw new Error(result.error || "Could not save store access.");
       }
 
@@ -136,7 +169,24 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
       setPassword("");
       setVisible(false);
       setGeneratedPassword(result.generatedPassword ?? "");
+      if (nextMode === "password" && (password || generate)) {
+        setStatusRevision((revision) => revision + 1);
+      }
       if (!result.generatedPassword) toast.success("Store access saved.");
+    });
+  }
+
+  async function revealPassword() {
+    if (generatedPassword) {
+      setGeneratedPassword("");
+      return;
+    }
+
+    await runChange(async () => {
+      const response = await fetch(`${accessUrl}?reveal=1`, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.password) throw new Error(result.error || "Could not view the store password.");
+      setGeneratedPassword(result.password);
     });
   }
 
@@ -186,6 +236,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
                   name={`${id}-visibility`}
                   value={value}
                   checked={mode === value}
+                  disabled={value === "public" && savedMode === "password" && !canGoPublic}
                   onChange={() => selectMode(value)}
                   aria-labelledby={`${id}-${value}-label`}
                   aria-describedby={`${id}-${value}-description`}
@@ -201,6 +252,43 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
               </label>
             ))}
           </fieldset>
+
+          {savedMode === "password" && !canGoPublic && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <p role="status">{publishBlock || "Checking if your store can go public…"}</p>
+              {publishBlock && (
+                <Button type="button" variant="outline" className="min-h-12" onClick={() => {
+                  setStatusError("");
+                  setStatusRevision((revision) => revision + 1);
+                }}>Check again</Button>
+              )}
+            </div>
+          )}
+
+          {(status?.canReveal || generatedPassword) && (
+            <div className="space-y-2 rounded-md border border-border bg-muted p-3">
+              {generatedPassword && (
+                <>
+                  <Label htmlFor={`${id}-generated`}>Generated password</Label>
+                  <Input id={`${id}-generated`} value={generatedPassword} readOnly autoComplete="off"
+                    className="min-h-12 bg-background font-mono" />
+                </>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {status?.canReveal && (
+                  <Button type="button" variant="outline" className="min-h-12" disabled={busy} onClick={() => void revealPassword()}>
+                    {generatedPassword ? "Hide generated password" : "View generated password"}
+                  </Button>
+                )}
+                {generatedPassword && <Button type="button" variant="outline" className="min-h-12" onClick={() => void copyPassword()}>Copy</Button>}
+                {mode === "password" && canChangeMode && (
+                  <Button type="button" variant="outline" className="min-h-12" disabled={busy} onClick={() => passwordInput.current?.focus()}>
+                    Change password
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
 
           {state === "trashed" && <p className="text-sm">Restore your store from the Danger Zone to change access.</p>}
           {state === "suspended_unpaid" && (
@@ -229,6 +317,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
               <div className="space-y-2">
                 <Label htmlFor={`${id}-password`}>{savedMode === "password" ? "New password" : "Storefront password"}</Label>
                 <Input
+                  ref={passwordInput}
                   id={`${id}-password`}
                   type={visible ? "text" : "password"}
                   value={password}
@@ -240,7 +329,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
                   disabled={busy}
                 />
                 <p id={`${id}-password-help`} className="text-sm text-muted-foreground">
-                  Use at least 10 characters. {savedMode === "password" ? "Leave blank to keep the current password." : ""}
+                  Use at least 10 characters. {status?.hasPassword ? "Leave blank to use the saved password." : ""}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" className="min-h-12" disabled={busy} onClick={() => setVisible(!visible)}>
@@ -253,17 +342,6 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
                 </div>
                 <p className="text-sm text-muted-foreground">Generate saves a new password immediately. Saving changes while protected signs out every storefront visitor.</p>
               </div>
-
-              {generatedPassword && (
-                <div className="space-y-2 rounded-md border border-border bg-muted p-3">
-                  <Label htmlFor={`${id}-generated`}>Generated password</Label>
-                  <Input id={`${id}-generated`} value={generatedPassword} readOnly className="min-h-12 bg-background font-mono" />
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="button" variant="outline" className="min-h-12" onClick={() => void copyPassword()}>Copy</Button>
-                    <p className="text-sm text-muted-foreground">Save it now. Copying or leaving this view clears it from the page.</p>
-                  </div>
-                </div>
-              )}
 
               <div className="space-y-2">
                 <Label htmlFor={`${id}-headline`}>Password page headline</Label>
@@ -307,10 +385,10 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
           )}
 
           {canChangeMode && mode !== "offline" && (
-            <Button type="submit" className="min-h-12" disabled={busy || (
+            <Button type="submit" className="min-h-12" disabled={busy || (mode === "public" && !canGoPublic) || (
               mode === savedMode && (mode === "public" || (!password && !hasPasswordFieldsChanged))
             )}>
-              {busy ? "Saving…" : "Save store access"}
+              {busy ? "Saving…" : mode === "public" && savedMode === "password" ? "Remove password" : "Save store access"}
             </Button>
           )}
         </form>

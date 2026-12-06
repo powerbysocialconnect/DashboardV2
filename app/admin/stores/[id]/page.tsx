@@ -1,5 +1,7 @@
 "use client";
 
+import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
+
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -259,7 +261,9 @@ export default function StoreDetailPage() {
       const fHeadline = (storeData as unknown as Store).footer_headline || "";
       const fDescription = (storeData as unknown as Store).footer_description || "";
 
-      setSocialLinks(sLinks);
+      setSocialLinks(Array.isArray(sLinks)
+        ? Object.fromEntries(normalizeSocialLinks(sLinks).map(({ platform, url }) => [platform, url]))
+        : sLinks);
       setFooterHeadline(fHeadline);
       setFooterDescription(fDescription);
       setLogoUrl((storeData as unknown as Store).logo_url || "");

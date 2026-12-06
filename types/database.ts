@@ -335,6 +335,7 @@ export interface VisionForm {
   social_links: Record<string, string> | null;
   inspiration_urls: string[] | null;
   plan: string | null;
+  plan_name?: string | null;
   status: VisionFormStatus;
   assigned_to: string | null;
   is_disabled: boolean;

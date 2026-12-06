@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { normalizeInspirationUrls, normalizeSocialLinks } from "@/lib/vision/socialLinks";
 import type {
   VisionForm,
   VisionFormStatus,
@@ -243,8 +244,8 @@ export default function VisionFormDetailPage() {
     );
   }
 
-  const socialLinks = form.social_links || {};
-  const inspirationUrls = form.inspiration_urls || [];
+  const socialLinks = normalizeSocialLinks(form.social_links);
+  const inspirationUrls = normalizeInspirationUrls(form.inspiration_urls);
 
   return (
     <div className="space-y-6">
@@ -374,7 +375,7 @@ export default function VisionFormDetailPage() {
               <InfoField label="Brand Style" value={form.brand_style} />
               <InfoField label="Business Category" value={form.business_category} />
               <InfoField label="Website Category" value={form.website_category} />
-              <InfoField label="Plan" value={form.plan} />
+              <InfoField label="Plan" value={form.plan_name ?? null} />
             </div>
 
             {form.business_description && (
@@ -427,12 +428,12 @@ export default function VisionFormDetailPage() {
             <CardTitle className="text-lg">Links & Inspiration</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {Object.keys(socialLinks).length > 0 && (
+            {socialLinks.length > 0 && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-2">Social Links</p>
                 <div className="space-y-1">
-                  {Object.entries(socialLinks).map(([platform, url]) => (
-                    <div key={platform} className="flex items-center gap-2 text-sm">
+                  {socialLinks.map(({ platform, url }, i) => (
+                    <div key={i} className="flex items-center gap-2 text-sm">
                       <span className="capitalize font-medium w-24">{platform}</span>
                       <a
                         href={url}
@@ -470,7 +471,7 @@ export default function VisionFormDetailPage() {
               </div>
             )}
 
-            {Object.keys(socialLinks).length === 0 && inspirationUrls.length === 0 && (
+            {socialLinks.length === 0 && inspirationUrls.length === 0 && (
               <p className="text-sm text-muted-foreground">No links provided</p>
             )}
           </CardContent>

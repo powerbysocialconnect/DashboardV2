@@ -27,6 +27,7 @@ test("admin signs in and is offered the admin dashboard", async ({ page }) => {
 test("owner adds a product with a variant, then edits it", async ({ page }) => {
   const name = `E2E Tee ${Date.now()}`;
   await signIn(page, seed.ownerEmail, seed.ownerPassword());
+  await expect(page).toHaveURL(/\/dashboard/);
 
   await page.goto(`${DASHBOARD_URL}/dashboard/products/new`);
   await page.getByPlaceholder("Product name").fill(name);
@@ -52,6 +53,7 @@ test("owner adds a product with a variant, then edits it", async ({ page }) => {
 // TODO: per-product override + inherit is NOT covered yet (needs the product custom-content UI selectors).
 test("owner saves Storefront Content", async ({ page }) => {
   await signIn(page, seed.ownerEmail, seed.ownerPassword());
+  await expect(page).toHaveURL(/\/dashboard/);
 
   await page.goto(`${DASHBOARD_URL}/dashboard/settings/storefront-content`);
   const heading = page.getByText(/storefront content/i).first();

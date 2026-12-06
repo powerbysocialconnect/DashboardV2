@@ -45,6 +45,8 @@ export type Field =
 export interface ContentSchema {
   /** Stored in store_custom_content.schema_key. */
   key: string
+  /** Shown in the dashboard, e.g. "Driptonia". */
+  label: string
   global: Field[]
   product: Field[]
 }

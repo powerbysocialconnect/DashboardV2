@@ -7,11 +7,15 @@ import { validateContent } from "@/lib/custom-storefront/validate"
  * PUT  /api/dashboard/stores/[id]/custom-content  body { content } -> { schemaKey, content } | 422 { issues }
  * Owner or admin only; 404 when the store has no content schema.
  */
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params
   const access = await assertContentAccess(id)
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status })
   const content = await loadGlobalContent(access.admin, id)
+  if (req.nextUrl.searchParams.get("withProducts") === "1") {
+    const { data: products } = await access.admin.from("products").select("id, name").eq("store_id", id).order("created_at", { ascending: false }).limit(200)
+    return NextResponse.json({ schemaKey: access.schema.key, content, products: products ?? [] })
+  }
   return NextResponse.json({ schemaKey: access.schema.key, content })
 }
 

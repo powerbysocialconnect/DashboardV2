@@ -89,3 +89,13 @@ test("badge and discount", () => {
   assert.equal(resolveProductPage({}, { id: "p", price: 5, compare_at_price: null, new_arrival: false, category: "Tees", custom_content: { collection_label: "CORE COLLECTION" } }, []).collectionLabel, "CORE COLLECTION");
   assert.equal(resolveProductPage({}, { id: "p", price: 5, compare_at_price: null, new_arrival: false, category: "Tees", custom_content: null }, []).collectionLabel, "Tees");
 });
+
+test("the Driptonia seed JSON passes global validation unchanged", async () => {
+  const { readFileSync, existsSync } = await import("node:fs")
+  const path = "C:/Users/mulag/OpenBot/Shared/Driptonia_Content_Seed.json"
+  if (!existsSync(path)) return
+  const seed = JSON.parse(readFileSync(path, "utf8"))
+  const result = validateContent(schema, "global", seed.content, { storeId: seed.store_id, storageOrigin: "https://x.supabase.co" })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  if (result.ok) assert.deepEqual(result.content, seed.content)
+})

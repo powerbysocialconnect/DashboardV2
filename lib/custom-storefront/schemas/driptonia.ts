@@ -5,6 +5,7 @@ export const DRIPTONIA_STORE_ID = "4bc18a65-32c9-4008-922a-9b0c9a390797"
 
 export const drip: ContentSchema = {
   key: "driptonia",
+  label: "Driptonia",
   global: [
     { key: "header.logo", type: "image", label: "Header logo", help: "The drippy D shown next to the wordmark." },
     { key: "header.wordmark", type: "text", label: "Header wordmark", max: 24 },

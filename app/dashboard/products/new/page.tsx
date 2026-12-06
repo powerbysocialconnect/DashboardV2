@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/form";
 import { ArrowLeft, Plus, X, Loader2, Trash2, PlusCircle } from "lucide-react";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
+import { ProductContentSection, colourValues, useProductContent } from "@/components/custom-storefront/ProductContentSection";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -192,6 +193,10 @@ export default function CreateProductPage() {
     append: appendOptionGroup,
     remove: removeOptionGroup,
   } = useFieldArray({ control: form.control, name: "option_groups" });
+
+  // Driptonia-only (custom-store plan): inert for every other store.
+  const customContent = useProductContent(store, undefined);
+  const watchedGroups = useWatch({ control: form.control, name: "option_groups" });
 
   const {
     fields: variantFields,
@@ -432,6 +437,12 @@ export default function CreateProductPage() {
         }
       }
 
+      const contentSaved = await customContent.save(product.id);
+      if (!contentSaved.ok) {
+        toast.error(`Product created, but the page content was not saved: ${contentSaved.message}`);
+        router.push(`/dashboard/products/${product.id}`);
+        return;
+      }
       toast.success("Product created!");
       router.push("/dashboard/products");
     } catch (err: any) {
@@ -957,6 +968,7 @@ export default function CreateProductPage() {
                   </CardContent>
                 </Card>
               )}
+              <ProductContentSection state={customContent} colours={colourValues(watchedGroups)} />
             </div>
 
             {/* Right Column - Pricing, Status */}

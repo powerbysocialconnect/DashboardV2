@@ -39,6 +39,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { StorefrontPasswordCard } from "@/components/admin/StorefrontPasswordCard";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
@@ -1686,6 +1687,14 @@ export default function StoreDetailPage() {
             onUpdated={fetchStore}
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StorefrontPasswordCard
+              key={store.id}
+              storeId={store.id}
+              subdomain={store.subdomain}
+              onChanged={() => {
+                void getStoreActions(supabase, store.id).then((actions) => setAdminActions(actions as typeof adminActions));
+              }}
+            />
             {/* Publish / Unpublish */}
             <Card>
               <CardHeader>

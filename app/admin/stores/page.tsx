@@ -49,6 +49,7 @@ interface StoreRow {
   name: string;
   subdomain: string;
   status: StoreStatus;
+  access_mode: "public" | "password" | null;
   public_status?: string | null;
   is_disabled?: boolean | null;
   billing_status?: string | null;
@@ -118,7 +119,7 @@ export default function AdminStoresPage() {
       let query = supabase
         .from("stores")
         .select(
-          "id, name, subdomain, status, public_status, is_disabled, billing_status, grace_ends_at, created_at, owner_id",
+          "id, name, subdomain, status, access_mode, public_status, is_disabled, billing_status, grace_ends_at, created_at, owner_id",
           { count: "exact" }
         )
         .order("created_at", { ascending: false })
@@ -211,6 +212,7 @@ export default function AdminStoresPage() {
           name: row.name as string,
           subdomain: row.subdomain as string,
           status: row.status as StoreStatus,
+          access_mode: row.access_mode ?? null,
           public_status: row.public_status ?? null,
           is_disabled: row.is_disabled ?? false,
           billing_status: row.billing_status ?? null,
@@ -374,9 +376,12 @@ export default function AdminStoresPage() {
                         <TableCell>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <StoreStatusBadge status={store.status} />
+                            <Badge variant={store.access_mode === "password" ? "secondary" : "outline"}>
+                              {store.access_mode === "password" ? "Locked" : "Public"}
+                            </Badge>
                             {(() => {
                               const eff = getEffectiveState(store);
-                              if (eff === "active") return null;
+                              if (eff === "active" || eff === "password_locked") return null;
                               return (
                                 <Badge
                                   variant={

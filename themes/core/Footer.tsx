@@ -5,10 +5,9 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
-import { getPlan } from "@/lib/billing/plans";
 
 export default function CoreFooter() {
-  const { store, footerPages, sections } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -18,10 +17,7 @@ export default function CoreFooter() {
   const showSocial = footerSection.showSocialLinks !== false;
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
-  const plan = getPlan((store as any)?.current_plan_name);
-  const hideBadge =
-    plan.features.removeBranding &&
-    Boolean((store?.branding as Record<string, unknown> | undefined)?.hidePlatformBadge);
+  const hideBadge = showPlatformBadge === false;
 
   return (
     <footer className="py-24 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">

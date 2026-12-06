@@ -8,7 +8,12 @@ import {
 import { isCommerceHref, isSiteModeSkippedSection } from "../lib/themes/siteMode";
 import { canUseTheme, getPlan } from "../lib/billing/plans";
 import { checkPageLimit, createOwnerPage } from "../lib/stores/ownerPages";
-import { processStorefrontContact } from "../lib/storefront/contactSubmit";
+import {
+  processStorefrontContact,
+  resetContactRateLimitsForTest,
+  sanitizeFromDisplayName,
+} from "../lib/storefront/contactSubmit";
+import { PUBLIC_STORE_SELECT } from "../lib/stores/publicStoreFields";
 import { getEffectiveState, isStarterSiteExpired } from "../lib/stores/storeState";
 
 type Row = Record<string, any>;
@@ -260,4 +265,85 @@ test("Starter Site 90-day expiry returns paused_full (Coming soon) and upgrading
   assert.equal(canUseTheme(upgradedStore.current_plan_name, "glowing"), true);
   assert.equal(getPlan(upgradedStore.current_plan_name).maxPages, 3);
   assert.equal(customContent.heroHeading, "Driptonia Custom");
+});
+
+test("PUBLIC_STORE_SELECT excludes private columns and contact route enforces honeypot, public gate, rate limit, and safe From name", async () => {
+  assert.equal(PUBLIC_STORE_SELECT.includes("current_plan_name"), false);
+  assert.equal(PUBLIC_STORE_SELECT.includes("contact_email"), false);
+  assert.equal(sanitizeFromDisplayName('Bad "Name" <evil@x.com>'), "Bad Name evil@x.com");
+
+  resetContactRateLimitsForTest();
+
+  const { client, tables } = createMockSupabase({
+    stores: [
+      {
+        id: "store_pub",
+        name: 'Acme "Studio" <test>',
+        subdomain: "acmestudio",
+        owner_id: "u1",
+        contact_email: "owner@acme.test",
+        current_plan_name: "basic-site",
+        public_status: "live",
+        billing_status: "active",
+        is_disabled: false,
+        access_mode: "public",
+      },
+      {
+        id: "store_locked",
+        name: "Locked Co",
+        subdomain: "lockedco",
+        owner_id: "u2",
+        current_plan_name: "basic-site",
+        public_status: "live",
+        billing_status: "active",
+        is_disabled: false,
+        access_mode: "password",
+      },
+    ],
+  });
+
+  const sentFroms: string[] = [];
+  const mockSend = async (opts: { from?: string }) => {
+    sentFroms.push(opts.from || "");
+    return { ok: true, id: "e1" } as any;
+  };
+
+  // Honeypot silently succeeds without inserting
+  const spam = await processStorefrontContact(
+    client,
+    { storeId: "store_pub", name: "Bot", email: "bot@x.com", message: "buy", honeypot: "http://spam" },
+    { sendEmailFn: mockSend }
+  );
+  assert.equal(spam.ok, true);
+  assert.equal(tables.contact_messages.length, 0);
+
+  // Locked store is rejected with 403
+  const locked = await processStorefrontContact(
+    client,
+    { storeId: "store_locked", name: "Eve", email: "eve@x.com", message: "hello" },
+    { sendEmailFn: mockSend }
+  );
+  assert.equal(locked.ok, false);
+  if (!locked.ok) assert.equal(locked.status, 403);
+
+  // Public store stores store_id and sanitizes From display name
+  for (let i = 0; i < 5; i++) {
+    const okRes = await processStorefrontContact(
+      client,
+      { storeId: "store_pub", name: "Jane", email: "jane@x.com", message: `Hi ${i}`, clientIp: "1.2.3.4" },
+      { sendEmailFn: mockSend, nowMs: 1000 }
+    );
+    assert.equal(okRes.ok, true);
+  }
+  assert.equal(tables.contact_messages[0].store_id, "store_pub");
+  assert.ok(!sentFroms[0].includes('"') && !sentFroms[0].startsWith("<"));
+
+  // 6th request from same IP within 60s hits 429
+  const limited = await processStorefrontContact(
+    client,
+    { storeId: "store_pub", name: "Jane", email: "jane@x.com", message: "Hi 6", clientIp: "1.2.3.4" },
+    { sendEmailFn: mockSend, nowMs: 2000 }
+  );
+  assert.equal(limited.ok, false);
+  if (!limited.ok) assert.equal(limited.status, 429);
 });

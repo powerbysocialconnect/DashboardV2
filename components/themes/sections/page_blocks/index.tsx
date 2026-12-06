@@ -121,6 +121,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [senderMessage, setSenderMessage] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -143,6 +144,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
             name: senderName,
             email: senderEmail,
             message: senderMessage,
+            website: honeypot,
           }),
         });
         if (!res.ok) {
@@ -212,6 +214,18 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
 
         <div>
           <form className="space-y-6" onSubmit={handleSubmit}>
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="contact-website">Website</label>
+              <input
+                id="contact-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] block mb-2">
                 Name

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan } from "@/lib/billing/plans";
 import { sendResendEmail } from "@/lib/email/resend";
 import { escapeHtml } from "@/lib/email/render";
+import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
 
 export interface StorefrontContactInput {
   storeId?: string | null;
@@ -9,6 +10,31 @@ export interface StorefrontContactInput {
   name: string;
   email: string;
   message: string;
+  honeypot?: string | null;
+  clientIp?: string | null;
+}
+
+const ipHits = new Map<string, number[]>();
+const storeHits = new Map<string, number[]>();
+
+function isRateLimited(bucket: Map<string, number[]>, key: string, maxRequests: number, windowMs: number, now: number): boolean {
+  const recent = (bucket.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (recent.length >= maxRequests) {
+    bucket.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  bucket.set(key, recent);
+  return false;
+}
+
+export function resetContactRateLimitsForTest() {
+  ipHits.clear();
+  storeHits.clear();
+}
+
+export function sanitizeFromDisplayName(raw: string): string {
+  return raw.replace(/["'<>\r\n]/g, "").trim().slice(0, 80) || "PixeoCommerce Site";
 }
 
 export async function processStorefrontContact(
@@ -16,11 +42,17 @@ export async function processStorefrontContact(
   input: StorefrontContactInput,
   opts?: {
     sendEmailFn?: typeof sendResendEmail;
+    nowMs?: number;
   }
 ): Promise<
-  | { ok: true; messageId: string; emailedOwner: boolean }
+  | { ok: true; messageId: string; emailedOwner: boolean; ignored?: boolean }
   | { ok: false; status: number; error: string }
 > {
+  // Hidden honeypot field: silently succeed without storing or emailing
+  if (typeof input.honeypot === "string" && input.honeypot.trim().length > 0) {
+    return { ok: true, messageId: "ignored", emailedOwner: false, ignored: true };
+  }
+
   const name = input.name.trim().slice(0, 120);
   const email = input.email.trim().slice(0, 160);
   const message = input.message.trim().slice(0, 4000);
@@ -32,9 +64,17 @@ export async function processStorefrontContact(
     return { ok: false, status: 400, error: "Please enter a valid email address." };
   }
 
+  const now = opts?.nowMs ?? Date.now();
+  const ipKey = (input.clientIp || "").trim();
+  if (ipKey && isRateLimited(ipHits, ipKey, 5, 60_000, now)) {
+    return { ok: false, status: 429, error: "Too many messages sent. Please try again shortly." };
+  }
+
   let query = admin
     .from("stores")
-    .select("id, name, subdomain, owner_id, contact_email, current_plan_name");
+    .select(
+      "id, name, subdomain, owner_id, contact_email, current_plan_name, public_status, billing_status, is_disabled, access_mode, trial_ends_at, created_at"
+    );
 
   if (input.storeId) {
     query = query.eq("id", input.storeId);
@@ -49,6 +89,15 @@ export async function processStorefrontContact(
     return { ok: false, status: 404, error: "Store not found." };
   }
 
+  const state = getEffectiveState(store);
+  if (!isStorePubliclyAccessible(state)) {
+    return { ok: false, status: 403, error: "This website is not accepting contact messages." };
+  }
+
+  if (isRateLimited(storeHits, store.id, 20, 60_000, now)) {
+    return { ok: false, status: 429, error: "Too many messages sent. Please try again shortly." };
+  }
+
   const parts = name.split(/\s+/);
   const firstName = parts[0] || name;
   const lastName = parts.slice(1).join(" ") || "-";
@@ -56,6 +105,7 @@ export async function processStorefrontContact(
   const { data: inserted, error: insertError } = await admin
     .from("contact_messages")
     .insert({
+      store_id: store.id,
       first_name: firstName,
       last_name: lastName,
       email,
@@ -83,7 +133,7 @@ export async function processStorefrontContact(
 
     if (recipient) {
       const sender = opts?.sendEmailFn ?? sendResendEmail;
-      const storeLabel = store.name || store.subdomain || "Your website";
+      const storeLabel = sanitizeFromDisplayName(store.name || store.subdomain || "Your website");
       const res = await sender({
         from: `${storeLabel} via PixeoCommerce <${process.env.RESEND_ORDERS_FROM_EMAIL || "orders@pixeocommerce.com"}>`,
         to: recipient,

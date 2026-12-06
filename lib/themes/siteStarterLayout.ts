@@ -34,7 +34,6 @@ export function getDefaultSitePageContent(
   store?: SiteStarterStoreLike | null
 ): SitePageContent {
   const storeName = cleanText(store?.name, 80) || "Our Studio";
-  const contactEmail = cleanText(store?.contact_email, 160);
 
   return {
     heroHeading: storeName,
@@ -57,7 +56,7 @@ export function getDefaultSitePageContent(
       },
     ],
     contactHeading: "Get in touch",
-    contactEmail,
+    contactEmail: "",
   };
 }
 

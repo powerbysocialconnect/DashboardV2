@@ -5,6 +5,12 @@ import { processStorefrontContact } from "@/lib/storefront/contactSubmit";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const clientIp =
+      forwardedFor?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      "unknown";
+
     const admin = createAdminClient();
     const result = await processStorefrontContact(admin, {
       storeId: typeof body?.storeId === "string" ? body.storeId : null,
@@ -12,6 +18,8 @@ export async function POST(request: NextRequest) {
       name: String(body?.name || ""),
       email: String(body?.email || ""),
       message: String(body?.message || ""),
+      honeypot: typeof body?.website === "string" ? body.website : null,
+      clientIp,
     });
 
     if (!result.ok) {

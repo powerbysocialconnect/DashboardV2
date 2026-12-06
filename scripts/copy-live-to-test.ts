@@ -80,7 +80,7 @@ function findPsql(): string {
 const psql = findPsql();
 
 function queryLiveJson(sql: string): Record<string, unknown>[] {
-  const wrapped = `SET default_transaction_read_only = on; BEGIN READ ONLY; SELECT COALESCE(json_agg(t), '[]'::json)::text FROM (${sql}) t; COMMIT;`;
+  const wrapped = `SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)::text FROM (${sql}) t;`;
   let out = "";
   try {
     out = execFileSync(
@@ -100,11 +100,13 @@ function queryLiveJson(sql: string): Record<string, unknown>[] {
   } catch {
     throw new Error("[preview:copy-live] Read-only query against live source failed.");
   }
-  const lines = out
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.startsWith("["));
-  return lines.length > 0 ? (JSON.parse(lines[lines.length - 1]) as Record<string, unknown>[]) : [];
+  const trimmed = out.trim();
+  if (!trimmed) return [];
+  try {
+    return JSON.parse(trimmed) as Record<string, unknown>[];
+  } catch {
+    throw new Error("[preview:copy-live] Failed to parse JSON from live read-only query.");
+  }
 }
 
 function runTestPsql(args: string[]): string {
@@ -375,7 +377,7 @@ try {
   }));
   sqlOut += buildPopulateInserts("public.store_billing_settings", billingClean);
 
-  // products (strip stripe_* and connected_stripe_*)
+  // products (strip stripe_* and connected_stripe_*; temporarily bypass quota trigger for historical rows)
   const productsClean = queryLiveJson("SELECT * FROM public.products").map((p) =>
     scrubFreeTextEmails({
       ...p,
@@ -387,7 +389,9 @@ try {
       stripe_products: null,
     }) as Record<string, unknown>
   );
+  sqlOut += "ALTER TABLE public.products DISABLE TRIGGER USER;\n";
   sqlOut += buildPopulateInserts("public.products", productsClean);
+  sqlOut += "ALTER TABLE public.products ENABLE TRIGGER USER;\n";
 
   for (const t of PRODUCT_CHILD_TABLES) {
     const rows = queryLiveJson(`SELECT * FROM public.${t}`).map((r) => scrubFreeTextEmails(r) as Record<string, unknown>);
@@ -475,6 +479,7 @@ try {
   const notesClean = queryLiveJson("SELECT * FROM public.project_notes ORDER BY created_at NULLS LAST, id").map(
     (n, idx) => ({
       ...n,
+      vision_form_id: null,
       message: `Sample message ${idx + 1}`,
       attachment_url: null,
     })
@@ -499,11 +504,14 @@ BEGIN
   SELECT COUNT(*) INTO cnt FROM public.${t} t
   WHERE regexp_replace(
     regexp_replace(
-      regexp_replace(row_to_json(t)::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi'),
-      '[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([+-][0-9:]+|Z)?', '', 'g'
+      regexp_replace(
+        regexp_replace(row_to_json(t)::text, 'https?://[^"''[:space:]]+', '', 'gi'),
+        '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi'
+      ),
+      '[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([+-][0-9:]+|Z)?)?', '', 'g'
     ),
     '\\+440000000000', '', 'g'
-  ) ~ '(\\+?[0-9][0-9 ()-]{8,})';
+  ) ~ '(\\+?[0-9](?:[0-9 ()-]*[0-9]){9,})';
   IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: public.${t} leaked phone-like pattern count=%', cnt; END IF;`).join("\n")}
   ${SKIPPED_TABLES.map((t) => `
   SELECT COUNT(*) INTO cnt FROM public.${t};

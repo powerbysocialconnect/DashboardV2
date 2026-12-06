@@ -33,6 +33,8 @@ test("owner adds a product with a variant, then edits it", async ({ page }) => {
   await page.getByPlaceholder("Product name").fill(name);
   await page.getByPlaceholder("Describe your product...").fill("Created by the e2e suite.");
   await page.getByPlaceholder("0.00").first().fill("20");
+  // Option groups start empty; the "e.g. Size" input renders only after adding one.
+  await page.getByRole("button", { name: /add option/i }).click();
   await page.getByPlaceholder("e.g. Size").fill("Size");
   const choice = page.getByPlaceholder("Type a choice and press Enter").first();
   await choice.fill("M");

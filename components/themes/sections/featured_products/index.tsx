@@ -2,55 +2,159 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { formatPrice } from "@/lib/currency";
-import { isProductSoldOut } from "@/lib/commerce/productUtils";
+import {
+  hasVariants,
+  isProductSoldOut,
+  resolveCompareAtPrice,
+  resolveImage,
+  resolvePrice,
+} from "@/lib/commerce/productUtils";
+import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+
+function pickDefaultVariant(product: any) {
+  if (!hasVariants(product)) return null;
+  const activeVariants = (product.product_variants || []).filter(
+    (v: any) => v && v.active !== false
+  );
+  if (activeVariants.length === 0) return null;
+  return (
+    activeVariants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
+    activeVariants.find((v: any) => (v.stock ?? 0) > 0) ||
+    activeVariants.find((v: any) => v.is_default) ||
+    activeVariants[0]
+  );
+}
+
+function formatVariantLabel(variant: any): string | null {
+  if (!variant) return null;
+  const opts = Array.isArray(variant.product_variant_options)
+    ? variant.product_variant_options
+    : [];
+  const parts = opts
+    .map((vo: any) => {
+      const ov = Array.isArray(vo?.product_option_values)
+        ? vo.product_option_values[0]
+        : vo?.product_option_values;
+      return ov?.value;
+    })
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(" / ") : variant.sku || null;
+}
 
 function ProductCard({
   product,
   currency,
   compact = false,
+  showQuickAdd = false,
+  showSaleBadge = true,
 }: {
   product: any;
   currency: string;
   compact?: boolean;
+  showQuickAdd?: boolean;
+  showSaleBadge?: boolean;
 }) {
+  const router = useRouter();
+  const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
-  const mainImage = product.image_urls?.[0] || product.images?.[0];
+  const { addItem } = useCart();
+  const { openCart } = useUI();
+
+  const defaultVariant = pickDefaultVariant(product);
+  const mainImage = resolveImage(product, defaultVariant);
   const isSoldOut = isProductSoldOut(product);
+  const currentPrice = resolvePrice(product, defaultVariant);
+  const compareAtPrice = resolveCompareAtPrice(product, defaultVariant);
+  const hasDiscount = Boolean(compareAtPrice && compareAtPrice > currentPrice);
+  const discountPercent = hasDiscount
+    ? Math.round(((compareAtPrice! - currentPrice) / compareAtPrice!) * 100)
+    : 0;
+
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isSoldOut) return;
+
+    addItem({
+      id: defaultVariant?.id || product.id,
+      product_id: product.id,
+      name: product.name,
+      variant_name: formatVariantLabel(defaultVariant),
+      price: currentPrice,
+      image: mainImage,
+      quantity: 1,
+      variant_id: defaultVariant?.id || null,
+    });
+
+    if (ctx?.cartDrawerConfig?.cartType === "page") {
+      router.push(getStoreLink("/cart"));
+    } else {
+      openCart();
+    }
+  };
 
   return (
-    <Link href={getStoreLink(`/product/${product.id}`)} className="group block cursor-pointer">
-      <div className="relative w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] transition-all duration-500 group-hover:shadow-xl">
-        {mainImage ? (
-          <img
-            src={mainImage}
-            alt={product.name}
-            className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full min-h-[300px] aspect-[4/5] bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
-        )}
-        {isSoldOut && (
-          <div className="absolute top-4 left-4">
-            <span className="bg-[color-mix(in_srgb,var(--pc-accent)_90%,transparent)] backdrop-blur-md px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest text-[var(--pc-accent-text)] rounded-lg">
-              {t.soldOut}
-            </span>
+    <div className="group flex flex-col">
+      <Link href={getStoreLink(`/product/${product.id}`)} className="block cursor-pointer">
+        <div className="relative w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] transition-all duration-500 group-hover:shadow-xl">
+          {mainImage ? (
+            <img
+              src={mainImage}
+              alt={product.name}
+              className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105"
+            />
+          ) : (
+            <div className="w-full min-h-[300px] aspect-[4/5] bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+          )}
+          {isSoldOut ? (
+            <div className="absolute top-4 left-4">
+              <span className="bg-[color-mix(in_srgb,var(--pc-accent)_90%,transparent)] backdrop-blur-md px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest text-[var(--pc-accent-text)] rounded-lg">
+                {t.soldOut}
+              </span>
+            </div>
+          ) : showSaleBadge && hasDiscount ? (
+            <div className="absolute top-4 left-4">
+              <span className="bg-[var(--pc-accent)] text-[var(--pc-accent-text)] px-3 py-1 text-[10px] uppercase font-bold tracking-widest rounded-full">
+                {discountPercent}% OFF
+              </span>
+            </div>
+          ) : null}
+        </div>
+        <div className={cn("flex flex-col items-center text-center px-2", compact ? "mt-3" : "mt-6")}>
+          <h3 className="pc-heading text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
+            {product.name}
+          </h3>
+          <div className="flex items-center justify-center gap-2">
+            <p className="text-[15px] font-black text-[var(--pc-text)] tabular-nums">
+              {formatPrice(currentPrice, currency)}
+            </p>
+            {hasDiscount && compareAtPrice !== null && (
+              <p className="text-[13px] text-[var(--pc-muted)] line-through tabular-nums">
+                {formatPrice(compareAtPrice, currency)}
+              </p>
+            )}
           </div>
-        )}
-      </div>
-      <div className={cn("flex flex-col items-center text-center px-2", compact ? "mt-3" : "mt-6")}>
-        <h3 className="pc-heading text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
-          {product.name}
-        </h3>
-        <p className="text-[15px] font-black text-[var(--pc-text)] tabular-nums">
-          {formatPrice(product.price, currency)}
-        </p>
-      </div>
-    </Link>
+        </div>
+      </Link>
+      {showQuickAdd && !isSoldOut && (
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            className="min-h-[44px] px-5 border border-[var(--pc-border)] bg-[var(--pc-surface)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors"
+          >
+            Quick add +
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -86,6 +190,8 @@ export function FeaturedProductsSection({
   const sortBy = settings.sortBy || "newest";
   const ctaLabel = settings.ctaLabel ?? "";
   const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
+  const showQuickAdd = settings.showQuickAdd === true;
+  const showSaleBadge = settings.showSaleBadge !== false;
 
   let filtered = [...products];
   if (sourceType === "manual" && productIds.length > 0) {
@@ -155,6 +261,8 @@ export function FeaturedProductsSection({
               product={product}
               currency={currency}
               compact={variant === "compact"}
+              showQuickAdd={showQuickAdd}
+              showSaleBadge={showSaleBadge}
             />
           ))
         ) : (

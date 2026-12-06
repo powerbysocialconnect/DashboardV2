@@ -187,3 +187,34 @@ export function mapTokensToLegacyThemeSettings(
     ...(tokens.buttonStyle !== undefined ? { buttonStyle: tokens.buttonStyle } : {}),
   } as Partial<ThemeSettings>;
 }
+
+const SYSTEM_FONTS = new Set([
+  "system-ui",
+  "sans-serif",
+  "serif",
+  "monospace",
+  "arial",
+  "helvetica",
+  "georgia",
+  "times new roman",
+  "inherit",
+]);
+
+function normalizeFontFamily(font: string): string {
+  return font.replace(/["']/g, "").split(",")[0].trim();
+}
+
+export function buildGoogleFontsUrl(headingFont: string, bodyFont: string): string | null {
+  const families = Array.from(
+    new Set(
+      [headingFont, bodyFont]
+        .map(normalizeFontFamily)
+        .filter((f) => f.length > 0 && !SYSTEM_FONTS.has(f.toLowerCase()))
+    )
+  );
+  if (families.length === 0) return null;
+  const query = families
+    .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`)
+    .join("&");
+  return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}

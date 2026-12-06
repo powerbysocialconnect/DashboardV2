@@ -444,6 +444,8 @@ export function createFeaturedProductsSection(
             { label: "4 Columns", value: "4" },
           ],
         },
+        { key: "showQuickAdd", label: "Show Quick Add Button", type: "boolean", defaultValue: false },
+        { key: "showSaleBadge", label: "Show Sale Badge", type: "boolean", defaultValue: true },
       ],
       opts.extraFields,
       opts.variants,

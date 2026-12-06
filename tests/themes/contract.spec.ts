@@ -1,9 +1,28 @@
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
 import path from "node:path";
 
 const BASE_URL = process.env.PREVIEW_BASE_URL || "http://localhost:3100";
-const THEMES = ["core", "glowing"];
-const THEMES_WITH_HERO = new Set(["glowing"]);
+const ALL_THEMES = [
+  "core",
+  "glowing",
+  "motion",
+  "velune",
+  "morrowfen",
+  "sableacre",
+  "rosethimble",
+];
+const THEMES = ALL_THEMES.filter((code) =>
+  fs.existsSync(path.join(process.cwd(), "themes", code))
+);
+const THEMES_WITH_HERO = new Set([
+  "glowing",
+  "motion",
+  "velune",
+  "morrowfen",
+  "sableacre",
+  "rosethimble",
+]);
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -94,7 +113,7 @@ for (const code of THEMES) {
       expect(bg).toBe("rgb(250, 240, 230)");
 
       const btnBg = await page
-        .locator("button", { hasText: /add to cart/i })
+        .locator("button", { hasText: /add to (cart|bag)/i })
         .evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(btnBg).toBe("rgb(225, 29, 72)");
     });
@@ -127,12 +146,12 @@ for (const code of THEMES) {
       await page.goto(`${BASE_URL}/theme-preview/${code}?page=product`, {
         waitUntil: "networkidle",
       });
-      await page.locator("button", { hasText: /add to cart/i }).click();
-      await expect(page.locator("aside", { hasText: /shopping cart/i })).toContainText(
+      await page.locator("button", { hasText: /add to (cart|bag)/i }).click();
+      await expect(page.locator("aside", { hasText: /shopping cart|your bag/i })).toContainText(
         "Studio Piece 01"
       );
       const previewCheckoutBtn = page
-        .locator("aside", { hasText: /shopping cart/i })
+        .locator("aside", { hasText: /shopping cart|your bag/i })
         .locator("button", { hasText: /preview only/i });
       await expect(previewCheckoutBtn).toBeVisible();
       await expect(previewCheckoutBtn).toBeDisabled();
@@ -364,7 +383,7 @@ for (const code of THEMES) {
       await page.locator("main button", { hasText: "Black" }).click();
       await expect(mainImg).toHaveAttribute("src", blackSrc!);
 
-      const addBtn = page.locator("main button", { hasText: /add to cart/i });
+      const addBtn = page.locator("main button", { hasText: /add to (cart|bag)/i });
       await expect(addBtn).toBeEnabled();
       await addBtn.click();
 

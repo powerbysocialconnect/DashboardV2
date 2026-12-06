@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
@@ -14,7 +14,7 @@ import {
   type ProductPageConfig,
 } from "@/lib/themes/storefrontConfig";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
+import { buildGoogleFontsUrl, resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
@@ -118,6 +118,24 @@ export function ThemeFrame({
   const code = String(themeCode || "core").toLowerCase();
   const themeDef = useMemo(() => getThemeByCode(code), [code]);
   const tokens = useMemo(() => resolveTokens(settings, themeDef), [settings, themeDef]);
+  const googleFontsUrl = useMemo(
+    () => buildGoogleFontsUrl(tokens.headingFont, tokens.bodyFont),
+    [tokens.headingFont, tokens.bodyFont]
+  );
+
+  useEffect(() => {
+    if (!googleFontsUrl) return;
+    let link = document.querySelector<HTMLLinkElement>('link[data-pc-fonts="true"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.setAttribute("data-pc-fonts", "true");
+      document.head.appendChild(link);
+    }
+    if (link.href !== googleFontsUrl) {
+      link.href = googleFontsUrl;
+    }
+  }, [googleFontsUrl]);
   const uiStrings = useMemo(() => resolveUIStrings(themeDef?.uiStrings), [themeDef]);
   const subdomain = store?.subdomain || "";
   // pc-allow: platform GBP currency fallback

@@ -6,7 +6,9 @@ export function storageOrigin(): string {
   return (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "")
 }
 
+/** Never validate image URLs against a relative/empty prefix: without the Supabase URL, saving must fail. */
 export function validationContext(storeId: string): ValidationContext {
+  if (!storageOrigin()) throw new Error("NEXT_PUBLIC_SUPABASE_URL is not configured")
   return { storeId, storageOrigin: storageOrigin() }
 }
 
@@ -20,10 +22,11 @@ export interface ContentStore {
 
 export type AccessResult =
   | { ok: true; user: { id: string }; admin: AdminClient; store: ContentStore; schema: ContentSchema }
-  | { ok: false; status: 401 | 403 | 404; error: string }
+  | { ok: false; status: 401 | 403 | 404 | 500; error: string }
 
 /** Store owner or admin, and the store must have a content schema (otherwise 404, as if the feature did not exist). */
 export async function assertContentAccess(storeId: string): Promise<AccessResult> {
+  if (!storageOrigin()) return { ok: false, status: 500, error: "Storefront content is not configured" }
   const supabase = await createServerSupabaseClient()
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return { ok: false, status: 401, error: "Unauthorized" }

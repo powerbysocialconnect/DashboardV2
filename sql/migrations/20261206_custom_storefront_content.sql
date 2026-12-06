@@ -25,36 +25,57 @@ CREATE TABLE IF NOT EXISTS public.store_custom_content (
 
 ALTER TABLE public.store_custom_content ENABLE ROW LEVEL SECURITY;
 
--- Owner or admin: select / insert / update. No delete policy (rows go with the store via ON DELETE CASCADE).
+-- Browser roles can only read. Writes go through the dashboard API (service role).
+REVOKE ALL ON public.store_custom_content FROM anon, authenticated;
+GRANT SELECT ON public.store_custom_content TO anon, authenticated;
+GRANT ALL ON public.store_custom_content TO service_role;
+
+-- Owner or admin: SELECT only. There is deliberately NO insert/update/delete policy: owners must not write
+-- from the browser (that would skip server-side validation). The dashboard API writes with the service role,
+-- which bypasses RLS. Rows go with the store via ON DELETE CASCADE.
 DROP POLICY IF EXISTS "store_custom_content_owner_select" ON public.store_custom_content;
 CREATE POLICY "store_custom_content_owner_select" ON public.store_custom_content
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM public.stores s WHERE s.id = store_custom_content.store_id AND s.owner_id = auth.uid())
     OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
   );
-
 DROP POLICY IF EXISTS "store_custom_content_owner_insert" ON public.store_custom_content;
-CREATE POLICY "store_custom_content_owner_insert" ON public.store_custom_content
-  FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM public.stores s WHERE s.id = store_custom_content.store_id AND s.owner_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
-  );
-
 DROP POLICY IF EXISTS "store_custom_content_owner_update" ON public.store_custom_content;
-CREATE POLICY "store_custom_content_owner_update" ON public.store_custom_content
-  FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM public.stores s WHERE s.id = store_custom_content.store_id AND s.owner_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
-  ) WITH CHECK (
-    EXISTS (SELECT 1 FROM public.stores s WHERE s.id = store_custom_content.store_id AND s.owner_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
-  );
 
 -- Public (storefront) read: same gate the products table uses.
 DROP POLICY IF EXISTS "store_custom_content_public_select" ON public.store_custom_content;
 CREATE POLICY "store_custom_content_public_select" ON public.store_custom_content
   FOR SELECT USING (public.is_store_publicly_accessible(store_id));
 
+-- 3. products.custom_content is writable by the service role only. Live grants give anon/authenticated
+--    INSERT/UPDATE on products and the owner policies cover every column, so a trigger enforces it (a column
+--    REVOKE would not survive table-level grants). SECURITY INVOKER: current_user is the calling role.
+CREATE OR REPLACE FUNCTION public.guard_products_custom_content()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF current_user IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.custom_content IS DISTINCT FROM '{}'::jsonb THEN
+      RAISE EXCEPTION 'products.custom_content can only be set through the dashboard API' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.custom_content IS DISTINCT FROM OLD.custom_content THEN
+    RAISE EXCEPTION 'products.custom_content can only be changed through the dashboard API' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS products_guard_custom_content ON public.products;
+CREATE TRIGGER products_guard_custom_content
+  BEFORE INSERT OR UPDATE ON public.products
+  FOR EACH ROW EXECUTE FUNCTION public.guard_products_custom_content();
+
 COMMIT;
 
--- Rollback (manual): DROP TABLE public.store_custom_content; ALTER TABLE public.products DROP COLUMN custom_content;
+-- Rollback (manual): DROP TRIGGER products_guard_custom_content ON public.products; DROP FUNCTION public.guard_products_custom_content(); DROP TABLE public.store_custom_content; ALTER TABLE public.products DROP COLUMN custom_content;

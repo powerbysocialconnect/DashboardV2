@@ -128,9 +128,9 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   assert.equal(starter.features.contactEmailNotify, false);
 
   const basic = getPlan("basic-site");
-  assert.equal(basic.priceMonthly, 9);
-  assert.equal(basic.priceYearly, 86);
-  assert.equal(getPlan("premium").priceYearly, 144);
+  assert.equal(basic.priceMonthly, 10);
+  assert.equal(basic.priceYearly, 100);
+  assert.equal(getPlan("premium").priceYearly, 200);
   assert.equal(getPlan("custom-site").priceMonthly, 179);
   assert.equal(getPlan("custom-site").priceYearly, 1718);
   assert.equal(basic.trialDays, 0);

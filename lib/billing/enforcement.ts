@@ -106,7 +106,7 @@ export async function checkProductLimit(
 ): Promise<PlanLimitCheck> {
   const plan = getPlan(planName);
 
-  if (plan.maxProducts === -1) {
+  if (plan.maxProducts === null || plan.maxProducts === -1) {
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
   }
 

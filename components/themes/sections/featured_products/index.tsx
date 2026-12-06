@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { formatPrice } from "@/lib/currency";
@@ -195,6 +196,7 @@ export function FeaturedProductsSection({
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const products = propProducts ?? ctx?.products ?? [];
   // pc-allow: platform GBP currency fallback
@@ -212,6 +214,12 @@ export function FeaturedProductsSection({
   const categoryId = settings.categoryId;
   const productIds = Array.isArray(settings.productIds) ? settings.productIds : [];
   const sortBy = settings.sortBy || "newest";
+  const carousel = settings.carousel === true;
+  const scrollTrack = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" });
+  };
   const ctaLabel = settings.ctaLabel ?? "";
   const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
   const showQuickAdd = settings.showQuickAdd === true;
@@ -262,28 +270,61 @@ export function FeaturedProductsSection({
           ) : (
             <span />
           )}
-          {ctaLabel && (
-            <Link
-              href={ctaLink}
-              className="min-h-[44px] inline-flex items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-            >
-              {ctaLabel}
-            </Link>
-          )}
+          <div className="flex items-center gap-4">
+            {ctaLabel && (
+              <Link
+                href={ctaLink}
+                className="min-h-[44px] inline-flex items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+              >
+                {ctaLabel}
+              </Link>
+            )}
+            {carousel && settings.showArrows !== false && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous"
+                  onClick={() => scrollTrack(-1)}
+                  className="pc-carousel-arrow h-11 w-11 inline-flex items-center justify-center rounded-full border border-[var(--pc-text)] text-[var(--pc-text)] hover:bg-[var(--pc-text)] hover:text-[var(--pc-bg)] transition-colors"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next"
+                  onClick={() => scrollTrack(1)}
+                  className="pc-carousel-arrow h-11 w-11 inline-flex items-center justify-center rounded-full border border-[var(--pc-text)] text-[var(--pc-text)] hover:bg-[var(--pc-text)] hover:text-[var(--pc-bg)] transition-colors"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       <div
+        ref={trackRef}
+        data-pc-carousel={carousel ? "true" : undefined}
         className={cn(
-          "grid gap-x-4 md:gap-x-8",
-          variant === "compact" ? "gap-y-10" : "gap-y-16 lg:gap-y-24",
-          gridColsClass
+          carousel
+            ? "flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pc-carousel"
+            : "grid gap-x-4 md:gap-x-8",
+          !carousel && (variant === "compact" ? "gap-y-10" : "gap-y-16 lg:gap-y-24"),
+          !carousel && gridColsClass
         )}
       >
         {displayed.length > 0 ? (
           displayed.map((product) => (
-            <ProductCard
+            <div
               key={product.id}
+              className={cn(
+                carousel &&
+                  "snap-start shrink-0 basis-[72%] sm:basis-[44%] " +
+                    (columns === 2 ? "md:basis-[calc(50%-12px)]" : columns === 3 ? "md:basis-[calc(33.333%-16px)]" : "md:basis-[calc(25%-18px)]")
+              )}
+            >
+            <ProductCard
               product={product}
               currency={currency}
               compact={variant === "compact"}
@@ -292,6 +333,7 @@ export function FeaturedProductsSection({
               cardLayout={cardLayout}
               quickAddLabel={quickAddLabel}
             />
+            </div>
           ))
         ) : (
           <div className="col-span-full py-40 text-center border-t border-[var(--pc-border)]">

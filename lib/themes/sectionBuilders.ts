@@ -55,6 +55,9 @@ export function createAnnouncementBarSection(
     defaultLinkUrl?: string;
     defaultBg?: string;
     defaultTextColor?: string;
+    marquee?: boolean;
+    marqueeDefault?: boolean;
+    marqueeSecondText?: string;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -103,6 +106,12 @@ export function createAnnouncementBarSection(
           defaultValue: opts.defaultTextColor ?? "",
           helpText: "Leave empty to use theme accent text color",
         },
+        ...(opts.marquee
+          ? ([
+              { key: "marquee", label: "Scrolling Marquee", type: "boolean", defaultValue: opts.marqueeDefault ?? false, helpText: "Scroll the announcement text across the bar." },
+              { key: "marqueeSecondText", label: "Second Marquee Message", type: "text", maxLength: 120, defaultValue: opts.marqueeSecondText ?? "" },
+            ] as ThemeFieldDefinition[])
+          : []),
       ],
       opts.extraFields
     ),
@@ -645,7 +654,7 @@ export function createPromotionalBannerSection(
     defaultCtaLink?: string;
     defaultImage?: string;
     defaultPanelColor?: string;
-    defaultImageWidth?: "half" | "narrow";
+    defaultImageWidth?: "half" | "narrow" | "wide";
     defaultImageSide?: "left" | "right";
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
@@ -681,6 +690,7 @@ export function createPromotionalBannerSection(
           options: [
             { label: "Half", value: "half" },
             { label: "Narrow (one third)", value: "narrow" },
+            { label: "Wide (three fifths)", value: "wide" },
           ],
         },
         { key: "panelColor", label: "Panel Background Color", type: "color", defaultValue: opts.defaultPanelColor ?? "" },

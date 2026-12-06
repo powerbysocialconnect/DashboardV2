@@ -72,6 +72,47 @@ export function CategoryGridSection({
     );
   }
 
+  if (variant === "circles") {
+    return (
+      <section className="w-full pt-10 pb-6 md:pt-14 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+          {heading && (
+            <h2 className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
+              {heading}
+            </h2>
+          )}
+          <div
+            className={cn(
+              "grid gap-6 md:gap-10 justify-items-center",
+              columns === 2 ? "grid-cols-2 md:grid-cols-2" : columns === 3 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"
+            )}
+          >
+            {items.map((cat) => (
+              <Link
+                key={cat.id}
+                href={getStoreLink(`/collections/${cat.slug}`)}
+                className="group block text-center w-full max-w-[220px]"
+              >
+                <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-full bg-[var(--pc-surface)]">
+                  {cat.image_url ? (
+                    <img
+                      src={cat.image_url}
+                      alt={cat.name}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : null}
+                </div>
+                <span className="pc-caption mt-4 inline-block text-sm font-semibold text-[var(--pc-text)]">
+                  {cat.name} <span aria-hidden>&rarr;</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "captions") {
     return (
       <section className="w-full pt-10 pb-6 md:pt-14 bg-[var(--pc-bg)]">

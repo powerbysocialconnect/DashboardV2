@@ -417,6 +417,43 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
     color: section.textColor || "var(--pc-accent-text)",
   };
 
+  if (section.marquee === true) {
+    const items = [linkLabel ? `${text} · ${linkLabel}` : text, String(section.marqueeSecondText ?? "").trim()].filter(Boolean);
+    const track = (hidden: boolean) => (
+      <div className="pc-marquee-group" aria-hidden={hidden || undefined}>
+        {items.map((item, i) => (
+          <span key={i} className="pc-marquee-item">{item}</span>
+        ))}
+      </div>
+    );
+    const marquee = (
+      <div className="pc-marquee" data-pc-marquee="true">
+        <div className="pc-marquee-track">
+          {track(false)}
+          {track(true)}
+          {track(true)}
+        </div>
+      </div>
+    );
+    return (
+      <div
+        data-pc-announcement-bar="true"
+        className="w-full py-2.5 text-[12px] font-medium overflow-hidden"
+        style={style}
+      >
+        {hasValidLink ? (
+          isInternal ? (
+            <Link href={storeLink(linkUrl)} className="block hover:opacity-90">{marquee}</Link>
+          ) : (
+            <a href={linkUrl} target="_blank" rel="noopener noreferrer" className="block hover:opacity-90">{marquee}</a>
+          )
+        ) : (
+          marquee
+        )}
+      </div>
+    );
+  }
+
   const inner = (
     <span className="inline-block max-w-full whitespace-normal break-words leading-snug align-bottom">
       {text}
@@ -529,7 +566,13 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
   const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
   const imageLeft = section.imageSide === "left";
   const contained = section.variant === "contained";
-  const cols = section.imageWidth === "narrow" ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-2";
+  // Tracks follow visual order: image first when it sits on the left.
+  const widthKey = section.imageWidth === "narrow" ? "narrow" : section.imageWidth === "wide" ? "wide" : "half";
+  const cols = {
+    narrow: imageLeft ? "md:grid-cols-[1fr_2fr]" : "md:grid-cols-[2fr_1fr]",
+    wide: imageLeft ? "md:grid-cols-[3fr_2fr]" : "md:grid-cols-[2fr_3fr]",
+    half: "md:grid-cols-2",
+  }[widthKey];
 
   const panel = (
     <div

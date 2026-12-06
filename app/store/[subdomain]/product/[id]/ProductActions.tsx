@@ -21,6 +21,7 @@ interface ProductActionsProps {
   showPriceInButton?: boolean;
   showQuantity?: boolean;
   showBuyNow?: boolean;
+  buyNowPrimary?: boolean;
   showLowStockNote?: boolean;
   lowStockThreshold?: number;
   lowStockTemplate?: string;
@@ -38,6 +39,7 @@ export default function ProductActions({
   showPriceInButton = true,
   showQuantity = true,
   showBuyNow = false,
+  buyNowPrimary = false,
   showLowStockNote = true,
   lowStockThreshold = 5,
   lowStockTemplate = "Only {count} left",
@@ -192,6 +194,26 @@ export default function ProductActions({
         </div>
       )}
 
+      {buyNowPrimary && showBuyNow ? (
+        <div className="grid grid-cols-2 gap-3" data-pc-buy-pair="true">
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={isDisabled || Boolean(ctx?.isPreview)}
+            className="pc-action-btn h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
+          >
+            {isSoldOut ? "Sold Out" : "Buy it now"}
+          </button>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={isDisabled}
+            className="pc-action-btn h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
+          >
+            {isAdding ? "Adding..." : baseLabel}
+          </button>
+        </div>
+      ) : (
       <div className="space-y-2.5">
         <button
           type="button"
@@ -213,6 +235,7 @@ export default function ProductActions({
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }

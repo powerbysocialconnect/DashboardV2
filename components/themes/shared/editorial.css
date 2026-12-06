@@ -36,6 +36,8 @@
 [data-pc-type="editorial"][data-pc-button="pill"] a[class*="bg-[var(--pc-accent)]"],
 [data-pc-type="editorial"][data-pc-button="pill"] .pc-btn,
 [data-pc-type="editorial"][data-pc-button="pill"] .pc-quick-add,
+[data-pc-type="editorial"][data-pc-button="pill"] .pc-action-btn,
+[data-pc-type="editorial"][data-pc-button="pill"] .pc-carousel-arrow,
 [data-pc-type="editorial"][data-pc-button="pill"] .pc-input { border-radius: 9999px !important; }
 
 /* Cart drawer: calm sentence-case layout on the page background */
@@ -62,3 +64,34 @@
 [data-pc-type="editorial"] aside button[class*="text-[11px]"],
 [data-pc-type="editorial"] aside p[class*="text-[11px]"] { font-size: 0.95rem !important; }
 [data-pc-type="editorial"] aside button { min-height: 44px; }
+
+/* Announcement marquee */
+.pc-marquee { overflow: hidden; white-space: nowrap; }
+.pc-marquee-track { display: flex; width: max-content; animation: pc-marquee 40s linear infinite; }
+.pc-marquee-group { display: flex; flex-shrink: 0; }
+.pc-marquee-item { padding: 0 1.5rem; }
+.pc-marquee-item::after { content: "·"; margin-left: 3rem; opacity: 0.6; }
+@keyframes pc-marquee { from { transform: translateX(0); } to { transform: translateX(-33.3333%); } }
+@media (prefers-reduced-motion: reduce) { .pc-marquee-track { animation: none; } }
+
+/* Product carousel */
+.pc-carousel { scrollbar-width: none; }
+.pc-carousel::-webkit-scrollbar { display: none; }
+
+/* Mobile: announcement wraps instead of truncating; cart tap targets >= 44px */
+@media (max-width: 640px) {
+  [data-pc-type="editorial"] [data-pc-announcement-bar]:not(:has(.pc-marquee)) { white-space: normal; padding-left: 1rem; padding-right: 1rem; line-height: 1.35; }
+  [data-pc-type="editorial"] [data-pc-announcement-bar] span.truncate,
+  [data-pc-type="editorial"] [data-pc-announcement-bar] a.truncate,
+  [data-pc-type="editorial"] [data-pc-announcement-bar].truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+[data-pc-type="editorial"] aside button { min-width: 44px; }
+[data-pc-type="editorial"] aside button[aria-label] { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Mobile: announcement wraps instead of truncating */
+@media (max-width: 640px) {
+  [data-pc-type="editorial"] [data-pc-announcement-bar]:not(:has(.pc-marquee)) { white-space: normal; padding-left: 1rem; padding-right: 1rem; line-height: 1.35; }
+  [data-pc-type="editorial"] [data-pc-announcement-bar] span.truncate,
+  [data-pc-type="editorial"] [data-pc-announcement-bar] a.truncate,
+  [data-pc-type="editorial"] [data-pc-announcement-bar].truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+}

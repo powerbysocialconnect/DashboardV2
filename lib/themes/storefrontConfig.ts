@@ -57,6 +57,10 @@ export interface ProductPageConfig {
   showPriceInButton: boolean;
   showQuantity: boolean;
   showBuyNow: boolean;
+  /** Buy it now is the filled button, Add to bag outlined; side by side, no price in button. */
+  buyNowPrimary: boolean;
+  /** Reviews block style on the product page (only renders when reviews are enabled). */
+  reviewsPanelStyle: "cards" | "strip";
   showLowStockNote: boolean;
   lowStockThreshold: number;
   lowStockTemplate: string;
@@ -107,6 +111,8 @@ export const DEFAULT_PRODUCT_PAGE_CONFIG: ProductPageConfig = {
   showPriceInButton: true,
   showQuantity: true,
   showBuyNow: false,
+  buyNowPrimary: false,
+  reviewsPanelStyle: "cards",
   showLowStockNote: true,
   lowStockThreshold: 5,
   lowStockTemplate: "Only {count} left",

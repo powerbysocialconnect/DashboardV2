@@ -115,7 +115,8 @@ for (const code of THEMES) {
       expect(bg).toBe("rgb(250, 240, 230)");
 
       const btnBg = await page
-        .locator("button", { hasText: /add to (cart|bag)/i })
+        .locator("button", { hasText: /add to (cart|bag)|buy it now/i })
+        .first()
         .evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(btnBg).toBe("rgb(225, 29, 72)");
     });

@@ -195,7 +195,8 @@ jobs:
 
       - name: Skip Driptonia storefront E2E (token not set)
         if: steps.secrets-check.outputs.has_driptonia != 'true'
-        run: echo "SKIPPED: DRIPTONIA_REPO_TOKEN secret is not set; Driptonia storefront e2e skipped."
+        run: |
+          echo "SKIPPED: DRIPTONIA_REPO_TOKEN secret is not set; Driptonia storefront e2e skipped."
 
       - name: Upload Playwright report & screenshots
         if: always()

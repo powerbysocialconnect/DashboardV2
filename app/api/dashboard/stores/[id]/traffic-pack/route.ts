@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { getPlan } from "@/lib/billing/plans";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 
 const TRAFFIC_PACK_ENV: Record<string, { env: string; gb: number }> = {
@@ -8,13 +9,24 @@ const TRAFFIC_PACK_ENV: Record<string, { env: string; gb: number }> = {
   "traffic-250gb": { env: "STRIPE_ADDON_TRAFFIC_250GB", gb: 250 },
 };
 
-export async function POST(
+export interface TrafficPackDeps {
+  createSupabase?: typeof createServerSupabaseClient;
+  createAdmin?: typeof createAdminClient;
+  createCheckoutSession?: (
+    stripeKey: string,
+    params: Stripe.Checkout.SessionCreateParams
+  ) => Promise<{ id: string; url: string | null }>;
+}
+
+export async function handleTrafficPackPost(
   request: NextRequest,
-  props: { params: Promise<{ id: string }> }
+  storeId: string,
+  deps: TrafficPackDeps = {}
 ) {
   try {
-    const { id: storeId } = await props.params;
-    const supabase = await createServerSupabaseClient();
+    const createSupabase = deps.createSupabase ?? createServerSupabaseClient;
+    const createAdmin = deps.createAdmin ?? createAdminClient;
+    const supabase = await createSupabase();
     const {
       data: { user },
       error,
@@ -24,15 +36,25 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const admin = createAdminClient();
+    const admin = createAdmin();
     const { data: store } = await admin
       .from("stores")
-      .select("id, owner_id")
+      .select("id, owner_id, current_plan_name")
       .eq("id", storeId)
       .maybeSingle();
 
     if (!store || store.owner_id !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    if (getPlan(store.current_plan_name).maxBandwidthGbMonthly === null) {
+      return NextResponse.json(
+        {
+          code: "unlimited_plan",
+          error: "Your plan already includes unlimited bandwidth.",
+        },
+        { status: 400 }
+      );
     }
 
     const body = await request.json().catch(() => ({}));
@@ -60,10 +82,8 @@ export async function POST(
       .eq("id", user.id)
       .maybeSingle();
 
-    const stripe = new Stripe(stripeKey);
     const origin = request.nextUrl.origin;
-
-    const session = await stripe.checkout.sessions.create({
+    const params: Stripe.Checkout.SessionCreateParams = {
       ...(profile?.stripe_customer_id
         ? { customer: profile.stripe_customer_id }
         : { customer_email: user.email }),
@@ -78,11 +98,23 @@ export async function POST(
         source: "buy_extras",
         addons: packSlug,
       },
-    });
+    };
+
+    const session = deps.createCheckoutSession
+      ? await deps.createCheckoutSession(stripeKey, params)
+      : await new Stripe(stripeKey).checkout.sessions.create(params);
 
     return NextResponse.json({ sessionId: session.id, url: session.url });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to start traffic pack checkout";
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+export async function POST(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  const { id: storeId } = await props.params;
+  return handleTrafficPackPost(request, storeId);
 }

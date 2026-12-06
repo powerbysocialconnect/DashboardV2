@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Meter } from "@/components/dashboard/UsageMeters";
 import {
   TRAFFIC_PACK_OPTIONS,
   alertCopy,
@@ -61,4 +64,29 @@ test("plan_limit errors become a plain message", () => {
   assert.ok(isPlanLimitError(new Error("QUOTA_EXCEEDED: products")));
   assert.ok(!isPlanLimitError(new Error("network")));
   assert.match(planLimitMessage("products", { limit: 50, plan: "Entry Online Store" }), /products limit \(50\) on Entry Online Store/);
+});
+
+test("unlimited bandwidth parses with limit null, emits no alerts, and renders without a progressbar", () => {
+  const parsed = parseUsage({
+    products: { used: 12, limit: null },
+    pages: { used: 4, limit: null },
+    storageMb: { used: 500, limit: 102400 },
+    bandwidthGb: { used: 612.4, limit: null, estimated: true },
+    plan: "Custom Store",
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.bandwidthGb.limit, null);
+  assert.equal(alertsFor(parsed).some((a) => a.key === "bandwidthGb"), false);
+
+  const unlimitedHtml = renderToStaticMarkup(
+    React.createElement(Meter, { meterKey: "bandwidthGb", usage: parsed })
+  );
+  assert.match(unlimitedHtml, /612\.4 GB this month · Unlimited/);
+  assert.doesNotMatch(unlimitedHtml, /role="progressbar"/);
+
+  const limited = usage({ bandwidthGb: { used: 100, limit: 250, estimated: true }, plan: "Pro Store" });
+  const limitedHtml = renderToStaticMarkup(
+    React.createElement(Meter, { meterKey: "bandwidthGb", usage: limited })
+  );
+  assert.match(limitedHtml, /role="progressbar"/);
 });

@@ -82,32 +82,36 @@ export function UsageMeters({ storeId, variant }: UsageMetersProps) {
   );
 }
 
-function Meter({ meterKey, usage }: { meterKey: MeterKey; usage: StoreUsage }) {
+export function Meter({ meterKey, usage }: { meterKey: MeterKey; usage: StoreUsage }) {
   const metric = usage[meterKey];
   const pct = percentUsed(metric);
   const level = meterAlert(metric);
   const limitText = metric.limit === null ? "Unlimited" : formatAmount(meterKey, metric.limit);
   const bar = level === "limit" ? "bg-[#984A39]" : level === "warn" ? "bg-[#D99A2B]" : "bg-[#141312]";
   const label = `${TITLE[meterKey]}${metric.estimated ? " (estimated)" : ""}`;
+  const isUnlimitedBandwidth = metric.limit === null && meterKey === "bandwidthGb";
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-medium">{label}</span>
         <span className={`tabular-nums ${ui.muted}`}>
-          {formatAmount(meterKey, metric.used)} / {limitText}
-          {meterKey === "bandwidthGb" && " this month"}
+          {isUnlimitedBandwidth
+            ? `${formatAmount(meterKey, metric.used)} this month · Unlimited`
+            : `${formatAmount(meterKey, metric.used)} / ${limitText}${meterKey === "bandwidthGb" ? " this month" : ""}`}
         </span>
       </div>
-      <div
-        role="progressbar"
-        aria-label={`${METER_LABEL[meterKey]} used`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct === null ? 0 : Math.min(pct, 100)}
-        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#EDE9E5]"
-      >
-        <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct === null ? 0 : Math.min(pct, 100)}%` }} />
-      </div>
+      {!isUnlimitedBandwidth && (
+        <div
+          role="progressbar"
+          aria-label={`${METER_LABEL[meterKey]} used`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct === null ? 0 : Math.min(pct, 100)}
+          className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#EDE9E5]"
+        >
+          <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct === null ? 0 : Math.min(pct, 100)}%` }} />
+        </div>
+      )}
     </div>
   );
 }

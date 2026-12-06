@@ -39,17 +39,26 @@ test("owner adds a product with a variant, then edits it", async ({ page }) => {
   const choice = page.getByPlaceholder("Type a choice and press Enter").first();
   await choice.fill("M");
   await choice.press("Enter");
+  await choice.fill("L");
+  await choice.press("Enter");
+  // Variants are only written on save if they were generated into the form first.
+  await page.getByRole("button", { name: /create all variants/i }).click();
   await page.getByRole("button", { name: /save|create|add product/i }).first().click();
 
-  await expect(page).toHaveURL(/\/dashboard\/products(\/|$)/);
-  await expect(page.getByText(name).first()).toBeVisible();
+  // Saving redirects to the products list.
+  await expect(page).toHaveURL(/\/dashboard\/products\/?$/);
+  const row = page.locator("tr", { hasText: name }).first();
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(/2 variants/i);
 
-  // Edit: open the product and rename it.
-  await page.getByText(name).first().click();
+  // Edit: the pencil button in the row's actions cell opens the edit page.
+  await row.locator("td").last().locator("button").first().click();
+  await expect(page).toHaveURL(/\/dashboard\/products\/[^/]+$/);
   const renamed = `${name} (edited)`;
+  await expect(page.getByPlaceholder("Product name")).toHaveValue(name);
   await page.getByPlaceholder("Product name").fill(renamed);
   await page.getByRole("button", { name: /save/i }).first().click();
-  await expect(page.getByText(renamed).first()).toBeVisible();
+  await expect(page.locator("tr", { hasText: renamed }).first()).toBeVisible();
 });
 
 // TODO: per-product override + inherit is NOT covered yet (needs the product custom-content UI selectors).

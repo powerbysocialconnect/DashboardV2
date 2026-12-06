@@ -3,6 +3,7 @@ name: PixeoCommerce CI
 on:
   push:
     branches:
+      - "main"
       - "chore/**"
       - "feat/**"
       - "fix/**"

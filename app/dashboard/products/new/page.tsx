@@ -59,6 +59,7 @@ import {
   getTotalVariantStock 
 } from "@/lib/commerce/productUtils";
 import type { Category, Store } from "@/types/database";
+import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
@@ -336,8 +337,8 @@ export default function CreateProductPage() {
         .single();
 
       if (error) {
-        if (error.message?.includes("QUOTA_EXCEEDED")) {
-          toast.error("Plan product limit reached. Please upgrade your plan in Billing.");
+        if (isPlanLimitError(error)) {
+          toast.error(planLimitMessage("products", { limit: entitlements?.maxProducts ?? undefined, plan: entitlements?.displayName }));
           setSubmitting(false);
           return;
         }

@@ -16,6 +16,7 @@ import type {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { filterOnboardingTasks, isSiteModeStore } from "@/lib/themes/siteMode";
 import {
   Card,
@@ -506,6 +507,12 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {store && (
+        <div className="mb-6">
+          <UsageMeters storeId={store.id} variant="home" />
+        </div>
+      )}
 
       {!siteMode && (
         <section

@@ -47,7 +47,14 @@ export async function handleTrafficPackPost(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    if (getPlan(store.current_plan_name).maxBandwidthGbMonthly === null) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("stripe_customer_id, subscription_plan")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const effectivePlan = profile?.subscription_plan || store.current_plan_name;
+    if (getPlan(effectivePlan).maxBandwidthGbMonthly === null) {
       return NextResponse.json(
         {
           code: "unlimited_plan",
@@ -75,12 +82,6 @@ export async function handleTrafficPackPost(
         { status: 503 }
       );
     }
-
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("stripe_customer_id, subscription_plan")
-      .eq("id", user.id)
-      .maybeSingle();
 
     const origin = request.nextUrl.origin;
     const params: Stripe.Checkout.SessionCreateParams = {

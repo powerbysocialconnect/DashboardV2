@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleTrafficPackPost } from "@/app/api/dashboard/stores/[id]/traffic-pack/route";
 
-function makeDeps(planName: string) {
+function makeDeps(storePlanName: string, profilePlanName: string = storePlanName) {
   let stripeCalled = false;
   const admin = {
     from(table: string) {
@@ -11,7 +11,7 @@ function makeDeps(planName: string) {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({
-                data: { id: "store-1", owner_id: "user-1", current_plan_name: planName },
+                data: { id: "store-1", owner_id: "user-1", current_plan_name: storePlanName },
                 error: null,
               }),
             }),
@@ -23,7 +23,7 @@ function makeDeps(planName: string) {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({
-                data: { stripe_customer_id: "cus_123", subscription_plan: planName },
+                data: { stripe_customer_id: "cus_123", subscription_plan: profilePlanName },
                 error: null,
               }),
             }),
@@ -93,4 +93,23 @@ test("POST traffic-pack on Pro Store creates a Stripe checkout session", async (
   assert.equal(res.status, 200);
   assert.equal(body.sessionId, "cs_test_123");
   assert.equal(getStripeCalled(), true);
+});
+
+test("POST traffic-pack prefers profiles.subscription_plan over stores.current_plan_name", async () => {
+  process.env.STRIPE_ADDON_TRAFFIC_25GB = "price_test_25gb";
+  process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+
+  const { deps, getStripeCalled } = makeDeps("pro", "custom");
+  const req = new Request("https://dashboard.pixeocommerce.com/api/dashboard/stores/store-1/traffic-pack", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pack: "traffic-25gb" }),
+  }) as any;
+  req.nextUrl = new URL("https://dashboard.pixeocommerce.com/api/dashboard/stores/store-1/traffic-pack");
+
+  const res = await handleTrafficPackPost(req, "store-1", deps);
+  const body = await res.json();
+  assert.equal(res.status, 400);
+  assert.equal(body.code, "unlimited_plan");
+  assert.equal(getStripeCalled(), false);
 });

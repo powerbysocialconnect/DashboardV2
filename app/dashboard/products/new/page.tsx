@@ -175,12 +175,12 @@ export default function CreateProductPage() {
     },
   });
 
-  const variantCountPreview = useMemo(() => {
-    const groups = form.watch("option_groups") || [];
-    const validGroups = groups.filter(g => g.values && g.values.length > 0);
-    if (validGroups.length === 0) return 0;
-    return validGroups.reduce((acc, g) => acc * g.values.length, 1);
-  }, [form.watch("option_groups")]);
+  const optionGroupsNow = form.watch("option_groups") || [];
+  const validOptionGroups = optionGroupsNow.filter(g => g.values && g.values.length > 0);
+  const variantCountPreview =
+    validOptionGroups.length === 0
+      ? 0
+      : validOptionGroups.reduce((acc, g) => acc * g.values.length, 1);
 
   const {
     fields: imageFields,

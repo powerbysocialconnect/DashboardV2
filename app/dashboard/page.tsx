@@ -16,6 +16,7 @@ import type {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import {
   filterOnboardingTasks,
   getSitePlanLabel,
@@ -536,6 +537,12 @@ export default function DashboardPage() {
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </section>
+      )}
+
+      {store && (
+        <div className="mb-6">
+          <UsageMeters storeId={store.id} variant="home" />
+        </div>
       )}
 
       {!siteMode && (

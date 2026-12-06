@@ -1,5 +1,6 @@
 "use client";
 
+import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -384,6 +385,21 @@ export default function SettingsPage() {
                 )}
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Plan & usage */}
+      {store && (
+        <Card id="plan-usage">
+          <CardHeader>
+            <CardTitle>Plan &amp; usage</CardTitle>
+            <CardDescription>
+              {store.current_plan_name ? `You're on ${store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UsageMeters storeId={store.id} variant="plan" />
           </CardContent>
         </Card>
       )}

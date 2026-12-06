@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -20,16 +21,38 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
-const navItems = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/stores", label: "Stores", icon: Store },
-  { href: "/admin/websites", label: "Websites", icon: Globe },
-  { href: "/admin/messages", label: "Messages", icon: MessageSquare },
-  { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
-  { href: "/admin/templates", label: "Templates", icon: Palette },
-  { href: "/admin/billing", label: "Billing", icon: CreditCard },
-  { href: "/admin/provisioning", label: "Provisioning", icon: Cog },
+const navGroups = [
+  {
+    group: "Operations",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/stores", label: "Stores", icon: Store },
+      { href: "/admin/websites", label: "Websites", icon: Globe },
+      { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
+      { href: "/admin/templates", label: "Templates", icon: Palette },
+    ],
+  },
+  {
+    group: "Accounts & Support",
+    items: [
+      { href: "/admin/messages", label: "Messages", icon: MessageSquare },
+      { href: "/admin/billing", label: "Billing", icon: CreditCard },
+    ],
+  },
+  {
+    group: "System",
+    items: [{ href: "/admin/provisioning", label: "Provisioning", icon: Cog }],
+  },
 ];
+
+function Brand({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link href="/admin" onClick={onClick} aria-label="PixeoCommerce Admin home" className="flex min-w-0 items-center gap-2.5 rounded-lg px-1">
+      <Image src="/admin/PixeoLogo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" priority />
+      <span className="truncate text-base font-extrabold tracking-tight text-white">PixeoCommerce</span>
+    </Link>
+  );
+}
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -79,50 +102,48 @@ export function AdminSidebar() {
 
   const renderContent = (mobile: boolean) => (
     <div className="flex min-h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
-        <span className="text-lg font-bold text-sidebar-foreground">
-          Pixeo Admin
-        </span>
+      <div className="mb-7 flex shrink-0 items-center justify-between gap-2">
+        <Brand onClick={mobile ? closeDrawer : undefined} />
         {mobile && (
           <button
             type="button"
             aria-label="Close navigation"
             onClick={closeDrawer}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         )}
       </div>
-      <nav aria-label="Admin navigation" className="flex-1 space-y-1 p-4">
-        {navItems.map((item) => {
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/admin" && pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={mobile ? closeDrawer : undefined}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-              )}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </Link>
-          );
-        })}
+      <nav aria-label="Admin navigation" className="flex flex-1 flex-col gap-6">
+        {navGroups.map((g) => (
+          <div key={g.group} className="space-y-1">
+            <p className="admin-nav-group-label">{g.group}</p>
+            {g.items.map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/admin" && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={mobile ? closeDrawer : undefined}
+                  aria-current={isActive ? "page" : undefined}
+                  className="admin-nav-link"
+                >
+                  <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
-      <div className="border-t p-4 space-y-2">
+      <div className="mt-6 space-y-1 border-t border-white/10 pt-4">
         <Link
           href="/dashboard"
           onClick={mobile ? closeDrawer : undefined}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+          className="admin-nav-link"
         >
           <LayoutDashboard className="h-4 w-4 shrink-0" />
           Merchant View
@@ -130,7 +151,7 @@ export function AdminSidebar() {
         <button
           type="button"
           onClick={() => requestSignOut(mobile)}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+          className="admin-nav-link w-full text-[#ff8f86] hover:!text-[#ffb3ad]"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           Sign Out
@@ -141,21 +162,19 @@ export function AdminSidebar() {
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r bg-sidebar lg:flex">
+      <aside className="admin-sidebar hidden lg:flex">
         {renderContent(false)}
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b bg-sidebar px-4 lg:hidden">
-        <span className="text-lg font-bold text-sidebar-foreground">
-          Pixeo Admin
-        </span>
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#111113] px-4 text-white lg:hidden">
+        <Brand />
         <button
           ref={triggerRef}
           type="button"
           aria-label="Open navigation"
           aria-haspopup="dialog"
           onClick={() => drawerRef.current?.showModal()}
-          className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -168,9 +187,9 @@ export function AdminSidebar() {
           if (event.target === event.currentTarget) closeDrawer();
         }}
         onClose={() => triggerRef.current?.focus()}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(280px,calc(100%-32px))] max-w-none border-0 border-r bg-sidebar p-0 text-sidebar-foreground backdrop:bg-black/40"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(300px,calc(100%-32px))] max-w-none border-0 bg-[#111113] p-0 text-white backdrop:bg-black/40"
       >
-        <div className="min-h-full">{renderContent(true)}</div>
+        <div className="min-h-full px-3.5 py-5">{renderContent(true)}</div>
       </dialog>
 
       <SignOutConfirmDialog

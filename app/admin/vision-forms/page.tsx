@@ -7,6 +7,7 @@ import type { VisionForm, VisionFormStatus } from "@/types/database";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { visionStatusPill } from "@/components/admin/pills";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -262,7 +263,7 @@ export default function VisionFormsQueuePage() {
                   </TableCell>
                   <TableCell className="capitalize">{form.plan || "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={statusVariant[form.status]}>
+                    <Badge variant={statusVariant[form.status]} className={visionStatusPill(form.status)}>
                       {form.status.replace(/_/g, " ")}
                     </Badge>
                   </TableCell>

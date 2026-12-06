@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
+import { visionStatusPill } from "@/components/admin/pills";
 import type { Store, StoreStatus, VisionForm } from "@/types/database";
 import {
   RefreshCw,
@@ -350,6 +351,7 @@ export default function AdminDashboardPage() {
                             ? "outline"
                             : "secondary"
                       }
+                      className={visionStatusPill(vf.status)}
                     >
                       {vf.status}
                     </Badge>

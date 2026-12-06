@@ -4,6 +4,7 @@ export interface ResolvedHostRecord {
   public_status: string;
   primary_domain: string | null;
   custom_storefront_url?: string | null;
+  hosted_site_paused_at?: string | null;
   effective_state?: string | null;
 }
 
@@ -83,6 +84,7 @@ export function externalStorefrontTarget(input: {
   search?: string;
   rootDomain: string;
   customStorefrontUrl: string | null | undefined;
+  hostedSitePausedAt?: string | null;
   effectiveState?: string | null;
 }): string | null {
   const cleanHost = input.host.split(":")[0].toLowerCase();
@@ -95,6 +97,11 @@ export function externalStorefrontTarget(input: {
 
   // Rule 3: only public active stores (locked/paused/trashed keep existing gate)
   if (input.effectiveState && input.effectiveState !== "active") {
+    return null;
+  }
+
+  // Pause redirect while hosted Vercel site is taken offline
+  if (input.hostedSitePausedAt) {
     return null;
   }
 
@@ -173,6 +180,7 @@ export function resolveHostRouting(params: {
       search,
       rootDomain,
       customStorefrontUrl: resolvedHost.custom_storefront_url,
+      hostedSitePausedAt: resolvedHost.hosted_site_paused_at,
       effectiveState: resolvedHost.effective_state ?? resolvedHost.public_status,
     });
     if (externalTarget) {

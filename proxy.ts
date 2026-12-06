@@ -221,6 +221,7 @@ export async function runProxy(
         public_status: gate.effective_state,
         primary_domain: gate.primary_domain,
         custom_storefront_url: gate.custom_storefront_url,
+        hosted_site_paused_at: gate.hosted_site_paused_at,
         effective_state: gate.effective_state,
       },
     });
@@ -263,6 +264,7 @@ export async function runProxy(
           public_status: gate.effective_state,
           primary_domain: gate.primary_domain,
           custom_storefront_url: gate.custom_storefront_url,
+          hosted_site_paused_at: gate.hosted_site_paused_at,
           effective_state: gate.effective_state,
         }
       : null;

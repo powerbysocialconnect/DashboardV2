@@ -401,7 +401,6 @@ export default function StoreDetailPage() {
         footer_headline: footerHeadline || null,
         footer_description: footerDescription || null,
         logo_url: logoUrl || null,
-        custom_storefront_url: customStorefrontUrl || null,
       };
       
       const { error: updateError } = await supabase
@@ -1604,27 +1603,6 @@ export default function StoreDetailPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Custom Storefront URL (Headless)</label>
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="e.g. nyla-clothing.vercel.app"
-                        value={customStorefrontUrl}
-                        onChange={(e) => setCustomStorefrontUrl(e.target.value)}
-                      />
-                      {customStorefrontUrl && (
-                        <Button variant="outline" size="icon" asChild>
-                          <a href={customStorefrontUrl.startsWith('http') ? customStorefrontUrl : `https://${customStorefrontUrl}`} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground italic">
-                      If set, all &quot;Visit Store&quot; links in the dashboard will point here instead of the Pixeocommerce subdomain.
-                    </p>
-                  </div>
-
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Footer Headline</label>
                     <Input

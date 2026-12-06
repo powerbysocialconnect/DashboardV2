@@ -9,6 +9,7 @@ export interface StorefrontHostGate {
   primary_domain: string | null;
   storefront_password_version: number | null;
   custom_storefront_url?: string | null;
+  hosted_site_paused_at?: string | null;
 }
 
 export async function resolveStorefrontHostGate(

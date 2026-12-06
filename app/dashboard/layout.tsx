@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import DashboardShell from "@/components/dashboard/dashboard-shell";
+import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
+import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight, Store as StoreIcon } from "lucide-react";
 import type { Store } from "@/types/database";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 
 export default function DashboardLayout({
   children,
@@ -19,8 +24,12 @@ export default function DashboardLayout({
   const [store, setStore] = useState<Store | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
+  const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const isMessagesPage = pathname === "/dashboard/messages";
   const supabase = createClient();
 
   useEffect(() => {
@@ -34,7 +43,7 @@ export default function DashboardLayout({
         return;
       }
 
-      const [{ data: stores }, { data: profile }] = await Promise.all([
+      const [{ data: stores }, { data: profile }, { data: visionForms }] = await Promise.all([
         supabase
           .from("stores")
           .select("*")
@@ -46,6 +55,11 @@ export default function DashboardLayout({
           .select("is_admin")
           .eq("id", user.id)
           .maybeSingle(),
+        supabase
+          .from("vision_forms")
+          .select("id")
+          .eq("user_id", user.id)
+          .limit(1),
       ]);
 
       if (profile?.is_admin) {
@@ -53,6 +67,7 @@ export default function DashboardLayout({
       }
 
       if (!stores || stores.length === 0) {
+        setHasVisionForm(Boolean(visionForms?.length));
         setNoStore(true);
         setLoading(false);
         return;
@@ -63,11 +78,38 @@ export default function DashboardLayout({
     }
 
     loadStore();
-  }, [supabase, router]);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void loadStore();
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [supabase, router, pathname]);
+
+  const siteMode = isSiteModeStore(store);
+  const isHiddenSiteRoute = siteMode && isSiteModeHiddenDashboardPath(pathname);
+
+  useEffect(() => {
+    // The messages page mounts the thread itself; the layout's floating
+    // widget would open a second realtime channel for the same store.
+    if (isMessagesPage) setUnreadMessages(0);
+  }, [isMessagesPage]);
+
+  useEffect(() => {
+    if (isHiddenSiteRoute) {
+      router.replace("/dashboard");
+    }
+  }, [isHiddenSiteRoute, router]);
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push("/login");
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }
 
   if (loading) {
@@ -79,6 +121,7 @@ export default function DashboardLayout({
   }
 
   if (noStore) {
+    const noStoreState = getNoStoreState(hasVisionForm);
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
         <Card className="max-w-md w-full text-center shadow-lg border-[#E5E0DA]">
@@ -86,17 +129,16 @@ export default function DashboardLayout({
             <div className="mx-auto w-12 h-12 rounded-full bg-[#F5F3F1] flex items-center justify-center">
               <StoreIcon className="w-6 h-6 text-[#141312]" />
             </div>
-            <CardTitle className="text-2xl text-[#141312]">Set up your online store</CardTitle>
+            <CardTitle className="text-2xl text-[#141312]">{noStoreState.title}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-[#6B625D]">
-              You&apos;re signed in, but you haven&apos;t created a store yet. Launch your{" "}
-              <span className="font-mono">.pixeocommerce.com</span> store in two quick steps.
+              {noStoreState.body}
             </p>
             <div className="flex flex-col gap-2">
               <Button asChild className="w-full bg-[#141312] hover:bg-[#332E2A]">
-                <a href="https://www.pixeocommerce.com/vision-form">
-                  Create Your Store
+                <a href={noStoreState.primaryHref}>
+                  {noStoreState.primaryLabel}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
@@ -106,13 +148,19 @@ export default function DashboardLayout({
               <Button
                 variant="ghost"
                 className="w-full text-[#6B625D]"
-                onClick={handleSignOut}
+                onClick={() => setConfirmSignOut(true)}
               >
                 Sign Out
               </Button>
             </div>
           </CardContent>
         </Card>
+        <SignOutConfirmDialog
+          open={confirmSignOut}
+          onOpenChange={setConfirmSignOut}
+          onSignOut={handleSignOut}
+          onSuccess={() => router.push("/login")}
+        />
       </div>
     );
   }
@@ -121,14 +169,34 @@ export default function DashboardLayout({
     <DashboardShell
       storeName={store?.name}
       isAdmin={isAdmin}
+      isSiteMode={siteMode}
       unreadMessagesCount={unreadMessages}
       onSignOut={handleSignOut}
     >
-      {children}
-      <ProjectChatWidget
-        storeId={store?.id}
-        onUnreadChange={setUnreadMessages}
+      <StoreStatusBanner
+        store={store}
+        onStoreUpdated={(patch) =>
+          setStore((prev) => (prev ? { ...prev, ...patch } : prev))
+        }
       />
+      {store && isStarterSiteExpired(store as any) && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <span>Your trial site has ended. Choose Basic Site to put it back online.</span>
+          <a
+            href="/dashboard/billing"
+            className="inline-flex items-center rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+          >
+            Choose Basic Site
+          </a>
+        </div>
+      )}
+      {isHiddenSiteRoute ? null : children}
+      {isMessagesPage ? null : (
+        <ProjectChatWidget
+          storeId={store?.id}
+          onUnreadChange={setUnreadMessages}
+        />
+      )}
     </DashboardShell>
   );
 }

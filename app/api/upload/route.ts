@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,7 +36,7 @@ export async function POST(req: NextRequest) {
     if (storeId) {
       const { data: store } = await adminSupabase
         .from("stores")
-        .select("id, owner_id, public_status")
+        .select("id, owner_id, public_status, current_plan_name")
         .eq("id", storeId)
         .maybeSingle();
 
@@ -43,6 +45,25 @@ export async function POST(req: NextRequest) {
       }
       if (store.public_status === "trashed") {
         return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
+      }
+
+      const currentStorageMb = await getStoreStorageUsedMb(adminSupabase, storeId);
+      const storageCheck = checkStorageLimit(
+        resolveStorePlan(store).slug,
+        currentStorageMb,
+        file.size
+      );
+      if (!storageCheck.allowed) {
+        return NextResponse.json(
+          {
+            error: storageCheck.message,
+            code: storageCheck.code,
+            limit: storageCheck.limit,
+            used: storageCheck.used,
+            plan: storageCheck.plan,
+          },
+          { status: storageCheck.status }
+        );
       }
     }
 

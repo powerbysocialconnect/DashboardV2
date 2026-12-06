@@ -2,13 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { Music } from "lucide-react";
-import { Facebook, Instagram, Youtube } from "@/components/ui/social-icons";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function CoreFooter() {
-  const { store, footerPages, sections } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -18,6 +17,7 @@ export default function CoreFooter() {
   const showSocial = footerSection.showSocialLinks !== false;
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
+  const hideBadge = showPlatformBadge === false;
 
   return (
     <footer className="py-24 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
@@ -49,61 +49,12 @@ export default function CoreFooter() {
           </div>
         )}
 
-        {showSocial && store?.social_links && Object.values(store.social_links).some((v) => !!v) && (
-          <div className="flex items-center justify-center gap-8 mb-16">
-            {store.social_links.facebook && (
-              <a
-                href={store.social_links.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-40 transition-opacity"
-              >
-                <Facebook className="w-6 h-6 text-[var(--pc-text)] stroke-[1.5]" />
-              </a>
-            )}
-            {store.social_links.instagram && (
-              <a
-                href={store.social_links.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-40 transition-opacity"
-              >
-                <Instagram className="w-6 h-6 text-[var(--pc-text)] stroke-[1.5]" />
-              </a>
-            )}
-            {store.social_links.youtube && (
-              <a
-                href={store.social_links.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-40 transition-opacity"
-              >
-                <Youtube className="w-6 h-6 text-[var(--pc-text)] stroke-[1.5]" />
-              </a>
-            )}
-            {store.social_links.tiktok && (
-              <a
-                href={store.social_links.tiktok}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-40 transition-opacity"
-              >
-                <Music className="w-6 h-6 text-[var(--pc-text)] stroke-[1.5]" />
-              </a>
-            )}
-            {store.social_links.x && (
-              <a
-                href={store.social_links.x}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-40 transition-opacity"
-              >
-                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-[var(--pc-text)]">
-                  <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.932zm-1.294 19.486h2.039L6.482 3.239h-2.19l13.315 17.4z" />
-                </svg>
-              </a>
-            )}
-          </div>
+        {showSocial && (
+          <SocialLinks
+            links={store?.social_links}
+            className="flex flex-wrap items-center justify-center gap-8 mb-16"
+            iconClassName="w-6 h-6"
+          />
         )}
 
         {footerPages.length > 0 && (
@@ -120,10 +71,22 @@ export default function CoreFooter() {
           </div>
         )}
 
-        <div className="pt-8 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)] w-full">
+        <div className="pt-8 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)] w-full space-y-2">
           <p className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.3em] font-medium leading-none">
             {copyrightText}
           </p>
+          {!hideBadge && (
+            <p className="text-[10px] text-[var(--pc-muted)] tracking-[0.12em]">
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+              >
+                Built with PixeoCommerce
+              </a>
+            </p>
+          )}
         </div>
       </div>
     </footer>

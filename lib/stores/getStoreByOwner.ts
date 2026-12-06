@@ -12,7 +12,7 @@ export async function getStoresByOwner(
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data || []) as Store[];
+  return data || [];
 }
 
 export async function getStoreWithConfig(
@@ -46,7 +46,7 @@ export async function getStoreWithConfig(
   ]);
 
   return {
-    ...(store as Store),
+    ...store,
     theme_config: themeConfigRes.data || null,
     onboarding_tasks: tasksRes.data || [],
     domains: domainsRes.data || [],

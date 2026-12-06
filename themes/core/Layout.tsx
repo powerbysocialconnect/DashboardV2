@@ -3,24 +3,45 @@
 import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
+import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import CoreHeader from "./Header";
 import CoreFooter from "./Footer";
+
+export function resolveCoreActiveSections(
+  props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
+) {
+  const { store, sections = [] } = props;
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
+  const baseSections =
+    Array.isArray(sections) && sections.length > 0
+      ? sections
+      : isSiteMode
+      ? []
+      : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
+  const rawSections = baseSections.filter((s: any) => s?.type !== "hero");
+  const filteredSections = isSiteMode
+    ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
+    : rawSections;
+  return (
+    isSiteMode && !hasUsableBodySections(filteredSections, true)
+      ? [...filteredSections, ...getSiteStarterLayout(store)]
+      : filteredSections
+  ).filter((s: any) => s?.type !== "hero");
+}
 
 export default function CoreThemeLayout(props: ThemeLayoutProps) {
   const {
     products = [],
     categories = [],
     store,
-    sections = [],
     children,
   } = props;
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
-  const activeSections =
-    Array.isArray(sections) && sections.length > 0
-      ? sections
-      : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
+  const activeSections = resolveCoreActiveSections(props);
 
   return (
     <ThemeFrame
@@ -35,8 +56,8 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
           <SectionRenderer
             key={section.id || `${section.type}-${idx}`}
             section={section}
-            products={products}
-            categories={categories}
+            products={isSiteMode ? [] : products}
+            categories={isSiteMode ? [] : categories}
             currency={currency}
             subdomain={subdomain}
           />

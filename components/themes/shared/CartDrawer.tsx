@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -66,6 +67,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
   const checkoutHref = getStoreLink("/checkout");
 
+  if (ctx?.isSiteMode || isSiteModeStore(ctx?.store)) {
+    return null;
+  }
+
   return (
     <>
       <div
@@ -98,12 +103,14 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 {items.map((item: any) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
-                      <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      {item.image ? (
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      ) : null}
                     </div>
                     <div className="flex-1 flex flex-col justify-between py-1">
                       <div>
                         <div className="flex justify-between items-start">
-                          <Link href={itemHref(item.id)} onClick={closeCart} className="block group">
+                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="block group">
                             <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-4 group-hover:text-[var(--pc-muted)] transition-colors">
                               {item.name}
                             </h4>
@@ -265,10 +272,19 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 </div>
               </div>
               <button
-                className="w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90"
-                onClick={() => (window.location.href = checkoutHref)}
+                type="button"
+                disabled={Boolean(ctx?.isPreview)}
+                className={cn(
+                  "w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90",
+                  ctx?.isPreview && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
+                )}
+                onClick={() => {
+                  if (!ctx?.isPreview) {
+                    window.location.href = checkoutHref;
+                  }
+                }}
               >
-                {t.goToCheckout}
+                {ctx?.isPreview ? "Preview only" : t.goToCheckout}
               </button>
             </div>
           )}

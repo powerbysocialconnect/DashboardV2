@@ -3,28 +3,46 @@
 import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
+import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import GlowingHeader from "./Header";
 import GlowingFooter from "./Footer";
+
+export function resolveGlowingActiveSections(
+  props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
+) {
+  const { store, sections = [] } = props;
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
+  const rawSections =
+    Array.isArray(sections) && sections.length > 0
+      ? sections
+      : isSiteMode
+      ? getSiteStarterLayout(store)
+      : [
+          { type: "hero", enabled: true, variant: "split" },
+          { type: "brand_statement", enabled: true },
+          { type: "featured_products", enabled: true, limit: 12, columns: "4" },
+        ];
+  const filteredSections = isSiteMode
+    ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
+    : rawSections;
+  return isSiteMode && !hasUsableBodySections(filteredSections, true)
+    ? [...filteredSections, ...getSiteStarterLayout(store)]
+    : filteredSections;
+}
 
 export default function GlowingThemeLayout(props: ThemeLayoutProps) {
   const {
     products = [],
     categories = [],
     store,
-    sections = [],
     children,
   } = props;
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
-  const activeSections =
-    Array.isArray(sections) && sections.length > 0
-      ? sections
-      : [
-          { type: "hero", enabled: true, variant: "split" },
-          { type: "brand_statement", enabled: true },
-          { type: "featured_products", enabled: true, limit: 12, columns: "4" },
-        ];
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
+  const activeSections = resolveGlowingActiveSections(props);
 
   return (
     <ThemeFrame
@@ -39,8 +57,8 @@ export default function GlowingThemeLayout(props: ThemeLayoutProps) {
           <SectionRenderer
             key={section.id || `${section.type}-${idx}`}
             section={section}
-            products={products}
-            categories={categories}
+            products={isSiteMode ? [] : products}
+            categories={isSiteMode ? [] : categories}
             currency={currency}
             subdomain={subdomain}
           />

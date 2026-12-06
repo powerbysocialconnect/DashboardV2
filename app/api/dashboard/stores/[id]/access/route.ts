@@ -1,0 +1,75 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { NextRequest } from "next/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { clearHostResolutionCache } from "@/lib/stores/hostname";
+import { handleAccessGet, handleAccessPatch, type AccessHandlerDeps } from "@/lib/storefront/accessHandler";
+import { hashAndSealStorefrontPassword, unsealGeneratedPassword } from "@/lib/storefront/passwordSecret";
+
+export const runtime = "nodejs";
+
+type RouteParams = { params: Promise<{ id: string }> };
+
+async function dependencies(): Promise<AccessHandlerDeps> {
+  const userClient = await createServerSupabaseClient();
+  const admin: SupabaseClient = createAdminClient();
+  const passwordKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+
+  return {
+    getAuthenticatedUserId: async () => {
+      const { data: { user }, error } = await userClient.auth.getUser();
+      return error ? null : user?.id ?? null;
+    },
+    findStoreById: async (id) => {
+      const { data: store, error } = await admin
+        .from("stores")
+        .select("id, owner_id, subdomain, access_mode, storefront_password_version, storefront_page")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (error || !store) return null;
+
+      const { data: secret, error: secretError } = await admin.from("store_access_secrets")
+        .select("password_hash")
+        .eq("store_id", store.id)
+        .maybeSingle();
+      if (secretError) return null;
+
+      return { ...store, storefront_password_hash: secret?.password_hash ?? null };
+    },
+    isAdminUser: async (userId) => {
+      const { data } = await admin.from("profiles").select("is_admin").eq("id", userId).maybeSingle();
+      return Boolean(data?.is_admin);
+    },
+    hashPassword: (password, id) => hashAndSealStorefrontPassword(password, id, passwordKey),
+    revealGeneratedPassword: (store) => store.storefront_password_hash
+      ? unsealGeneratedPassword(store.storefront_password_hash, store.id, passwordKey)
+      : null,
+    updateStoreAccess: async (id, patch) => {
+      const { storefront_password_hash, ...storePatch } = patch;
+      if (storefront_password_hash) {
+        const { error } = await admin.from("store_access_secrets").upsert({
+          store_id: id,
+          password_hash: storefront_password_hash,
+          updated_at: patch.updated_at,
+        }, { onConflict: "store_id" });
+        if (error) return { error: "Could not save the storefront password." };
+      }
+
+      const { error } = await admin.from("stores").update(storePatch).eq("id", id);
+      return { error: error ? "Could not update storefront access." : null };
+    },
+    clearHostCache: clearHostResolutionCache,
+    logAction: async (input) => { await logStoreAction(admin, input); },
+  };
+}
+
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  const { id } = await params;
+  return handleAccessGet(request, id, await dependencies());
+}
+
+export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const { id } = await params;
+  return handleAccessPatch(request, id, await dependencies());
+}

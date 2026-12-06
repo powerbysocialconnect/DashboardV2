@@ -218,7 +218,7 @@ export default function ProvisioningJobsPage() {
       </div>
 
       <div className="flex items-end gap-4">
-        <div className="w-48">
+        <div className="w-full sm:w-48">
           <label className="mb-1.5 block text-sm font-medium">Status</label>
           <Select
             value={statusFilter}
@@ -387,7 +387,7 @@ export default function ProvisioningJobsPage() {
 
       {/* Job Detail Dialog */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[85vh] overflow-y-auto max-w-[calc(100vw-2rem)] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Job Details</DialogTitle>
             <DialogDescription>

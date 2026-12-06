@@ -4,11 +4,13 @@ import React, { createContext, useCallback, useContext, useMemo } from "react";
 import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
+import { AnnouncementBarSection } from "../sections/page_blocks/index";
 
 export type { NavPage };
 
@@ -22,6 +24,8 @@ export interface ThemeLayoutProps {
   settings?: Record<string, unknown>;
   sections?: any[];
   sectionOverrides?: any[];
+  isPreview?: boolean;
+  isSiteMode?: boolean;
   children?: React.ReactNode;
 }
 
@@ -44,6 +48,9 @@ export interface StorefrontContextValue {
   sections: any[];
   sectionOverrides: any[];
   uiStrings: UIStrings;
+  isPreview?: boolean;
+  isSiteMode?: boolean;
+  showPlatformBadge?: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -54,6 +61,10 @@ export function useStorefront(): StorefrontContextValue {
     throw new Error("useStorefront must be used within a <ThemeFrame>");
   }
   return ctx;
+}
+
+export function useStorefrontOptional(): StorefrontContextValue | null {
+  return useContext(StorefrontContext);
 }
 
 export function useStoreLink(): (path: string) => string {
@@ -84,6 +95,8 @@ export function ThemeFrame({
   settings = {},
   sections = [],
   sectionOverrides = [],
+  isPreview = false,
+  isSiteMode: propSiteMode,
   header: HeaderComponent,
   footer: FooterComponent,
   home,
@@ -96,6 +109,7 @@ export function ThemeFrame({
   const subdomain = store?.subdomain || "";
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
+  const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
   const value = useMemo<StorefrontContextValue>(
     () => ({
@@ -111,6 +125,12 @@ export function ThemeFrame({
       sections,
       sectionOverrides,
       uiStrings,
+      isPreview,
+      isSiteMode,
+      showPlatformBadge:
+        typeof (settings as Record<string, unknown> | undefined)?.showPlatformBadge === "boolean"
+          ? Boolean((settings as Record<string, unknown>).showPlatformBadge)
+          : true,
     }),
     [
       store,
@@ -125,12 +145,25 @@ export function ThemeFrame({
       sections,
       sectionOverrides,
       uiStrings,
+      isPreview,
+      isSiteMode,
+      settings,
     ]
+  );
+
+  const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;
+
+  const announcementBarSection = useMemo(
+    () =>
+      sections.find(
+        (s) => s && (s.type === "announcement_bar" || s.id === "announcement_bar")
+      ),
+    [sections]
   );
 
   return (
     <StorefrontContext.Provider value={value}>
-      <CartProvider subdomain={subdomain}>
+      <CartProvider subdomain={cartSubdomain}>
         <UIProvider>
           <div
             data-pc-theme={code}
@@ -138,9 +171,12 @@ export function ThemeFrame({
             style={tokenStyle(tokens)}
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
+            {announcementBarSection && announcementBarSection.enabled !== false ? (
+              <AnnouncementBarSection section={announcementBarSection} />
+            ) : null}
             {HeaderComponent ? <HeaderComponent /> : null}
-            <CartDrawer />
-            <SearchOverlay />
+            {!isSiteMode && <CartDrawer />}
+            {!isSiteMode && <SearchOverlay />}
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? <FooterComponent /> : null}

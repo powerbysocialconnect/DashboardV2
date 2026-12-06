@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { createClient } from "@/lib/supabase/client";
 import type { Store, StoreBillingSettings, StoreAdminAction } from "@/types/database";
 import { Input } from "@/components/ui/input";
@@ -127,7 +128,7 @@ export default function BillingPage() {
     const sevenDaysLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     return stores.filter((s) => {
-      const plan = s.billing?.subscription_plan || s.billing?.plan_name || s.owner_profile?.subscription_plan;
+      const plan = resolveStorePlan(s).slug ?? "none";
       const status = s.billing?.subscription_status || s.billing?.billing_status || s.owner_profile?.subscription_status;
       
       if (planFilter !== "all" && plan !== planFilter) return false;
@@ -316,7 +317,7 @@ export default function BillingPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">Plan</label>
           <Select value={planFilter} onValueChange={setPlanFilter}>
             <SelectTrigger>
@@ -333,7 +334,7 @@ export default function BillingPage() {
           </Select>
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Billing Status</label>
           <Select value={billingFilter} onValueChange={setBillingFilter}>
             <SelectTrigger>
@@ -350,7 +351,7 @@ export default function BillingPage() {
           </Select>
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Trial</label>
           <Select value={trialFilter} onValueChange={setTrialFilter}>
             <SelectTrigger>
@@ -394,8 +395,8 @@ export default function BillingPage() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="capitalize">
-                    {store.billing?.subscription_plan || store.billing?.plan_name || store.owner_profile?.subscription_plan || "—"}
+                  <TableCell>
+                    {resolveStorePlan(store).plan?.displayName ?? "No plan"}
                   </TableCell>
                   <TableCell>
                     {(() => {
@@ -510,7 +511,7 @@ export default function BillingPage() {
 
       {/* Extend Trial Dialog */}
       <Dialog open={extendDialogOpen} onOpenChange={setExtendDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Extend Trial</DialogTitle>
             <DialogDescription>
@@ -545,7 +546,7 @@ export default function BillingPage() {
 
       {/* Comp Free Month Dialog */}
       <Dialog open={compDialogOpen} onOpenChange={setCompDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Comp Free Month</DialogTitle>
             <DialogDescription>
@@ -570,7 +571,7 @@ export default function BillingPage() {
 
       {/* Disable Store Dialog */}
       <Dialog open={disableDialogOpen} onOpenChange={setDisableDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {selectedStore?.is_disabled ? "Enable Store" : "Disable Store"}

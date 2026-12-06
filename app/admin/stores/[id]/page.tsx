@@ -1,5 +1,9 @@
 "use client";
 
+import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
+
+import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
+
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -39,13 +43,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { StorefrontPasswordCard } from "@/components/admin/StorefrontPasswordCard";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
+import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
+import { getEffectiveState } from "@/lib/stores/storeState";
 import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, UNIQUE_PLANS } from "@/lib/billing/plans";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
 import { logStoreAction, getStoreActions } from "@/lib/admin/logStoreAction";
 import {
@@ -129,7 +137,7 @@ export default function StoreDetailPage() {
   const [adminActions, setAdminActions] = useState<(StoreAdminAction & { profiles?: { full_name: string | null; email: string } | null })[]>([]);
   const [productCount, setProductCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
-  const [templates, setTemplates] = useState<HeadlessTemplate[]>([]);
+  const [templates, setTemplates] = useState<AdminTheme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -139,7 +147,9 @@ export default function StoreDetailPage() {
   const [domains, setDomains] = useState<StoreDomain[]>([]);
   const [newDomain, setNewDomain] = useState("");
   const [addingDomain, setAddingDomain] = useState(false);
+  const [checkingDomainId, setCheckingDomainId] = useState<string | null>(null);
   const [domainError, setDomainError] = useState("");
+  const [domainMessage, setDomainMessage] = useState("");
 
   // Social & Footer State
   const [socialLinks, setSocialLinks] = useState<Record<string, string>>({});
@@ -192,16 +202,14 @@ export default function StoreDetailPage() {
 
   const fetchDomains = useCallback(async () => {
     try {
-      const { data } = await supabase
-        .from("store_domains")
-        .select("*")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: true });
-      setDomains((data as StoreDomain[]) || []);
+      const res = await fetch(`/api/admin/stores/${storeId}/domains`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setDomains((data.domains as StoreDomain[]) || []);
     } catch (err) {
       console.error("Failed to fetch domains:", err);
     }
-  }, [supabase, storeId]);
+  }, [storeId]);
 
   const fetchStore = useCallback(async () => {
     setLoading(true);
@@ -223,7 +231,7 @@ export default function StoreDetailPage() {
         supabase.from("store_theme_configs").select("*").eq("store_id", storeId).maybeSingle(),
         supabase.from("store_billing_settings").select("*").eq("store_id", storeId).maybeSingle(),
         supabase.from("store_status_history").select("*").eq("store_id", storeId).order("created_at", { ascending: false }).limit(20),
-        supabase.from("headless_templates").select("*").eq("is_active", true),
+        supabase.from("headless_templates").select("*").order("created_at", { ascending: false }),
         supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", storeId),
       ]);
@@ -243,7 +251,7 @@ export default function StoreDetailPage() {
 
       setStore({ ...(storeData as unknown as Store), owner: ownerProfile });
       setThemeConfig((themeRes.data as StoreThemeConfig) || null);
-      setTemplates((templatesRes.data as HeadlessTemplate[]) || []);
+      setTemplates(listAdminThemes((templatesRes.data as HeadlessTemplate[]) || []));
       setBilling((billingRes.data as StoreBillingSettings) || null);
       setStatusHistory((historyRes.data || []) as StoreStatusHistory[]);
       setProductCount(productsRes.count || 0);
@@ -257,7 +265,9 @@ export default function StoreDetailPage() {
       const fHeadline = (storeData as unknown as Store).footer_headline || "";
       const fDescription = (storeData as unknown as Store).footer_description || "";
 
-      setSocialLinks(sLinks);
+      setSocialLinks(Array.isArray(sLinks)
+        ? Object.fromEntries(normalizeSocialLinks(sLinks).map(({ platform, url }) => [platform, url]))
+        : sLinks);
       setFooterHeadline(fHeadline);
       setFooterDescription(fDescription);
       setLogoUrl((storeData as unknown as Store).logo_url || "");
@@ -280,17 +290,17 @@ export default function StoreDetailPage() {
     }
   }, [storeId, fetchStore, fetchProfiles, fetchDomains]);
 
-  const handleApplyTheme = async (template: HeadlessTemplate) => {
-    if (!store || !currentUserId) return;
+  const handleApplyTheme = async (template: AdminTheme) => {
+    if (!store || !currentUserId || !template.installed) return;
     setActionLoading(true);
     try {
-      const res = await fetch(`/api/admin/stores/${storeId}/apply-theme`, {
-        method: "POST",
+      const res = await fetch(`/api/admin/stores/${storeId}/theme-config`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           themeCode: template.theme_code,
-          themeSettings: template.config || {},
-          storeName: store.name
+          tokens: template.row?.config?.tokens,
+          sections: template.row?.config?.sections,
         }),
       });
 
@@ -391,7 +401,6 @@ export default function StoreDetailPage() {
         footer_headline: footerHeadline || null,
         footer_description: footerDescription || null,
         logo_url: logoUrl || null,
-        custom_storefront_url: customStorefrontUrl || null,
       };
       
       const { error: updateError } = await supabase
@@ -600,14 +609,19 @@ export default function StoreDetailPage() {
     setAddingDomain(true);
     setDomainError("");
     try {
-      const { error } = await supabase.from("store_domains").insert({
-        store_id: store.id,
-        domain: trimmed,
-        is_primary: domains.length === 0,
-        verification_status: "verified", // Admins skip verification usually or we define it here
-        ssl_status: "pending",
+      const res = await fetch(`/api/admin/stores/${store.id}/domains`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: trimmed,
+          skipPlanCheckReason: "admin_panel_connect",
+        }),
       });
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok) {
+        setDomainError(data.error || "Failed to add domain");
+        return;
+      }
       setNewDomain("");
       await fetchDomains();
     } catch (err) {
@@ -618,12 +632,47 @@ export default function StoreDetailPage() {
     }
   };
 
-  const handleTogglePrimaryDomain = async (domainId: string, isPrimary: boolean) => {
+  const handleCheckDomain = async (domainId: string) => {
+    setCheckingDomainId(domainId);
+    setDomainError("");
+    setDomainMessage("");
     try {
-      if (isPrimary) {
-        await supabase.from("store_domains").update({ is_primary: false }).eq("store_id", storeId);
+      const res = await fetch(`/api/admin/stores/${storeId}/domains/${domainId}/check`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDomainError(data.error || "Check failed");
+      } else if (data.domain?.verification_status === "verified" && data.domain?.ssl_status === "active") {
+        setDomainMessage(`${data.domain.domain} is live (DNS verified & SSL active).`);
+      } else if (data.domain?.verification_status === "verified") {
+        setDomainMessage(`${data.domain.domain}: DNS verified, SSL provisioning.`);
+      } else {
+        setDomainMessage(
+          `${data.domain?.domain || "Domain"}: still waiting for DNS${
+            data.domain?.last_error ? ` (${data.domain.last_error})` : ""
+          }.`
+        );
       }
-      await supabase.from("store_domains").update({ is_primary: isPrimary }).eq("id", domainId);
+      await fetchDomains();
+    } catch (err) {
+      console.error("Failed to check domain:", err);
+      setDomainError("Network error while checking domain");
+    } finally {
+      setCheckingDomainId(null);
+    }
+  };
+
+  const handleTogglePrimaryDomain = async (domainId: string, isPrimary: boolean) => {
+    if (!isPrimary) return;
+    try {
+      const res = await fetch(`/api/admin/stores/${storeId}/domains/${domainId}/primary`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDomainError(data.error || "Failed to set primary");
+      }
       await fetchDomains();
     } catch (err) {
       console.error("Failed to toggle primary:", err);
@@ -632,7 +681,9 @@ export default function StoreDetailPage() {
 
   const handleRemoveDomain = async (domainId: string) => {
     try {
-      await supabase.from("store_domains").delete().eq("id", domainId);
+      await fetch(`/api/admin/stores/${storeId}/domains/${domainId}`, {
+        method: "DELETE",
+      });
       await fetchDomains();
     } catch (err) {
       console.error("Failed to remove domain:", err);
@@ -713,7 +764,7 @@ export default function StoreDetailPage() {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group"
+                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1 group break-all"
               >
                 {store.custom_storefront_url || `${store.subdomain}.pixeocommerce.com`}
                 <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -721,7 +772,7 @@ export default function StoreDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="default" size="sm" asChild>
             <Link href={`/admin/stores/${storeId}/pages`}>
               <FileText className="mr-2 h-4 w-4" />
@@ -826,7 +877,7 @@ export default function StoreDetailPage() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Plan</CardTitle>
                 <Badge variant="outline">
-                  {billing?.subscription_plan || billing?.plan_name || "Free"}
+                  {resolveStorePlan(store).plan?.displayName ?? "No plan"}
                 </Badge>
               </CardHeader>
               <CardContent>
@@ -865,7 +916,7 @@ export default function StoreDetailPage() {
                         Subdomain
                       </span>
                       {subdomainEditing ? (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div className="flex items-center rounded-md border">
                             <Input
                               value={subdomainValue}
@@ -886,7 +937,7 @@ export default function StoreDetailPage() {
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
                             {store.subdomain}
                           </code>
@@ -921,7 +972,7 @@ export default function StoreDetailPage() {
                   <Separator />
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Owner</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium">
                         {store.owner?.email || "N/A"}
                       </span>
@@ -1050,6 +1101,11 @@ export default function StoreDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {domainMessage && (
+                <p className="text-xs text-muted-foreground rounded-md border bg-muted/40 px-3 py-2">
+                  {domainMessage}
+                </p>
+              )}
               {domains.length > 0 ? (
                 <div className="rounded-md border">
                   <Table>
@@ -1063,32 +1119,65 @@ export default function StoreDetailPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {domains.map((d) => (
+                      {domains.map((d: any) => (
                         <TableRow key={d.id}>
-                          <TableCell className="font-mono text-sm">{d.domain}</TableCell>
+                          <TableCell className="font-mono text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span>{d.domain}</span>
+                              {d.requested_via === "concierge" && (
+                                <Link href={`/admin/stores/${storeId}?tab=messages`}>
+                                  <Badge variant="outline" className="cursor-pointer">
+                                    Concierge
+                                  </Badge>
+                                </Link>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell>
-                            <Switch 
-                              checked={d.is_primary} 
+                            <Switch
+                              checked={d.is_primary}
+                              disabled={d.is_primary || d.verification_status !== "verified" || d.ssl_status !== "active"}
                               onCheckedChange={(checked) => handleTogglePrimaryDomain(d.id, checked)}
                             />
                           </TableCell>
                           <TableCell>
-                            <Badge variant={d.verification_status === "verified" ? "default" : "secondary"}>
-                              {d.verification_status}
-                            </Badge>
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant={d.verification_status === "verified" ? "default" : "secondary"}>
+                                {d.verification_status}
+                              </Badge>
+                              <Badge variant="outline" className="text-[10px]">
+                                SSL: {d.ssl_status || "pending"}
+                              </Badge>
+                            </div>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
                             {formatDate(d.created_at)}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => handleRemoveDomain(d.id)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={checkingDomainId === d.id}
+                                onClick={() => handleCheckDomain(d.id)}
+                                title="Check DNS & SSL"
+                              >
+                                <RefreshCw
+                                  className={`h-3.5 w-3.5 mr-1 ${
+                                    checkingDomainId === d.id ? "animate-spin" : ""
+                                  }`}
+                                />
+                                {checkingDomainId === d.id ? "Checking..." : "Check now"}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                onClick={() => handleRemoveDomain(d.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1151,7 +1240,7 @@ export default function StoreDetailPage() {
 
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {templates.map((template) => (
-                  <Card key={template.id} className="overflow-hidden group hover:border-primary/50 transition-all">
+                  <Card key={template.key} className="overflow-hidden group hover:border-primary/50 transition-all">
                     <div className="relative aspect-video w-full bg-muted">
                       {template.thumbnail_url ? (
                         <img 
@@ -1180,10 +1269,10 @@ export default function StoreDetailPage() {
                     <CardContent className="p-4 pt-0">
                       <Button 
                         className="w-full h-9" 
-                        disabled={actionLoading}
+                        disabled={actionLoading || !template.installed}
                         onClick={() => handleApplyTheme(template)}
                       >
-                         {actionLoading ? "Applying..." : "Assign & Apply"}
+                         {!template.installed ? "Not installed" : actionLoading ? "Applying..." : "Assign & Apply"}
                       </Button>
                     </CardContent>
                   </Card>
@@ -1428,7 +1517,7 @@ export default function StoreDetailPage() {
                     { id: "x", label: "X / Twitter", icon: Twitter, placeholder: "https://x.com/..." },
                   ].map((platform) => (
                     <div key={platform.id} className="space-y-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <platform.icon className="h-4 w-4 text-muted-foreground" />
                         <label className="text-sm font-medium">{platform.label}</label>
                       </div>
@@ -1478,7 +1567,7 @@ export default function StoreDetailPage() {
                     </div>
                     <div className="flex-1 space-y-3">
                        <label className="text-sm font-medium block">Store Logo</label>
-                       <div className="flex items-center gap-2">
+                       <div className="flex flex-wrap items-center gap-2">
                          <Button variant="outline" size="sm" className="relative cursor-pointer" disabled={isUploading} asChild>
                            <label>
                              {isUploading ? "Uploading..." : "Upload New Logo"}
@@ -1514,27 +1603,6 @@ export default function StoreDetailPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Custom Storefront URL (Headless)</label>
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="e.g. nyla-clothing.vercel.app"
-                        value={customStorefrontUrl}
-                        onChange={(e) => setCustomStorefrontUrl(e.target.value)}
-                      />
-                      {customStorefrontUrl && (
-                        <Button variant="outline" size="icon" asChild>
-                          <a href={customStorefrontUrl.startsWith('http') ? customStorefrontUrl : `https://${customStorefrontUrl}`} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground italic">
-                      If set, all &quot;Visit Store&quot; links in the dashboard will point here instead of the Pixeocommerce subdomain.
-                    </p>
-                  </div>
-
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Footer Headline</label>
                     <Input
@@ -1587,10 +1655,33 @@ export default function StoreDetailPage() {
             storeId={store.id}
             subdomain={store.subdomain}
             publicStatus={(store as any).public_status}
+            billingStatus={(store as any).billing_status}
+            isDisabled={store.is_disabled}
+            disabledReason={(store as any).disabled_reason}
+            disabledAt={(store as any).disabled_at}
+            suspendedAt={(store as any).suspended_at}
+            graceEndsAt={(store as any).grace_ends_at}
             purgeAfter={(store as any).purge_after}
             onUpdated={fetchStore}
           />
+          <HostedWebsiteCard
+            storeId={store.id}
+            subdomain={store.subdomain}
+            customStorefrontUrl={store.custom_storefront_url}
+            hostedVercelProjectId={(store as any).hosted_vercel_project_id}
+            hostedSitePausedAt={(store as any).hosted_site_paused_at}
+            effectiveState={getEffectiveState(store as any)}
+            onUpdated={fetchStore}
+          />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StorefrontPasswordCard
+              key={store.id}
+              storeId={store.id}
+              subdomain={store.subdomain}
+              onChanged={() => {
+                void getStoreActions(supabase, store.id).then((actions) => setAdminActions(actions as typeof adminActions));
+              }}
+            />
             {/* Publish / Unpublish */}
             <Card>
               <CardHeader>
@@ -1754,12 +1845,34 @@ export default function StoreDetailPage() {
                   Change Plan
                 </CardTitle>
                 <CardDescription>
-                  Current plan: <strong>{billing?.subscription_plan || billing?.plan_name || "None"}</strong>
-                  {billing?.subscription_plan && PLANS[billing.subscription_plan]?.transactionFeePercent > 0 && (
-                    <span className="ml-1 text-amber-600">
-                      ({PLANS[billing.subscription_plan].transactionFeePercent}% commission per sale)
-                    </span>
-                  )}
+                  {(() => {
+                    const resolved = resolveStorePlan(store);
+                    if (!resolved.plan) {
+                      return (
+                        <>
+                          Current plan: <strong>No plan</strong>
+                          <span className="ml-2 font-medium text-amber-600">
+                            Plan not set: choose one below
+                          </span>
+                        </>
+                      );
+                    }
+                    return (
+                      <>
+                        Current plan:{" "}
+                        <strong>
+                          {resolved.slug === "starter-site"
+                            ? "Starter Site (retired, same as Launch Store)"
+                            : resolved.plan.displayName}
+                        </strong>
+                        {resolved.plan.transactionFeePercent > 0 && (
+                          <span className="ml-1 text-amber-600">
+                            ({resolved.plan.transactionFeePercent}% commission per sale)
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -1771,7 +1884,7 @@ export default function StoreDetailPage() {
                     <SelectValue placeholder="Select a plan" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(PLANS).map((p) => (
+                    {UNIQUE_PLANS.filter((p) => p.name !== "starter-site").map((p) => (
                       <SelectItem key={p.name} value={p.name}>
                         {p.displayName}
                         {p.priceMonthly === 0
@@ -1904,7 +2017,7 @@ export default function StoreDetailPage() {
                           )}
                         </div>
                         <div className="flex-1 pb-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="capitalize">
                               {entry.status.replace(/_/g, " ")}
                             </Badge>

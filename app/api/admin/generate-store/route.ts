@@ -40,9 +40,9 @@ export async function POST(request: NextRequest) {
       user.id
     );
 
-    await createDefaultOnboardingTasks(adminClient, result.storeId, user.id);
+    await createDefaultOnboardingTasks(adminClient, result.storeId, result.assignedTo ?? user.id);
 
-    return NextResponse.json(result);
+    return NextResponse.json({ storeId: result.storeId, themeConfigId: result.themeConfigId });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal error";
     return NextResponse.json({ error: message }, { status: 500 });

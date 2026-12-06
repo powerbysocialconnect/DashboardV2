@@ -5,6 +5,8 @@
   "scripts": {
     "predev": "npm run theme:registry",
     "dev": "next dev",
+    "dev:stack": "node --experimental-strip-types scripts/dev-stack.ts",
+    "db:dryrun": "node scripts/db-dryrun.mjs",
     "prebuild": "npm run theme:registry && npm run theme:check",
     "build": "next build",
     "start": "next start",
@@ -12,15 +14,19 @@
     "pretypecheck": "npm run theme:registry",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run theme:registry",
-    "theme:check": "node --experimental-strip-types scripts/theme-check.ts",
+    "theme:check": "node --experimental-strip-types scripts/theme-check.ts && npm run theme:contract",
+    "theme:contract": "node --experimental-strip-types scripts/theme-contract.ts",
     "theme:new": "node --experimental-strip-types scripts/create-theme.ts",
     "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
     "store:ops": "node --experimental-strip-types scripts/store-ops.ts",
     "theme:preview": "node -e \"console.log('Open http://localhost:3000/theme-preview/core after npm run dev')\"",
-    "test:themes": "playwright test tests/themes"
+    "test:themes": "playwright test tests/themes",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "test:e2e:rehearsal": "node tests/e2e/rehearsal.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
+    "@node-rs/argon2": "^2.2.2",
     "@radix-ui/react-accordion": "^1.2.2",
     "@radix-ui/react-alert-dialog": "^1.1.4",
     "@radix-ui/react-avatar": "^1.1.2",
@@ -77,6 +83,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "1.65.2",
     "@types/adm-zip": "^0.5.8",
     "@types/node": "^22.10.5",

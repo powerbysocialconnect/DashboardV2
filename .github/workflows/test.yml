@@ -1,0 +1,238 @@
+name: PixeoCommerce CI
+
+on:
+  push:
+    branches:
+      - "chore/**"
+      - "feat/**"
+      - "fix/**"
+  pull_request:
+
+jobs:
+  db:
+    name: DB Baseline, Migrations & Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout DashboardV2
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: v2.75.0
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Reset DB (baseline + migrations + seed)
+        run: supabase db reset
+
+      - name: Run migration .checks.sql scripts
+        run: |
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for f in sql/migrations/*.checks.sql; do
+            [ -e "$f" ] || continue
+            echo "Running $f..."
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop || true
+
+  e2e:
+    name: E2E (Dashboard, Security & Storefront)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout DashboardV2
+        uses: actions/checkout@v4
+        with:
+          path: dashboard
+
+      - name: Check optional secrets
+        id: secrets-check
+        env:
+          DRIPTONIA_REPO_TOKEN: ${{ secrets.DRIPTONIA_REPO_TOKEN }}
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: |
+          if [ -n "$DRIPTONIA_REPO_TOKEN" ]; then
+            echo "has_driptonia=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_driptonia=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$STRIPE_TEST_SECRET_KEY" ]; then
+            echo "has_stripe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_stripe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install DashboardV2 dependencies
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('dashboard/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: dashboard
+        run: npx playwright install chromium --with-deps
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: v2.75.0
+
+      - name: Start local Supabase stack & reset DB
+        working-directory: dashboard
+        run: |
+          supabase start
+          supabase db reset
+          supabase status -o env > /tmp/supabase.env
+          cat /tmp/supabase.env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' || true
+
+      - name: Export local-only env vars
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: |
+          set -a
+          source /tmp/supabase.env
+          set +a
+          echo "NEXT_PUBLIC_SUPABASE_URL=${API_URL:-http://127.0.0.1:54321}" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY}" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000" >> "$GITHUB_ENV"
+          echo "DRIPTONIA_STORE_ID=22222222-2222-4222-8222-222222222201" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_DRIPTONIA_STORE_ID=22222222-2222-4222-8222-222222222201" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=PixeoLocalTest!2026" >> "$GITHUB_ENV"
+          echo "E2E_OWNER_PASSWORD=PixeoLocalTest!2026" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_CI_LOCAL_ONLY" >> "$GITHUB_ENV"
+          echo "STRIPE_WEBHOOK_SECRET=whsec_CI_LOCAL_ONLY" >> "$GITHUB_ENV"
+          if [ -n "$STRIPE_TEST_SECRET_KEY" ]; then
+            echo "STRIPE_SECRET_KEY=${STRIPE_TEST_SECRET_KEY}" >> "$GITHUB_ENV"
+          else
+            echo "STRIPE_SECRET_KEY=sk_test_CI_MOCK_ONLY" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build & start DashboardV2
+        working-directory: dashboard
+        run: |
+          npm run typecheck
+          npm run build
+          nohup npm run start -- -p 3000 > /tmp/dashboard.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sSf http://localhost:3000/ >/dev/null 2>&1; then
+              echo "DashboardV2 ready"
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Run Dashboard & Security E2E specs
+        working-directory: dashboard
+        id: e2e-core
+        env:
+          E2E_DASHBOARD_URL: http://localhost:3000
+          E2E_SHOT_DIR: test-results/e2e-screenshots
+        run: |
+          set +e
+          npx playwright test --config=tests/e2e/playwright.config.ts tests/e2e/dashboard.spec.ts tests/e2e/security.spec.ts
+          STATUS=$?
+          echo "exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+          exit $STATUS
+
+      - name: Checkout Driptonia storefront (if DRIPTONIA_REPO_TOKEN set)
+        if: steps.secrets-check.outputs.has_driptonia == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: powerbysocialconnect/driptonia
+          ref: main
+          token: ${{ secrets.DRIPTONIA_REPO_TOKEN }}
+          path: driptonia
+
+      - name: Build, start & test Driptonia storefront
+        if: steps.secrets-check.outputs.has_driptonia == 'true'
+        id: e2e-driptonia
+        env:
+          PIXEO_API_BASE: http://localhost:3000/api/headless
+          DRIPTONIA_STORE_ID: 22222222-2222-4222-8222-222222222201
+          DRIPTONIA_BASE_URL: http://localhost:3001
+          E2E_SHOT_DIR: test-results/e2e-screenshots
+        run: |
+          cd driptonia
+          npm ci
+          npm run build
+          nohup npm run start -- -p 3001 > /tmp/driptonia.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sSf http://localhost:3001/ >/dev/null 2>&1; then
+              echo "Driptonia ready"
+              break
+            fi
+            sleep 2
+          done
+          cd ../dashboard
+          set +e
+          npx playwright test --config=tests/e2e/playwright.config.ts tests/e2e/driptonia-storefront.spec.ts
+          STATUS=$?
+          echo "exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+          exit $STATUS
+
+      - name: Skip Driptonia storefront E2E (token not set)
+        if: steps.secrets-check.outputs.has_driptonia != 'true'
+        run: |
+          echo "SKIPPED: DRIPTONIA_REPO_TOKEN secret is not set; Driptonia storefront e2e skipped."
+
+      - name: Upload Playwright report & screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-and-screenshots
+          path: |
+            dashboard/playwright-report
+            dashboard/test-results
+          retention-days: 14
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## PixeoCommerce CI Summary"
+            echo "- **Dashboard & Security E2E:** exit=${{ steps.e2e-core.outputs.exit_code || 'skipped' }}"
+            if [ "${{ steps.secrets-check.outputs.has_driptonia }}" = "true" ]; then
+              echo "- **Driptonia Storefront E2E:** exit=${{ steps.e2e-driptonia.outputs.exit_code || 'skipped' }}"
+            else
+              echo "- **Driptonia Storefront E2E:** SKIPPED (missing \`DRIPTONIA_REPO_TOKEN\` secret)"
+            fi
+            if [ "${{ steps.secrets-check.outputs.has_stripe }}" = "true" ]; then
+              echo "- **Stripe Mode:** test-mode secret configured"
+            else
+              echo "- **Stripe Mode:** SKIPPED / mocked (\`STRIPE_TEST_SECRET_KEY\` not set)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop Supabase
+        if: always()
+        working-directory: dashboard
+        run: supabase stop || true

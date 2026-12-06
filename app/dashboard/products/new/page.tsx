@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/form";
 import { ArrowLeft, Plus, X, Loader2, Trash2, PlusCircle } from "lucide-react";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
+import { ProductContentSection, colourValues, useProductContent } from "@/components/custom-storefront/ProductContentSection";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -59,9 +60,11 @@ import {
   getTotalVariantStock 
 } from "@/lib/commerce/productUtils";
 import type { Category, Store } from "@/types/database";
+import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const optionValueSchema = z.object({
   id: z.string().optional(),
@@ -172,12 +175,12 @@ export default function CreateProductPage() {
     },
   });
 
-  const variantCountPreview = useMemo(() => {
-    const groups = form.watch("option_groups") || [];
-    const validGroups = groups.filter(g => g.values && g.values.length > 0);
-    if (validGroups.length === 0) return 0;
-    return validGroups.reduce((acc, g) => acc * g.values.length, 1);
-  }, [form.watch("option_groups")]);
+  const optionGroupsNow = form.watch("option_groups") || [];
+  const validOptionGroups = optionGroupsNow.filter(g => g.values && g.values.length > 0);
+  const variantCountPreview =
+    validOptionGroups.length === 0
+      ? 0
+      : validOptionGroups.reduce((acc, g) => acc * g.values.length, 1);
 
   const {
     fields: imageFields,
@@ -190,6 +193,10 @@ export default function CreateProductPage() {
     append: appendOptionGroup,
     remove: removeOptionGroup,
   } = useFieldArray({ control: form.control, name: "option_groups" });
+
+  // Driptonia-only (custom-store plan): inert for every other store.
+  const customContent = useProductContent(store, undefined);
+  const watchedGroups = useWatch({ control: form.control, name: "option_groups" });
 
   const {
     fields: variantFields,
@@ -237,13 +244,21 @@ export default function CreateProductPage() {
         .order("name", { ascending: true });
 
       if (cats) setCategories(cats as Category[]);
+      let entData: StoreEntitlements | null = null;
       try {
         const entRes = await fetch(`/api/dashboard/stores/${currentStore.id}/entitlements`);
         if (entRes.ok) {
-          setEntitlements(await entRes.json());
+          entData = await entRes.json();
         }
       } catch {
         // Non-blocking quota UI fetch
+      }
+      if (shouldRedirectSiteModeCommercePage(currentStore, entData)) {
+        router.replace("/dashboard");
+        return;
+      }
+      if (entData) {
+        setEntitlements(entData);
       }
       setLoading(false);
     }
@@ -336,8 +351,8 @@ export default function CreateProductPage() {
         .single();
 
       if (error) {
-        if (error.message?.includes("QUOTA_EXCEEDED")) {
-          toast.error("Plan product limit reached. Please upgrade your plan in Billing.");
+        if (isPlanLimitError(error)) {
+          toast.error(planLimitMessage("products", { limit: entitlements?.maxProducts ?? undefined, plan: entitlements?.displayName }));
           setSubmitting(false);
           return;
         }
@@ -422,6 +437,12 @@ export default function CreateProductPage() {
         }
       }
 
+      const contentSaved = await customContent.save(product.id);
+      if (!contentSaved.ok) {
+        toast.error(`Product created, but the page content was not saved: ${contentSaved.message}`);
+        router.push(`/dashboard/products/${product.id}`);
+        return;
+      }
       toast.success("Product created!");
       router.push("/dashboard/products");
     } catch (err: any) {
@@ -497,7 +518,7 @@ export default function CreateProductPage() {
           })}
           className="space-y-6"
         >
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             {/* Left Column - Main Details */}
             <div className="min-w-0 space-y-6">
               {/* Basic Info */}
@@ -599,7 +620,7 @@ export default function CreateProductPage() {
                       </div>
                     </div>
 
-                    <div className="grid gap-6">
+                    <div className="grid grid-cols-1 gap-6">
                       {optionGroupFields.map((field, index) => (
                         <div key={field.id} className="relative group space-y-6 rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary/30">
                           <button
@@ -628,14 +649,14 @@ export default function CreateProductPage() {
 
                             {/* Choices Section */}
                             <div className="space-y-4">
-                              <div className="flex items-center justify-between">
+                              <div className="flex flex-wrap items-center justify-between gap-1">
                                 <FormLabel className="text-[13px] font-bold">Step 2 — Add choices for each option</FormLabel>
                                 <span className="text-[11px] text-muted-foreground italic">Size Example: Small, Medium, Large</span>
                               </div>
                               <div className="flex flex-wrap gap-2 min-h-[48px] p-3 rounded-lg border-2 border-dashed bg-muted/10 items-center">
                                 {(form.watch(`option_groups.${index}.values`) || []).map((val, valIndex) => (
-                                  <Badge key={valIndex} variant="secondary" className="gap-1.5 px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
-                                    {val.value}
+                                  <Badge key={valIndex} variant="secondary" className="max-w-full gap-1.5 whitespace-normal px-3 py-1.5 text-[12px] bg-white border border-primary/10 shadow-sm animate-in fade-in zoom-in duration-200">
+                                    <span className="min-w-0 break-words">{val.value}</span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -645,7 +666,7 @@ export default function CreateProductPage() {
                                           currentValues.filter((_, i) => i !== valIndex)
                                         );
                                       }}
-                                      className="ml-1 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
+                                      className="ml-1 shrink-0 rounded-full p-0.5 hover:bg-destructive hover:text-white transition-colors"
                                     >
                                       <X className="h-3 w-3" />
                                     </button>
@@ -658,7 +679,7 @@ export default function CreateProductPage() {
 
                                 <Input
                                   placeholder="Type a choice and press Enter"
-                                  className="h-9 w-48 border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
+                                  className="h-9 w-48 max-w-full border-none bg-transparent shadow-none focus-visible:ring-0 text-[13px] placeholder:text-muted-foreground/50"
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
@@ -947,6 +968,7 @@ export default function CreateProductPage() {
                   </CardContent>
                 </Card>
               )}
+              <ProductContentSection state={customContent} colours={colourValues(watchedGroups)} />
             </div>
 
             {/* Right Column - Pricing, Status */}
@@ -1054,6 +1076,7 @@ export default function CreateProductPage() {
                         <FormLabel>Categories</FormLabel>
                         <FormControl>
                           <MultiSelect
+                            className="[&_.flex-wrap>div]:max-w-full [&_.flex-wrap>div]:[overflow-wrap:anywhere] [&_[cmdk-item]]:[overflow-wrap:anywhere] [&_input]:min-w-0"
                             options={categories.map((cat) => ({
                               label: cat.name,
                               value: cat.id,

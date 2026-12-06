@@ -14,7 +14,7 @@ PixeoCommerce is a **multi-tenant SaaS platform** for headless e-commerce.
 - **Email**: Resend / Supabase Edge Functions.
 
 ### The Single-Instance Model
-There is only **one** codebase. Every store (e.g., `aura`, `ldnshades`) runs on the exact same code. Logic is separated by `store_id` in the database and `subdomain` in the URL.
+There is only **one** codebase. Every store (e.g., `demo-store`, `ldnshades`) runs on the exact same code. Logic is separated by `store_id` in the database and `subdomain` in the URL.
 
 ---
 
@@ -24,7 +24,7 @@ How does a browser request for `store.pixeocommerce.com` reach the database?
 
 ### A. Subdomain Resolution (The Entry Point)
 1. **Middleware (`middleware.ts`)**: Every request is intercepted. The system extracts the subdomain from the `Host` header.
-2. **Path Rewriting**: If the subdomain is `aura`, the middleware internally rewrites the request to `/store/aura/...`.
+2. **Path Rewriting**: If the subdomain is `demo-store`, the middleware internally rewrites the request to `/store/demo-store/...`.
 3. **Connection**: The `x-store-subdomain` header is set, which allows Server Components to know *which* store context to fetch.
 
 ### B. Site Disabled Flow (The Kill Switch)

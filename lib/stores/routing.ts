@@ -1,0 +1,205 @@
+export interface ResolvedHostRecord {
+  store_id: string;
+  subdomain: string;
+  public_status: string;
+  primary_domain: string | null;
+  custom_storefront_url?: string | null;
+  hosted_site_paused_at?: string | null;
+  effective_state?: string | null;
+}
+
+export type HostRoutingDecision =
+  | { action: "redirect_platform"; targetHost: string; status: 308 }
+  | { action: "redirect_primary"; targetHost: string; status: 308 }
+  | { action: "redirect_external"; targetUrl: string; status: 307 }
+  | {
+      action: "rewrite_store";
+      subdomain: string;
+      publicStatus: string;
+      isCustomDomain: boolean;
+    }
+  | { action: "next" };
+
+export function isPlatformDomainHost(host: string, rootDomain: string): boolean {
+  const cleanHost = host.split(":")[0].toLowerCase();
+  const cleanRoot = rootDomain.toLowerCase();
+  return cleanHost === cleanRoot || cleanHost.endsWith(`.${cleanRoot}`);
+}
+
+export function isLocalDevHost(host: string): boolean {
+  const cleanHost = host.split(":")[0].toLowerCase();
+  return (
+    cleanHost === "localhost" ||
+    cleanHost.endsWith(".localhost") ||
+    cleanHost.endsWith(".local") ||
+    /^\d+\.\d+\.\d+\.\d+$/.test(cleanHost)
+  );
+}
+
+export function shouldBypassCanonicalRedirect(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/_next/") ||
+    pathname.startsWith("/favicon")
+  );
+}
+
+export function isPlatformAdminPath(pathname: string): boolean {
+  return pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+}
+
+function shouldStayOnSubdomain(pathname: string): boolean {
+  if (shouldBypassCanonicalRedirect(pathname)) return true;
+  if (pathname.startsWith("/store/")) return true;
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
+  if (pathname === "/orders" || pathname.startsWith("/orders/")) return true;
+  if (pathname === "/success" || pathname.startsWith("/success/")) return true;
+  if (pathname === "/store-gate" || pathname.startsWith("/store-gate/")) return true;
+  if (pathname === "/storefront-holding" || pathname.startsWith("/storefront-holding/")) {
+    return true;
+  }
+  return false;
+}
+
+export function mapCorePathToCustomStorefront(pathname: string): string {
+  if (
+    pathname === "/collections" ||
+    pathname.startsWith("/collections/") ||
+    pathname === "/cart" ||
+    pathname === "/checkout"
+  ) {
+    return "/shop";
+  }
+  return pathname || "/";
+}
+
+/**
+ * Computes the 307 redirect target when a public `*.pixeocommerce.com` store has a
+ * headless `custom_storefront_url`. Returns null if the request should stay on the subdomain.
+ */
+export function externalStorefrontTarget(input: {
+  host: string;
+  pathname: string;
+  search?: string;
+  rootDomain: string;
+  customStorefrontUrl: string | null | undefined;
+  hostedSitePausedAt?: string | null;
+  effectiveState?: string | null;
+}): string | null {
+  const cleanHost = input.host.split(":")[0].toLowerCase();
+  const cleanRoot = input.rootDomain.toLowerCase();
+
+  // Rule 2: only platform subdomain hosts (<sub>.pixeocommerce.com), never root or custom domains
+  if (!cleanHost.endsWith(`.${cleanRoot}`) || cleanHost === cleanRoot) {
+    return null;
+  }
+
+  // Rule 3: only public active stores (locked/paused/trashed keep existing gate)
+  if (input.effectiveState && input.effectiveState !== "active") {
+    return null;
+  }
+
+  // Pause redirect while hosted Vercel site is taken offline
+  if (input.hostedSitePausedAt) {
+    return null;
+  }
+
+  // Rule 1: valid https:// URL whose host is not *.pixeocommerce.com and not the current host
+  const rawUrl = input.customStorefrontUrl?.trim();
+  if (!rawUrl) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:") return null;
+  const targetHost = parsed.hostname.toLowerCase();
+  if (!targetHost || targetHost === cleanHost || isPlatformDomainHost(targetHost, cleanRoot)) {
+    return null;
+  }
+
+  // Rule 4: paths that must remain on the subdomain
+  if (shouldStayOnSubdomain(input.pathname)) {
+    return null;
+  }
+
+  // Rule 6: owner preview escape hatch
+  const search = input.search || "";
+  if (search) {
+    const query = new URLSearchParams(search);
+    if (query.get("pixeo_preview") === "theme") {
+      return null;
+    }
+  }
+
+  // Rule 5: preserve path & query, mapping Core-only commerce paths to /shop
+  const mappedPath = mapCorePathToCustomStorefront(input.pathname);
+  return `${parsed.origin}${mappedPath}${search}`;
+}
+
+export function resolveHostRouting(params: {
+  host: string;
+  pathname: string;
+  search?: string;
+  rootDomain: string;
+  resolvedHost: ResolvedHostRecord | null;
+}): HostRoutingDecision {
+  const cleanHost = params.host.split(":")[0].toLowerCase();
+  const { pathname, search, rootDomain, resolvedHost } = params;
+  const isCustomDomain =
+    !isPlatformDomainHost(cleanHost, rootDomain) && !isLocalDevHost(cleanHost);
+
+  // Never serve /dashboard or /admin on a custom domain
+  if (isCustomDomain && isPlatformAdminPath(pathname)) {
+    return {
+      action: "redirect_platform",
+      targetHost: `dashboard.${rootDomain}`,
+      status: 308,
+    };
+  }
+
+  if (!resolvedHost) {
+    return { action: "next" };
+  }
+
+  if (!shouldBypassCanonicalRedirect(pathname)) {
+    const primary = resolvedHost.primary_domain?.toLowerCase() ?? null;
+    if (primary && cleanHost !== primary) {
+      return {
+        action: "redirect_primary",
+        targetHost: primary,
+        status: 308,
+      };
+    }
+
+    const externalTarget = externalStorefrontTarget({
+      host: cleanHost,
+      pathname,
+      search,
+      rootDomain,
+      customStorefrontUrl: resolvedHost.custom_storefront_url,
+      hostedSitePausedAt: resolvedHost.hosted_site_paused_at,
+      effectiveState: resolvedHost.effective_state ?? resolvedHost.public_status,
+    });
+    if (externalTarget) {
+      return {
+        action: "redirect_external",
+        targetUrl: externalTarget,
+        status: 307,
+      };
+    }
+
+    if (!pathname.startsWith("/store/")) {
+      return {
+        action: "rewrite_store",
+        subdomain: resolvedHost.subdomain,
+        publicStatus: resolvedHost.public_status || "active",
+        isCustomDomain,
+      };
+    }
+  }
+
+  return { action: "next" };
+}

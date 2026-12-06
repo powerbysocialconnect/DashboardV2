@@ -10,7 +10,11 @@ import {
   RotateCcw,
   ShieldAlert,
   Loader2,
+  Ban,
+  CheckCircle2,
+  CreditCard,
 } from "lucide-react";
+import { getEffectiveState } from "@/lib/stores/storeState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +44,12 @@ interface StoreLifecycleCardProps {
   storeId: string;
   subdomain: string;
   publicStatus?: string | null;
+  billingStatus?: string | null;
+  isDisabled?: boolean | null;
+  disabledReason?: string | null;
+  disabledAt?: string | null;
+  suspendedAt?: string | null;
+  graceEndsAt?: string | null;
   purgeAfter?: string | null;
   onUpdated?: () => void | Promise<void>;
 }
@@ -48,14 +58,24 @@ export function StoreLifecycleCard({
   storeId,
   subdomain,
   publicStatus = "active",
+  billingStatus = "active",
+  isDisabled = false,
+  disabledReason,
+  disabledAt,
+  suspendedAt,
+  graceEndsAt,
   purgeAfter,
   onUpdated,
 }: StoreLifecycleCardProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [pauseReason, setPauseReason] = useState("maintenance");
+  const [disabledReasonInput, setDisabledReasonInput] = useState("admin");
   const [publicNoticeCopy, setPublicNoticeCopy] = useState("");
   const [pauseNotePrivate, setPauseNotePrivate] = useState("");
+  const [graceDateInput, setGraceDateInput] = useState(
+    graceEndsAt ? graceEndsAt.slice(0, 10) : ""
+  );
   const [confirmSubdomain, setConfirmSubdomain] = useState("");
 
   const callLifecycle = async (payload: Record<string, unknown>, redirectToList = false) => {
@@ -81,37 +101,61 @@ export function StoreLifecycleCard({
     }
   };
 
+  const effectiveState = getEffectiveState({
+    public_status: publicStatus,
+    billing_status: billingStatus,
+    is_disabled: isDisabled,
+    grace_ends_at: graceEndsAt,
+  });
+
   const statusLabel =
-    publicStatus === "paused_full"
-      ? "Paused (Full Holding Page)"
-      : publicStatus === "paused_checkout"
-      ? "Paused (Checkout Disabled)"
-      : publicStatus === "trashed"
-      ? "Trashed (30-Day Recovery)"
-      : "Active";
+    effectiveState === "trashed"
+      ? "Closed / Trash (30d Recovery)"
+      : effectiveState === "suspended_unpaid"
+        ? "Suspended (Unpaid)"
+        : effectiveState === "disabled"
+          ? `Disabled (${disabledReason || "admin"})`
+          : effectiveState === "paused_full"
+            ? "Paused (Full Holding Page)"
+            : effectiveState === "paused_checkout"
+              ? "Paused (Browse-Only)"
+              : "Active";
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <CardTitle className="text-lg">Website Lifecycle</CardTitle>
+            <CardTitle className="text-lg">Store Status & Lifecycle</CardTitle>
             <CardDescription>
-              Pause public access, disable checkout only, move to 30-day Trash, or permanently delete.
+              Unified store gate controls: pause, disable with reason, suspend for unpaid, comp,
+              close to trash, or permanently delete.
             </CardDescription>
           </div>
-          <Badge
-            variant={
-              publicStatus === "trashed"
-                ? "destructive"
-                : publicStatus?.startsWith("paused")
-                ? "secondary"
-                : "default"
-            }
-          >
-            {statusLabel}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">Billing: {billingStatus || "active"}</Badge>
+            <Badge
+              variant={
+                effectiveState === "trashed" ||
+                effectiveState === "disabled" ||
+                effectiveState === "suspended_unpaid"
+                  ? "destructive"
+                  : effectiveState.startsWith("paused")
+                    ? "secondary"
+                    : "default"
+              }
+            >
+              {statusLabel}
+            </Badge>
+          </div>
         </div>
+        {(disabledAt || suspendedAt || graceEndsAt) && (
+          <p className="text-xs text-muted-foreground pt-1">
+            {disabledAt && `Disabled ${new Date(disabledAt).toLocaleString()}. `}
+            {suspendedAt && `Suspended ${new Date(suspendedAt).toLocaleString()}. `}
+            {graceEndsAt && `Grace ends ${new Date(graceEndsAt).toLocaleDateString()}.`}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -221,42 +265,168 @@ export function StoreLifecycleCard({
             </>
           )}
 
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="sm" variant="destructive" disabled={loading}>
-                <ShieldAlert className="mr-1.5 h-4 w-4" />
-                Permanent Delete
+          {publicStatus === "trashed" && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="destructive" disabled={loading}>
+                  <ShieldAlert className="mr-1.5 h-4 w-4" />
+                  Permanent Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Permanently delete {subdomain}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes the store, products, pages, and Vercel domains while preserving
+                    order financial snapshots. Type <strong>{subdomain}</strong> to confirm.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <Input
+                  placeholder={subdomain}
+                  value={confirmSubdomain}
+                  onChange={(e) => setConfirmSubdomain(e.target.value)}
+                />
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    disabled={loading || confirmSubdomain !== subdomain}
+                    onClick={() =>
+                      callLifecycle(
+                        { action: "permanent_delete", confirmSubdomain },
+                        true
+                      )
+                    }
+                  >
+                    Delete Forever
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+
+        {/* Disable / Re-enable & Billing Suspension Controls */}
+        <div className="border-t pt-4 space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5 min-w-[180px]">
+              <Label className="text-xs">Disable Reason</Label>
+              <Select value={disabledReasonInput} onValueChange={setDisabledReasonInput}>
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Admin decision</SelectItem>
+                  <SelectItem value="policy">Policy violation</SelectItem>
+                  <SelectItem value="fraud">Fraud / risk</SelectItem>
+                  <SelectItem value="owner_request">Owner request</SelectItem>
+                  <SelectItem value="unpaid">Unpaid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {!isDisabled ? (
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={loading}
+                onClick={() =>
+                  callLifecycle({
+                    action: "disable",
+                    disabledReason: disabledReasonInput,
+                    notes: pauseNotePrivate,
+                  })
+                }
+              >
+                <Ban className="mr-1.5 h-4 w-4" />
+                Disable Store
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Permanently delete {subdomain}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This removes the store, products, pages, and domains while preserving order
-                  financial snapshots. Type <strong>{subdomain}</strong> to confirm.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
+            ) : (
+              <Button
+                size="sm"
+                variant="default"
+                disabled={loading}
+                onClick={() =>
+                  callLifecycle({
+                    action: "enable",
+                    notes: pauseNotePrivate,
+                  })
+                }
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                Re-enable Store
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {billingStatus !== "suspended" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={loading}
+                onClick={() =>
+                  callLifecycle({
+                    action: "suspend_unpaid",
+                    notes: pauseNotePrivate || "Suspended for unpaid billing",
+                  })
+                }
+              >
+                <CreditCard className="mr-1.5 h-4 w-4" />
+                Suspend for Unpaid
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="default"
+                disabled={loading}
+                onClick={() =>
+                  callLifecycle({
+                    action: "lift_suspension",
+                    notes: pauseNotePrivate,
+                  })
+                }
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                Lift Suspension
+              </Button>
+            )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={loading}
+              onClick={() =>
+                callLifecycle({
+                  action: "comp_billing",
+                  notes: pauseNotePrivate || "Billing comped by admin",
+                })
+              }
+            >
+              Comp Billing (Free)
+            </Button>
+
+            <div className="inline-flex items-center gap-1.5">
               <Input
-                placeholder={subdomain}
-                value={confirmSubdomain}
-                onChange={(e) => setConfirmSubdomain(e.target.value)}
+                type="date"
+                className="h-8 w-[150px] text-xs"
+                value={graceDateInput}
+                onChange={(e) => setGraceDateInput(e.target.value)}
               />
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={loading || confirmSubdomain !== subdomain}
-                  onClick={() =>
-                    callLifecycle(
-                      { action: "permanent_delete", confirmSubdomain },
-                      true
-                    )
-                  }
-                >
-                  Delete Forever
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={loading || !graceDateInput}
+                onClick={() =>
+                  callLifecycle({
+                    action: "extend_grace",
+                    graceEndsAt: new Date(graceDateInput).toISOString(),
+                    notes: pauseNotePrivate,
+                  })
+                }
+              >
+                Extend Grace
+              </Button>
+            </div>
+          </div>
         </div>
 
         {publicStatus === "trashed" && purgeAfter && (

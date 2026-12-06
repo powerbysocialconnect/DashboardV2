@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { uploadStoreAsset } from "@/lib/admin/storeOps/assets";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { isAllowedAssetFieldForTheme } from "@/lib/themes/merchantBrandingSchema";
 
 export async function POST(
   request: NextRequest,
@@ -42,12 +44,27 @@ export async function POST(
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
+    const { data: themeConfig } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    const themeDef =
+      getThemeByCode(themeConfig?.theme_code || "core") || getThemeByCode("core");
+    if (!themeDef || !isAllowedAssetFieldForTheme(themeDef, field)) {
+      return NextResponse.json(
+        { error: `Image upload field "${field}" is not supported by the active theme` },
+        { status: 400 }
+      );
+    }
+
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await uploadStoreAsset(admin, {
       storeId,
       field,
       buffer,
       contentType: file.type,
+      skipFieldAllowlist: true,
     });
 
     return NextResponse.json(result);

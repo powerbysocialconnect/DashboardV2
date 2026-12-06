@@ -6,7 +6,21 @@ import {
   enableStore,
   updateStoreStatus,
 } from "@/lib/stores/publishStore";
+import { clearHostResolutionCache } from "@/lib/stores/hostname";
+import { removeProjectDomain } from "@/lib/vercel/domains";
+import {
+  bringHostedWebsiteOnline,
+  takeHostedWebsiteOffline,
+} from "@/lib/vercel/hostedWebsites";
 import type { StoreStatus } from "@/types/database";
+
+const VALID_DISABLED_REASONS = new Set([
+  "admin",
+  "policy",
+  "fraud",
+  "owner_request",
+  "unpaid",
+]);
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,13 +47,16 @@ export async function POST(request: NextRequest) {
       storeId,
       action,
       notes,
+      disabledReason,
       trialEndDate,
+      graceEndsAt,
       mode,
       pauseReason,
       pauseNotePrivate,
       publicNoticeCopy,
       scheduledResumeAt,
       confirmSubdomain,
+      hostedVercelProjectId,
     } = await request.json();
 
     if (!storeId || !action) {
@@ -52,7 +69,11 @@ export async function POST(request: NextRequest) {
     const adminClient = createAdminClient();
     const lifecycleActions = ["pause", "resume", "trash", "restore"];
     const lifecycleStore = lifecycleActions.includes(action)
-      ? await adminClient.from("stores").select("id, public_status, billing_status").eq("id", storeId).maybeSingle()
+      ? await adminClient
+          .from("stores")
+          .select("id, public_status, billing_status")
+          .eq("id", storeId)
+          .maybeSingle()
       : null;
     if (lifecycleStore?.error) throw lifecycleStore.error;
     if (lifecycleStore && !lifecycleStore.data) {
@@ -62,20 +83,30 @@ export async function POST(request: NextRequest) {
     if (
       ((action === "pause" || action === "trash") && publicStatus === "trashed") ||
       (action === "restore" && publicStatus !== "trashed") ||
-      (action === "resume" && publicStatus !== "paused_full" && publicStatus !== "paused_checkout")
+      (action === "resume" &&
+        publicStatus !== "paused_full" &&
+        publicStatus !== "paused_checkout")
     ) {
-      return NextResponse.json({ error: "This action is unavailable for the current store status." }, { status: 409 });
+      return NextResponse.json(
+        { error: "This action is unavailable for the current store status." },
+        { status: 409 }
+      );
     }
 
     const updateLifecycle = async (fields: Record<string, unknown>) => {
       let update = adminClient.from("stores").update(fields).eq("id", storeId);
-      update = publicStatus == null ? update.is("public_status", null) : update.eq("public_status", publicStatus);
+      update =
+        publicStatus == null
+          ? update.is("public_status", null)
+          : update.eq("public_status", publicStatus);
       const { data, error } = await update.select("id").maybeSingle();
       if (error) throw error;
-      return data ? null : NextResponse.json(
-        { error: "The store status changed. Refresh the page and try again." },
-        { status: 409 }
-      );
+      return data
+        ? null
+        : NextResponse.json(
+            { error: "The store status changed. Refresh the page and try again." },
+            { status: 409 }
+          );
     };
     const billingSuspended = lifecycleStore?.data?.billing_status === "suspended";
 
@@ -98,15 +129,134 @@ export async function POST(request: NextRequest) {
     switch (action) {
       case "publish":
         await publishStore(adminClient, storeId, user.id);
+        await writeAudit("publish", notes);
+        clearHostResolutionCache();
         break;
 
-      case "disable":
+      case "disable": {
+        const reasonValue =
+          disabledReason && VALID_DISABLED_REASONS.has(disabledReason)
+            ? disabledReason
+            : "admin";
         await disableStore(adminClient, storeId, user.id, notes);
+        const { error: disableMetaErr } = await adminClient
+          .from("stores")
+          .update({
+            disabled_reason: reasonValue,
+            disabled_note_private: notes || null,
+            disabled_at: new Date().toISOString(),
+            disabled_by: user.id,
+          })
+          .eq("id", storeId);
+        if (disableMetaErr) throw disableMetaErr;
+        await writeAudit("disable", notes || reasonValue, { disabledReason: reasonValue });
+        clearHostResolutionCache();
         break;
+      }
 
-      case "enable":
+      case "enable": {
         await enableStore(adminClient, storeId, user.id);
+        const { error: enableMetaErr } = await adminClient
+          .from("stores")
+          .update({
+            disabled_reason: null,
+            disabled_note_private: null,
+            disabled_at: null,
+            disabled_by: null,
+          })
+          .eq("id", storeId);
+        if (enableMetaErr) throw enableMetaErr;
+        await writeAudit("enable", notes);
+        clearHostResolutionCache();
         break;
+      }
+
+      case "suspend_unpaid": {
+        const now = new Date().toISOString();
+        const { error } = await adminClient
+          .from("stores")
+          .update({
+            billing_status: "suspended",
+            suspended_at: now,
+            is_disabled: true,
+            disabled_reason: "unpaid",
+            disabled_note_private: notes || "Suspended for unpaid billing",
+            disabled_at: now,
+            disabled_by: user.id,
+          })
+          .eq("id", storeId);
+        if (error) throw error;
+        await writeAudit("suspend_unpaid", notes || "Unpaid billing");
+        clearHostResolutionCache();
+        break;
+      }
+
+      case "lift_suspension": {
+        const { data: current } = await adminClient
+          .from("stores")
+          .select("disabled_reason")
+          .eq("id", storeId)
+          .single();
+        const clearDisabled = !current?.disabled_reason || current.disabled_reason === "unpaid";
+        const { error } = await adminClient
+          .from("stores")
+          .update({
+            billing_status: "active",
+            suspended_at: null,
+            grace_ends_at: null,
+            ...(clearDisabled
+              ? {
+                  is_disabled: false,
+                  disabled_reason: null,
+                  disabled_note_private: null,
+                  disabled_at: null,
+                  disabled_by: null,
+                }
+              : {}),
+          })
+          .eq("id", storeId);
+        if (error) throw error;
+        await writeAudit("lift_suspension", notes);
+        clearHostResolutionCache();
+        break;
+      }
+
+      case "comp_billing": {
+        const compUntil = trialEndDate || "2099-12-31T23:59:59.000Z";
+        const { error } = await adminClient
+          .from("stores")
+          .update({
+            billing_status: "grace",
+            suspended_at: null,
+            grace_ends_at: compUntil,
+            is_disabled: false,
+            disabled_reason: null,
+            disabled_note_private: null,
+            disabled_at: null,
+            disabled_by: null,
+          })
+          .eq("id", storeId);
+        if (error) throw error;
+        await writeAudit("comp_billing", notes, { compUntil });
+        clearHostResolutionCache();
+        break;
+      }
+
+      case "extend_grace": {
+        if (!graceEndsAt) {
+          return NextResponse.json(
+            { error: "graceEndsAt is required for extend_grace" },
+            { status: 400 }
+          );
+        }
+        const { error } = await adminClient
+          .from("stores")
+          .update({ grace_ends_at: graceEndsAt })
+          .eq("id", storeId);
+        if (error) throw error;
+        await writeAudit("extend_grace", notes, { graceEndsAt });
+        break;
+      }
 
       case "pause": {
         if (mode !== "full" && mode !== "checkout") {
@@ -129,6 +279,7 @@ export async function POST(request: NextRequest) {
           mode,
           scheduledResumeAt: scheduledResumeAt || null,
         });
+        clearHostResolutionCache();
         break;
       }
 
@@ -146,6 +297,7 @@ export async function POST(request: NextRequest) {
 
         if (conflict) return conflict;
         await writeAudit("resume", notes);
+        clearHostResolutionCache();
         break;
       }
 
@@ -162,6 +314,7 @@ export async function POST(request: NextRequest) {
 
         if (conflict) return conflict;
         await writeAudit("trash", notes, { purge_after: purgeAfter });
+        clearHostResolutionCache();
         break;
       }
 
@@ -182,13 +335,14 @@ export async function POST(request: NextRequest) {
 
         if (conflict) return conflict;
         await writeAudit("restore", notes);
+        clearHostResolutionCache();
         break;
       }
 
       case "permanent_delete": {
         const { data: storeRow, error: storeFetchErr } = await adminClient
           .from("stores")
-          .select("id, name, subdomain, owner_id")
+          .select("id, name, subdomain, owner_id, public_status")
           .eq("id", storeId)
           .single();
 
@@ -196,11 +350,50 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: "Store not found" }, { status: 404 });
         }
 
+        if (storeRow.public_status !== "trashed") {
+          return NextResponse.json(
+            { error: "Only closed (trashed) stores can be permanently deleted." },
+            { status: 409 }
+          );
+        }
+
         if (!confirmSubdomain || confirmSubdomain !== storeRow.subdomain) {
           return NextResponse.json(
             { error: `Type "${storeRow.subdomain}" to confirm permanent deletion.` },
             { status: 400 }
           );
+        }
+
+        // Remove custom domains from Vercel before deleting DB rows
+        const { data: domainRows } = await adminClient
+          .from("store_domains")
+          .select("domain")
+          .eq("store_id", storeId);
+
+        const removedDomains: string[] = [];
+        for (const d of (domainRows || []) as Array<{ domain: string }>) {
+          try {
+            await removeProjectDomain(d.domain);
+            removedDomains.push(d.domain);
+          } catch (vercelErr: any) {
+            await writeAudit(
+              "permanent_delete",
+              notes,
+              {
+                subdomain: storeRow.subdomain,
+                failedDomain: d.domain,
+                removedDomains,
+                error: vercelErr?.message || "Vercel domain removal failed",
+              },
+              "failed"
+            );
+            return NextResponse.json(
+              {
+                error: `Could not remove ${d.domain} from Vercel (${vercelErr?.message || "error"}). Deletion aborted; retry once Vercel is reachable.`,
+              },
+              { status: 502 }
+            );
+          }
         }
 
         const { data: purgeJob } = await adminClient
@@ -214,8 +407,7 @@ export async function POST(request: NextRequest) {
           .select("id")
           .single();
 
-        // Preserve order financial history before removing store
-        await adminClient
+        const { error: snapshotErr } = await adminClient
           .from("orders")
           .update({
             store_snapshot: {
@@ -227,8 +419,8 @@ export async function POST(request: NextRequest) {
             site_deleted_at: new Date().toISOString(),
           })
           .eq("store_id", storeId);
+        if (snapshotErr) throw snapshotErr;
 
-        // Clean up child tables (keep orders history with snapshot)
         const childTables = [
           "store_domains",
           "store_pages",
@@ -239,7 +431,8 @@ export async function POST(request: NextRequest) {
           "customers",
         ];
         for (const table of childTables) {
-          await adminClient.from(table).delete().eq("store_id", storeId);
+          const { error: childErr } = await adminClient.from(table).delete().eq("store_id", storeId);
+          if (childErr) throw childErr;
         }
 
         const { error: delStoreErr } = await adminClient
@@ -265,11 +458,75 @@ export async function POST(request: NextRequest) {
             .eq("id", purgeJob.id);
         }
 
-        await writeAudit("permanent_delete", notes, { subdomain: storeRow.subdomain }, "success");
+        await writeAudit(
+          "permanent_delete",
+          notes,
+          { subdomain: storeRow.subdomain, removedDomains },
+          "success"
+        );
+        clearHostResolutionCache();
         break;
       }
 
-      case "extend_trial":
+      case "link_hosted_project": {
+        const { error } = await adminClient
+          .from("stores")
+          .update({ hosted_vercel_project_id: hostedVercelProjectId || null })
+          .eq("id", storeId);
+        if (error) throw error;
+        await writeAudit("link_hosted_project", notes, {
+          hostedVercelProjectId: hostedVercelProjectId || null,
+        });
+        break;
+      }
+
+      case "take_website_offline": {
+        const { data: storeRow } = await adminClient
+          .from("stores")
+          .select("hosted_vercel_project_id")
+          .eq("id", storeId)
+          .single();
+        const projectId = hostedVercelProjectId || storeRow?.hosted_vercel_project_id;
+        if (!projectId) {
+          return NextResponse.json(
+            { error: "No Vercel project is linked to this store." },
+            { status: 400 }
+          );
+        }
+        await takeHostedWebsiteOffline({
+          adminClient,
+          projectId,
+          actorId: user.id,
+          storeId,
+          reason: notes,
+        });
+        break;
+      }
+
+      case "bring_website_online": {
+        const { data: storeRow } = await adminClient
+          .from("stores")
+          .select("hosted_vercel_project_id")
+          .eq("id", storeId)
+          .single();
+        const projectId = hostedVercelProjectId || storeRow?.hosted_vercel_project_id;
+        if (!projectId) {
+          return NextResponse.json(
+            { error: "No Vercel project is linked to this store." },
+            { status: 400 }
+          );
+        }
+        await bringHostedWebsiteOnline({
+          adminClient,
+          projectId,
+          actorId: user.id,
+          storeId,
+          reason: notes,
+        });
+        break;
+      }
+
+      case "extend_trial": {
         if (!trialEndDate) {
           return NextResponse.json(
             { error: "trialEndDate is required for extend_trial" },
@@ -281,7 +538,6 @@ export async function POST(request: NextRequest) {
           .update({ trial_ends_at: trialEndDate })
           .eq("id", storeId);
 
-        // Also update billing settings table trial date
         await adminClient
           .from("store_billing_settings")
           .update({ trial_end: trialEndDate })
@@ -295,6 +551,7 @@ export async function POST(request: NextRequest) {
           performed_by: user.id,
         });
         break;
+      }
 
       default: {
         const validStatuses: StoreStatus[] = [
@@ -314,6 +571,7 @@ export async function POST(request: NextRequest) {
             user.id,
             notes
           );
+          clearHostResolutionCache();
         } else {
           return NextResponse.json(
             { error: `Unknown action: ${action}` },

@@ -5,6 +5,20 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveSafeReturnUrl } from "@/lib/commerce/safeReturnUrl";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { getStoreOrigin, getVerifiedStoreDomains } from "@/lib/stores/origin";
+import {
+  buildHeadlessCorsHeaders,
+  getStoreCorsHeaders,
+  handleHeadlessOptions,
+  HEADLESS_NO_STORE_HEADER,
+  headlessJson,
+} from "@/lib/headless/http";
+import { assertStoreCanSell } from "@/lib/headless/storeGate";
+
+export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
 
 const CheckoutItemSchema = z.object({
   productId: z.string().uuid(),
@@ -35,28 +49,32 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
   const params = await props.params;
   const supabase = createAdminClient();
   const storeId = params.id;
+  const gate = await assertStoreCanSell(request, storeId);
+  if (!gate.ok) return gate.response;
+
+  let corsHeaders = gate.corsHeaders;
 
   try {
     let rawBody: unknown;
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json(
+      return headlessJson(
         { error: { code: "BAD_REQUEST", message: "Invalid JSON request body." } },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     const parsed = CheckoutBodySchema.safeParse(rawBody);
     if (!parsed.success) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "BAD_REQUEST",
             message: parsed.error.issues[0]?.message || "Invalid checkout payload.",
           },
         },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
@@ -73,8 +91,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .single();
 
     if (storeError || !store) {
-      return NextResponse.json({ error: "Store not found" }, { status: 404 });
+      return headlessJson(
+        { error: "Store not found" },
+        { status: 404, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
     }
+
+    const { primaryDomain, domains: verifiedDomains } = await getVerifiedStoreDomains(supabase, storeId);
+    corsHeaders = buildHeadlessCorsHeaders(request, store.custom_storefront_url, verifiedDomains);
 
     if (
       store.is_disabled ||
@@ -82,7 +106,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       store.public_status === "paused_checkout" ||
       store.public_status === "trashed"
     ) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "STORE_CHECKOUT_DISABLED",
@@ -91,32 +115,33 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
               "Checkout is temporarily unavailable for this store.",
           },
         },
-        { status: 403 }
+        { status: 403, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     if (!store.stripe_connected || !store.stripe_account_id) {
-      return NextResponse.json(
+      return headlessJson(
         { error: "Store has not completed Stripe onboarding" },
-        { status: 400 }
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     const currency = (store.currency || "GBP").toLowerCase();
     if (!/^[a-z]{3}$/.test(currency)) {
-      return NextResponse.json(
+      return headlessJson(
         {
           error: {
             code: "STORE_CURRENCY_INVALID",
             message: "This store's currency is not configured.",
           },
         },
-        { status: 409 }
+        { status: 409, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
     // 2. Fetch Shipping Method if provided (scoped to storeId)
     let shippingRateData = null;
+    let shippingChoice: Record<string, string> = {};
     if (shipping_rate_id) {
       const { data: shippingMethod } = await supabase
         .from("shipping_methods")
@@ -126,6 +151,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         .single();
 
       if (shippingMethod) {
+        // Kept on the session for the order emails; orders have no column for either.
+        shippingChoice = {
+          shipping_method: String(shippingMethod.name || "").slice(0, 500),
+          delivery_estimate: String(shippingMethod.estimated_days || "").slice(0, 500),
+        };
         shippingRateData = {
           display_name: shippingMethod.name,
           type: "fixed_amount" as const,
@@ -157,6 +187,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
             sku,
             price,
             stock,
+            image_url,
             active,
             product_variant_options(
               product_option_values(
@@ -224,12 +255,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
       const price = variant ? (variant.price || product.price) : product.price;
 
+      const lineImage = variant?.image_url || product.image_urls?.[0];
       lineItems.push({
         price_data: {
           currency,
           product_data: {
             name: displayName,
-            images: product.image_urls?.[0] ? [product.image_urls[0]] : [],
+            images: lineImage ? [lineImage] : [],
             metadata: {
               supabase_product_id: item.productId,
               supabase_variant_id: item.variantId || "",
@@ -283,17 +315,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     // 5. Validate return URLs against the store's own origins
+    const storeOriginInput = {
+      ...store,
+      verified_domains: primaryDomain
+        ? [primaryDomain, ...verifiedDomains.filter((d) => d !== primaryDomain)]
+        : verifiedDomains,
+    };
+    const primaryOrigin = getStoreOrigin({ subdomain: store.subdomain, primaryDomain });
     const safeSuccess = resolveSafeReturnUrl(
       success_url,
-      store,
-      request.nextUrl.origin,
+      storeOriginInput,
+      primaryOrigin,
       "/success?session_id={CHECKOUT_SESSION_ID}",
       { requireSessionIdPlaceholder: true }
     );
     const safeCancel = resolveSafeReturnUrl(
       cancel_url,
-      store,
-      request.nextUrl.origin,
+      storeOriginInput,
+      primaryOrigin,
       "/cart"
     );
 
@@ -328,6 +367,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         discount_code: discount_code || "",
         customer_name: `${customer_details?.firstName || ""} ${customer_details?.lastName || ""}`.trim(),
         customer_address: customer_details?.address || "",
+        ...(needsShipping ? shippingChoice : {}),
       },
     };
 
@@ -347,17 +387,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       idempotencyKey: checkoutRef,
     });
 
-    return NextResponse.json({ url: session.url });
+    return headlessJson(
+      { url: session.url },
+      { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+    );
   } catch (err: any) {
     console.error("[headless-checkout-error]", err);
-    return NextResponse.json(
+    return headlessJson(
       {
         error: {
           code: "INTERNAL_SERVER_ERROR",
           message: err.message || "An unexpected error occurred during checkout creation.",
         },
       },
-      { status: 500 }
+      { status: 500, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );
   }
 }

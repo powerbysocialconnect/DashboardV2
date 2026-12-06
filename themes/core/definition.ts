@@ -2,7 +2,6 @@ import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
   createHeaderSection,
-  createHeroSection,
   createFeaturedProductsSection,
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
@@ -49,20 +48,6 @@ export const coreTheme: ThemeDefinition = {
       supportsToggle: false,
     }),
 
-    createHeroSection({
-      defaultEnabled: false,
-      defaultHeading: "",
-      defaultSubheading: "",
-      defaultCtaLabel: "Shop Now",
-      defaultCtaLink: "/collections/all",
-      variants: [
-        { label: "Centered", value: "centered" },
-        { label: "Split", value: "split" },
-        { label: "Minimal", value: "minimal" },
-      ],
-      defaultVariant: "centered",
-    }),
-
     createFeaturedProductsSection({
       defaultHeading: "",
       defaultCtaLabel: "",
@@ -93,12 +78,6 @@ export const coreTheme: ThemeDefinition = {
       maxWidth: 1000,
       maxHeight: 400,
       maxBytesMb: 5,
-    },
-    hero: {
-      recommendedSize: "1920 × 800 px",
-      aspectRatio: "2.4:1",
-      mobileRecommendedSize: "1080 × 1350 px",
-      mobileAspectRatio: "4:5",
     },
     colorPresets: [
       { name: "Mono White", background: "#FFFFFF", surface: "#FFFFFF", text: "#000000", accent: "#000000", accentText: "#FFFFFF" },

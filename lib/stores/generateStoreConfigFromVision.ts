@@ -1,10 +1,12 @@
-import { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   VisionForm,
   ThemeSettings,
   HomepageSection,
   ThemeCode,
 } from "@/types/database";
+import { generateStorefrontPassword, hashStorefrontPassword } from "@/lib/storefront/access";
+import { sealGeneratedPassword } from "@/lib/storefront/passwordSecret";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import {
   generateUniqueSubdomain,
@@ -77,7 +79,7 @@ export async function generateStoreConfigFromVision(
   supabase: SupabaseClient,
   visionFormId: string,
   adminUserId: string
-): Promise<{ storeId: string; themeConfigId: string }> {
+): Promise<{ storeId: string; themeConfigId: string; assignedTo: string | null }> {
   const { data: vision, error: visionError } = await supabase
     .from("vision_forms")
     .select("*")
@@ -88,23 +90,23 @@ export async function generateStoreConfigFromVision(
     throw new Error("Vision form not found");
   }
 
-  // Find or create the store
+  if (!vision.user_id) throw new Error("Vision form has no owner");
+
   let storeId: string;
+  let accessMode: string | null;
 
-  // Check if this user already has a store with a matching subdomain
-  const candidateSlug = vision.subdomain
-    ? sanitizeSubdomain(vision.subdomain)
-    : sanitizeSubdomain(vision.brand_name || "");
-
-  const { data: existingStore } = await supabase
-    .from("stores")
-    .select("id")
+  // An upgrade or partial retry must build on the owner's existing store.
+  const { data: existingStore, error: lookupError } = await supabase.from("stores")
+    .select("id, access_mode")
     .eq("owner_id", vision.user_id)
-    .or(candidateSlug ? `subdomain.eq.${candidateSlug}` : "id.is.null")
-    .single();
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (lookupError) throw new Error("Could not check the owner's existing store");
 
   if (existingStore) {
     storeId = existingStore.id;
+    accessMode = existingStore.access_mode;
     await supabase
       .from("stores")
       .update({
@@ -142,6 +144,10 @@ export async function generateStoreConfigFromVision(
         owner_id: vision.user_id,
         name: vision.brand_name,
         subdomain,
+        access_mode: "password",
+        storefront_password_version: 1,
+        storefront_password_set_at: new Date().toISOString(),
+        storefront_page: { headline: "Coming soon" },
         status: "building",
         logo_url: vision.logo_url,
       })
@@ -152,6 +158,26 @@ export async function generateStoreConfigFromVision(
       throw new Error("Failed to create store");
     }
     storeId = newStore.id;
+    accessMode = "password";
+  }
+
+  if (accessMode === "password") {
+    const { data: secret, error: lookupError } = await supabase.from("store_access_secrets")
+      .select("store_id")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    if (lookupError) throw new Error("Could not check the storefront password");
+
+    if (!secret) {
+      const password = generateStorefrontPassword();
+      const verifier = await hashStorefrontPassword(password);
+      const passwordHash = sealGeneratedPassword(verifier, password, storeId, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "");
+      const { error } = await supabase.from("store_access_secrets").upsert(
+        { store_id: storeId, password_hash: passwordHash },
+        { onConflict: "store_id", ignoreDuplicates: true },
+      );
+      if (error) throw new Error("The store is locked, but its password could not be set. Retry generation.");
+    }
   }
 
   // Create or update theme config
@@ -217,5 +243,5 @@ export async function generateStoreConfigFromVision(
     performed_by: adminUserId,
   });
 
-  return { storeId, themeConfigId };
+  return { storeId, themeConfigId, assignedTo: vision.assigned_to ?? null };
 }

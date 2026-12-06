@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   MessageSquare,
@@ -46,6 +46,9 @@ export function ProjectChatWidget({
   onUnreadChange,
 }: ProjectChatWidgetProps) {
   const supabase = useMemo(() => createClient(), []);
+  // Each mounted widget needs its own realtime topic: two widgets sharing one
+  // topic make the second .on() throw after the first .subscribe().
+  const channelInstanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [open, setOpen] = useState(mode === "embedded");
   const [notes, setNotes] = useState<ProjectNoteRow[]>([]);
   const [usage, setUsage] = useState<ThreadUsageSummary | null>(null);
@@ -111,7 +114,7 @@ export function ProjectChatWidget({
   useEffect(() => {
     if (!resolvedStoreId) return;
     const channel = supabase
-      .channel(`project-notes-store-${resolvedStoreId}`)
+      .channel(`project-notes-store-${resolvedStoreId}-${channelInstanceId}`)
       .on(
         "postgres_changes",
         {
@@ -129,7 +132,7 @@ export function ProjectChatWidget({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, resolvedStoreId, fetchThread]);
+  }, [supabase, resolvedStoreId, fetchThread, channelInstanceId]);
 
   useEffect(() => {
     if ((open || mode === "embedded") && unreadCount > 0) {
@@ -222,7 +225,7 @@ export function ProjectChatWidget({
       className={
         mode === "embedded"
           ? "flex flex-col h-[620px] border"
-          : "w-[360px] sm:w-[400px] h-[520px] flex flex-col shadow-2xl border"
+          : "w-[360px] max-w-[calc(100vw-2.5rem)] sm:w-[400px] h-[520px] max-h-[calc(100dvh-2.5rem)] flex flex-col shadow-2xl border"
       }
     >
       <CardHeader className="py-3 px-4 border-b flex flex-row items-center justify-between space-y-0">
@@ -288,7 +291,7 @@ export function ProjectChatWidget({
                         URGENT
                       </Badge>
                     )}
-                    <p>{text.replace(/^\[URGENT\]\s*/i, "")}</p>
+                    <p className="break-words">{text.replace(/^\[URGENT\]\s*/i, "")}</p>
                     {fileUrl && (
                       <a
                         href={fileUrl}
@@ -389,8 +392,8 @@ export function ProjectChatWidget({
                 }}
               />
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"

@@ -6,6 +6,8 @@ const config: Config = {
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./lib/**/*.{ts,tsx}",
+    "./themes/**/*.{ts,tsx}",
+    "./packages/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {

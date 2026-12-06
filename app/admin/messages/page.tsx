@@ -26,6 +26,7 @@ interface InboxThread {
 export default function AdminMessagesPage() {
   const [threads, setThreads] = useState<InboxThread[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [filterMode, setFilterMode] = useState<"all" | "domain">("all");
   const [loading, setLoading] = useState(true);
 
   const fetchThreads = useCallback(async () => {
@@ -47,21 +48,42 @@ export default function AdminMessagesPage() {
     return () => clearInterval(timer);
   }, [fetchThreads]);
 
-  const selected = threads.find((t) => t.key === selectedKey) || null;
+  const visibleThreads =
+    filterMode === "domain"
+      ? threads.filter((t) => t.lastMessage.toLowerCase().includes("[domain]"))
+      : threads;
+
+  const selected = visibleThreads.find((t) => t.key === selectedKey) || visibleThreads[0] || null;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Messages Inbox</h1>
           <p className="text-sm text-muted-foreground">
             Unified customer threads across PixeoCommerce and Shopi, sorted urgent &amp; unread first.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchThreads}>
-          <RefreshCw className="h-4 w-4 mr-1.5" />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={filterMode === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterMode("all")}
+          >
+            All
+          </Button>
+          <Button
+            variant={filterMode === "domain" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterMode("domain")}
+          >
+            Domain
+          </Button>
+          <Button variant="outline" size="sm" onClick={fetchThreads}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -76,8 +98,8 @@ export default function AdminMessagesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 border rounded-lg divide-y bg-card max-h-[660px] overflow-y-auto">
-            {threads.map((t) => {
+          <div className="lg:col-span-5 min-w-0 border rounded-lg divide-y bg-card max-h-[660px] overflow-y-auto">
+            {visibleThreads.map((t) => {
               const active = t.key === selectedKey;
               return (
                 <button
@@ -88,7 +110,7 @@ export default function AdminMessagesPage() {
                     active ? "bg-muted/60" : ""
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-semibold text-sm truncate">{t.storeName}</span>
                       {t.hasUrgent && (
@@ -120,7 +142,7 @@ export default function AdminMessagesPage() {
             })}
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             {selected ? (
               <AdminThreadPanel
                 storeId={selected.storeId}

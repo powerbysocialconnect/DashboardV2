@@ -278,7 +278,7 @@ export default function DiscountsPage() {
               Create Discount
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>Create New Discount</DialogTitle>
               <DialogDescription>
@@ -390,7 +390,7 @@ export default function DiscountsPage() {
           setIsEditDialogOpen(open);
           if (!open) { setEditingDiscount(null); resetForm(); }
         }}>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>Edit Discount</DialogTitle>
               <DialogDescription>
@@ -527,9 +527,9 @@ export default function DiscountsPage() {
                 {discounts.map((discount) => (
                   <TableRow key={discount.id}>
                     <TableCell>
-                      <div className="font-bold">{discount.code}</div>
+                      <div className="max-w-[12rem] break-all font-bold">{discount.code}</div>
                       {discount.description && (
-                        <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                        <div className="max-w-[12rem] break-words text-xs text-muted-foreground">
                           {discount.description}
                         </div>
                       )}

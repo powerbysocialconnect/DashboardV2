@@ -2,11 +2,14 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { PLANS } from "@/lib/billing/plans";
+import { normalizePlanName } from "@/lib/plans/normalizePlanName";
 import { createClient } from "@/lib/supabase/client";
 import type { VisionForm, VisionFormStatus } from "@/types/database";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { visionStatusPill } from "@/components/admin/pills";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -36,11 +39,7 @@ const STATUS_OPTIONS: { value: VisionFormStatus | "all"; label: string }[] = [
 
 const PLAN_OPTIONS = [
   { value: "all", label: "All Plans" },
-  { value: "starter", label: "Starter" },
-  { value: "premium", label: "Premium" },
-  { value: "pro", label: "Pro" },
-  { value: "store", label: "Store" },
-  { value: "maintenance", label: "Maintenance" },
+  ...Object.entries(PLANS).map(([value, plan]) => ({ value, label: plan.displayName })),
 ];
 
 const statusVariant: Record<VisionFormStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -110,7 +109,7 @@ export default function VisionFormsQueuePage() {
   const filtered = useMemo(() => {
     return forms.filter((f) => {
       if (statusFilter !== "all" && f.status !== statusFilter) return false;
-      if (planFilter !== "all" && f.plan !== planFilter) return false;
+      if (planFilter !== "all" && normalizePlanName(f.plan_name ?? null).slug !== planFilter) return false;
       if (search && !f.brand_name.toLowerCase().includes(search.toLowerCase())) return false;
       if (dateFrom && f.created_at < dateFrom) return false;
       if (dateTo && f.created_at > dateTo + "T23:59:59") return false;
@@ -155,7 +154,7 @@ export default function VisionFormsQueuePage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-64">
+        <div className="w-full sm:w-64">
           <label className="mb-1.5 block text-sm font-medium">Search</label>
           <Input
             placeholder="Search by brand name..."
@@ -164,7 +163,7 @@ export default function VisionFormsQueuePage() {
           />
         </div>
 
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <label className="mb-1.5 block text-sm font-medium">Status</label>
           <Select
             value={statusFilter}
@@ -183,7 +182,7 @@ export default function VisionFormsQueuePage() {
           </Select>
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">Plan</label>
           <Select value={planFilter} onValueChange={setPlanFilter}>
             <SelectTrigger>
@@ -199,7 +198,7 @@ export default function VisionFormsQueuePage() {
           </Select>
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">From</label>
           <Input
             type="date"
@@ -208,7 +207,7 @@ export default function VisionFormsQueuePage() {
           />
         </div>
 
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <label className="mb-1.5 block text-sm font-medium">To</label>
           <Input
             type="date"
@@ -260,9 +259,9 @@ export default function VisionFormsQueuePage() {
                   <TableCell className="text-muted-foreground">
                     {form.subdomain || "—"}
                   </TableCell>
-                  <TableCell className="capitalize">{form.plan || "—"}</TableCell>
+                  <TableCell>{normalizePlanName(form.plan_name ?? null).label}</TableCell>
                   <TableCell>
-                    <Badge variant={statusVariant[form.status]}>
+                    <Badge variant={statusVariant[form.status]} className={visionStatusPill(form.status)}>
                       {form.status.replace(/_/g, " ")}
                     </Badge>
                   </TableCell>

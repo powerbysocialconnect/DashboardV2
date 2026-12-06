@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { AuthNoticeToaster } from "@/components/auth/AuthNoticeToaster";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -19,7 +20,14 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
         {children}
-        <Toaster position="top-right" richColors />
+        <Toaster
+          position="top-center"
+          offset={16}
+          mobileOffset={16}
+          duration={3500}
+          richColors
+        />
+        <AuthNoticeToaster />
       </body>
     </html>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,23 +26,39 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import type { StoreStatus } from "@/types/database";
-import { Search, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Palette, FileText, MessageSquare, Globe } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Palette, FileText, MessageSquare, Globe, Ban, CheckCircle2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getEffectiveState } from "@/lib/stores/storeState";
+import { toast } from "sonner";
 
 interface StoreRow {
   id: string;
   name: string;
   subdomain: string;
   status: StoreStatus;
+  access_mode: "public" | "password" | null;
   public_status?: string | null;
+  is_disabled?: boolean | null;
+  billing_status?: string | null;
+  grace_ends_at?: string | null;
   created_at: string;
   owner?: { email: string; full_name: string | null; subscription_plan?: string | null } | null;
   billing?: { plan_name: string | null; subscription_plan: string | null } | null;
+  domainStatus?: { domain: string; verification_status: string; ssl_status: string } | null;
 }
 
 const PAGE_SIZE = 15;
@@ -64,6 +81,13 @@ export default function AdminStoresPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  const [toggleTarget, setToggleTarget] = useState<{
+    store: StoreRow;
+    action: "disable" | "enable";
+  } | null>(null);
+  const [disableReason, setDisableReason] = useState("admin");
+  const [disableNote, setDisableNote] = useState("");
+  const [toggling, setToggling] = useState(false);
   const supabase = createClient();
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -96,7 +120,7 @@ export default function AdminStoresPage() {
       let query = supabase
         .from("stores")
         .select(
-          "id, name, subdomain, status, public_status, created_at, owner_id",
+          "id, name, subdomain, status, access_mode, public_status, is_disabled, billing_status, grace_ends_at, created_at, owner_id",
           { count: "exact" }
         )
         .order("created_at", { ascending: false })
@@ -154,26 +178,51 @@ export default function AdminStoresPage() {
         }
       }
 
+      // Fetch custom domain status for displayed stores
+      const storeIds = (data || []).map((row: any) => row.id).filter(Boolean);
+      const domainMap: Record<string, { domain: string; verification_status: string; ssl_status: string }> = {};
+      if (storeIds.length > 0) {
+        const { data: domainRows } = await supabase
+          .from("store_domains")
+          .select("store_id, domain, is_primary, verification_status, ssl_status")
+          .in("store_id", storeIds)
+          .neq("verification_status", "removed")
+          .order("is_primary", { ascending: false });
+
+        for (const d of domainRows || []) {
+          if (!domainMap[d.store_id]) {
+            domainMap[d.store_id] = {
+              domain: d.domain,
+              verification_status: d.verification_status,
+              ssl_status: d.ssl_status,
+            };
+          }
+        }
+      }
+
       const rows: StoreRow[] = (data || []).map((row: any) => {
         const profile = profileMap[row.owner_id] || null;
         
-        // Priority: Subscription Events > Profile subscription_plan > "Free"
-        const planName = latestEventsByOwner[row.owner_id] || 
-                        profile?.subscription_plan || 
-                        "Free";
+        const resolvedPlan = resolveStorePlan(row);
+        const planName = resolvedPlan.plan?.displayName ?? "No plan";
 
         return {
           id: row.id as string,
           name: row.name as string,
           subdomain: row.subdomain as string,
           status: row.status as StoreStatus,
+          access_mode: row.access_mode ?? null,
           public_status: row.public_status ?? null,
+          is_disabled: row.is_disabled ?? false,
+          billing_status: row.billing_status ?? null,
+          grace_ends_at: row.grace_ends_at ?? null,
           created_at: row.created_at as string,
           owner: profile ? { email: profile.email, full_name: profile.full_name, subscription_plan: profile.subscription_plan } : null,
           billing: { 
             plan_name: planName,
             subscription_plan: profile?.subscription_plan || null
           },
+          domainStatus: domainMap[row.id] || null,
         };
       });
 
@@ -238,7 +287,7 @@ export default function AdminStoresPage() {
       {/* Table */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">
               {totalCount} store{totalCount !== 1 ? "s" : ""}
             </CardTitle>
@@ -290,9 +339,28 @@ export default function AdminStoresPage() {
                           </Link>
                         </TableCell>
                         <TableCell>
-                          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {store.subdomain}
-                          </code>
+                          <div className="flex items-center gap-1.5">
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                              {store.subdomain}
+                            </code>
+                            {store.domainStatus && (
+                              <span
+                                title={`${store.domainStatus.domain} (${store.domainStatus.verification_status} / SSL: ${store.domainStatus.ssl_status})`}
+                                className="inline-flex items-center"
+                              >
+                                <Globe
+                                  className={`h-3.5 w-3.5 ${
+                                    store.domainStatus.verification_status === "verified" &&
+                                    store.domainStatus.ssl_status === "active"
+                                      ? "text-green-600"
+                                      : store.domainStatus.verification_status === "failed"
+                                      ? "text-destructive"
+                                      : "text-amber-500"
+                                  }`}
+                                />
+                              </span>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div className="max-w-[180px]">
@@ -307,24 +375,37 @@ export default function AdminStoresPage() {
                         <TableCell>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <StoreStatusBadge status={store.status} />
-                            {store.public_status && store.public_status !== "active" && (
-                              <Badge
-                                variant={
-                                  store.public_status === "trashed" ? "destructive" : "secondary"
-                                }
-                              >
-                                {store.public_status === "paused_full"
-                                  ? "Paused"
-                                  : store.public_status === "paused_checkout"
-                                  ? "Checkout Paused"
-                                  : "Trashed"}
-                              </Badge>
-                            )}
+                            <Badge variant={store.access_mode === "password" ? "secondary" : "outline"}>
+                              {store.access_mode === "password" ? "Locked" : "Public"}
+                            </Badge>
+                            {(() => {
+                              const eff = getEffectiveState(store);
+                              if (eff === "active" || eff === "password_locked") return null;
+                              return (
+                                <Badge
+                                  variant={
+                                    eff === "trashed" || eff === "disabled" || eff === "suspended_unpaid"
+                                      ? "destructive"
+                                      : "secondary"
+                                  }
+                                >
+                                  {eff === "suspended_unpaid"
+                                    ? "Suspended"
+                                    : eff === "paused_full"
+                                    ? "Paused"
+                                    : eff === "paused_checkout"
+                                    ? "Browse-Only"
+                                    : eff === "trashed"
+                                    ? "Trashed"
+                                    : "Disabled"}
+                                </Badge>
+                              );
+                            })()}
                           </div>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {store.billing?.plan_name || "Free"}
+                            {store.billing?.plan_name || "No plan"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
@@ -373,6 +454,30 @@ export default function AdminStoresPage() {
                                     Open live store
                                   </a>
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {store.is_disabled ? (
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setToggleTarget({ store, action: "enable" });
+                                      setDisableNote("");
+                                    }}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    Re-enable store
+                                  </DropdownMenuItem>
+                                ) : (
+                                  <DropdownMenuItem
+                                    className="text-destructive focus:text-destructive"
+                                    onClick={() => {
+                                      setToggleTarget({ store, action: "disable" });
+                                      setDisableReason("admin");
+                                      setDisableNote("");
+                                    }}
+                                  >
+                                    <Ban className="mr-2 h-4 w-4" />
+                                    Disable store
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
@@ -417,6 +522,89 @@ export default function AdminStoresPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={Boolean(toggleTarget)} onOpenChange={(open) => !open && setToggleTarget(null)}>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {toggleTarget?.action === "disable"
+                ? `Disable ${toggleTarget.store.name}?`
+                : `Re-enable ${toggleTarget?.store.name}?`}
+            </DialogTitle>
+            <DialogDescription>
+              {toggleTarget?.action === "disable"
+                ? "Visitors will see the Store Unavailable page and headless APIs will stop serving."
+                : "This will clear the disable flag and restore storefront access."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {toggleTarget?.action === "disable" && (
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Reason</label>
+                <Select value={disableReason} onValueChange={setDisableReason}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin decision</SelectItem>
+                    <SelectItem value="policy">Policy violation</SelectItem>
+                    <SelectItem value="fraud">Fraud / risk</SelectItem>
+                    <SelectItem value="owner_request">Owner request</SelectItem>
+                    <SelectItem value="unpaid">Unpaid</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Note (audit log)</label>
+              <Input
+                placeholder="Optional internal note"
+                value={disableNote}
+                onChange={(e) => setDisableNote(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToggleTarget(null)} disabled={toggling}>
+              Cancel
+            </Button>
+            <Button
+              variant={toggleTarget?.action === "disable" ? "destructive" : "default"}
+              disabled={toggling}
+              onClick={async () => {
+                if (!toggleTarget) return;
+                setToggling(true);
+                try {
+                  const res = await fetch("/api/admin/store-status", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      storeId: toggleTarget.store.id,
+                      action: toggleTarget.action,
+                      disabledReason:
+                        toggleTarget.action === "disable" ? disableReason : undefined,
+                      notes: disableNote.trim() || undefined,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || "Action failed");
+                  toast.success(
+                    toggleTarget.action === "disable" ? "Store disabled" : "Store re-enabled"
+                  );
+                  setToggleTarget(null);
+                  await fetchStores();
+                } catch (err: any) {
+                  toast.error(err?.message || "Action failed");
+                } finally {
+                  setToggling(false);
+                }
+              }}
+            >
+              {toggling ? "Saving..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

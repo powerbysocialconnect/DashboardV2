@@ -213,9 +213,9 @@ export default function AdminThemeEditorPage() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
+    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
             <Link href={`/admin/stores/${storeId}`}>
@@ -273,9 +273,9 @@ export default function AdminThemeEditorPage() {
           <CardDescription>Switch theme or edit the current one&apos;s fields</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <Select value={themeCode} onValueChange={handleThemeSwitch}>
-              <SelectTrigger className="w-[300px]">
+              <SelectTrigger className="w-full sm:w-[300px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -360,6 +360,13 @@ export default function AdminThemeEditorPage() {
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="pt-2 pb-4">
+                      {section.type === "announcement_bar" &&
+                        isEnabled &&
+                        !String(sectionValues.text ?? sectionValues.title ?? "").trim() && (
+                          <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+                            Add text to show the bar
+                          </p>
+                        )}
                       <SectionFieldGroup
                         section={section}
                         values={sectionValues}
@@ -376,7 +383,7 @@ export default function AdminThemeEditorPage() {
 
           {/* Live Draft Preview */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between space-y-0">
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Eye className="h-4 w-4" />
@@ -414,7 +421,7 @@ export default function AdminThemeEditorPage() {
                 title="Theme draft preview"
                 src={previewUrl}
                 className={`border rounded-md bg-white transition-all duration-200 ${
-                  previewMode === "mobile" ? "w-[380px] h-[720px]" : "w-full h-[720px]"
+                  previewMode === "mobile" ? "w-full max-w-[380px] h-[720px]" : "w-full h-[720px]"
                 }`}
               />
             </CardContent>

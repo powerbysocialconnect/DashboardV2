@@ -1,5 +1,8 @@
 "use client";
 
+import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
+import { getThemeCodes } from "@/lib/themes/registry";
+
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -78,7 +81,7 @@ const EMPTY_FORM: TemplateFormData = {
   description: "",
   thumbnail_url: "",
   preview_url: "",
-  theme_code: "starter",
+  theme_code: getThemeCodes()[0],
   version: "1.0.0",
   repository_url: "",
   bundle_url: "",
@@ -96,7 +99,6 @@ const EMPTY_FORM: TemplateFormData = {
   package_status: "manual",
 };
 
-const THEME_CODES = ["starter", "premium", "pro", "maintenance", "store", "custom"];
 const PLAN_CHOICES = ["starter", "premium", "pro", "maintenance", "store"];
 
 export default function TemplatesPage() {
@@ -143,13 +145,15 @@ export default function TemplatesPage() {
     fetchData();
   }, [supabase]);
 
+  const adminThemes = useMemo(() => listAdminThemes(templates), [templates]);
+
   const categories = useMemo(() => {
-    const cats = new Set(templates.map((t) => t.category).filter((c): c is string => !!c));
+    const cats = new Set(adminThemes.map((t) => t.category).filter((c): c is string => !!c));
     return Array.from(cats).sort();
-  }, [templates]);
+  }, [adminThemes]);
 
   const filtered = useMemo(() => {
-    let result = templates;
+    let result = adminThemes;
     if (categoryFilter !== "all") {
       result = result.filter((t) => t.category === categoryFilter);
     }
@@ -162,7 +166,7 @@ export default function TemplatesPage() {
       );
     }
     return result;
-  }, [templates, categoryFilter, searchQuery]);
+  }, [adminThemes, categoryFilter, searchQuery]);
 
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
   
@@ -179,6 +183,24 @@ export default function TemplatesPage() {
   function openAddDialog() {
     setEditingTemplate(null);
     setFormData(EMPTY_FORM);
+    setDialogOpen(true);
+  }
+
+  function openThemeDetails(theme: AdminTheme) {
+    if (theme.row) {
+      openEditDialog(theme.row);
+      return;
+    }
+
+    setEditingTemplate(null);
+    setFormData({
+      ...EMPTY_FORM,
+      name: theme.name,
+      theme_code: theme.theme_code,
+      description: theme.description || "",
+      thumbnail_url: theme.thumbnail_url || "",
+      version: theme.version || EMPTY_FORM.version,
+    });
     setDialogOpen(true);
   }
 
@@ -485,7 +507,7 @@ export default function TemplatesPage() {
   }
 
 
-  const getTemplateThumbnail = (template: HeadlessTemplate) => {
+  const getTemplateThumbnail = (template: AdminTheme) => {
     if (template.thumbnail_url) return template.thumbnail_url;
     
     // Smart fallbacks based on known template names
@@ -512,8 +534,8 @@ export default function TemplatesPage() {
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-1 items-end gap-4">
-          <div className="relative w-full max-w-sm">
+        <div className="flex flex-1 flex-wrap items-end gap-4">
+          <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search templates..."
@@ -522,7 +544,7 @@ export default function TemplatesPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <div className="w-48">
+          <div className="w-full sm:w-48">
             <label className="mb-1.5 block text-sm font-medium">Category</label>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger>
@@ -560,7 +582,7 @@ export default function TemplatesPage() {
             {paginatedTemplates.map((template) => {
               const thumbnailUrl = getTemplateThumbnail(template);
               return (
-                <Card key={template.id} className="group flex flex-col overflow-hidden border-muted/60 transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]">
+                <Card key={template.key} className="group flex flex-col overflow-hidden border-muted/60 transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]">
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
                     {thumbnailUrl ? (
                       <img
@@ -580,9 +602,9 @@ export default function TemplatesPage() {
                        <Link href={template.preview_url || "#"} target="_blank">Live Preview</Link>
                     </Button>
                   </div>
-                  {!template.is_active && (
+                  {!template.installed && (
                     <Badge variant="destructive" className="absolute right-2 top-2 shadow-sm">
-                      Inactive
+                      Not installed
                     </Badge>
                   )}
                 </div>
@@ -617,21 +639,21 @@ export default function TemplatesPage() {
                     variant="ghost"
                     size="sm"
                     className="flex-1 h-8 text-xs font-semibold"
-                    onClick={() => openEditDialog(template)}
+                    onClick={() => openThemeDetails(template)}
                   >
-                    Details
+                    {template.row ? "Details" : "Add details"}
                   </Button>
-                  <Button
+                  {template.row && <Button
                     variant="outline"
                     size="sm"
                     className="flex-1 h-8 text-xs font-semibold hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"
                     onClick={() => {
-                      setDeletingId(template.id);
+                      setDeletingId(template.row?.id ?? null);
                       setDeleteDialogOpen(true);
                     }}
                   >
                     Delete
-                  </Button>
+                  </Button>}
                 </CardFooter>
                 </Card>
               );
@@ -703,7 +725,7 @@ export default function TemplatesPage() {
 
       {/* Add / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-3xl p-0 border-none shadow-2xl bg-white">
+        <DialogContent className="max-h-[95vh] overflow-y-auto max-w-[calc(100vw-2rem)] sm:max-w-3xl p-0 border-none shadow-2xl bg-white">
           <DialogHeader className="p-8 pb-0">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -764,7 +786,10 @@ export default function TemplatesPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {THEME_CODES.map((code) => (
+                        {formData.theme_code && !getThemeCodes().includes(formData.theme_code) && (
+                          <SelectItem value={formData.theme_code}>{formData.theme_code} (existing)</SelectItem>
+                        )}
+                        {getThemeCodes().map((code) => (
                           <SelectItem key={code} value={code} className="capitalize">{code}</SelectItem>
                         ))}
                       </SelectContent>
@@ -1042,7 +1067,7 @@ export default function TemplatesPage() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Delete Template</DialogTitle>
             <DialogDescription>

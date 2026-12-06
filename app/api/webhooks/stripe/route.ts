@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import crypto from "node:crypto";
+import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
 import { handleRefundEvent } from "@/lib/commerce/refund";
+import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -335,6 +337,7 @@ async function handleCheckoutCompleted(
     store_id: resolved.storeId,
     customer_id: customerId,
     status: paid ? "paid" : "pending",
+    payment_status: paid ? "paid" : "pending",
     total: (fullSession.amount_total ?? 0) / 100,
     subtotal: (fullSession.amount_subtotal ?? 0) / 100,
     tax: 0,
@@ -366,6 +369,7 @@ async function handleCheckoutCompleted(
       }
       if (!paid && current?.status === "paid") {
         delete orderData.status;
+        delete orderData.payment_status;
       }
 
       console.log(`[stripe-webhook] Enriching existing order: ${existingOrder.id}`);
@@ -382,7 +386,10 @@ async function handleCheckoutCompleted(
       console.log(`[stripe-webhook] Creating new order for session: ${fullSession.id}`);
       const { data, error: orderError } = await supabase
         .from("orders")
-        .insert(orderData)
+        .insert({
+          ...orderData,
+          status_token: crypto.randomBytes(24).toString("hex"),
+        })
         .select("id")
         .single();
 
@@ -505,6 +512,29 @@ async function handleCheckoutCompleted(
     event_status: "success",
     payload: { order_id: order.id },
   });
+
+  if (paid) {
+    // Sent after the response, so a slow or failing email never delays the order or webhook.
+    after(() =>
+      sendNewOrderEmails({
+        admin: supabase,
+        stripe,
+        session: fullSession,
+        stripeAccount: event.account,
+        storeId: resolved.storeId,
+        orderId: order.id,
+        paymentIntentId: orderData.stripe_payment_intent_id as string | null,
+        currency: String(orderData.currency || "GBP"),
+        subtotal: fullSession.amount_subtotal == null ? null : Number(orderData.subtotal),
+        shippingCost: Number(orderData.shipping_cost ?? 0),
+        discountAmount: Number(orderData.discount_amount ?? 0),
+        // Stripe's own figure; the order row still stores tax as 0.
+        tax: (fullSession.total_details?.amount_tax ?? 0) / 100,
+        total: Number(orderData.total ?? 0),
+        products: productsArray,
+      })
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -520,7 +550,11 @@ async function handleCheckoutFailed(
 
   const { data: updatedOrder, error: updateError } = await supabase
     .from("orders")
-    .update({ status: "failed", updated_at: new Date().toISOString() })
+    .update({
+      status: "failed",
+      payment_status: "failed",
+      updated_at: new Date().toISOString(),
+    })
     .eq("stripe_session_id", session.id)
     .eq("status", "pending")
     .select("id")
@@ -568,7 +602,11 @@ async function handlePaymentSucceeded(
   if (resolved.orderId) {
     const { error: paidUpdateError } = await supabase
       .from("orders")
-      .update({ status: "paid", updated_at: new Date().toISOString() })
+      .update({
+        status: "paid",
+        payment_status: "paid",
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", resolved.orderId)
       .in("status", ["pending", "processing"]);
     if (paidUpdateError) throw paidUpdateError;
@@ -646,7 +684,7 @@ async function handleChargeRefunded(
   // Get the latest refund id
   const latestRefund = charge.refunds?.data?.[0];
 
-  await handleRefundEvent(supabase, {
+  const refundRes = await handleRefundEvent(supabase, {
     orderId: resolved.orderId,
     storeId: resolved.storeId,
     refundedAmount,
@@ -654,4 +692,17 @@ async function handleChargeRefunded(
     stripeRefundId: latestRefund?.id,
     reason: latestRefund?.reason ?? undefined,
   });
+
+  if (!refundRes.duplicate) {
+    const stripe = getStripe();
+    after(() =>
+      sendOrderRefundedEmail({
+        admin: supabase,
+        stripe,
+        orderId: resolved.orderId!,
+        refundAmount: (latestRefund?.amount ?? charge.amount_refunded ?? 0) / 100 || refundedAmount,
+        refundId: latestRefund?.id || event.id,
+      })
+    );
+  }
 }

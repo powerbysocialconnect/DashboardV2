@@ -1,6 +1,8 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import type { FulfillmentStatus, StoreEventSource } from "@/types/database";
 import { logStoreEvent } from "./logStoreEvent";
+import { buildTrackingUrl } from "./carriers";
+import { validateFulfillmentTransition } from "./orderTransitions";
 
 const VALID_FULFILLMENT_STATUSES: FulfillmentStatus[] = [
   "unfulfilled",
@@ -29,18 +31,44 @@ export function isValidFulfillmentStatus(
   return VALID_FULFILLMENT_STATUSES.includes(status as FulfillmentStatus);
 }
 
+export class FulfillmentTransitionError extends Error {
+  status = 400;
+}
+
 /**
- * Update order fulfillment fields.
- * Automatically sets fulfilled_at / delivered_at timestamps.
- * Logs an event to store_events and an admin action when source is "admin".
+ * Update order fulfillment fields with transition guard and automatic carrier tracking URL.
+ * Automatically sets fulfilled_at / delivered_at timestamps and logs to store_events.
  */
 export async function updateOrderFulfillment(
   supabase: SupabaseClient,
   input: UpdateFulfillmentInput
 ) {
   if (!isValidFulfillmentStatus(input.fulfillmentStatus)) {
-    throw new Error(`Invalid fulfillment status: ${input.fulfillmentStatus}`);
+    throw new FulfillmentTransitionError(`Invalid fulfillment status: ${input.fulfillmentStatus}`);
   }
+
+  const { data: previous } = await supabase
+    .from("orders")
+    .select("fulfillment_status, tracking_number, tracking_url, shipping_carrier")
+    .eq("id", input.orderId)
+    .eq("store_id", input.storeId)
+    .maybeSingle();
+
+  const transition = validateFulfillmentTransition(
+    previous?.fulfillment_status,
+    input.fulfillmentStatus
+  );
+  if (!transition.ok) {
+    throw new FulfillmentTransitionError(transition.error);
+  }
+
+  const resolvedTrackingNumber =
+    input.trackingNumber !== undefined ? input.trackingNumber : previous?.tracking_number ?? null;
+  const resolvedCarrier =
+    input.shippingCarrier !== undefined ? input.shippingCarrier : previous?.shipping_carrier ?? null;
+  const resolvedTrackingUrl =
+    buildTrackingUrl(resolvedCarrier, resolvedTrackingNumber, input.trackingUrl) ??
+    (input.trackingUrl !== undefined ? input.trackingUrl : previous?.tracking_url ?? null);
 
   const updateData: Record<string, unknown> = {
     fulfillment_status: input.fulfillmentStatus,
@@ -50,8 +78,8 @@ export async function updateOrderFulfillment(
   if (input.trackingNumber !== undefined) {
     updateData.tracking_number = input.trackingNumber;
   }
-  if (input.trackingUrl !== undefined) {
-    updateData.tracking_url = input.trackingUrl;
+  if (resolvedTrackingUrl !== undefined && (input.trackingUrl !== undefined || input.trackingNumber !== undefined || input.shippingCarrier !== undefined)) {
+    updateData.tracking_url = resolvedTrackingUrl;
   }
   if (input.shippingCarrier !== undefined) {
     updateData.shipping_carrier = input.shippingCarrier;
@@ -60,14 +88,22 @@ export async function updateOrderFulfillment(
     updateData.fulfillment_notes = input.fulfillmentNotes;
   }
 
-  if (input.fulfillmentStatus === "shipped" || input.fulfillmentStatus === "delivered") {
-    if (input.fulfillmentStatus === "shipped") {
-      updateData.fulfilled_at = new Date().toISOString();
-    }
-    if (input.fulfillmentStatus === "delivered") {
-      updateData.delivered_at = new Date().toISOString();
-    }
+  if (input.fulfillmentStatus === "shipped" && previous?.fulfillment_status !== "shipped") {
+    updateData.fulfilled_at = new Date().toISOString();
   }
+  if (input.fulfillmentStatus === "delivered" && previous?.fulfillment_status !== "delivered") {
+    updateData.delivered_at = new Date().toISOString();
+  }
+
+  const becameShipped =
+    input.fulfillmentStatus === "shipped" && previous?.fulfillment_status !== "shipped";
+  const becameDelivered =
+    input.fulfillmentStatus === "delivered" && previous?.fulfillment_status !== "delivered";
+  const trackingUpdated =
+    input.fulfillmentStatus === "shipped" &&
+    previous?.fulfillment_status === "shipped" &&
+    ((input.trackingNumber !== undefined && input.trackingNumber !== previous?.tracking_number) ||
+      (resolvedTrackingUrl !== undefined && resolvedTrackingUrl !== previous?.tracking_url));
 
   const { error } = await supabase
     .from("orders")
@@ -77,13 +113,13 @@ export async function updateOrderFulfillment(
 
   if (error) throw error;
 
-  // Determine the event type based on the new status
-  const eventType =
-    input.fulfillmentStatus === "shipped"
-      ? "order.shipped"
-      : input.fulfillmentStatus === "delivered"
-      ? "order.delivered"
-      : "order.fulfillment_updated";
+  const eventType = becameShipped
+    ? "order.shipped"
+    : becameDelivered
+    ? "order.delivered"
+    : trackingUpdated
+    ? "order.tracking_updated"
+    : "order.fulfillment_updated";
 
   await logStoreEvent(supabase, {
     store_id: input.storeId,
@@ -93,26 +129,32 @@ export async function updateOrderFulfillment(
     event_status: "success",
     payload: {
       fulfillment_status: input.fulfillmentStatus,
-      tracking_number: input.trackingNumber ?? null,
-      shipping_carrier: input.shippingCarrier ?? null,
+      tracking_number: resolvedTrackingNumber,
+      tracking_url: resolvedTrackingUrl,
+      shipping_carrier: resolvedCarrier,
       updated_by: input.updatedBy,
     },
   });
 
-  // If triggered by an admin, also log to store_admin_actions for the audit trail
   if (input.source === "admin") {
     const { logStoreAction } = await import("@/lib/admin/logStoreAction");
     await logStoreAction(supabase, {
       store_id: input.storeId,
+      performed_by: input.updatedBy,
       action: `fulfillment_${input.fulfillmentStatus}`,
       details: {
         order_id: input.orderId,
-        tracking_number: input.trackingNumber ?? null,
-        shipping_carrier: input.shippingCarrier ?? null,
+        tracking_number: resolvedTrackingNumber,
+        shipping_carrier: resolvedCarrier,
       },
-      performed_by: input.updatedBy,
     });
   }
 
-  return { success: true };
+  return {
+    success: true,
+    becameShipped,
+    becameDelivered,
+    trackingUpdated,
+    trackingUrl: resolvedTrackingUrl,
+  };
 }

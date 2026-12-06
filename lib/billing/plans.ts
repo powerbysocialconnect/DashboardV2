@@ -1,9 +1,15 @@
 export interface PlanDefinition {
   name: string;
   displayName: string;
-  maxProducts: number;
+  maxProducts: number | null;
+  maxPages: number | null;
   maxOrdersPerMonth: number | null;
   maxStorageMb: number;
+  maxBandwidthGbMonthly: number | null;
+  allowedThemes?: string[] | null;
+  customDomain: boolean;
+  includesDomainOnAnnual: boolean;
+  sellable: boolean;
   features: {
     customDomain: boolean;
     themeCustomization: boolean;
@@ -12,6 +18,9 @@ export interface PlanDefinition {
     analytics: boolean;
     discountCodes: boolean;
     multipleImages: boolean;
+    sectionEditing: boolean;
+    removeBranding: boolean;
+    contactEmailNotify: boolean;
     blogSupport?: boolean;
     customDesign?: boolean;
   };
@@ -26,13 +35,19 @@ export interface PlanDefinition {
   replyTimePromise: string;
 }
 
-export const PLANS: Record<string, PlanDefinition> = {
+const planDefinitions = {
   launch: {
     name: "launch",
-    displayName: "🚀 Launch Store",
-    maxProducts: 25, 
+    displayName: "Launch Store",
+    maxProducts: null,
+    maxPages: 5,
     maxOrdersPerMonth: null,
-    maxStorageMb: 2000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
+    allowedThemes: ["core"],
+    customDomain: false,
+    includesDomainOnAnnual: false,
+    sellable: true,
     features: {
       customDomain: false,
       themeCustomization: false,
@@ -41,6 +56,9 @@ export const PLANS: Record<string, PlanDefinition> = {
       analytics: false,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: false,
+      contactEmailNotify: true,
     },
     priceMonthly: 1, // One-time £1 represented here
     priceYearly: 1,
@@ -53,18 +71,27 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
   starter: {
     name: "starter",
-    displayName: "🌱 Starter Store",
+    displayName: "Entry Online Store",
     maxProducts: 50,
+    maxPages: 5,
     maxOrdersPerMonth: null,
-    maxStorageMb: 5000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
+    allowedThemes: ["core", "glowing"],
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
-      customDomain: false,
+      customDomain: true,
       themeCustomization: true,
       premiumThemes: false,
       prioritySupport: false,
       analytics: false,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 10,
     priceYearly: 100,
@@ -74,12 +101,18 @@ export const PLANS: Record<string, PlanDefinition> = {
     projectAttachmentsPerMonth: 10,
     replyTimePromise: "1–2 business days",
   },
-  premium: {
-    name: "premium",
-    displayName: "💎 Premium Store",
-    maxProducts: 100,
+  "growth-store": {
+    name: "growth-store",
+    displayName: "Growth Store",
+    maxProducts: null,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 10000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -88,9 +121,44 @@ export const PLANS: Record<string, PlanDefinition> = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
-    priceMonthly: 14.99,
-    priceYearly: 149.9,
+    priceMonthly: 15,
+    priceYearly: 150,
+    trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 20,
+    replyTimePromise: "1–2 business days",
+  },
+  premium: {
+    name: "premium",
+    displayName: "Premium Store",
+    maxProducts: null,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 10240,
+    maxBandwidthGbMonthly: 100,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: true,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 20,
+    priceYearly: 200,
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 100,
@@ -100,9 +168,15 @@ export const PLANS: Record<string, PlanDefinition> = {
   maintenance: {
     name: "maintenance",
     displayName: "🔧 Store Maintenance",
-    maxProducts: -1,
+    maxProducts: null,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 50000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -111,6 +185,9 @@ export const PLANS: Record<string, PlanDefinition> = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 35,
     priceYearly: 350,
@@ -122,10 +199,16 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
   pro: {
     name: "pro",
-    displayName: "🏆 Pro Store",
-    maxProducts: -1,
+    displayName: "Pro Store",
+    maxProducts: null,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 100000,
+    maxStorageMb: 51200,
+    maxBandwidthGbMonthly: 250,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -134,6 +217,9 @@ export const PLANS: Record<string, PlanDefinition> = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
     },
     priceMonthly: 40,
@@ -146,10 +232,16 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
   custom: {
     name: "custom",
-    displayName: "✨ Custom Store",
-    maxProducts: -1,
+    displayName: "Custom Store",
+    maxProducts: null,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 500000,
+    maxStorageMb: 102400,
+    maxBandwidthGbMonthly: null,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -158,6 +250,9 @@ export const PLANS: Record<string, PlanDefinition> = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
       customDesign: true,
     },
@@ -169,20 +264,265 @@ export const PLANS: Record<string, PlanDefinition> = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
+  "starter-site": {
+    name: "starter-site",
+    displayName: "Starter Site",
+    maxProducts: null,
+    maxPages: 5,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
+    allowedThemes: ["core"],
+    customDomain: false,
+    includesDomainOnAnnual: false,
+    sellable: false,
+    features: {
+      customDomain: false,
+      themeCustomization: false,
+      premiumThemes: false,
+      prioritySupport: false,
+      analytics: false,
+      discountCodes: true,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: false,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 1,
+    priceYearly: 1,
+    trialDays: 90,
+    transactionFeePercent: 0,
+    isOneTime: true,
+    projectMessagesPerMonth: 10,
+    projectAttachmentsPerMonth: 3,
+    replyTimePromise: "2 business days",
+  },
+  "basic-site": {
+    name: "basic-site",
+    displayName: "Entry Website",
+    maxProducts: 0,
+    maxPages: 3,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
+    allowedThemes: ["core", "glowing"],
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: false,
+      prioritySupport: false,
+      analytics: false,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 10,
+    priceYearly: 100,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 20,
+    projectAttachmentsPerMonth: 5,
+    replyTimePromise: "1–2 business days",
+  },
+  "growth-site": {
+    name: "growth-site",
+    displayName: "Growth Website",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 15,
+    priceYearly: 150,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 15,
+    replyTimePromise: "1–2 business days",
+  },
+  "maintenance-site": {
+    name: "maintenance-site",
+    displayName: "Maintenance Site",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 20,
+    priceYearly: 200,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "pro-site": {
+    name: "pro-site",
+    displayName: "Pro Site",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+      blogSupport: true,
+    },
+    priceMonthly: 30,
+    priceYearly: 300,
+    trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "custom-site": {
+    name: "custom-site",
+    displayName: "Custom Site",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 102400,
+    maxBandwidthGbMonthly: null,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+      blogSupport: true,
+      customDesign: true,
+    },
+    priceMonthly: 179,
+    priceYearly: 1718,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+} satisfies Record<string, PlanDefinition>;
+
+export const UNIQUE_PLANS: PlanDefinition[] = Array.from(
+  new Map(Object.values(planDefinitions).map((p) => [p.name, p])).values()
+);
+
+export type PlanSlug = keyof typeof planDefinitions;
+export const PLANS: Record<string, PlanDefinition> = {
+  ...planDefinitions,
+  "launch-store": planDefinitions.launch,
+  "starter-store": planDefinitions.starter,
+  "premium-store": planDefinitions.premium,
+  "maintain-store": planDefinitions.maintenance,
+  "pro-store": planDefinitions.pro,
+  "custom-store": planDefinitions.custom,
+  "maintain-site": planDefinitions["maintenance-site"],
 };
+
+export function isRecognizedPlanName(planName: string | null | undefined): boolean {
+  if (!planName) return false;
+  const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
+  if (!normalized) return false;
+  if (normalized in PLANS) return true;
+  return (
+    normalized.includes("launch") ||
+    normalized.includes("starter") ||
+    normalized.includes("basic") ||
+    normalized.includes("entry") ||
+    normalized.includes("growth") ||
+    normalized.includes("premium") ||
+    normalized.includes("maintain") ||
+    normalized.includes("maintenance") ||
+    normalized.includes("pro") ||
+    normalized.includes("custom")
+  );
+}
 
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
-  
-  const normalized = planName.toLowerCase();
-  
+
+  const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
+
+  if (normalized.includes("site") || normalized.includes("website")) {
+    if (normalized.includes("basic") || normalized.includes("entry")) return PLANS["basic-site"];
+    if (normalized.includes("growth")) return PLANS["growth-site"];
+    if (normalized.includes("maintain") || normalized.includes("maintenance")) {
+      return PLANS["maintenance-site"];
+    }
+    if (normalized.includes("pro")) return PLANS["pro-site"];
+    if (normalized.includes("custom")) return PLANS["custom-site"];
+    if (normalized.includes("starter")) return PLANS["starter-site"];
+  }
+
+  if (normalized.includes("growth")) return PLANS["growth-store"];
   if (normalized.includes("launch")) return PLANS.launch;
-  if (normalized.includes("starter")) return PLANS.starter;
+  if (normalized.includes("starter") || normalized.includes("entry")) return PLANS.starter;
   if (normalized.includes("premium")) return PLANS.premium;
-  if (normalized === "maintain-store" || normalized.includes("maintenance")) return PLANS.maintenance;
+  if (normalized === "maintain-store" || normalized.includes("maintain") || normalized.includes("maintenance")) {
+    return PLANS.maintenance;
+  }
   if (normalized.includes("pro")) return PLANS.pro;
   if (normalized.includes("custom")) return PLANS.custom;
-  
+
   return PLANS[normalized] || PLANS.starter;
 }
 
@@ -199,6 +539,19 @@ export function getTrialDaysRemaining(
 export function isTrialActive(trialEndsAt: string | null | undefined): boolean {
   if (!trialEndsAt) return false;
   return new Date(trialEndsAt) > new Date();
+}
+
+export function canUseTheme(
+  planNameOrSlug: string | null | undefined,
+  themeCode: string | null | undefined
+): boolean {
+  const code = (themeCode || "core").toLowerCase().trim();
+  const plan = getPlan(planNameOrSlug);
+  if (plan.features.premiumThemes) return true;
+  if (Array.isArray(plan.allowedThemes)) {
+    return plan.allowedThemes.includes(code);
+  }
+  return code === "core";
 }
 
 export function isTrialExpiringSoon(

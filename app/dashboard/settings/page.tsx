@@ -1,5 +1,6 @@
 "use client";
 
+import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -33,7 +34,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
+import {
+  publishStoreStatusChange,
+  subscribeToStoreStatusChanges,
+  type MerchantStoreStatusPatch,
+} from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { getContentSchema } from "@/lib/custom-storefront/registry";
+import { getPlan } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -46,6 +56,9 @@ import {
   CheckCircle2,
   ExternalLink,
   Truck,
+  Download,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 
 const CURRENCIES = [
@@ -56,9 +69,11 @@ const CURRENCIES = [
   { value: "AUD", label: "AUD — Australian Dollar" },
 ];
 
+type SettingsStore = Store & StoreAccessSettings & { current_plan_name?: string | null };
+
 export default function SettingsPage() {
   const supabase = createClient();
-  const [store, setStore] = useState<Store | null>(null);
+  const [store, setStore] = useState<SettingsStore | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -68,6 +83,7 @@ export default function SettingsPage() {
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState("GBP");
   const [logoUrl, setLogoUrl] = useState("");
+  const [hidePlatformBadge, setHidePlatformBadge] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -78,8 +94,9 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("*")
+        .select("id, name, description, currency, logo_url, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
         .eq("owner_id", user.id)
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
@@ -89,12 +106,14 @@ export default function SettingsPage() {
       }
 
       if (data) {
-        const s = data as Store;
+        const s = data as unknown as SettingsStore;
         setStore(s);
         setName(s.name || "");
         setDescription(s.description || "");
         setCurrency(s.currency || "GBP");
         setLogoUrl(s.logo_url || "");
+        const b = (s.branding || {}) as Record<string, unknown>;
+        setHidePlatformBadge(Boolean(b.hidePlatformBadge));
       }
 
       setLoading(false);
@@ -142,6 +161,11 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       const existingBranding = (store.branding || {}) as Record<string, unknown>;
+      const canRemoveBranding = getPlan(store.current_plan_name).features.removeBranding;
+      const nextBranding = {
+        ...existingBranding,
+        ...(canRemoveBranding ? { hidePlatformBadge } : {}),
+      };
 
       const { data: updated, error } = await supabase
         .from("stores")
@@ -150,7 +174,7 @@ export default function SettingsPage() {
           description: description || null,
           currency,
           logo_url: logoUrl || null,
-          branding: { ...existingBranding },
+          branding: nextBranding,
           updated_at: new Date().toISOString(),
         })
         .eq("id", store.id)
@@ -173,7 +197,7 @@ export default function SettingsPage() {
               description,
               currency,
               logo_url: logoUrl || null,
-              branding: { ...existingBranding },
+              branding: nextBranding,
             }
           : null
       );
@@ -192,17 +216,50 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleDisableStore() {
+  useEffect(() => subscribeToStoreStatusChanges((storeId, patch) => {
+    setStore((previous) => previous?.id === storeId ? { ...previous, ...patch } : previous);
+  }), []);
+
+  function updateStoreStatus(patch: MerchantStoreStatusPatch) {
     if (!store) return;
+    publishStoreStatusChange(store.id, patch);
+  }
+
+  async function requestLifecycleAction(action: "disable" | "enable" | "close" | "restore") {
+    if (!store) throw new Error("Store settings are unavailable.");
+
+    const response = await fetch(`/api/dashboard/stores/${store.id}/disable`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Failed to ${action} store.`);
+    return data;
+  }
+
+  async function setStoreOffline(offline: boolean) {
+    await requestLifecycleAction(offline ? "disable" : "enable");
+    updateStoreStatus({ is_disabled: offline, disabled_reason: offline ? "owner_request" : null });
+    toast.success(offline ? "Store taken offline." : "Store re-opened.");
+  }
+
+  async function handleStoreLifecycleAction(action: "close" | "restore") {
     try {
-      const { error } = await supabase
-        .from("stores")
-        .update({ is_disabled: true, updated_at: new Date().toISOString() })
-        .eq("id", store.id);
-      if (error) throw error;
-      setStore((prev) => (prev ? { ...prev, is_disabled: true } : null));
+      const data = await requestLifecycleAction(action);
+      if (action === "close") {
+        updateStoreStatus({
+          public_status: "trashed",
+          trashed_at: data.trashed_at ?? new Date().toISOString(),
+          purge_after: data.purge_after ?? null,
+        });
+        toast.success("Store moved to trash. You can restore it within 30 days.");
+      } else {
+        updateStoreStatus({ public_status: "active", trashed_at: null, purge_after: null });
+        toast.success("Store restored from trash.");
+      }
     } catch (err) {
-      console.error("Failed to disable store:", err);
+      toast.error(err instanceof Error ? err.message : `Failed to ${action} store.`);
     }
   }
 
@@ -256,80 +313,97 @@ export default function SettingsPage() {
       </div>
 
       {/* Stripe Connection */}
-      <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Payment Integration
-          </CardTitle>
-          <CardDescription>
-            Connect your Stripe account to receive payments from customers
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              {store?.stripe_connected ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600">
-                  <CheckCircle2 className="h-6 w-6" />
+      {!isSiteModeStore(store) && (
+        <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5" />
+              Payment Integration
+            </CardTitle>
+            <CardDescription>
+              Connect your Stripe account to receive payments from customers
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                {store?.stripe_connected ? (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                ) : store?.stripe_account_id ? (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                    <AlertTriangle className="h-6 w-6" />
+                  </div>
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                    <CreditCard className="h-6 w-6" />
+                  </div>
+                )}
+                <div>
+                  <p className="font-semibold text-sm">
+                    {store?.stripe_connected 
+                      ? "Stripe Connected" 
+                      : store?.stripe_account_id 
+                      ? "Onboarding Incomplete" 
+                      : "Stripe Not Connected"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {store?.stripe_connected 
+                      ? `Account ID: ${store.stripe_account_id}` 
+                      : store?.stripe_account_id
+                      ? "Complete your setup to start receiving payments."
+                      : "You need to connect a Stripe account to accept payments."}
+                  </p>
                 </div>
-              ) : store?.stripe_account_id ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                  <AlertTriangle className="h-6 w-6" />
-                </div>
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                  <CreditCard className="h-6 w-6" />
-                </div>
-              )}
-              <div>
-                <p className="font-semibold text-sm">
-                  {store?.stripe_connected 
-                    ? "Stripe Connected" 
-                    : store?.stripe_account_id 
-                    ? "Onboarding Incomplete" 
-                    : "Stripe Not Connected"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {store?.stripe_connected 
-                    ? `Account ID: ${store.stripe_account_id}` 
-                    : store?.stripe_account_id
-                    ? "Complete your setup to start receiving payments."
-                    : "You need to connect a Stripe account to accept payments."}
-                </p>
               </div>
-            </div>
-            
-            <Button 
-              variant={store?.stripe_connected ? "outline" : "default"}
-              size="sm"
-              onClick={async () => {
-                try {
-                  const res = await fetch(`/api/dashboard/stores/${store?.id}/connect-stripe`, { method: "POST" });
-                  const data = await res.json();
-                  if (data.url) {
-                    window.location.href = data.url;
-                  } else {
-                    alert("Failed to start Stripe onboarding: " + (data.error || "Unknown error"));
+              
+              <Button 
+                variant={store?.stripe_connected ? "outline" : "default"}
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(`/api/dashboard/stores/${store?.id}/connect-stripe`, { method: "POST" });
+                    const data = await res.json();
+                    if (data.url) {
+                      window.location.href = data.url;
+                    } else {
+                      alert("Failed to start Stripe onboarding: " + (data.error || "Unknown error"));
+                    }
+                  } catch (err) {
+                    console.error("Stripe connect error:", err);
+                    alert("An error occurred while connecting to Stripe.");
                   }
-                } catch (err) {
-                  console.error("Stripe connect error:", err);
-                  alert("An error occurred while connecting to Stripe.");
-                }
-              }}
-            >
-              {store?.stripe_account_id ? (
-                <>
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  {store?.stripe_connected ? "View/Update Stripe Account" : "Complete Setup"}
-                </>
-              ) : (
-                <>Connect Stripe</>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+                }}
+              >
+                {store?.stripe_account_id ? (
+                  <>
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    {store?.stripe_connected ? "View/Update Stripe Account" : "Complete Setup"}
+                  </>
+                ) : (
+                  <>Connect Stripe</>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Plan & usage */}
+      {store && (
+        <Card id="plan-usage">
+          <CardHeader>
+            <CardTitle>Plan &amp; usage</CardTitle>
+            <CardDescription>
+              {store.current_plan_name ? `You're on ${store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UsageMeters storeId={store.id} variant="plan" />
+          </CardContent>
+        </Card>
+      )}
 
       {/* General Info */}
       <Card>
@@ -488,10 +562,56 @@ export default function SettingsPage() {
                   className="h-9 text-xs"
                 />
               </div>
+
+              <div className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
+                    <p className="text-xs text-muted-foreground">
+                      {getPlan(store?.current_plan_name).features.removeBranding
+                        ? "Turn on to remove the PixeoCommerce credit link from your site footer."
+                        : "Available on Basic Site and higher plans."}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Hide Built with PixeoCommerce footer badge"
+                    checked={hidePlatformBadge}
+                    disabled={!getPlan(store?.current_plan_name).features.removeBranding}
+                    onChange={(e) => {
+                      setHidePlatformBadge(e.target.checked);
+                      setSaved(false);
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      {store && getContentSchema(store) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Storefront Content
+            </CardTitle>
+            <CardDescription>Edit the header, product tab defaults, trust row, size guide and footer.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Site-wide text</p>
+                <p className="text-xs text-muted-foreground">Changes show on your storefront after it refreshes</p>
+              </div>
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/settings/storefront-content">Edit content</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Fulfillment Settings */}
       <Card>
@@ -513,13 +633,23 @@ export default function SettingsPage() {
               </p>
             </div>
             <Button variant="outline" asChild>
-              <Link href="/dashboard/settings/shipping">
+              <Link href="/dashboard/shipping">
                 Configure Methods
               </Link>
             </Button>
           </div>
         </CardContent>
       </Card>
+
+      {store && (
+        <StoreAccessCard
+          key={store.id}
+          store={store}
+          onAccessUpdate={updateStoreStatus}
+          onOffline={() => setStoreOffline(true)}
+          onReopen={() => setStoreOffline(false)}
+        />
+      )}
 
       <Separator />
 
@@ -534,47 +664,85 @@ export default function SettingsPage() {
             Irreversible and destructive actions for your store
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between rounded-lg border border-destructive/30 p-4">
+        <CardContent className="space-y-4">
+          {store && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+              <div>
+                <p className="text-sm font-medium">Export Store Data</p>
+                <p className="text-xs text-muted-foreground">
+                  Download your products or orders as CSV files before closing or migrating.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/api/dashboard/stores/${store.id}/export?type=products`}>
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    Products CSV
+                  </a>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/api/dashboard/stores/${store.id}/export?type=orders`}>
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    Orders CSV
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
             <div>
-              <p className="text-sm font-medium">Disable Store</p>
+              <p className="text-sm font-medium">
+                {store?.public_status === "trashed" ? "Restore Closed Store" : "Close Store (Move to Trash)"}
+              </p>
               <p className="text-xs text-muted-foreground">
-                This will take your store offline. Customers will not be able to
-                access it.
+                {store?.public_status === "trashed"
+                  ? "Your store is currently closed in Trash. Restore it within 30 days to bring it back."
+                  : "Closes your storefront with a 30-day restore window before permanent removal."}
               </p>
             </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={store?.is_disabled}
-                >
-                  {store?.is_disabled ? "Store Disabled" : "Disable Store"}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    Are you sure you want to disable your store?
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will immediately take your store offline. Customers will
-                    no longer be able to access your storefront or make
-                    purchases. You can contact support to re-enable it.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDisableStore}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    Yes, Disable Store
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {store?.public_status === "trashed" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  store.billing_status === "suspended" ||
+                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
+                }
+                onClick={() => handleStoreLifecycleAction("restore")}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                Restore Store
+              </Button>
+            ) : (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm">
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                    Close Store
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Close your store and move it to Trash?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Your storefront will immediately show as closed (410 Gone). You have 30 days to restore it or export your CSV data before it can be permanently deleted.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => handleStoreLifecycleAction("close")}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Yes, Close Store
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </CardContent>
       </Card>

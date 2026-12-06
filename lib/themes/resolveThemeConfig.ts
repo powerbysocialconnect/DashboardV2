@@ -106,6 +106,19 @@ export function mergeThemeConfigWithDefaults(
       }
     }
 
+    if (sectionDef.type === "announcement_bar") {
+      const raw = storedSection as Record<string, unknown>;
+      if (!merged.text && typeof raw.title === "string" && raw.title) {
+        merged.text = raw.title;
+      }
+      if (!merged.linkLabel && typeof raw.ctaLabel === "string" && raw.ctaLabel) {
+        merged.linkLabel = raw.ctaLabel;
+      }
+      if (!merged.linkUrl && typeof raw.ctaUrl === "string" && raw.ctaUrl) {
+        merged.linkUrl = raw.ctaUrl;
+      }
+    }
+
     mergedSections[sectionDef.id] = merged;
   }
 

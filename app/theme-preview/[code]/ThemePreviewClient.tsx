@@ -8,6 +8,7 @@ import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/s
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { formatPrice } from "@/lib/currency";
+import ProductDetailView from "@/app/store/[subdomain]/product/[id]/ProductDetailView";
 
 function PreviewProductPage({ product }: { product: any }) {
   const { currency } = useStorefront();
@@ -92,6 +93,13 @@ function PreviewCartPage() {
             <span>{t.total}</span>
             <span>{formatPrice(total, currency)}</span>
           </div>
+          <button
+            type="button"
+            disabled
+            className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-xs font-bold uppercase tracking-[0.2em] opacity-60 cursor-not-allowed"
+          >
+            Preview only
+          </button>
         </div>
       )}
     </div>
@@ -133,16 +141,21 @@ function PreviewCollectionPage({ products }: { products: any[] }) {
 export function ThemePreviewClient({
   themeCode,
   page,
+  productId,
   fixture,
   settings,
   sections,
 }: {
   themeCode: string;
   page: string;
+  productId?: string;
   fixture: any;
   settings: Record<string, unknown>;
   sections: any[];
 }) {
+  const selectedProduct =
+    (productId && fixture.products?.find((p: any) => p.id === productId)) ||
+    fixture.products?.[0];
   if (page === "home") {
     return (
       <ThemeRenderer
@@ -154,6 +167,7 @@ export function ThemePreviewClient({
         footerPages={fixture.footerPages}
         settings={settings}
         sections={sections}
+        isPreview
       />
     );
   }
@@ -168,8 +182,11 @@ export function ThemePreviewClient({
       footerPages={fixture.footerPages}
       settings={settings}
       sections={sections}
+      isPreview
     >
-      {page === "product" && <PreviewProductPage product={fixture.products[0]} />}
+      {page === "product" && selectedProduct && (
+        <ProductDetailView product={selectedProduct} store={fixture.store} />
+      )}
       {page === "cart" && <PreviewCartPage />}
       {page === "collection" && <PreviewCollectionPage products={fixture.products} />}
       {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} />}

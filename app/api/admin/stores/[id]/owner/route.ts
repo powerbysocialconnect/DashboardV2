@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { sendStoreReadyWelcomeEmail } from "@/lib/email/send";
 
 /**
  * PUT /api/admin/stores/[id]/owner
@@ -34,7 +35,13 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     return NextResponse.json({ error: "Forbidden - Admin only" }, { status: 403 });
   }
 
-  // 2. Perform ownership update
+  // 2. Read previous owner & perform ownership update
+  const { data: existingStore } = await adminClient
+    .from("stores")
+    .select("owner_id, name, subdomain")
+    .eq("id", storeId)
+    .maybeSingle();
+
   const { error: updateError } = await adminClient
     .from("stores")
     .update({ owner_id: ownerId })
@@ -52,6 +59,19 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     details: { new_owner_id: ownerId, performed_by: user.email },
     performed_by: user.id,
   });
+
+  // 4. Send store-ready welcome email only when owner actually changed
+  if (existingStore && existingStore.owner_id !== ownerId) {
+    after(() =>
+      sendStoreReadyWelcomeEmail({
+        admin: adminClient,
+        storeId,
+        ownerId,
+        storeName: existingStore.name || "Your Store",
+        subdomain: existingStore.subdomain,
+      })
+    );
+  }
 
   return NextResponse.json({ success: true });
 }

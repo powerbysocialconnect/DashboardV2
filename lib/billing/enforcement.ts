@@ -1,9 +1,14 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan, isTrialActive } from "./plans";
+import { resolveStorePlan } from "./resolveStorePlan";
 import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
   allowed: boolean;
+  code?: "plan_limit";
+  limit?: number | null;
+  used?: number;
+  plan?: string;
   currentCount: number;
   maxAllowed: number;
   message?: string;
@@ -13,6 +18,7 @@ export interface StoreEntitlements {
   storeId: string;
   planSlug: string;
   displayName: string;
+  customDomainAllowed: boolean;
   maxProducts: number | null;
   currentProducts: number;
   remaining: number | null;
@@ -32,7 +38,8 @@ export async function getStoreEntitlements(
 
   const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
   if (!rpcError && row) {
-    const plan = getPlan(row.plan_slug);
+    const resolved = resolveStorePlan({ current_plan_name: row.plan_slug });
+    const plan = resolved.plan;
     const maxProducts: number | null =
       row.max_products === null || row.max_products === undefined
         ? null
@@ -51,20 +58,22 @@ export async function getStoreEntitlements(
 
     return {
       storeId,
-      planSlug: row.plan_slug,
-      displayName: plan.displayName,
+      planSlug: resolved.slug ?? "",
+      displayName: plan?.displayName ?? "No plan",
+      customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan?.features.customDomain ?? false),
       maxProducts,
       currentProducts,
       remaining,
       isAtLimit,
       isNearLimit,
-      recommendedUpgrade: upgradeMap[row.plan_slug] ?? null,
+      recommendedUpgrade: resolved.slug ? (upgradeMap[resolved.slug] ?? null) : "starter-store",
     };
   }
 
   // 2. Fallback to JS plan registry if RPC isn't deployed yet
-  const plan = getPlan(fallbackPlanName);
-  const maxProducts = plan.maxProducts === -1 ? null : plan.maxProducts;
+  const resolved = resolveStorePlan({ current_plan_name: fallbackPlanName });
+  const plan = resolved.plan;
+  const maxProducts = !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
@@ -78,20 +87,23 @@ export async function getStoreEntitlements(
 
   return {
     storeId,
-    planSlug: plan.name,
-    displayName: plan.displayName,
+    planSlug: resolved.slug ?? "",
+    displayName: plan?.displayName ?? "No plan",
+    customDomainAllowed: plan?.features.customDomain ?? false,
     maxProducts,
     currentProducts,
     remaining,
     isAtLimit,
     isNearLimit,
     recommendedUpgrade:
-      plan.name === "launch"
-        ? "starter"
-        : plan.name === "starter"
-        ? "premium"
-        : plan.name === "premium"
-        ? "maintenance"
+      !resolved.slug
+        ? "starter-store"
+        : resolved.slug === "launch-store"
+        ? "starter-store"
+        : resolved.slug === "starter-store"
+        ? "premium-store"
+        : resolved.slug === "premium-store"
+        ? "maintain-store"
         : null,
   };
 }
@@ -103,7 +115,7 @@ export async function checkProductLimit(
 ): Promise<PlanLimitCheck> {
   const plan = getPlan(planName);
 
-  if (plan.maxProducts === -1) {
+  if (plan.maxProducts === null || plan.maxProducts === -1) {
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
   }
 
@@ -117,6 +129,10 @@ export async function checkProductLimit(
   if (currentCount >= plan.maxProducts) {
     return {
       allowed: false,
+      code: "plan_limit",
+      limit: plan.maxProducts,
+      used: currentCount,
+      plan: plan.name,
       currentCount,
       maxAllowed: plan.maxProducts,
       message: `You've reached the ${plan.displayName} plan limit of ${plan.maxProducts} products. Upgrade to add more.`,

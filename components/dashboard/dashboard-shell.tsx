@@ -2,7 +2,9 @@
 
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 
 /** Shared presentation tokens from OpenDesign handoff. */
 export const ui = {
@@ -175,17 +177,44 @@ export const navigation = [
   { label: "Shipping", href: "/dashboard/shipping", icon: "truck" as IconName },
   { label: "Customers", href: "/dashboard/customers", icon: "users" as IconName },
   { label: "Discounts", href: "/dashboard/discounts", icon: "discount" as IconName },
+  { label: "Pages", href: "/dashboard/pages", icon: "orders" as IconName },
   { label: "Theme & Design", href: "/dashboard/theme", icon: "theme" as IconName },
   { label: "Messages", href: "/dashboard/messages", icon: "message" as IconName },
   { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
 ] as const;
 
+export const SITE_MODE_HIDDEN_HREFS = new Set<string>([
+  "/dashboard/products",
+  "/dashboard/categories",
+  "/dashboard/orders",
+  "/dashboard/shipping",
+  "/dashboard/customers",
+  "/dashboard/discounts",
+]);
+
+export function isSiteModeHiddenDashboardPath(pathname: string): boolean {
+  if (pathname === "/dashboard/settings/shipping") return true;
+  for (const href of SITE_MODE_HIDDEN_HREFS) {
+    if (pathname === href || pathname.startsWith(`${href}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function getDashboardNavigation(isSiteMode = false) {
+  return isSiteMode
+    ? navigation.filter((item) => !SITE_MODE_HIDDEN_HREFS.has(item.href))
+    : navigation.filter((item) => item.href !== "/dashboard/pages");
+}
+
 export type ShellProps = {
   children: ReactNode;
-  onSignOut: () => void;
+  onSignOut: () => Promise<void>;
   logo?: ReactNode;
   storeName?: string;
   isAdmin?: boolean;
+  isSiteMode?: boolean;
   unreadMessagesCount?: number;
 };
 
@@ -195,11 +224,15 @@ export default function DashboardShell({
   logo,
   storeName = "My Store",
   isAdmin = false,
+  isSiteMode = false,
   unreadMessagesCount = 0,
 }: ShellProps) {
+  const visibleNavigation = getDashboardNavigation(isSiteMode);
   const pathname = usePathname();
+  const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const close = () => drawer.current?.close();
 
   const isNavActive = (href: string) =>
@@ -222,7 +255,7 @@ export default function DashboardShell({
       </div>
       <div className="mx-3 mb-4 border-t border-[#2A2725]" />
       <nav aria-label="Main navigation" className="space-y-1">
-        {navigation.map(({ label, href, icon }) => {
+        {visibleNavigation.map(({ label, href, icon }) => {
           const active = isNavActive(href);
           return (
             <Link
@@ -274,7 +307,13 @@ export default function DashboardShell({
           )}
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => {
+              if (mobile) {
+                close();
+                trigger.current?.focus();
+              }
+              setConfirmSignOut(true);
+            }}
             className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-[#A8A29E] hover:bg-[#2A2725] hover:text-white ${ui.focus}`}
           >
             <Icon name="logout" />
@@ -319,11 +358,19 @@ export default function DashboardShell({
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        onClose={() => trigger.current?.focus()}
+        onClose={() => {
+          if (!confirmSignOut) trigger.current?.focus();
+        }}
         className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(320px,calc(100%-32px))] max-w-none border-0 bg-[#141312] p-0 text-white backdrop:bg-black/40"
       >
         <div className="min-h-full">{content(true)}</div>
       </dialog>
+      <SignOutConfirmDialog
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onSignOut={onSignOut}
+        onSuccess={() => router.push("/login")}
+      />
     </div>
   );
 }

@@ -1,17 +1,18 @@
 "use client";
 
+import { normalizePlanName } from "@/lib/plans/normalizePlanName";
+
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { normalizeInspirationUrls, normalizeSocialLinks } from "@/lib/vision/socialLinks";
 import type {
   VisionForm,
   VisionFormStatus,
   Profile,
   Store,
 } from "@/types/database";
-import { generateStoreConfigFromVision } from "@/lib/stores/generateStoreConfigFromVision";
-import { createDefaultOnboardingTasks } from "@/lib/stores/onboarding";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -96,14 +97,18 @@ export default function VisionFormDetailPage() {
       setAdmins(adminData || []);
 
       if (visionData?.user_id) {
-        const { data: storeData } = await supabase
+        const { data: storeData, error: storeError } = await supabase
           .from("stores")
           .select("*")
           .eq("owner_id", visionData.user_id)
+          .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
+        if (storeError) throw new Error("Could not check the existing store.");
         setAssociatedStore(storeData);
+      } else {
+        setAssociatedStore(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load vision form");
@@ -182,16 +187,13 @@ export default function VisionFormDetailPage() {
     if (!form) return;
     setGenerating(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { storeId } = await generateStoreConfigFromVision(
-        supabase,
-        form.id,
-        user.id
-      );
-
-      await createDefaultOnboardingTasks(supabase, storeId, form.assigned_to || undefined);
+      const response = await fetch("/api/admin/generate-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visionFormId: form.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to generate store setup");
 
       setGenerateDialogOpen(false);
       await fetchData();
@@ -244,14 +246,14 @@ export default function VisionFormDetailPage() {
     );
   }
 
-  const socialLinks = form.social_links || {};
-  const inspirationUrls = form.inspiration_urls || [];
+  const socialLinks = normalizeSocialLinks(form.social_links);
+  const inspirationUrls = normalizeInspirationUrls(form.inspiration_urls);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight">{form.brand_name}</h1>
             <Badge variant={statusVariant[form.status]}>
               {form.status.replace(/_/g, " ")}
@@ -262,7 +264,7 @@ export default function VisionFormDetailPage() {
             {form.subdomain ? `${form.subdomain}.pixeocommerce.com` : "No subdomain set"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/vision-forms">Back to Queue</Link>
           </Button>
@@ -325,17 +327,20 @@ export default function VisionFormDetailPage() {
 
             <Separator />
 
-            <Dialog open={generateDialogOpen} onOpenChange={setGenerateDialogOpen}>
+            <Dialog open={generateDialogOpen} onOpenChange={(open) => {
+              if (!generating) setGenerateDialogOpen(open);
+            }}>
               <DialogTrigger asChild>
                 <Button className="w-full">Generate Store Setup</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Generate Store Setup</DialogTitle>
+                  <DialogTitle>{associatedStore ? "Replace existing store setup?" : "Generate store setup?"}</DialogTitle>
                   <DialogDescription>
-                    This will create a store (or update the existing one) with theme configuration
-                    based on this vision form, and create default onboarding tasks. The vision form
-                    status will be set to &quot;building&quot;.
+                    {associatedStore
+                      ? `This replaces the name, logo, theme settings, and homepage layout for ${associatedStore.name} (${associatedStore.subdomain}.pixeocommerce.com) using this vision form.`
+                      : "This creates a store from the vision form. If a store already exists, it replaces that store’s name, logo, theme settings, and homepage layout."}{" "}
+                    The vision form moves to Building, and default onboarding tasks are added.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -346,8 +351,12 @@ export default function VisionFormDetailPage() {
                   >
                     Cancel
                   </Button>
-                  <Button onClick={handleGenerate} disabled={generating}>
-                    {generating ? "Generating..." : "Confirm & Generate"}
+                  <Button
+                    variant={associatedStore ? "destructive" : "default"}
+                    onClick={handleGenerate}
+                    disabled={generating}
+                  >
+                    {generating ? "Generating…" : associatedStore ? "Replace and generate" : "Generate store"}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -368,7 +377,7 @@ export default function VisionFormDetailPage() {
               <InfoField label="Brand Style" value={form.brand_style} />
               <InfoField label="Business Category" value={form.business_category} />
               <InfoField label="Website Category" value={form.website_category} />
-              <InfoField label="Plan" value={form.plan} />
+              <InfoField label="Plan" value={normalizePlanName(form.plan_name ?? null).label} />
             </div>
 
             {form.business_description && (
@@ -421,12 +430,12 @@ export default function VisionFormDetailPage() {
             <CardTitle className="text-lg">Links & Inspiration</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {Object.keys(socialLinks).length > 0 && (
+            {socialLinks.length > 0 && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-2">Social Links</p>
                 <div className="space-y-1">
-                  {Object.entries(socialLinks).map(([platform, url]) => (
-                    <div key={platform} className="flex items-center gap-2 text-sm">
+                  {socialLinks.map(({ platform, url }, i) => (
+                    <div key={i} className="flex items-center gap-2 text-sm">
                       <span className="capitalize font-medium w-24">{platform}</span>
                       <a
                         href={url}
@@ -464,7 +473,7 @@ export default function VisionFormDetailPage() {
               </div>
             )}
 
-            {Object.keys(socialLinks).length === 0 && inspirationUrls.length === 0 && (
+            {socialLinks.length === 0 && inspirationUrls.length === 0 && (
               <p className="text-sm text-muted-foreground">No links provided</p>
             )}
           </CardContent>

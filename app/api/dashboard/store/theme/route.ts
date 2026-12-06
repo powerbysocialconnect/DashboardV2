@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getPlan } from "@/lib/billing/plans";
+import { canUseTheme } from "@/lib/billing/plans";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -27,7 +28,7 @@ export async function PUT(request: NextRequest) {
     const adminClient = createAdminClient();
     const { data: store } = await adminClient
       .from("stores")
-      .select("id, owner_id, subdomain")
+      .select("id, owner_id, subdomain, current_plan_name")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -37,30 +38,21 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
     }
 
-    if (themeDef.minPlan) {
-      const { data: ownerProfile } = await adminClient
-        .from("profiles")
-        .select("subscription_plan")
-        .eq("id", store.owner_id)
-        .maybeSingle();
+    const entitlements = await getStoreEntitlements(
+      adminClient,
+      store.id,
+      resolveStorePlan(store).slug
+    );
 
-      const entitlements = await getStoreEntitlements(
-        adminClient,
-        store.id,
-        ownerProfile?.subscription_plan
+    if (!canUseTheme(entitlements.planSlug, themeDef.code)) {
+      return NextResponse.json(
+        {
+          error: `The ${themeDef.name} theme requires Basic Site or higher.`,
+          requiresUpgrade: true,
+          requiredPlan: themeDef.minPlan || "Basic Site",
+        },
+        { status: 403 }
       );
-      const planFeatures = getPlan(entitlements.planSlug);
-
-      if (!planFeatures.features?.premiumThemes) {
-        return NextResponse.json(
-          {
-            error: `The ${themeDef.name} theme requires ${themeDef.minPlan} or higher.`,
-            requiresUpgrade: true,
-            requiredPlan: themeDef.minPlan,
-          },
-          { status: 403 }
-        );
-      }
     }
 
     const { error: upsertError } = await adminClient

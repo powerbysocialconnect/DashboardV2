@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +93,12 @@ export default function OrdersPage() {
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [shipForm, setShipForm] = useState<{
+    orderId: string;
+    trackingNumber: string;
+    trackingUrl: string;
+  } | null>(null);
+  const [shipError, setShipError] = useState("");
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -190,23 +197,75 @@ export default function OrdersPage() {
     }
   }
 
-  async function updateOrderStatus(orderId: string, newStatus: string) {
+  function changeOrderStatus(order: OrderRow, newStatus: string) {
+    // Shipping emails the customer once, so ask for tracking before it goes out.
+    if (newStatus === "shipped" && order.fulfillment_status !== "shipped") {
+      setShipForm({
+        orderId: order.id,
+        trackingNumber: order.tracking_number || "",
+        trackingUrl: order.tracking_url || "",
+      });
+      setShipError("");
+      return;
+    }
+    updateOrderStatus(order.id, newStatus);
+  }
+
+  async function confirmShipped(event: React.FormEvent) {
+    event.preventDefault();
+    if (!shipForm || updatingStatus) return;
+    setShipError("");
+    const trackingUrl = shipForm.trackingUrl.trim();
+    if (trackingUrl && !/^https?:\/\//i.test(trackingUrl)) {
+      setShipError("The tracking link must start with https:// or http://");
+      return;
+    }
+    const saved = await updateOrderStatus(shipForm.orderId, "shipped", {
+      fulfillment_status: "shipped",
+      tracking_number: shipForm.trackingNumber.trim() || undefined,
+      tracking_url: trackingUrl || undefined,
+    });
+    if (saved) setShipForm(null);
+    else setShipError("Could not mark the order shipped. Please try again.");
+  }
+
+  async function updateOrderStatus(
+    orderId: string,
+    newStatus: string,
+    shipment?: { fulfillment_status: "shipped"; tracking_number?: string; tracking_url?: string }
+  ) {
     setUpdatingStatus(true);
     try {
-      const { error } = await supabase
-        .from("orders")
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .eq("id", orderId);
-      if (error) throw error;
+      if (newStatus === "cancelled") {
+        const res = await fetch(`/api/dashboard/orders/${orderId}/cancel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok) throw new Error("Could not cancel order");
+      } else {
+        const payload = shipment || { fulfillment_status: newStatus };
+        const res = await fetch(`/api/dashboard/orders/${orderId}/fulfillment`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Could not update fulfilment");
+      }
 
+      const nextFulfillment = (shipment?.fulfillment_status || newStatus) as OrderRow["fulfillment_status"];
       setSelectedOrder((prev) =>
-        prev ? { ...prev, status: newStatus } : null
+        prev ? { ...prev, ...shipment, fulfillment_status: nextFulfillment } : null
       );
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+        prev.map((o) =>
+          o.id === orderId ? { ...o, ...shipment, fulfillment_status: nextFulfillment } : o
+        )
       );
+      return true;
     } catch (err) {
       console.error("Failed to update status:", err);
+      return false;
     } finally {
       setUpdatingStatus(false);
     }
@@ -337,12 +396,18 @@ export default function OrdersPage() {
                         onClick={() => openOrderDetail(order)}
                       >
                         <TableCell>
-                          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {truncateUUID(order.id)}
-                          </code>
+                          <Link
+                            href={`/dashboard/orders/${order.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-block"
+                          >
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs underline-offset-2 hover:underline">
+                              {truncateUUID(order.id)}
+                            </code>
+                          </Link>
                         </TableCell>
                         <TableCell>
-                          <div>
+                          <div className="max-w-[14rem] break-words">
                             <p className="text-sm font-medium">
                               {customerName(order)}
                             </p>
@@ -381,7 +446,7 @@ export default function OrdersPage() {
                 </Table>
               </div>
 
-              <div className="flex items-center justify-between pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
                 <p className="text-sm text-muted-foreground">
                   Showing {page * PAGE_SIZE + 1}–
                   {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount}
@@ -421,19 +486,26 @@ export default function OrdersPage() {
         }}
       >
         {selectedOrder && (
-          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl grid-cols-1 overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Order {truncateUUID(selectedOrder.id)}
-              </DialogTitle>
+              <div className="flex items-center justify-between gap-2 pr-6">
+                <DialogTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Order {truncateUUID(selectedOrder.id)}
+                </DialogTitle>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/dashboard/orders/${selectedOrder.id}`}>
+                    Open Full Order
+                  </Link>
+                </Button>
+              </div>
               <DialogDescription>
                 Placed on {formatDateTime(selectedOrder.created_at)}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">
                     Status
@@ -447,9 +519,7 @@ export default function OrdersPage() {
                 <div className="flex items-center gap-2">
                   <Select
                     value={selectedOrder.status}
-                    onValueChange={(val) =>
-                      updateOrderStatus(selectedOrder.id, val)
-                    }
+                    onValueChange={(val) => changeOrderStatus(selectedOrder, val)}
                     disabled={updatingStatus}
                   >
                     <SelectTrigger className="w-[160px]">
@@ -471,7 +541,7 @@ export default function OrdersPage() {
               <Separator />
 
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="font-medium text-muted-foreground">Customer</p>
                   <p>{customerName(selectedOrder)}</p>
                   {selectedOrder.customer?.email && (
@@ -493,7 +563,7 @@ export default function OrdersPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                 <div>
                   <p className="font-medium text-muted-foreground">Subtotal</p>
                   <p>{formatCurrency(selectedOrder.subtotal, selectedOrder.currency || storeCurrency)}</p>
@@ -531,13 +601,13 @@ export default function OrdersPage() {
                     {(orderItems.length > 0 ? orderItems : (selectedOrder.products || [])).map((item: any, idx: number) => (
                       <div
                         key={item.id || idx}
-                        className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white border font-bold text-xs">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white border font-bold text-xs">
                             {item.quantity}x
                           </div>
-                          <div>
+                          <div className="min-w-0 break-words">
                             <p className="text-sm font-bold">
                               {item.name || (item.products?.name) || `Product #${(item.product_id || "").slice(0, 5)}`}
                             </p>
@@ -559,7 +629,7 @@ export default function OrdersPage() {
 
               <Separator />
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 break-words sm:grid-cols-2">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
                     Shipping Address
@@ -581,7 +651,7 @@ export default function OrdersPage() {
                     <p className="mb-1 text-sm font-medium text-muted-foreground">
                       Notes
                     </p>
-                    <p className="text-sm">{selectedOrder.notes}</p>
+                    <p className="break-words text-sm">{selectedOrder.notes}</p>
                   </div>
                 </>
               )}
@@ -589,6 +659,7 @@ export default function OrdersPage() {
               <Separator />
 
               <FulfillmentPanel
+                key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}-${selectedOrder.tracking_number}-${selectedOrder.tracking_url}`}
                 order={selectedOrder as Order}
                 apiBasePath="/api/dashboard/orders"
                 onUpdated={() => {
@@ -597,6 +668,46 @@ export default function OrdersPage() {
                 }}
               />
             </div>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={!!shipForm} onOpenChange={(open) => !open && !updatingStatus && setShipForm(null)}>
+        {shipForm && (
+          <DialogContent className="w-[calc(100%-2rem)] max-w-md">
+            <DialogHeader>
+              <DialogTitle>Mark order as shipped</DialogTitle>
+              <DialogDescription>
+                The customer gets one shipping email now. Add tracking first if you have it.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={confirmShipped} className="space-y-3">
+              <label className="block space-y-1 text-sm">
+                <span>Tracking number (optional)</span>
+                <Input
+                  value={shipForm.trackingNumber}
+                  onChange={(e) => setShipForm({ ...shipForm, trackingNumber: e.target.value })}
+                />
+              </label>
+              <label className="block space-y-1 text-sm">
+                <span>Tracking link (optional)</span>
+                <Input
+                  type="url"
+                  placeholder="https://"
+                  value={shipForm.trackingUrl}
+                  onChange={(e) => setShipForm({ ...shipForm, trackingUrl: e.target.value })}
+                />
+              </label>
+              {shipError && <p role="alert" className="text-sm text-red-600">{shipError}</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" disabled={updatingStatus} onClick={() => setShipForm(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updatingStatus}>
+                  {updatingStatus ? "Saving…" : "Mark shipped & email customer"}
+                </Button>
+              </div>
+            </form>
           </DialogContent>
         )}
       </Dialog>

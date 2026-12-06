@@ -88,6 +88,19 @@ export interface Store {
   branding: Record<string, unknown> | null;
   currency: string;
   is_disabled: boolean;
+  public_status?: string | null;
+  billing_status?: string | null;
+  grace_ends_at?: string | null;
+  suspended_at?: string | null;
+  disabled_reason?: string | null;
+  disabled_note_private?: string | null;
+  disabled_at?: string | null;
+  disabled_by?: string | null;
+  pause_reason?: string | null;
+  trashed_at?: string | null;
+  purge_after?: string | null;
+  hosted_vercel_project_id?: string | null;
+  hosted_site_paused_at?: string | null;
   stripe_account_id: string | null;
   stripe_connected: boolean;
   // New additive columns
@@ -101,6 +114,7 @@ export interface Store {
   footer_description: string | null;
   onboarding_completed: boolean;
   custom_storefront_url: string | null;
+  current_plan_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -322,6 +336,7 @@ export interface VisionForm {
   social_links: Record<string, string> | null;
   inspiration_urls: string[] | null;
   plan: string | null;
+  plan_name?: string | null;
   status: VisionFormStatus;
   assigned_to: string | null;
   is_disabled: boolean;
@@ -406,11 +421,11 @@ export interface ShippingMethod {
   store_id: string;
   name: string;
   description: string | null;
-  price: number;
-  estimated_delivery: string | null;
+  rate: number;
+  estimated_days: string | null;
   sort_order: number;
-  min_order_amount: number | null;
-  is_active: boolean;
+  active: boolean;
+  currency: string | null;
   created_at: string;
 }
 

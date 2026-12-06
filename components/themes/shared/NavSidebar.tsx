@@ -2,9 +2,10 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { Music, X } from "lucide-react";
-import { Facebook, Instagram, Youtube } from "@/components/ui/social-icons";
+import { X } from "lucide-react";
+import { SocialLinks } from "./SocialLinks";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
 
@@ -39,10 +40,11 @@ export function NavSidebar(props: NavSidebarProps = {}) {
   }, [isSidebarOpen]);
 
   const getStoreLink = useStoreLink();
+  const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
 
   const navLinks = [
     { name: t.home, href: getStoreLink("/") },
-    { name: t.shopAll, href: getStoreLink("/collections/all") },
+    ...(!isSiteMode ? [{ name: t.shopAll, href: getStoreLink("/collections/all") }] : []),
     ...headerPages.map((p) => ({ name: p.title, href: getStoreLink(`/${p.slug}`) })),
   ];
 
@@ -82,15 +84,17 @@ export function NavSidebar(props: NavSidebarProps = {}) {
                 {link.name}
               </Link>
             ))}
-            <button
-              onClick={() => {
-                closeSidebar();
-                toggleSearch();
-              }}
-              className="text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
-            >
-              {t.search}
-            </button>
+            {!isSiteMode && (
+              <button
+                onClick={() => {
+                  closeSidebar();
+                  toggleSearch();
+                }}
+                className="text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
+              >
+                {t.search}
+              </button>
+            )}
           </nav>
 
           <div className="pt-12 border-t border-[var(--pc-border)] space-y-6">
@@ -98,36 +102,7 @@ export function NavSidebar(props: NavSidebarProps = {}) {
               <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--pc-muted)]">
                 {t.social}
               </span>
-              <div className="flex gap-6 items-center">
-                {Object.entries(socialLinks || {}).map(([platform, url]) => {
-                  if (!url) return null;
-
-                  let IconContent: React.ReactNode = null;
-                  if (platform === "instagram") IconContent = <Instagram className="w-5 h-5" />;
-                  if (platform === "facebook") IconContent = <Facebook className="w-5 h-5" />;
-                  if (platform === "youtube") IconContent = <Youtube className="w-5 h-5" />;
-                  if (platform === "tiktok") IconContent = <Music className="w-5 h-5" />;
-                  if (platform === "twitter" || platform === "x") {
-                    IconContent = (
-                      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
-                        <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.932zm-1.294 19.486h2.039L6.482 3.239h-2.19l13.315 17.4z" />
-                      </svg>
-                    );
-                  }
-
-                  return (
-                    <a
-                      key={platform}
-                      href={url as string}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[var(--pc-text)] hover:opacity-50 transition-opacity"
-                    >
-                      {IconContent}
-                    </a>
-                  );
-                })}
-              </div>
+              <SocialLinks links={socialLinks} className="flex flex-wrap gap-6 items-center" />
             </div>
             <div className="pt-4">
               <p className="text-[10px] text-[var(--pc-muted)] leading-relaxed uppercase tracking-widest">

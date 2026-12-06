@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
+import { visionStatusPill } from "@/components/admin/pills";
 import type { Store, StoreStatus, VisionForm } from "@/types/database";
 import {
   RefreshCw,
@@ -210,14 +211,14 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground">
             Platform overview and quick stats
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -350,6 +351,7 @@ export default function AdminDashboardPage() {
                             ? "outline"
                             : "secondary"
                       }
+                      className={visionStatusPill(vf.status)}
                     >
                       {vf.status}
                     </Badge>

@@ -1,10 +1,9 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
-import type { StorePage, Store, Product } from "@/types/database";
-import { resolveStorefront } from "@/lib/storefront/resolveStoreConfig";
+import type { StorePage } from "@/types/database";
+import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 
 interface PageProps {
   params: Promise<{ subdomain: string; slug: string }>;
@@ -14,19 +13,16 @@ interface PageProps {
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-  const storefront = await resolveStorefront(supabase, params.subdomain);
-
-  if (!storefront) {
-    return { title: "Store Not Found" };
-  }
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  const { store, client: supabase } = access;
 
   // Fetch the page for metadata
-  const isPreview = searchParams.preview === "true";
+  const isPreview = searchParams.preview === "true" && await access.isAdmin();
   const query = supabase
     .from("store_pages")
     .select("title, seo_title, seo_description")
-    .eq("store_id", storefront.config.store.id)
+    .eq("store_id", store.id)
     .eq("slug", params.slug);
 
   if (!isPreview) {
@@ -36,14 +32,14 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { data: page } = await query.maybeSingle();
 
   if (!page) {
-    return { title: `${storefront.config.store.name} - Page Not Found` };
+    return { title: `${store.name} - Page Not Found` };
   }
 
   return {
-    title: page.seo_title || `${page.title} — ${storefront.config.store.name}`,
+    title: page.seo_title || `${page.title} — ${store.name}`,
     description:
       page.seo_description ||
-      `${page.title} at ${storefront.config.store.name}`,
+      `${page.title} at ${store.name}`,
     openGraph: {
       title: page.seo_title || page.title,
       description: page.seo_description || undefined,
@@ -55,34 +51,15 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 export default async function StorePageRoute(props: PageProps) {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const supabase = await createServerSupabaseClient();
-  const storefront = await resolveStorefront(supabase, params.subdomain);
-
-  if (!storefront) {
-    notFound();
-  }
+  const access = await getStorefrontRequest(params.subdomain);
+  if (!access?.client) return null;
+  const storefront = await getStorefrontCatalog(params.subdomain);
+  if (!storefront) notFound();
+  const supabase = access.client;
 
   const { config, products, headerPages, footerPages } = storefront;
   const store = config.store;
-  const isPreview = searchParams.preview === "true";
-
-  // If preview mode, verify the user is an admin
-  let isAdmin = false;
-  if (isPreview) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("is_admin")
-        .eq("id", user.id)
-        .single();
-
-      isAdmin = !!profile?.is_admin;
-    }
-  }
+  const isPreview = searchParams.preview === "true" && await access.isAdmin();
 
   // Fetch the page — scoped to THIS store only
   const query = supabase
@@ -92,7 +69,7 @@ export default async function StorePageRoute(props: PageProps) {
     .eq("slug", params.slug);
 
   // Only show published pages to non-admin visitors
-  if (!isPreview || !isAdmin) {
+  if (!isPreview) {
     query.eq("is_published", true);
   }
 
@@ -107,16 +84,20 @@ export default async function StorePageRoute(props: PageProps) {
   return (
     <ThemeShell
       themeCode={config.themeConfig?.theme_code || "core"}
+      settings={config.effectiveThemeSettings}
+      sections={config.effectiveHomepageLayout}
       store={{
         ...store,
+        isSiteMode: access.isSiteMode,
         currency: store.currency || "GBP",
       }}
-      products={products}
+      products={access.isSiteMode ? [] : products}
       headerPages={headerPages}
       footerPages={footerPages}
+      isSiteMode={access.isSiteMode}
     >
       {/* Draft Preview Banner */}
-      {!page.is_published && isAdmin && (
+      {!page.is_published && isPreview && (
         <div className="bg-amber-400 py-2 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-black">
           ⚠ Draft Preview — This page is not published
         </div>

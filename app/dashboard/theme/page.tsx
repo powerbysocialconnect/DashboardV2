@@ -22,18 +22,21 @@ import {
   Sparkles,
   AlertCircle,
 } from "lucide-react";
-import type { Store, StoreThemeConfig } from "@/types/database";
+import type { Store } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { getPlan } from "@/lib/billing/plans";
+import { getPlan, canUseTheme } from "@/lib/billing/plans";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
+import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
 
 export default function ThemePage() {
   const supabase = createClient();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeThemeCode, setActiveThemeCode] = useState<string>("core");
-  const [hasPremiumThemes, setHasPremiumThemes] = useState<boolean>(false);
+  const [planSlug, setPlanSlug] = useState<string>("starter");
+  const [isSiteMode, setIsSiteMode] = useState<boolean>(false);
   const [savingCode, setSavingCode] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
@@ -63,23 +66,26 @@ export default function ThemePage() {
       }
       setStore(storeData as Store);
 
-      const [{ data: config }, entRes] = await Promise.all([
-        supabase
-          .from("store_theme_configs")
-          .select("theme_code")
-          .eq("store_id", storeData.id)
-          .maybeSingle(),
+      const [brandingRes, entRes] = await Promise.all([
+        fetch(`/api/dashboard/stores/${storeData.id}/branding`),
         fetch(`/api/dashboard/stores/${storeData.id}/entitlements`),
       ]);
 
-      if (config) {
-        setActiveThemeCode((config as StoreThemeConfig).theme_code || "core");
+      if (brandingRes.ok) {
+        const brandingData = await brandingRes.json();
+        setActiveThemeCode(brandingData.themeCode || "core");
+        if (typeof brandingData.isSiteMode === "boolean") {
+          setIsSiteMode(brandingData.isSiteMode);
+        }
       }
 
       if (entRes.ok) {
         const entData = await entRes.json();
-        const plan = getPlan(entData.planSlug);
-        setHasPremiumThemes(Boolean(plan.features?.premiumThemes));
+        setPlanSlug(entData.planSlug || "starter");
+        setIsSiteMode((prev) => prev || isSiteModeStore(storeData as Record<string, unknown>, { planName: entData.planSlug }));
+      } else {
+        setPlanSlug(getPlan(storeData.current_plan_name).name);
+        setIsSiteMode(isSiteModeStore(storeData as Record<string, unknown>));
       }
 
       setLoading(false);
@@ -178,11 +184,21 @@ export default function ThemePage() {
         </Card>
       )}
 
+      {store && isSiteMode && (
+        <SitePageContentCard
+          storeId={store.id}
+          storeName={store.name}
+          sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
+        />
+      )}
+
       {store && (
         <MerchantBrandingCard
           key={activeThemeCode}
           storeId={store.id}
           storeName={store.name}
+          allowCustomColors={getPlan(planSlug).features.themeCustomization}
         />
       )}
 
@@ -192,7 +208,7 @@ export default function ThemePage() {
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {allThemes.map((theme: ThemeDefinition) => {
             const isActive = activeThemeCode === theme.code;
-            const isLocked = Boolean(theme.minPlan) && !hasPremiumThemes;
+            const isLocked = !canUseTheme(planSlug, theme.code);
             const isSaving = savingCode === theme.code;
 
             return (

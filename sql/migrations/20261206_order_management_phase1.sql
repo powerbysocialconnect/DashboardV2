@@ -10,11 +10,11 @@ alter table public.orders
   add column if not exists cancel_reason text;
 
 update public.orders
-set status_token = encode(gen_random_bytes(24), 'hex')
+set status_token = encode(extensions.gen_random_bytes(24), 'hex')
 where status_token is null;
 
 alter table public.orders
-  alter column status_token set default encode(gen_random_bytes(24), 'hex'),
+  alter column status_token set default encode(extensions.gen_random_bytes(24), 'hex'),
   alter column status_token set not null;
 
 create unique index if not exists idx_orders_status_token

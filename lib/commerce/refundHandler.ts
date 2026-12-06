@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { handleRefundEvent } from "./refund";
 import { logStoreEvent } from "./logStoreEvent";
-import { canCancelOrder } from "./orderTransitions";
+import { canCancelOrder, derivePaymentStatus } from "./orderTransitions";
 
 export interface RestockItemInput {
   productId?: string | null;
@@ -41,47 +41,153 @@ export interface OrderRecordForAction {
   } | null;
 }
 
+function lineKey(productId?: string | null, variantId?: string | null): string {
+  return `${productId || ""}::${variantId || ""}`;
+}
+
+async function getRemainingRestockableByLine(
+  supabase: SupabaseClient,
+  order: OrderRecordForAction
+): Promise<Map<string, { productId: string | null; variantId: string | null; remaining: number }>> {
+  const { data: dbItems } = await supabase
+    .from("order_items")
+    .select("product_id, variant_id, quantity")
+    .eq("order_id", order.id);
+
+  const sourceLines: RestockItemInput[] =
+    dbItems && dbItems.length > 0
+      ? dbItems.map((it) => ({
+          productId: it.product_id ?? null,
+          variantId: it.variant_id ?? null,
+          quantity: Number(it.quantity || 0),
+        }))
+      : (order.products || []).map((it) => ({
+          productId: it.product_id ?? null,
+          variantId: it.variant_id ?? null,
+          quantity: Number(it.quantity || 0),
+        }));
+
+  const purchased = new Map<
+    string,
+    { productId: string | null; variantId: string | null; remaining: number }
+  >();
+  for (const line of sourceLines) {
+    const qty = Math.max(0, Math.floor(Number(line.quantity) || 0));
+    if (qty <= 0 || (!line.productId && !line.variantId)) continue;
+    const key = lineKey(line.productId, line.variantId);
+    const existing = purchased.get(key);
+    if (existing) {
+      existing.remaining += qty;
+    } else {
+      purchased.set(key, {
+        productId: line.productId ?? null,
+        variantId: line.variantId ?? null,
+        remaining: qty,
+      });
+    }
+  }
+
+  // Subtract units already recorded in order.restocked events
+  const { data: restockEvents } = await supabase
+    .from("store_events")
+    .select("payload")
+    .eq("order_id", order.id)
+    .eq("event_type", "order.restocked");
+
+  for (const ev of restockEvents || []) {
+    const evItems = Array.isArray((ev as { payload?: { items?: unknown } })?.payload?.items)
+      ? ((ev as { payload: { items: RestockItemInput[] } }).payload.items)
+      : [];
+    for (const prev of evItems) {
+      const key = lineKey(prev.productId, prev.variantId);
+      const entry = purchased.get(key);
+      if (entry) {
+        const prevQty = Math.max(0, Math.floor(Number(prev.quantity) || 0));
+        entry.remaining = Math.max(0, entry.remaining - prevQty);
+      }
+    }
+  }
+
+  return purchased;
+}
+
 export async function restockOrderItems(
   supabase: SupabaseClient,
   opts: {
     storeId: string;
-    orderId: string;
+    order: OrderRecordForAction;
     items: RestockItemInput[];
     actorId: string;
   }
 ): Promise<number> {
+  const remainingMap = await getRemainingRestockableByLine(supabase, opts.order);
+  const appliedItems: RestockItemInput[] = [];
   let restockedCount = 0;
 
   for (const item of opts.items) {
-    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    const requestedQty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (requestedQty <= 0) continue;
+
+    // Validate line belongs to this order & cap at remaining restockable quantity
+    const key = lineKey(item.productId, item.variantId);
+    const allowed = remainingMap.get(key);
+    if (!allowed || allowed.remaining <= 0) continue;
+
+    const qty = Math.min(requestedQty, allowed.remaining);
     if (qty <= 0) continue;
 
-    if (item.variantId) {
+    if (allowed.variantId) {
       const { data: variant } = await supabase
         .from("product_variants")
-        .select("id, stock")
-        .eq("id", item.variantId)
+        .select("id, product_id, stock")
+        .eq("id", allowed.variantId)
         .maybeSingle();
+
       if (variant && typeof variant.stock === "number") {
-        await supabase
-          .from("product_variants")
-          .update({ stock: variant.stock + qty })
-          .eq("id", variant.id);
-        restockedCount += qty;
+        // Scope variant update through its product's store_id
+        const { data: ownerProduct } = await supabase
+          .from("products")
+          .select("id")
+          .eq("id", variant.product_id)
+          .eq("store_id", opts.storeId)
+          .maybeSingle();
+
+        if (ownerProduct) {
+          await supabase
+            .from("product_variants")
+            .update({ stock: variant.stock + qty })
+            .eq("id", variant.id)
+            .eq("product_id", ownerProduct.id);
+          allowed.remaining -= qty;
+          restockedCount += qty;
+          appliedItems.push({
+            productId: allowed.productId,
+            variantId: allowed.variantId,
+            quantity: qty,
+          });
+        }
       }
-    } else if (item.productId) {
+    } else if (allowed.productId) {
       const { data: product } = await supabase
         .from("products")
         .select("id, stock")
-        .eq("id", item.productId)
+        .eq("id", allowed.productId)
         .eq("store_id", opts.storeId)
         .maybeSingle();
+
       if (product && typeof product.stock === "number") {
         await supabase
           .from("products")
           .update({ stock: product.stock + qty })
-          .eq("id", product.id);
+          .eq("id", product.id)
+          .eq("store_id", opts.storeId);
+        allowed.remaining -= qty;
         restockedCount += qty;
+        appliedItems.push({
+          productId: allowed.productId,
+          variantId: null,
+          quantity: qty,
+        });
       }
     }
   }
@@ -89,13 +195,13 @@ export async function restockOrderItems(
   if (restockedCount > 0) {
     await logStoreEvent(supabase, {
       store_id: opts.storeId,
-      order_id: opts.orderId,
+      order_id: opts.order.id,
       source: "dashboard",
       event_type: "order.restocked" as any,
       event_status: "success",
       payload: {
         restocked_units: restockedCount,
-        items: opts.items,
+        items: appliedItems,
         actor_id: opts.actorId,
       },
     });
@@ -130,12 +236,16 @@ export async function processOrderRefund(params: {
       totalRefunded: number;
       refundStatus: string;
       restockedUnits: number;
+      duplicate?: boolean;
     }
   | { ok: false; status: number; error: string }
 > {
   const { order, ownerId } = params;
   if (order.stores?.owner_id !== ownerId) {
     return { ok: false, status: 403, error: "Forbidden" };
+  }
+  if (!params.idempotencyKey || !params.idempotencyKey.trim()) {
+    return { ok: false, status: 400, error: "Missing idempotencyKey" };
   }
   if (!order.stripe_payment_intent_id || !order.stores?.stripe_account_id) {
     return {
@@ -183,13 +293,16 @@ export async function processOrderRefund(params: {
     },
     {
       stripeAccount: order.stores.stripe_account_id,
-      idempotencyKey: params.idempotencyKey,
+      idempotencyKey: params.idempotencyKey.trim(),
     }
   );
 
+  // Use Stripe's returned refund amount; skip DB update & restock if already processed
+  const createdAmount =
+    Math.round((Number(refund.amount) > 0 ? Number(refund.amount) : amountCents)) / 100;
   const totalRefunded = Math.min(
     orderTotal,
-    Math.round((alreadyRefunded + amountCents / 100) * 100) / 100
+    Math.round((alreadyRefunded + createdAmount) * 100) / 100
   );
 
   const refundRes = await handleRefundEvent(params.supabase, {
@@ -203,10 +316,22 @@ export async function processOrderRefund(params: {
     actorId: ownerId,
   });
 
+  if (refundRes.duplicate) {
+    return {
+      ok: true,
+      refundId: refund.id,
+      refundedAmount: createdAmount,
+      totalRefunded: alreadyRefunded,
+      refundStatus: refundRes.refundStatus,
+      restockedUnits: 0,
+      duplicate: true,
+    };
+  }
+
   const restockedUnits = params.restockItems?.length
     ? await restockOrderItems(params.supabase, {
         storeId: order.store_id,
-        orderId: order.id,
+        order,
         items: params.restockItems,
         actorId: ownerId,
       })
@@ -215,7 +340,7 @@ export async function processOrderRefund(params: {
   return {
     ok: true,
     refundId: refund.id,
-    refundedAmount: amountCents / 100,
+    refundedAmount: createdAmount,
     totalRefunded,
     refundStatus: refundRes.refundStatus,
     restockedUnits,
@@ -249,21 +374,44 @@ export async function processOrderCancel(params: {
     };
   }
 
+  // Retry safety: if order.cancelled event already exists, do not re-restock or re-cancel
+  const { data: existingCancelEvent } = await params.supabase
+    .from("store_events")
+    .select("id, payload")
+    .eq("order_id", order.id)
+    .eq("event_type", "order.cancelled")
+    .limit(1)
+    .maybeSingle();
+
+  if (existingCancelEvent) {
+    const payload = (existingCancelEvent as { payload?: Record<string, unknown> }).payload || {};
+    return {
+      ok: true,
+      refundId: typeof payload.refund_id === "string" ? payload.refund_id : null,
+      refundedAmount: Number(payload.refunded_amount || 0),
+      restockedUnits: 0,
+    };
+  }
+
+  const paymentStatus = derivePaymentStatus(order);
   const orderTotal = Number(order.total || 0);
   const alreadyRefunded = Number(order.refunded_amount || 0);
   const remaining = Math.max(0, Math.round((orderTotal - alreadyRefunded) * 100) / 100);
 
   let refundId: string | null = null;
+  let refundedAmount = 0;
   if (
+    (paymentStatus === "paid" || paymentStatus === "partially_refunded") &&
     remaining > 0 &&
     params.stripeClient &&
     order.stripe_payment_intent_id &&
     order.stores?.stripe_account_id
   ) {
+    const amountCents = Math.round(remaining * 100);
     const refund = await params.stripeClient.refunds.create(
       {
         payment_intent: order.stripe_payment_intent_id,
-        amount: Math.round(remaining * 100),
+        amount: amountCents,
         reason: "requested_by_customer",
         metadata: {
           order_id: order.id,
@@ -278,11 +426,13 @@ export async function processOrderCancel(params: {
       }
     );
     refundId = refund.id;
+    refundedAmount =
+      Math.round((Number(refund.amount) > 0 ? Number(refund.amount) : amountCents)) / 100;
 
     await handleRefundEvent(params.supabase, {
       orderId: order.id,
       storeId: order.store_id,
-      refundedAmount: orderTotal,
+      refundedAmount: Math.min(orderTotal, Math.round((alreadyRefunded + refundedAmount) * 100) / 100),
       orderTotal,
       stripeRefundId: refund.id,
       reason: params.reason ?? "Order cancelled",
@@ -291,34 +441,7 @@ export async function processOrderCancel(params: {
     });
   }
 
-  // Restock items from order_items table (or products snapshot fallback)
-  const { data: dbItems } = await params.supabase
-    .from("order_items")
-    .select("product_id, variant_id, quantity")
-    .eq("order_id", order.id);
-
-  const itemsToRestock: RestockItemInput[] =
-    dbItems && dbItems.length > 0
-      ? dbItems.map((it) => ({
-          productId: it.product_id,
-          variantId: it.variant_id,
-          quantity: Number(it.quantity || 0),
-        }))
-      : (order.products || []).map((it) => ({
-          productId: it.product_id ?? null,
-          variantId: it.variant_id ?? null,
-          quantity: Number(it.quantity || 0),
-        }));
-
-  const restockedUnits = itemsToRestock.length
-    ? await restockOrderItems(params.supabase, {
-        storeId: order.store_id,
-        orderId: order.id,
-        items: itemsToRestock,
-        actorId: ownerId,
-      })
-    : 0;
-
+  // Mark order cancelled BEFORE restocking for retry safety
   const now = new Date().toISOString();
   const { error: updateErr } = await params.supabase
     .from("orders")
@@ -334,6 +457,28 @@ export async function processOrderCancel(params: {
 
   if (updateErr) throw updateErr;
 
+  // Restock only when order was paid or partially refunded, subtracting already-restocked units
+  let restockedUnits = 0;
+  if (paymentStatus === "paid" || paymentStatus === "partially_refunded") {
+    const remainingMap = await getRemainingRestockableByLine(params.supabase, order);
+    const itemsToRestock: RestockItemInput[] = Array.from(remainingMap.values())
+      .filter((entry) => entry.remaining > 0)
+      .map((entry) => ({
+        productId: entry.productId,
+        variantId: entry.variantId,
+        quantity: entry.remaining,
+      }));
+
+    if (itemsToRestock.length > 0) {
+      restockedUnits = await restockOrderItems(params.supabase, {
+        storeId: order.store_id,
+        order,
+        items: itemsToRestock,
+        actorId: ownerId,
+      });
+    }
+  }
+
   await logStoreEvent(params.supabase, {
     store_id: order.store_id,
     order_id: order.id,
@@ -343,7 +488,7 @@ export async function processOrderCancel(params: {
     payload: {
       reason: params.reason?.trim() || null,
       refund_id: refundId,
-      refunded_amount: refundId ? remaining : 0,
+      refunded_amount: refundedAmount,
       restocked_units: restockedUnits,
       actor_id: ownerId,
     },
@@ -352,7 +497,7 @@ export async function processOrderCancel(params: {
   return {
     ok: true,
     refundId,
-    refundedAmount: refundId ? remaining : 0,
+    refundedAmount,
     restockedUnits,
   };
 }

@@ -103,6 +103,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("");
+  const [refundIdempotencyKey, setRefundIdempotencyKey] = useState("");
   const [restockSelection, setRestockSelection] = useState<Record<string, boolean>>({});
   const [submittingRefund, setSubmittingRefund] = useState(false);
 
@@ -221,6 +222,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           amount: Number(refundAmount),
           reason: refundReason || undefined,
           restockItems,
+          idempotencyKey: refundIdempotencyKey || crypto.randomUUID(),
         }),
       });
       const json = await res.json();
@@ -328,6 +330,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
               size="sm"
               onClick={() => {
                 setRefundAmount(remainingRefundable.toFixed(2));
+                setRefundIdempotencyKey(crypto.randomUUID());
                 setRefundReason("");
                 setRestockSelection({});
                 setRefundOpen(true);

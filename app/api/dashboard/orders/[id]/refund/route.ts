@@ -29,8 +29,14 @@ export async function POST(
     const restockItems = Array.isArray(body?.restockItems) ? body.restockItems : undefined;
     const idempotencyKey =
       (typeof body?.idempotencyKey === "string" && body.idempotencyKey.trim()) ||
-      request.headers.get("idempotency-key") ||
-      `refund-${id}-${Math.round(amount * 100)}`;
+      request.headers.get("idempotency-key")?.trim() ||
+      "";
+    if (!idempotencyKey) {
+      return NextResponse.json(
+        { error: "Missing idempotencyKey" },
+        { status: 400 }
+      );
+    }
 
     const admin = createAdminClient();
     const { data: order, error } = await admin
@@ -65,15 +71,17 @@ export async function POST(
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    after(() =>
-      sendOrderRefundedEmail({
-        admin,
-        stripe,
-        orderId: id,
-        refundAmount: result.refundedAmount,
-        refundId: result.refundId,
-      })
-    );
+    if (!result.duplicate) {
+      after(() =>
+        sendOrderRefundedEmail({
+          admin,
+          stripe,
+          orderId: id,
+          refundAmount: result.refundedAmount,
+          refundId: result.refundId,
+        })
+      );
+    }
 
     return NextResponse.json(result);
   } catch (err: unknown) {

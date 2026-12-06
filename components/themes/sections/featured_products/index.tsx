@@ -53,12 +53,14 @@ function ProductCard({
   compact = false,
   showQuickAdd = false,
   showSaleBadge = true,
+  landscape = false,
 }: {
   product: any;
   currency: string;
   compact?: boolean;
   showQuickAdd?: boolean;
   showSaleBadge?: boolean;
+  landscape?: boolean;
 }) {
   const router = useRouter();
   const ctx = useStorefrontOptional();
@@ -108,10 +110,20 @@ function ProductCard({
             <img
               src={mainImage}
               alt={product.name}
-              className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105"
+              className={cn(
+                "w-full transition-transform duration-1000 group-hover:scale-105",
+                landscape
+                  ? "aspect-[318/196] object-cover"
+                  : "h-auto min-h-[300px] object-contain md:object-cover"
+              )}
             />
           ) : (
-            <div className="w-full min-h-[300px] aspect-[4/5] bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+            <div
+              className={cn(
+                "w-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]",
+                landscape ? "aspect-[318/196]" : "min-h-[300px] aspect-[4/5]"
+              )}
+            />
           )}
           {isSoldOut ? (
             <div className="absolute top-4 left-4">
@@ -127,11 +139,22 @@ function ProductCard({
             </div>
           ) : null}
         </div>
-        <div className={cn("flex flex-col items-center text-center px-2", compact ? "mt-3" : "mt-6")}>
-          <h3 className="pc-heading text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
+        <div
+          className={cn(
+            "flex flex-col px-2",
+            landscape ? "items-start text-left px-0" : "items-center text-center",
+            compact ? "mt-3" : landscape ? "mt-2" : "mt-6"
+          )}
+        >
+          <h3
+            className={cn(
+              "pc-heading text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4",
+              landscape ? "text-[17px] font-medium" : "text-[14px] font-bold uppercase tracking-tight"
+            )}
+          >
             {product.name}
           </h3>
-          <div className="flex items-center justify-center gap-2">
+          <div className={cn("flex items-center gap-2", landscape ? "justify-start" : "justify-center")}>
             <p className="text-[15px] font-black text-[var(--pc-text)] tabular-nums">
               {formatPrice(currentPrice, currency)}
             </p>
@@ -144,7 +167,7 @@ function ProductCard({
         </div>
       </Link>
       {showQuickAdd && !isSoldOut && (
-        <div className="mt-3 flex justify-center">
+        <div className={cn("mt-3 flex", landscape ? "justify-start" : "justify-center")}>
           <button
             type="button"
             onClick={handleQuickAdd}
@@ -224,7 +247,7 @@ export function FeaturedProductsSection({
     <section
       className={cn(
         "max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12",
-        variant === "compact" ? "py-10 md:py-16" : "py-12 md:py-24"
+        variant === "compact" || variant === "landscape" ? "py-10 md:py-16" : "py-12 md:py-24"
       )}
     >
       {(heading || ctaLabel) && (
@@ -250,7 +273,7 @@ export function FeaturedProductsSection({
       <div
         className={cn(
           "grid gap-x-4 md:gap-x-8",
-          variant === "compact" ? "gap-y-10" : "gap-y-16 lg:gap-y-24",
+          variant === "compact" || variant === "landscape" ? "gap-y-10" : "gap-y-16 lg:gap-y-24",
           gridColsClass
         )}
       >
@@ -263,6 +286,7 @@ export function FeaturedProductsSection({
               compact={variant === "compact"}
               showQuickAdd={showQuickAdd}
               showSaleBadge={showSaleBadge}
+              landscape={variant === "landscape"}
             />
           ))
         ) : (

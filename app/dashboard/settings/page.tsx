@@ -40,6 +40,7 @@ import {
   type MerchantStoreStatusPatch,
 } from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -65,7 +66,7 @@ const CURRENCIES = [
   { value: "AUD", label: "AUD — Australian Dollar" },
 ];
 
-type SettingsStore = Store & StoreAccessSettings;
+type SettingsStore = Store & StoreAccessSettings & { current_plan_name?: string | null };
 
 export default function SettingsPage() {
   const supabase = createClient();
@@ -89,7 +90,7 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("id, name, description, currency, logo_url, branding, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
+        .select("id, name, description, currency, logo_url, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
         .eq("owner_id", user.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -101,7 +102,7 @@ export default function SettingsPage() {
       }
 
       if (data) {
-        const s = data as SettingsStore;
+        const s = data as unknown as SettingsStore;
         setStore(s);
         setName(s.name || "");
         setDescription(s.description || "");
@@ -301,80 +302,82 @@ export default function SettingsPage() {
       </div>
 
       {/* Stripe Connection */}
-      <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Payment Integration
-          </CardTitle>
-          <CardDescription>
-            Connect your Stripe account to receive payments from customers
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              {store?.stripe_connected ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600">
-                  <CheckCircle2 className="h-6 w-6" />
+      {!isSiteModeStore(store) && (
+        <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5" />
+              Payment Integration
+            </CardTitle>
+            <CardDescription>
+              Connect your Stripe account to receive payments from customers
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                {store?.stripe_connected ? (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                ) : store?.stripe_account_id ? (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                    <AlertTriangle className="h-6 w-6" />
+                  </div>
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                    <CreditCard className="h-6 w-6" />
+                  </div>
+                )}
+                <div>
+                  <p className="font-semibold text-sm">
+                    {store?.stripe_connected 
+                      ? "Stripe Connected" 
+                      : store?.stripe_account_id 
+                      ? "Onboarding Incomplete" 
+                      : "Stripe Not Connected"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {store?.stripe_connected 
+                      ? `Account ID: ${store.stripe_account_id}` 
+                      : store?.stripe_account_id
+                      ? "Complete your setup to start receiving payments."
+                      : "You need to connect a Stripe account to accept payments."}
+                  </p>
                 </div>
-              ) : store?.stripe_account_id ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                  <AlertTriangle className="h-6 w-6" />
-                </div>
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                  <CreditCard className="h-6 w-6" />
-                </div>
-              )}
-              <div>
-                <p className="font-semibold text-sm">
-                  {store?.stripe_connected 
-                    ? "Stripe Connected" 
-                    : store?.stripe_account_id 
-                    ? "Onboarding Incomplete" 
-                    : "Stripe Not Connected"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {store?.stripe_connected 
-                    ? `Account ID: ${store.stripe_account_id}` 
-                    : store?.stripe_account_id
-                    ? "Complete your setup to start receiving payments."
-                    : "You need to connect a Stripe account to accept payments."}
-                </p>
               </div>
-            </div>
-            
-            <Button 
-              variant={store?.stripe_connected ? "outline" : "default"}
-              size="sm"
-              onClick={async () => {
-                try {
-                  const res = await fetch(`/api/dashboard/stores/${store?.id}/connect-stripe`, { method: "POST" });
-                  const data = await res.json();
-                  if (data.url) {
-                    window.location.href = data.url;
-                  } else {
-                    alert("Failed to start Stripe onboarding: " + (data.error || "Unknown error"));
+              
+              <Button 
+                variant={store?.stripe_connected ? "outline" : "default"}
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(`/api/dashboard/stores/${store?.id}/connect-stripe`, { method: "POST" });
+                    const data = await res.json();
+                    if (data.url) {
+                      window.location.href = data.url;
+                    } else {
+                      alert("Failed to start Stripe onboarding: " + (data.error || "Unknown error"));
+                    }
+                  } catch (err) {
+                    console.error("Stripe connect error:", err);
+                    alert("An error occurred while connecting to Stripe.");
                   }
-                } catch (err) {
-                  console.error("Stripe connect error:", err);
-                  alert("An error occurred while connecting to Stripe.");
-                }
-              }}
-            >
-              {store?.stripe_account_id ? (
-                <>
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  {store?.stripe_connected ? "View/Update Stripe Account" : "Complete Setup"}
-                </>
-              ) : (
-                <>Connect Stripe</>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+                }}
+              >
+                {store?.stripe_account_id ? (
+                  <>
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    {store?.stripe_connected ? "View/Update Stripe Account" : "Complete Setup"}
+                  </>
+                ) : (
+                  <>Connect Stripe</>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* General Info */}
       <Card>

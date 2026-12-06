@@ -67,3 +67,17 @@ export function isCommerceHref(href: string | null | undefined): boolean {
   const normalized = path.replace(/^\/store\/[^/]+/, "");
   return /^\/(collections|product|cart|checkout)(?:\/|$|\?|#)/i.test(normalized);
 }
+
+export const SITE_MODE_HIDDEN_ONBOARDING_TASKS = new Set([
+  "add_products",
+  "set_shipping",
+  "connect_payments",
+]);
+
+export function filterOnboardingTasks<T extends { task_key: string }>(
+  tasks: T[],
+  isSiteMode = false
+): T[] {
+  if (!isSiteMode) return tasks;
+  return tasks.filter((task) => !SITE_MODE_HIDDEN_ONBOARDING_TASKS.has(task.task_key));
+}

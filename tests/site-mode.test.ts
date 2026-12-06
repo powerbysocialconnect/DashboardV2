@@ -5,11 +5,13 @@ import path from "node:path";
 
 import { getPlan, isRecognizedPlanName } from "@/lib/billing/plans";
 import {
+  filterOnboardingTasks,
   isCommerceHref,
   isSiteModeSkippedSection,
   isSiteModeStore,
   isSitePlanName,
 } from "@/lib/themes/siteMode";
+import { getOnboardingProgress } from "@/lib/stores/onboarding";
 import { assertStoreCanSellWithDeps } from "@/lib/headless/storeGate";
 import {
   getDashboardNavigation,
@@ -172,4 +174,39 @@ test("core and glowing headers and storefront routes wire site-mode guards", () 
     assert.match(src, /access\.isSiteMode|isSiteModeStore\(access\.store\)/, `${rel} should check site mode`);
     assert.match(src, /notFound\(\)/, `${rel} should return 404 in site mode`);
   }
+});
+
+test("filterOnboardingTasks excludes commerce tasks and updates progress in site mode", () => {
+  const sampleTasks = [
+    { task_key: "add_logo", is_completed: true },
+    { task_key: "add_products", is_completed: false },
+    { task_key: "configure_theme", is_completed: true },
+    { task_key: "set_shipping", is_completed: false },
+    { task_key: "connect_payments", is_completed: false },
+    { task_key: "add_store_info", is_completed: false },
+    { task_key: "preview_store", is_completed: false },
+    { task_key: "publish_store", is_completed: false },
+  ] as any[];
+
+  const storeFiltered = filterOnboardingTasks(sampleTasks, false);
+  assert.equal(storeFiltered.length, 8);
+  assert.deepEqual(getOnboardingProgress(storeFiltered), {
+    total: 8,
+    completed: 2,
+    percentage: 25,
+  });
+
+  const siteFiltered = filterOnboardingTasks(sampleTasks, true);
+  assert.deepEqual(
+    siteFiltered.map((t) => t.task_key),
+    ["add_logo", "configure_theme", "add_store_info", "preview_store", "publish_store"]
+  );
+  assert.deepEqual(getOnboardingProgress(siteFiltered), {
+    total: 5,
+    completed: 2,
+    percentage: 40,
+  });
+
+  const settingsSrc = fs.readFileSync(path.join(repoRoot, "app/dashboard/settings/page.tsx"), "utf8");
+  assert.match(settingsSrc, /!isSiteModeStore\(store\)/);
 });

@@ -3,18 +3,22 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import type { StoreOnboardingTask } from "@/types/database";
 import { getOnboardingProgress } from "@/lib/stores/onboarding";
+import { filterOnboardingTasks } from "@/lib/themes/siteMode";
 import { Progress } from "@/components/ui/progress";
 
 interface OnboardingChecklistProps {
   tasks: StoreOnboardingTask[];
+  isSiteMode?: boolean;
   onToggle?: (taskKey: string, completed: boolean) => void;
 }
 
 export function OnboardingChecklist({
   tasks,
+  isSiteMode = false,
   onToggle,
 }: OnboardingChecklistProps) {
-  const progress = getOnboardingProgress(tasks);
+  const visibleTasks = filterOnboardingTasks(tasks, isSiteMode);
+  const progress = getOnboardingProgress(visibleTasks);
 
   return (
     <div className="space-y-4">
@@ -30,7 +34,7 @@ export function OnboardingChecklist({
         <Progress value={progress.percentage} className="h-2" />
       </div>
       <div className="space-y-2">
-        {tasks.map((task) => (
+        {visibleTasks.map((task) => (
           <button
             key={task.id}
             onClick={async () => {

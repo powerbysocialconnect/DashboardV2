@@ -16,7 +16,7 @@ import type {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { filterOnboardingTasks, isSiteModeStore } from "@/lib/themes/siteMode";
 import {
   Card,
   CardContent,
@@ -637,13 +637,17 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {tasks.length > 0 && !store.onboarding_completed && (
+      {filterOnboardingTasks(tasks, siteMode).length > 0 && !store.onboarding_completed && (
         <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-[#141312]" />
             <h2 className={ui.subheading}>Setup Your Store</h2>
           </div>
-          <OnboardingChecklist tasks={tasks} onToggle={handleToggleTask} />
+          <OnboardingChecklist
+            tasks={tasks}
+            isSiteMode={siteMode}
+            onToggle={handleToggleTask}
+          />
         </section>
       )}
     </div>

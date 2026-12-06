@@ -1879,7 +1879,12 @@ export default function StoreDetailPage() {
                     }
                     return (
                       <>
-                        Current plan: <strong>{resolved.plan.displayName}</strong>
+                        Current plan:{" "}
+                        <strong>
+                          {resolved.slug === "starter-site"
+                            ? "Starter Site (retired, same as Launch Store)"
+                            : resolved.plan.displayName}
+                        </strong>
                         {resolved.plan.transactionFeePercent > 0 && (
                           <span className="ml-1 text-amber-600">
                             ({resolved.plan.transactionFeePercent}% commission per sale)
@@ -1899,7 +1904,7 @@ export default function StoreDetailPage() {
                     <SelectValue placeholder="Select a plan" />
                   </SelectTrigger>
                   <SelectContent>
-                    {UNIQUE_PLANS.map((p) => (
+                    {UNIQUE_PLANS.filter((p) => p.sellable).map((p) => (
                       <SelectItem key={p.name} value={p.name}>
                         {p.displayName}
                         {p.priceMonthly === 0

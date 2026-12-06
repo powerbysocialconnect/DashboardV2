@@ -275,7 +275,7 @@ const planDefinitions = {
     allowedThemes: ["core"],
     customDomain: false,
     includesDomainOnAnnual: false,
-    sellable: true,
+    sellable: false,
     features: {
       customDomain: false,
       themeCustomization: false,

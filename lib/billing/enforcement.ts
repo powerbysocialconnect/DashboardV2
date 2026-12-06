@@ -4,6 +4,10 @@ import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
   allowed: boolean;
+  code?: "plan_limit";
+  limit?: number | null;
+  used?: number;
+  plan?: string;
   currentCount: number;
   maxAllowed: number;
   message?: string;
@@ -106,7 +110,7 @@ export async function checkProductLimit(
 ): Promise<PlanLimitCheck> {
   const plan = getPlan(planName);
 
-  if (plan.maxProducts === -1) {
+  if (plan.maxProducts === null || plan.maxProducts === -1) {
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
   }
 
@@ -120,6 +124,10 @@ export async function checkProductLimit(
   if (currentCount >= plan.maxProducts) {
     return {
       allowed: false,
+      code: "plan_limit",
+      limit: plan.maxProducts,
+      used: currentCount,
+      plan: plan.name,
       currentCount,
       maxAllowed: plan.maxProducts,
       message: `You've reached the ${plan.displayName} plan limit of ${plan.maxProducts} products. Upgrade to add more.`,

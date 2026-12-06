@@ -1,11 +1,15 @@
 export interface PlanDefinition {
   name: string;
   displayName: string;
-  maxProducts: number;
+  maxProducts: number | null;
   maxPages: number | null;
   maxOrdersPerMonth: number | null;
   maxStorageMb: number;
+  maxBandwidthGbMonthly: number;
   allowedThemes?: string[] | null;
+  customDomain: boolean;
+  includesDomainOnAnnual: boolean;
+  sellable: boolean;
   features: {
     customDomain: boolean;
     themeCustomization: boolean;
@@ -34,12 +38,16 @@ export interface PlanDefinition {
 const planDefinitions = {
   launch: {
     name: "launch",
-    displayName: "🚀 Launch Store",
-    maxProducts: 25,
-    maxPages: null,
+    displayName: "Launch Store",
+    maxProducts: null,
+    maxPages: 5,
     maxOrdersPerMonth: null,
-    maxStorageMb: 2000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
     allowedThemes: ["core"],
+    customDomain: false,
+    includesDomainOnAnnual: false,
+    sellable: true,
     features: {
       customDomain: false,
       themeCustomization: false,
@@ -63,12 +71,16 @@ const planDefinitions = {
   },
   starter: {
     name: "starter",
-    displayName: "🌱 Starter Store",
+    displayName: "Entry Online Store",
     maxProducts: 50,
-    maxPages: null,
+    maxPages: 5,
     maxOrdersPerMonth: null,
-    maxStorageMb: 5000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
     allowedThemes: ["core", "glowing"],
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -89,14 +101,18 @@ const planDefinitions = {
     projectAttachmentsPerMonth: 10,
     replyTimePromise: "1–2 business days",
   },
-  premium: {
-    name: "premium",
-    displayName: "💎 Premium Store",
-    maxProducts: 100,
+  "growth-store": {
+    name: "growth-store",
+    displayName: "Growth Store",
+    maxProducts: null,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 10000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -109,8 +125,40 @@ const planDefinitions = {
       removeBranding: true,
       contactEmailNotify: true,
     },
-    priceMonthly: 14.99,
-    priceYearly: 144,
+    priceMonthly: 15,
+    priceYearly: 150,
+    trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 20,
+    replyTimePromise: "1–2 business days",
+  },
+  premium: {
+    name: "premium",
+    displayName: "Premium Store",
+    maxProducts: null,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 10240,
+    maxBandwidthGbMonthly: 100,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: true,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 20,
+    priceYearly: 200,
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 100,
@@ -120,11 +168,15 @@ const planDefinitions = {
   maintenance: {
     name: "maintenance",
     displayName: "🔧 Store Maintenance",
-    maxProducts: -1,
+    maxProducts: null,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 50000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -147,12 +199,16 @@ const planDefinitions = {
   },
   pro: {
     name: "pro",
-    displayName: "🏆 Pro Store",
-    maxProducts: -1,
+    displayName: "Pro Store",
+    maxProducts: null,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 100000,
+    maxStorageMb: 51200,
+    maxBandwidthGbMonthly: 250,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -176,12 +232,16 @@ const planDefinitions = {
   },
   custom: {
     name: "custom",
-    displayName: "✨ Custom Store",
-    maxProducts: -1,
+    displayName: "Custom Store",
+    maxProducts: null,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 500000,
+    maxStorageMb: 102400,
+    maxBandwidthGbMonthly: 500,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -210,8 +270,12 @@ const planDefinitions = {
     maxProducts: 0,
     maxPages: 1,
     maxOrdersPerMonth: null,
-    maxStorageMb: 1000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
     allowedThemes: ["core"],
+    customDomain: false,
+    includesDomainOnAnnual: false,
+    sellable: true,
     features: {
       customDomain: false,
       themeCustomization: false,
@@ -235,12 +299,16 @@ const planDefinitions = {
   },
   "basic-site": {
     name: "basic-site",
-    displayName: "Basic Site",
+    displayName: "Entry Website",
     maxProducts: 0,
     maxPages: 3,
     maxOrdersPerMonth: null,
-    maxStorageMb: 2000,
+    maxStorageMb: 1024,
+    maxBandwidthGbMonthly: 15,
     allowedThemes: ["core", "glowing"],
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -253,22 +321,58 @@ const planDefinitions = {
       removeBranding: true,
       contactEmailNotify: true,
     },
-    priceMonthly: 9,
-    priceYearly: 86,
+    priceMonthly: 10,
+    priceYearly: 100,
     trialDays: 0,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 20,
     projectAttachmentsPerMonth: 5,
     replyTimePromise: "1–2 business days",
   },
+  "growth-site": {
+    name: "growth-site",
+    displayName: "Growth Website",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 15,
+    priceYearly: 150,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 15,
+    replyTimePromise: "1–2 business days",
+  },
   "maintenance-site": {
     name: "maintenance-site",
     displayName: "Maintenance Site",
     maxProducts: 0,
-    maxPages: 10,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 5000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -293,10 +397,14 @@ const planDefinitions = {
     name: "pro-site",
     displayName: "Pro Site",
     maxProducts: 0,
-    maxPages: 20,
+    maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 10000,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: false,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -324,8 +432,12 @@ const planDefinitions = {
     maxProducts: 0,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 50000,
+    maxStorageMb: 102400,
+    maxBandwidthGbMonthly: 500,
     allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: true,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -362,6 +474,8 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
     normalized.includes("launch") ||
     normalized.includes("starter") ||
     normalized.includes("basic") ||
+    normalized.includes("entry") ||
+    normalized.includes("growth") ||
     normalized.includes("premium") ||
     normalized.includes("maintain") ||
     normalized.includes("maintenance") ||
@@ -372,11 +486,12 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
 
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
-  
+
   const normalized = planName.toLowerCase().trim();
 
-  if (normalized.includes("site")) {
-    if (normalized.includes("basic")) return PLANS["basic-site"];
+  if (normalized.includes("site") || normalized.includes("website")) {
+    if (normalized.includes("basic") || normalized.includes("entry")) return PLANS["basic-site"];
+    if (normalized.includes("growth")) return PLANS["growth-site"];
     if (normalized.includes("maintain") || normalized.includes("maintenance")) {
       return PLANS["maintenance-site"];
     }
@@ -384,14 +499,17 @@ export function getPlan(planName: string | null | undefined): PlanDefinition {
     if (normalized.includes("custom")) return PLANS["custom-site"];
     if (normalized.includes("starter")) return PLANS["starter-site"];
   }
-  
+
+  if (normalized.includes("growth")) return PLANS["growth-store"];
   if (normalized.includes("launch")) return PLANS.launch;
-  if (normalized.includes("starter")) return PLANS.starter;
+  if (normalized.includes("starter") || normalized.includes("entry")) return PLANS.starter;
   if (normalized.includes("premium")) return PLANS.premium;
-  if (normalized === "maintain-store" || normalized.includes("maintenance")) return PLANS.maintenance;
+  if (normalized === "maintain-store" || normalized.includes("maintain") || normalized.includes("maintenance")) {
+    return PLANS.maintenance;
+  }
   if (normalized.includes("pro")) return PLANS.pro;
   if (normalized.includes("custom")) return PLANS.custom;
-  
+
   return PLANS[normalized] || PLANS.starter;
 }
 

@@ -5,7 +5,7 @@ import { getSitePlanLabel, STORE_PLANS_URL } from "@/lib/themes/siteMode";
 
 test("site plan label uses the plan's display name", () => {
   assert.equal(getSitePlanLabel({ current_plan_name: "starter-site" }), "Starter Site");
-  assert.equal(getSitePlanLabel({ current_plan_name: "basic-site" }), "Basic Site");
+  assert.equal(getSitePlanLabel({ current_plan_name: "basic-site" }), "Entry Website");
 });
 
 test("site plan label falls back when the plan is unknown", () => {

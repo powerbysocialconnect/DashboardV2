@@ -5,7 +5,7 @@ export interface PlanDefinition {
   maxPages: number | null;
   maxOrdersPerMonth: number | null;
   maxStorageMb: number;
-  maxBandwidthGbMonthly: number;
+  maxBandwidthGbMonthly: number | null;
   allowedThemes?: string[] | null;
   customDomain: boolean;
   includesDomainOnAnnual: boolean;
@@ -237,7 +237,7 @@ const planDefinitions = {
     maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 102400,
-    maxBandwidthGbMonthly: 500,
+    maxBandwidthGbMonthly: null,
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,
@@ -433,7 +433,7 @@ const planDefinitions = {
     maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 102400,
-    maxBandwidthGbMonthly: 500,
+    maxBandwidthGbMonthly: null,
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,

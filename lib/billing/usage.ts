@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendResendEmail } from "@/lib/email/resend";
 import { getPlan } from "./plans";
+
+export const FAIR_USE_BANDWIDTH_GB = 2000;
 
 export type UsageAlertState = "none" | "warn" | "limit";
 
@@ -73,7 +76,10 @@ export function computeUsageSummary(input: {
   const productsLimit = plan.maxProducts;
   const pagesLimit = plan.maxPages;
   const storageLimit = plan.maxStorageMb;
-  const bandwidthLimit = plan.maxBandwidthGbMonthly + Math.max(0, input.extraBandwidthGb ?? 0);
+  const bandwidthLimit =
+    plan.maxBandwidthGbMonthly === null
+      ? null
+      : plan.maxBandwidthGbMonthly + Math.max(0, input.extraBandwidthGb ?? 0);
 
   const productsUsed = Math.max(0, input.productCount);
   const pagesUsed = Math.max(0, input.pageCount);
@@ -256,10 +262,35 @@ export async function recordStorefrontPageView(
   });
 }
 
+export async function flagForAdminReview(
+  admin: SupabaseClient,
+  store: { id: string; name?: string | null; subdomain?: string | null; current_plan_name?: string | null },
+  message: string,
+  payload: { metric: string; used_gb: number; plan: string; reason: string },
+  sendAdminEmail: typeof sendResendEmail = sendResendEmail
+): Promise<void> {
+  await admin.from("store_events").insert({
+    store_id: store.id,
+    source: "system",
+    event_type: "usage.admin_review",
+    event_status: "warning",
+    payload,
+  });
+
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || "support@pixeocommerce.com";
+  await sendAdminEmail({
+    to: adminEmail,
+    subject: `[Admin Review] ${store.name || store.subdomain || store.id} bandwidth (${payload.used_gb} GB)`,
+    text: message,
+  });
+}
+
 export async function processDailyUsageAlerts(
   admin: SupabaseClient,
-  now = new Date()
+  now = new Date(),
+  opts?: { sendAdminEmail?: typeof sendResendEmail }
 ): Promise<{ checked: number; alertsCreated: number }> {
+  const sendAdminEmail = opts?.sendAdminEmail ?? sendResendEmail;
   const { monthStart, monthKey } = getMonthWindow(now);
   const { data: stores } = await admin
     .from("stores")
@@ -283,6 +314,37 @@ export async function processDailyUsageAlerts(
     ];
 
     for (const m of metrics) {
+      if (m.key === "bandwidth" && m.limit === null) {
+        if (m.used >= FAIR_USE_BANDWIDTH_GB) {
+          const idempotencyKey = `usage:${store.id}:bandwidth:${monthKey}:fairuse`;
+          const { data: inserted } = await admin
+            .from("store_usage_alerts")
+            .upsert(
+              {
+                idempotency_key: idempotencyKey,
+                store_id: store.id,
+                metric: m.key,
+                month: monthStart,
+                threshold: FAIR_USE_BANDWIDTH_GB,
+              },
+              { onConflict: "idempotency_key", ignoreDuplicates: true }
+            )
+            .select("idempotency_key");
+
+          if (inserted && inserted.length > 0) {
+            alertsCreated++;
+            await flagForAdminReview(
+              admin,
+              store,
+              `[usage] Store ${store.name || store.subdomain} reached ${m.used} GB estimated monthly bandwidth on ${plan.displayName} (fair-use threshold ${FAIR_USE_BANDWIDTH_GB} GB). Flagged for internal review.`,
+              { metric: "bandwidth", used_gb: m.used, plan: plan.displayName, reason: "fair_use_2000gb" },
+              sendAdminEmail
+            );
+          }
+        }
+        continue;
+      }
+
       if (m.limit === null || m.limit <= 0) continue;
       const pct = Math.round((m.used / m.limit) * 100);
       const thresholds = m.key === "bandwidth" ? [80, 100, 150] : [80, 100];
@@ -308,14 +370,13 @@ export async function processDailyUsageAlerts(
         alertsCreated++;
 
         if (threshold === 150 && m.key === "bandwidth") {
-          await admin.from("project_notes").insert({
-            store_id: store.id,
-            sender_role: "admin",
-            sender_name: "PixeoCommerce",
-            body: `[usage] Store ${store.name || store.subdomain} reached ${pct}% of estimated monthly bandwidth on ${plan.displayName}. Flagged for manual review.`,
-            is_read: false,
-            is_urgent: true,
-          });
+          await flagForAdminReview(
+            admin,
+            store,
+            `[usage] Store ${store.name || store.subdomain} reached ${pct}% (${m.used} GB) of estimated monthly bandwidth on ${plan.displayName}. Flagged for internal review.`,
+            { metric: "bandwidth", used_gb: m.used, plan: plan.displayName, reason: "over_150_pct" },
+            sendAdminEmail
+          );
         } else {
           await admin.from("project_notes").insert({
             store_id: store.id,

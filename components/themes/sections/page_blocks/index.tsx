@@ -470,6 +470,21 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
     );
   }
 
+  if (section.style === "columns") {
+    return (
+      <section className="w-full bg-[var(--pc-bg)] px-4 md:px-8 lg:px-12">
+        <div className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
+          {items.map((item: any, idx: number) => (
+            <div key={idx} className="md:px-8 space-y-1">
+              <h3 className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
+              {item.subtitle && <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
@@ -590,6 +605,43 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const tiles = Array.isArray(section.tiles) ? section.tiles : [];
   if (tiles.length === 0) return null;
+  if (section.variant === "caption-card") {
+    return (
+      <section className="w-full py-8 md:py-12 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {tiles.map((tile: any, idx: number) => {
+            const rawLink = tile.buttonLink || "/collections/all";
+            const linkable = !(isSiteMode && isCommerceHref(rawLink));
+            const href = rawLink.startsWith("http") ? rawLink : getStoreLink(rawLink);
+            const body = (
+              <>
+                {tile.image ? (
+                  <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
+                ) : (
+                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                )}
+                <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
+                  {tile.eyebrow && (
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
+                  )}
+                  {tile.title && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
+                  {tile.buttonLabel && (
+                    <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
+                  )}
+                </div>
+              </>
+            );
+            const cls = "relative aspect-[4/3] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end";
+            return linkable ? (
+              <Link key={idx} href={href} className={cls}>{body}</Link>
+            ) : (
+              <div key={idx} className={cls}>{body}</div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -642,7 +694,13 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-2">
+          <h2
+            className={
+              section.variant === "editorial"
+                ? "pc-heading text-3xl md:text-4xl text-[var(--pc-text)] mb-4"
+                : "pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-2"
+            }
+          >
             {section.heading}
           </h2>
         )}

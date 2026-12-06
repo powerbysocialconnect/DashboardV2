@@ -44,6 +44,69 @@ export default function GlowingFooter() {
     );
   }
 
+  const linkColumns: { title?: string; links?: string }[] = Array.isArray(footerSection.linkColumns)
+    ? footerSection.linkColumns
+    : [];
+
+  if (footerStyle === "columns" && linkColumns.length > 0) {
+    const parseLinks = (raw?: string) =>
+      (raw || "")
+        .split(String.fromCharCode(10))
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [label, href] = line.split("|").map((p) => p.trim());
+          return { label, href: href || "/" };
+        });
+    return (
+      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-8">
+            <div className="space-y-3">
+              <Link href={getStoreLink("/")} className="pc-heading text-base tracking-[0.18em] uppercase text-[var(--pc-text)] inline-block">
+                {storeName}
+              </Link>
+              {description && (
+                <p className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+              )}
+            </div>
+            {linkColumns.map((col, i) => (
+              <div key={i} className="space-y-3">
+                {col.title && <p className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
+                <ul className="flex flex-col gap-3">
+                  {parseLinks(col.links).map((l, j) => (
+                    <li key={j}>
+                      <Link
+                        href={l.href.startsWith("http") ? l.href : getStoreLink(l.href)}
+                        className="inline-block py-1 text-xs text-[var(--pc-text)] hover:opacity-60"
+                      >
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
+          <div className="pt-6 border-t border-[var(--pc-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[11px] uppercase tracking-[0.25em] text-[var(--pc-muted)]">{copyrightText}</p>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   if (footerStyle === "columns") {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">

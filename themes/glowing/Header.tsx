@@ -10,6 +10,7 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import GlowingStyles from "./GlowingStyles";
 
 export default function GlowingHeader() {
   const router = useRouter();
@@ -35,6 +36,8 @@ export default function GlowingHeader() {
   };
 
   return (
+    <>
+    <GlowingStyles />
     <header
       className={cn(
         "z-40 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] [container-type:inline-size]",
@@ -125,5 +128,6 @@ export default function GlowingHeader() {
         </div>
       </div>
     </header>
+    </>
   );
 }

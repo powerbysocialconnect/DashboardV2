@@ -15,6 +15,45 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
   const bg = settings.backgroundColor || "var(--pc-surface)";
   const fg = settings.textColor || "var(--pc-text)";
 
+  if (variant === "split") {
+    return (
+      <section style={{ backgroundColor: bg, color: fg }} className="py-12 md:py-16">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid md:grid-cols-2 gap-8 items-center">
+          <div>
+            {heading && <h2 className="pc-heading text-3xl md:text-4xl mb-2">{heading}</h2>}
+            {subheading && <p className="text-sm opacity-80">{subheading}</p>}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (email.trim()) setSubmitted(true);
+            }}
+            className="flex gap-3"
+          >
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={placeholder}
+              aria-label={placeholder}
+              className="flex-1 min-w-0 h-12 bg-transparent border border-[var(--pc-text)] rounded-[999px] px-5 text-sm focus:outline-none"
+            />
+            {buttonLabel && (
+              <button
+                type="submit"
+                data-pc-button
+                className="h-12 px-7 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[11px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
+              >
+                {submitted ? "✓" : buttonLabel}
+              </button>
+            )}
+          </form>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className={cn(

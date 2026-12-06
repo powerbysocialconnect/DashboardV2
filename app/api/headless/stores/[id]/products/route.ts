@@ -7,6 +7,7 @@ import {
 } from "@/lib/headless/http";
 import { normalizeHeadlessVariants } from "@/lib/headless/variants";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
+import { buildProductPage, loadGlobalFor } from "@/lib/custom-storefront/headless";
 
 export async function OPTIONS(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -51,7 +52,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       .from("products")
       .select(
         `
-        id,name,description,price,compare_at_price,image_urls,stock,active,
+        id,name,description,price,compare_at_price,image_urls,stock,active,category,new_arrival,custom_content,
         ${categorySelect},
         ${variantSelect}
       `,
@@ -98,6 +99,14 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       );
     }
 
+    const globalContent = await loadGlobalFor(gate.store);
+    const pages = new Map<string, Awaited<ReturnType<typeof buildProductPage>>>();
+    if (globalContent) {
+      for (const p of (rawProducts || []) as any[]) {
+        pages.set(p.id, await buildProductPage(gate.store, { id: p.id, price: p.price, compare_at_price: p.compare_at_price, new_arrival: p.new_arrival ?? null, category: p.category ?? null, custom_content: p.custom_content ?? null }, { withRelated: false, globalContent }));
+      }
+    }
+
     const products = (rawProducts || []).map((p: any) => {
       const activeVariants = (p.product_variants || []).filter((v: any) => v.active);
       const has_variants = activeVariants.length > 0;
@@ -136,6 +145,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         price_max,
         variant_count: activeVariants.length,
         categories,
+        ...(pages.get(p.id) ? { page: pages.get(p.id) } : {}),
       };
 
       if (!includeVariants) {

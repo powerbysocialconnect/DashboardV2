@@ -8,6 +8,7 @@ import {
 } from "@/lib/headless/http";
 import { normalizeHeadlessVariants, pruneOptionGroups } from "@/lib/headless/variants";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
+import { buildProductPage } from "@/lib/custom-storefront/headless";
 
 export async function OPTIONS(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function OPTIONS(
 }
 
 const PRODUCT_DETAIL_SELECT =
-  "id,name,description,price,compare_at_price,image_urls,stock,active,product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
+  "id,name,description,price,compare_at_price,image_urls,stock,active,category,new_arrival,custom_content,product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
 
 export async function GET(
   request: NextRequest,
@@ -143,6 +144,19 @@ export async function GET(
       price_max = Math.max(...prices);
     }
 
+    const page = await buildProductPage(
+      gate.store,
+      {
+        id: rawProduct.id,
+        price: rawProduct.price,
+        compare_at_price: rawProduct.compare_at_price,
+        new_arrival: rawProduct.new_arrival ?? null,
+        category: rawProduct.category ?? null,
+        custom_content: (rawProduct.custom_content as Record<string, unknown> | null) ?? null,
+      },
+      { withRelated: true }
+    );
+
     const product = {
       id: rawProduct.id,
       name: rawProduct.name,
@@ -161,6 +175,7 @@ export async function GET(
       product_variants: normalizedVariants,
       default_variant_id:
         normalizedVariants.find((v) => v.is_default)?.id || normalizedVariants[0]?.id || null,
+      ...(page ? { page } : {}),
       _deprecated:
         "Legacy JSON fields (colors, sizes, variants) are deprecated. Use product_option_groups and product_variants relational fields.",
     };

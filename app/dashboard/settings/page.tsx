@@ -42,6 +42,7 @@ import {
 } from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { getContentSchema } from "@/lib/custom-storefront/registry";
 import { getPlan } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
@@ -588,6 +589,29 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {store && getContentSchema(store) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Storefront Content
+            </CardTitle>
+            <CardDescription>Edit the header, product tab defaults, trust row, size guide and footer.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Site-wide text</p>
+                <p className="text-xs text-muted-foreground">Changes show on your storefront after it refreshes</p>
+              </div>
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/settings/storefront-content">Edit content</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Fulfillment Settings */}
       <Card>

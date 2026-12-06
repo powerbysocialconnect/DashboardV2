@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 
 const LIVE_REF = "lsfyeemzwegsakcosmxa";
 const TEST_REF = "cxxejzrxeqydygwxpalz";
+const SHARED_TEST_PASSWORD = process.env.PREVIEW_TEST_PASSWORD || "PixeoLocalTest!2026";
 
 const dashboardDir = process.cwd();
 const envPath = path.join(dashboardDir, ".env.preview.local");
@@ -42,10 +43,10 @@ function readSecret(envKey: string, vaultFile: string): string {
   return existsSync(p) ? readFileSync(p, "utf8").trim() : "";
 }
 
-const liveDbUrl = readSecret("SUPABASE_DATABASE_URL", "SUPABASE_DATABASE_URL");
+const liveDbUrlRaw = readSecret("SUPABASE_DATABASE_URL", "SUPABASE_DATABASE_URL");
 const testDbPassword = readSecret("PIXEOCOMMERCE_TEST_DB_PASSWORD", "PIXEOCOMMERCE_TEST_DB_PASSWORD");
 
-if (!liveDbUrl || !liveDbUrl.includes(LIVE_REF) || liveDbUrl.includes(TEST_REF)) {
+if (!liveDbUrlRaw || !liveDbUrlRaw.includes(LIVE_REF) || liveDbUrlRaw.includes(TEST_REF)) {
   console.error(
     `[preview:copy-live] REFUSING TO RUN: source SUPABASE_DATABASE_URL must target ${LIVE_REF} and never ${TEST_REF}.`
   );
@@ -55,6 +56,13 @@ if (!testDbPassword) {
   console.error("[preview:copy-live] Missing PIXEOCOMMERCE_TEST_DB_PASSWORD.");
   process.exit(1);
 }
+
+const liveParsed = new URL(liveDbUrlRaw);
+const liveHost = liveParsed.hostname;
+const livePort = liveParsed.port || "5432";
+const liveUser = decodeURIComponent(liveParsed.username);
+const livePassword = decodeURIComponent(liveParsed.password);
+const liveDatabase = liveParsed.pathname.replace(/^\//, "") || "postgres";
 
 function findPsql(): string {
   if (process.env.PSQL_BIN) return process.env.PSQL_BIN;
@@ -73,11 +81,25 @@ const psql = findPsql();
 
 function queryLiveJson(sql: string): Record<string, unknown>[] {
   const wrapped = `SET default_transaction_read_only = on; BEGIN READ ONLY; SELECT COALESCE(json_agg(t), '[]'::json)::text FROM (${sql}) t; COMMIT;`;
-  const out = execFileSync(psql, [liveDbUrl, "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", wrapped], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on" },
-  });
+  let out = "";
+  try {
+    out = execFileSync(
+      psql,
+      ["-h", liveHost, "-p", livePort, "-U", liveUser, "-d", liveDatabase, "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", wrapped],
+      {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        env: {
+          ...process.env,
+          PGPASSWORD: livePassword,
+          PGSSLMODE: "require",
+          PGOPTIONS: "-c default_transaction_read_only=on",
+        },
+      }
+    );
+  } catch {
+    throw new Error("[preview:copy-live] Read-only query against live source failed.");
+  }
   const lines = out
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -86,55 +108,68 @@ function queryLiveJson(sql: string): Record<string, unknown>[] {
 }
 
 function runTestPsql(args: string[]): string {
-  return execFileSync(
-    psql,
-    [
-      "-h",
-      "aws-1-eu-west-2.pooler.supabase.com",
-      "-p",
-      "5432",
-      "-U",
-      `postgres.${TEST_REF}`,
-      "-d",
-      "postgres",
-      "-X",
-      "-v",
-      "ON_ERROR_STOP=1",
-      ...args,
-    ],
-    {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, PGPASSWORD: testDbPassword, PGSSLMODE: "require" },
-    }
-  );
+  try {
+    return execFileSync(
+      psql,
+      [
+        "-h",
+        "aws-1-eu-west-2.pooler.supabase.com",
+        "-p",
+        "5432",
+        "-U",
+        `postgres.${TEST_REF}`,
+        "-d",
+        "postgres",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        ...args,
+      ],
+      {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        env: { ...process.env, PGPASSWORD: testDbPassword, PGSSLMODE: "require" },
+      }
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const stderr = (err as { stderr?: string })?.stderr || "";
+    throw new Error(`[preview:copy-live] Target DB command failed: ${stderr || msg}`);
+  }
 }
 
-function sqlLiteral(val: unknown): string {
-  if (val === null || val === undefined) return "NULL";
-  if (typeof val === "boolean") return val ? "TRUE" : "FALSE";
-  if (typeof val === "number") return Number.isFinite(val) ? String(val) : "NULL";
-  if (Array.isArray(val)) {
-    if (val.length === 0) return "ARRAY[]::text[]";
-    return `ARRAY[${val.map((v) => sqlLiteral(String(v))).join(",")}]::text[]`;
+function dollarQuote(text: string): string {
+  let tag = `pxc_${randomBytes(6).toString("hex")}`;
+  while (text.includes(`$${tag}$`)) {
+    tag = `pxc_${randomBytes(6).toString("hex")}`;
   }
-  if (typeof val === "object") {
-    return `${sqlLiteral(JSON.stringify(val))}::jsonb`;
-  }
-  const s = String(val);
-  return `'${s.replace(/'/g, "''")}'`;
+  return `$${tag}$${text}$${tag}$`;
 }
 
-function buildInserts(table: string, rows: Record<string, unknown>[], conflictCol?: string): string {
+function buildPopulateInserts(table: string, rows: Record<string, unknown>[], conflictCol?: string): string {
   if (rows.length === 0) return "";
-  const cols = Object.keys(rows[0]);
-  const colList = cols.map((c) => `"${c}"`).join(", ");
-  const stmts = rows.map((row) => {
-    const vals = cols.map((c) => sqlLiteral(row[c])).join(", ");
-    const conflict = conflictCol ? ` ON CONFLICT ("${conflictCol}") DO NOTHING` : "";
-    return `INSERT INTO ${table} (${colList}) VALUES (${vals})${conflict};`;
-  });
-  return stmts.join("\n") + "\n";
+  const jsonText = JSON.stringify(rows);
+  const dq = dollarQuote(jsonText);
+  const conflict = conflictCol ? ` ON CONFLICT ("${conflictCol}") DO NOTHING` : "";
+  return `INSERT INTO ${table} SELECT * FROM jsonb_populate_recordset(NULL::${table}, ${dq}::jsonb)${conflict};\n`;
+}
+
+const EMAIL_IN_TEXT_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+function scrubFreeTextEmails(value: unknown): unknown {
+  if (typeof value === "string") {
+    return value.replace(EMAIL_IN_TEXT_RE, (m) =>
+      m.endsWith("@test.pixeocommerce.local") ? m : "redacted@test.pixeocommerce.local"
+    );
+  }
+  if (Array.isArray(value)) return value.map(scrubFreeTextEmails);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = scrubFreeTextEmails(v);
+    }
+    return out;
+  }
+  return value;
 }
 
 const SKIPPED_TABLES = [
@@ -188,6 +223,24 @@ const PRODUCT_CHILD_TABLES = [
   "shipping_methods",
 ];
 
+const ALL_COPIED_PUBLIC_TABLES = [
+  ...COPY_AS_IS_TABLES,
+  "profiles",
+  "stores",
+  ...STORE_CHILD_TABLES,
+  "store_domains",
+  "store_billing_settings",
+  "products",
+  ...PRODUCT_CHILD_TABLES,
+  "discounts",
+  "customers",
+  "customer_addresses",
+  "orders",
+  "order_items",
+  "contact_messages",
+  "project_notes",
+];
+
 const tempDir = mkdtempSync(path.join(os.tmpdir(), "pxc-copy-live-"));
 
 try {
@@ -197,7 +250,6 @@ try {
   const authUsersRaw = queryLiveJson("SELECT id, created_at, updated_at FROM auth.users ORDER BY created_at NULLS LAST, id");
 
   const adminSet = new Set(profilesRaw.filter((p) => p.is_admin === true).map((p) => String(p.id)));
-  const sharedPassword = `PreviewCopy-${randomBytes(9).toString("base64url")}!26`;
 
   let adminIdx = 0;
   let ownerIdx = 0;
@@ -217,7 +269,7 @@ try {
     loginList.push({ id, email, role: isAdmin ? "admin" : "owner" });
   }
 
-  let sqlOut = "BEGIN;\nSET LOCAL session_replication_role = 'origin';\n";
+  let sqlOut = "BEGIN;\n";
 
   // Wipe target public data (keep baseline structure) + auth.users
   sqlOut += `TRUNCATE TABLE
@@ -235,35 +287,45 @@ try {
   sqlOut += "DELETE FROM auth.users;\n";
 
   for (const t of COPY_AS_IS_TABLES) {
-    const rows = queryLiveJson(`SELECT * FROM public.${t}`);
-    sqlOut += buildInserts(`public.${t}`, rows);
+    const rows = queryLiveJson(`SELECT * FROM public.${t}`).map((r) => scrubFreeTextEmails(r) as Record<string, unknown>);
+    sqlOut += buildPopulateInserts(`public.${t}`, rows);
   }
 
-  // auth.users (no identities, sessions, refresh_tokens or MFA factors)
+  // auth.users + auth.identities (no sessions, refresh_tokens or MFA factors)
   for (const u of authUsersRaw) {
     const id = String(u.id);
     const email = emailById.get(id)!;
     const fullName = nameById.get(id)!;
+    const idDq = dollarQuote(id);
+    const emailDq = dollarQuote(email);
+    const pwDq = dollarQuote(SHARED_TEST_PASSWORD);
+    const metaDq = dollarQuote(JSON.stringify({ full_name: fullName }));
+    const identDq = dollarQuote(JSON.stringify({ sub: id, email }));
     sqlOut += `INSERT INTO auth.users (
       instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) VALUES (
-      '00000000-0000-0000-0000-000000000000', ${sqlLiteral(id)}::uuid,
-      'authenticated', 'authenticated', ${sqlLiteral(email)},
-      extensions.crypt(${sqlLiteral(sharedPassword)}, extensions.gen_salt('bf')),
+      '00000000-0000-0000-0000-000000000000', ${idDq}::uuid,
+      'authenticated', 'authenticated', ${emailDq},
+      extensions.crypt(${pwDq}, extensions.gen_salt('bf')),
       now(), '{"provider":"email","providers":["email"]}'::jsonb,
-      ${sqlLiteral({ full_name: fullName })},
-      COALESCE(${sqlLiteral(u.created_at)}::timestamptz, now()),
-      COALESCE(${sqlLiteral(u.updated_at)}::timestamptz, now()),
+      ${metaDq}::jsonb,
+      COALESCE(${dollarQuote(String(u.created_at || ""))}::timestamptz, now()),
+      COALESCE(${dollarQuote(String(u.updated_at || ""))}::timestamptz, now()),
       '', '', '', ''
     );\n`;
+    sqlOut += `INSERT INTO auth.identities (
+      id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
+    ) VALUES (
+      ${idDq}::uuid, ${idDq}::uuid, ${identDq}::jsonb, 'email', ${idDq}, now(), now(), now()
+    ) ON CONFLICT DO NOTHING;\n`;
   }
 
   // profiles (anonymised + stripped)
   const profilesClean = profilesRaw.map((p) => {
     const id = String(p.id);
-    return {
+    return scrubFreeTextEmails({
       ...p,
       email: emailById.get(id) ?? `owner-${++ownerIdx}@test.pixeocommerce.local`,
       full_name: nameById.get(id) ?? `Test Owner ${ownerIdx}`,
@@ -271,25 +333,30 @@ try {
       avatar_url: null,
       stripe_customer_id: null,
       stripe_subscription_id: null,
-    };
+    }) as Record<string, unknown>;
   });
-  sqlOut += buildInserts("public.profiles", profilesClean, "id");
+  sqlOut += buildPopulateInserts("public.profiles", profilesClean, "id");
 
-  // stores (strip secrets)
+  // stores (strip secrets, custom_domain, custom_storefront_url)
   const storesRaw = queryLiveJson("SELECT * FROM public.stores");
-  const storesClean = storesRaw.map((s) => ({
-    ...s,
-    stripe_account_id: null,
-    stripe_connected: false,
-    contact_email: "owner@test.pixeocommerce.local",
-    pause_note_private: null,
-    disabled_note_private: null,
-  }));
-  sqlOut += buildInserts("public.stores", storesClean);
+  const storesClean = storesRaw.map((s) =>
+    scrubFreeTextEmails({
+      ...s,
+      stripe_account_id: null,
+      stripe_connected: false,
+      contact_email: "owner@test.pixeocommerce.local",
+      pause_note_private: null,
+      disabled_note_private: null,
+      custom_domain: null,
+      domain_verified: false,
+      custom_storefront_url: null,
+    }) as Record<string, unknown>
+  );
+  sqlOut += buildPopulateInserts("public.stores", storesClean);
 
   for (const t of STORE_CHILD_TABLES) {
-    const rows = queryLiveJson(`SELECT * FROM public.${t}`);
-    sqlOut += buildInserts(`public.${t}`, rows);
+    const rows = queryLiveJson(`SELECT * FROM public.${t}`).map((r) => scrubFreeTextEmails(r) as Record<string, unknown>);
+    sqlOut += buildPopulateInserts(`public.${t}`, rows);
   }
 
   // store_domains (strip verification / DNS tokens)
@@ -299,38 +366,42 @@ try {
     dns_records: null,
     last_error: null,
   }));
-  sqlOut += buildInserts("public.store_domains", domainsClean);
+  sqlOut += buildPopulateInserts("public.store_domains", domainsClean);
 
   // store_billing_settings (strip stripe_subscription_id)
   const billingClean = queryLiveJson("SELECT * FROM public.store_billing_settings").map((b) => ({
     ...b,
     stripe_subscription_id: null,
   }));
-  sqlOut += buildInserts("public.store_billing_settings", billingClean);
+  sqlOut += buildPopulateInserts("public.store_billing_settings", billingClean);
 
   // products (strip stripe_* and connected_stripe_*)
-  const productsClean = queryLiveJson("SELECT * FROM public.products").map((p) => ({
-    ...p,
-    stripe_product_id: null,
-    stripe_price_id: null,
-    connected_stripe_product_id: null,
-    connected_stripe_price_id: null,
-    connected_stripe_products: null,
-    stripe_products: null,
-  }));
-  sqlOut += buildInserts("public.products", productsClean);
+  const productsClean = queryLiveJson("SELECT * FROM public.products").map((p) =>
+    scrubFreeTextEmails({
+      ...p,
+      stripe_product_id: null,
+      stripe_price_id: null,
+      connected_stripe_product_id: null,
+      connected_stripe_price_id: null,
+      connected_stripe_products: null,
+      stripe_products: null,
+    }) as Record<string, unknown>
+  );
+  sqlOut += buildPopulateInserts("public.products", productsClean);
 
   for (const t of PRODUCT_CHILD_TABLES) {
-    const rows = queryLiveJson(`SELECT * FROM public.${t}`);
-    sqlOut += buildInserts(`public.${t}`, rows);
+    const rows = queryLiveJson(`SELECT * FROM public.${t}`).map((r) => scrubFreeTextEmails(r) as Record<string, unknown>);
+    sqlOut += buildPopulateInserts(`public.${t}`, rows);
   }
 
   // discounts (strip stripe_coupon_id)
-  const discountsClean = queryLiveJson("SELECT * FROM public.discounts").map((d) => ({
-    ...d,
-    stripe_coupon_id: null,
-  }));
-  sqlOut += buildInserts("public.discounts", discountsClean);
+  const discountsClean = queryLiveJson("SELECT * FROM public.discounts").map((d) =>
+    scrubFreeTextEmails({
+      ...d,
+      stripe_coupon_id: null,
+    }) as Record<string, unknown>
+  );
+  sqlOut += buildPopulateInserts("public.discounts", discountsClean);
 
   // customers & customer_addresses (anonymised)
   const customersClean = queryLiveJson("SELECT * FROM public.customers ORDER BY created_at NULLS LAST, id").map(
@@ -343,7 +414,7 @@ try {
       managed_addresses: [],
     })
   );
-  sqlOut += buildInserts("public.customers", customersClean);
+  sqlOut += buildPopulateInserts("public.customers", customersClean);
 
   const addressesClean = queryLiveJson("SELECT * FROM public.customer_addresses ORDER BY created_at NULLS LAST, id").map(
     (a, idx) => ({
@@ -360,7 +431,7 @@ try {
       phone: "+440000000000",
     })
   );
-  sqlOut += buildInserts("public.customer_addresses", addressesClean);
+  sqlOut += buildPopulateInserts("public.customer_addresses", addressesClean);
 
   // orders & order_items (anonymised + stripped, totals/statuses kept)
   const ordersClean = queryLiveJson("SELECT * FROM public.orders ORDER BY created_at NULLS LAST, id").map(
@@ -382,10 +453,10 @@ try {
       status_token: `test-status-${String(o.id)}`,
     })
   );
-  sqlOut += buildInserts("public.orders", ordersClean);
+  sqlOut += buildPopulateInserts("public.orders", ordersClean);
 
   const orderItems = queryLiveJson("SELECT * FROM public.order_items");
-  sqlOut += buildInserts("public.order_items", orderItems);
+  sqlOut += buildPopulateInserts("public.order_items", orderItems);
 
   // contact_messages & project_notes (anonymised)
   const contactClean = queryLiveJson("SELECT * FROM public.contact_messages ORDER BY created_at NULLS LAST, id").map(
@@ -399,7 +470,7 @@ try {
       message: `Sample message ${idx + 1}`,
     })
   );
-  sqlOut += buildInserts("public.contact_messages", contactClean);
+  sqlOut += buildPopulateInserts("public.contact_messages", contactClean);
 
   const notesClean = queryLiveJson("SELECT * FROM public.project_notes ORDER BY created_at NULLS LAST, id").map(
     (n, idx) => ({
@@ -408,60 +479,56 @@ try {
       attachment_url: null,
     })
   );
-  sqlOut += buildInserts("public.project_notes", notesClean);
+  sqlOut += buildPopulateInserts("public.project_notes", notesClean);
 
-  sqlOut += "COMMIT;\n";
+  // In-transaction leak scan BEFORE COMMIT (any failure rolls back the entire load!)
+  sqlOut += `
+DO $$
+DECLARE
+  cnt integer;
+BEGIN
+  SELECT COUNT(*) INTO cnt FROM auth.users WHERE email NOT LIKE '%@test.pixeocommerce.local';
+  IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: auth.users non-test email count=%', cnt; END IF;
+  ${ALL_COPIED_PUBLIC_TABLES.map((t) => `
+  SELECT COUNT(*) INTO cnt FROM public.${t} t
+  WHERE replace(row_to_json(t)::text, '@test.pixeocommerce.local', '') ~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}';
+  IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: public.${t} leaked email count=%', cnt; END IF;
+  SELECT COUNT(*) INTO cnt FROM public.${t} t
+  WHERE row_to_json(t)::text ~ '\\m(acct_|cus_|sk_(live|test)_|pk_live_|whsec_|rk_)[A-Za-z0-9]';
+  IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: public.${t} leaked secret token count=%', cnt; END IF;
+  SELECT COUNT(*) INTO cnt FROM public.${t} t
+  WHERE regexp_replace(
+    regexp_replace(
+      regexp_replace(row_to_json(t)::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi'),
+      '[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([+-][0-9:]+|Z)?', '', 'g'
+    ),
+    '\\+440000000000', '', 'g'
+  ) ~ '(\\+?[0-9][0-9 ()-]{8,})';
+  IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: public.${t} leaked phone-like pattern count=%', cnt; END IF;`).join("\n")}
+  ${SKIPPED_TABLES.map((t) => `
+  SELECT COUNT(*) INTO cnt FROM public.${t};
+  IF cnt > 0 THEN RAISE EXCEPTION 'LEAK_SCAN_FAILED: skipped table public.${t} has % rows', cnt; END IF;`).join("\n")}
+  RAISE NOTICE 'LEAK_SCAN_PASSED: 0 emails, 0 tokens, 0 phones, 0 skipped-table rows across % tables.', ${ALL_COPIED_PUBLIC_TABLES.length};
+END $$;
+COMMIT;\n`;
 
   const dumpFile = path.join(tempDir, "copy-live-sanitized.sql");
   writeFileSync(dumpFile, sqlOut, "utf8");
 
-  console.log("[preview:copy-live] Loading sanitized snapshot into pixeocommerce-test...");
-  runTestPsql(["-f", dumpFile]);
+  console.log("[preview:copy-live] Loading sanitized snapshot & running in-tx leak scan on pixeocommerce-test...");
+  const loadOut = runTestPsql(["-f", dumpFile]);
+  for (const line of loadOut.split(/\r?\n/)) {
+    if (line.includes("LEAK_SCAN_")) console.log(line);
+  }
 
-  // Save anonymized test logins to OpenBot vault (never in chat or git)
-  if (existsSync(vaultDir)) {
+  // Save anonymized login list to Shared (outside git)
+  const sharedDir = "C:\\Users\\mulag\\OpenBot\\Shared\\PixeoCommerce_Local_Test";
+  if (existsSync(sharedDir)) {
     writeFileSync(
-      path.join(vaultDir, "PIXEOCOMMERCE_TEST_COPY_LOGINS"),
-      JSON.stringify({ password: sharedPassword, users: loginList }, null, 2),
+      path.join(sharedDir, "COPY_LIVE_LOGINS.json"),
+      JSON.stringify({ note: "Uses shared local/preview test password", users: loginList }, null, 2),
       "utf8"
     );
-  }
-
-  // Leak scan
-  console.log("[preview:copy-live] Running leak scan...");
-  const leakQuery = `
-    SELECT 'bad_email_auth' AS check_name, COUNT(*)::int AS cnt FROM auth.users WHERE email NOT LIKE '%@test.pixeocommerce.local'
-    UNION ALL
-    SELECT 'bad_email_profiles', COUNT(*)::int FROM public.profiles WHERE email NOT LIKE '%@test.pixeocommerce.local'
-    UNION ALL
-    SELECT 'bad_email_customers', COUNT(*)::int FROM public.customers WHERE email NOT LIKE '%@test.pixeocommerce.local'
-    UNION ALL
-    SELECT 'bad_email_contact', COUNT(*)::int FROM public.contact_messages WHERE email NOT LIKE '%@test.pixeocommerce.local'
-    UNION ALL
-    SELECT 'bad_email_stores', COUNT(*)::int FROM public.stores WHERE contact_email IS NOT NULL AND contact_email NOT LIKE '%@test.pixeocommerce.local'
-    UNION ALL
-    SELECT 'secret_tokens_stores', COUNT(*)::int FROM public.stores WHERE row_to_json(stores)::text ~ '(acct_|cus_|sk_|pk_live|whsec_|rk_)'
-    UNION ALL
-    SELECT 'secret_tokens_products', COUNT(*)::int FROM public.products WHERE row_to_json(products)::text ~ '(acct_|cus_|sk_|pk_live|whsec_|rk_)'
-    UNION ALL
-    SELECT 'secret_tokens_orders', COUNT(*)::int FROM public.orders WHERE row_to_json(orders)::text ~ '(acct_|cus_|sk_|pk_live|whsec_|rk_)'
-    UNION ALL
-    SELECT 'secret_tokens_profiles', COUNT(*)::int FROM public.profiles WHERE row_to_json(profiles)::text ~ '(acct_|cus_|sk_|pk_live|whsec_|rk_)'
-    UNION ALL
-    SELECT 'secret_tokens_discounts', COUNT(*)::int FROM public.discounts WHERE row_to_json(discounts)::text ~ '(acct_|cus_|sk_|pk_live|whsec_|rk_)'
-    UNION ALL
-    ${SKIPPED_TABLES.map((t) => `SELECT 'skipped_${t}', COUNT(*)::int FROM public.${t}`).join("\n    UNION ALL\n    ")};
-  `;
-  const leakOut = runTestPsql(["-t", "-A", "-c", leakQuery]);
-  const failures: string[] = [];
-  for (const line of leakOut.split(/\r?\n/).filter(Boolean)) {
-    const [name, cntStr] = line.split("|");
-    const cnt = Number(cntStr);
-    console.log(`  [leak-scan] ${name}: ${cnt}`);
-    if (cnt !== 0) failures.push(`${name}=${cnt}`);
-  }
-  if (failures.length > 0) {
-    throw new Error(`Leak scan FAILED: ${failures.join(", ")}`);
   }
 
   // Run .checks.sql scripts on test project
@@ -472,7 +539,10 @@ try {
       .sort();
     for (const f of checkFiles) {
       console.log(`[preview:copy-live] Running checks: ${f}...`);
-      runTestPsql(["-f", path.join(migrationsDir, f)]);
+      const chkOut = runTestPsql(["-f", path.join(migrationsDir, f)]);
+      for (const line of chkOut.split(/\r?\n/)) {
+        if (line.includes("NOTICE:")) console.log(line);
+      }
     }
   }
 

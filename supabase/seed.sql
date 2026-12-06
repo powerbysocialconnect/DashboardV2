@@ -265,3 +265,12 @@ INSERT INTO public.product_variant_options (variant_id, option_value_id) VALUES
   ('88888888-8888-4888-8888-888888880204', '77777777-7777-4777-8777-777777770202'),
   ('88888888-8888-4888-8888-888888880204', '77777777-7777-4777-8777-777777770205')
 ON CONFLICT (variant_id, option_value_id) DO NOTHING;
+
+-- 8. Seed Driptonia custom storefront content row (for anon read & cross-store isolation tests)
+INSERT INTO public.store_custom_content (store_id, schema_key, content)
+VALUES (
+  '22222222-2222-4222-8222-222222222201',
+  'driptonia',
+  '{"header":{"wordmark":"DRIPTONIA"}}'::jsonb
+)
+ON CONFLICT (store_id) DO NOTHING;

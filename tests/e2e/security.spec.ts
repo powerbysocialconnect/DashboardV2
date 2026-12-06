@@ -119,7 +119,7 @@ test.describe("public read and cross-store isolation", () => {
       .from("products")
       .select("id")
       .eq("id", seed.northProductId)
-      .eq("is_active", true);
+      .eq("active", true);
     expect(error).toBeNull();
     expect(data?.length).toBe(1);
   });

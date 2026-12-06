@@ -33,7 +33,9 @@ test("owner adds a product with a variant, then edits it", async ({ page }) => {
   await page.getByPlaceholder("Describe your product...").fill("Created by the e2e suite.");
   await page.getByPlaceholder("0.00").first().fill("20");
   await page.getByPlaceholder("e.g. Size").fill("Size");
-  await page.getByPlaceholder("Type a choice and press Enter").fill("M{Enter}");
+  const choice = page.getByPlaceholder("Type a choice and press Enter").first();
+  await choice.fill("M");
+  await choice.press("Enter");
   await page.getByRole("button", { name: /save|create|add product/i }).first().click();
 
   await expect(page).toHaveURL(/\/dashboard\/products(\/|$)/);
@@ -51,7 +53,7 @@ test("owner adds a product with a variant, then edits it", async ({ page }) => {
 test("owner saves Storefront Content", async ({ page }) => {
   await signIn(page, seed.ownerEmail, seed.ownerPassword());
 
-  await page.goto(`${DASHBOARD_URL}/dashboard/theme`);
+  await page.goto(`${DASHBOARD_URL}/dashboard/settings/storefront-content`);
   const heading = page.getByText(/storefront content/i).first();
   await expect(heading).toBeVisible();
   await page.getByRole("button", { name: /save/i }).first().click();

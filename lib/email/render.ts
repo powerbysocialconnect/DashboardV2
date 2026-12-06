@@ -418,6 +418,7 @@ export interface ConfirmationInput {
   billingAddress?: string[] | null;
   payment?: string | null;
   estimate?: string | null;
+  statusUrl?: string | null;
 }
 
 export function moneyRows(input: ConfirmationInput): [string, string][] {
@@ -446,7 +447,8 @@ export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail
   const subject = `Order ${orderNumber} confirmed · ${brand.name}`;
   const intro = `${brand.name} will start on it right away. Thanks for your order${firstName ? `, ${firstName}` : ""}!`;
   const estimate = input.estimate ? `Expected delivery ${input.estimate}` : null;
-  const cta = visitStore(brand);
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = statusUrl ? { label: "View order status", url: statusUrl } : visitStore(brand);
   const total = formatMoney(input.total, input.currency);
   const rows = moneyRows(input);
   const shipping = input.shippingAddress;
@@ -600,6 +602,7 @@ export interface ShippedInput {
   trackingNumber?: string | null;
   trackingUrl?: string | null;
   estimate?: string | null;
+  statusUrl?: string | null;
 }
 
 export function renderShipped(input: ShippedInput): RenderedEmail {
@@ -609,7 +612,12 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
   const intro = `${brand.name} has dispatched order ${orderNumber}.`;
   const estimate = input.estimate ? `Expected delivery ${input.estimate}` : null;
   const trackingUrl = safeUrl(input.trackingUrl);
-  const cta = trackingUrl ? { label: "Track your parcel", url: trackingUrl } : visitStore(brand);
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = trackingUrl
+    ? { label: "Track your parcel", url: trackingUrl }
+    : statusUrl
+    ? { label: "View order status", url: statusUrl }
+    : visitStore(brand);
   const number = input.trackingNumber?.trim() || null;
   const method = [input.carrier, input.deliveryMethod].filter(Boolean).join(" · ");
   const dispatched = formatDate(input.shippedAt);
@@ -723,6 +731,241 @@ export function renderWelcome(input: WelcomeInput): RenderedEmail {
     ...steps.map(([title, detail], i) => `${i + 1}. ${title}: ${detail}`),
     "",
     `Need help? ${PIXEO_HELP_URL}`,
+  ]);
+
+  return { subject, html, text };
+}
+
+// ─── 5. Tracking updated ────────────────────────────────────────────────────
+
+export interface TrackingUpdatedInput {
+  brand: EmailStoreBrand;
+  orderNumber: string;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  statusUrl?: string | null;
+}
+
+export function renderTrackingUpdated(input: TrackingUpdatedInput): RenderedEmail {
+  const { brand, orderNumber } = input;
+  const palette = buildPalette(brand.accent);
+  const subject = `Tracking updated for order ${orderNumber} · ${brand.name}`;
+  const intro = `${brand.name} updated the tracking details for order ${orderNumber}.`;
+  const trackingUrl = safeUrl(input.trackingUrl);
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = trackingUrl
+    ? { label: "Track your parcel", url: trackingUrl }
+    : statusUrl
+    ? { label: "View order status", url: statusUrl }
+    : visitStore(brand);
+  const number = input.trackingNumber?.trim() || null;
+
+  const html = shell({
+    palette,
+    subject,
+    preheader: "Updated delivery tracking details inside.",
+    header: storeHeader(brand, palette),
+    headline: "Tracking details updated",
+    intro,
+    cta,
+    body:
+      card(
+        heading("Carrier & tracking") +
+          orderMeta(orderNumber, null) +
+          `<div style="margin-top:12px;">` +
+          (input.carrier ? `${e(input.carrier)}<br>` : "") +
+          (number ? (trackingUrl ? textLink(number, trackingUrl) : e(number)) : "") +
+          (statusUrl && trackingUrl
+            ? `<div style="margin-top:10px;">${textLink("View order status", statusUrl)}</div>`
+            : "") +
+          `</div>`
+      ) + shopCard(brand, palette),
+    footer: storeFooter(brand),
+  });
+
+  const text = textBody([
+    "Tracking details updated",
+    intro,
+    "",
+    input.carrier && `Carrier: ${input.carrier}`,
+    number && `Tracking number: ${number}`,
+    trackingUrl && `Track your parcel: ${trackingUrl}`,
+    statusUrl && `Order status: ${statusUrl}`,
+    ...storeFooterText(brand),
+  ]);
+
+  return { subject, html, text };
+}
+
+// ─── 6. Delivered ───────────────────────────────────────────────────────────
+
+export interface DeliveredInput {
+  brand: EmailStoreBrand;
+  orderNumber: string;
+  orderedAt?: string | null;
+  deliveredAt?: string | null;
+  currency: string;
+  items: EmailItem[];
+  statusUrl?: string | null;
+}
+
+export function renderDelivered(input: DeliveredInput): RenderedEmail {
+  const { brand, orderNumber } = input;
+  const palette = buildPalette(brand.accent);
+  const subject = `Order ${orderNumber} delivered · ${brand.name}`;
+  const intro = `Your order ${orderNumber} from ${brand.name} has been marked as delivered.`;
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = statusUrl ? { label: "View order status", url: statusUrl } : visitStore(brand);
+  const deliveredDate = formatDate(input.deliveredAt);
+
+  const html = shell({
+    palette,
+    subject,
+    preheader: "Your order has arrived.",
+    header: storeHeader(brand, palette),
+    headline: "Your order has been delivered",
+    intro,
+    steps: tracker(
+      palette,
+      [
+        ["Ordered", formatDate(input.orderedAt, true)],
+        ["Shipped", null],
+        ["Delivered", formatDate(input.deliveredAt, true) || "Delivered"],
+      ],
+      3
+    ),
+    cta,
+    body:
+      card(
+        heading("Order summary") +
+          orderMeta(orderNumber, deliveredDate ? `Delivered ${deliveredDate}` : null) +
+          itemRows(input.items, input.currency, palette)
+      ) + shopCard(brand, palette),
+    footer: storeFooter(brand),
+  });
+
+  const text = textBody([
+    "Your order has been delivered",
+    intro,
+    deliveredDate && `Delivered ${deliveredDate}`,
+    "",
+    ...itemText(input.items, input.currency),
+    cta && `\n${cta.label}: ${cta.url}`,
+    ...storeFooterText(brand),
+  ]);
+
+  return { subject, html, text };
+}
+
+// ─── 7. Cancelled ───────────────────────────────────────────────────────────
+
+export interface CancelledInput {
+  brand: EmailStoreBrand;
+  orderNumber: string;
+  currency: string;
+  refundedAmount?: number | null;
+  reason?: string | null;
+  items: EmailItem[];
+  statusUrl?: string | null;
+}
+
+export function renderCancelled(input: CancelledInput): RenderedEmail {
+  const { brand, orderNumber } = input;
+  const palette = buildPalette(brand.accent);
+  const subject = `Order ${orderNumber} cancelled · ${brand.name}`;
+  const refunded =
+    input.refundedAmount && input.refundedAmount > 0
+      ? formatMoney(input.refundedAmount, input.currency)
+      : null;
+  const intro = refunded
+    ? `Order ${orderNumber} from ${brand.name} has been cancelled. A refund of ${refunded} has been issued.`
+    : `Order ${orderNumber} from ${brand.name} has been cancelled.`;
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = statusUrl ? { label: "View order status", url: statusUrl } : visitStore(brand);
+
+  const html = shell({
+    palette,
+    subject,
+    preheader: intro,
+    header: storeHeader(brand, palette),
+    headline: "Order cancelled",
+    intro,
+    cta,
+    body:
+      card(
+        heading("Cancellation details") +
+          orderMeta(orderNumber, null) +
+          (input.reason ? `<p style="margin:10px 0 0;"><strong>Reason:</strong> ${e(input.reason)}</p>` : "") +
+          (refunded ? `<p style="margin:8px 0 0;"><strong>Refunded:</strong> ${e(refunded)}</p>` : "") +
+          itemRows(input.items, input.currency, palette)
+      ) + shopCard(brand, palette),
+    footer: storeFooter(brand),
+  });
+
+  const text = textBody([
+    "Order cancelled",
+    intro,
+    input.reason && `Reason: ${input.reason}`,
+    refunded && `Refunded: ${refunded}`,
+    "",
+    ...itemText(input.items, input.currency),
+    cta && `\n${cta.label}: ${cta.url}`,
+    ...storeFooterText(brand),
+  ]);
+
+  return { subject, html, text };
+}
+
+// ─── 8. Refunded ────────────────────────────────────────────────────────────
+
+export interface RefundedInput {
+  brand: EmailStoreBrand;
+  orderNumber: string;
+  currency: string;
+  refundAmount: number;
+  isFullRefund: boolean;
+  statusUrl?: string | null;
+}
+
+export function renderRefunded(input: RefundedInput): RenderedEmail {
+  const { brand, orderNumber } = input;
+  const palette = buildPalette(brand.accent);
+  const amount = formatMoney(input.refundAmount, input.currency);
+  const subject = `Refund issued for order ${orderNumber} · ${brand.name}`;
+  const intro = input.isFullRefund
+    ? `${brand.name} has issued a full refund of ${amount} for order ${orderNumber}.`
+    : `${brand.name} has issued a partial refund of ${amount} for order ${orderNumber}.`;
+  const statusUrl = safeUrl(input.statusUrl);
+  const cta = statusUrl ? { label: "View order status", url: statusUrl } : visitStore(brand);
+
+  const html = shell({
+    palette,
+    subject,
+    preheader: `${amount} refunded for order ${orderNumber}.`,
+    header: storeHeader(brand, palette),
+    headline: "Refund issued",
+    intro,
+    cta,
+    body:
+      card(
+        heading("Refund summary") +
+          orderMeta(orderNumber, null) +
+          `<div style="margin-top:12px;">` +
+          totalBlock(palette, amount) +
+          `</div>` +
+          `<p ${MUTED}margin:12px 0 0;font-size:13px;">Refunds typically appear on your statement within 5–10 business days.</p>`
+      ) + shopCard(brand, palette),
+    footer: storeFooter(brand),
+  });
+
+  const text = textBody([
+    "Refund issued",
+    intro,
+    `Refund amount: ${amount}`,
+    "Refunds typically appear on your statement within 5-10 business days.",
+    cta && `\n${cta.label}: ${cta.url}`,
+    ...storeFooterText(brand),
   ]);
 
   return { subject, html, text };

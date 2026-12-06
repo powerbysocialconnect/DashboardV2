@@ -8,9 +8,13 @@ import type Stripe from "stripe";
 import { sendResendEmail, type ResendSendResult } from "@/lib/email/resend";
 import {
   addressLines,
+  renderCancelled,
+  renderDelivered,
   renderMerchantAlert,
   renderOrderConfirmation,
+  renderRefunded,
   renderShipped,
+  renderTrackingUpdated,
   renderWelcome,
   safeEmail,
   shortOrderNumber,
@@ -273,13 +277,17 @@ export async function sendNewOrderEmails(opts: {
       shippingChoice(opts.stripe, session, opts.stripeAccount),
       paymentLabel(opts.stripe, opts.paymentIntentId, opts.stripeAccount),
       optional("order date", async () => {
-        const { data } = await admin.from("orders").select("created_at").eq("id", orderId).maybeSingle();
+        const { data } = await admin.from("orders").select("created_at, status_token").eq("id", orderId).maybeSingle();
         return data;
       }),
     ]);
 
     const orderNumber = shortOrderNumber(orderId);
     const orderedAt: string = orderRow?.created_at || new Date().toISOString();
+    const statusUrl =
+      brand.storefrontUrl && orderRow?.status_token
+        ? `${brand.storefrontUrl.replace(/\/$/, "")}/orders/${orderRow.status_token}`
+        : null;
     const customer = session.customer_details;
     const customerName = customer?.name || session.metadata?.customer_name || null;
     const shopperEmail = safeEmail(customer?.email);
@@ -307,6 +315,7 @@ export async function sendNewOrderEmails(opts: {
             billingAddress: addressLines(customer?.name, customer?.address as AddressInput),
             payment,
             estimate: shipping.estimate,
+            statusUrl,
           }),
           { to: shopperEmail, fromName: brand.name, idempotencyKey: `order-confirm/${orderId}` }
         )
@@ -422,6 +431,10 @@ export async function sendOrderShippedEmail(opts: {
         trackingNumber: order.tracking_number,
         trackingUrl: order.tracking_url,
         estimate: shipping.estimate,
+        statusUrl:
+          brand.storefrontUrl && order.status_token
+            ? `${brand.storefrontUrl.replace(/\/$/, "")}/orders/${order.status_token}`
+            : null,
       }),
       {
         to,
@@ -465,5 +478,152 @@ export async function sendStoreReadyWelcomeEmail(opts: {
     );
   } catch (err) {
     console.error(`[email] Welcome email error for store ${opts.storeId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+async function loadOrderForEmail(admin: SupabaseClient, orderId: string) {
+  const { data: order, error } = await admin
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !order) return null;
+
+  const { data: customer } = order.customer_id
+    ? await admin.from("customers").select("name, email").eq("id", order.customer_id).maybeSingle()
+    : { data: null };
+  const to = safeEmail(customer?.email);
+  if (!to) return null;
+
+  const { brand } = await loadStoreBrand(admin, order.store_id);
+  const items = await toEmailItems(admin, (order.products as OrderProductSnapshot[]) || []);
+  const statusUrl =
+    brand.storefrontUrl && order.status_token
+      ? `${brand.storefrontUrl.replace(/\/$/, "")}/orders/${order.status_token}`
+      : null;
+
+  return { order, to, brand, items, statusUrl, orderNumber: shortOrderNumber(orderId) };
+}
+
+export async function sendOrderTrackingUpdatedEmail(opts: {
+  admin: SupabaseClient;
+  stripe: Stripe | null;
+  orderId: string;
+}): Promise<void> {
+  try {
+    const ctx = await loadOrderForEmail(opts.admin, opts.orderId);
+    if (!ctx) return;
+    await deliver(
+      "tracking updated",
+      renderTrackingUpdated({
+        brand: ctx.brand,
+        orderNumber: ctx.orderNumber,
+        carrier: ctx.order.shipping_carrier,
+        trackingNumber: ctx.order.tracking_number,
+        trackingUrl: ctx.order.tracking_url,
+        statusUrl: ctx.statusUrl,
+      }),
+      {
+        to: ctx.to,
+        fromName: ctx.brand.name,
+        idempotencyKey: `order-tracking/${opts.orderId}/${encodeURIComponent(ctx.order.tracking_number || "none").slice(0, 60)}`,
+      }
+    );
+  } catch (err) {
+    console.error(`[email] Tracking update email error for ${opts.orderId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+export async function sendOrderDeliveredEmail(opts: {
+  admin: SupabaseClient;
+  stripe: Stripe | null;
+  orderId: string;
+}): Promise<void> {
+  try {
+    const ctx = await loadOrderForEmail(opts.admin, opts.orderId);
+    if (!ctx) return;
+    await deliver(
+      "delivered",
+      renderDelivered({
+        brand: ctx.brand,
+        orderNumber: ctx.orderNumber,
+        orderedAt: ctx.order.created_at,
+        deliveredAt: ctx.order.delivered_at || new Date().toISOString(),
+        currency: String(ctx.order.currency || "GBP"),
+        items: ctx.items,
+        statusUrl: ctx.statusUrl,
+      }),
+      {
+        to: ctx.to,
+        fromName: ctx.brand.name,
+        idempotencyKey: `order-delivered/${opts.orderId}`,
+      }
+    );
+  } catch (err) {
+    console.error(`[email] Delivered email error for ${opts.orderId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+export async function sendOrderCancelledEmail(opts: {
+  admin: SupabaseClient;
+  stripe: Stripe | null;
+  orderId: string;
+  refundedAmount?: number;
+  reason?: string | null;
+}): Promise<void> {
+  try {
+    const ctx = await loadOrderForEmail(opts.admin, opts.orderId);
+    if (!ctx) return;
+    await deliver(
+      "cancelled",
+      renderCancelled({
+        brand: ctx.brand,
+        orderNumber: ctx.orderNumber,
+        currency: String(ctx.order.currency || "GBP"),
+        refundedAmount: opts.refundedAmount ?? ctx.order.refunded_amount,
+        reason: opts.reason ?? ctx.order.cancel_reason,
+        items: ctx.items,
+        statusUrl: ctx.statusUrl,
+      }),
+      {
+        to: ctx.to,
+        fromName: ctx.brand.name,
+        idempotencyKey: `order-cancelled/${opts.orderId}`,
+      }
+    );
+  } catch (err) {
+    console.error(`[email] Cancelled email error for ${opts.orderId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+export async function sendOrderRefundedEmail(opts: {
+  admin: SupabaseClient;
+  stripe: Stripe | null;
+  orderId: string;
+  refundAmount: number;
+  refundId?: string | null;
+}): Promise<void> {
+  try {
+    const ctx = await loadOrderForEmail(opts.admin, opts.orderId);
+    if (!ctx) return;
+    const isFullRefund = Number(ctx.order.refunded_amount ?? opts.refundAmount) >= Number(ctx.order.total || 0);
+    await deliver(
+      "refunded",
+      renderRefunded({
+        brand: ctx.brand,
+        orderNumber: ctx.orderNumber,
+        currency: String(ctx.order.currency || "GBP"),
+        refundAmount: opts.refundAmount,
+        isFullRefund,
+        statusUrl: ctx.statusUrl,
+      }),
+      {
+        to: ctx.to,
+        fromName: ctx.brand.name,
+        idempotencyKey: `order-refunded/${opts.orderId}/${opts.refundId || "latest"}`,
+      }
+    );
+  } catch (err) {
+    console.error(`[email] Refunded email error for ${opts.orderId}:`, err instanceof Error ? err.message : err);
   }
 }

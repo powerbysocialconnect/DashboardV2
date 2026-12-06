@@ -16,6 +16,7 @@ import {
 import { FulfillmentBadge } from "./FulfillmentBadge";
 import { RefundBadge } from "./RefundBadge";
 import type { FulfillmentStatus, Order } from "@/types/database";
+import { SUPPORTED_CARRIERS, buildTrackingUrl } from "@/lib/commerce/carriers";
 import { formatDateTime } from "@/lib/utils";
 import { Truck, Package, ExternalLink, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -35,16 +36,7 @@ const FULFILLMENT_OPTIONS: { value: FulfillmentStatus; label: string }[] = [
   { value: "returned", label: "Returned" },
 ];
 
-const CARRIER_OPTIONS = [
-  "USPS",
-  "UPS",
-  "FedEx",
-  "DHL",
-  "Royal Mail",
-  "Canada Post",
-  "Australia Post",
-  "Other",
-];
+const CARRIER_OPTIONS = SUPPORTED_CARRIERS.map((c) => c.name);
 
 export function FulfillmentPanel({
   order,
@@ -128,7 +120,14 @@ export function FulfillmentPanel({
 
         <div className="space-y-2">
           <Label>Shipping Carrier</Label>
-          <Select value={carrier} onValueChange={setCarrier}>
+          <Select
+            value={carrier}
+            onValueChange={(nextCarrier) => {
+              setCarrier(nextCarrier);
+              const autoUrl = buildTrackingUrl(nextCarrier, trackingNumber);
+              if (autoUrl) setTrackingUrl(autoUrl);
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Select carrier" />
             </SelectTrigger>
@@ -146,7 +145,12 @@ export function FulfillmentPanel({
           <Label>Tracking Number</Label>
           <Input
             value={trackingNumber}
-            onChange={(e) => setTrackingNumber(e.target.value)}
+            onChange={(e) => {
+              const nextNum = e.target.value;
+              setTrackingNumber(nextNum);
+              const autoUrl = buildTrackingUrl(carrier, nextNum);
+              if (autoUrl) setTrackingUrl(autoUrl);
+            }}
             placeholder="e.g. 1Z999AA10123456784"
           />
         </div>

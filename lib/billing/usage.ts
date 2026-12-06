@@ -149,12 +149,15 @@ export async function getStoreStorageUsedMb(
   let totalBytes = 0;
 
   try {
-    const { data, error } = await admin.storage.from("products").list(`stores/${storeId}`, {
-      limit: 1000,
-    });
+    const { data, error } = await admin
+      .schema("storage")
+      .from("objects")
+      .select("metadata")
+      .eq("bucket_id", "products")
+      .like("name", `${prefix}%`);
     if (!error && Array.isArray(data)) {
-      for (const item of data) {
-        const size = Number((item as { metadata?: { size?: number } })?.metadata?.size ?? 0);
+      for (const row of data) {
+        const size = Number((row as { metadata?: { size?: number } })?.metadata?.size ?? 0);
         if (Number.isFinite(size) && size > 0) {
           totalBytes += size;
         }
@@ -166,15 +169,12 @@ export async function getStoreStorageUsedMb(
   }
 
   try {
-    const { data } = await admin
-      .schema("storage")
-      .from("objects")
-      .select("metadata")
-      .eq("bucket_id", "products")
-      .like("name", `${prefix}%`);
-    if (Array.isArray(data)) {
-      for (const row of data) {
-        const size = Number((row as { metadata?: { size?: number } })?.metadata?.size ?? 0);
+    const { data, error } = await admin.storage.from("products").list(`stores/${storeId}`, {
+      limit: 1000,
+    });
+    if (!error && Array.isArray(data)) {
+      for (const item of data) {
+        const size = Number((item as { metadata?: { size?: number } })?.metadata?.size ?? 0);
         if (Number.isFinite(size) && size > 0) {
           totalBytes += size;
         }

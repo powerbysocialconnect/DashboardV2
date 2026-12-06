@@ -10,7 +10,7 @@ import {
   postMessage,
   type ProjectNoteRow,
 } from "@/lib/messages/projectNotes";
-import { sendMessageNotificationEmail } from "@/lib/messages/notify";
+import { sendReplyNotificationEmail } from "@/lib/messages/notify";
 
 async function requireAdmin() {
   const supabase = await createServerSupabaseClient();
@@ -263,10 +263,24 @@ export async function POST(req: NextRequest) {
     });
 
     if (recipientEmail) {
-      await sendMessageNotificationEmail({
+      const { data: senderProfile } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      const dashboardUrl = storeId
+        ? "https://dashboard.pixeocommerce.com/dashboard/messages"
+        : "https://www.pixeocommerce.com/dashboard";
+
+      await sendReplyNotificationEmail({
         to: recipientEmail,
-        subject: `New reply from PixeoCommerce (${storeName})`,
-        text: `Hi,\n\nYou have a new reply regarding ${storeName}:\n\n${message}\n\nLog in to your PixeoCommerce dashboard to reply.`,
+        storeName,
+        message,
+        createdAt: result?.note?.created_at,
+        senderName: senderProfile?.full_name || "The PixeoCommerce team",
+        attachmentUrl,
+        dashboardUrl,
+        idempotencyKey: result?.note?.id ? `reply-${result.note.id}` : undefined,
       });
     }
 

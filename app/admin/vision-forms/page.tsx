@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { PLANS } from "@/lib/billing/plans";
+import { normalizePlanName } from "@/lib/plans/normalizePlanName";
 import { createClient } from "@/lib/supabase/client";
 import type { VisionForm, VisionFormStatus } from "@/types/database";
 import { Input } from "@/components/ui/input";
@@ -37,11 +39,7 @@ const STATUS_OPTIONS: { value: VisionFormStatus | "all"; label: string }[] = [
 
 const PLAN_OPTIONS = [
   { value: "all", label: "All Plans" },
-  { value: "starter", label: "Starter" },
-  { value: "premium", label: "Premium" },
-  { value: "pro", label: "Pro" },
-  { value: "store", label: "Store" },
-  { value: "maintenance", label: "Maintenance" },
+  ...Object.entries(PLANS).map(([value, plan]) => ({ value, label: plan.displayName })),
 ];
 
 const statusVariant: Record<VisionFormStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -111,7 +109,7 @@ export default function VisionFormsQueuePage() {
   const filtered = useMemo(() => {
     return forms.filter((f) => {
       if (statusFilter !== "all" && f.status !== statusFilter) return false;
-      if (planFilter !== "all" && f.plan !== planFilter) return false;
+      if (planFilter !== "all" && normalizePlanName(f.plan_name ?? null).slug !== planFilter) return false;
       if (search && !f.brand_name.toLowerCase().includes(search.toLowerCase())) return false;
       if (dateFrom && f.created_at < dateFrom) return false;
       if (dateTo && f.created_at > dateTo + "T23:59:59") return false;
@@ -261,7 +259,7 @@ export default function VisionFormsQueuePage() {
                   <TableCell className="text-muted-foreground">
                     {form.subdomain || "—"}
                   </TableCell>
-                  <TableCell className="capitalize">{form.plan || "—"}</TableCell>
+                  <TableCell>{normalizePlanName(form.plan_name ?? null).label}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant[form.status]} className={visionStatusPill(form.status)}>
                       {form.status.replace(/_/g, " ")}

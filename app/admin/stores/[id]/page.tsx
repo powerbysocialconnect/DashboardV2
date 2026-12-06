@@ -1,5 +1,7 @@
 "use client";
 
+import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
+
 import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
 
 import { useEffect, useState, useCallback } from "react";
@@ -134,7 +136,7 @@ export default function StoreDetailPage() {
   const [adminActions, setAdminActions] = useState<(StoreAdminAction & { profiles?: { full_name: string | null; email: string } | null })[]>([]);
   const [productCount, setProductCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
-  const [templates, setTemplates] = useState<HeadlessTemplate[]>([]);
+  const [templates, setTemplates] = useState<AdminTheme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -228,7 +230,7 @@ export default function StoreDetailPage() {
         supabase.from("store_theme_configs").select("*").eq("store_id", storeId).maybeSingle(),
         supabase.from("store_billing_settings").select("*").eq("store_id", storeId).maybeSingle(),
         supabase.from("store_status_history").select("*").eq("store_id", storeId).order("created_at", { ascending: false }).limit(20),
-        supabase.from("headless_templates").select("*").eq("is_active", true),
+        supabase.from("headless_templates").select("*").order("created_at", { ascending: false }),
         supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", storeId),
       ]);
@@ -248,7 +250,7 @@ export default function StoreDetailPage() {
 
       setStore({ ...(storeData as unknown as Store), owner: ownerProfile });
       setThemeConfig((themeRes.data as StoreThemeConfig) || null);
-      setTemplates((templatesRes.data as HeadlessTemplate[]) || []);
+      setTemplates(listAdminThemes((templatesRes.data as HeadlessTemplate[]) || []));
       setBilling((billingRes.data as StoreBillingSettings) || null);
       setStatusHistory((historyRes.data || []) as StoreStatusHistory[]);
       setProductCount(productsRes.count || 0);
@@ -287,17 +289,17 @@ export default function StoreDetailPage() {
     }
   }, [storeId, fetchStore, fetchProfiles, fetchDomains]);
 
-  const handleApplyTheme = async (template: HeadlessTemplate) => {
-    if (!store || !currentUserId) return;
+  const handleApplyTheme = async (template: AdminTheme) => {
+    if (!store || !currentUserId || !template.installed) return;
     setActionLoading(true);
     try {
-      const res = await fetch(`/api/admin/stores/${storeId}/apply-theme`, {
-        method: "POST",
+      const res = await fetch(`/api/admin/stores/${storeId}/theme-config`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           themeCode: template.theme_code,
-          themeSettings: template.config || {},
-          storeName: store.name
+          tokens: template.row?.config?.tokens,
+          sections: template.row?.config?.sections,
         }),
       });
 
@@ -1238,7 +1240,7 @@ export default function StoreDetailPage() {
 
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {templates.map((template) => (
-                  <Card key={template.id} className="overflow-hidden group hover:border-primary/50 transition-all">
+                  <Card key={template.key} className="overflow-hidden group hover:border-primary/50 transition-all">
                     <div className="relative aspect-video w-full bg-muted">
                       {template.thumbnail_url ? (
                         <img 
@@ -1267,10 +1269,10 @@ export default function StoreDetailPage() {
                     <CardContent className="p-4 pt-0">
                       <Button 
                         className="w-full h-9" 
-                        disabled={actionLoading}
+                        disabled={actionLoading || !template.installed}
                         onClick={() => handleApplyTheme(template)}
                       >
-                         {actionLoading ? "Applying..." : "Assign & Apply"}
+                         {!template.installed ? "Not installed" : actionLoading ? "Applying..." : "Assign & Apply"}
                       </Button>
                     </CardContent>
                   </Card>

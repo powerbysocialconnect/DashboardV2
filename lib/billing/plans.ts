@@ -26,7 +26,7 @@ export interface PlanDefinition {
   replyTimePromise: string;
 }
 
-export const PLANS: Record<string, PlanDefinition> = {
+const planDefinitions = {
   launch: {
     name: "launch",
     displayName: "🚀 Launch Store",
@@ -288,7 +288,10 @@ export const PLANS: Record<string, PlanDefinition> = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
-};
+} satisfies Record<string, PlanDefinition>;
+
+export type PlanSlug = keyof typeof planDefinitions;
+export const PLANS: Record<string, PlanDefinition> = planDefinitions;
 
 export function isRecognizedPlanName(planName: string | null | undefined): boolean {
   if (!planName) return false;

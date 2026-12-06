@@ -68,6 +68,7 @@ function makeDeps(overrides: Partial<Parameters<typeof handlePutHeadlessLink>[1]
     requireAdmin: async () => ({ userId: "admin-1" }),
     getStore: async (id) => ({ id }),
     findStoreByUrl: async () => null,
+    findStoreByProjectId: async () => null,
     updateStore: async (storeId, fields) => {
       updates.push({ storeId, fields });
     },
@@ -180,8 +181,47 @@ test("6. Save writes both columns + audit row; Unlink clears both + audit row", 
   assert.deepEqual(updates[1].fields, {
     custom_storefront_url: null,
     hosted_vercel_project_id: null,
+    hosted_site_paused_at: null,
   });
   assert.equal(audits[1].action, "headless_unlinked");
+});
+
+test("9. Hardening: rejects IP/localhost/.local/.internal/non-443, checks projectId uniqueness, and swallows audit errors", async () => {
+  for (const bad of [
+    "https://127.0.0.1",
+    "https://169.254.169.254",
+    "https://localhost",
+    "https://store.local",
+    "https://api.internal",
+    "https://shop.x.com:8443",
+  ]) {
+    const { deps } = makeDeps();
+    const res = await handlePutHeadlessLink({ storeId: "store-1", url: bad }, deps);
+    assert.equal(res.status, 400, `expected 400 for ${bad}`);
+    assert.equal(res.body.code, "invalid_url");
+  }
+
+  const { deps: projConflictDeps, updates: projUpdates } = makeDeps({
+    findStoreByProjectId: async () => ({ id: "store-other" }),
+  });
+  const conflictRes = await handlePutHeadlessLink(
+    { storeId: "store-1", url: "https://shop.x.com", projectId: "prj_taken" },
+    projConflictDeps
+  );
+  assert.equal(conflictRes.status, 400);
+  assert.equal(conflictRes.body.code, "in_use");
+  assert.equal(projUpdates.length, 0);
+
+  const { deps: auditErrDeps } = makeDeps({
+    logAction: async () => {
+      throw new Error("audit insert failed");
+    },
+  });
+  const okRes = await handlePutHeadlessLink(
+    { storeId: "store-1", url: "https://shop.x.com", projectId: "prj_1" },
+    auditErrDeps
+  );
+  assert.equal(okRes.status, 200);
 });
 
 test("7. With hosted_site_paused_at set, the proxy does not redirect", async () => {

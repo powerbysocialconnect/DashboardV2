@@ -57,6 +57,27 @@ export function normalizeHeadlessUrl(
   }
 
   const hostname = parsed.hostname.toLowerCase();
+  const port = parsed.port;
+  const isIpLiteral =
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
+    hostname.includes(":") ||
+    hostname.startsWith("[");
+  if (
+    !hostname ||
+    isIpLiteral ||
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal") ||
+    (port && port !== "443")
+  ) {
+    throw new HeadlessLinkError(
+      "Enter a valid public domain name on port 443.",
+      400,
+      "invalid_url"
+    );
+  }
+
   const rootDomain = (
     options?.rootDomain ||
     process.env.NEXT_PUBLIC_ROOT_DOMAIN ||
@@ -66,11 +87,7 @@ export function normalizeHeadlessUrl(
     .toLowerCase();
   const dashboardHost = options?.dashboardHost?.split(":")[0].toLowerCase() || "";
 
-  if (
-    !hostname ||
-    isPlatformDomainHost(hostname, rootDomain) ||
-    (dashboardHost && hostname === dashboardHost)
-  ) {
+  if (isPlatformDomainHost(hostname, rootDomain) || (dashboardHost && hostname === dashboardHost)) {
     throw new HeadlessLinkError(
       `Cannot link a ${rootDomain} or dashboard host as a custom storefront.`,
       400,
@@ -78,8 +95,7 @@ export function normalizeHeadlessUrl(
     );
   }
 
-  const port = parsed.port ? `:${parsed.port}` : "";
-  return `https://${hostname}${port}`;
+  return `https://${hostname}`;
 }
 
 function isTlsError(err: unknown): boolean {
@@ -147,9 +163,17 @@ export interface HeadlessLinkDeps {
   requireAdmin: () => Promise<{ userId: string }>;
   getStore: (storeId: string) => Promise<{ id: string } | null>;
   findStoreByUrl: (origin: string, excludeStoreId: string) => Promise<{ id: string } | null>;
+  findStoreByProjectId?: (
+    projectId: string,
+    excludeStoreId: string
+  ) => Promise<{ id: string } | null>;
   updateStore: (
     storeId: string,
-    fields: { custom_storefront_url: string | null; hosted_vercel_project_id: string | null }
+    fields: {
+      custom_storefront_url: string | null;
+      hosted_vercel_project_id: string | null;
+      hosted_site_paused_at?: string | null;
+    }
   ) => Promise<void>;
   logAction: (input: {
     store_id: string;
@@ -181,19 +205,25 @@ export async function handlePutHeadlessLink(
       await deps.updateStore(params.storeId, {
         custom_storefront_url: null,
         hosted_vercel_project_id: null,
+        hosted_site_paused_at: null,
       });
-      await deps.logAction({
-        store_id: params.storeId,
-        action: "headless_unlinked",
-        details: {},
-        performed_by: userId,
-      });
+      try {
+        await deps.logAction({
+          store_id: params.storeId,
+          action: "headless_unlinked",
+          details: {},
+          performed_by: userId,
+        });
+      } catch (logErr) {
+        console.error("Failed to log headless_unlinked action:", logErr);
+      }
       return {
         status: 200,
         body: {
           success: true,
           custom_storefront_url: null,
           hosted_vercel_project_id: null,
+          hosted_site_paused_at: null,
         },
       };
     }
@@ -201,6 +231,7 @@ export async function handlePutHeadlessLink(
     const origin = normalizeHeadlessUrl(params.url ?? "", {
       dashboardHost: deps.dashboardHost,
     });
+    const projectId = params.projectId?.trim() || null;
 
     const conflict = await deps.findStoreByUrl(origin, params.storeId);
     if (conflict) {
@@ -211,6 +242,19 @@ export async function handlePutHeadlessLink(
           code: "in_use",
         },
       };
+    }
+
+    if (projectId && deps.findStoreByProjectId) {
+      const projectConflict = await deps.findStoreByProjectId(projectId, params.storeId);
+      if (projectConflict) {
+        return {
+          status: 400,
+          body: {
+            error: "This Vercel project is already linked to another store.",
+            code: "in_use",
+          },
+        };
+      }
     }
 
     const check = await (deps.checkReachability ?? checkHeadlessReachability)(origin);
@@ -224,17 +268,20 @@ export async function handlePutHeadlessLink(
       };
     }
 
-    const projectId = params.projectId?.trim() || null;
     await deps.updateStore(params.storeId, {
       custom_storefront_url: origin,
       hosted_vercel_project_id: projectId,
     });
-    await deps.logAction({
-      store_id: params.storeId,
-      action: "headless_linked",
-      details: { url: origin, projectId },
-      performed_by: userId,
-    });
+    try {
+      await deps.logAction({
+        store_id: params.storeId,
+        action: "headless_linked",
+        details: { url: origin, projectId },
+        performed_by: userId,
+      });
+    } catch (logErr) {
+      console.error("Failed to log headless_linked action:", logErr);
+    }
 
     return {
       status: 200,

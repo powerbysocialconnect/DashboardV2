@@ -3,8 +3,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import {
+  HeadlessLinkError,
   checkHeadlessReachability,
   handlePutHeadlessLink,
+  normalizeHeadlessUrl,
 } from "@/lib/admin/headlessLink";
 
 export async function PUT(
@@ -42,6 +44,16 @@ export async function PUT(
           .from("stores")
           .select("id")
           .eq("custom_storefront_url", origin)
+          .neq("id", excludeId)
+          .limit(1)
+          .maybeSingle();
+        return data ? { id: data.id } : null;
+      },
+      findStoreByProjectId: async (projectId, excludeId) => {
+        const { data } = await adminClient
+          .from("stores")
+          .select("id")
+          .eq("hosted_vercel_project_id", projectId)
           .neq("id", excludeId)
           .limit(1)
           .maybeSingle();
@@ -90,7 +102,22 @@ export async function POST(
       );
     }
 
-    const check = await checkHeadlessReachability(targetUrl);
+    let normalizedOrigin: string;
+    try {
+      normalizedOrigin = normalizeHeadlessUrl(targetUrl, {
+        dashboardHost: request.headers.get("host") || undefined,
+      });
+    } catch (err) {
+      if (err instanceof HeadlessLinkError) {
+        return NextResponse.json(
+          { reachable: false, error: err.message, code: err.code },
+          { status: err.status }
+        );
+      }
+      throw err;
+    }
+
+    const check = await checkHeadlessReachability(normalizedOrigin);
     return NextResponse.json(check);
   } catch (err) {
     return domainErrorResponse(err);

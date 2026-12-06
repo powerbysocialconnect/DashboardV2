@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
 import { isProductSoldOut } from "@/lib/commerce/productUtils";
@@ -19,6 +20,7 @@ export async function generateMetadata(props: CollectionPageProps): Promise<Meta
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  if (isSiteModeStore(access.store)) return { title: "Store Not Found" };
 
   const collectionName = params.collection === "all" ? "Shop All" : params.collection;
   return {
@@ -32,6 +34,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client) return null;
+  if (isSiteModeStore(access.store)) notFound();
   const storefront = await getStorefrontCatalog(params.subdomain);
   if (!storefront) notFound();
   const supabase = access.client;

@@ -169,12 +169,143 @@ export const PLANS: Record<string, PlanDefinition> = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
+  "starter-site": {
+    name: "starter-site",
+    displayName: "Starter Site",
+    maxProducts: 0,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 1000,
+    features: {
+      customDomain: false,
+      themeCustomization: false,
+      premiumThemes: false,
+      prioritySupport: false,
+      analytics: false,
+      discountCodes: false,
+      multipleImages: false,
+    },
+    priceMonthly: 0,
+    priceYearly: 0,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    isOneTime: true,
+    projectMessagesPerMonth: 10,
+    projectAttachmentsPerMonth: 3,
+    replyTimePromise: "2 business days",
+  },
+  "basic-site": {
+    name: "basic-site",
+    displayName: "Basic Site",
+    maxProducts: 0,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2000,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: false,
+      prioritySupport: false,
+      analytics: false,
+      discountCodes: false,
+      multipleImages: false,
+    },
+    priceMonthly: 5,
+    priceYearly: 50,
+    trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 20,
+    projectAttachmentsPerMonth: 5,
+    replyTimePromise: "1–2 business days",
+  },
+  "maintenance-site": {
+    name: "maintenance-site",
+    displayName: "Maintenance Site",
+    maxProducts: 0,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 5000,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+    },
+    priceMonthly: 20,
+    priceYearly: 200,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "pro-site": {
+    name: "pro-site",
+    displayName: "Pro Site",
+    maxProducts: 0,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 10000,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      blogSupport: true,
+    },
+    priceMonthly: 30,
+    priceYearly: 300,
+    trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "custom-site": {
+    name: "custom-site",
+    displayName: "Custom Site",
+    maxProducts: 0,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 50000,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      blogSupport: true,
+      customDesign: true,
+    },
+    priceMonthly: 100,
+    priceYearly: 1000,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
 };
 
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
   
-  const normalized = planName.toLowerCase();
+  const normalized = planName.toLowerCase().trim();
+
+  if (normalized === "starter-site" || normalized === "starter site") return PLANS["starter-site"];
+  if (normalized === "basic-site" || normalized === "basic site") return PLANS["basic-site"];
+  if (
+    normalized === "maintain-site" ||
+    normalized === "maintenance-site" ||
+    normalized === "maintenance site"
+  ) {
+    return PLANS["maintenance-site"];
+  }
+  if (normalized === "pro-site" || normalized === "pro site") return PLANS["pro-site"];
+  if (normalized === "custom-site" || normalized === "custom site") return PLANS["custom-site"];
   
   if (normalized.includes("launch")) return PLANS.launch;
   if (normalized.includes("starter")) return PLANS.starter;

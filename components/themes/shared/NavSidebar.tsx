@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { SocialLinks } from "./SocialLinks";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
 
@@ -39,10 +40,11 @@ export function NavSidebar(props: NavSidebarProps = {}) {
   }, [isSidebarOpen]);
 
   const getStoreLink = useStoreLink();
+  const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
 
   const navLinks = [
     { name: t.home, href: getStoreLink("/") },
-    { name: t.shopAll, href: getStoreLink("/collections/all") },
+    ...(!isSiteMode ? [{ name: t.shopAll, href: getStoreLink("/collections/all") }] : []),
     ...headerPages.map((p) => ({ name: p.title, href: getStoreLink(`/${p.slug}`) })),
   ];
 
@@ -82,15 +84,17 @@ export function NavSidebar(props: NavSidebarProps = {}) {
                 {link.name}
               </Link>
             ))}
-            <button
-              onClick={() => {
-                closeSidebar();
-                toggleSearch();
-              }}
-              className="text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
-            >
-              {t.search}
-            </button>
+            {!isSiteMode && (
+              <button
+                onClick={() => {
+                  closeSidebar();
+                  toggleSearch();
+                }}
+                className="text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
+              >
+                {t.search}
+              </button>
+            )}
           </nav>
 
           <div className="pt-12 border-t border-[var(--pc-border)] space-y-6">

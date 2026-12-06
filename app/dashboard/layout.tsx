@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/dashboard-shell";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
 import { Button } from "@/components/ui/button";
@@ -146,6 +147,7 @@ export default function DashboardLayout({
     <DashboardShell
       storeName={store?.name}
       isAdmin={isAdmin}
+      isSiteMode={isSiteModeStore(store)}
       unreadMessagesCount={unreadMessages}
       onSignOut={handleSignOut}
     >

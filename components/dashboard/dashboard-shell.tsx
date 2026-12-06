@@ -182,12 +182,28 @@ export const navigation = [
   { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
 ] as const;
 
+export const SITE_MODE_HIDDEN_HREFS = new Set<string>([
+  "/dashboard/products",
+  "/dashboard/categories",
+  "/dashboard/orders",
+  "/dashboard/shipping",
+  "/dashboard/customers",
+  "/dashboard/discounts",
+]);
+
+export function getDashboardNavigation(isSiteMode = false) {
+  return isSiteMode
+    ? navigation.filter((item) => !SITE_MODE_HIDDEN_HREFS.has(item.href))
+    : navigation;
+}
+
 export type ShellProps = {
   children: ReactNode;
   onSignOut: () => Promise<void>;
   logo?: ReactNode;
   storeName?: string;
   isAdmin?: boolean;
+  isSiteMode?: boolean;
   unreadMessagesCount?: number;
 };
 
@@ -197,8 +213,10 @@ export default function DashboardShell({
   logo,
   storeName = "My Store",
   isAdmin = false,
+  isSiteMode = false,
   unreadMessagesCount = 0,
 }: ShellProps) {
+  const visibleNavigation = getDashboardNavigation(isSiteMode);
   const pathname = usePathname();
   const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -226,7 +244,7 @@ export default function DashboardShell({
       </div>
       <div className="mx-3 mb-4 border-t border-[#2A2725]" />
       <nav aria-label="Main navigation" className="space-y-1">
-        {navigation.map(({ label, href, icon }) => {
+        {visibleNavigation.map(({ label, href, icon }) => {
           const active = isNavActive(href);
           return (
             <Link

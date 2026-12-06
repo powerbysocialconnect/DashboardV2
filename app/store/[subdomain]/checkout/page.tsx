@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import CheckoutPageClient from "./CheckoutPageClient";
 
 export default async function CheckoutPage({ params }: { params: Promise<{ subdomain: string }> }) {
@@ -6,6 +8,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ subdo
   if (!access?.client) return null;
   if (access.state === "password_locked") {
     return <p className="p-8 text-center">Checkout is unavailable while this store is password protected.</p>;
+  }
+  if (isSiteModeStore(access.store)) {
+    notFound();
   }
 
   return <CheckoutPageClient />;

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -65,6 +66,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const itemHref = (id: string) => getStoreLink(`/product/${id}`);
 
   const checkoutHref = getStoreLink("/checkout");
+
+  if (ctx?.isSiteMode || isSiteModeStore(ctx?.store)) {
+    return null;
+  }
 
   return (
     <>

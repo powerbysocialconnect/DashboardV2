@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useMemo } from "react";
 import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
@@ -47,6 +48,7 @@ export interface StorefrontContextValue {
   sectionOverrides: any[];
   uiStrings: UIStrings;
   isPreview?: boolean;
+  isSiteMode?: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -100,6 +102,7 @@ export function ThemeFrame({
   const subdomain = store?.subdomain || "";
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
+  const isSiteMode = isSiteModeStore(store);
 
   const value = useMemo<StorefrontContextValue>(
     () => ({
@@ -116,6 +119,7 @@ export function ThemeFrame({
       sectionOverrides,
       uiStrings,
       isPreview,
+      isSiteMode,
     }),
     [
       store,
@@ -131,6 +135,7 @@ export function ThemeFrame({
       sectionOverrides,
       uiStrings,
       isPreview,
+      isSiteMode,
     ]
   );
 
@@ -158,8 +163,8 @@ export function ThemeFrame({
               <AnnouncementBarSection section={announcementBarSection} />
             ) : null}
             {HeaderComponent ? <HeaderComponent /> : null}
-            <CartDrawer />
-            <SearchOverlay />
+            {!isSiteMode && <CartDrawer />}
+            {!isSiteMode && <SearchOverlay />}
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? <FooterComponent /> : null}

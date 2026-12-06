@@ -7,6 +7,7 @@ import {
 } from "@/lib/stores/storeState";
 import { getVerifiedStoreDomains } from "@/lib/stores/origin";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/storefront/access";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 export const STOREFRONT_TOKEN_HEADER = "X-PXC-Storefront-Token";
 
@@ -21,6 +22,8 @@ export interface GateCheckedStore {
   custom_storefront_url: string | null;
   access_mode: string | null;
   storefront_password_version: number | null;
+  branding?: Record<string, unknown> | null;
+  current_plan_name?: string | null;
 }
 
 export interface StoreGateDeps {
@@ -49,7 +52,7 @@ async function loadStoreForGate(storeId: string): Promise<GateCheckedStore | nul
   const { data, error } = await admin
     .from("stores")
     .select(
-      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url, access_mode, storefront_password_version"
+      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url, access_mode, storefront_password_version, branding, current_plan_name"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -219,6 +222,21 @@ export async function assertStoreCanSellWithDeps(
     );
     response.headers.set("Vary", "Origin, Cookie, X-PXC-Storefront-Token");
     return { ok: false, response };
+  }
+
+  if (isSiteModeStore(res.store)) {
+    return {
+      ok: false,
+      response: headlessJson(
+        {
+          error: {
+            code: "SITE_MODE_CHECKOUT_DISABLED",
+            message: "Checkout is not available on site-only plans.",
+          },
+        },
+        { status: 403, cacheControl: "no-store", corsHeaders: res.corsHeaders }
+      ),
+    };
   }
 
   const checkoutCheck = canStoreAcceptCheckout(res.store);

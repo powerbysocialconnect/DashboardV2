@@ -3,6 +3,7 @@
 import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import CoreHeader from "./Header";
 import CoreFooter from "./Footer";
 
@@ -17,10 +18,16 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
-  const activeSections =
+  const isSiteMode = isSiteModeStore(store);
+  const rawSections =
     Array.isArray(sections) && sections.length > 0
       ? sections
+      : isSiteMode
+      ? []
       : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
+  const activeSections = isSiteMode
+    ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
+    : rawSections;
 
   return (
     <ThemeFrame
@@ -35,8 +42,8 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
           <SectionRenderer
             key={section.id || `${section.type}-${idx}`}
             section={section}
-            products={products}
-            categories={categories}
+            products={isSiteMode ? [] : products}
+            categories={isSiteMode ? [] : categories}
             currency={currency}
             subdomain={subdomain}
           />

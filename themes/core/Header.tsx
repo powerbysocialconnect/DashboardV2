@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Menu, Search, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -19,6 +20,7 @@ export default function CoreHeader() {
   const isSticky = headerSection.sticky !== false;
   const storeName = headerSection.logoText || store?.name || "";
   const logoUrl = store?.logo_url;
+  const isSiteMode = isSiteModeStore(store);
 
   return (
     <header
@@ -57,17 +59,21 @@ export default function CoreHeader() {
           </Link>
         </div>
         <div className="flex shrink-0 justify-end items-center gap-1 md:gap-4">
-          <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
-            <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
-          </button>
-          <button type="button" onClick={toggleCart} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
-            <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
-            {itemCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">
-                {itemCount}
-              </span>
-            )}
-          </button>
+          {!isSiteMode && (
+            <>
+              <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+              </button>
+              <button type="button" onClick={toggleCart} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+                {itemCount > 0 && (
+                  <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">
+                    {itemCount}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>

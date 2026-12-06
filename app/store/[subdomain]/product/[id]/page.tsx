@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
@@ -13,6 +14,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  if (isSiteModeStore(access.store)) return { title: "Product Not Found" };
   const { client: supabase, store } = access;
 
   const { data: product } = await supabase
@@ -50,6 +52,7 @@ export default async function ProductPage(props: PageProps) {
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client) return null;
+  if (isSiteModeStore(access.store)) notFound();
   const storefront = await getStorefrontCatalog(params.subdomain);
   if (!storefront) notFound();
   const supabase = access.client;

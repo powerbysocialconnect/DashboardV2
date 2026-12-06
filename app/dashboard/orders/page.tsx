@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -235,27 +236,31 @@ export default function OrdersPage() {
   ) {
     setUpdatingStatus(true);
     try {
-      // Fulfilment first: it saves the tracking and sends the dispatch email.
-      if (shipment) {
+      if (newStatus === "cancelled") {
+        const res = await fetch(`/api/dashboard/orders/${orderId}/cancel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok) throw new Error("Could not cancel order");
+      } else {
+        const payload = shipment || { fulfillment_status: newStatus };
         const res = await fetch(`/api/dashboard/orders/${orderId}/fulfillment`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(shipment),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error("Could not update fulfilment");
       }
 
-      const { error } = await supabase
-        .from("orders")
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .eq("id", orderId);
-      if (error) throw error;
-
+      const nextFulfillment = (shipment?.fulfillment_status || newStatus) as OrderRow["fulfillment_status"];
       setSelectedOrder((prev) =>
-        prev ? { ...prev, ...shipment, status: newStatus } : null
+        prev ? { ...prev, ...shipment, fulfillment_status: nextFulfillment } : null
       );
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, ...shipment, status: newStatus } : o))
+        prev.map((o) =>
+          o.id === orderId ? { ...o, ...shipment, fulfillment_status: nextFulfillment } : o
+        )
       );
       return true;
     } catch (err) {
@@ -391,9 +396,15 @@ export default function OrdersPage() {
                         onClick={() => openOrderDetail(order)}
                       >
                         <TableCell>
-                          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {truncateUUID(order.id)}
-                          </code>
+                          <Link
+                            href={`/dashboard/orders/${order.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-block"
+                          >
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs underline-offset-2 hover:underline">
+                              {truncateUUID(order.id)}
+                            </code>
+                          </Link>
                         </TableCell>
                         <TableCell>
                           <div className="max-w-[14rem] break-words">
@@ -477,10 +488,17 @@ export default function OrdersPage() {
         {selectedOrder && (
           <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl grid-cols-1 overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Order {truncateUUID(selectedOrder.id)}
-              </DialogTitle>
+              <div className="flex items-center justify-between gap-2 pr-6">
+                <DialogTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Order {truncateUUID(selectedOrder.id)}
+                </DialogTitle>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/dashboard/orders/${selectedOrder.id}`}>
+                    Open Full Order
+                  </Link>
+                </Button>
+              </div>
               <DialogDescription>
                 Placed on {formatDateTime(selectedOrder.created_at)}
               </DialogDescription>

@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
-import { sendOrderShippedEmail } from "@/lib/email/send";
+import {
+  sendOrderDeliveredEmail,
+  sendOrderShippedEmail,
+  sendOrderTrackingUpdatedEmail,
+} from "@/lib/email/send";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { updateOrderFulfillment, isValidFulfillmentStatus } from "@/lib/commerce/fulfillment";
+import {
+  FulfillmentTransitionError,
+  updateOrderFulfillment,
+  isValidFulfillmentStatus,
+} from "@/lib/commerce/fulfillment";
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -52,32 +60,54 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
 
     const adminClient = createAdminClient();
 
-    const { becameShipped } = await updateOrderFulfillment(adminClient, {
-      orderId: params.id,
-      storeId: order.store_id,
-      fulfillmentStatus: fulfillment_status,
-      trackingNumber: tracking_number,
-      trackingUrl: tracking_url,
-      shippingCarrier: shipping_carrier,
-      fulfillmentNotes: fulfillment_notes,
-      updatedBy: user.id,
-      source: "dashboard",
-    });
+    const { becameShipped, becameDelivered, trackingUpdated, trackingUrl } =
+      await updateOrderFulfillment(adminClient, {
+        orderId: params.id,
+        storeId: order.store_id,
+        fulfillmentStatus: fulfillment_status,
+        trackingNumber: tracking_number,
+        trackingUrl: tracking_url,
+        shippingCarrier: shipping_carrier,
+        fulfillmentNotes: fulfillment_notes,
+        updatedBy: user.id,
+        source: "dashboard",
+      });
+
+    const stripeClient = process.env.STRIPE_SECRET_KEY
+      ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" })
+      : null;
 
     if (becameShipped) {
       after(() =>
         sendOrderShippedEmail({
           admin: adminClient,
-          stripe: process.env.STRIPE_SECRET_KEY
-            ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" })
-            : null,
+          stripe: stripeClient,
+          orderId: params.id,
+        })
+      );
+    } else if (becameDelivered) {
+      after(() =>
+        sendOrderDeliveredEmail({
+          admin: adminClient,
+          stripe: stripeClient,
+          orderId: params.id,
+        })
+      );
+    } else if (trackingUpdated) {
+      after(() =>
+        sendOrderTrackingUpdatedEmail({
+          admin: adminClient,
+          stripe: stripeClient,
           orderId: params.id,
         })
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, tracking_url: trackingUrl });
   } catch (error: unknown) {
+    if (error instanceof FulfillmentTransitionError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     const message = error instanceof Error ? error.message : "Internal error";
     return NextResponse.json({ error: message }, { status: 500 });
   }

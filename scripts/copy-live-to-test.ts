@@ -79,13 +79,64 @@ function findPsql(): string {
 
 const psql = findPsql();
 
+function assertLiveReadOnly(): void {
+  const showOut = execFileSync(
+    psql,
+    [
+      "-h", liveHost, "-p", livePort, "-U", liveUser, "-d", liveDatabase,
+      "-q", "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1",
+      "-c", "SET default_transaction_read_only = on",
+      "-c", "SHOW default_transaction_read_only",
+    ],
+    {
+      encoding: "utf8",
+      env: { ...process.env, PGPASSWORD: livePassword, PGSSLMODE: "require" },
+    }
+  ).trim();
+  if (showOut !== "on") {
+    throw new Error(`[preview:copy-live] Live read-only check failed: expected 'on', got '${showOut}'.`);
+  }
+
+  let writeRejected = false;
+  try {
+    execFileSync(
+      psql,
+      [
+        "-h", liveHost, "-p", livePort, "-U", liveUser, "-d", liveDatabase,
+        "-q", "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1",
+        "-c", "BEGIN READ ONLY",
+        "-c", "CREATE TEMP TABLE _ro_probe(a int)",
+      ],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PGPASSWORD: livePassword, PGSSLMODE: "require" },
+      }
+    );
+  } catch (err) {
+    const stderr = (err as { stderr?: string })?.stderr || "";
+    if (/read-only transaction/i.test(stderr)) {
+      writeRejected = true;
+    }
+  }
+  if (!writeRejected) {
+    throw new Error("[preview:copy-live] Live read-only probe did not reject a write inside BEGIN READ ONLY; aborting.");
+  }
+}
+
 function queryLiveJson(sql: string): Record<string, unknown>[] {
-  const wrapped = `SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)::text FROM (${sql}) t;`;
+  const selectSql = `SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)::text FROM (${sql}) t`;
   let out = "";
   try {
     out = execFileSync(
       psql,
-      ["-h", liveHost, "-p", livePort, "-U", liveUser, "-d", liveDatabase, "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", wrapped],
+      [
+        "-h", liveHost, "-p", livePort, "-U", liveUser, "-d", liveDatabase,
+        "-q", "-X", "-t", "-A", "-v", "ON_ERROR_STOP=1",
+        "-c", "BEGIN READ ONLY",
+        "-c", selectSql,
+        "-c", "COMMIT",
+      ],
       {
         encoding: "utf8",
         maxBuffer: 64 * 1024 * 1024,
@@ -246,6 +297,8 @@ const ALL_COPIED_PUBLIC_TABLES = [
 const tempDir = mkdtempSync(path.join(os.tmpdir(), "pxc-copy-live-"));
 
 try {
+  console.log("[preview:copy-live] Verifying live read-only session...");
+  assertLiveReadOnly();
   console.log("[preview:copy-live] Reading live data (read-only)...");
 
   const profilesRaw = queryLiveJson("SELECT * FROM public.profiles ORDER BY created_at NULLS LAST, id");

@@ -97,4 +97,5 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.resolve_store_gate(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.resolve_store_gate(text) TO anon, authenticated, service_role;

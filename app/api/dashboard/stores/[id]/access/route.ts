@@ -6,7 +6,6 @@ import { clearHostResolutionCache } from "@/lib/stores/hostname";
 import { hashStorefrontPassword } from "@/lib/storefront/access";
 import { handleAccessGet, handleAccessPatch, type AccessHandlerDeps } from "@/lib/storefront/accessHandler";
 import { sealGeneratedPassword, unsealGeneratedPassword } from "@/lib/storefront/passwordSecret";
-import { choosePlan, getActivePublishPlan, publicationPending, requiresPublishedVision } from "@/lib/storefront/publishEligibility";
 
 export const runtime = "nodejs";
 
@@ -25,7 +24,7 @@ async function dependencies(): Promise<AccessHandlerDeps> {
     findStoreById: async (id) => {
       const { data: store, error } = await admin
         .from("stores")
-        .select("id, owner_id, subdomain, access_mode, storefront_password_version, storefront_page, current_plan_name, billing_status, grace_ends_at")
+        .select("id, owner_id, subdomain, access_mode, storefront_password_version, storefront_page")
         .eq("id", id)
         .maybeSingle();
 
@@ -42,30 +41,6 @@ async function dependencies(): Promise<AccessHandlerDeps> {
     isAdminUser: async (userId) => {
       const { data } = await admin.from("profiles").select("is_admin").eq("id", userId).maybeSingle();
       return Boolean(data?.is_admin);
-    },
-    getPublishingBlock: async (store) => {
-      const [billing, override] = await Promise.all([
-        admin.from("profiles")
-          .select("stripe_subscription_id, subscription_status, subscription_plan, subscription_current_period_end, has_used_launch_store, has_used_starter_site, launch_store_payment_date, starter_site_payment_date")
-          .eq("id", store.owner_id)
-          .maybeSingle(),
-        admin.rpc("get_active_admin_plan_override", { p_user_id: store.owner_id })
-          .maybeSingle<{ plan_slug: string; expires_at: string }>(),
-      ]);
-      if (billing.error || override.error) throw new Error("Billing state unavailable");
-      const plan = getActivePublishPlan(store, billing.data, override.data);
-      if (!plan) return choosePlan;
-      if (!requiresPublishedVision(plan)) return null;
-
-      const { data: published, error } = await admin.from("vision_forms")
-        .select("id")
-        .eq("user_id", store.owner_id)
-        .ilike("subdomain", store.subdomain.replace(/[\\%_]/g, "\\$&"))
-        .eq("is_published", true)
-        .limit(1)
-        .maybeSingle();
-      if (error) throw new Error("Vision publication state unavailable");
-      return published ? null : publicationPending;
     },
     hashPassword: async (password, id, generated) => {
       const hash = await hashStorefrontPassword(password);

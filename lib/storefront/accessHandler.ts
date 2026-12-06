@@ -13,16 +13,12 @@ export interface AccessStoreRecord {
   storefront_password_hash: string | null;
   storefront_password_version: number | null;
   storefront_page: Record<string, unknown> | null;
-  current_plan_name?: string | null;
-  billing_status?: string | null;
-  grace_ends_at?: string | null;
 }
 
 export interface AccessHandlerDeps {
   getAuthenticatedUserId: () => Promise<string | null>;
   findStoreById: (storeId: string) => Promise<AccessStoreRecord | null>;
   isAdminUser: (userId: string) => Promise<boolean>;
-  getPublishingBlock: (store: AccessStoreRecord) => Promise<string | null>;
   revealGeneratedPassword?: (store: AccessStoreRecord) => string | null;
   updateStoreAccess: (
     storeId: string,
@@ -83,15 +79,10 @@ export async function handleAccessGet(request: Request, storeId: string, deps: A
       : accessResponse({ error: "This password cannot be displayed. Generate or set a new one." }, { status: 404 });
   }
 
-  try {
-    return accessResponse({
-      publishBlock: await deps.getPublishingBlock(store),
-      hasPassword: Boolean(store.storefront_password_hash),
-      canReveal: isOwner && Boolean(store.storefront_password_hash?.includes("~v1~")),
-    });
-  } catch {
-    return accessResponse({ error: "Could not check publishing eligibility. Try again." }, { status: 503 });
-  }
+  return accessResponse({
+    hasPassword: Boolean(store.storefront_password_hash),
+    canReveal: isOwner && Boolean(store.storefront_password_hash?.includes("~v1~")),
+  });
 }
 
 export async function handleAccessPatch(request: Request, storeId: string, deps: AccessHandlerDeps): Promise<Response> {
@@ -125,14 +116,6 @@ export async function handleAccessPatch(request: Request, storeId: string, deps:
   }
 
   if (mode === "public") {
-    let block: string | null;
-    try {
-      block = await deps.getPublishingBlock(store);
-    } catch {
-      return accessResponse({ error: "Could not check publishing eligibility. Try again." }, { status: 503 });
-    }
-    if (block) return accessResponse({ error: block }, { status: 403 });
-
     const { error } = await deps.updateStoreAccess(storeId, {
       access_mode: "public",
       storefront_password_version: nextVersion,

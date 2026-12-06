@@ -40,7 +40,15 @@ test("publication guards protect server-owned fields without changing existing s
     assert.deepEqual((await db.query("select is_published, is_launched, launched_at, name from vision_forms")).rows, [
       { is_published: false, is_launched: false, launched_at: null, name: "Ordinary edit" },
     ]);
-    for (const field of ["access_mode = 'public'", "storefront_password_version = 7", "storefront_password_set_at = now()"]) {
+    await db.exec("update stores set access_mode = 'public' where id = 'new'");
+    assert.deepEqual((await db.query("select access_mode, storefront_password_version from stores where id = 'new'")).rows, [
+      { access_mode: "public", storefront_password_version: 1 },
+    ]);
+    await db.exec("update stores set access_mode = 'password' where id = 'new'");
+    assert.deepEqual((await db.query("select access_mode, storefront_password_version from stores where id = 'new'")).rows, [
+      { access_mode: "password", storefront_password_version: 2 },
+    ]);
+    for (const field of ["storefront_password_version = 7", "storefront_password_set_at = now()"]) {
       await assert.rejects(db.exec(`update stores set ${field} where id = 'new'`), noPermission);
     }
     for (const field of ["is_published = true", "is_launched = true", "launched_at = now()"]) {
@@ -49,11 +57,11 @@ test("publication guards protect server-owned fields without changing existing s
     await runAs("service_role");
     await db.exec("update stores set access_mode = 'public'; update vision_forms set is_published = true");
     await runAs("fixture_admin");
-    await db.exec("update stores set storefront_password_version = 1; update vision_forms set is_launched = true");
+    await db.exec("update stores set storefront_password_version = 3; update vision_forms set is_launched = true");
     await runAs("authenticated");
     await assert.rejects(db.exec("update vision_forms set subdomain = 'different'"), noPermission);
     assert.deepEqual((await db.query("select access_mode, storefront_password_version from stores where id = 'new'")).rows, [
-      { access_mode: "public", storefront_password_version: 1 },
+      { access_mode: "public", storefront_password_version: 3 },
     ]);
     assert.deepEqual((await db.query("select is_published, is_launched from vision_forms")).rows, [
       { is_published: true, is_launched: true },

@@ -19,9 +19,12 @@ begin
     new.access_mode := 'password';
     new.storefront_password_version := 0;
     new.storefront_password_set_at := null;
-  elsif (new.access_mode, new.storefront_password_version, new.storefront_password_set_at)
-        is distinct from (old.access_mode, old.storefront_password_version, old.storefront_password_set_at) then
-    raise exception 'Storefront access fields are server-managed' using errcode = '42501';
+  elsif (new.storefront_password_version, new.storefront_password_set_at)
+        is distinct from (old.storefront_password_version, old.storefront_password_set_at) then
+    raise exception 'Storefront password metadata is server-managed' using errcode = '42501';
+  elsif new.access_mode is distinct from old.access_mode then
+    -- A direct owner toggle still invalidates previously issued access cookies.
+    new.storefront_password_version := coalesce(old.storefront_password_version, 0) + 1;
   end if;
 
   return new;

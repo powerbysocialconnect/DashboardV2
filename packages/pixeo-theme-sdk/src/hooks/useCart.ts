@@ -24,6 +24,8 @@ interface CartContextType {
   discount: any | null;
   total: number;
   itemCount: number;
+  orderNote: string;
+  setOrderNote: (note: string) => void;
   addItem: (item: any) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -37,16 +39,19 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children, subdomain }: { children: React.ReactNode, subdomain?: string }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [discount, setDiscount] = useState<any | null>(null);
+  const [orderNote, setOrderNote] = useState<string>('');
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Persistence Keys
   const storageKey = subdomain ? `cart_${subdomain}` : 'cart_default';
   const discountKey = subdomain ? `discount_${subdomain}` : 'discount_default';
+  const noteKey = subdomain ? `cart_note_${subdomain}` : 'cart_note_default';
 
   // Load from persistence
   useEffect(() => {
     const savedCart = localStorage.getItem(storageKey);
     const savedDiscount = localStorage.getItem(discountKey);
+    const savedNote = localStorage.getItem(noteKey);
     
     if (savedCart) {
       try { setItems(JSON.parse(savedCart)); } catch (e) { console.error("Failed to parse cart", e); }
@@ -54,8 +59,11 @@ export function CartProvider({ children, subdomain }: { children: React.ReactNod
     if (savedDiscount) {
       try { setDiscount(JSON.parse(savedDiscount)); } catch (e) { console.error("Failed to parse discount", e); }
     }
+    if (savedNote !== null) {
+      setOrderNote(savedNote);
+    }
     setIsHydrated(true);
-  }, [storageKey, discountKey]);
+  }, [storageKey, discountKey, noteKey]);
 
   // Sync to persistence
   useEffect(() => {
@@ -66,8 +74,13 @@ export function CartProvider({ children, subdomain }: { children: React.ReactNod
       } else {
         localStorage.removeItem(discountKey);
       }
+      if (orderNote) {
+        localStorage.setItem(noteKey, orderNote);
+      } else {
+        localStorage.removeItem(noteKey);
+      }
     }
-  }, [items, discount, isHydrated, storageKey, discountKey]);
+  }, [items, discount, orderNote, isHydrated, storageKey, discountKey, noteKey]);
 
   const subtotal = useMemo(() => 
     items.reduce((sum, item) => sum + (item.price * item.quantity), 0)
@@ -132,6 +145,7 @@ export function CartProvider({ children, subdomain }: { children: React.ReactNod
   const clearCart = useCallback(() => {
     setItems([]);
     setDiscount(null);
+    setOrderNote('');
   }, []);
 
   const value = useMemo(() => ({
@@ -140,13 +154,15 @@ export function CartProvider({ children, subdomain }: { children: React.ReactNod
     discount,
     total,
     itemCount,
+    orderNote,
+    setOrderNote,
     addItem,
     removeItem,
     updateQuantity,
     clearCart,
     applyDiscount,
     removeDiscount
-  }), [items, subtotal, discount, total, itemCount, addItem, removeItem, updateQuantity, clearCart, applyDiscount, removeDiscount]);
+  }), [items, subtotal, discount, total, itemCount, orderNote, addItem, removeItem, updateQuantity, clearCart, applyDiscount, removeDiscount]);
 
   return React.createElement(CartContext.Provider, { value }, children);
 }

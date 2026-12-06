@@ -37,6 +37,7 @@ const SECTION_SOURCES: Record<string, string[]> = {
   logo_cloud: [PAGE_BLOCKS],
   collection_promo: [PAGE_BLOCKS],
   promo_tiles: [PAGE_BLOCKS],
+  promotional_banner: [PAGE_BLOCKS],
   social_grid: [PAGE_BLOCKS],
   social_gallery: [PAGE_BLOCKS],
   text: [PAGE_BLOCKS],

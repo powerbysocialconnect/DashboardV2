@@ -15,6 +15,7 @@ export const coreTheme: ThemeDefinition = {
   code: "core",
   name: "Core",
   version: 3,
+  supportsReviews: false,
   description: "High-end minimalist theme. The default baseline for PixeoCommerce stores.",
 
   editableTokens: [

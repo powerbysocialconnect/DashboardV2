@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Menu, Search, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -11,16 +12,26 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
 export default function CoreHeader() {
-  const { store, headerPages, sections, isSiteMode: ctxSiteMode } = useStorefront();
+  const router = useRouter();
+  const { store, headerPages, sections, cartDrawerConfig, isSiteMode: ctxSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const { toggleSidebar, toggleSearch, toggleCart } = useUI();
   const { itemCount } = useCart();
 
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
+  const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = headerSection.logoText || store?.name || "";
   const logoUrl = store?.logo_url;
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
+
+  const handleCartClick = () => {
+    if (cartDrawerConfig?.cartType === "page") {
+      router.push(getStoreLink("/cart"));
+    } else {
+      toggleCart();
+    }
+  };
 
   return (
     <header
@@ -74,19 +85,30 @@ export default function CoreHeader() {
         </div>
         <div className="flex shrink-0 justify-end items-center gap-1 md:gap-4">
           {!isSiteMode && (
-            <>
-              <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
-                <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
-              </button>
-              <button type="button" onClick={toggleCart} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
-                <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
-                {itemCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">
-                    {itemCount}
-                  </span>
-                )}
-              </button>
-            </>
+            iconStyle === "text" ? (
+              <>
+                <button type="button" onClick={toggleSearch} aria-label="Search" className="px-2 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                  Search
+                </button>
+                <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="px-2 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                  Bag ({itemCount})
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                  <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+                </button>
+                <button type="button" onClick={handleCartClick} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                  <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+                  {itemCount > 0 && (
+                    <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">
+                      {itemCount}
+                    </span>
+                  )}
+                </button>
+              </>
+            )
           )}
         </div>
       </div>

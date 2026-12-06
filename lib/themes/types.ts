@@ -11,6 +11,7 @@
  */
 
 import type { UIStrings } from "./uiStrings";
+import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 
 // ─── Field types ──────────────────────────────────────────────────────────────
 
@@ -132,6 +133,9 @@ export interface ThemeDefinition {
   description?: string;
   thumbnail?: string;
   minPlan?: string;
+  supportsReviews?: boolean;
+  productPage?: Partial<ProductPageConfig>;
+  cartDrawer?: Partial<CartDrawerConfig>;
   editableTokens?: ThemeTokenDefinition[];
   editableSections: ThemeSectionDefinition[];
   uiStrings?: Partial<UIStrings>;

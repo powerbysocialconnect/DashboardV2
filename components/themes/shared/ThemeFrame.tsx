@@ -6,6 +6,14 @@ import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
+import {
+  resolveCartDrawerConfig,
+  resolveProductPageConfig,
+  resolveReviewsEnabled,
+  type CartDrawerConfig,
+  type ProductPageConfig,
+} from "@/lib/themes/storefrontConfig";
+import type { ThemeDefinition } from "@/lib/themes/types";
 import { resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
@@ -44,10 +52,15 @@ export interface StorefrontContextValue {
   currency: string;
   subdomain: string;
   themeCode: string;
+  themeDef?: ThemeDefinition | null;
   tokens: ResolvedTokens;
+  settings: Record<string, unknown>;
   sections: any[];
   sectionOverrides: any[];
   uiStrings: UIStrings;
+  cartDrawerConfig: CartDrawerConfig;
+  productPageConfig: ProductPageConfig;
+  reviewsEnabled: boolean;
   isPreview?: boolean;
   isSiteMode?: boolean;
   showPlatformBadge?: boolean;
@@ -111,6 +124,19 @@ export function ThemeFrame({
   const currency = store?.currency || "GBP";
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
+  const cartDrawerConfig = useMemo(
+    () => resolveCartDrawerConfig(themeDef, settings, store),
+    [themeDef, settings, store]
+  );
+  const productPageConfig = useMemo(
+    () => resolveProductPageConfig(themeDef, settings, store),
+    [themeDef, settings, store]
+  );
+  const reviewsEnabled = useMemo(
+    () => resolveReviewsEnabled(themeDef, settings, store),
+    [themeDef, settings, store]
+  );
+
   const value = useMemo<StorefrontContextValue>(
     () => ({
       store,
@@ -121,10 +147,15 @@ export function ThemeFrame({
       currency,
       subdomain,
       themeCode: code,
+      themeDef,
       tokens,
+      settings,
       sections,
       sectionOverrides,
       uiStrings,
+      cartDrawerConfig,
+      productPageConfig,
+      reviewsEnabled,
       isPreview,
       isSiteMode,
       showPlatformBadge:
@@ -141,13 +172,17 @@ export function ThemeFrame({
       currency,
       subdomain,
       code,
+      themeDef,
       tokens,
+      settings,
       sections,
       sectionOverrides,
       uiStrings,
+      cartDrawerConfig,
+      productPageConfig,
+      reviewsEnabled,
       isPreview,
       isSiteMode,
-      settings,
     ]
   );
 
@@ -175,7 +210,7 @@ export function ThemeFrame({
               <AnnouncementBarSection section={announcementBarSection} />
             ) : null}
             {HeaderComponent ? <HeaderComponent /> : null}
-            {!isSiteMode && <CartDrawer />}
+            {!isSiteMode && cartDrawerConfig.cartType !== "page" && <CartDrawer />}
             {!isSiteMode && <SearchOverlay />}
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>

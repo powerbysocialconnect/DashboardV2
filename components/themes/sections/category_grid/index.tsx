@@ -117,16 +117,24 @@ export function CategoryGridSection({
               {variant !== "minimal" && (
                 <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_30%,transparent)]" />
               )}
-              <div className="relative z-10 w-full p-5">
-                <h3
-                  className={cn(
-                    "pc-heading text-lg font-semibold md:text-xl",
-                    cat.image_url ? "text-[var(--pc-bg)]" : "text-[var(--pc-text)]"
-                  )}
-                >
-                  {cat.name}
-                </h3>
-              </div>
+              {variant === "tiles" ? (
+                <div className="relative z-10 p-3">
+                  <span className="inline-block bg-[var(--pc-bg)] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">
+                    {cat.name}
+                  </span>
+                </div>
+              ) : (
+                <div className="relative z-10 w-full p-5">
+                  <h3
+                    className={cn(
+                      "pc-heading text-lg font-semibold md:text-xl",
+                      cat.image_url ? "text-[var(--pc-bg)]" : "text-[var(--pc-text)]"
+                    )}
+                  >
+                    {cat.name}
+                  </h3>
+                </div>
+              )}
             </Link>
           ))}
         </div>

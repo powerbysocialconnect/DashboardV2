@@ -1,22 +1,35 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Check, ChevronDown, ShieldCheck, X, ZoomIn } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
-import ProductActions from "./ProductActions";
-import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import {
   buildProductGallery,
   findMatchingVariant,
   hasVariants,
   isOptionValueAvailable,
   isOptionValueInStock,
-  resolvePrice,
-  resolveCompareAtPrice,
-  resolveInventory,
-  resolveSKU,
   isSoldOut,
+  resolveCompareAtPrice,
+  resolveImage,
+  resolveInventory,
+  resolvePrice,
+  resolveSKU,
 } from "@/lib/commerce/productUtils";
+import { productBadge } from "@/lib/custom-storefront/resolve";
+import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import type { ProductReviewsResult } from "@/lib/reviews/types";
+import {
+  resolveProductContentFields,
+  resolveProductPageConfig,
+} from "@/lib/themes/storefrontConfig";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import {
+  ProductRatingSummary,
+  ProductReviewsPanel,
+} from "@/components/themes/shared/ProductReviewsSlot";
+import ProductActions from "./ProductActions";
 
 interface ProductDetailViewProps {
   product: any;
@@ -25,8 +38,45 @@ interface ProductDetailViewProps {
 }
 
 export default function ProductDetailView({ product, store }: ProductDetailViewProps) {
+  const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
-  const currency = store?.currency || "GBP";
+  // pc-allow: platform GBP currency fallback
+  const currency = store?.currency || ctx?.currency || "GBP";
+
+  const pageConfig = useMemo(
+    () =>
+      resolveProductPageConfig(
+        ctx?.themeDef,
+        ctx?.settings,
+        store ?? ctx?.store,
+        product
+      ),
+    [ctx?.themeDef, ctx?.settings, store, ctx?.store, product]
+  );
+
+  const reviewsEnabled = ctx?.reviewsEnabled ?? false;
+  const [reviewsData, setReviewsData] = useState<ProductReviewsResult>({
+    summary: null,
+    reviews: [],
+  });
+
+  useEffect(() => {
+    let active = true;
+    if (!reviewsEnabled || !store?.id || !product?.id) {
+      setReviewsData({ summary: null, reviews: [] });
+      return;
+    }
+    getProductReviews({
+      storeId: store.id,
+      productId: product.id,
+      enabled: reviewsEnabled,
+    }).then((res) => {
+      if (active) setReviewsData(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reviewsEnabled, store?.id, product?.id]);
 
   const optionGroups = useMemo(() => {
     return (product.product_option_groups || [])
@@ -115,15 +165,25 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
   );
 
   const [activeImage, setActiveImage] = useState<string>(galleryImages[0] || "");
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   useEffect(() => {
     setActiveImage(galleryImages[0] || "");
+    setIsZoomed(false);
   }, [galleryImages]);
 
-  const hasDiscount = currentCompareAtPrice && currentCompareAtPrice > currentPrice;
+  const hasDiscount = Boolean(currentCompareAtPrice && currentCompareAtPrice > currentPrice);
   const discountPercent = hasDiscount
     ? Math.round(((currentCompareAtPrice! - currentPrice) / currentCompareAtPrice!) * 100)
     : 0;
+
+  const badgeType = productBadge(
+    product.custom_content?.badge,
+    currentPrice,
+    currentCompareAtPrice,
+    product.new_arrival
+  );
 
   const descriptionText = typeof product.description === "string" ? product.description.trim() : "";
 
@@ -138,81 +198,288 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
     return product.categories?.name || "";
   })();
 
+  const contentFields = useMemo(
+    () => resolveProductContentFields(product, store ?? ctx?.store, categoriesLabel),
+    [product, store, ctx?.store, categoriesLabel]
+  );
+
+  const infoBlocks = useMemo(() => {
+    const blocks: {
+      id: string;
+      label: string;
+      intro?: string;
+      bullets?: string[];
+      body?: string;
+    }[] = [];
+
+    if (contentFields.detailsIntro || contentFields.detailsBullets.length > 0) {
+      blocks.push({
+        id: "details",
+        label: pageConfig.infoBlockLabels.details,
+        intro: contentFields.detailsIntro,
+        bullets: contentFields.detailsBullets,
+      });
+    }
+    if (contentFields.materials) {
+      blocks.push({
+        id: "materials",
+        label: pageConfig.infoBlockLabels.materials,
+        body: contentFields.materials,
+      });
+    }
+    if (contentFields.sizeFit) {
+      blocks.push({
+        id: "size_fit",
+        label: pageConfig.infoBlockLabels.sizeFit,
+        body: contentFields.sizeFit,
+      });
+    }
+    if (contentFields.shippingReturns) {
+      blocks.push({
+        id: "shipping_returns",
+        label: pageConfig.infoBlockLabels.shippingReturns,
+        body: contentFields.shippingReturns,
+      });
+    }
+    return blocks;
+  }, [contentFields, pageConfig.infoBlockLabels]);
+
+  const [openAccordionId, setOpenAccordionId] = useState<string | null>(null);
+  const [activeTabId, setActiveTabId] = useState<string>("");
+
+  useEffect(() => {
+    if (infoBlocks.length > 0) {
+      setOpenAccordionId((prev) =>
+        prev && infoBlocks.some((b) => b.id === prev) ? prev : infoBlocks[0].id
+      );
+      setActiveTabId((prev) =>
+        prev && infoBlocks.some((b) => b.id === prev) ? prev : infoBlocks[0].id
+      );
+    } else {
+      setOpenAccordionId(null);
+      setActiveTabId("");
+    }
+  }, [infoBlocks]);
+
+  const relatedProducts = useMemo(() => {
+    const allProducts = ctx?.products ?? [];
+    if (!pageConfig.showRelatedProducts || allProducts.length === 0) return [];
+    const maxCount = Math.max(1, pageConfig.relatedCount || 3);
+    const others = allProducts.filter(
+      (p: any) => p && p.id !== product.id && p.active !== false
+    );
+
+    if (contentFields.relatedMode === "manual" && contentFields.relatedIds.length > 0) {
+      const manual = contentFields.relatedIds
+        .map((id) => others.find((p: any) => p.id === id))
+        .filter(Boolean);
+      if (manual.length > 0) return manual.slice(0, maxCount);
+    }
+
+    const sameCategory = categoriesLabel
+      ? others.filter((p: any) => {
+          const cat = p.categories?.name || "";
+          return cat && categoriesLabel.toLowerCase().includes(cat.toLowerCase());
+        })
+      : [];
+    const rest = others.filter((p: any) => !sameCategory.includes(p));
+    return [...sameCategory, ...rest].slice(0, maxCount);
+  }, [
+    ctx?.products,
+    pageConfig.showRelatedProducts,
+    pageConfig.relatedCount,
+    product.id,
+    contentFields.relatedMode,
+    contentFields.relatedIds,
+    categoriesLabel,
+  ]);
+
+  const renderThumbnailList = (vertical: boolean) => {
+    if (galleryImages.length <= 1) return null;
+    return (
+      <div
+        className={
+          vertical
+            ? "flex flex-row lg:flex-col gap-3 lg:w-20 shrink-0 order-2 lg:order-none"
+            : "grid grid-cols-5 gap-3"
+        }
+      >
+        {galleryImages.map((imgUrl, idx) => {
+          const isActive = imgUrl === activeImage;
+          return (
+            <button
+              key={`${imgUrl}-${idx}`}
+              type="button"
+              onClick={() => setActiveImage(imgUrl)}
+              aria-label={`View image ${idx + 1}`}
+              className={`aspect-square overflow-hidden rounded-[var(--pc-radius)] border transition-all ${
+                vertical ? "w-16 lg:w-full shrink-0" : ""
+              } ${
+                isActive
+                  ? "border-[var(--pc-text)] ring-1 ring-[var(--pc-text)]"
+                  : "border-[var(--pc-border)] opacity-70 hover:opacity-100"
+              }`}
+            >
+              <img
+                src={imgUrl}
+                alt={`${product.name} ${idx + 1}`}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderMainImage = () => (
+    <div className="relative flex-1 aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] border border-[var(--pc-border)]">
+      {activeImage ? (
+        <img
+          src={activeImage}
+          alt={product.name}
+          onClick={() => {
+            if (pageConfig.enableZoom) setIsZoomed((z) => !z);
+          }}
+          className={`w-full h-full object-cover transition-transform duration-300 ${
+            pageConfig.enableZoom ? "cursor-zoom-in" : ""
+          } ${isZoomed ? "scale-150 cursor-zoom-out" : ""}`}
+        />
+      ) : (
+        <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+      )}
+
+      {(isProductSoldOut || isUnavailable) ? (
+        <div className="absolute top-4 left-4">
+          <span
+            className={`bg-[var(--pc-accent)] text-[var(--pc-accent-text)] px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest ${
+              pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
+            }`}
+          >
+            {isUnavailable ? "Unavailable" : "Sold Out"}
+          </span>
+        </div>
+      ) : badgeType === "sale" && hasDiscount ? (
+        <div className="absolute top-4 left-4">
+          <span
+            className={`bg-[var(--pc-accent)] text-[var(--pc-accent-text)] px-3 py-1 text-[10px] uppercase font-bold tracking-widest ${
+              pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
+            }`}
+          >
+            {discountPercent}% OFF
+          </span>
+        </div>
+      ) : badgeType === "new" ? (
+        <div className="absolute top-4 left-4">
+          <span
+            className={`bg-[var(--pc-accent)] text-[var(--pc-accent-text)] px-3 py-1 text-[10px] uppercase font-bold tracking-widest ${
+              pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
+            }`}
+          >
+            New
+          </span>
+        </div>
+      ) : null}
+
+      {pageConfig.enableZoom && activeImage && (
+        <button
+          type="button"
+          onClick={() => setIsZoomed((z) => !z)}
+          aria-label={isZoomed ? "Zoom out" : "Zoom in"}
+          className="absolute bottom-4 right-4 p-2 rounded-full bg-[var(--pc-bg)] text-[var(--pc-text)] border border-[var(--pc-border)] opacity-85 hover:opacity-100"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+
+  const renderGallery = () => {
+    if (pageConfig.galleryLayout === "grid") {
+      const images = galleryImages.length > 0 ? galleryImages : [""];
+      return (
+        <div className={`grid gap-3 ${images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {images.map((imgUrl, idx) => (
+            <div
+              key={`${imgUrl}-${idx}`}
+              className="relative aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] border border-[var(--pc-border)]"
+            >
+              {imgUrl ? (
+                <img
+                  src={imgUrl}
+                  alt={`${product.name} ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+              )}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (pageConfig.galleryLayout === "thumbs-left") {
+      return (
+        <div className="flex flex-col lg:flex-row gap-4">
+          {renderThumbnailList(true)}
+          {renderMainImage()}
+        </div>
+      );
+    }
+
+    if (pageConfig.galleryLayout === "thumbs-right") {
+      return (
+        <div className="flex flex-col lg:flex-row gap-4">
+          {renderMainImage()}
+          {renderThumbnailList(true)}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {renderMainImage()}
+        {renderThumbnailList(false)}
+      </div>
+    );
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 text-[var(--pc-text)]">
-      {/* Top Navigation */}
-      <div className="mb-8">
-        <Link
-          href={getStoreLink("/collections/all")}
-          className="text-[13px] font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors inline-flex items-center gap-2 group"
-        >
-          <span className="group-hover:-translate-x-1 transition-transform inline-block">‹</span> Back
-          to All Products
-        </Link>
-      </div>
+      {pageConfig.showBreadcrumbs && (
+        <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-[var(--pc-muted)]">
+          <Link href={getStoreLink("/")} className="hover:text-[var(--pc-text)] transition-colors">
+            Home
+          </Link>
+          <span>/</span>
+          <Link href={getStoreLink("/collections/all")} className="hover:text-[var(--pc-text)] transition-colors">
+            Shop
+          </Link>
+          <span>/</span>
+          <span className="text-[var(--pc-text)] font-medium truncate">{product.name}</span>
+        </nav>
+      )}
 
-      <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
-        {/* LEFT: Image Gallery */}
-        <div className="w-full lg:w-1/2 space-y-4">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] border border-[var(--pc-border)]">
-            {activeImage ? (
-              <img
-                src={activeImage}
-                alt={product.name}
-                className="w-full h-full object-cover transition-all duration-300"
-              />
-            ) : (
-              <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+      <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">
+        <div className="w-full lg:w-1/2">{renderGallery()}</div>
+
+        <div className="w-full lg:w-1/2 flex flex-col pt-1">
+          <div className="mb-6 space-y-2.5">
+            {contentFields.collectionLabel && (
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)]">
+                {contentFields.collectionLabel}
+              </p>
             )}
-
-            {(isProductSoldOut || isUnavailable) && (
-              <div className="absolute top-6 left-6">
-                <span className="bg-[var(--pc-accent)] text-[var(--pc-accent-text)] px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest rounded-[var(--pc-radius)]">
-                  {isUnavailable ? "Unavailable" : "Sold Out"}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {galleryImages.length > 1 && (
-            <div className="grid grid-cols-5 gap-3">
-              {galleryImages.map((imgUrl, idx) => {
-                const isActive = imgUrl === activeImage;
-                return (
-                  <button
-                    key={`${imgUrl}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveImage(imgUrl)}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`aspect-square overflow-hidden rounded-[var(--pc-radius)] border transition-all ${
-                      isActive
-                        ? "border-[var(--pc-text)] ring-1 ring-[var(--pc-text)]"
-                        : "border-[var(--pc-border)] opacity-70 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={imgUrl}
-                      alt={`${product.name} ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT: Content Cluster */}
-        <div className="w-full lg:w-1/2 flex flex-col pt-2">
-          <div className="mb-8">
-            <h1 className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)] mb-3">
+            <h1 className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]">
               {product.name}
             </h1>
-            <div className="flex items-center gap-3">
+            <ProductRatingSummary enabled={reviewsEnabled} summary={reviewsData.summary} />
+            <div className="flex items-center gap-3 pt-1">
               <p className="text-2xl font-bold text-[var(--pc-text)] tabular-nums">
                 {formatPrice(currentPrice, currency)}
               </p>
-              {hasDiscount && (
+              {hasDiscount && currentCompareAtPrice !== null && (
                 <>
                   <p className="text-lg text-[var(--pc-muted)] line-through tabular-nums">
                     {formatPrice(currentCompareAtPrice, currency)}
@@ -224,87 +491,175 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
               )}
             </div>
             {currentSKU && (
-              <p className="text-[10px] text-[var(--pc-muted)] mt-2 tracking-widest uppercase">
+              <p className="text-[10px] text-[var(--pc-muted)] tracking-widest uppercase">
                 SKU: {currentSKU}
               </p>
             )}
           </div>
 
-          <div className="space-y-8">
-            {/* Options Selection */}
-            {productHasVariants && optionGroups.length > 0 && (
-              <div className="space-y-5">
-                {optionGroups.map((group: any) => (
-                  <div key={group.id} className="space-y-2.5">
-                    <h3 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-wider">
-                      {group.name}
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {group.values.map((val: any) => {
-                        const key = group.name.toLowerCase().trim();
-                        const valLower = val.value.toLowerCase().trim();
-                        const isSelected = selectedOptions[key] === valLower;
-                        const isAvailable = isOptionValueAvailable(
-                          variants,
-                          selectedOptions,
-                          key,
-                          valLower
-                        );
-                        const inStock = isOptionValueInStock(
-                          variants,
-                          selectedOptions,
-                          key,
-                          valLower
-                        );
-
-                        return (
-                          <button
-                            key={val.id}
-                            type="button"
-                            disabled={!isAvailable}
-                            title={!isAvailable ? "Unavailable" : !inStock ? "Sold out" : undefined}
-                            onClick={() =>
-                              setSelectedOptions((prev) => ({ ...prev, [key]: valLower }))
-                            }
-                            className={`px-4 py-2 text-[12px] font-medium border transition-all rounded-[var(--pc-radius)] ${
-                              !isAvailable
-                                ? "opacity-35 cursor-not-allowed border-[var(--pc-border)] text-[var(--pc-muted)] line-through"
-                                : isSelected
-                                  ? "bg-[var(--pc-accent)] text-[var(--pc-accent-text)] border-[var(--pc-accent)]"
-                                  : "bg-[var(--pc-surface)] text-[var(--pc-text)] border-[var(--pc-border)] hover:border-[var(--pc-text)]"
-                            } ${isAvailable && !inStock ? "opacity-65" : ""}`}
-                          >
-                            <span className={isAvailable && !inStock ? "line-through" : ""}>
-                              {val.value}
-                            </span>
-                            {isAvailable && !inStock && (
-                              <span className="ml-1.5 text-[10px] uppercase tracking-wider opacity-80">
-                                (Sold out)
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Description (hidden when empty) */}
+          <div className="space-y-6">
             {descriptionText && (
-              <div className="space-y-2">
-                <h3 className="text-[13px] font-bold uppercase tracking-wider text-[var(--pc-text)]">
-                  Description
-                </h3>
-                <p className="text-[14px] leading-relaxed text-[var(--pc-muted)]">
-                  {descriptionText}
-                </p>
+              <p className="text-[14px] leading-relaxed text-[var(--pc-muted)]">
+                {descriptionText}
+              </p>
+            )}
+
+            {productHasVariants && optionGroups.length > 0 && (
+              <div className="space-y-5 pt-2 border-t border-[var(--pc-border)]">
+                {optionGroups.map((group: any) => {
+                  const key = group.name.toLowerCase().trim();
+                  const isColorGroup = key === "color" || key === "colour";
+                  const hasSwatchesForGroup =
+                    isColorGroup &&
+                    group.values.some(
+                      (v: any) =>
+                        Boolean(contentFields.swatches[v.value]) ||
+                        Boolean(contentFields.swatches[v.value.toLowerCase()])
+                    );
+                  const selectedDisplay =
+                    group.values.find(
+                      (v: any) => v.value.toLowerCase().trim() === selectedOptions[key]
+                    )?.value || "";
+
+                  return (
+                    <div key={group.id} className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-wider">
+                          {group.name}
+                          {selectedDisplay ? (
+                            <span className="ml-2 font-normal normal-case text-[var(--pc-muted)]">
+                              {selectedDisplay}
+                            </span>
+                          ) : null}
+                        </h3>
+                        {contentFields.sizeGuide &&
+                          (key === "size" || key === "length") && (
+                            <button
+                              type="button"
+                              onClick={() => setSizeGuideOpen(true)}
+                              className="text-[11px] underline underline-offset-2 text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                            >
+                              Size guide
+                            </button>
+                          )}
+                      </div>
+
+                      {!hasSwatchesForGroup && pageConfig.optionStyle === "select" ? (
+                        <select
+                          aria-label={group.name}
+                          value={selectedOptions[key] || ""}
+                          onChange={(e) =>
+                            setSelectedOptions((prev) => ({ ...prev, [key]: e.target.value }))
+                          }
+                          className="w-full h-11 px-3.5 border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-[var(--pc-surface)] text-[13px] text-[var(--pc-text)] focus:outline-none focus:border-[var(--pc-text)]"
+                        >
+                          {group.values.map((val: any) => {
+                            const valLower = val.value.toLowerCase().trim();
+                            const isAvailable = isOptionValueAvailable(
+                              variants,
+                              selectedOptions,
+                              key,
+                              valLower
+                            );
+                            const inStock = isOptionValueInStock(
+                              variants,
+                              selectedOptions,
+                              key,
+                              valLower
+                            );
+                            return (
+                              <option
+                                key={val.id}
+                                value={valLower}
+                                disabled={!isAvailable}
+                              >
+                                {val.value}
+                                {isAvailable && !inStock ? " (Sold out)" : ""}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {group.values.map((val: any) => {
+                            const valLower = val.value.toLowerCase().trim();
+                            const isSelected = selectedOptions[key] === valLower;
+                            const isAvailable = isOptionValueAvailable(
+                              variants,
+                              selectedOptions,
+                              key,
+                              valLower
+                            );
+                            const inStock = isOptionValueInStock(
+                              variants,
+                              selectedOptions,
+                              key,
+                              valLower
+                            );
+                            const swatchColor =
+                              contentFields.swatches[val.value] ||
+                              contentFields.swatches[val.value.toLowerCase()];
+
+                            if (hasSwatchesForGroup && swatchColor) {
+                              return (
+                                <button
+                                  key={val.id}
+                                  type="button"
+                                  disabled={!isAvailable}
+                                  title={val.value}
+                                  aria-label={val.value}
+                                  onClick={() =>
+                                    setSelectedOptions((prev) => ({ ...prev, [key]: valLower }))
+                                  }
+                                  className={`w-8 h-8 rounded-full border-2 transition-all ${
+                                    isSelected
+                                      ? "border-[var(--pc-text)] scale-110"
+                                      : "border-[var(--pc-border)]"
+                                  } ${!isAvailable ? "opacity-35 cursor-not-allowed" : ""}`}
+                                  style={{ backgroundColor: swatchColor }}
+                                />
+                              );
+                            }
+
+                            return (
+                              <button
+                                key={val.id}
+                                type="button"
+                                disabled={!isAvailable}
+                                title={!isAvailable ? "Unavailable" : !inStock ? "Sold out" : undefined}
+                                onClick={() =>
+                                  setSelectedOptions((prev) => ({ ...prev, [key]: valLower }))
+                                }
+                                className={`px-4 py-2 text-[12px] font-medium border transition-all rounded-[var(--pc-radius)] flex flex-col items-center justify-center ${
+                                  !isAvailable
+                                    ? "opacity-35 cursor-not-allowed border-[var(--pc-border)] text-[var(--pc-muted)] line-through"
+                                    : isSelected
+                                      ? "bg-[var(--pc-accent)] text-[var(--pc-accent-text)] border-[var(--pc-accent)]"
+                                      : "bg-[var(--pc-surface)] text-[var(--pc-text)] border-[var(--pc-border)] hover:border-[var(--pc-text)]"
+                                } ${isAvailable && !inStock ? "opacity-65" : ""}`}
+                              >
+                                <span className={isAvailable && !inStock ? "line-through" : ""}>
+                                  {val.value}
+                                </span>
+                                {isAvailable &&
+                                  !inStock &&
+                                  pageConfig.soldOutStyle === "strike-label" && (
+                                    <span className="text-[9px] uppercase tracking-wider opacity-80 leading-tight mt-0.5">
+                                      Sold out
+                                    </span>
+                                  )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
-            {/* Actions Section */}
-            <div className="pt-6 border-t border-[var(--pc-border)]">
+            <div className="pt-6 border-t border-[var(--pc-border)] space-y-5">
               <ProductActions
                 product={product}
                 selectedVariant={selectedVariant}
@@ -313,20 +668,263 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
                 isSoldOut={isProductSoldOut}
                 isUnavailable={isUnavailable}
                 currency={currency}
+                addToCartLabel={pageConfig.addToCartLabel}
+                showPriceInButton={pageConfig.showPriceInButton}
+                showQuantity={pageConfig.showQuantity}
+                showBuyNow={pageConfig.showBuyNow}
+                showLowStockNote={pageConfig.showLowStockNote}
+                lowStockThreshold={pageConfig.lowStockThreshold}
+                lowStockTemplate={pageConfig.lowStockTemplate}
               />
 
-              {categoriesLabel && (
-                <div className="mt-6 pt-6 border-t border-[var(--pc-border)]">
-                  <p className="text-[12px] text-[var(--pc-muted)]">
-                    Categories:{" "}
-                    <span className="text-[var(--pc-text)] font-medium">{categoriesLabel}</span>
+              {pageConfig.trustRowEnabled && pageConfig.trustRowItems.length > 0 && (
+                pageConfig.trustRowStyle === "icons" ? (
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    {pageConfig.trustRowItems.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 text-[12px] text-[var(--pc-muted)]"
+                      >
+                        <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--pc-text)]" />
+                        <span>{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[12px] text-[var(--pc-muted)] text-center">
+                    {pageConfig.trustRowItems.map((item) => item.label).join(" • ")}
                   </p>
-                </div>
+                )
               )}
             </div>
+
+            {infoBlocks.length > 0 && (
+              <div
+                className={
+                  pageConfig.infoBlockSurface === "panel"
+                    ? "p-5 rounded-[var(--pc-radius)] border border-[var(--pc-border)]"
+                    : "pt-4 border-t border-[var(--pc-border)]"
+                }
+                style={
+                  pageConfig.infoBlockSurface === "panel"
+                    ? {
+                        backgroundColor:
+                          pageConfig.infoBlockPanelColor || "var(--pc-surface)",
+                      }
+                    : undefined
+                }
+              >
+                {pageConfig.infoBlockStyle === "tabs" ? (
+                  <div>
+                    <div className="flex flex-wrap gap-5 border-b border-[var(--pc-border)] mb-4">
+                      {infoBlocks.map((block) => {
+                        const isActive = block.id === activeTabId;
+                        return (
+                          <button
+                            key={block.id}
+                            type="button"
+                            onClick={() => setActiveTabId(block.id)}
+                            className={`pb-2.5 text-[12px] font-bold uppercase tracking-wider border-b-2 transition-colors ${
+                              isActive
+                                ? "border-[var(--pc-text)] text-[var(--pc-text)]"
+                                : "border-transparent text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                            }`}
+                          >
+                            {block.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {infoBlocks
+                      .filter((b) => b.id === activeTabId)
+                      .map((block) => (
+                        <div key={block.id} className="space-y-3 text-[13px] leading-relaxed text-[var(--pc-muted)]">
+                          {block.intro && <p>{block.intro}</p>}
+                          {block.bullets && block.bullets.length > 0 && (
+                            pageConfig.infoBlockBulletLayout === "inline" ? (
+                              <p className="flex flex-wrap gap-x-3 gap-y-1">
+                                {block.bullets.map((bullet, idx) => (
+                                  <span key={idx}>• {bullet}</span>
+                                ))}
+                              </p>
+                            ) : (
+                              <ul className="space-y-1.5">
+                                {block.bullets.map((bullet, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <Check className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--pc-text)]" />
+                                    <span>{bullet}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )
+                          )}
+                          {block.body && <p className="whitespace-pre-line">{block.body}</p>}
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[var(--pc-border)]">
+                    {infoBlocks.map((block) => {
+                      const isOpen = openAccordionId === block.id;
+                      return (
+                        <div key={block.id} className="py-3.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenAccordionId(isOpen ? null : block.id)
+                            }
+                            className="w-full flex items-center justify-between text-left text-[12px] font-bold uppercase tracking-wider text-[var(--pc-text)]"
+                          >
+                            <span>{block.label}</span>
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform ${
+                                isOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+                          {isOpen && (
+                            <div className="pt-3 space-y-2.5 text-[13px] leading-relaxed text-[var(--pc-muted)]">
+                              {block.intro && <p>{block.intro}</p>}
+                              {block.bullets && block.bullets.length > 0 && (
+                                pageConfig.infoBlockBulletLayout === "inline" ? (
+                                  <p className="flex flex-wrap gap-x-3 gap-y-1">
+                                    {block.bullets.map((bullet, idx) => (
+                                      <span key={idx}>• {bullet}</span>
+                                    ))}
+                                  </p>
+                                ) : (
+                                  <ul className="space-y-1.5">
+                                    {block.bullets.map((bullet, idx) => (
+                                      <li key={idx} className="flex items-start gap-2">
+                                        <Check className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--pc-text)]" />
+                                        <span>{bullet}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )
+                              )}
+                              {block.body && <p className="whitespace-pre-line">{block.body}</p>}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {categoriesLabel && (
+              <div className="pt-4 border-t border-[var(--pc-border)]">
+                <p className="text-[12px] text-[var(--pc-muted)]">
+                  Categories:{" "}
+                  <span className="text-[var(--pc-text)] font-medium">{categoriesLabel}</span>
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      <ProductReviewsPanel
+        enabled={reviewsEnabled}
+        summary={reviewsData.summary}
+        reviews={reviewsData.reviews}
+      />
+
+      {relatedProducts.length > 0 && (
+        <section className="mt-20 pt-12 border-t border-[var(--pc-border)]">
+          <div className="flex items-baseline justify-between gap-4 mb-8">
+            <h2 className="pc-heading text-2xl font-bold tracking-tight text-[var(--pc-text)]">
+              {pageConfig.relatedHeading}
+            </h2>
+            {pageConfig.relatedCtaLabel && (
+              <Link
+                href={getStoreLink("/collections/all")}
+                className="text-xs font-bold uppercase tracking-wider text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+              >
+                {pageConfig.relatedCtaLabel}
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {relatedProducts.map((rel: any) => {
+              const relImg = resolveImage(rel);
+              return (
+                <Link
+                  key={rel.id}
+                  href={getStoreLink(`/product/${rel.id}`)}
+                  className="group block"
+                >
+                  <div className="aspect-[4/5] bg-[var(--pc-surface)] rounded-[var(--pc-radius)] overflow-hidden border border-[var(--pc-border)]">
+                    {relImg ? (
+                      <img
+                        src={relImg}
+                        alt={rel.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm font-bold text-[var(--pc-text)]">{rel.name}</p>
+                  <p className="text-sm text-[var(--pc-muted)] tabular-nums">
+                    {formatPrice(rel.price, currency)}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {sizeGuideOpen && contentFields.sizeGuide && (
+        <div
+          className="fixed inset-0 z-[80] bg-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] flex items-center justify-center p-4"
+          onClick={() => setSizeGuideOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[var(--pc-bg)] border border-[var(--pc-border)] rounded-[var(--pc-radius)] p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="pc-heading text-lg font-bold text-[var(--pc-text)]">Size guide</h3>
+              <button
+                type="button"
+                aria-label="Close size guide"
+                onClick={() => setSizeGuideOpen(false)}
+                className="p-1 hover:opacity-60"
+              >
+                <X className="w-4 h-4 text-[var(--pc-text)]" />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--pc-border)]">
+                    {contentFields.sizeGuide.columns.map((col, idx) => (
+                      <th key={idx} className="py-2 pr-4 font-bold uppercase tracking-wider text-[var(--pc-text)]">
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--pc-border)]">
+                  {contentFields.sizeGuide.rows.map((row, rIdx) => (
+                    <tr key={rIdx}>
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="py-2 pr-4 text-[var(--pc-muted)]">
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

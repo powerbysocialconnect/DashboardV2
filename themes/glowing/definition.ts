@@ -21,6 +21,7 @@ export const glowingTheme: ThemeDefinition = {
   code: "glowing",
   name: "Glowing",
   version: 3,
+  supportsReviews: true,
   description:
     "An elegant, editorial theme with warm tones, serif typography, and soft rounded cards.",
   minPlan: "Premium Store",

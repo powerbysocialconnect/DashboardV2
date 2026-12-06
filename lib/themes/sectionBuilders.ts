@@ -128,6 +128,16 @@ export function createHeaderSection(
       [
         { key: "logoText", label: "Logo Text (if no image)", type: "text", defaultValue: opts.defaultLogoText ?? "STORE", placeholder: "STORE NAME" },
         { key: "sticky", label: "Sticky Header", type: "boolean", defaultValue: opts.defaultSticky ?? true },
+        {
+          key: "iconStyle",
+          label: "Action Style",
+          type: "select",
+          defaultValue: "icons",
+          options: [
+            { label: "Icons", value: "icons" },
+            { label: "Text Labels", value: "text" },
+          ],
+        },
       ],
       opts.extraFields
     ),
@@ -155,10 +165,43 @@ export function createHeroSection(
       [
         { key: "desktopImage", label: "Desktop Hero Image", type: "image", helpText: "Recommended: 1920×800px landscape" },
         { key: "mobileImage", label: "Mobile Hero Image (optional)", type: "image", helpText: "Recommended: 1080×1350px portrait (4:5)" },
+        { key: "eyebrow", label: "Eyebrow Text", type: "text", defaultValue: "", placeholder: "e.g. THE COLLECTION" },
         { key: "overlayHeading", label: "Overlay Heading", type: "text", defaultValue: opts.defaultHeading ?? "", placeholder: "e.g. New Collection" },
         { key: "overlaySubheading", label: "Overlay Subheading", type: "text", defaultValue: opts.defaultSubheading ?? "", placeholder: "e.g. Discover our latest arrivals" },
         { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
         { key: "ctaLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
+        { key: "panelColor", label: "Panel Background Color", type: "color", defaultValue: "" },
+        {
+          key: "imageSide",
+          label: "Image Side (Split Layouts)",
+          type: "select",
+          defaultValue: "right",
+          options: [
+            { label: "Right", value: "right" },
+            { label: "Left", value: "left" },
+          ],
+        },
+        {
+          key: "splitRatio",
+          label: "Split Ratio",
+          type: "select",
+          defaultValue: "50/50",
+          options: [
+            { label: "50 / 50", value: "50/50" },
+            { label: "40 / 60", value: "40/60" },
+          ],
+        },
+        {
+          key: "cardPosition",
+          label: "Overlay Card Position",
+          type: "select",
+          defaultValue: "left",
+          options: [
+            { label: "Bottom Left", value: "left" },
+            { label: "Bottom Right", value: "right" },
+          ],
+        },
+        { key: "cardColor", label: "Overlay Card Color", type: "color", defaultValue: "" },
         {
           key: "overlayPosition", label: "Text Position", type: "select", defaultValue: "center",
           options: [
@@ -223,6 +266,18 @@ export function createServiceFeaturesSection(
     defaultEnabled: opts.defaultEnabled ?? true,
     fields: mergeFields(
       [
+        {
+          key: "style",
+          label: "Display Style",
+          type: "select",
+          defaultValue: "icons",
+          options: [
+            { label: "Icon Grid", value: "icons" },
+            { label: "Text Strip", value: "strip" },
+          ],
+        },
+        { key: "stripBgColor", label: "Strip Background Color", type: "color", defaultValue: "" },
+        { key: "separator", label: "Strip Separator", type: "text", defaultValue: "/" },
         {
           key: "items",
           label: "Feature Items",
@@ -548,6 +603,17 @@ export function createFooterSection(
         { key: "brandName", label: "Brand Name", type: "text", defaultValue: opts.defaultBrandName ?? "" },
         { key: "brandDescription", label: "Brand Description", type: "textarea", defaultValue: opts.defaultBrandDescription ?? "" },
         { key: "copyrightText", label: "Copyright Text", type: "text", defaultValue: opts.defaultCopyright ?? "" },
+        {
+          key: "style",
+          label: "Footer Style",
+          type: "select",
+          defaultValue: "full",
+          options: [
+            { label: "Full", value: "full" },
+            { label: "Columns", value: "columns" },
+            { label: "Minimal", value: "minimal" },
+          ],
+        },
       ],
       opts.extraFields
     ),

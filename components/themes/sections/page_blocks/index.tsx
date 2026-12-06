@@ -450,6 +450,26 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 export function ServiceFeaturesSection({ section }: { section: Record<string, any> }) {
   const items = Array.isArray(section.items) ? section.items : [];
   if (items.length === 0) return null;
+
+  if (section.style === "strip") {
+    const sep = typeof section.separator === "string" && section.separator ? section.separator : "/";
+    return (
+      <section
+        className="w-full py-3.5 border-y border-[var(--pc-border)]"
+        style={{ backgroundColor: section.stripBgColor || "var(--pc-surface)" }}
+      >
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
+          {items.map((item: any, idx: number) => (
+            <React.Fragment key={idx}>
+              {idx > 0 && <span className="opacity-45">{sep}</span>}
+              <span>{item.title}</span>
+            </React.Fragment>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
@@ -466,6 +486,69 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
             )}
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+export function PromotionalBannerSection({ section }: { section: Record<string, any> }) {
+  const ctx = useStorefrontOptional();
+  const getStoreLink = useStoreLink();
+  const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
+  const title = section.title ?? section.heading ?? "";
+  const subtitle = section.subtitle ?? section.description ?? "";
+  const imageUrl = section.imageUrl ?? section.image ?? "";
+  const ctaLabel = section.ctaLabel ?? section.buttonLabel ?? "";
+  const rawUrl = section.ctaUrl ?? section.buttonLink ?? "/collections/all";
+  const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawUrl));
+  const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
+  const imageLeft = section.imageSide === "left";
+
+  return (
+    <section
+      className="w-full border-y border-[var(--pc-border)]"
+      style={{ backgroundColor: section.panelColor || "var(--pc-surface)" }}
+    >
+      <div className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 items-center">
+        <div
+          className={cn(
+            "px-6 py-14 md:px-12 lg:px-16 md:py-20 space-y-5",
+            imageLeft && "md:order-2"
+          )}
+        >
+          {title && (
+            <h2 className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]">
+              {title}
+            </h2>
+          )}
+          {subtitle && (
+            <p className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed max-w-md">
+              {subtitle}
+            </p>
+          )}
+          {showCta && (
+            <div>
+              <Link
+                href={href}
+                className="inline-block px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+              >
+                {ctaLabel}
+              </Link>
+            </div>
+          )}
+        </div>
+        <div
+          className={cn(
+            "relative aspect-[4/3] md:aspect-[16/10] bg-[var(--pc-bg)] overflow-hidden",
+            imageLeft && "md:order-1"
+          )}
+        >
+          {imageUrl ? (
+            <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_6%,transparent)]" />
+          )}
+        </div>
       </div>
     </section>
   );

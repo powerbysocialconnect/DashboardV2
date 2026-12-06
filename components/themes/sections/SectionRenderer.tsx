@@ -14,6 +14,7 @@ import {
   FAQSection,
   ImageTextSection,
   LogoCloudSection,
+  PromotionalBannerSection,
   PromoTilesSection,
   ServiceFeaturesSection,
   SocialGridSection,
@@ -63,6 +64,8 @@ export function SectionRenderer({
     case "collection_promo":
     case "promo_tiles":
       return <PromoTilesSection section={section} />;
+    case "promotional_banner":
+      return <PromotionalBannerSection section={section} />;
     case "newsletter":
       return <NewsletterSection settings={section} />;
     case "social_grid":

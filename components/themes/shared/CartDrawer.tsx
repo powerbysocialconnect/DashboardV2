@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
+import { resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
+import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
 
 export interface CartDrawerProps {
   currency?: string;
@@ -22,6 +24,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const currency = props.currency ?? ctx?.currency ?? "GBP";
   const subdomain = props.subdomain ?? ctx?.subdomain ?? "";
   const storeId = props.storeId ?? ctx?.store?.id ?? "";
+  const cartConfig = ctx?.cartDrawerConfig ?? DEFAULT_CART_DRAWER_CONFIG;
+  const products = ctx?.products ?? [];
   const t = useUIStrings();
   const getStoreLink = useStoreLink();
 
@@ -31,6 +35,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     subtotal,
     discount,
     total,
+    itemCount,
+    orderNote,
+    setOrderNote,
+    addItem,
     updateQuantity,
     removeItem,
     applyDiscount,
@@ -40,6 +48,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const [couponInput, setCouponInput] = useState("");
   const [isApplying, setIsApplying] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim()) return;
@@ -63,13 +72,43 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     };
   }, [isCartOpen]);
 
-  const itemHref = (id: string) => getStoreLink(`/product/${id}`);
+  const upsellProducts = useMemo(() => {
+    if (!cartConfig.upsellEnabled || !Array.isArray(products) || products.length === 0) {
+      return [];
+    }
+    const cartProductIds = new Set(items.map((item) => item.product_id || item.id));
+    const maxItems = Math.max(1, cartConfig.upsellMaxItems || 2);
 
+    if (cartConfig.upsellSource === "manual" && cartConfig.upsellProductIds.length > 0) {
+      return cartConfig.upsellProductIds
+        .map((id) => products.find((p: any) => p.id === id))
+        .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false)
+        .slice(0, maxItems);
+    }
+
+    return products
+      .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false)
+      .slice(0, maxItems);
+  }, [cartConfig.upsellEnabled, cartConfig.upsellMaxItems, cartConfig.upsellSource, cartConfig.upsellProductIds, products, items]);
+
+  const itemHref = (id: string) => getStoreLink(`/product/${id}`);
   const checkoutHref = getStoreLink("/checkout");
 
-  if (ctx?.isSiteMode || isSiteModeStore(ctx?.store)) {
+  if (ctx?.isSiteMode || isSiteModeStore(ctx?.store) || cartConfig.cartType === "page") {
     return null;
   }
+
+  const drawerTitle = cartConfig.title?.trim() || t.shoppingCart;
+  const threshold = Math.max(0, Number(cartConfig.freeDeliveryThreshold) || 0);
+  const showFreeDelivery = cartConfig.freeDeliveryEnabled && threshold > 0;
+  const remaining = Math.max(0, threshold - subtotal);
+  const deliveryUnlocked = subtotal >= threshold;
+  const progressPercent = threshold > 0 ? Math.min(100, Math.round((subtotal / threshold) * 100)) : 100;
+  const deliveryStatusText = deliveryUnlocked
+    ? cartConfig.freeDeliveryUnlockedMessage
+    : cartConfig.freeDeliveryRemainingMessage
+        .replace("{amount}", formatPrice(remaining, currency))
+        .replace("{threshold}", formatPrice(threshold, currency));
 
   return (
     <>
@@ -89,13 +128,30 @@ export function CartDrawer(props: CartDrawerProps = {}) {
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">
           <div className="flex items-center justify-between px-6 md:px-8 h-20 border-b border-[var(--pc-border)]">
-            <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
-              {t.shoppingCart}
-            </h2>
-            <button onClick={closeCart} className="p-2 -mr-2 hover:opacity-40 transition-opacity">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
+                {drawerTitle}
+              </h2>
+              <span className="text-[11px] text-[var(--pc-muted)]">
+                {itemCount} {itemCount === 1 ? "item" : "items"}
+              </span>
+            </div>
+            <button onClick={closeCart} aria-label="Close cart" className="p-2 -mr-2 hover:opacity-40 transition-opacity">
               <X className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
             </button>
           </div>
+
+          {showFreeDelivery && (
+            <div className="px-6 md:px-8 py-3.5 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] space-y-2">
+              <p className="text-[11px] font-medium text-[var(--pc-text)]">{deliveryStatusText}</p>
+              <div className="w-full h-1.5 bg-[color-mix(in_srgb,var(--pc-text)_12%,transparent)] rounded-[var(--pc-radius)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--pc-accent)] transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto px-6 md:px-8">
             {items.length > 0 ? (
@@ -150,6 +206,81 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   </div>
                 ))}
 
+                {cartConfig.orderNoteEnabled && (
+                  <div className="pt-6 border-t border-[var(--pc-border)]">
+                    <button
+                      type="button"
+                      onClick={() => setNoteOpen((prev) => !prev)}
+                      className="w-full flex items-center justify-between text-[11px] uppercase font-bold tracking-widest text-[var(--pc-text)]"
+                    >
+                      <span>{cartConfig.orderNoteLabel || "Order note"}</span>
+                      <span>{noteOpen ? "−" : "+"}</span>
+                    </button>
+                    {noteOpen && (
+                      <textarea
+                        rows={2}
+                        value={orderNote}
+                        onChange={(e) => setOrderNote(e.target.value)}
+                        placeholder="Add delivery instructions or a gift note..."
+                        className="mt-3 w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[12px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {upsellProducts.length > 0 && (
+                  <div className="pt-6 border-t border-[var(--pc-border)] space-y-3">
+                    <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)]">
+                      {cartConfig.upsellHeading || "Complete the edit"}
+                    </p>
+                    <div className="space-y-3">
+                      {upsellProducts.map((upsell: any) => {
+                        const img = resolveImage(upsell);
+                        return (
+                          <div
+                            key={upsell.id}
+                            className="flex items-center gap-3 p-2.5 border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-[var(--pc-bg)]"
+                          >
+                            <div className="w-12 h-14 bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden shrink-0">
+                              {img ? (
+                                <img src={img} alt={upsell.name} className="w-full h-full object-cover" />
+                              ) : null}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <Link
+                                href={itemHref(upsell.id)}
+                                onClick={closeCart}
+                                className="block truncate text-[12px] font-bold text-[var(--pc-text)]"
+                              >
+                                {upsell.name}
+                              </Link>
+                              <p className="text-[11px] text-[var(--pc-muted)] tabular-nums">
+                                {formatPrice(upsell.price, currency)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                addItem({
+                                  id: upsell.id,
+                                  product_id: upsell.id,
+                                  name: upsell.name,
+                                  price: upsell.price,
+                                  image: img || "",
+                                  quantity: 1,
+                                })
+                              }
+                              className="px-3.5 py-1.5 border border-[var(--pc-text)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors shrink-0"
+                            >
+                              Add
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="pt-8 border-t border-[var(--pc-border)]">
                   <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-3 text-left">
                     {t.discountCode}
@@ -184,7 +315,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           type="text"
                           placeholder={t.discountCodePlaceholder}
                           className={cn(
-                            "flex-1 h-11 border px-4 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none transition-colors",
+                            "flex-1 h-11 border px-4 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
                             couponError
                               ? "border-[var(--pc-accent)]"
                               : "border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] focus:border-[var(--pc-text)]"
@@ -199,7 +330,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         <button
                           onClick={handleApplyCoupon}
                           disabled={isApplying || !couponInput.trim()}
-                          className="px-6 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-6 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isApplying ? t.applying : t.apply}
                         </button>
@@ -235,7 +366,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {items.length > 0 && (
-            <div className="p-6 md:p-8 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-6">
+            <div className="p-6 md:p-8 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">
@@ -270,6 +401,11 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     {formatPrice(total, currency)}
                   </span>
                 </div>
+                {cartConfig.deliveryNoteText && (
+                  <p className="text-[11px] text-[var(--pc-muted)] pt-1">
+                    {cartConfig.deliveryNoteText}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -286,18 +422,17 @@ export function CartDrawer(props: CartDrawerProps = {}) {
               >
                 {ctx?.isPreview ? "Preview only" : t.goToCheckout}
               </button>
+              <button
+                type="button"
+                onClick={closeCart}
+                className="w-full py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-center"
+              >
+                {t.continueShopping}
+              </button>
             </div>
           )}
         </div>
       </aside>
     </>
   );
-}
-
-function useStorefrontOptional() {
-  try {
-    return useStorefront();
-  } catch {
-    return null;
-  }
 }

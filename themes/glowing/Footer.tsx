@@ -16,6 +16,80 @@ export default function GlowingFooter() {
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
+  const footerStyle = footerSection.style || "full";
+
+  if (footerStyle === "minimal") {
+    return (
+      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
+            {storeName}
+          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            {footerPages.map((page) => (
+              <Link
+                key={page.slug}
+                href={getStoreLink(`/${page.slug}`)}
+                className="text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+              >
+                {page.title}
+              </Link>
+            ))}
+            <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">
+              {copyrightText}
+            </span>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  if (footerStyle === "columns") {
+    return (
+      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-[var(--pc-border)]">
+            <div className="space-y-3">
+              <Link href={getStoreLink("/")} className="pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)] inline-block">
+                {storeName}
+              </Link>
+              {description && (
+                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+              )}
+            </div>
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
+              <div className="flex flex-col gap-2">
+                {footerPages.map((page) => (
+                  <Link
+                    key={page.slug}
+                    href={getStoreLink(`/${page.slug}`)}
+                    className="text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                  >
+                    {page.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div>{footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}</div>
+          </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[11px] uppercase tracking-[0.25em] text-[var(--pc-muted)]">{copyrightText}</p>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">

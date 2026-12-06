@@ -16,6 +16,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const variant = settings.variant || "centered";
+  const eyebrow = settings.eyebrow;
   const heading = settings.overlayHeading ?? settings.heading;
   const subheading = settings.overlaySubheading ?? settings.subheading;
   const ctaLabel = settings.ctaLabel ?? settings.button_text;
@@ -23,6 +24,11 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const desktopImage = settings.desktopImage ?? settings.background_image_url;
   const mobileImage = settings.mobileImage || desktopImage;
   const position = settings.overlayPosition || (variant === "left" ? "left" : "center");
+  const panelColor = settings.panelColor || "";
+  const imageSide = settings.imageSide === "left" ? "left" : "right";
+  const splitRatio = settings.splitRatio === "40/60" ? "40/60" : "50/50";
+  const cardPosition = settings.cardPosition === "right" ? "right" : "left";
+  const cardColor = settings.cardColor || "";
 
   const rawLink = ctaLink || "/collections/all";
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawLink));
@@ -32,11 +38,117 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
       : getStoreLink(ctaLink)
     : getStoreLink("/collections/all");
 
+  const renderHeroImage = () =>
+    desktopImage ? (
+      <>
+        <img
+          src={desktopImage}
+          alt={heading || ""}
+          className={cn(
+            "w-full h-full object-cover hidden md:block",
+            !mobileImage && "block"
+          )}
+        />
+        {mobileImage && (
+          <img
+            src={mobileImage}
+            alt={heading || ""}
+            className="w-full h-full object-cover md:hidden"
+          />
+        )}
+      </>
+    ) : (
+      <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_6%,transparent)]" />
+    );
+
+  if (variant === "framed-split") {
+    const gridCols =
+      splitRatio === "40/60"
+        ? imageSide === "left"
+          ? "md:grid-cols-[3fr_2fr]"
+          : "md:grid-cols-[2fr_3fr]"
+        : "md:grid-cols-2";
+
+    const imageBlock = (
+      <div className={cn("p-6 md:p-10 lg:p-12", imageSide === "left" && "md:order-1")}>
+        <div className="relative aspect-[4/3] md:aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+          {renderHeroImage()}
+        </div>
+      </div>
+    );
+
+    const textBlock = (
+      <div
+        className={cn(
+          "min-w-0 px-6 py-12 md:px-12 lg:px-16 md:py-20",
+          imageSide === "left" && "md:order-2"
+        )}
+      >
+        {eyebrow && (
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-85 mb-4">
+            {eyebrow}
+          </p>
+        )}
+        {heading && (
+          <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
+            {heading}
+          </h1>
+        )}
+        {subheading && (
+          <p className="text-base md:text-lg opacity-85 leading-relaxed mb-8 max-w-lg">
+            {subheading}
+          </p>
+        )}
+        {showCta && (
+          <Link
+            href={resolvedLink}
+            className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+          >
+            {ctaLabel}
+          </Link>
+        )}
+      </div>
+    );
+
+    return (
+      <section
+        className="w-full border-b border-[var(--pc-border)]"
+        style={{
+          backgroundColor: panelColor || "var(--pc-surface)",
+          color: panelColor ? "var(--pc-bg)" : "var(--pc-text)",
+        }}
+      >
+        <div className={cn("max-w-[1600px] mx-auto grid grid-cols-1 items-center", gridCols)}>
+          {textBlock}
+          {imageBlock}
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "split") {
+    const gridCols =
+      splitRatio === "40/60"
+        ? imageSide === "left"
+          ? "md:grid-cols-[3fr_2fr]"
+          : "md:grid-cols-[2fr_3fr]"
+        : "md:grid-cols-2";
+
     return (
       <section className="w-full bg-[var(--pc-bg)] border-b border-[var(--pc-border)]">
-        <div className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 items-center">
-          <div className="min-w-0 px-6 py-16 md:px-12 lg:px-16 md:py-24">
+        <div className={cn("max-w-[1600px] mx-auto grid grid-cols-1 items-stretch", gridCols)}>
+          <div
+            className={cn(
+              "min-w-0 px-6 py-16 md:px-12 lg:px-16 md:py-24 flex flex-col justify-center",
+              imageSide === "left" && "md:order-2"
+            )}
+            style={panelColor ? { backgroundColor: panelColor } : undefined}
+          >
+            {eyebrow && (
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
+                {eyebrow}
+              </p>
+            )}
             {heading && (
               <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}
@@ -48,35 +160,65 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {showCta && (
+              <div>
+                <Link
+                  href={resolvedLink}
+                  className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+                >
+                  {ctaLabel}
+                </Link>
+              </div>
+            )}
+          </div>
+          <div
+            className={cn(
+              "relative aspect-[4/3] md:aspect-auto md:h-[70vh] min-h-[360px] bg-[var(--pc-surface)] overflow-hidden",
+              imageSide === "left" && "md:order-1"
+            )}
+          >
+            {renderHeroImage()}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === "overlay-card") {
+    return (
+      <section className="relative w-full min-h-[540px] md:h-[78vh] overflow-hidden bg-[var(--pc-surface)] flex items-end">
+        <div className="absolute inset-0 z-0">{renderHeroImage()}</div>
+        <div
+          className={cn(
+            "relative z-10 w-full max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 pb-8 md:pb-12 flex",
+            cardPosition === "right" ? "justify-end" : "justify-start"
+          )}
+        >
+          <div
+            className="w-full max-w-lg p-7 md:p-10 rounded-[var(--pc-radius)] border border-[var(--pc-border)] shadow-sm"
+            style={{ backgroundColor: cardColor || "var(--pc-bg)" }}
+          >
+            {eyebrow && (
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-3">
+                {eyebrow}
+              </p>
+            )}
+            {heading && (
+              <h1 className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
+                {heading}
+              </h1>
+            )}
+            {subheading && (
+              <p className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed mb-6">
+                {subheading}
+              </p>
+            )}
+            {showCta && (
               <Link
                 href={resolvedLink}
-                className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+                className="inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
               >
                 {ctaLabel}
               </Link>
-            )}
-          </div>
-          <div className="relative aspect-[4/3] md:aspect-auto md:h-[70vh] min-h-[360px] bg-[var(--pc-surface)] overflow-hidden">
-            {desktopImage ? (
-              <>
-                <img
-                  src={desktopImage}
-                  alt={heading || ""}
-                  className={cn(
-                    "w-full h-full object-cover hidden md:block",
-                    !mobileImage && "block"
-                  )}
-                />
-                {mobileImage && (
-                  <img
-                    src={mobileImage}
-                    alt={heading || ""}
-                    className="w-full h-full object-cover md:hidden"
-                  />
-                )}
-              </>
-            ) : (
-              <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_6%,transparent)]" />
             )}
           </div>
         </div>
@@ -88,6 +230,11 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
     return (
       <section className="w-full bg-[var(--pc-bg)] py-20 md:py-28 border-b border-[var(--pc-border)]">
         <div className="max-w-4xl mx-auto px-6 text-center">
+          {eyebrow && (
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
+              {eyebrow}
+            </p>
+          )}
           {heading && (
             <h1 className="pc-heading text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
               {heading}
@@ -145,6 +292,16 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
         )}
       >
         <div className="max-w-3xl">
+          {eyebrow && (
+            <p
+              className={cn(
+                "text-[11px] font-bold uppercase tracking-[0.22em] mb-4",
+                desktopImage ? "text-[var(--pc-bg)] opacity-85" : "text-[var(--pc-muted)]"
+              )}
+            >
+              {eyebrow}
+            </p>
+          )}
           {heading && (
             <h1
               className={cn(
@@ -158,11 +315,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           {subheading && (
             <p
               className={cn(
-                "text-lg md:text-xl font-medium tracking-tight mb-10 max-w-xl",
+                "text-base md:text-lg mb-8 max-w-xl",
                 position === "center" && "mx-auto",
-                desktopImage
-                  ? "text-[color-mix(in_srgb,var(--pc-bg)_90%,transparent)]"
-                  : "text-[var(--pc-muted)]"
+                desktopImage ? "text-[var(--pc-bg)] opacity-90" : "text-[var(--pc-muted)]"
               )}
             >
               {subheading}
@@ -171,7 +326,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           {showCta && (
             <Link
               href={resolvedLink}
-              className="inline-block px-10 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-95 hover:opacity-85"
+              className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
             >
               {ctaLabel}
             </Link>

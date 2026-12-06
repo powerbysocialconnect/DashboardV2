@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 
@@ -15,6 +17,13 @@ interface ProductActionsProps {
   isSoldOut: boolean;
   isUnavailable?: boolean;
   currency: string;
+  addToCartLabel?: string;
+  showPriceInButton?: boolean;
+  showQuantity?: boolean;
+  showBuyNow?: boolean;
+  showLowStockNote?: boolean;
+  lowStockThreshold?: number;
+  lowStockTemplate?: string;
 }
 
 export default function ProductActions({
@@ -25,13 +34,25 @@ export default function ProductActions({
   isSoldOut,
   isUnavailable = false,
   currency,
+  addToCartLabel = "Add to Cart",
+  showPriceInButton = true,
+  showQuantity = true,
+  showBuyNow = false,
+  showLowStockNote = true,
+  lowStockThreshold = 5,
+  lowStockTemplate = "Only {count} left",
 }: ProductActionsProps) {
+  const router = useRouter();
+  const ctx = useStorefrontOptional();
+  const getStoreLink = useStoreLink();
   const { addItem } = useCart();
   const { openCart } = useUI();
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
 
+  const cartType = ctx?.cartDrawerConfig?.cartType ?? "drawer";
   const mainImage = resolveImage(product, selectedVariant);
+  const effectiveQty = showQuantity ? quantity : 1;
   const maxQuantity = Math.max(1, currentStock || 1);
   const isDisabled = isSoldOut || isUnavailable || isAdding;
 
@@ -42,10 +63,7 @@ export default function ProductActions({
     });
   }, [currentStock, selectedVariant?.id]);
 
-  const handleAddToCart = () => {
-    if (isDisabled) return;
-    setIsAdding(true);
-
+  const addSelectionToCart = () => {
     const displaySelections =
       selectedVariant?.optionDisplayValues || selectedVariant?.optionValues || {};
     const variantName = selectedVariant
@@ -59,72 +77,142 @@ export default function ProductActions({
       variant_name: variantName,
       price: currentPrice,
       image: mainImage,
-      quantity: Math.min(quantity, currentStock || quantity),
+      quantity: Math.min(effectiveQty, currentStock || effectiveQty),
       variant_id: selectedVariant?.id || null,
       variant_selections: displaySelections,
     });
+  };
+
+  const handleAddToCart = () => {
+    if (isDisabled) return;
+    setIsAdding(true);
+    addSelectionToCart();
 
     setTimeout(() => {
       setIsAdding(false);
-      openCart();
+      if (cartType === "page") {
+        router.push(getStoreLink("/cart"));
+      } else {
+        openCart();
+      }
     }, 300);
   };
 
+  const handleBuyNow = () => {
+    if (isDisabled || ctx?.isPreview) return;
+    addSelectionToCart();
+    router.push(getStoreLink("/checkout"));
+  };
+
+  const selectedLabel = (() => {
+    const displaySelections =
+      selectedVariant?.optionDisplayValues || selectedVariant?.optionValues || {};
+    const firstVal = Object.values(displaySelections).find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0
+    );
+    return firstVal || "";
+  })();
+
+  const showLowStock =
+    showLowStockNote &&
+    !isUnavailable &&
+    !isSoldOut &&
+    currentStock > 0 &&
+    currentStock <= Math.max(1, lowStockThreshold);
+
+  const lowStockText = (() => {
+    if (!showLowStock) return "";
+    if (lowStockTemplate.includes("{variant}")) {
+      return lowStockTemplate
+        .replace("{count}", String(currentStock))
+        .replace("{variant}", selectedLabel)
+        .trim();
+    }
+    const base = lowStockTemplate.replace("{count}", String(currentStock));
+    return selectedLabel && lowStockTemplate === "Only {count} left"
+      ? `${base} in ${selectedLabel}`
+      : base;
+  })();
+
+  const baseLabel = addToCartLabel.trim() || "Add to Cart";
   const buttonLabel = isAdding
     ? "Adding..."
     : isUnavailable
       ? "Unavailable"
       : isSoldOut
         ? "Sold Out"
-        : `Add to Cart — ${formatPrice(currentPrice * quantity, currency)}`;
+        : showPriceInButton
+          ? `${baseLabel} · ${formatPrice(currentPrice * effectiveQty, currency)}`
+          : baseLabel;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold uppercase tracking-wider text-[var(--pc-text)]">
-            Quantity
-          </span>
-          {!isUnavailable && currentStock > 0 && currentStock <= 5 && (
-            <span className="text-[12px] font-semibold text-[var(--pc-muted)]">
-              Only {currentStock} left
-            </span>
+    <div className="space-y-4">
+      {(showQuantity || showLowStock) && (
+        <div className="flex flex-col space-y-3">
+          <div className="flex items-center justify-between">
+            {showQuantity ? (
+              <span className="text-[13px] font-bold uppercase tracking-wider text-[var(--pc-text)]">
+                Quantity
+              </span>
+            ) : (
+              <span />
+            )}
+            {showLowStock && (
+              <span className="text-[12px] font-semibold text-[var(--pc-muted)]">
+                {lowStockText}
+              </span>
+            )}
+          </div>
+
+          {showQuantity && (
+            <div className="flex items-center w-full max-w-[132px] border border-[var(--pc-border)] h-10 rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-r border-[var(--pc-border)] disabled:opacity-30"
+                disabled={quantity <= 1 || isSoldOut || isUnavailable}
+              >
+                <Minus className="w-3 h-3 text-[var(--pc-text)]" />
+              </button>
+              <span className="flex-1 text-center text-[13px] font-bold tabular-nums text-[var(--pc-text)]">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
+                className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-l border-[var(--pc-border)] disabled:opacity-30"
+                disabled={isSoldOut || isUnavailable || quantity >= currentStock}
+              >
+                <Plus className="w-3 h-3 text-[var(--pc-text)]" />
+              </button>
+            </div>
           )}
         </div>
+      )}
 
-        <div className="flex items-center w-full max-w-[132px] border border-[var(--pc-border)] h-10 rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={isDisabled}
+          className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
+        >
+          <span>{buttonLabel}</span>
+        </button>
+
+        {showBuyNow && !isSoldOut && !isUnavailable && (
           <button
             type="button"
-            aria-label="Decrease quantity"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-r border-[var(--pc-border)] disabled:opacity-30"
-            disabled={quantity <= 1 || isSoldOut || isUnavailable}
+            onClick={handleBuyNow}
+            disabled={Boolean(ctx?.isPreview)}
+            className="w-full h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
           >
-            <Minus className="w-3 h-3 text-[var(--pc-text)]" />
+            {ctx?.isPreview ? "Preview only" : "Buy it now"}
           </button>
-          <span className="flex-1 text-center text-[13px] font-bold tabular-nums text-[var(--pc-text)]">
-            {quantity}
-          </span>
-          <button
-            type="button"
-            aria-label="Increase quantity"
-            onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-            className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-l border-[var(--pc-border)] disabled:opacity-30"
-            disabled={isSoldOut || isUnavailable || quantity >= currentStock}
-          >
-            <Plus className="w-3 h-3 text-[var(--pc-text)]" />
-          </button>
-        </div>
+        )}
       </div>
-
-      <button
-        type="button"
-        onClick={handleAddToCart}
-        disabled={isDisabled}
-        className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
-      >
-        <span>{buttonLabel}</span>
-      </button>
     </div>
   );
 }

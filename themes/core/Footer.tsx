@@ -18,6 +18,88 @@ export default function CoreFooter() {
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
+  const footerStyle = footerSection.style || "full";
+
+  if (footerStyle === "minimal") {
+    return (
+      <footer className="py-10 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <Link href={getStoreLink("/")} className="pc-heading text-sm font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
+            {storeName}
+          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            {footerPages.map((page) => (
+              <Link
+                key={page.slug}
+                href={getStoreLink(`/${page.slug}`)}
+                className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+              >
+                {page.title}
+              </Link>
+            ))}
+            <span className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.2em]">
+              {copyrightText}
+            </span>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  if (footerStyle === "columns") {
+    return (
+      <footer className="py-16 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-12 border-b border-[var(--pc-border)]">
+            <div className="space-y-3">
+              <Link href={getStoreLink("/")} className="pc-heading text-lg font-bold uppercase tracking-[0.2em] text-[var(--pc-text)] inline-block">
+                {storeName}
+              </Link>
+              {description && (
+                <p className="text-xs leading-relaxed text-[var(--pc-muted)] max-w-xs">{description}</p>
+              )}
+            </div>
+            <div className="space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
+              <div className="flex flex-col gap-2">
+                {footerPages.map((page) => (
+                  <Link
+                    key={page.slug}
+                    href={getStoreLink(`/${page.slug}`)}
+                    className="text-xs text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                  >
+                    {page.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-3">
+              {showSocial && (
+                <SocialLinks
+                  links={store?.social_links}
+                  className="flex flex-wrap items-center gap-5"
+                  iconClassName="w-5 h-5"
+                />
+              )}
+            </div>
+          </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.25em]">{copyrightText}</p>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="py-24 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">

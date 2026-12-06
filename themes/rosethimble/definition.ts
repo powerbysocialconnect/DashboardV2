@@ -120,6 +120,16 @@ const imageTextSection: ThemeSectionDefinition = {
  * Rosethimble Theme — soft, editorial skincare theme (blob hero, italic serif headings).
  * Defaults come from the signed-off Rosethimble demo; all copy, images and links are editable.
  */
+/** Overrides editable-field defaults on a shared section (merchant can still toggle them). */
+function withFieldDefaults<T extends { fields: any[] }>(section: T, defaults: Record<string, unknown>): T {
+  return {
+    ...section,
+    fields: section.fields.map((f) =>
+      f.key in defaults ? { ...f, defaultValue: defaults[f.key] } : f
+    ),
+  };
+}
+
 export const rosethimbleTheme: ThemeDefinition = {
   code: "rosethimble",
   name: "Rosethimble",
@@ -255,7 +265,7 @@ export const rosethimbleTheme: ThemeDefinition = {
       { key: "heading", label: "Section Heading", type: "text", defaultValue: "Shop by step" }
     ),
 
-    createFeaturedProductsSection({
+    withFieldDefaults(createFeaturedProductsSection({
       defaultHeading: "The Daily Ritual",
       defaultCtaLabel: "View collection →",
       defaultCtaLink: "/collections/all",
@@ -267,7 +277,7 @@ export const rosethimbleTheme: ThemeDefinition = {
         { label: "Compact Grid", value: "compact" },
       ],
       defaultVariant: "landscape",
-    }),
+    }), { showQuickAdd: true, showSaleBadge: true }),
 
     imageTextSection,
 

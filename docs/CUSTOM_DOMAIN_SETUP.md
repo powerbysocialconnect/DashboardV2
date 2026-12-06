@@ -1,59 +1,42 @@
-# Custom Domain Setup Guide
+# Connect a custom domain
 
-This guide outlines the process for connecting a custom domain to a store on the PixeoCommerce platform. As part of our service, **every plan includes a free custom domain for the first year.**
+Owners can connect a domain on an eligible plan. Open **Dashboard → Domain** to see plan eligibility, instructions for your DNS provider, and the status of each address.
 
----
+## Connect it yourself
 
-## 1. Client (Merchant) Responsibilities
+1. Select **Connect it myself**. Enter the address you own, such as `yourbrand.com`, then select **Connect Domain**. For a main domain such as `yourbrand.com` or `yourbrand.co.uk`, PixeoCommerce adds `www` automatically and forwards the address without it to the store. Connecting `shop.yourbrand.com` only changes that subdomain.
+2. Open DNS settings at the provider that manages your DNS. DNS settings point your address to the right website. Use the exact host names and values shown for your domain in the dashboard. For a typical main domain, add both records below. If a TXT ownership record appears, add that too.
 
-To initiate the custom domain setup, the client should follow these steps:
+   | Type | Host or name | Value |
+   | --- | --- | --- |
+   | A | `@` | `76.76.21.21` |
+   | CNAME | `www` | `cname.vercel-dns.com` |
 
-### Step 1: Choose and Request a Domain
-Connect with the PixeoCommerce support team or an administrator to choose your free domain name (e.g., `www.yourbrand.com`). If you already own a domain, provide the name to the admin.
+   When moving the main website, remove old A and AAAA records for `@` and conflicting forwarding or parking rules. Keep your MX records and other email settings. With Cloudflare, set the website records to **DNS only** (grey cloud).
 
-### Step 2: Configure DNS Records
-If you are using a domain you registered externally, you must point your DNS records to our platform. Log in to your domain provider (e.g., GoDaddy, Namecheap) and add the following records:
+3. Select **Check now** after saving your DNS. Changes often take minutes and can take 24–48 hours. PixeoCommerce checks ownership and adds SSL automatically. The first eligible live address becomes the main storefront address. Use **Make main** if the dashboard offers it for another live domain.
 
-| Type | Host | Value | Note |
-| :--- | :--- | :--- | :--- |
-| **A** | `@` | `76.76.21.21` | Points your root domain to our servers (Vercel) |
-| **CNAME** | `www` | `cname.vercel-dns.com` | (Optional) Recommended for `www` subdomains |
+| Dashboard status | What it means |
+| --- | --- |
+| Pending DNS | The records have yet to point to PixeoCommerce. |
+| Verifying | PixeoCommerce is checking the records and confirming ownership. |
+| Securing | PixeoCommerce is waiting for the secure connection to become available. |
+| Live | The address is reachable over HTTPS. |
+| Error | Read the reason and select **What to try**. |
 
-### Step 3: Notify the Admin
-Once you have updated your DNS records, notify the PixeoCommerce administrator so they can finalize the connection on the platform.
+## Ask PixeoCommerce to set it up
 
----
+Select **Request free setup** or **Have Pixeo set it up (included)**. Enter your domain and provider, choose a guided call or official delegate/collaborator access, confirm ownership and submit. Continue the conversation in **Project Messages**. Use the provider’s official access-sharing feature or a guided call. Keep your provider password private.
 
-## 2. Administrator Responsibilities
+## Troubleshoot
 
-Administrators are the only users who can add and verify custom domains in the database.
+- **Still pending after 24 hours.** Compare the dashboard records against the provider’s saved settings and look for old A/AAAA records, forwarding or parking on the addresses you are moving.
+- **The address without www works.** Check the `www` CNAME and remove conflicting records for `www`.
+- **Stuck on Securing.** Check that Cloudflare’s cloud is grey. If the domain already uses CAA records, allow `letsencrypt.org` to issue certificates. [Vercel domain troubleshooting](https://vercel.com/docs/domains/troubleshooting)
+- **Email stopped working.** Ask your mail provider to help restore any changed MX or other email records.
 
-### Step 1: Access the Store Management
-1. Log in to the **Admin Dashboard**.
-2. Navigate to the **Stores** list.
-3. Click on the store that requested the domain to view its details (`/admin/stores/[id]`).
+## Operations
 
-### Step 2: Add the Custom Domain
-1. In the **Overview** tab, find the **Custom Domains** card.
-2. Enter the domain name (e.g., `yourbrand.com`) in the "Add Custom Domain" field.
-3. Click **Add Domain**.
-   - *Note: Domains added via the Admin Panel are automatically marked as verified in our resolution logic.*
-
-### Step 3: Set as Primary (Optional)
-If the client wants this custom domain to be their main URL (automatically redirecting users from their `*.pixeocommerce.com` subdomain):
-1. Locate the domain in the list.
-2. Toggle the **Primary** switch to **ON**.
-
-### Step 4: Vercel Project Configuration
-Ensure the domain is added to the Vercel project settings to enable SSL termination:
-1. Go to the **Vercel Dashboard** for the project.
-2. Navigate to **Settings > Domains**.
-3. Add the domain (`yourbrand.com`) and its `www` variant if necessary.
-
----
-
-## Technical Overview
-
-- **Redirection**: When a domain is set as "Primary," the middleware automatically redirects any traffic from the PixeoCommerce subdomain (e.g., `mystore.pixeocommerce.com`) to the custom domain.
-- **SSL**: SSL certificates are automatically provisioned via Vercel once the DNS records are correctly pointed and the domain is added to the Vercel dashboard.
-- **Persistence**: Domain settings are stored in the `store_domains` table and prioritized by the `getStoreByHostname` utility.
+- DashboardV2 lists the DNS requirements returned by its domain service, including any ownership challenge. The service checks Vercel configuration and HTTPS reachability before showing Live. The domain cron also checks pending addresses.
+- Configure `VERCEL_TEAM_ID` for the DashboardV2 Vercel project (`dashboard-v2-l5zp`) alongside the project and API settings. A missing or incorrect team ID can cause an authorization error. Verify the approved live configuration before attempting a spare-domain smoke test.
+- For concierge requests, follow up in Project Messages and use a guided call or scoped delegate access. Keep email DNS intact and verify both the main address and its forwarding address after it goes live.

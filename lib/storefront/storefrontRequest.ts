@@ -8,6 +8,7 @@ import { ACCESS_COOKIE, verifyAccessToken } from "./access";
 import { resolveStorefront } from "./resolveStoreConfig";
 import { getStorefrontSessionRole } from "./storefrontSession";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { recordStorefrontPageView } from "@/lib/billing/usage";
 
 const getSessionRole = cache(async (ownerId: string | null) =>
   getStorefrontSessionRole(
@@ -57,7 +58,16 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
 
-  return resolveStorefront(access.client, access.store.id);
+  const resolved = await resolveStorefront(access.client, access.store.id);
+  if (resolved && !access.ownerPreview) {
+    const admin = createAdminClient();
+    void recordStorefrontPageView(
+      admin,
+      access.store.id,
+      resolved.config?.themeConfig?.theme_code
+    ).catch(() => {});
+  }
+  return resolved;
 });
 
 export const storefrontNoIndex = { robots: { index: false, follow: false } };

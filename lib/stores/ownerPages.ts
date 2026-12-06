@@ -105,7 +105,15 @@ export async function createOwnerPage(
   }
 ): Promise<
   | { ok: true; page: any }
-  | { ok: false; status: number; error: string; code?: string }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      code?: string;
+      limit?: number | null;
+      used?: number;
+      plan?: string;
+    }
 > {
   const title = opts.title.trim();
   if (!title) {
@@ -124,11 +132,15 @@ export async function createOwnerPage(
 
   const limit = checkPageLimit(opts.planSlug, count ?? 0);
   if (!limit.allowed) {
+    const plan = getPlan(opts.planSlug);
     return {
       ok: false,
       status: 403,
       error: limit.message || "Page limit reached",
       code: "PAGE_LIMIT_REACHED",
+      limit: limit.maxPages,
+      used: limit.currentTotal,
+      plan: plan.name,
     };
   }
 

@@ -112,8 +112,15 @@ export async function POST(
     });
 
     if (!result.ok) {
+      const apiCode = result.code === "PAGE_LIMIT_REACHED" ? "plan_limit" : result.code;
       return NextResponse.json(
-        { error: result.error, code: result.code },
+        {
+          error: result.error,
+          code: apiCode,
+          limit: result.limit,
+          used: result.used,
+          plan: result.plan,
+        },
         { status: result.status }
       );
     }

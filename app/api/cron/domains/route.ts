@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { checkDomain } from "@/lib/domains/service";
 import { processExpiredDomainGracePeriods } from "@/lib/domains/downgrade";
 import { processBillingGraceAndLifecycle } from "@/lib/billing/lifecycleCron";
+import { processDailyUsageAlerts } from "@/lib/billing/usage";
 import { getDomainConfig } from "@/lib/vercel/domains";
 
 export const maxDuration = 60;
@@ -126,6 +127,7 @@ export async function GET(request: NextRequest) {
 
   const downgradeResult = await processExpiredDomainGracePeriods();
   const billingLifecycle = await processBillingGraceAndLifecycle();
+  const usageAlerts = await processDailyUsageAlerts(admin);
 
   return NextResponse.json({
     ok: true,
@@ -135,5 +137,6 @@ export async function GET(request: NextRequest) {
     brokenVerified,
     downgradedRemoved: downgradeResult.removedCount,
     billingLifecycle,
+    usageAlerts,
   });
 }

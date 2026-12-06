@@ -14,6 +14,49 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
   const placeholder = settings.placeholder ?? "you@example.com";
   const bg = settings.backgroundColor || "var(--pc-surface)";
   const fg = settings.textColor || "var(--pc-text)";
+  const quote = settings.quote ?? "";
+  const quoteCaption = settings.quoteCaption ?? "";
+
+  if (variant === "split") {
+    return (
+      <section style={{ backgroundColor: bg, color: fg }} className="pt-12 md:pt-14">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-8 md:gap-14 items-start">
+          <div>
+            {quote && <p className="pc-heading text-2xl md:text-3xl leading-snug">{quote}</p>}
+            {quoteCaption && <p className="mt-2 text-xs font-semibold">{quoteCaption}</p>}
+          </div>
+          <div>
+            {heading && <h2 className="pc-heading text-xl md:text-2xl mb-3">{heading}</h2>}
+            {subheading && <p className="mb-3 text-sm opacity-80">{subheading}</p>}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (email.trim()) setSubmitted(true);
+              }}
+              className="flex flex-col sm:flex-row gap-2.5"
+            >
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={placeholder}
+                className="pc-input h-12 flex-1 border border-[var(--pc-text)] bg-[var(--pc-bg)] px-4 text-sm text-[var(--pc-text)] rounded-[var(--pc-radius)] focus:outline-none"
+              />
+              {buttonLabel && (
+                <button
+                  type="submit"
+                  className="pc-btn h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
+                >
+                  {submitted ? "✓" : buttonLabel}
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

@@ -1,0 +1,64 @@
+/*
+ * Editorial typography preset (ThemeDefinition.typography === "editorial").
+ * Sentence-case serif headings, quiet eyebrows and buttons. Scoped to the
+ * theme frame so display themes (Motion, Velune, Core) are untouched.
+ */
+[data-pc-type="editorial"] .pc-heading {
+  text-transform: none !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.005em !important;
+  line-height: 1.08 !important;
+}
+[data-pc-type="editorial"] .pc-hero-title { font-size: clamp(2.75rem, 5.2vw, 5rem) !important; }
+[data-pc-type="editorial"] h2.pc-heading { font-size: clamp(2rem, 3.4vw, 3rem) !important; }
+[data-pc-type="editorial"] .pc-heading.pc-card-title { font-family: var(--pc-font-body), ui-sans-serif, system-ui; font-weight: 600 !important; font-size: 1rem !important; letter-spacing: 0 !important; }
+[data-pc-type="editorial"] section p.uppercase,
+[data-pc-type="editorial"] section p[class*="tracking-["] {
+  text-transform: none !important;
+  font-family: var(--pc-font-heading), serif;
+  font-weight: 400 !important;
+  font-size: 1.15rem !important;
+  letter-spacing: 0 !important;
+}
+[data-pc-type="editorial"] a.uppercase,
+[data-pc-type="editorial"] button.uppercase,
+[data-pc-type="editorial"] .pc-btn,
+[data-pc-type="editorial"] section a[class*="tracking-["] {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+}
+[data-pc-type="editorial"] a[class*="bg-[var(--pc-accent)]"] { padding: 0.95rem 1.5rem !important; }
+[data-pc-type="editorial"] .pc-caption { font-weight: 600; }
+[data-pc-type="editorial"] section .font-black { font-weight: 400 !important; }
+/* pill vs square buttons follow the radius/buttonStyle tokens */
+[data-pc-type="editorial"][data-pc-button="pill"] a[class*="bg-[var(--pc-accent)]"],
+[data-pc-type="editorial"][data-pc-button="pill"] .pc-btn,
+[data-pc-type="editorial"][data-pc-button="pill"] .pc-quick-add,
+[data-pc-type="editorial"][data-pc-button="pill"] .pc-input { border-radius: 9999px !important; }
+
+/* Cart drawer: calm sentence-case layout on the page background */
+[data-pc-type="editorial"] aside,
+[data-pc-type="editorial"] aside > div { background-color: var(--pc-bg) !important; }
+[data-pc-type="editorial"] aside .bg-\[var\(--pc-surface\)\] { background-color: var(--pc-bg) !important; }
+[data-pc-type="editorial"] aside .uppercase { text-transform: none !important; }
+[data-pc-type="editorial"] aside [class*="tracking-["],
+[data-pc-type="editorial"] aside [class*="tracking-wid"],
+[data-pc-type="editorial"] aside [class*="tracking-tight"] { letter-spacing: 0 !important; }
+[data-pc-type="editorial"] aside h2 {
+  font-family: var(--pc-font-heading), serif;
+  font-weight: 400 !important;
+  font-size: 3rem !important;
+  line-height: 1.05;
+}
+[data-pc-type="editorial"] aside h4 { font-size: 1.1rem !important; font-weight: 600 !important; }
+[data-pc-type="editorial"] aside span.tabular-nums { font-size: 1rem !important; font-weight: 400 !important; }
+[data-pc-type="editorial"] aside p[class*="text-[10px]"] {
+  font-family: var(--pc-font-heading), serif;
+  font-size: 1.75rem !important;
+  font-weight: 400 !important;
+}
+[data-pc-type="editorial"] aside button[class*="text-[11px]"],
+[data-pc-type="editorial"] aside p[class*="text-[11px]"] { font-size: 0.95rem !important; }
+[data-pc-type="editorial"] aside button { min-height: 44px; }

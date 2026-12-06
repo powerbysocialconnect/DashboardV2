@@ -29,6 +29,8 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const splitRatio = settings.splitRatio === "40/60" ? "40/60" : "50/50";
   const cardPosition = settings.cardPosition === "right" ? "right" : "left";
   const cardColor = settings.cardColor || "";
+  const insetImage = settings.insetImage || "";
+  const imageShape = settings.imageShape === "portrait" ? "portrait" : "landscape";
 
   const rawLink = ctaLink || "/collections/all";
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawLink));
@@ -71,8 +73,23 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
 
     const imageBlock = (
       <div className={cn("p-6 md:p-10 lg:p-12", imageSide === "left" && "md:order-1")}>
-        <div className="relative aspect-[4/3] md:aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
-          {renderHeroImage()}
+        <div className="relative">
+          <div
+            className={cn(
+              "relative aspect-[4/3] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]",
+              imageShape === "portrait" ? "md:aspect-[4/5]" : "md:aspect-[6/5]"
+            )}
+          >
+            {renderHeroImage()}
+          </div>
+          {insetImage && (
+            <img
+              src={insetImage}
+              alt=""
+              data-pc-hero-inset
+              className="absolute bottom-6 -right-4 md:-right-8 w-[26%] aspect-[5/6] object-cover rounded-[var(--pc-radius)] shadow-sm"
+            />
+          )}
         </div>
       </div>
     );
@@ -90,7 +107,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           </p>
         )}
         {heading && (
-          <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
+          <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
             {heading}
           </h1>
         )}
@@ -150,7 +167,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
+              <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}
               </h1>
             )}
@@ -203,7 +220,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
+              <h1 className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
                 {heading}
               </h1>
             )}
@@ -236,7 +253,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             </p>
           )}
           {heading && (
-            <h1 className="pc-heading text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
+            <h1 className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
               {heading}
             </h1>
           )}

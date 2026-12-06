@@ -324,6 +324,31 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
   const list = section.testimonials || section.items || [];
   if (list.length === 0) return null;
 
+  if (section.variant === "quotes") {
+    return (
+      <section className="px-4 md:px-8 lg:px-12 py-14 md:py-20 bg-[var(--pc-bg)]">
+        <div className="mx-auto max-w-[1600px] text-center">
+          {section.heading && (
+            <h2 className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
+          )}
+          <div className="grid gap-10 md:grid-cols-3">
+            {list.map((t: any, index: number) => (
+              <figure key={index}>
+                <blockquote className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
+                  &ldquo;{t.quote}&rdquo;
+                </blockquote>
+                <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pc-muted)]">
+                  {t.name}
+                  {t.role ? ` · ${t.role}` : ""}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-5xl">
@@ -503,16 +528,18 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawUrl));
   const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
   const imageLeft = section.imageSide === "left";
+  const contained = section.variant === "contained";
+  const cols = section.imageWidth === "narrow" ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-2";
 
-  return (
-    <section
-      className="w-full border-y border-[var(--pc-border)]"
-      style={{ backgroundColor: section.panelColor || "var(--pc-surface)" }}
+  const panel = (
+    <div
+      className="max-w-[1600px] mx-auto grid grid-cols-1 items-stretch"
+      data-pc-banner={contained ? "contained" : "full"}
     >
-      <div className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 items-center">
+      <div className={cn("grid grid-cols-1", cols, !contained && "items-center")}>
         <div
           className={cn(
-            "px-6 py-14 md:px-12 lg:px-16 md:py-20 space-y-5",
+            "px-6 py-14 md:px-12 lg:px-16 md:py-20 space-y-5 self-center",
             imageLeft && "md:order-2"
           )}
         >
@@ -530,7 +557,7 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
             <div>
               <Link
                 href={href}
-                className="inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+                className="pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
               >
                 {ctaLabel}
               </Link>
@@ -539,17 +566,36 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
         </div>
         <div
           className={cn(
-            "relative aspect-[4/3] md:aspect-[16/10] bg-[var(--pc-bg)] overflow-hidden",
+            "relative aspect-[4/3] md:aspect-auto md:min-h-[300px] bg-[var(--pc-bg)] overflow-hidden",
             imageLeft && "md:order-1"
           )}
         >
           {imageUrl ? (
-            <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
+            <img src={imageUrl} alt={title} className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-[color-mix(in_srgb,var(--pc-text)_6%,transparent)]" />
           )}
         </div>
       </div>
+    </div>
+  );
+
+  if (contained) {
+    return (
+      <section className="w-full">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 my-10 md:my-12">
+          <div style={{ backgroundColor: section.panelColor || "var(--pc-surface)" }}>{panel}</div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className="w-full border-y border-[var(--pc-border)]"
+      style={{ backgroundColor: section.panelColor || "var(--pc-surface)" }}
+    >
+      {panel}
     </section>
   );
 }

@@ -23,6 +23,8 @@ const THEMES_WITH_HERO = new Set([
   "sableacre",
   "rosethimble",
 ]);
+// Themes whose product page renders options as a <select> (no per-option buttons)
+const THEMES_WITH_SELECT_OPTIONS = new Set(["morrowfen", "sableacre"]);
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -348,6 +350,10 @@ for (const code of THEMES) {
     test(`[${code}] product variants: Black (stock 5) vs Brown (stock 0) image, sold-out state, and cart`, async ({
       page,
     }) => {
+      test.skip(
+        THEMES_WITH_SELECT_OPTIONS.has(code),
+        `${code} uses select-style options; covered by select-variant check`
+      );
       // B1: Homepage card for Test Bodysuit (parent stock 0, Black variant stock 5) is NOT Sold Out
       await page.goto(`${BASE_URL}/theme-preview/${code}?page=home`, {
         waitUntil: "networkidle",

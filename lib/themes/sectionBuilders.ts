@@ -152,6 +152,7 @@ export function createHeroSection(
     defaultSubheading?: string;
     defaultCtaLabel?: string;
     defaultCtaLink?: string;
+    defaultEyebrow?: string;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -165,11 +166,22 @@ export function createHeroSection(
       [
         { key: "desktopImage", label: "Desktop Hero Image", type: "image", helpText: "Recommended: 1920×800px landscape" },
         { key: "mobileImage", label: "Mobile Hero Image (optional)", type: "image", helpText: "Recommended: 1080×1350px portrait (4:5)" },
-        { key: "eyebrow", label: "Eyebrow Text", type: "text", defaultValue: "", placeholder: "e.g. THE COLLECTION" },
+        { key: "eyebrow", label: "Eyebrow Text", type: "text", defaultValue: opts.defaultEyebrow ?? "", placeholder: "e.g. THE COLLECTION" },
         { key: "overlayHeading", label: "Overlay Heading", type: "text", defaultValue: opts.defaultHeading ?? "", placeholder: "e.g. New Collection" },
         { key: "overlaySubheading", label: "Overlay Subheading", type: "text", defaultValue: opts.defaultSubheading ?? "", placeholder: "e.g. Discover our latest arrivals" },
         { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
         { key: "ctaLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
+        { key: "insetImage", label: "Inset Image (optional)", type: "image", helpText: "Second smaller image shown on the framed layout" },
+        {
+          key: "imageShape",
+          label: "Framed Image Shape",
+          type: "select",
+          defaultValue: "landscape",
+          options: [
+            { label: "Landscape", value: "landscape" },
+            { label: "Portrait", value: "portrait" },
+          ],
+        },
         { key: "panelColor", label: "Panel Background Color", type: "color", defaultValue: "" },
         {
           key: "imageSide",
@@ -619,5 +631,128 @@ export function createFooterSection(
       ],
       opts.extraFields
     ),
+  };
+}
+
+
+// ─── Promotional Banner ──────────────────────────────────────────────────────
+
+export function createPromotionalBannerSection(
+  opts: {
+    defaultHeading?: string;
+    defaultSubheading?: string;
+    defaultCtaLabel?: string;
+    defaultCtaLink?: string;
+    defaultImage?: string;
+    defaultPanelColor?: string;
+    defaultImageWidth?: "half" | "narrow";
+    defaultImageSide?: "left" | "right";
+  } & SectionOverrides = {}
+): ThemeSectionDefinition {
+  return {
+    id: "promotional_banner",
+    type: "promotional_banner",
+    label: "Promotional Banner",
+    description: opts.description ?? "Panel with heading, text, button and image",
+    supportsToggle: opts.supportsToggle ?? true,
+    defaultEnabled: opts.defaultEnabled ?? true,
+    fields: mergeFields(
+      [
+        { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "" },
+        { key: "description", label: "Text", type: "textarea", defaultValue: opts.defaultSubheading ?? "" },
+        { key: "buttonLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "" },
+        { key: "buttonLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
+        { key: "image", label: "Image", type: "image", defaultValue: opts.defaultImage ?? "" },
+        {
+          key: "imageSide",
+          label: "Image Side",
+          type: "select",
+          defaultValue: opts.defaultImageSide ?? "right",
+          options: [
+            { label: "Right", value: "right" },
+            { label: "Left", value: "left" },
+          ],
+        },
+        {
+          key: "imageWidth",
+          label: "Image Width",
+          type: "select",
+          defaultValue: opts.defaultImageWidth ?? "half",
+          options: [
+            { label: "Half", value: "half" },
+            { label: "Narrow (one third)", value: "narrow" },
+          ],
+        },
+        { key: "panelColor", label: "Panel Background Color", type: "color", defaultValue: opts.defaultPanelColor ?? "" },
+      ],
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
+    ),
+  };
+}
+
+// ─── Testimonials ────────────────────────────────────────────────────────────
+
+export function createTestimonialsSection(
+  opts: {
+    defaultHeading?: string;
+    defaultItems?: { quote: string; name: string; role?: string }[];
+  } & SectionOverrides = {}
+): ThemeSectionDefinition {
+  return {
+    id: "testimonials",
+    type: "testimonials",
+    label: "Testimonials",
+    description: opts.description ?? "Customer quotes typed by the merchant (no star ratings)",
+    supportsToggle: opts.supportsToggle ?? true,
+    defaultEnabled: opts.defaultEnabled ?? false,
+    fields: mergeFields(
+      [
+        { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "" },
+        {
+          key: "items",
+          label: "Quotes",
+          type: "repeater",
+          maxItems: 6,
+          defaultValue: opts.defaultItems ?? [],
+          itemFields: [
+            { key: "quote", label: "Quote", type: "textarea" },
+            { key: "name", label: "Name", type: "text" },
+            { key: "role", label: "Role / Detail (optional)", type: "text" },
+          ],
+        },
+      ],
+      opts.extraFields,
+      opts.variants,
+      opts.defaultVariant
+    ),
+  };
+}
+
+// ─── Theme-level default overrides ───────────────────────────────────────────
+
+/**
+ * Returns a copy of a section where selected fields get a different default
+ * value (and optionally different select options). Lets a theme keep the shared
+ * builder's field list but start from its own look.
+ */
+export function withFieldDefaults(
+  section: ThemeSectionDefinition,
+  defaults: Record<string, unknown>,
+  options: Record<string, ThemeFieldOption[]> = {}
+): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: section.fields.map((field) => {
+      const hasDefault = Object.prototype.hasOwnProperty.call(defaults, field.key);
+      const opts = options[field.key];
+      if (!hasDefault && !opts) return field;
+      return {
+        ...field,
+        ...(hasDefault ? { defaultValue: defaults[field.key] } : {}),
+        ...(opts ? { options: opts } : {}),
+      };
+    }),
   };
 }

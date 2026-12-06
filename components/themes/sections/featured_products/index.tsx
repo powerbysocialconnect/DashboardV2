@@ -53,13 +53,18 @@ function ProductCard({
   compact = false,
   showQuickAdd = false,
   showSaleBadge = true,
+  cardLayout = "centered",
+  quickAddLabel = "Quick add +",
 }: {
   product: any;
   currency: string;
   compact?: boolean;
   showQuickAdd?: boolean;
   showSaleBadge?: boolean;
+  cardLayout?: "centered" | "left";
+  quickAddLabel?: string;
 }) {
+  const left = cardLayout === "left";
   const router = useRouter();
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
@@ -108,10 +113,18 @@ function ProductCard({
             <img
               src={mainImage}
               alt={product.name}
-              className="w-full h-auto min-h-[300px] object-contain md:object-cover transition-transform duration-1000 group-hover:scale-105"
+              className={cn(
+                "w-full transition-transform duration-1000 group-hover:scale-105",
+                left ? "aspect-[4/3] object-cover" : "h-auto min-h-[300px] object-contain md:object-cover"
+              )}
             />
           ) : (
-            <div className="w-full min-h-[300px] aspect-[4/5] bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
+            <div
+              className={cn(
+                "w-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]",
+                left ? "aspect-[4/3]" : "min-h-[300px] aspect-[4/5]"
+              )}
+            />
           )}
           {isSoldOut ? (
             <div className="absolute top-4 left-4">
@@ -127,12 +140,18 @@ function ProductCard({
             </div>
           ) : null}
         </div>
-        <div className={cn("flex flex-col items-center text-center px-2", compact ? "mt-3" : "mt-6")}>
-          <h3 className="pc-heading text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
+        <div
+          className={cn(
+            "flex flex-col",
+            left ? "items-start text-left mt-3" : "items-center text-center px-2",
+            !left && (compact ? "mt-3" : "mt-6")
+          )}
+        >
+          <h3 className="pc-heading pc-card-title text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
             {product.name}
           </h3>
-          <div className="flex items-center justify-center gap-2">
-            <p className="text-[15px] font-black text-[var(--pc-text)] tabular-nums">
+          <div className={cn("flex items-center gap-2", !left && "justify-center")}>
+            <p className="pc-card-price text-[15px] font-black text-[var(--pc-text)] tabular-nums">
               {formatPrice(currentPrice, currency)}
             </p>
             {hasDiscount && compareAtPrice !== null && (
@@ -144,13 +163,18 @@ function ProductCard({
         </div>
       </Link>
       {showQuickAdd && !isSoldOut && (
-        <div className="mt-3 flex justify-center">
+        <div className={cn("mt-3 flex", left ? "" : "justify-center")}>
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="min-h-[44px] px-5 border border-[var(--pc-border)] bg-[var(--pc-surface)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors"
+            className={cn(
+              "pc-quick-add min-h-[44px] px-5 text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)]",
+              left
+                ? "w-full border border-[var(--pc-text)] bg-transparent"
+                : "border border-[var(--pc-border)] bg-[var(--pc-surface)]"
+            )}
           >
-            Quick add +
+            {quickAddLabel}
           </button>
         </div>
       )}
@@ -192,6 +216,8 @@ export function FeaturedProductsSection({
   const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
   const showQuickAdd = settings.showQuickAdd === true;
   const showSaleBadge = settings.showSaleBadge !== false;
+  const cardLayout = settings.cardLayout === "left" ? "left" : "centered";
+  const quickAddLabel = String(settings.quickAddLabel ?? "").trim() || "Quick add +";
 
   let filtered = [...products];
   if (sourceType === "manual" && productIds.length > 0) {
@@ -263,6 +289,8 @@ export function FeaturedProductsSection({
               compact={variant === "compact"}
               showQuickAdd={showQuickAdd}
               showSaleBadge={showSaleBadge}
+              cardLayout={cardLayout}
+              quickAddLabel={quickAddLabel}
             />
           ))
         ) : (

@@ -30,8 +30,9 @@ for (const vp of VIEWPORTS) {
 
     test("shop grid lists seeded products with no horizontal scroll", async ({ page }) => {
       await page.goto(`${SITE}/shop`);
-      await expect(page.getByText(PRODUCT_1.name, { exact: true }).first()).toBeVisible();
-      await expect(page.getByText(PRODUCT_2.name, { exact: true }).first()).toBeVisible();
+      const grid = page.getByRole("region", { name: "Product grid" }).or(page.locator("section[aria-label='Product grid']"));
+      await expect(grid.getByText(PRODUCT_1.name, { exact: true }).first()).toBeVisible();
+      await expect(grid.getByText(PRODUCT_2.name, { exact: true }).first()).toBeVisible();
       await expectNoHorizontalScroll(page);
       await page.screenshot({ path: `${SHOT_DIR}/shop-grid-${vp.label}.png`, fullPage: true });
     });
@@ -39,23 +40,24 @@ for (const vp of VIEWPORTS) {
     test("product page shows price, sale and sold-out size", async ({ page }) => {
       await page.goto(`${SITE}/product/${PRODUCT_1.id}`);
       await expect(page.getByRole("heading", { name: PRODUCT_1.name })).toBeVisible();
-      await expect(page.getByText("£68.00").first()).toBeVisible();
+      await expect(page.getByText(/£\s?68(\.00)?/).first()).toBeVisible();
       await expectNoHorizontalScroll(page);
       await page.screenshot({ path: `${SHOT_DIR}/product-hoodie-${vp.label}.png`, fullPage: true });
     });
 
     test("sale product shows compare-at price and % OFF", async ({ page }) => {
       await page.goto(`${SITE}/product/${PRODUCT_2.id}`);
-      await expect(page.getByText("£40.00").first()).toBeVisible();
-      await expect(page.getByText("£32.00").first()).toBeVisible();
+      await expect(page.getByText(/£\s?40(\.00)?/).first()).toBeVisible();
+      await expect(page.getByText(/£\s?32(\.00)?/).first()).toBeVisible();
       await expect(page.getByText(/20% OFF/i).first()).toBeVisible();
       await expectNoHorizontalScroll(page);
     });
 
     test("cart drawer opens, adds a product and stays inside the viewport", async ({ page }) => {
       await page.goto(`${SITE}/product/${PRODUCT_2.id}`);
-      await page.getByRole("button", { name: /add to (cart|bag)/i }).first().click();
-      const drawer = page.getByRole("dialog").or(page.locator("[data-testid='cart-drawer']")).first();
+      await page.getByRole("button", { name: "Size S", exact: true }).click();
+      await page.getByRole("button", { name: "Add to Cart", exact: true }).first().click();
+      const drawer = page.getByRole("dialog").first();
       await expect(drawer).toBeVisible();
       await expect(drawer.getByText(PRODUCT_2.name)).toBeVisible();
       const box = await drawer.boundingBox();

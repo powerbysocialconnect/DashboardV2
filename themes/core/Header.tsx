@@ -11,7 +11,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
 export default function CoreHeader() {
-  const { store, sections } = useStorefront();
+  const { store, sections, isSiteMode: ctxSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const { toggleSidebar, toggleSearch, toggleCart } = useUI();
   const { itemCount } = useCart();
@@ -20,7 +20,7 @@ export default function CoreHeader() {
   const isSticky = headerSection.sticky !== false;
   const storeName = headerSection.logoText || store?.name || "";
   const logoUrl = store?.logo_url;
-  const isSiteMode = isSiteModeStore(store);
+  const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   return (
     <header

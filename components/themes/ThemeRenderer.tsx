@@ -26,6 +26,7 @@ export function ThemeShell({
   sections = [],
   sectionOverrides = [],
   isPreview = false,
+  isSiteMode = false,
   children,
 }: any) {
   const Layout = resolveLayout(themeCode);
@@ -42,6 +43,7 @@ export function ThemeShell({
       sections={sections}
       sectionOverrides={sectionOverrides}
       isPreview={isPreview}
+      isSiteMode={isSiteMode}
     >
       {children}
     </Layout>

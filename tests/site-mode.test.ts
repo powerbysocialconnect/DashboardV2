@@ -2,53 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { register } from "node:module";
-import { pathToFileURL } from "node:url";
+
+import { getPlan, isRecognizedPlanName } from "@/lib/billing/plans";
+import {
+  isCommerceHref,
+  isSiteModeSkippedSection,
+  isSiteModeStore,
+  isSitePlanName,
+} from "@/lib/themes/siteMode";
+import { assertStoreCanSellWithDeps } from "@/lib/headless/storeGate";
+import {
+  getDashboardNavigation,
+  isSiteModeHiddenDashboardPath,
+} from "@/components/dashboard/dashboard-shell";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 
-const loaderSource = `
-import fs from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-
-const repoRoot = ${JSON.stringify(repoRoot)};
-
-function resolveTsFile(basePath) {
-  for (const ext of ["", ".ts", ".tsx", ".mts", ".js", ".mjs"]) {
-    const candidate = basePath + ext;
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return pathToFileURL(candidate).href;
-    }
-  }
-  return null;
-}
-
-export async function resolve(specifier, context, nextResolve) {
-  if (specifier === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true };
-  if (specifier.startsWith("next/") && !specifier.endsWith(".js")) {
-    return nextResolve(specifier + ".js", context);
-  }
-  if (specifier.startsWith("@/")) {
-    const resolved = resolveTsFile(path.join(repoRoot, specifier.slice(2)));
-    if (resolved) return { url: resolved, shortCircuit: true };
-  }
-  if (specifier.startsWith("./") || specifier.startsWith("../")) {
-    const parentPath = context.parentURL ? new URL(context.parentURL).pathname : repoRoot;
-    const dir = path.dirname(decodeURIComponent(parentPath).replace(/^\\/([A-Za-z]:)/, "$1"));
-    const resolved = resolveTsFile(path.resolve(dir, specifier));
-    if (resolved) return { url: resolved, shortCircuit: true };
-  }
-  return nextResolve(specifier, context);
-}
-`;
-
-register(`data:text/javascript,${encodeURIComponent(loaderSource)}`, pathToFileURL(import.meta.filename));
-
-const { isSiteModeStore, isSiteModeSkippedSection, isSitePlanName } = await import("../lib/themes/siteMode");
-const { getPlan } = await import("../lib/billing/plans");
-
-test("getPlan resolves site plans with maxProducts === 0", () => {
+test("getPlan and isSitePlanName resolve site plans (including legacy names) with maxProducts === 0", () => {
   for (const slug of [
     "starter-site",
     "basic-site",
@@ -56,69 +26,150 @@ test("getPlan resolves site plans with maxProducts === 0", () => {
     "maintenance-site",
     "pro-site",
     "custom-site",
+    "🌿 Basic Site",
+    "Starter Site",
   ]) {
+    assert.equal(isRecognizedPlanName(slug), true, `${slug} should be recognized`);
     assert.equal(getPlan(slug).maxProducts, 0, `${slug} should have maxProducts === 0`);
     assert.equal(isSitePlanName(slug), true, `${slug} should be a site plan`);
   }
 
-  for (const slug of ["launch-store", "starter-store", "premium-store", "pro-store"]) {
+  for (const slug of [
+    "launch-store",
+    "starter-store",
+    "premium-store",
+    "pro-store",
+    "Starter (Free Trial)",
+  ]) {
+    assert.equal(isRecognizedPlanName(slug), true, `${slug} should be recognized`);
     assert.notEqual(getPlan(slug).maxProducts, 0, `${slug} should not have maxProducts === 0`);
     assert.equal(isSitePlanName(slug), false, `${slug} should not be a site plan`);
   }
 });
 
-test("isSiteModeStore detects branding.kind === 'site', maxProducts === 0, and site plan names", () => {
-  assert.equal(isSiteModeStore({ branding: { kind: "site" } }), true);
-  assert.equal(isSiteModeStore({ current_plan_name: "starter-site" }), true);
-  assert.equal(isSiteModeStore({ current_plan_name: "basic-site" }), true);
+test("isSiteModeStore gives recognized current_plan_name precedence over branding.kind in both directions", () => {
+  // Site -> Store upgrade: current_plan_name wins over stale branding.kind='site'
+  assert.equal(
+    isSiteModeStore({ branding: { kind: "site" }, current_plan_name: "starter-store" }),
+    false
+  );
+  // Store -> Site downgrade: current_plan_name wins over branding.kind='store'
+  assert.equal(
+    isSiteModeStore({ branding: { kind: "store" }, current_plan_name: "basic-site" }),
+    true
+  );
+  // Empty or unknown plan falls back to branding.kind
+  assert.equal(isSiteModeStore({ branding: { kind: "site" }, current_plan_name: null }), true);
+  assert.equal(isSiteModeStore({ branding: { kind: "site" }, current_plan_name: "mystery-tier" }), true);
+  assert.equal(isSiteModeStore({ branding: {}, current_plan_name: null }), false);
+  // Explicit maxProducts=0 or server-resolved isSiteMode boolean
   assert.equal(isSiteModeStore({ branding: {} }, { maxProducts: 0 }), true);
-
-  assert.equal(isSiteModeStore({ branding: { kind: "store" }, current_plan_name: "starter-store" }), false);
+  assert.equal(isSiteModeStore({ isSiteMode: true }), true);
   assert.equal(isSiteModeStore(null), false);
-  assert.equal(isSiteModeStore({}), false);
 });
 
-test("isSiteModeSkippedSection skips product and category sections only", () => {
+test("isSiteModeSkippedSection and isCommerceHref identify catalog and checkout targets", () => {
   assert.equal(isSiteModeSkippedSection("featured_products"), true);
   assert.equal(isSiteModeSkippedSection("category_grid"), true);
-
   assert.equal(isSiteModeSkippedSection("hero"), false);
   assert.equal(isSiteModeSkippedSection("newsletter"), false);
-  assert.equal(isSiteModeSkippedSection("contact_form"), false);
-  assert.equal(isSiteModeSkippedSection("text"), false);
+
+  for (const href of [
+    "/collections/all",
+    "/store/demo/collections/summer",
+    "/product/123",
+    "/cart",
+    "/checkout",
+    "https://demo.pixeocommerce.com/checkout",
+  ]) {
+    assert.equal(isCommerceHref(href), true, `${href} should be a commerce href`);
+  }
+
+  for (const href of ["/", "/about", "/contact", "/store/demo/about", "https://example.com"]) {
+    assert.equal(isCommerceHref(href), false, `${href} should not be a commerce href`);
+  }
 });
 
-test("site-mode guards are wired across core theme, storefront routes, headless checkout, and dashboard nav", () => {
-  const headerSrc = fs.readFileSync(path.join(repoRoot, "themes/core/Header.tsx"), "utf8");
-  assert.match(headerSrc, /isSiteModeStore\(store\)/);
-  assert.match(headerSrc, /!isSiteMode/);
+test("assertStoreCanSellWithDeps blocks site-mode stores with 403 and allows upgraded stores", async () => {
+  const req = new Request("https://demo.pixeocommerce.com/api/headless/stores/store-1/checkout", {
+    method: "POST",
+  });
 
-  const layoutSrc = fs.readFileSync(path.join(repoRoot, "themes/core/Layout.tsx"), "utf8");
-  assert.match(layoutSrc, /isSiteModeSkippedSection/);
+  const makeDeps = (storePatch: Record<string, unknown>) => ({
+    loadStore: async () => ({
+      id: "store-1",
+      name: "Demo",
+      subdomain: "demo",
+      public_status: "active",
+      billing_status: "active",
+      is_disabled: false,
+      grace_ends_at: null,
+      custom_storefront_url: null,
+      access_mode: "public",
+      storefront_password_version: null,
+      branding: null,
+      current_plan_name: null,
+      ...storePatch,
+    }),
+    getVerifiedDomains: async () => [],
+    verifyToken: async () => false,
+  });
 
-  const frameSrc = fs.readFileSync(path.join(repoRoot, "components/themes/shared/ThemeFrame.tsx"), "utf8");
-  assert.match(frameSrc, /!isSiteMode && <CartDrawer/);
-  assert.match(frameSrc, /!isSiteMode && <SearchOverlay/);
+  const siteRes = await assertStoreCanSellWithDeps(
+    req,
+    "store-1",
+    makeDeps({ current_plan_name: "basic-site" })
+  );
+  assert.equal(siteRes.ok, false);
+  if (!siteRes.ok) {
+    assert.equal(siteRes.response.status, 403);
+    const body = await siteRes.response.json();
+    assert.equal(body.error.code, "SITE_MODE_CHECKOUT_DISABLED");
+  }
 
-  const cartPageSrc = fs.readFileSync(path.join(repoRoot, "app/store/[subdomain]/cart/page.tsx"), "utf8");
-  assert.match(cartPageSrc, /isSiteModeStore\(store\)/);
-  assert.match(cartPageSrc, /notFound\(\)/);
+  const upgradedRes = await assertStoreCanSellWithDeps(
+    req,
+    "store-1",
+    makeDeps({ branding: { kind: "site" }, current_plan_name: "starter-store" })
+  );
+  assert.equal(upgradedRes.ok, true);
+});
 
-  const checkoutPageSrc = fs.readFileSync(path.join(repoRoot, "app/store/[subdomain]/checkout/page.tsx"), "utf8");
-  assert.match(checkoutPageSrc, /isSiteModeStore\(store\)/);
-  assert.match(checkoutPageSrc, /notFound\(\)/);
+test("dashboard navigation and hidden path guard exclude commerce routes in site mode", () => {
+  const siteNavHrefs = new Set(getDashboardNavigation(true).map((item) => item.href));
+  assert.equal(siteNavHrefs.has("/dashboard"), true);
+  assert.equal(siteNavHrefs.has("/dashboard/theme"), true);
+  assert.equal(siteNavHrefs.has("/dashboard/messages"), true);
+  assert.equal(siteNavHrefs.has("/dashboard/settings"), true);
 
-  const productPageSrc = fs.readFileSync(path.join(repoRoot, "app/store/[subdomain]/product/[id]/page.tsx"), "utf8");
-  assert.match(productPageSrc, /isSiteModeStore/);
-  assert.match(productPageSrc, /notFound\(\)/);
+  assert.equal(siteNavHrefs.has("/dashboard/products"), false);
+  assert.equal(siteNavHrefs.has("/dashboard/orders"), false);
+  assert.equal(siteNavHrefs.has("/dashboard/discounts"), false);
 
-  const storeGateSrc = fs.readFileSync(path.join(repoRoot, "lib/headless/storeGate.ts"), "utf8");
-  assert.match(storeGateSrc, /SITE_MODE_CHECKOUT_DISABLED/);
-  assert.match(storeGateSrc, /status: 403/);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/products"), true);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/products/new"), true);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/orders"), true);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/discounts"), true);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/settings/shipping"), true);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/theme"), false);
+  assert.equal(isSiteModeHiddenDashboardPath("/dashboard/settings"), false);
+});
 
-  const dashShellSrc = fs.readFileSync(path.join(repoRoot, "components/dashboard/dashboard-shell.tsx"), "utf8");
-  assert.match(dashShellSrc, /SITE_MODE_HIDDEN_HREFS/);
-  assert.match(dashShellSrc, /\/dashboard\/products/);
-  assert.match(dashShellSrc, /\/dashboard\/orders/);
-  assert.match(dashShellSrc, /\/dashboard\/discounts/);
+test("core and glowing headers and storefront routes wire site-mode guards", () => {
+  for (const rel of ["themes/core/Header.tsx", "themes/glowing/Header.tsx"]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.match(src, /!isSiteMode/, `${rel} should guard search/bag with !isSiteMode`);
+  }
+
+  for (const rel of [
+    "app/store/[subdomain]/cart/page.tsx",
+    "app/store/[subdomain]/checkout/page.tsx",
+    "app/store/[subdomain]/product/[id]/page.tsx",
+    "app/store/[subdomain]/collections/[collection]/page.tsx",
+    "app/store/[subdomain]/success/page.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.match(src, /access\.isSiteMode|isSiteModeStore\(access\.store\)/, `${rel} should check site mode`);
+    assert.match(src, /notFound\(\)/, `${rel} should return 404 in site mode`);
+  }
 });

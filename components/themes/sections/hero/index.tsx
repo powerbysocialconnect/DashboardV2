@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
 export interface HeroSectionProps {
   settings?: Record<string, any>;
@@ -11,7 +12,9 @@ export interface HeroSectionProps {
 }
 
 export function HeroSection({ settings = {} }: HeroSectionProps) {
+  const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
+  const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const variant = settings.variant || "centered";
   const heading = settings.overlayHeading ?? settings.heading;
   const subheading = settings.overlaySubheading ?? settings.subheading;
@@ -21,6 +24,8 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const mobileImage = settings.mobileImage || desktopImage;
   const position = settings.overlayPosition || (variant === "left" ? "left" : "center");
 
+  const rawLink = ctaLink || "/collections/all";
+  const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawLink));
   const resolvedLink = ctaLink
     ? ctaLink.startsWith("http")
       ? ctaLink
@@ -42,7 +47,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
                 {subheading}
               </p>
             )}
-            {ctaLabel && (
+            {showCta && (
               <Link
                 href={resolvedLink}
                 className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
@@ -93,7 +98,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               {subheading}
             </p>
           )}
-          {ctaLabel && (
+          {showCta && (
             <Link
               href={resolvedLink}
               className="inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
@@ -163,7 +168,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               {subheading}
             </p>
           )}
-          {ctaLabel && (
+          {showCta && (
             <Link
               href={resolvedLink}
               className="inline-block px-10 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-95 hover:opacity-85"

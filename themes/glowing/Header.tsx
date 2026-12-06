@@ -4,13 +4,14 @@ import React from "react";
 import Link from "next/link";
 import { Menu, Search, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 
 export default function GlowingHeader() {
-  const { store, headerPages, sections } = useStorefront();
+  const { store, headerPages, sections, isSiteMode: ctxSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
   const { openCart, openSidebar, openSearch } = useUI();
@@ -20,6 +21,7 @@ export default function GlowingHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
   const storeName = headerSection.logoText || store?.name || "";
+  const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   return (
     <header
@@ -63,27 +65,31 @@ export default function GlowingHeader() {
         </Link>
 
         <div className="flex shrink-0 flex-1 items-center justify-end gap-1 md:gap-4">
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label={t.searchProducts}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
-          >
-            <Search className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={openCart}
-            aria-label={t.shoppingCart}
-            className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
-          >
-            <ShoppingBag className="w-5 h-5" />
-            {totalCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[10px] font-bold flex items-center justify-center">
-                {totalCount}
-              </span>
-            )}
-          </button>
+          {!isSiteMode && (
+            <>
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label={t.searchProducts}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+              >
+                <Search className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={t.shoppingCart}
+                className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+              >
+                <ShoppingBag className="w-5 h-5" />
+                {totalCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[10px] font-bold flex items-center justify-center">
+                    {totalCount}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>

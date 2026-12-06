@@ -7,6 +7,7 @@ import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/store
 import { ACCESS_COOKIE, verifyAccessToken } from "./access";
 import { resolveStorefront } from "./resolveStoreConfig";
 import { getStorefrontSessionRole } from "./storefrontSession";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 const getSessionRole = cache(async (ownerId: string | null) =>
   getStorefrontSessionRole(
@@ -19,7 +20,7 @@ export const getStorefrontRequest = cache(async (subdomain: string) => {
   const admin = createAdminClient();
   const { data: store, error } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, name, description, logo_url, branding, public_status, public_notice_copy, billing_status, is_disabled, access_mode, storefront_password_version, storefront_page")
+    .select("id, owner_id, subdomain, name, description, logo_url, branding, current_plan_name, public_status, public_notice_copy, billing_status, is_disabled, access_mode, storefront_password_version, storefront_page")
     .eq("subdomain", subdomain.toLowerCase())
     .maybeSingle();
 
@@ -45,6 +46,7 @@ export const getStorefrontRequest = cache(async (subdomain: string) => {
   return {
     store,
     state,
+    isSiteMode: isSiteModeStore(store),
     ownerPreview,
     client,
     isAdmin: async () => Boolean(await getSessionRole(null)),

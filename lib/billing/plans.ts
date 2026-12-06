@@ -290,22 +290,37 @@ export const PLANS: Record<string, PlanDefinition> = {
   },
 };
 
+export function isRecognizedPlanName(planName: string | null | undefined): boolean {
+  if (!planName) return false;
+  const normalized = planName.toLowerCase().trim();
+  if (!normalized) return false;
+  if (normalized in PLANS) return true;
+  return (
+    normalized.includes("launch") ||
+    normalized.includes("starter") ||
+    normalized.includes("basic") ||
+    normalized.includes("premium") ||
+    normalized.includes("maintain") ||
+    normalized.includes("maintenance") ||
+    normalized.includes("pro") ||
+    normalized.includes("custom")
+  );
+}
+
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
   
   const normalized = planName.toLowerCase().trim();
 
-  if (normalized === "starter-site" || normalized === "starter site") return PLANS["starter-site"];
-  if (normalized === "basic-site" || normalized === "basic site") return PLANS["basic-site"];
-  if (
-    normalized === "maintain-site" ||
-    normalized === "maintenance-site" ||
-    normalized === "maintenance site"
-  ) {
-    return PLANS["maintenance-site"];
+  if (normalized.includes("site")) {
+    if (normalized.includes("basic")) return PLANS["basic-site"];
+    if (normalized.includes("maintain") || normalized.includes("maintenance")) {
+      return PLANS["maintenance-site"];
+    }
+    if (normalized.includes("pro")) return PLANS["pro-site"];
+    if (normalized.includes("custom")) return PLANS["custom-site"];
+    if (normalized.includes("starter")) return PLANS["starter-site"];
   }
-  if (normalized === "pro-site" || normalized === "pro site") return PLANS["pro-site"];
-  if (normalized === "custom-site" || normalized === "custom site") return PLANS["custom-site"];
   
   if (normalized.includes("launch")) return PLANS.launch;
   if (normalized.includes("starter")) return PLANS.starter;

@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
@@ -439,37 +440,44 @@ export function LogoCloudSection({ section }: { section: Record<string, any> }) 
 }
 
 export function PromoTilesSection({ section }: { section: Record<string, any> }) {
+  const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
+  const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const tiles = Array.isArray(section.tiles) ? section.tiles : [];
   if (tiles.length === 0) return null;
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {tiles.map((tile: any, idx: number) => (
-          <div
-            key={idx}
-            className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
-          >
-            {tile.image ? (
-              <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
-            ) : (
-              <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
-            )}
-            <div className="relative z-10 space-y-3">
-              {tile.title && (
-                <h3 className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
+        {tiles.map((tile: any, idx: number) => {
+          const rawLink = tile.buttonLink || "/collections/all";
+          const showButton =
+            Boolean(tile.buttonLabel) && !(isSiteMode && isCommerceHref(rawLink));
+          return (
+            <div
+              key={idx}
+              className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
+            >
+              {tile.image ? (
+                <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
+              ) : (
+                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
               )}
-              {tile.buttonLabel && (
-                <Link
-                  href={getStoreLink(tile.buttonLink || "/collections/all")}
-                  className="inline-block px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
-                >
-                  {tile.buttonLabel}
-                </Link>
-              )}
+              <div className="relative z-10 space-y-3">
+                {tile.title && (
+                  <h3 className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
+                )}
+                {showButton && (
+                  <Link
+                    href={getStoreLink(rawLink)}
+                    className="inline-block px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
+                  >
+                    {tile.buttonLabel}
+                  </Link>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

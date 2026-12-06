@@ -16,6 +16,7 @@ import type {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import {
   Card,
   CardContent,
@@ -457,6 +458,18 @@ export default function DashboardPage() {
       "Current promotions",
     ],
   ];
+  const siteMode = isSiteModeStore(store);
+  const quickSetupItems = siteMode
+    ? ([
+        ["Theme & Design", "/dashboard/theme", "theme"],
+        ["Messages", "/dashboard/messages", "message"],
+        ["Settings", "/dashboard/settings", "settings"],
+      ] as const)
+    : ([
+        ["New Product", "/dashboard/products/new", "box"],
+        ["Shipping", "/dashboard/shipping", "truck"],
+        ["Discounts", "/dashboard/discounts", "discount"],
+      ] as const);
 
   return (
     <div>
@@ -494,43 +507,47 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <section
-        aria-label="Store metrics"
-        className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {cards.map(([label, value, helper]) => (
-          <article key={label} className={`${ui.panel} p-5`}>
-            <h2 className={`font-medium ${ui.muted}`}>{label}</h2>
-            <p className="my-3 whitespace-nowrap text-[32px] font-semibold leading-tight tracking-[-0.02em]">
-              {value}
-            </p>
-            <p className={`text-sm ${ui.muted}`}>{helper}</p>
-          </article>
-        ))}
-      </section>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <section className={`${ui.panel} min-w-0 p-5 sm:p-6`}>
-          <h2 className={ui.subheading}>Sales Trends</h2>
-          <p className={`mt-1 text-sm ${ui.muted}`}>
-            Revenue over the last 30 days
-          </p>
-          <div className="mt-6">
-            {hasRevenue ? (
-              <SalesChart
-                points={revenuePoints}
-                formatCurrency={formatCurrency}
-              />
-            ) : (
-              <div className="flex min-h-56 flex-col items-center justify-center rounded-lg border border-dashed border-[#E5E0DA] bg-[#FAFAFA] p-6 text-center">
-                <span className="font-medium">No revenue data to display</span>
-                <p className={`mt-2 max-w-[36ch] text-sm ${ui.muted}`}>
-                  Revenue for this period will appear here when it is available.
-                </p>
-              </div>
-            )}
-          </div>
+      {!siteMode && (
+        <section
+          aria-label="Store metrics"
+          className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {cards.map(([label, value, helper]) => (
+            <article key={label} className={`${ui.panel} p-5`}>
+              <h2 className={`font-medium ${ui.muted}`}>{label}</h2>
+              <p className="my-3 whitespace-nowrap text-[32px] font-semibold leading-tight tracking-[-0.02em]">
+                {value}
+              </p>
+              <p className={`text-sm ${ui.muted}`}>{helper}</p>
+            </article>
+          ))}
         </section>
+      )}
+
+      <div className={siteMode ? "grid items-start gap-6" : "grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"}>
+        {!siteMode && (
+          <section className={`${ui.panel} min-w-0 p-5 sm:p-6`}>
+            <h2 className={ui.subheading}>Sales Trends</h2>
+            <p className={`mt-1 text-sm ${ui.muted}`}>
+              Revenue over the last 30 days
+            </p>
+            <div className="mt-6">
+              {hasRevenue ? (
+                <SalesChart
+                  points={revenuePoints}
+                  formatCurrency={formatCurrency}
+                />
+              ) : (
+                <div className="flex min-h-56 flex-col items-center justify-center rounded-lg border border-dashed border-[#E5E0DA] bg-[#FAFAFA] p-6 text-center">
+                  <span className="font-medium">No revenue data to display</span>
+                  <p className={`mt-2 max-w-[36ch] text-sm ${ui.muted}`}>
+                    Revenue for this period will appear here when it is available.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className={`${ui.panel} p-5 sm:p-6`}>
           <h2 className={ui.subheading}>Quick Setup</h2>
@@ -538,13 +555,7 @@ export default function DashboardPage() {
             Your next steps, within reach.
           </p>
           <div className="mt-6 space-y-3">
-            {(
-              [
-                ["New Product", "/dashboard/products/new", "box"],
-                ["Shipping", "/dashboard/shipping", "truck"],
-                ["Discounts", "/dashboard/discounts", "discount"],
-              ] as const
-            ).map(([label, href, icon]) => (
+            {quickSetupItems.map(([label, href, icon]) => (
               <Link
                 key={label}
                 href={href}
@@ -561,7 +572,8 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
+      {!siteMode && (
+        <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className={ui.subheading}>Recent Orders</h2>
           <Link
@@ -622,7 +634,8 @@ export default function DashboardPage() {
             </ul>
           </div>
         )}
-      </section>
+        </section>
+      )}
 
       {tasks.length > 0 && !store.onboarding_completed && (
         <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>

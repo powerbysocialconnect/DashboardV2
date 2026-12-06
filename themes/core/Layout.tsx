@@ -18,7 +18,7 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
-  const isSiteMode = isSiteModeStore(store);
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
   const rawSections =
     Array.isArray(sections) && sections.length > 0
       ? sections

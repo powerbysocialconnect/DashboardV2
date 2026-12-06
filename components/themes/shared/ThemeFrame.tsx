@@ -25,6 +25,7 @@ export interface ThemeLayoutProps {
   sections?: any[];
   sectionOverrides?: any[];
   isPreview?: boolean;
+  isSiteMode?: boolean;
   children?: React.ReactNode;
 }
 
@@ -61,6 +62,10 @@ export function useStorefront(): StorefrontContextValue {
   return ctx;
 }
 
+export function useStorefrontOptional(): StorefrontContextValue | null {
+  return useContext(StorefrontContext);
+}
+
 export function useStoreLink(): (path: string) => string {
   const ctx = useContext(StorefrontContext);
   const subdomain = ctx?.subdomain || "";
@@ -90,6 +95,7 @@ export function ThemeFrame({
   sections = [],
   sectionOverrides = [],
   isPreview = false,
+  isSiteMode: propSiteMode,
   header: HeaderComponent,
   footer: FooterComponent,
   home,
@@ -102,7 +108,7 @@ export function ThemeFrame({
   const subdomain = store?.subdomain || "";
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
-  const isSiteMode = isSiteModeStore(store);
+  const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
   const value = useMemo<StorefrontContextValue>(
     () => ({

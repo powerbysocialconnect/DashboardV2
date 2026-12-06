@@ -88,11 +88,13 @@ export default async function StorePageRoute(props: PageProps) {
       sections={config.effectiveHomepageLayout}
       store={{
         ...store,
+        isSiteMode: access.isSiteMode,
         currency: store.currency || "GBP",
       }}
-      products={products}
+      products={access.isSiteMode ? [] : products}
       headerPages={headerPages}
       footerPages={footerPages}
+      isSiteMode={access.isSiteMode}
     >
       {/* Draft Preview Banner */}
       {!page.is_published && isPreview && (

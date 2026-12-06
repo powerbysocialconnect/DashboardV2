@@ -41,14 +41,16 @@ export default async function StorefrontPage(props: PageProps) {
       settings={config.effectiveThemeSettings}
       sections={config.effectiveHomepageLayout}
       sectionOverrides={config.sectionOverrides}
-      products={products}
+      products={access.isSiteMode ? [] : products}
       store={{
         ...config.store,
+        isSiteMode: access.isSiteMode,
         currency: config.store.currency || 'GBP',
       }}
-      categories={categories}
+      categories={access.isSiteMode ? [] : categories}
       headerPages={headerPages}
       footerPages={footerPages}
+      isSiteMode={access.isSiteMode}
     />
   );
 }

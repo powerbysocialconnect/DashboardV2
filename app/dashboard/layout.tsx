@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import DashboardShell from "@/components/dashboard/dashboard-shell";
+import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
@@ -79,11 +79,20 @@ export default function DashboardLayout({
     loadStore();
   }, [supabase, router]);
 
+  const siteMode = isSiteModeStore(store);
+  const isHiddenSiteRoute = siteMode && isSiteModeHiddenDashboardPath(pathname);
+
   useEffect(() => {
     // The messages page mounts the thread itself; the layout's floating
     // widget would open a second realtime channel for the same store.
     if (isMessagesPage) setUnreadMessages(0);
   }, [isMessagesPage]);
+
+  useEffect(() => {
+    if (isHiddenSiteRoute) {
+      router.replace("/dashboard");
+    }
+  }, [isHiddenSiteRoute, router]);
 
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
@@ -147,7 +156,7 @@ export default function DashboardLayout({
     <DashboardShell
       storeName={store?.name}
       isAdmin={isAdmin}
-      isSiteMode={isSiteModeStore(store)}
+      isSiteMode={siteMode}
       unreadMessagesCount={unreadMessages}
       onSignOut={handleSignOut}
     >
@@ -157,7 +166,7 @@ export default function DashboardLayout({
           setStore((prev) => (prev ? { ...prev, ...patch } : prev))
         }
       />
-      {children}
+      {isHiddenSiteRoute ? null : children}
       {isMessagesPage ? null : (
         <ProjectChatWidget
           storeId={store?.id}

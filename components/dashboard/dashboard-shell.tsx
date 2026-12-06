@@ -191,6 +191,16 @@ export const SITE_MODE_HIDDEN_HREFS = new Set<string>([
   "/dashboard/discounts",
 ]);
 
+export function isSiteModeHiddenDashboardPath(pathname: string): boolean {
+  if (pathname === "/dashboard/settings/shipping") return true;
+  for (const href of SITE_MODE_HIDDEN_HREFS) {
+    if (pathname === href || pathname.startsWith(`${href}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function getDashboardNavigation(isSiteMode = false) {
   return isSiteMode
     ? navigation.filter((item) => !SITE_MODE_HIDDEN_HREFS.has(item.href))

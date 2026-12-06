@@ -94,14 +94,18 @@ export default function VisionFormDetailPage() {
       setAdmins(adminData || []);
 
       if (visionData?.user_id) {
-        const { data: storeData } = await supabase
+        const { data: storeData, error: storeError } = await supabase
           .from("stores")
           .select("*")
           .eq("owner_id", visionData.user_id)
+          .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
+        if (storeError) throw new Error("Could not check the existing store.");
         setAssociatedStore(storeData);
+      } else {
+        setAssociatedStore(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load vision form");
@@ -320,17 +324,20 @@ export default function VisionFormDetailPage() {
 
             <Separator />
 
-            <Dialog open={generateDialogOpen} onOpenChange={setGenerateDialogOpen}>
+            <Dialog open={generateDialogOpen} onOpenChange={(open) => {
+              if (!generating) setGenerateDialogOpen(open);
+            }}>
               <DialogTrigger asChild>
                 <Button className="w-full">Generate Store Setup</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Generate Store Setup</DialogTitle>
+                  <DialogTitle>{associatedStore ? "Replace existing store setup?" : "Generate store setup?"}</DialogTitle>
                   <DialogDescription>
-                    This will create a store (or update the existing one) with theme configuration
-                    based on this vision form, and create default onboarding tasks. The vision form
-                    status will be set to &quot;building&quot;.
+                    {associatedStore
+                      ? `This replaces the name, logo, theme settings, and homepage layout for ${associatedStore.name} (${associatedStore.subdomain}.pixeocommerce.com) using this vision form.`
+                      : "This creates a store from the vision form. If a store already exists, it replaces that store’s name, logo, theme settings, and homepage layout."}{" "}
+                    The vision form moves to Building, and default onboarding tasks are added.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -341,8 +348,12 @@ export default function VisionFormDetailPage() {
                   >
                     Cancel
                   </Button>
-                  <Button onClick={handleGenerate} disabled={generating}>
-                    {generating ? "Generating..." : "Confirm & Generate"}
+                  <Button
+                    variant={associatedStore ? "destructive" : "default"}
+                    onClick={handleGenerate}
+                    disabled={generating}
+                  >
+                    {generating ? "Generating…" : associatedStore ? "Replace and generate" : "Generate store"}
                   </Button>
                 </DialogFooter>
               </DialogContent>

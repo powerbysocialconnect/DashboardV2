@@ -17,15 +17,16 @@ export interface AdminAccessStore {
   access_mode: AccessMode | null;
   storefront_password_version: number | null;
   storefront_password_set_at: string | null;
+  updated_at: string | null;
   hasSecret: boolean;
   blocked: boolean;
 }
 
 interface StorePatch {
-  access_mode: AccessMode;
-  storefront_password_version: number;
+  access_mode: AccessMode | null;
+  storefront_password_version: number | null;
   storefront_password_set_at?: string | null;
-  updated_at: string;
+  updated_at: string | null;
 }
 
 export interface AdminAccessDeps {
@@ -127,15 +128,32 @@ export async function handleAdminAccessPatch(request: Request, storeId: string, 
   if (replacing || action === "delete") patch.storefront_password_set_at = passwordSetAt;
 
   try {
-    if (replacing) {
-      const hash = await deps.sealPassword(password, storeId);
-      const secret = await deps.upsertSecret(storeId, hash, now);
-      if (secret.error) return json({ error: "Could not save the storefront password." }, 500);
-    }
+    const hash = replacing ? await deps.sealPassword(password, storeId) : undefined;
+    const previousPatch: StorePatch = {
+      access_mode: store.access_mode,
+      storefront_password_version: store.storefront_password_version,
+      storefront_password_set_at: store.storefront_password_set_at,
+      updated_at: store.updated_at,
+    };
 
     const result = await deps.updateStoreIfVersion(storeId, store.storefront_password_version, patch);
     if (result.error) return json({ error: "Could not update storefront access." }, 500);
     if (result.stale) return stale();
+
+    if (hash !== undefined) {
+      const secret = await deps.upsertSecret(storeId, hash, now).catch(() => ({ error: "Secret write failed" }));
+      if (secret.error) {
+        try {
+          const rollback = await deps.updateStoreIfVersion(storeId, version, previousPatch);
+          if (rollback.error || rollback.stale) {
+            return json({ error: "Could not save the password or restore storefront access. Refresh and check the current settings." }, 500);
+          }
+          return json({ error: "Could not save the storefront password." }, 500);
+        } finally {
+          deps.clearHostCache(store.subdomain);
+        }
+      }
+    }
     deps.clearHostCache(store.subdomain);
 
     if (action === "delete") {

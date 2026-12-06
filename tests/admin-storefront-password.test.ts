@@ -10,6 +10,7 @@ function fixture(overrides: Partial<AdminAccessStore> = {}) {
   const state: AdminAccessStore = {
     id: "store", subdomain: "test-shop", access_mode: "public",
     storefront_password_version: 4, storefront_password_set_at: null, hasSecret: true, blocked: false,
+    updated_at: "2026-12-06T00:00:00Z",
     ...overrides,
   };
   const calls: string[] = [];
@@ -97,7 +98,7 @@ test("setting or generating replaces the owner-revealable secret, optionally loc
   assert.ok(state.storefront_password_set_at);
   assert.equal(set.body.hasPassword, true);
   assert.equal(set.body.generatedPassword, undefined);
-  assert.deepEqual(calls, ["seal", "secret", "update", "cache", "audit"]);
+  assert.deepEqual(calls, ["seal", "update", "secret", "cache", "audit"]);
 
   const generated = await patch({ action: "generate", lock: true, version: 5 });
   assert.equal(generated.status, 200);
@@ -127,9 +128,32 @@ test("client and database version conflicts and store errors do not log a succes
   assert.equal((await patch({ action: "set", password: "Fixture-typed#2026", version: 3 })).body.code, "stale");
   assert.deepEqual(calls, []);
   deps.updateStoreIfVersion = async () => ({ stale: true, error: null });
-  assert.equal((await patch({ action: "lock" })).body.code, "stale");
-  assert.deepEqual(calls, []);
+  const staleSet = await patch({ action: "set", password: "Fixture-typed#2026", version: 4 });
+  assert.equal(staleSet.status, 409);
+  assert.equal(staleSet.body.code, "stale");
+  assert.deepEqual(calls, ["seal"]);
+  calls.length = 0;
   deps.updateStoreIfVersion = async () => ({ stale: false, error: "fixture write failure" });
   assert.equal((await patch({ action: "generate" })).status, 500);
-  assert.deepEqual(calls, ["seal", "secret"]);
+  assert.deepEqual(calls, ["seal"]);
+});
+
+test("a failed secret write rolls back the store only if its claimed version is current", async () => {
+  for (const concurrent of [false, true]) {
+    const { state, calls, deps, logs, patch } = fixture({
+      access_mode: null, storefront_password_version: null, hasSecret: false,
+    });
+    const before = { ...state };
+    deps.upsertSecret = async () => {
+      assert.equal(state.storefront_password_version, 1);
+      calls.push("failed secret");
+      if (concurrent) state.storefront_password_version = 2;
+      return { error: "fixture write failure" };
+    };
+    assert.equal((await patch({ action: "generate", lock: true, version: 0 })).status, 500);
+    assert.deepEqual(calls, ["seal", "update", "failed secret", "update", "cache"]);
+    assert.deepEqual(logs, []);
+    if (concurrent) assert.equal(state.storefront_password_version, 2);
+    else assert.deepEqual(state, before);
+  }
 });

@@ -3,9 +3,8 @@ import { NextRequest } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
-import { hashStorefrontPassword } from "@/lib/storefront/access";
 import { handleAccessGet, handleAccessPatch, type AccessHandlerDeps } from "@/lib/storefront/accessHandler";
-import { sealGeneratedPassword, unsealGeneratedPassword } from "@/lib/storefront/passwordSecret";
+import { hashAndSealStorefrontPassword, unsealGeneratedPassword } from "@/lib/storefront/passwordSecret";
 
 export const runtime = "nodejs";
 
@@ -42,10 +41,7 @@ async function dependencies(): Promise<AccessHandlerDeps> {
       const { data } = await admin.from("profiles").select("is_admin").eq("id", userId).maybeSingle();
       return Boolean(data?.is_admin);
     },
-    hashPassword: async (password, id, generated) => {
-      const hash = await hashStorefrontPassword(password);
-      return generated ? sealGeneratedPassword(hash, password, id, passwordKey) : hash;
-    },
+    hashPassword: (password, id) => hashAndSealStorefrontPassword(password, id, passwordKey),
     revealGeneratedPassword: (store) => store.storefront_password_hash
       ? unsealGeneratedPassword(store.storefront_password_hash, store.id, passwordKey)
       : null,

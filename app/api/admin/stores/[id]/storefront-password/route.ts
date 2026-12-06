@@ -2,9 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
-import { hashStorefrontPassword } from "@/lib/storefront/access";
 import { handleAdminAccessGet, handleAdminAccessPatch, type AdminAccessDeps } from "@/lib/storefront/adminAccessHandler";
-import { sealGeneratedPassword } from "@/lib/storefront/passwordSecret";
+import { hashAndSealStorefrontPassword } from "@/lib/storefront/passwordSecret";
 import { getEffectiveState } from "@/lib/stores/storeState";
 
 export const runtime = "nodejs";
@@ -24,7 +23,7 @@ async function dependencies(): Promise<AdminAccessDeps> {
     },
     async findStore(id) {
       const { data: store, error } = await db.from("stores")
-        .select("id, subdomain, access_mode, storefront_password_version, storefront_password_set_at, is_disabled, public_status, billing_status")
+        .select("id, subdomain, access_mode, storefront_password_version, storefront_password_set_at, updated_at, is_disabled, public_status, billing_status")
         .eq("id", id).maybeSingle();
       if (error) throw error;
       if (!store) return null;
@@ -34,9 +33,7 @@ async function dependencies(): Promise<AdminAccessDeps> {
       const state = getEffectiveState(store);
       return { ...store, hasSecret: Boolean(secret), blocked: state === "disabled" || state === "suspended_unpaid" || state === "trashed" || state === "paused_full" };
     },
-    async sealPassword(password, id) {
-      return sealGeneratedPassword(await hashStorefrontPassword(password), password, id, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "");
-    },
+    sealPassword: (password, id) => hashAndSealStorefrontPassword(password, id, process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""),
     async upsertSecret(storeId, hash, now) {
       const { error } = await db.from("store_access_secrets").upsert({
         store_id: storeId, password_hash: hash, updated_at: now,

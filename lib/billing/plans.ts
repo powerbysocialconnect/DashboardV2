@@ -2,8 +2,10 @@ export interface PlanDefinition {
   name: string;
   displayName: string;
   maxProducts: number;
+  maxPages: number | null;
   maxOrdersPerMonth: number | null;
   maxStorageMb: number;
+  allowedThemes?: string[] | null;
   features: {
     customDomain: boolean;
     themeCustomization: boolean;
@@ -12,6 +14,9 @@ export interface PlanDefinition {
     analytics: boolean;
     discountCodes: boolean;
     multipleImages: boolean;
+    sectionEditing: boolean;
+    removeBranding: boolean;
+    contactEmailNotify: boolean;
     blogSupport?: boolean;
     customDesign?: boolean;
   };
@@ -30,9 +35,11 @@ const planDefinitions = {
   launch: {
     name: "launch",
     displayName: "🚀 Launch Store",
-    maxProducts: 25, 
+    maxProducts: 25,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 2000,
+    allowedThemes: ["core"],
     features: {
       customDomain: false,
       themeCustomization: false,
@@ -41,6 +48,9 @@ const planDefinitions = {
       analytics: false,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: false,
+      contactEmailNotify: true,
     },
     priceMonthly: 1, // One-time £1 represented here
     priceYearly: 1,
@@ -55,8 +65,10 @@ const planDefinitions = {
     name: "starter",
     displayName: "🌱 Starter Store",
     maxProducts: 50,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 5000,
+    allowedThemes: ["core", "glowing"],
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -65,6 +77,9 @@ const planDefinitions = {
       analytics: false,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 10,
     priceYearly: 100,
@@ -78,8 +93,10 @@ const planDefinitions = {
     name: "premium",
     displayName: "💎 Premium Store",
     maxProducts: 100,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 10000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -88,9 +105,12 @@ const planDefinitions = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 14.99,
-    priceYearly: 149.9,
+    priceYearly: 144,
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 100,
@@ -101,8 +121,10 @@ const planDefinitions = {
     name: "maintenance",
     displayName: "🔧 Store Maintenance",
     maxProducts: -1,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 50000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -111,6 +133,9 @@ const planDefinitions = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 35,
     priceYearly: 350,
@@ -124,8 +149,10 @@ const planDefinitions = {
     name: "pro",
     displayName: "🏆 Pro Store",
     maxProducts: -1,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 100000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -134,6 +161,9 @@ const planDefinitions = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
     },
     priceMonthly: 40,
@@ -148,8 +178,10 @@ const planDefinitions = {
     name: "custom",
     displayName: "✨ Custom Store",
     maxProducts: -1,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 500000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -158,6 +190,9 @@ const planDefinitions = {
       analytics: true,
       discountCodes: true,
       multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
       customDesign: true,
     },
@@ -173,8 +208,10 @@ const planDefinitions = {
     name: "starter-site",
     displayName: "Starter Site",
     maxProducts: 0,
+    maxPages: 1,
     maxOrdersPerMonth: null,
     maxStorageMb: 1000,
+    allowedThemes: ["core"],
     features: {
       customDomain: false,
       themeCustomization: false,
@@ -183,10 +220,13 @@ const planDefinitions = {
       analytics: false,
       discountCodes: false,
       multipleImages: false,
+      sectionEditing: false,
+      removeBranding: false,
+      contactEmailNotify: false,
     },
-    priceMonthly: 0,
-    priceYearly: 0,
-    trialDays: 0,
+    priceMonthly: 1,
+    priceYearly: 1,
+    trialDays: 90,
     transactionFeePercent: 0,
     isOneTime: true,
     projectMessagesPerMonth: 10,
@@ -197,8 +237,10 @@ const planDefinitions = {
     name: "basic-site",
     displayName: "Basic Site",
     maxProducts: 0,
+    maxPages: 3,
     maxOrdersPerMonth: null,
     maxStorageMb: 2000,
+    allowedThemes: ["core", "glowing"],
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -207,10 +249,13 @@ const planDefinitions = {
       analytics: false,
       discountCodes: false,
       multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
-    priceMonthly: 5,
-    priceYearly: 50,
-    trialDays: 14,
+    priceMonthly: 9,
+    priceYearly: 86,
+    trialDays: 0,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 20,
     projectAttachmentsPerMonth: 5,
@@ -220,8 +265,10 @@ const planDefinitions = {
     name: "maintenance-site",
     displayName: "Maintenance Site",
     maxProducts: 0,
+    maxPages: 10,
     maxOrdersPerMonth: null,
     maxStorageMb: 5000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -230,6 +277,9 @@ const planDefinitions = {
       analytics: true,
       discountCodes: false,
       multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
     },
     priceMonthly: 20,
     priceYearly: 200,
@@ -243,8 +293,10 @@ const planDefinitions = {
     name: "pro-site",
     displayName: "Pro Site",
     maxProducts: 0,
+    maxPages: 20,
     maxOrdersPerMonth: null,
     maxStorageMb: 10000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -253,6 +305,9 @@ const planDefinitions = {
       analytics: true,
       discountCodes: false,
       multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
     },
     priceMonthly: 30,
@@ -267,8 +322,10 @@ const planDefinitions = {
     name: "custom-site",
     displayName: "Custom Site",
     maxProducts: 0,
+    maxPages: null,
     maxOrdersPerMonth: null,
     maxStorageMb: 50000,
+    allowedThemes: null,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -277,11 +334,14 @@ const planDefinitions = {
       analytics: true,
       discountCodes: false,
       multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      contactEmailNotify: true,
       blogSupport: true,
       customDesign: true,
     },
-    priceMonthly: 100,
-    priceYearly: 1000,
+    priceMonthly: 179,
+    priceYearly: 1718,
     trialDays: 0,
     transactionFeePercent: 0,
     projectMessagesPerMonth: null,
@@ -348,6 +408,19 @@ export function getTrialDaysRemaining(
 export function isTrialActive(trialEndsAt: string | null | undefined): boolean {
   if (!trialEndsAt) return false;
   return new Date(trialEndsAt) > new Date();
+}
+
+export function canUseTheme(
+  planNameOrSlug: string | null | undefined,
+  themeCode: string | null | undefined
+): boolean {
+  const code = (themeCode || "core").toLowerCase().trim();
+  const plan = getPlan(planNameOrSlug);
+  if (plan.features.premiumThemes) return true;
+  if (Array.isArray(plan.allowedThemes)) {
+    return plan.allowedThemes.includes(code);
+  }
+  return code === "core";
 }
 
 export function isTrialExpiringSoon(

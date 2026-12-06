@@ -1,0 +1,171 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPlan } from "@/lib/billing/plans";
+import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText";
+
+const RESERVED_SLUGS = new Set([
+  "cart",
+  "checkout",
+  "products",
+  "product",
+  "collections",
+  "collection",
+  "login",
+  "api",
+  "account",
+  "orders",
+  "search",
+  "admin",
+  "dashboard",
+  "pages",
+  "success",
+]);
+
+export function normalizePageSlug(rawSlug: string): { ok: true; slug: string } | { ok: false; error: string } {
+  const cleanSlug = rawSlug.trim().toLowerCase().replace(/^\/+/, "");
+  if (!cleanSlug || !/^[a-z0-9-]+$/.test(cleanSlug)) {
+    return {
+      ok: false,
+      error: "Slug must contain only lowercase letters, numbers, and hyphens.",
+    };
+  }
+  if (RESERVED_SLUGS.has(cleanSlug)) {
+    return {
+      ok: false,
+      error: `Slug "${cleanSlug}" is reserved.`,
+    };
+  }
+  return { ok: true, slug: cleanSlug };
+}
+
+export function checkPageLimit(
+  planSlug: string | null | undefined,
+  existingExtraPagesCount: number
+): {
+  allowed: boolean;
+  maxPages: number | null;
+  currentTotal: number;
+  message?: string;
+} {
+  const plan = getPlan(planSlug);
+  const maxPages = plan.maxPages;
+  const currentTotal = 1 + Math.max(0, existingExtraPagesCount);
+
+  if (maxPages === null) {
+    return { allowed: true, maxPages: null, currentTotal };
+  }
+
+  if (currentTotal >= maxPages) {
+    const message =
+      plan.name === "basic-site"
+        ? "Basic Site includes 3 pages. Upgrade for more"
+        : plan.name === "starter-site"
+        ? "Starter Site includes 1 page. Upgrade to Basic Site for up to 3 pages."
+        : `Your ${plan.displayName} plan includes up to ${maxPages} pages. Upgrade for more.`;
+    return { allowed: false, maxPages, currentTotal, message };
+  }
+
+  return { allowed: true, maxPages, currentTotal };
+}
+
+export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
+  const { data, error } = await admin
+    .from("store_pages")
+    .select(
+      "id, store_id, title, slug, content_doc, is_published, show_in_header, show_in_footer, nav_order, updated_at, created_at"
+    )
+    .eq("store_id", storeId)
+    .order("nav_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) throw error;
+
+  return (data || []).map((row: any) => ({
+    id: row.id,
+    title: row.title || "",
+    slug: row.slug || "",
+    content: tiptapDocToPlainText(row.content_doc),
+    is_published: Boolean(row.is_published),
+    show_in_header: Boolean(row.show_in_header),
+    show_in_footer: Boolean(row.show_in_footer),
+    updated_at: row.updated_at,
+  }));
+}
+
+export async function createOwnerPage(
+  admin: SupabaseClient,
+  opts: {
+    storeId: string;
+    planSlug: string | null | undefined;
+    title: string;
+    slug: string;
+    content: string;
+    showInHeader?: boolean;
+    showInFooter?: boolean;
+    isPublished?: boolean;
+  }
+): Promise<
+  | { ok: true; page: any }
+  | { ok: false; status: number; error: string; code?: string }
+> {
+  const title = opts.title.trim();
+  if (!title) {
+    return { ok: false, status: 400, error: "Page title is required" };
+  }
+
+  const slugRes = normalizePageSlug(opts.slug);
+  if (!slugRes.ok) {
+    return { ok: false, status: 400, error: slugRes.error };
+  }
+
+  const { count } = await admin
+    .from("store_pages")
+    .select("id", { count: "exact", head: true })
+    .eq("store_id", opts.storeId);
+
+  const limit = checkPageLimit(opts.planSlug, count ?? 0);
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      status: 403,
+      error: limit.message || "Page limit reached",
+      code: "PAGE_LIMIT_REACHED",
+    };
+  }
+
+  const { data: existing } = await admin
+    .from("store_pages")
+    .select("id")
+    .eq("store_id", opts.storeId)
+    .eq("slug", slugRes.slug)
+    .maybeSingle();
+
+  if (existing) {
+    return { ok: false, status: 409, error: `A page with slug "${slugRes.slug}" already exists.` };
+  }
+
+  const { data: created, error } = await admin
+    .from("store_pages")
+    .insert({
+      store_id: opts.storeId,
+      title: title.slice(0, 100),
+      slug: slugRes.slug,
+      is_published: opts.isPublished !== false,
+      show_in_header: opts.showInHeader !== false,
+      show_in_footer: Boolean(opts.showInFooter),
+      content_doc: plainTextToTiptapDoc(opts.content || ""),
+    })
+    .select("id, title, slug, is_published, show_in_header, show_in_footer, updated_at")
+    .single();
+
+  if (error) {
+    return { ok: false, status: 500, error: error.message };
+  }
+
+  return {
+    ok: true,
+    page: {
+      ...created,
+      content: opts.content || "",
+    },
+  };
+}

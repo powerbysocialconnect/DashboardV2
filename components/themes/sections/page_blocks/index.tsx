@@ -117,10 +117,54 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
 }
 
 export function ContactSection({ section }: { section: PageSection & Record<string, any> }) {
+  const ctx = useStorefrontOptional();
+  const [senderName, setSenderName] = useState("");
+  const [senderEmail, setSenderEmail] = useState("");
+  const [senderMessage, setSenderMessage] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const [sending, setSending] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setSubmitError(null);
+    try {
+      const storeId = ctx?.store?.id;
+      const subdomain = ctx?.store?.subdomain;
+      if (storeId || subdomain) {
+        const res = await fetch("/api/storefront/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            storeId,
+            subdomain,
+            name: senderName,
+            email: senderEmail,
+            message: senderMessage,
+            website: honeypot,
+          }),
+        });
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.error || "Failed to send message");
+        }
+      }
+      setSent(true);
+      setSenderName("");
+      setSenderEmail("");
+      setSenderMessage("");
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to send message");
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
-    <section className="mx-auto max-w-5xl px-6 py-16 md:py-24">
+    <section id={section.id || "contact"} className="mx-auto max-w-5xl px-6 py-16 md:py-24">
       <div className="grid gap-16 md:grid-cols-2">
         <div>
           {section.form_heading && (
@@ -169,13 +213,19 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
         </div>
 
         <div>
-          <form
-            className="space-y-6"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-            }}
-          >
+          <form className="space-y-6" onSubmit={handleSubmit}>
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="contact-website">Website</label>
+              <input
+                id="contact-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] block mb-2">
                 Name
@@ -183,6 +233,8 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
               <input
                 type="text"
                 required
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
                 className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors"
               />
             </div>
@@ -193,6 +245,8 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
               <input
                 type="email"
                 required
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
                 className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors"
               />
             </div>
@@ -203,14 +257,22 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
               <textarea
                 required
                 rows={4}
+                value={senderMessage}
+                onChange={(e) => setSenderMessage(e.target.value)}
                 className="w-full border-b border-[var(--pc-border)] bg-transparent py-3 text-[14px] text-[var(--pc-text)] focus:border-[var(--pc-text)] focus:outline-none transition-colors resize-none"
               />
             </div>
+            {submitError && (
+              <p role="alert" className="text-xs font-medium text-[var(--pc-text)]">
+                {submitError}
+              </p>
+            )}
             <button
               type="submit"
-              className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] py-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-90"
+              disabled={sending}
+              className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] py-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {sent ? "✓" : section.submit_label || "Send"}
+              {sent ? "✓ Sent" : sending ? "Sending..." : section.submit_label || "Send"}
             </button>
           </form>
         </div>

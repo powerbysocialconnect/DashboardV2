@@ -12,8 +12,15 @@ import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/billing/plans";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
+import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
+import {
+  extractRawSiteContent,
+  getSiteStarterLayout,
+  hasUsableBodySections,
+} from "@/lib/themes/siteStarterLayout";
 
 function getFallbackCoreConfig(): {
   settings: ThemeSettings;
@@ -101,10 +108,27 @@ export async function getStoreConfig(
 
   if (storeError || !store) return null;
 
-  // The public gate above runs on the caller's client. The theme config table
-  // has RLS with no policies, so read it with the service-role client or every
-  // storefront silently falls back to defaults.
-  const themeConfig = await readStoreThemeConfig(createAdminClient(), storeId);
+  // The public gate above runs on the caller's client. Theme configs and plan
+  // columns (current_plan_name) are not readable by anon, so read them with the
+  // service-role client and pass only derived flags to the browser.
+  const adminClient = createAdminClient();
+  const [themeConfig, { data: adminStoreMeta }] = await Promise.all([
+    readStoreThemeConfig(adminClient, storeId),
+    adminClient
+      .from("stores")
+      .select("current_plan_name, branding")
+      .eq("id", storeId)
+      .maybeSingle(),
+  ]);
+  const plan = getPlan(adminStoreMeta?.current_plan_name);
+  const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
+  const siteMode = isSiteModeStore({
+    ...(store as Record<string, unknown>),
+    current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+    branding: storeBranding,
+  });
+  const showPlatformBadge =
+    !plan.features.removeBranding || !Boolean(storeBranding.hidePlatformBadge);
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
@@ -135,22 +159,33 @@ export async function getStoreConfig(
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
         const fallback = getFallbackCoreConfig();
-        const mappedSettings: ThemeSettings = {
+        const mappedSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
           ...fallback.settings,
           ...mapTokensToLegacyThemeSettings(resolved.tokens),
+          showPlatformBadge,
         };
 
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
           resolved.sections as Record<string, Record<string, unknown>>
         );
+        const siteContent = extractRawSiteContent(rawThemeSettings);
+        const filteredLayout = siteMode
+          ? mappedLayout.filter((s) => !isSiteModeSkippedSection(s?.type))
+          : mappedLayout;
+        const effectiveHomepageLayout = siteMode
+          ? hasUsableBodySections(filteredLayout, true)
+            ? filteredLayout
+            : [...filteredLayout, ...getSiteStarterLayout(store as Record<string, unknown>, siteContent)]
+          : filteredLayout.length > 0
+          ? filteredLayout
+          : fallback.layout;
 
         return {
           store: store as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
           effectiveThemeSettings: mappedSettings,
-          effectiveHomepageLayout:
-            mappedLayout.length > 0 ? mappedLayout : fallback.layout,
+          effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,
         };
@@ -159,17 +194,28 @@ export async function getStoreConfig(
 
     // Legacy settings shape fallback
     const fallback = getFallbackCoreConfig();
+    const siteContent = extractRawSiteContent(rawThemeSettings);
+    const legacyRawLayout = (themeConfig.homepage_layout as HomepageSection[]) || [];
+    const legacyFiltered = siteMode
+      ? legacyRawLayout.filter((s) => !isSiteModeSkippedSection(s?.type))
+      : legacyRawLayout;
+    const effectiveHomepageLayout = siteMode
+      ? hasUsableBodySections(legacyFiltered, true)
+        ? legacyFiltered
+        : [...legacyFiltered, ...getSiteStarterLayout(store as Record<string, unknown>, siteContent)]
+      : legacyFiltered.length > 0
+      ? legacyFiltered
+      : fallback.layout;
+
     return {
       store: store as unknown as Store,
       themeConfig: themeConfig as StoreThemeConfig,
       effectiveThemeSettings: {
         ...fallback.settings,
         ...(rawThemeSettings as ThemeSettings),
-      },
-      effectiveHomepageLayout:
-        (themeConfig.homepage_layout as HomepageSection[])?.length > 0
-          ? (themeConfig.homepage_layout as HomepageSection[])
-          : fallback.layout,
+        showPlatformBadge,
+      } as ThemeSettings,
+      effectiveHomepageLayout,
       sectionOverrides,
       isUsingNewConfig: true,
     };
@@ -178,19 +224,22 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
     accentColor:
       (branding.accentColor as string) || fallback.settings.accentColor,
+    showPlatformBadge,
   };
 
   return {
     store: store as unknown as Store,
     themeConfig: null,
     effectiveThemeSettings: fallbackSettings,
-    effectiveHomepageLayout: fallback.layout,
+    effectiveHomepageLayout: siteMode
+      ? getSiteStarterLayout(store as Record<string, unknown>)
+      : fallback.layout,
     sectionOverrides: [],
     isUsingNewConfig: false,
   };

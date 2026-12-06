@@ -7,7 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function GlowingFooter() {
-  const { store, footerPages, sections } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -15,6 +15,7 @@ export default function GlowingFooter() {
   const description = footerSection.brandDescription || store?.footer_description || "";
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
+  const hideBadge = showPlatformBadge === false;
 
   return (
     <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
@@ -53,9 +54,23 @@ export default function GlowingFooter() {
             ))}
           </div>
         )}
-        <p className="text-[11px] uppercase tracking-[0.25em] text-[var(--pc-muted)]">
-          {copyrightText}
-        </p>
+        <div className="space-y-2">
+          <p className="text-[11px] uppercase tracking-[0.25em] text-[var(--pc-muted)]">
+            {copyrightText}
+          </p>
+          {!hideBadge && (
+            <p className="text-[10px] text-[var(--pc-muted)] tracking-[0.12em]">
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+              >
+                Built with PixeoCommerce
+              </a>
+            </p>
+          )}
+        </div>
       </div>
     </footer>
   );

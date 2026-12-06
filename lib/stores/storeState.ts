@@ -1,3 +1,5 @@
+import { getPlan } from "@/lib/billing/plans";
+
 export type EffectiveStoreState =
   | "active"
   | "paused_checkout"
@@ -13,6 +15,22 @@ export interface StoreStateFields {
   is_disabled?: boolean | null;
   grace_ends_at?: string | null;
   access_mode?: string | null;
+  current_plan_name?: string | null;
+  trial_ends_at?: string | null;
+  created_at?: string | null;
+}
+
+export function isStarterSiteExpired(store: StoreStateFields, nowMs = Date.now()): boolean {
+  if (getPlan(store.current_plan_name).name !== "starter-site") return false;
+  if (store.trial_ends_at) {
+    const endMs = new Date(store.trial_ends_at).getTime();
+    return Number.isFinite(endMs) && endMs <= nowMs;
+  }
+  if (store.created_at) {
+    const endMs = new Date(store.created_at).getTime() + 90 * 24 * 60 * 60 * 1000;
+    return Number.isFinite(endMs) && endMs <= nowMs;
+  }
+  return false;
 }
 
 export function isPasswordProtected(store: StoreStateFields): boolean {
@@ -23,7 +41,7 @@ export function getEffectiveState(store: StoreStateFields): EffectiveStoreState 
   if (store.public_status === "trashed") return "trashed";
   if (store.billing_status === "suspended") return "suspended_unpaid";
   if (store.is_disabled) return "disabled";
-  if (store.public_status === "paused_full") return "paused_full";
+  if (store.public_status === "paused_full" || isStarterSiteExpired(store)) return "paused_full";
   if (isPasswordProtected(store)) return "password_locked";
   if (store.public_status === "paused_checkout") return "paused_checkout";
   return "active";

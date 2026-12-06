@@ -148,9 +148,11 @@ function assetFieldForSection(sectionId: string, fieldKey: string): string {
 export function MerchantBrandingCard({
   storeId,
   storeName,
+  allowCustomColors = true,
 }: {
   storeId: string;
   storeName?: string;
+  allowCustomColors?: boolean;
 }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -628,37 +630,43 @@ export function MerchantBrandingCard({
               </div>
             )}
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
-              {(
-                [
-                  ["background", "Background"],
-                  ["text", "Text"],
-                  ["accent", "Button / Accent"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="space-y-1.5 text-xs font-medium">
-                  <span className="block text-muted-foreground">{label}</span>
-                  <div className="flex items-center gap-2 rounded-md border px-2 py-1.5">
-                    <input
-                      type="color"
-                      value={state.colors[key]}
-                      onChange={(e) =>
-                        setState({
-                          ...state,
-                          colors: {
-                            ...state.colors,
-                            [key]: e.target.value,
-                            ...(key === "background" ? { surface: e.target.value } : {}),
-                          },
-                        })
-                      }
-                      className="h-6 w-6 cursor-pointer border-0 bg-transparent p-0"
-                    />
-                    <span className="font-mono text-[11px] uppercase">{state.colors[key]}</span>
-                  </div>
-                </label>
-              ))}
-            </div>
+            {allowCustomColors ? (
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
+                {(
+                  [
+                    ["background", "Background"],
+                    ["text", "Text"],
+                    ["accent", "Button / Accent"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="space-y-1.5 text-xs font-medium">
+                    <span className="block text-muted-foreground">{label}</span>
+                    <div className="flex items-center gap-2 rounded-md border px-2 py-1.5">
+                      <input
+                        type="color"
+                        value={state.colors[key]}
+                        onChange={(e) =>
+                          setState({
+                            ...state,
+                            colors: {
+                              ...state.colors,
+                              [key]: e.target.value,
+                              ...(key === "background" ? { surface: e.target.value } : {}),
+                            },
+                          })
+                        }
+                        className="h-6 w-6 cursor-pointer border-0 bg-transparent p-0"
+                      />
+                      <span className="font-mono text-[11px] uppercase">{state.colors[key]}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Starter Site includes 6 colour presets. Upgrade to Basic Site for custom colours and fonts.
+              </p>
+            )}
 
             {textContrast !== null && textContrast < 4.5 && (
               <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">

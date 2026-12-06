@@ -50,6 +50,7 @@ export interface StorefrontContextValue {
   uiStrings: UIStrings;
   isPreview?: boolean;
   isSiteMode?: boolean;
+  showPlatformBadge?: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -126,6 +127,10 @@ export function ThemeFrame({
       uiStrings,
       isPreview,
       isSiteMode,
+      showPlatformBadge:
+        typeof (settings as Record<string, unknown> | undefined)?.showPlatformBadge === "boolean"
+          ? Boolean((settings as Record<string, unknown>).showPlatformBadge)
+          : true,
     }),
     [
       store,
@@ -142,6 +147,7 @@ export function ThemeFrame({
       uiStrings,
       isPreview,
       isSiteMode,
+      settings,
     ]
   );
 

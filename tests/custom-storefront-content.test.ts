@@ -20,7 +20,7 @@ test("schema only for the mapped Driptonia store on the custom-store plan", () =
 test("richtext: <script> and event handlers are stripped, safe tags and https links stay", () => {
   const r = validateContent(schema, "global", { tabs: { materials: '<p>Soft <strong>cotton</strong><script>alert(1)</script><a href="javascript:x" onclick="y">bad</a><a href="https://a.com">ok</a></p>' } }, ctx);
   assert.ok(r.ok);
-  const html = (r as { content: { tabs: { materials: string } } }).content.tabs.materials;
+  const html = (r as unknown as { content: { tabs: { materials: string } } }).content.tabs.materials;
   assert.ok(!/script|onclick|javascript:/i.test(html), html);
   assert.match(html, /<strong>cotton<\/strong>/);
   assert.match(html, /href="https:\/\/a\.com"/);

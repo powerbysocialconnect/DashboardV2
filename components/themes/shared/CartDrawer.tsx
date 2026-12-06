@@ -127,7 +127,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
         )}
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">
-          <div className="flex items-center justify-between px-6 md:px-8 h-20 border-b border-[var(--pc-border)]">
+          <div className="flex items-center justify-between px-4 md:px-8 h-16 md:h-20 shrink-0 border-b border-[var(--pc-border)]">
             <div className="flex items-baseline gap-3">
               <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
                 {drawerTitle}
@@ -136,13 +136,18 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 {itemCount} {itemCount === 1 ? "item" : "items"}
               </span>
             </div>
-            <button onClick={closeCart} aria-label="Close cart" className="p-2 -mr-2 hover:opacity-40 transition-opacity">
+            <button
+              type="button"
+              onClick={closeCart}
+              aria-label="Close cart"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 hover:opacity-40 transition-opacity"
+            >
               <X className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
             </button>
           </div>
 
           {showFreeDelivery && (
-            <div className="px-6 md:px-8 py-3.5 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] space-y-2">
+            <div className="px-4 md:px-8 py-3 shrink-0 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] space-y-2">
               <p className="text-[11px] font-medium text-[var(--pc-text)]">{deliveryStatusText}</p>
               <div className="w-full h-1.5 bg-[color-mix(in_srgb,var(--pc-text)_12%,transparent)] rounded-[var(--pc-radius)] overflow-hidden">
                 <div
@@ -153,25 +158,25 @@ export function CartDrawer(props: CartDrawerProps = {}) {
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto px-6 md:px-8">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-8">
             {items.length > 0 ? (
-              <div className="py-8 space-y-8">
+              <div className="py-5 md:py-6 space-y-5 md:space-y-6">
                 {items.map((item: any) => (
                   <div key={item.id} className="flex gap-4">
-                    <div className="w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
+                    <div className="w-20 md:w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
                       {item.image ? (
                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       ) : null}
                     </div>
-                    <div className="flex-1 flex flex-col justify-between py-1">
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
-                        <div className="flex justify-between items-start">
-                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="block group">
-                            <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-4 group-hover:text-[var(--pc-muted)] transition-colors">
+                        <div className="flex justify-between items-start gap-2">
+                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="block group min-w-0">
+                            <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[var(--pc-muted)] transition-colors">
                               {item.name}
                             </h4>
                           </Link>
-                          <span className="text-[12px] font-bold text-[var(--pc-text)] tabular-nums">
+                          <span className="text-[12px] font-bold text-[var(--pc-text)] tabular-nums shrink-0">
                             {formatPrice(item.price * item.quantity, currency)}
                           </span>
                         </div>
@@ -179,25 +184,30 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           {item.variant_name || t.defaultVariant}
                         </p>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] rounded-[var(--pc-radius)] px-2 py-1">
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="inline-flex items-center border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] rounded-[var(--pc-radius)]">
                           <button
+                            type="button"
+                            aria-label="Decrease quantity"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="p-1 hover:opacity-50"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center hover:opacity-50"
                           >
-                            <Minus className="w-3" />
+                            <Minus className="w-3 h-3" />
                           </button>
-                          <span className="mx-3 text-[11px] font-bold w-4 text-center">{item.quantity}</span>
+                          <span className="px-2 text-[11px] font-bold min-w-[24px] text-center tabular-nums">{item.quantity}</span>
                           <button
+                            type="button"
+                            aria-label="Increase quantity"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="p-1 hover:opacity-50"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center hover:opacity-50"
                           >
-                            <Plus className="w-3" />
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
                         <button
+                          type="button"
                           onClick={() => removeItem(item.id)}
-                          className="text-[11px] font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[11px] font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
                         >
                           {t.remove}
                         </button>
@@ -207,11 +217,11 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 ))}
 
                 {cartConfig.orderNoteEnabled && (
-                  <div className="pt-6 border-t border-[var(--pc-border)]">
+                  <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
                     <button
                       type="button"
                       onClick={() => setNoteOpen((prev) => !prev)}
-                      className="w-full flex items-center justify-between text-[11px] uppercase font-bold tracking-widest text-[var(--pc-text)]"
+                      className="w-full min-h-[44px] py-2 flex items-center justify-between text-[11px] uppercase font-bold tracking-widest text-[var(--pc-text)]"
                     >
                       <span>{cartConfig.orderNoteLabel || "Order note"}</span>
                       <span>{noteOpen ? "−" : "+"}</span>
@@ -222,14 +232,14 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         value={orderNote}
                         onChange={(e) => setOrderNote(e.target.value)}
                         placeholder="Add delivery instructions or a gift note..."
-                        className="mt-3 w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[12px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
+                        className="mt-2 w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[12px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
                       />
                     )}
                   </div>
                 )}
 
                 {upsellProducts.length > 0 && (
-                  <div className="pt-6 border-t border-[var(--pc-border)] space-y-3">
+                  <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)] space-y-3">
                     <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)]">
                       {cartConfig.upsellHeading || "Complete the edit"}
                     </p>
@@ -270,7 +280,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                                   quantity: 1,
                                 })
                               }
-                              className="px-3.5 py-1.5 border border-[var(--pc-text)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors shrink-0"
+                              className="min-w-[44px] min-h-[44px] px-4 inline-flex items-center justify-center border border-[var(--pc-text)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors shrink-0"
                             >
                               Add
                             </button>
@@ -281,19 +291,19 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   </div>
                 )}
 
-                <div className="pt-8 border-t border-[var(--pc-border)]">
-                  <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-3 text-left">
+                <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
+                  <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-2.5 text-left">
                     {t.discountCode}
                   </p>
 
                   {discount ? (
-                    <div className="flex items-center justify-between bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] border border-[var(--pc-border)] p-4 rounded-[var(--pc-radius)]">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[var(--pc-accent)] flex items-center justify-center">
+                    <div className="flex items-center justify-between bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] border border-[var(--pc-border)] p-3.5 rounded-[var(--pc-radius)]">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-[var(--pc-accent)] flex items-center justify-center shrink-0">
                           <Ticket className="w-4 h-4 text-[var(--pc-accent-text)]" />
                         </div>
-                        <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wider">{discount.code}</p>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
                           <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
                             {discount.type === "percentage"
                               ? `${discount.value}% ${t.offSuffix}`
@@ -302,8 +312,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={removeDiscount}
-                        className="text-[10px] font-bold uppercase tracking-widest text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors shrink-0"
                       >
                         {t.remove}
                       </button>
@@ -315,7 +326,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           type="text"
                           placeholder={t.discountCodePlaceholder}
                           className={cn(
-                            "flex-1 h-11 border px-4 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
+                            "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
                             couponError
                               ? "border-[var(--pc-accent)]"
                               : "border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] focus:border-[var(--pc-text)]"
@@ -328,9 +339,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
                         />
                         <button
+                          type="button"
                           onClick={handleApplyCoupon}
                           disabled={isApplying || !couponInput.trim()}
-                          className="px-6 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isApplying ? t.applying : t.apply}
                         </button>
@@ -356,8 +368,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   {t.cartEmptyDescription}
                 </p>
                 <button
+                  type="button"
                   onClick={closeCart}
-                  className="px-8 h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest hover:opacity-90 transition-opacity"
+                  className="px-8 min-h-[44px] h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest hover:opacity-90 transition-opacity"
                 >
                   {t.continueShopping}
                 </button>
@@ -366,7 +379,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {items.length > 0 && (
-            <div className="p-6 md:p-8 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-4">
+            <div className="shrink-0 p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">
@@ -425,7 +438,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
               <button
                 type="button"
                 onClick={closeCart}
-                className="w-full py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-center"
+                className="w-full min-h-[44px] inline-flex items-center justify-center text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-center"
               >
                 {t.continueShopping}
               </button>

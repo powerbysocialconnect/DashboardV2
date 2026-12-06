@@ -267,8 +267,8 @@ const planDefinitions = {
   "starter-site": {
     name: "starter-site",
     displayName: "Starter Site",
-    maxProducts: 0,
-    maxPages: 1,
+    maxProducts: null,
+    maxPages: 5,
     maxOrdersPerMonth: null,
     maxStorageMb: 1024,
     maxBandwidthGbMonthly: 15,
@@ -282,11 +282,11 @@ const planDefinitions = {
       premiumThemes: false,
       prioritySupport: false,
       analytics: false,
-      discountCodes: false,
-      multipleImages: false,
-      sectionEditing: false,
+      discountCodes: true,
+      multipleImages: true,
+      sectionEditing: true,
       removeBranding: false,
-      contactEmailNotify: false,
+      contactEmailNotify: true,
     },
     priceMonthly: 1,
     priceYearly: 1,
@@ -462,12 +462,25 @@ const planDefinitions = {
   },
 } satisfies Record<string, PlanDefinition>;
 
+export const UNIQUE_PLANS: PlanDefinition[] = Array.from(
+  new Map(Object.values(planDefinitions).map((p) => [p.name, p])).values()
+);
+
 export type PlanSlug = keyof typeof planDefinitions;
-export const PLANS: Record<string, PlanDefinition> = planDefinitions;
+export const PLANS: Record<string, PlanDefinition> = {
+  ...planDefinitions,
+  "launch-store": planDefinitions.launch,
+  "starter-store": planDefinitions.starter,
+  "premium-store": planDefinitions.premium,
+  "maintain-store": planDefinitions.maintenance,
+  "pro-store": planDefinitions.pro,
+  "custom-store": planDefinitions.custom,
+  "maintain-site": planDefinitions["maintenance-site"],
+};
 
 export function isRecognizedPlanName(planName: string | null | undefined): boolean {
   if (!planName) return false;
-  const normalized = planName.toLowerCase().trim();
+  const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
   if (!normalized) return false;
   if (normalized in PLANS) return true;
   return (
@@ -487,7 +500,7 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
 
-  const normalized = planName.toLowerCase().trim();
+  const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
 
   if (normalized.includes("site") || normalized.includes("website")) {
     if (normalized.includes("basic") || normalized.includes("entry")) return PLANS["basic-site"];

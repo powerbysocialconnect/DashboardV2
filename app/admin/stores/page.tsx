@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -202,10 +203,8 @@ export default function AdminStoresPage() {
       const rows: StoreRow[] = (data || []).map((row: any) => {
         const profile = profileMap[row.owner_id] || null;
         
-        // Priority: Subscription Events > Profile subscription_plan > "Free"
-        const planName = latestEventsByOwner[row.owner_id] || 
-                        profile?.subscription_plan || 
-                        "Free";
+        const resolvedPlan = resolveStorePlan(row);
+        const planName = resolvedPlan.plan?.displayName ?? "No plan";
 
         return {
           id: row.id as string,
@@ -406,7 +405,7 @@ export default function AdminStoresPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {store.billing?.plan_name || "Free"}
+                            {store.billing?.plan_name || "No plan"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">

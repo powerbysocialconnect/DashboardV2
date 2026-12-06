@@ -23,6 +23,7 @@ import {
   isSiteModeStore,
   STORE_PLANS_URL,
 } from "@/lib/themes/siteMode";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import {
   Card,
   CardContent,
@@ -366,10 +367,8 @@ export default function DashboardPage() {
       if (eventData) latestEventPlan = eventData.plan_name;
     } catch (e) { }
 
-    const currentPlan = latestEventPlan ||
-      billingResult.data?.plan_name ||
-      profileData?.subscription_plan ||
-      "Free";
+    const currentPlan =
+      resolveStorePlan(currentStore).plan?.displayName ?? "No plan";
 
     if (currentPlan && currentPlan !== "Free") {
       const { data: limitData } = await supabase

@@ -4,6 +4,7 @@ import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/se
 import { getThemeByCode } from "@/lib/themes/registry";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { canUseTheme } from "@/lib/billing/plans";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -27,7 +28,7 @@ export async function PUT(request: NextRequest) {
     const adminClient = createAdminClient();
     const { data: store } = await adminClient
       .from("stores")
-      .select("id, owner_id, subdomain")
+      .select("id, owner_id, subdomain, current_plan_name")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -37,16 +38,10 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
     }
 
-    const { data: ownerProfile } = await adminClient
-      .from("profiles")
-      .select("subscription_plan")
-      .eq("id", store.owner_id)
-      .maybeSingle();
-
     const entitlements = await getStoreEntitlements(
       adminClient,
       store.id,
-      ownerProfile?.subscription_plan
+      resolveStorePlan(store).slug
     );
 
     if (!canUseTheme(entitlements.planSlug, themeDef.code)) {

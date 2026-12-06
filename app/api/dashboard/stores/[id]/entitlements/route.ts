@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 
 export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -17,7 +18,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
     const storeId = params.id;
     const { data: store } = await supabase
       .from("stores")
-      .select("id, owner_id")
+      .select("id, owner_id, current_plan_name")
       .eq("id", storeId)
       .single();
 
@@ -36,16 +37,10 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       }
     }
 
-    const { data: ownerProfile } = await supabase
-      .from("profiles")
-      .select("subscription_plan")
-      .eq("id", store.owner_id)
-      .single();
-
     const entitlements = await getStoreEntitlements(
       supabase,
       storeId,
-      ownerProfile?.subscription_plan
+      resolveStorePlan(store).slug
     );
 
     return NextResponse.json(entitlements);

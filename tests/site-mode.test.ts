@@ -22,14 +22,12 @@ const repoRoot = path.resolve(import.meta.dirname, "..");
 
 test("getPlan and isSitePlanName resolve site plans (including legacy names) with maxProducts === 0", () => {
   for (const slug of [
-    "starter-site",
     "basic-site",
     "maintain-site",
     "maintenance-site",
     "pro-site",
     "custom-site",
     "🌿 Basic Site",
-    "Starter Site",
   ]) {
     assert.equal(isRecognizedPlanName(slug), true, `${slug} should be recognized`);
     assert.equal(getPlan(slug).maxProducts, 0, `${slug} should have maxProducts === 0`);

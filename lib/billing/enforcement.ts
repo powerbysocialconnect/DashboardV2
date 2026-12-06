@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan, isTrialActive } from "./plans";
+import { resolveStorePlan } from "./resolveStorePlan";
 import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
@@ -37,7 +38,8 @@ export async function getStoreEntitlements(
 
   const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
   if (!rpcError && row) {
-    const plan = getPlan(row.plan_slug);
+    const resolved = resolveStorePlan({ current_plan_name: row.plan_slug });
+    const plan = resolved.plan;
     const maxProducts: number | null =
       row.max_products === null || row.max_products === undefined
         ? null
@@ -56,21 +58,22 @@ export async function getStoreEntitlements(
 
     return {
       storeId,
-      planSlug: row.plan_slug,
-      displayName: plan.displayName,
-      customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan.features.customDomain),
+      planSlug: resolved.slug ?? "",
+      displayName: plan?.displayName ?? "No plan",
+      customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan?.features.customDomain ?? false),
       maxProducts,
       currentProducts,
       remaining,
       isAtLimit,
       isNearLimit,
-      recommendedUpgrade: upgradeMap[row.plan_slug] ?? null,
+      recommendedUpgrade: resolved.slug ? (upgradeMap[resolved.slug] ?? null) : "starter-store",
     };
   }
 
   // 2. Fallback to JS plan registry if RPC isn't deployed yet
-  const plan = getPlan(fallbackPlanName);
-  const maxProducts = plan.maxProducts === -1 ? null : plan.maxProducts;
+  const resolved = resolveStorePlan({ current_plan_name: fallbackPlanName });
+  const plan = resolved.plan;
+  const maxProducts = !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
@@ -84,21 +87,23 @@ export async function getStoreEntitlements(
 
   return {
     storeId,
-    planSlug: plan.name,
-    displayName: plan.displayName,
-    customDomainAllowed: plan.features.customDomain,
+    planSlug: resolved.slug ?? "",
+    displayName: plan?.displayName ?? "No plan",
+    customDomainAllowed: plan?.features.customDomain ?? false,
     maxProducts,
     currentProducts,
     remaining,
     isAtLimit,
     isNearLimit,
     recommendedUpgrade:
-      plan.name === "launch"
-        ? "starter"
-        : plan.name === "starter"
-        ? "premium"
-        : plan.name === "premium"
-        ? "maintenance"
+      !resolved.slug
+        ? "starter-store"
+        : resolved.slug === "launch-store"
+        ? "starter-store"
+        : resolved.slug === "starter-store"
+        ? "premium-store"
+        : resolved.slug === "premium-store"
+        ? "maintain-store"
         : null,
   };
 }

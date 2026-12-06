@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { createClient } from "@/lib/supabase/client";
 import type { Store, StoreBillingSettings, StoreAdminAction } from "@/types/database";
 import { Input } from "@/components/ui/input";
@@ -127,7 +128,7 @@ export default function BillingPage() {
     const sevenDaysLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     return stores.filter((s) => {
-      const plan = s.billing?.subscription_plan || s.billing?.plan_name || s.owner_profile?.subscription_plan;
+      const plan = resolveStorePlan(s).slug ?? "none";
       const status = s.billing?.subscription_status || s.billing?.billing_status || s.owner_profile?.subscription_status;
       
       if (planFilter !== "all" && plan !== planFilter) return false;
@@ -394,8 +395,8 @@ export default function BillingPage() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="capitalize">
-                    {store.billing?.subscription_plan || store.billing?.plan_name || store.owner_profile?.subscription_plan || "—"}
+                  <TableCell>
+                    {resolveStorePlan(store).plan?.displayName ?? "No plan"}
                   </TableCell>
                   <TableCell>
                     {(() => {

@@ -95,31 +95,31 @@ function makeAdminDeps(initialStore: MockStoreState) {
   };
 }
 
-test("PUT /api/admin/stores/[id]/plan moves starter-site store to custom store mode and merges branding", async () => {
+test("PUT /api/admin/stores/[id]/plan moves basic-site store to custom store mode and merges branding", async () => {
   const mock = makeAdminDeps({
-    id: "store-driptonia",
+    id: "store-basic",
     owner_id: "owner-1",
-    current_plan_name: "starter-site",
+    current_plan_name: "basic-site",
     branding: { kind: "site", accent: "#111111" },
   });
 
   assert.equal(isSiteModeStore(mock.getStoreState()), true);
 
-  const req = new Request("http://localhost/api/admin/stores/store-driptonia/plan", {
+  const req = new Request("http://localhost/api/admin/stores/store-basic/plan", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ planName: "custom" }),
   }) as any;
 
-  const res = await handleAdminStorePlanPut(req, "store-driptonia", mock.deps);
+  const res = await handleAdminStorePlanPut(req, "store-basic", mock.deps);
   assert.equal(res.status, 200);
 
   const updated = mock.getStoreState();
-  assert.equal(updated.current_plan_name, "custom");
+  assert.equal(updated.current_plan_name, "custom-store");
   assert.deepEqual(updated.branding, { kind: "store", accent: "#111111" });
   assert.equal(isSiteModeStore(updated), false);
-  assert.equal(mock.getBillingUpsert()?.plan_name, "custom");
-  assert.equal(mock.getProfileUpdate()?.subscription_plan, "custom");
+  assert.equal(mock.getBillingUpsert()?.plan_name, "custom-store");
+  assert.equal(mock.getProfileUpdate()?.subscription_plan, "custom-store");
 });
 
 test("PUT /api/admin/stores/[id]/plan moves growth-store to basic-site website mode and merges branding", async () => {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { checkPageLimit, createOwnerPage, listOwnerPages } from "@/lib/stores/ownerPages";
 
 async function assertStoreAccess(storeId: string) {
@@ -43,19 +44,12 @@ export async function GET(
     }
 
     const { admin, store } = access;
-    const [{ data: ownerProfile }, pages] = await Promise.all([
-      admin
-        .from("profiles")
-        .select("subscription_plan")
-        .eq("id", store.owner_id)
-        .maybeSingle(),
-      listOwnerPages(admin, storeId),
-    ]);
+    const pages = await listOwnerPages(admin, storeId);
 
     const entitlements = await getStoreEntitlements(
       admin,
       storeId,
-      ownerProfile?.subscription_plan ?? store.current_plan_name
+      resolveStorePlan(store).slug
     );
     const limit = checkPageLimit(entitlements.planSlug, pages.length);
 
@@ -88,16 +82,11 @@ export async function POST(
 
     const { admin, store } = access;
     const body = await request.json().catch(() => ({}));
-    const { data: ownerProfile } = await admin
-      .from("profiles")
-      .select("subscription_plan")
-      .eq("id", store.owner_id)
-      .maybeSingle();
 
     const entitlements = await getStoreEntitlements(
       admin,
       storeId,
-      ownerProfile?.subscription_plan ?? store.current_plan_name
+      resolveStorePlan(store).slug
     );
 
     const result = await createOwnerPage(admin, {

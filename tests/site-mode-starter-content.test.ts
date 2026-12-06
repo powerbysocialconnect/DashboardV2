@@ -122,10 +122,11 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   const starter = getPlan("starter-site");
   assert.equal(starter.priceMonthly, 1);
   assert.equal(starter.trialDays, 90);
-  assert.equal(starter.maxPages, 1);
-  assert.equal(starter.features.sectionEditing, false);
+  assert.equal(starter.maxProducts, null);
+  assert.equal(starter.maxPages, 5);
+  assert.equal(starter.features.sectionEditing, true);
   assert.equal(starter.features.removeBranding, false);
-  assert.equal(starter.features.contactEmailNotify, false);
+  assert.equal(starter.features.contactEmailNotify, true);
 
   const basic = getPlan("basic-site");
   assert.equal(basic.priceMonthly, 10);
@@ -145,19 +146,19 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   assert.equal(canUseTheme("basic-site", "glowing"), true);
 });
 
-test("createOwnerPage enforces 1-page limit on Starter Site and 3-page limit on Basic Site", async () => {
+test("createOwnerPage enforces 5-page limit on Starter Site and 3-page limit on Basic Site", async () => {
   const { client } = createMockSupabase({ store_pages: [] });
 
-  assert.equal(checkPageLimit("starter-site", 0).allowed, false);
+  assert.equal(checkPageLimit("starter-site", 3).allowed, true);
+  assert.equal(checkPageLimit("starter-site", 4).allowed, false);
   const starterAttempt = await createOwnerPage(client, {
-    storeId: "store_1",
+    storeId: "store_starter",
     planSlug: "starter-site",
     title: "About",
     slug: "about",
     content: "Hello",
   });
-  assert.equal(starterAttempt.ok, false);
-  if (!starterAttempt.ok) assert.equal(starterAttempt.status, 403);
+  assert.equal(starterAttempt.ok, true);
 
   const p1 = await createOwnerPage(client, {
     storeId: "store_1",
@@ -226,8 +227,8 @@ test("processStorefrontContact saves message and only emails owner on Basic+", a
     { sendEmailFn: mockSend }
   );
   assert.equal(starterRes.ok, true);
-  if (starterRes.ok) assert.equal(starterRes.emailedOwner, false);
-  assert.equal(emailsSent, 0);
+  if (starterRes.ok) assert.equal(starterRes.emailedOwner, true);
+  assert.equal(emailsSent, 1);
 
   const basicRes = await processStorefrontContact(
     client,
@@ -236,7 +237,7 @@ test("processStorefrontContact saves message and only emails owner on Basic+", a
   );
   assert.equal(basicRes.ok, true);
   if (basicRes.ok) assert.equal(basicRes.emailedOwner, true);
-  assert.equal(emailsSent, 1);
+  assert.equal(emailsSent, 2);
   assert.equal(tables.contact_messages.length, 2);
 });
 

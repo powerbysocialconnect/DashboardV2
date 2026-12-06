@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getPlan } from "@/lib/billing/plans";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 
 const TRAFFIC_PACK_ENV: Record<string, { env: string; gb: number }> = {
@@ -49,12 +50,12 @@ export async function handleTrafficPackPost(
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("stripe_customer_id, subscription_plan")
+      .select("stripe_customer_id")
       .eq("id", user.id)
       .maybeSingle();
 
-    const effectivePlan = profile?.subscription_plan || store.current_plan_name;
-    if (getPlan(effectivePlan).maxBandwidthGbMonthly === null) {
+    const resolvedPlan = resolveStorePlan(store);
+    if (resolvedPlan.plan && resolvedPlan.plan.maxBandwidthGbMonthly === null) {
       return NextResponse.json(
         {
           code: "unlimited_plan",
@@ -95,7 +96,7 @@ export async function handleTrafficPackPost(
       metadata: {
         userId: user.id,
         storeId,
-        planSlug: profile?.subscription_plan || "",
+        planSlug: resolvedPlan.slug || "",
         source: "buy_extras",
         addons: packSlug,
       },

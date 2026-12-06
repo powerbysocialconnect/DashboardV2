@@ -52,7 +52,8 @@ import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
 import { getEffectiveState } from "@/lib/stores/storeState";
 import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, UNIQUE_PLANS } from "@/lib/billing/plans";
+import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
 import { logStoreAction, getStoreActions } from "@/lib/admin/logStoreAction";
 import {
@@ -877,7 +878,7 @@ export default function StoreDetailPage() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Plan</CardTitle>
                 <Badge variant="outline">
-                  {billing?.subscription_plan || billing?.plan_name || "Free"}
+                  {resolveStorePlan(store).plan?.displayName ?? "No plan"}
                 </Badge>
               </CardHeader>
               <CardContent>
@@ -1864,12 +1865,29 @@ export default function StoreDetailPage() {
                   Change Plan
                 </CardTitle>
                 <CardDescription>
-                  Current plan: <strong>{billing?.subscription_plan || billing?.plan_name || "None"}</strong>
-                  {billing?.subscription_plan && PLANS[billing.subscription_plan]?.transactionFeePercent > 0 && (
-                    <span className="ml-1 text-amber-600">
-                      ({PLANS[billing.subscription_plan].transactionFeePercent}% commission per sale)
-                    </span>
-                  )}
+                  {(() => {
+                    const resolved = resolveStorePlan(store);
+                    if (!resolved.plan) {
+                      return (
+                        <>
+                          Current plan: <strong>No plan</strong>
+                          <span className="ml-2 font-medium text-amber-600">
+                            Plan not set: choose one below
+                          </span>
+                        </>
+                      );
+                    }
+                    return (
+                      <>
+                        Current plan: <strong>{resolved.plan.displayName}</strong>
+                        {resolved.plan.transactionFeePercent > 0 && (
+                          <span className="ml-1 text-amber-600">
+                            ({resolved.plan.transactionFeePercent}% commission per sale)
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -1881,7 +1899,7 @@ export default function StoreDetailPage() {
                     <SelectValue placeholder="Select a plan" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(PLANS).map((p) => (
+                    {UNIQUE_PLANS.map((p) => (
                       <SelectItem key={p.name} value={p.name}>
                         {p.displayName}
                         {p.priceMonthly === 0

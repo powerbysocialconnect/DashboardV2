@@ -114,6 +114,7 @@ export interface Store {
   footer_description: string | null;
   onboarding_completed: boolean;
   custom_storefront_url: string | null;
+  current_plan_name?: string | null;
   created_at: string;
   updated_at: string;
 }

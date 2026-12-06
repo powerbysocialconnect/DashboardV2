@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendResendEmail } from "@/lib/email/resend";
 import { getPlan } from "./plans";
+import { resolveStorePlan } from "./resolveStorePlan";
 
 export const FAIR_USE_BANDWIDTH_GB = 2000;
 
@@ -206,15 +207,7 @@ export async function getStoreUsage(
     .eq("id", storeId)
     .maybeSingle();
 
-  const { data: ownerProfile } = store?.owner_id
-    ? await admin
-        .from("profiles")
-        .select("subscription_plan")
-        .eq("id", store.owner_id)
-        .maybeSingle()
-    : { data: null };
-
-  const planSlug = ownerProfile?.subscription_plan ?? store?.current_plan_name ?? "starter";
+  const planSlug = resolveStorePlan(store).slug ?? "none";
 
   const [productsRes, pagesRes, storageMb, dailyRes, creditsRes] = await Promise.all([
     admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),

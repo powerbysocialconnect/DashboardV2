@@ -95,11 +95,11 @@ test("POST traffic-pack on Pro Store creates a Stripe checkout session", async (
   assert.equal(getStripeCalled(), true);
 });
 
-test("POST traffic-pack prefers profiles.subscription_plan over stores.current_plan_name", async () => {
+test("POST traffic-pack uses stores.current_plan_name as single source of truth over profiles.subscription_plan", async () => {
   process.env.STRIPE_ADDON_TRAFFIC_25GB = "price_test_25gb";
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
 
-  const { deps, getStripeCalled } = makeDeps("pro", "custom");
+  const { deps, getStripeCalled } = makeDeps("custom-store", "pro-store");
   const req = new Request("https://dashboard.pixeocommerce.com/api/dashboard/stores/store-1/traffic-pack", {
     method: "POST",
     headers: { "content-type": "application/json" },

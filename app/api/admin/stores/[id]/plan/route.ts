@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { PLANS } from "@/lib/billing/plans";
+import { normalizePlanSlug } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { handlePlanDowngradeDomainCheck } from "@/lib/domains/downgrade";
 
@@ -72,11 +73,13 @@ export async function handleAdminStorePlanPut(
     return NextResponse.json({ error: "Store not found" }, { status: 404 });
   }
 
+  const canonicalSlug = normalizePlanSlug(plan.name) ?? plan.name;
+
   // 3. Upsert store_billing_settings
   const billingData = {
     store_id: storeId,
-    plan_name: plan.name,
-    subscription_plan: plan.name,
+    plan_name: canonicalSlug,
+    subscription_plan: canonicalSlug,
     billing_status: plan.priceMonthly === 0 ? "free" : "active",
     subscription_status: plan.priceMonthly === 0 ? "free" : "active",
   };
@@ -100,7 +103,7 @@ export async function handleAdminStorePlanPut(
   const { error: storeUpdateError } = await adminClient
     .from("stores")
     .update({
-      current_plan_name: plan.name,
+      current_plan_name: canonicalSlug,
       branding: {
         ...existingBranding,
         kind: nextKind,
@@ -118,7 +121,7 @@ export async function handleAdminStorePlanPut(
     await adminClient
       .from("profiles")
       .update({
-        subscription_plan: plan.name,
+        subscription_plan: canonicalSlug,
         subscription_status: plan.priceMonthly === 0 ? "free" : "active",
       })
       .eq("id", store.owner_id);
@@ -129,7 +132,7 @@ export async function handleAdminStorePlanPut(
     store_id: storeId,
     action: "plan_changed",
     details: {
-      new_plan: plan.name,
+      new_plan: canonicalSlug,
       display_name: plan.displayName,
       transaction_fee: plan.transactionFeePercent,
       performed_by: user.email,
@@ -137,12 +140,12 @@ export async function handleAdminStorePlanPut(
     performed_by: user.id,
   });
 
-  await deps.checkDowngradeDomain(storeId, plan.name);
+  await deps.checkDowngradeDomain(storeId, canonicalSlug);
 
   return NextResponse.json({
     success: true,
     plan: {
-      name: plan.name,
+      name: canonicalSlug,
       displayName: plan.displayName,
       transactionFeePercent: plan.transactionFeePercent,
       priceMonthly: plan.priceMonthly,

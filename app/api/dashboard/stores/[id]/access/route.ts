@@ -60,7 +60,7 @@ async function dependencies(): Promise<AccessHandlerDeps> {
       const { data: published, error } = await admin.from("vision_forms")
         .select("id")
         .eq("user_id", store.owner_id)
-        .eq("subdomain", store.subdomain)
+        .ilike("subdomain", store.subdomain.replace(/[\\%_]/g, "\\$&"))
         .eq("is_published", true)
         .limit(1)
         .maybeSingle();

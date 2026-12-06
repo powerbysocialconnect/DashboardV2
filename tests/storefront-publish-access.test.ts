@@ -88,6 +88,7 @@ test("owner reveal is private and publishing then re-locking keeps the same usab
   assert.equal(store.access_mode, "public");
   assert.equal(store.storefront_password_version, 2);
   assert.equal(store.storefront_password_hash, record);
+  block = choosePlan;
   assert.equal((await handleAccessPatch(request("password"), id, deps)).status, 200);
   assert.equal(store.access_mode, "password");
   assert.equal(store.storefront_password_version, 3);

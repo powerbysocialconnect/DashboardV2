@@ -10,8 +10,6 @@ import type {
   Profile,
   Store,
 } from "@/types/database";
-import { generateStoreConfigFromVision } from "@/lib/stores/generateStoreConfigFromVision";
-import { createDefaultOnboardingTasks } from "@/lib/stores/onboarding";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -182,16 +180,13 @@ export default function VisionFormDetailPage() {
     if (!form) return;
     setGenerating(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { storeId } = await generateStoreConfigFromVision(
-        supabase,
-        form.id,
-        user.id
-      );
-
-      await createDefaultOnboardingTasks(supabase, storeId, form.assigned_to || undefined);
+      const response = await fetch("/api/admin/generate-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visionFormId: form.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to generate store setup");
 
       setGenerateDialogOpen(false);
       await fetchData();

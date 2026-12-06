@@ -52,6 +52,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
   const state = getEffectiveState(store);
   const savedMode = isPasswordProtected(store) ? "password" : "public";
   const currentMode = state === "disabled" || state === "suspended_unpaid" ? "offline" : savedMode;
+  const [lockConfirmation, setLockConfirmation] = useState<{ generate: boolean } | null>(null);
   const [selection, setSelection] = useState<Visibility | null>(null);
   const mode = selection ?? currentMode;
   const [password, setPassword] = useState("");
@@ -96,6 +97,8 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
     message !== (store.storefront_page?.message ?? "");
   const canReopen = state === "disabled" && (!store.disabled_reason || store.disabled_reason === "owner_request");
   const canChangeMode = state !== "trashed" && state !== "suspended_unpaid" && state !== "disabled";
+  const canEditPassword = state !== "trashed";
+  const lockWarning = publishBlock || "We could not confirm that you can make your store public again.";
   const storefrontUrl = store.custom_storefront_url
     ? /^https?:\/\//i.test(store.custom_storefront_url)
       ? store.custom_storefront_url
@@ -122,7 +125,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
     }
   }
 
-  async function saveAccess(nextMode: AccessMode, generate = false) {
+  async function saveAccess(nextMode: AccessMode, generate = false, confirmed = false) {
     if (busy || (nextMode === "public" && !canGoPublic)) return;
     if (nextMode === "password" && !generate) {
       if (!password && !status?.hasPassword && savedMode !== "password") {
@@ -133,6 +136,11 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
         setError("Use at least 10 characters for your password.");
         return;
       }
+    }
+
+    if (nextMode === "password" && savedMode === "public" && !canGoPublic && !confirmed) {
+      setLockConfirmation({ generate });
+      return;
     }
 
     setGeneratedPassword("");
@@ -203,7 +211,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canChangeMode && mode !== "offline") void saveAccess(mode);
+    if ((mode === "public" && canChangeMode) || (mode === "password" && canEditPassword)) void saveAccess(mode);
   }
 
   return (
@@ -222,7 +230,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
       </CardHeader>
       <CardContent>
         <form className="min-w-0 space-y-4" onSubmit={submit} aria-busy={busy}>
-          <fieldset disabled={!canChangeMode || busy} className="grid min-w-0 gap-2 lg:grid-cols-3">
+          <fieldset disabled={!canEditPassword || busy} className="grid min-w-0 gap-2 lg:grid-cols-3">
             <legend className="sr-only">Storefront visibility</legend>
             {visibilityOptions.map(({ value, label, description, icon: Icon }) => (
               <label key={value} className={cn(
@@ -236,7 +244,11 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
                   name={`${id}-visibility`}
                   value={value}
                   checked={mode === value}
-                  disabled={value === "public" && savedMode === "password" && !canGoPublic}
+                  disabled={
+                    value === "password"
+                      ? !canEditPassword
+                      : !canChangeMode || (value === "public" && savedMode === "password" && !canGoPublic)
+                  }
                   onChange={() => selectMode(value)}
                   aria-labelledby={`${id}-${value}-label`}
                   aria-describedby={`${id}-${value}-description`}
@@ -265,6 +277,12 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
             </div>
           )}
 
+          {savedMode === "public" && mode === "password" && !canGoPublic && (
+            <p className="text-sm text-muted-foreground" role="status">
+              You can turn on password protection now. {lockWarning}
+            </p>
+          )}
+
           {(status?.canReveal || generatedPassword) && (
             <div className="space-y-2 rounded-md border border-border bg-muted p-3">
               {generatedPassword && (
@@ -281,7 +299,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
                   </Button>
                 )}
                 {generatedPassword && <Button type="button" variant="outline" className="min-h-12" onClick={() => void copyPassword()}>Copy</Button>}
-                {mode === "password" && canChangeMode && (
+                {mode === "password" && canEditPassword && (
                   <Button type="button" variant="outline" className="min-h-12" disabled={busy} onClick={() => passwordInput.current?.focus()}>
                     Change password
                   </Button>
@@ -312,7 +330,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
             </div>
           )}
 
-          {canChangeMode && mode === "password" && (
+          {canEditPassword && mode === "password" && (
             <div className="min-w-0 space-y-4 rounded-lg border border-border p-3 sm:p-4">
               <div className="space-y-2">
                 <Label htmlFor={`${id}-password`}>{savedMode === "password" ? "New password" : "Storefront password"}</Label>
@@ -384,7 +402,26 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
             </AlertDialog>
           )}
 
-          {canChangeMode && mode !== "offline" && (
+          <AlertDialog open={lockConfirmation !== null} onOpenChange={(open) => {
+            if (!open) setLockConfirmation(null);
+          }}>
+            <AlertDialogContent className="w-[calc(100%-2rem)] rounded-lg">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Protect your store with a password?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Visitors will need a password. Going public again requires publishing eligibility. {lockWarning}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="min-h-12">Cancel</AlertDialogCancel>
+                <AlertDialogAction className="min-h-12" onClick={() => {
+                  if (lockConfirmation) void saveAccess("password", lockConfirmation.generate, true);
+                }}>Protect with password</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {((canChangeMode && mode === "public") || (canEditPassword && mode === "password")) && (
             <Button type="submit" className="min-h-12" disabled={busy || (mode === "public" && !canGoPublic) || (
               mode === savedMode && (mode === "public" || (!password && !hasPasswordFieldsChanged))
             )}>

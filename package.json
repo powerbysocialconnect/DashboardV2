@@ -5,6 +5,7 @@
   "scripts": {
     "predev": "npm run theme:registry",
     "dev": "next dev",
+    "dev:stack": "node --experimental-strip-types scripts/dev-stack.ts",
     "prebuild": "npm run theme:registry && npm run theme:check",
     "build": "next build",
     "start": "next start",

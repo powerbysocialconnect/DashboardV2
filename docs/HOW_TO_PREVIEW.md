@@ -20,6 +20,7 @@ Both scripts (`preview` and `preview:reset`) refuse to run if the Supabase URL o
 ## 4. Test logins (stored in OpenBot Vault for `localhost`)
 - **Platform Admin:** `admin@pixeocommerce.local` (Vault: `PixeoCommerce Local Admin`)
 - **Store Owner:** `owner@pixeocommerce.local` (Vault: `PixeoCommerce Local Owner`)
+- **Copied live-to-test logins (`preview:copy-live`):** Saved in OpenBot API key `PIXEOCOMMERCE_TEST_LOGINS` (contains the `admin-<n>@test.pixeocommerce.local` / `owner-<n>@test.pixeocommerce.local` emails and shared test password).
 
 ## 5. Reset test data after a live migration
 ```bash

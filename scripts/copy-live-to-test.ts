@@ -529,15 +529,7 @@ COMMIT;\n`;
     if (line.includes("LEAK_SCAN_")) console.log(line);
   }
 
-  // Save anonymized login list to Shared (outside git)
-  const sharedDir = "C:\\Users\\mulag\\OpenBot\\Shared\\PixeoCommerce_Local_Test";
-  if (existsSync(sharedDir)) {
-    writeFileSync(
-      path.join(sharedDir, "COPY_LIVE_LOGINS.json"),
-      JSON.stringify({ note: "Uses shared local/preview test password", users: loginList }, null, 2),
-      "utf8"
-    );
-  }
+  console.log(`[preview:copy-live] Prepared ${loginList.length} anonymized logins (save via OpenBot API key PIXEOCOMMERCE_TEST_LOGINS).`);
 
   // Run .checks.sql scripts on test project
   const migrationsDir = path.join(dashboardDir, "sql", "migrations");

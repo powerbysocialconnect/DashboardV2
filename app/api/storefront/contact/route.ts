@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { processStorefrontContact } from "@/lib/storefront/contactSubmit";
+import { ACCESS_COOKIE } from "@/lib/storefront/access";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
       message: String(body?.message || ""),
       honeypot: typeof body?.website === "string" ? body.website : null,
       clientIp,
+      accessToken: request.cookies.get(ACCESS_COOKIE)?.value || null,
     });
 
     if (!result.ok) {

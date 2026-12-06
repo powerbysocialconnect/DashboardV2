@@ -3,6 +3,7 @@ import { getPlan } from "@/lib/billing/plans";
 import { sendResendEmail } from "@/lib/email/resend";
 import { escapeHtml } from "@/lib/email/render";
 import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
+import { verifyAccessToken } from "@/lib/storefront/access";
 
 export interface StorefrontContactInput {
   storeId?: string | null;
@@ -12,6 +13,7 @@ export interface StorefrontContactInput {
   message: string;
   honeypot?: string | null;
   clientIp?: string | null;
+  accessToken?: string | null;
 }
 
 const ipHits = new Map<string, number[]>();
@@ -73,7 +75,7 @@ export async function processStorefrontContact(
   let query = admin
     .from("stores")
     .select(
-      "id, name, subdomain, owner_id, contact_email, current_plan_name, public_status, billing_status, is_disabled, access_mode, trial_ends_at, created_at"
+      "id, name, subdomain, owner_id, contact_email, current_plan_name, public_status, billing_status, is_disabled, access_mode, storefront_password_version, trial_ends_at, created_at"
     );
 
   if (input.storeId) {
@@ -90,7 +92,15 @@ export async function processStorefrontContact(
   }
 
   const state = getEffectiveState(store);
-  if (!isStorePubliclyAccessible(state)) {
+  const unlockedPasswordSite =
+    state === "password_locked" &&
+    typeof (store as any).storefront_password_version === "number" &&
+    (await verifyAccessToken(input.accessToken ?? undefined, {
+      storeId: store.id,
+      version: (store as any).storefront_password_version,
+    }));
+
+  if (!isStorePubliclyAccessible(state) && !unlockedPasswordSite) {
     return { ok: false, status: 403, error: "This website is not accepting contact messages." };
   }
 

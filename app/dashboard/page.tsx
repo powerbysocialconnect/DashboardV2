@@ -16,7 +16,12 @@ import type {
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
-import { filterOnboardingTasks, isSiteModeStore } from "@/lib/themes/siteMode";
+import {
+  filterOnboardingTasks,
+  getSitePlanLabel,
+  isSiteModeStore,
+  STORE_PLANS_URL,
+} from "@/lib/themes/siteMode";
 import {
   Card,
   CardContent,
@@ -506,6 +511,32 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {siteMode && (
+        <section
+          aria-labelledby="site-upgrade-title"
+          className={`${ui.panel} mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6`}
+        >
+          <div className="max-w-[65ch]">
+            <h2 id="site-upgrade-title" className={ui.subheading}>
+              Your plan: {getSitePlanLabel(store)} (website only)
+            </h2>
+            <p className={`mt-2 ${ui.muted}`}>
+              Want to sell products? Upgrade to a store plan to add a shop.
+            </p>
+          </div>
+          <a
+            href={STORE_PLANS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 text-base font-semibold text-[#FAF7F2] transition-colors duration-150 hover:bg-[#27272A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141312] focus-visible:ring-4 focus-visible:ring-[#F4B6A6] motion-reduce:transition-none"
+          >
+            See store plans
+            <Icon name="external" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </section>
+      )}
 
       {!siteMode && (
         <section

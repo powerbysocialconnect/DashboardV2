@@ -81,3 +81,14 @@ export function filterOnboardingTasks<T extends { task_key: string }>(
   if (!isSiteMode) return tasks;
   return tasks.filter((task) => !SITE_MODE_HIDDEN_ONBOARDING_TASKS.has(task.task_key));
 }
+
+export const STORE_PLANS_URL = "https://www.pixeocommerce.com/dashboard";
+
+/** Human plan name for a site-mode store, e.g. "Starter Site". Falls back to "Website". */
+export function getSitePlanLabel(store?: SiteModeStoreLike | null): string {
+  const planName = store?.current_plan_name;
+  if (isRecognizedPlanName(planName)) {
+    return getPlan(planName).displayName;
+  }
+  return "Website";
+}

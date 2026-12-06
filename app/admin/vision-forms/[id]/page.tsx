@@ -1,5 +1,7 @@
 "use client";
 
+import { normalizePlanName } from "@/lib/plans/normalizePlanName";
+
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -375,7 +377,7 @@ export default function VisionFormDetailPage() {
               <InfoField label="Brand Style" value={form.brand_style} />
               <InfoField label="Business Category" value={form.business_category} />
               <InfoField label="Website Category" value={form.website_category} />
-              <InfoField label="Plan" value={form.plan_name ?? null} />
+              <InfoField label="Plan" value={normalizePlanName(form.plan_name ?? null).label} />
             </div>
 
             {form.business_description && (

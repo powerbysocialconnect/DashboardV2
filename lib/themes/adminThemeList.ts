@@ -1,0 +1,48 @@
+import type { HeadlessTemplate } from "@/types/database";
+import { getAllThemes } from "./registry";
+
+export type HeadlessTemplateRow = HeadlessTemplate;
+
+export interface AdminTheme {
+  key: string;
+  installed: boolean;
+  row: HeadlessTemplateRow | null;
+  theme_code: string;
+  name: string;
+  description: string | null;
+  thumbnail_url: string | null;
+  preview_url: string | null;
+  category: string | null;
+  version: string | null;
+  is_system: boolean;
+  required_plans: string[] | null;
+}
+
+export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
+  const definitions = getAllThemes();
+  const installedCodes = new Set(definitions.map((theme) => theme.code));
+
+  const installed = definitions.map((theme): AdminTheme => {
+    const row = rows.find((candidate) => candidate.is_active && candidate.theme_code.trim().toLowerCase() === theme.code) ?? null;
+    return {
+      key: theme.code,
+      installed: true,
+      row,
+      theme_code: theme.code,
+      name: theme.name,
+      description: row?.description || theme.description || null,
+      thumbnail_url: row?.thumbnail_url || theme.thumbnail || null,
+      preview_url: row?.preview_url || `/theme-preview/${theme.code}`,
+      category: row?.category ?? null,
+      version: row?.version || String(theme.version),
+      is_system: row?.is_system ?? false,
+      required_plans: row?.required_plans ?? null,
+    };
+  });
+
+  const uninstalled = rows
+    .filter((row) => !installedCodes.has(row.theme_code.trim().toLowerCase()))
+    .map((row): AdminTheme => ({ ...row, key: row.id, installed: false, row }));
+
+  return [...installed, ...uninstalled];
+}

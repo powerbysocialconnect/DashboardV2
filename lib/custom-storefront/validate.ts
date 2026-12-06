@@ -18,10 +18,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Our own storage only: <origin>/storage/v1/object/public/products/stores/<storeId>/... */
 export function isStoreImageUrl(url: string, ctx: ValidationContext): boolean {
-  const prefix = `${ctx.storageOrigin.replace(/\/+$/, "")}/storage/v1/object/public/products/stores/${ctx.storeId}/`
-  if (!url.startsWith(prefix)) return false
-  const rest = url.slice(prefix.length)
-  return rest.length > 0 && !rest.includes("..") && !/[\s<>"']/.test(rest) && /^[^?#]+(\?[^#]*)?$/.test(rest)
+  const origins = [ctx.storageOrigin];
+  const previewExtra = process.env.PREVIEW_ALLOW_STORAGE_ORIGIN;
+  if (
+    previewExtra &&
+    !ctx.storageOrigin.includes("lsfyeemzwegsakcosmxa")
+  ) {
+    origins.push(previewExtra);
+  }
+  for (const origin of origins) {
+    const prefix = `${origin.replace(/\/+$/, "")}/storage/v1/object/public/products/stores/${ctx.storeId}/`;
+    if (url.startsWith(prefix)) {
+      const rest = url.slice(prefix.length);
+      return rest.length > 0 && !rest.includes("..") && !/[\s<>"']/.test(rest) && /^[^?#]+(\?[^#]*)?$/.test(rest);
+    }
+  }
+  return false;
 }
 
 export function isSafeHref(href: string): boolean {

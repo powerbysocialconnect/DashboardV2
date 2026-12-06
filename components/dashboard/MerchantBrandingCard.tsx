@@ -664,7 +664,7 @@ export function MerchantBrandingCard({
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Starter Site includes 6 colour presets. Upgrade to Basic Site for custom colours and fonts.
+                Your plan includes 6 colour presets. Upgrade to Entry Website for custom colours and fonts.
               </p>
             )}
 

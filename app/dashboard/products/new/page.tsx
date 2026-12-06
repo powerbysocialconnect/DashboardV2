@@ -63,6 +63,7 @@ import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const optionValueSchema = z.object({
   id: z.string().optional(),
@@ -238,13 +239,21 @@ export default function CreateProductPage() {
         .order("name", { ascending: true });
 
       if (cats) setCategories(cats as Category[]);
+      let entData: StoreEntitlements | null = null;
       try {
         const entRes = await fetch(`/api/dashboard/stores/${currentStore.id}/entitlements`);
         if (entRes.ok) {
-          setEntitlements(await entRes.json());
+          entData = await entRes.json();
         }
       } catch {
         // Non-blocking quota UI fetch
+      }
+      if (shouldRedirectSiteModeCommercePage(currentStore, entData)) {
+        router.replace("/dashboard");
+        return;
+      }
+      if (entData) {
+        setEntitlements(entData);
       }
       setLoading(false);
     }

@@ -45,6 +45,16 @@ export function isSiteModeStore(
   );
 }
 
+export function shouldRedirectSiteModeCommercePage(
+  store?: SiteModeStoreLike | null,
+  entitlements?: { maxProducts?: number | null } | null
+): boolean {
+  if (entitlements && typeof entitlements.maxProducts === "number" && entitlements.maxProducts === 0) {
+    return true;
+  }
+  return isSiteModeStore(store);
+}
+
 export function isSiteModeSkippedSection(sectionType: string | null | undefined): boolean {
   if (!sectionType) return false;
   return SITE_MODE_SKIPPED_SECTIONS.has(sectionType);

@@ -1904,7 +1904,7 @@ export default function StoreDetailPage() {
                     <SelectValue placeholder="Select a plan" />
                   </SelectTrigger>
                   <SelectContent>
-                    {UNIQUE_PLANS.filter((p) => p.sellable).map((p) => (
+                    {UNIQUE_PLANS.filter((p) => p.name !== "starter-site").map((p) => (
                       <SelectItem key={p.name} value={p.name}>
                         {p.displayName}
                         {p.priceMonthly === 0

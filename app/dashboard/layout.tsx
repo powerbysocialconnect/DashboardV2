@@ -78,7 +78,19 @@ export default function DashboardLayout({
     }
 
     loadStore();
-  }, [supabase, router]);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void loadStore();
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [supabase, router, pathname]);
 
   const siteMode = isSiteModeStore(store);
   const isHiddenSiteRoute = siteMode && isSiteModeHiddenDashboardPath(pathname);

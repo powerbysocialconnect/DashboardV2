@@ -203,7 +203,7 @@ export default function OwnerPagesPage() {
               Extra pages require Basic Site
             </CardTitle>
             <CardDescription>
-              Starter Site includes 1 homepage. Upgrade to Basic Site for up to 3 pages (homepage + 2 custom pages), header navigation links, and more.
+              Your plan includes 1 homepage. Upgrade to Entry Website for up to 3 pages (homepage + 2 custom pages), header navigation links, and more.
             </CardDescription>
           </CardHeader>
           <CardContent>

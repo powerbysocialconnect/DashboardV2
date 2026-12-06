@@ -46,6 +46,7 @@ import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
+import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const PAGE_SIZE = 10;
 
@@ -155,15 +156,23 @@ export default function ProductsPage() {
 
       if (cats) setCategories(cats as Category[]);
 
-      await loadProducts(currentStore.id, 0, "", "all");
+      let entData: StoreEntitlements | null = null;
       try {
         const entRes = await fetch(`/api/dashboard/stores/${currentStore.id}/entitlements`);
         if (entRes.ok) {
-          setEntitlements(await entRes.json());
+          entData = await entRes.json();
         }
       } catch {
         // Non-blocking quota UI fetch
       }
+      if (shouldRedirectSiteModeCommercePage(currentStore, entData)) {
+        router.replace("/dashboard");
+        return;
+      }
+      if (entData) {
+        setEntitlements(entData);
+      }
+      await loadProducts(currentStore.id, 0, "", "all");
       setLoading(false);
     }
 

@@ -1,4 +1,9 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { hashStorefrontPassword } from "./access";
+
+export async function hashAndSealStorefrontPassword(password: string, storeId: string, secret: string) {
+  return sealGeneratedPassword(await hashStorefrontPassword(password), password, storeId, secret);
+}
 
 const purpose = "pixeocommerce/storefront-generated-password/v1";
 

@@ -38,7 +38,7 @@ export interface AccessHandlerDeps {
     details: Record<string, unknown>;
     performed_by: string;
   }) => Promise<void>;
-  hashPassword?: (pw: string, storeId: string, generated: boolean) => Promise<string>;
+  hashPassword?: (pw: string, storeId: string) => Promise<string>;
 }
 
 function accessResponse(body: Record<string, unknown>, init?: ResponseInit) {
@@ -161,7 +161,7 @@ export async function handleAccessPatch(request: Request, storeId: string, deps:
   if (plainPassword) {
     try {
       const hashFn = deps.hashPassword ?? hashStorefrontPassword;
-      passwordHash = await hashFn(plainPassword, storeId, Boolean(generatedPassword));
+      passwordHash = await hashFn(plainPassword, storeId);
     } catch {
       return accessResponse({ error: "Could not save the storefront password. Try again." }, { status: 503 });
     }

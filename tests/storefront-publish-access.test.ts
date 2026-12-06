@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { hashStorefrontPassword, verifyStorefrontPassword } from "../lib/storefront/access";
 import { handleAccessGet, handleAccessPatch, type AccessHandlerDeps } from "../lib/storefront/accessHandler";
-import { sealGeneratedPassword, unsealGeneratedPassword } from "../lib/storefront/passwordSecret";
+import { hashAndSealStorefrontPassword, unsealGeneratedPassword } from "../lib/storefront/passwordSecret";
 import { getEffectiveState, isStorePubliclyAccessible, canStoreAcceptCheckout } from "../lib/stores/storeState";
 
 test("owner reveal is private and publishing then re-locking keeps the same usable password", async () => {
@@ -10,16 +10,16 @@ test("owner reveal is private and publishing then re-locking keeps the same usab
   const password = "Example#Dark2026";
   const id = "fixture-id";
   const hash = await hashStorefrontPassword(password);
-  const record = sealGeneratedPassword(hash, password, id, key);
   const store = {
     id, owner_id: "owner", subdomain: "fixture-store", access_mode: "password",
-    storefront_password_hash: record, storefront_password_version: 1, storefront_page: {},
+    storefront_password_hash: hash, storefront_password_version: 0, storefront_page: {},
   };
   let user = "owner";
   const deps: AccessHandlerDeps = {
     getAuthenticatedUserId: async () => user,
     findStoreById: async () => store,
     isAdminUser: async (userId) => userId === "admin",
+    hashPassword: (value, storeId) => hashAndSealStorefrontPassword(value, storeId, key),
     updateStoreAccess: async (_id, patch) => {
       const { storefront_password_hash, ...fields } = patch;
       Object.assign(store, fields);
@@ -34,6 +34,14 @@ test("owner reveal is private and publishing then re-locking keeps the same usab
     method: "PATCH", body: JSON.stringify({ mode }),
   });
   const reveal = new Request("https://dashboard.pixeocommerce.com/access?reveal=1");
+  const legacy = await handleAccessGet(new Request("https://dashboard.pixeocommerce.com/access"), id, deps);
+  assert.deepEqual(await legacy.json(), { hasPassword: true, canReveal: false });
+  const typed = await handleAccessPatch(new Request("https://dashboard.pixeocommerce.com/access", {
+    method: "PATCH", body: JSON.stringify({ mode: "password", password }),
+  }), id, deps);
+  assert.equal(typed.status, 200);
+  const record = store.storefront_password_hash;
+  assert.match(record, /~v1~/);
   const settings = await handleAccessGet(new Request("https://dashboard.pixeocommerce.com/access"), id, deps);
   assert.deepEqual(await settings.json(), { hasPassword: true, canReveal: true });
 

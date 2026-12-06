@@ -21,6 +21,14 @@ test("supports legacy maps and rejects unsafe or malformed entries", () => {
   }
 });
 
+test("adds HTTPS to bare domains without accepting unsafe schemes", () => {
+  assert.deepEqual(normalizeSocialLinks({
+    instagram: "www.instagram.com/x",
+    unsafe: "javascript:alert(1)",
+    relative: "instagram/x",
+  }), [{ platform: "instagram", url: "https://www.instagram.com/x" }]);
+});
+
 test("inspiration URLs accept only HTTP(S) strings in arrays", () => {
   assert.deepEqual(normalizeInspirationUrls([" https://example.com ", "http://example.org", "", null,
     "javascript:alert(1)", "//example.net", { url: "https://example.net" }]),

@@ -1,6 +1,8 @@
 function normaliseHttpUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
-  const url = value.trim();
+  const trimmed = value.trim();
+  const bareDomain = /^[\w-]+(\.[\w-]+)+(\/|$)/;
+  const url = bareDomain.test(trimmed) ? `https://${trimmed}` : trimmed;
   try {
     const { protocol } = new URL(url);
     return protocol === "http:" || protocol === "https:" ? url : null;

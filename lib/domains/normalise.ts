@@ -74,8 +74,13 @@ export function normaliseDomain(input: string): NormalisedDomainResult {
     throw new DomainValidationError("Domain must end with a valid top-level domain.");
   }
 
-  // User typed `www.brand.com` (3 labels starting with `www`) -> apex pair
-  if (labels.length === 3 && labels[0] === "www") {
+  // The guide recommends .co.uk as well as single-label suffixes like .com.
+  if (ascii === "co.uk") {
+    throw new DomainValidationError("Enter your full .co.uk address, such as yourbrand.co.uk.");
+  }
+  const apexLabelCount = ascii.endsWith(".co.uk") ? 3 : 2;
+
+  if (labels.length === apexLabelCount + 1 && labels[0] === "www") {
     const bare = labels.slice(1).join(".");
     return {
       primaryHost: ascii,
@@ -84,8 +89,7 @@ export function normaliseDomain(input: string): NormalisedDomainResult {
     };
   }
 
-  // User typed bare apex `brand.com` (2 labels) -> promote `www.brand.com` to primary
-  if (labels.length === 2) {
+  if (labels.length === apexLabelCount) {
     return {
       primaryHost: `www.${ascii}`,
       bareHost: ascii,

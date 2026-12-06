@@ -16,12 +16,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { Store } from "@/types/database";
+import type { DnsRecordHint } from "@/lib/domains/records";
+import { describeDomainError, DOMAIN_STATUSES, getDomainStatus } from "@/lib/domains/guideStatus";
+import {
+  DNS_PROVIDERS,
+  DomainBuyingNote,
+  DomainOverview,
+  DomainProviderGuide,
+  DomainTroubleshooting,
+} from "@/components/dashboard/DomainGuide";
 import {
   Globe,
   CheckCircle2,
   AlertCircle,
   ExternalLink,
-  Copy,
   RefreshCw,
   Trash2,
   Lock,
@@ -29,13 +37,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
-
-interface DnsRecordHint {
-  type: string;
-  host: string;
-  value: string;
-  note?: string;
-}
 
 interface StoreDomainRow {
   id: string;
@@ -51,60 +52,21 @@ interface StoreDomainRow {
   last_checked_at?: string | null;
 }
 
-const DNS_PROVIDERS: Record<string, { label: string; steps: string[] }> = {
-  godaddy: {
-    label: "GoDaddy",
-    steps: [
-      "Open My Products → DNS → Manage Zones for your domain.",
-      "Edit or add the A record for @ pointing to 76.76.21.21.",
-      "Edit or add the CNAME record for www pointing to cname.vercel-dns.com.",
-    ],
-  },
-  namecheap: {
-    label: "Namecheap",
-    steps: [
-      "Go to Domain List → Manage → Advanced DNS.",
-      "Remove any conflicting Parking/URL Redirect records on @ or www.",
-      "Add A Record (@ → 76.76.21.21) and CNAME Record (www → cname.vercel-dns.com).",
-    ],
-  },
-  ionos: {
-    label: "IONOS",
-    steps: [
-      "Open Domains & SSL → select your domain → DNS.",
-      "Add an A record for @ with value 76.76.21.21.",
-      "Add a CNAME record for www with value cname.vercel-dns.com.",
-    ],
-  },
-  "123reg": {
-    label: "123-reg",
-    steps: [
-      "Go to Control Panel → Manage DNS → Advanced DNS.",
-      "Add A record (@ → 76.76.21.21) and CNAME (www → cname.vercel-dns.com).",
-    ],
-  },
-  cloudflare: {
-    label: "Cloudflare",
-    steps: [
-      "Open DNS → Records.",
-      "Set Proxy status to DNS only (grey cloud OFF) for both @ and www so SSL can issue.",
-      "Add A (@ → 76.76.21.21) and CNAME (www → cname.vercel-dns.com).",
-    ],
-  },
-  squarespace: {
-    label: "Squarespace Domains",
-    steps: [
-      "Open Domains → select your domain → DNS Settings.",
-      "Remove default Squarespace records if present, then add A (@ → 76.76.21.21) and CNAME (www → cname.vercel-dns.com).",
-    ],
-  },
-};
+const CHANGE_PLAN_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
 
-function getDomainStageIndex(domain: StoreDomainRow): number {
-  if (domain.verification_status === "verified" && domain.ssl_status === "active") return 3;
-  if (domain.verification_status === "verified") return 2;
-  if (domain.verification_status === "verifying") return 1;
-  return 0;
+function DomainStatus({ domain }: { domain: StoreDomainRow }) {
+  const status = getDomainStatus(domain);
+  const { label, description } = DOMAIN_STATUSES[status];
+  const error = describeDomainError(domain.last_error);
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+      <Badge variant={status === "error" ? "destructive" : status === "live" ? "default" : "secondary"}>
+        {label}
+      </Badge>
+      <span className="min-w-0 break-words text-muted-foreground">{error || description}</span>
+      {status === "error" && <a className="font-medium underline underline-offset-4" href="#domain-troubleshooting">What to try</a>}
+    </div>
+  );
 }
 
 export default function DomainPage() {
@@ -131,7 +93,6 @@ export default function DomainPage() {
   >({});
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
-  const [selectedProvider, setSelectedProvider] = useState<string>("godaddy");
 
   // Concierge state
   const [conciergeDomain, setConciergeDomain] = useState("");
@@ -261,7 +222,7 @@ export default function DomainPage() {
         return;
       }
       setDomainInput("");
-      toast.success("Domain added. Follow the DNS instructions below.");
+      toast.success("Domain added. Use the DNS instructions for your address.");
       await loadDomains(store.id);
     } catch {
       toast.error("Network error while connecting domain");
@@ -279,7 +240,7 @@ export default function DomainPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        const errMsg = data.error || "Check failed";
+        const errMsg = describeDomainError(data.error) || "We couldn’t check this address. Try again shortly.";
         toast.error(errMsg);
         setCheckResults((prev) => ({
           ...prev,
@@ -399,11 +360,6 @@ export default function DomainPage() {
     }
   }
 
-  function copyValue(text: string) {
-    navigator.clipboard.writeText(text);
-    toast.success(`Copied: ${text}`);
-  }
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -418,7 +374,10 @@ export default function DomainPage() {
   }
 
   const primaryDomains = domains.filter((d) => !d.redirect_target);
-  const allDnsRecords = domains.flatMap((d) => d.dns_records || []);
+  const recordGroups = domains.map((domain) => ({
+    name: domain.domain,
+    records: domain.dns_records || [],
+  }));
   const liveDomain = domains.find(
     (d) => d.is_primary && d.verification_status === "verified" && d.ssl_status === "active"
   );
@@ -562,36 +521,37 @@ export default function DomainPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {!customDomainAllowed ? (
+          <DomainOverview
+            onRequestSetup={customDomainAllowed && primaryDomains.length === 0 ? () => setSetupMode("concierge") : undefined}
+            helpHref={customDomainAllowed && primaryDomains.length > 0 ? "/dashboard/messages" : undefined}
+          />
+          <DomainBuyingNote />
+          {!customDomainAllowed && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border bg-muted/40 p-5">
               <div className="flex items-start gap-3">
                 <Lock className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <p className="font-medium text-sm">
-                    Use your own domain like www.yourbrand.com — included from Starter (£10/mo)
+                    Custom domains are included on Starter and above
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Free done-for-you DNS setup is included on Starter and above.
+                    Open Billing in your client dashboard and choose Change plan.
                   </p>
                 </div>
               </div>
               <Button asChild size="sm" className="shrink-0">
-                <Link href="/dashboard/billing">Upgrade</Link>
+                <Link href={CHANGE_PLAN_URL}>Upgrade</Link>
               </Button>
             </div>
-          ) : (
+          )}
+          <DomainProviderGuide groups={recordGroups} />
+          {customDomainAllowed && (
             <>
               {/* Existing domains list */}
               {primaryDomains.length > 0 && (
                 <div className="space-y-4">
                   {primaryDomains.map((d) => {
-                    const stage = getDomainStageIndex(d);
-                    const stages = [
-                      "Waiting for DNS",
-                      "Verifying",
-                      "Securing (SSL)",
-                      "Live",
-                    ];
+                    const aliases = domains.filter((domain) => domain.redirect_target === d.domain);
                     return (
                       <div key={d.id} className="rounded-lg border p-4 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -673,25 +633,15 @@ export default function DomainPage() {
                           </p>
                         )}
 
-                        {/* Status chips */}
-                        <div className="flex flex-wrap gap-2">
-                          {stages.map((label, idx) => (
-                            <span
-                              key={label}
-                              className={`text-[11px] px-2.5 py-1 rounded-full font-medium ${
-                                idx <= stage
-                                  ? idx === 3 && stage === 3
-                                    ? "bg-green-600 text-white"
-                                    : "bg-primary text-primary-foreground"
-                                  : "bg-muted text-muted-foreground"
-                              }`}
-                            >
-                              {label}
-                            </span>
-                          ))}
-                        </div>
+                        <DomainStatus domain={d} />
+                        {aliases.map((alias) => (
+                          <div key={alias.id} className="space-y-2 border-t pt-3">
+                            <p className="break-all text-xs text-muted-foreground"><strong>{alias.domain}</strong> forwards to <strong>{d.domain}</strong></p>
+                            <DomainStatus domain={alias} />
+                          </div>
+                        ))}
 
-                        {checkResults[d.id] ? (
+                        {checkResults[d.id] && (
                           <p
                             className={`text-xs ${
                               checkResults[d.id].status === "live"
@@ -702,85 +652,21 @@ export default function DomainPage() {
                             }`}
                           >
                             {checkResults[d.id].message}
+                            {checkResults[d.id].status === "error" && getDomainStatus(d) !== "error" && (
+                              <> <a className="font-medium underline underline-offset-4" href="#domain-troubleshooting">What to try</a></>
+                            )}
                           </p>
-                        ) : (
-                          d.last_error && (
-                            <p className="text-xs text-amber-600 dark:text-amber-400">
-                              {d.last_error}
-                            </p>
-                          )
                         )}
                       </div>
                     );
                   })}
 
-                  {/* DNS Records & Provider guide when not yet live */}
-                  {hasPendingDomain && allDnsRecords.length > 0 && (
-                    <div className="rounded-lg border bg-muted/20 p-4 space-y-4">
-                      <div>
-                        <h3 className="text-sm font-semibold">DNS Records to Add</h3>
-                        <p className="text-xs text-muted-foreground">
-                          Add these records at your domain provider. Domains are checked
-                          automatically once a day, or click Check now to verify immediately. DNS
-                          changes can take up to 24 hours.
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        {allDnsRecords.map((rec, idx) => (
-                          <div
-                            key={`${rec.type}-${rec.host}-${idx}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded border bg-background px-3 py-2 text-xs"
-                          >
-                            <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono">
-                              <Badge variant="outline">{rec.type}</Badge>
-                              <span className="min-w-0 break-all font-semibold">{rec.host}</span>
-                              <span className="text-muted-foreground">→</span>
-                              <span className="min-w-0 break-all">{rec.value}</span>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => copyValue(rec.value)}
-                            >
-                              <Copy className="h-3.5 w-3.5 mr-1" />
-                              Copy
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="space-y-2 pt-2">
-                        <Label htmlFor="dns-provider-select" className="text-xs">
-                          Provider quick steps
-                        </Label>
-                        <select
-                          id="dns-provider-select"
-                          value={selectedProvider}
-                          onChange={(e) => setSelectedProvider(e.target.value)}
-                          className="flex h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 py-1 text-sm"
-                        >
-                          {Object.entries(DNS_PROVIDERS).map(([key, p]) => (
-                            <option key={key} value={key}>
-                              {p.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-1">
-                          {DNS_PROVIDERS[selectedProvider]?.steps.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
               {/* Connect / Concierge chooser when no primary domain is configured yet */}
               {primaryDomains.length === 0 && (
-                <div className="space-y-5">
+                <div id="domain-setup" className="scroll-mt-24 space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -822,10 +708,10 @@ export default function DomainPage() {
                   {setupMode === "self" ? (
                     <form onSubmit={handleConnectDomain} className="space-y-3 rounded-lg border p-4">
                       <Label htmlFor="custom-domain-input">Your Domain</Label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <Input
                           id="custom-domain-input"
-                          placeholder="www.yourbrand.com"
+                          placeholder="yourbrand.com"
                           value={domainInput}
                           onChange={(e) => setDomainInput(e.target.value)}
                           required
@@ -865,13 +751,7 @@ export default function DomainPage() {
                             onChange={(e) => setConciergeProvider(e.target.value)}
                             className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
                           >
-                            <option value="GoDaddy">GoDaddy</option>
-                            <option value="Namecheap">Namecheap</option>
-                            <option value="IONOS">IONOS</option>
-                            <option value="123-reg">123-reg</option>
-                            <option value="Cloudflare">Cloudflare</option>
-                            <option value="Squarespace Domains">Squarespace Domains</option>
-                            <option value="Other">Other</option>
+                            {DNS_PROVIDERS.map(({ label }) => <option key={label}>{label}</option>)}
                           </select>
                         </div>
                       </div>
@@ -914,6 +794,7 @@ export default function DomainPage() {
               )}
             </>
           )}
+          <DomainTroubleshooting />
         </CardContent>
       </Card>
     </div>

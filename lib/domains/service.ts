@@ -9,6 +9,9 @@ import {
   type VercelVerificationChallenge,
 } from "@/lib/vercel/domains";
 import { DomainValidationError, normaliseDomain } from "./normalise";
+import { DOMAIN_APEX_TARGET, DOMAIN_CNAME_TARGET, type DnsRecordHint } from "./records";
+
+export type { DnsRecordHint } from "./records";
 
 export { DomainValidationError, normaliseDomain };
 
@@ -24,13 +27,6 @@ export class DomainServiceError extends Error {
   }
 }
 
-export interface DnsRecordHint {
-  type: string;
-  host: string;
-  value: string;
-  note?: string;
-}
-
 export function buildDnsRecords(
   domain: string,
   isBareApex: boolean,
@@ -42,7 +38,7 @@ export function buildDnsRecords(
     records.push({
       type: "A",
       host: "@",
-      value: "76.76.21.21",
+      value: DOMAIN_APEX_TARGET,
       note: "Points your bare domain to PixeoCommerce so it redirects to www.",
     });
   } else {
@@ -50,7 +46,7 @@ export function buildDnsRecords(
     records.push({
       type: "CNAME",
       host: label,
-      value: "cname.vercel-dns.com",
+      value: DOMAIN_CNAME_TARGET,
       note: label === "www" ? "Main storefront address." : "Subdomain CNAME target.",
     });
   }

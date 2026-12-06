@@ -39,3 +39,13 @@ test("normaliseDomain rejects IPs, localhost, and platform domains", () => {
   assert.throws(() => normaliseDomain("my-app.vercel.app"), DomainValidationError);
   assert.throws(() => normaliseDomain("notadomain"), DomainValidationError);
 });
+
+test("normaliseDomain pairs .co.uk roots and www but preserves a named subdomain", () => {
+  const pair = { primaryHost: "www.brand.co.uk", bareHost: "brand.co.uk", isApexPair: true };
+  assert.deepEqual(normaliseDomain("brand.co.uk"), pair);
+  assert.deepEqual(normaliseDomain("www.brand.co.uk"), pair);
+  assert.deepEqual(normaliseDomain("shop.brand.co.uk"), {
+    primaryHost: "shop.brand.co.uk", bareHost: null, isApexPair: false,
+  });
+  assert.throws(() => normaliseDomain("co.uk"), DomainValidationError);
+});

@@ -1,9 +1,13 @@
 import type { ContentSchema } from "./types"
 import { DRIPTONIA_STORE_ID, drip } from "./schemas/driptonia"
 
+const ENV_DRIPTONIA_STORE_ID =
+  process.env.DRIPTONIA_STORE_ID ?? process.env.NEXT_PUBLIC_DRIPTONIA_STORE_ID
+
 /** store id -> schema. Adding the next custom site = one schema file plus one line here. */
 const SCHEMAS_BY_STORE: Record<string, ContentSchema> = {
   [DRIPTONIA_STORE_ID]: drip,
+  ...(ENV_DRIPTONIA_STORE_ID ? { [ENV_DRIPTONIA_STORE_ID]: drip } : {}),
 }
 
 interface StoreLike {

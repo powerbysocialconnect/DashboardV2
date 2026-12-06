@@ -7,7 +7,11 @@ BEGIN;
 CREATE TEMP TABLE _chk (store_id uuid, owner_id uuid, product_id uuid);
 GRANT ALL ON _chk TO PUBLIC;
 INSERT INTO _chk
-  SELECT s.id, s.owner_id, gen_random_uuid() FROM public.stores s WHERE s.id = '4bc18a65-32c9-4008-922a-9b0c9a390797';
+  SELECT s.id, s.owner_id, gen_random_uuid()
+  FROM public.stores s
+  WHERE s.id = '4bc18a65-32c9-4008-922a-9b0c9a390797' OR s.subdomain = 'driptonia-test'
+  ORDER BY (s.id = '4bc18a65-32c9-4008-922a-9b0c9a390797') DESC
+  LIMIT 1;
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM _chk) THEN RAISE EXCEPTION 'Driptonia store not found'; END IF;

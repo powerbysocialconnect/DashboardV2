@@ -1,3 +1,6 @@
+-- Baseline dumped from live Supabase lsfyeemzwegsakcosmxa at 2026-12-06T19:52Z (after 20261206_custom_storefront_content).
+-- Newer migrations follow in timestamped supabase/migrations/*.sql files.
+
 --
 -- PostgreSQL database dump
 --
@@ -426,6 +429,30 @@ BEGIN
 
   SELECT COUNT(*)::integer INTO v_count FROM public.products pr WHERE pr.store_id = p_store_id;
   RETURN QUERY SELECT p_store_id, v_slug, v_max, v_count;
+END;
+$$;
+
+
+--
+-- Name: guard_products_custom_content(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.guard_products_custom_content() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+BEGIN
+  IF current_user IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.custom_content IS DISTINCT FROM '{}'::jsonb THEN
+      RAISE EXCEPTION 'products.custom_content can only be set through the dashboard API' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.custom_content IS DISTINCT FROM OLD.custom_content THEN
+    RAISE EXCEPTION 'products.custom_content can only be changed through the dashboard API' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -1775,7 +1802,9 @@ CREATE TABLE public.products (
     connected_stripe_products jsonb,
     stripe_products jsonb,
     status text DEFAULT 'active'::text,
-    compare_at_price numeric
+    compare_at_price numeric,
+    custom_content jsonb DEFAULT '{}'::jsonb NOT NULL,
+    CONSTRAINT products_custom_content_size CHECK ((pg_column_size(custom_content) < 65536))
 );
 
 
@@ -2055,6 +2084,20 @@ COMMENT ON COLUMN public.store_billing_settings.plan_name IS 'DEPRECATED: read s
 --
 
 COMMENT ON COLUMN public.store_billing_settings.subscription_plan IS 'DEPRECATED: read stores.current_plan_name instead. Kept only for billing status and trial dates.';
+
+
+--
+-- Name: store_custom_content; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.store_custom_content (
+    store_id uuid NOT NULL,
+    schema_key text NOT NULL,
+    content jsonb DEFAULT '{}'::jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    CONSTRAINT store_custom_content_size CHECK ((pg_column_size(content) < 65536))
+);
 
 
 --
@@ -2722,6 +2765,14 @@ ALTER TABLE ONLY public.store_billing_settings
 
 ALTER TABLE ONLY public.store_billing_settings
     ADD CONSTRAINT store_billing_settings_store_id_key UNIQUE (store_id);
+
+
+--
+-- Name: store_custom_content store_custom_content_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_custom_content
+    ADD CONSTRAINT store_custom_content_pkey PRIMARY KEY (store_id);
 
 
 --
@@ -3559,6 +3610,13 @@ CREATE TRIGGER guard_vision_publication_fields BEFORE INSERT OR UPDATE ON public
 
 
 --
+-- Name: products products_guard_custom_content; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER products_guard_custom_content BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.guard_products_custom_content();
+
+
+--
 -- Name: profiles protect_profile_privileges; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -3959,6 +4017,14 @@ ALTER TABLE ONLY public.store_admin_actions
 
 ALTER TABLE ONLY public.store_billing_settings
     ADD CONSTRAINT store_billing_settings_store_id_fkey FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE;
+
+
+--
+-- Name: store_custom_content store_custom_content_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_custom_content
+    ADD CONSTRAINT store_custom_content_store_id_fkey FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE;
 
 
 --
@@ -5126,6 +5192,30 @@ ALTER TABLE public.store_admin_actions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_billing_settings ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: store_custom_content; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.store_custom_content ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: store_custom_content store_custom_content_owner_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY store_custom_content_owner_select ON public.store_custom_content FOR SELECT USING (((EXISTS ( SELECT 1
+   FROM public.stores s
+  WHERE ((s.id = store_custom_content.store_id) AND (s.owner_id = auth.uid())))) OR (EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.is_admin = true))))));
+
+
+--
+-- Name: store_custom_content store_custom_content_public_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY store_custom_content_public_select ON public.store_custom_content FOR SELECT USING (public.is_store_publicly_accessible(store_id));
+
+
+--
 -- Name: store_domains; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -5511,6 +5601,15 @@ GRANT ALL ON FUNCTION public.get_my_admin_plan_override() TO authenticated;
 GRANT ALL ON FUNCTION public.get_store_entitlements(p_store_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.get_store_entitlements(p_store_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.get_store_entitlements(p_store_id uuid) TO service_role;
+
+
+--
+-- Name: FUNCTION guard_products_custom_content(); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION public.guard_products_custom_content() TO anon;
+GRANT ALL ON FUNCTION public.guard_products_custom_content() TO authenticated;
+GRANT ALL ON FUNCTION public.guard_products_custom_content() TO service_role;
 
 
 --
@@ -6179,6 +6278,15 @@ GRANT ALL ON TABLE public.store_admin_actions TO service_role;
 GRANT ALL ON TABLE public.store_billing_settings TO anon;
 GRANT ALL ON TABLE public.store_billing_settings TO authenticated;
 GRANT ALL ON TABLE public.store_billing_settings TO service_role;
+
+
+--
+-- Name: TABLE store_custom_content; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.store_custom_content TO service_role;
+GRANT SELECT ON TABLE public.store_custom_content TO anon;
+GRANT SELECT ON TABLE public.store_custom_content TO authenticated;
 
 
 --

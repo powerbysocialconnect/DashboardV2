@@ -189,6 +189,7 @@ export default function ThemePage() {
           storeId={store.id}
           storeName={store.name}
           sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
         />
       )}
 

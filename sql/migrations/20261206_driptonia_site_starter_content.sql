@@ -1,5 +1,5 @@
 -- One-off data fix for Driptonia (store_theme_configs.id = 856a2536-f3a1-4518-bb2d-f3738aad0232).
--- NOT APPLIED LIVE. Dry-run verified only; requires founder approval before applying.
+-- Applied live on 2026-12-06; superseded by 20261207_driptonia_reset_homepage_layout.sql.
 
 begin;
 

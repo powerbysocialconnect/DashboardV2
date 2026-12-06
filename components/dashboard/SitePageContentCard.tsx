@@ -36,12 +36,17 @@ export function SitePageContentCard({
   storeName,
   initialContent,
   sectionEditing = false,
+  allowHero = false,
 }: {
   storeId: string;
   storeName: string;
   initialContent?: SitePageContent | null;
   sectionEditing?: boolean;
+  allowHero?: boolean;
 }) {
+  const addableSections = allowHero
+    ? SITE_ADDABLE_SECTIONS
+    : SITE_ADDABLE_SECTIONS.filter((s) => s.type !== "hero");
   const [content, setContent] = useState<SitePageContent>(
     () => initialContent ?? getDefaultSitePageContent({ name: storeName })
   );
@@ -155,7 +160,7 @@ export function SitePageContentCard({
           Page content
         </CardTitle>
         <CardDescription>
-          Edit the hero, about section, key highlights, and contact email shown on your site homepage.
+          Edit the intro, about section, key highlights, and contact email shown on your site homepage.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -168,34 +173,23 @@ export function SitePageContentCard({
           <form onSubmit={handleSave} className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="site-hero-heading">Hero heading</Label>
+                <Label htmlFor="site-intro-heading">Intro heading</Label>
                 <Input
-                  id="site-hero-heading"
-                  value={content.heroHeading}
+                  id="site-intro-heading"
+                  value={content.introHeading}
                   onChange={(e) =>
-                    setContent((prev) => ({ ...prev, heroHeading: e.target.value }))
+                    setContent((prev) => ({ ...prev, introHeading: e.target.value }))
                   }
                   maxLength={100}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="site-hero-cta">Hero button text</Label>
+                <Label htmlFor="site-intro-text">Intro text</Label>
                 <Input
-                  id="site-hero-cta"
-                  value={content.heroButtonText}
+                  id="site-intro-text"
+                  value={content.introText}
                   onChange={(e) =>
-                    setContent((prev) => ({ ...prev, heroButtonText: e.target.value }))
-                  }
-                  maxLength={40}
-                />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="site-hero-subheading">Hero subheading</Label>
-                <Input
-                  id="site-hero-subheading"
-                  value={content.heroSubheading}
-                  onChange={(e) =>
-                    setContent((prev) => ({ ...prev, heroSubheading: e.target.value }))
+                    setContent((prev) => ({ ...prev, introText: e.target.value }))
                   }
                   maxLength={240}
                 />
@@ -270,7 +264,7 @@ export function SitePageContentCard({
                       onChange={(e) => setNewSectionType(e.target.value)}
                       className="h-9 rounded-md border bg-background px-2 text-xs"
                     >
-                      {SITE_ADDABLE_SECTIONS.map((s) => (
+                      {addableSections.map((s) => (
                         <option key={s.type} value={s.type}>
                           {s.label}
                         </option>

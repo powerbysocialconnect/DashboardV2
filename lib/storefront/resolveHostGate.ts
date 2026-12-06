@@ -8,6 +8,7 @@ export interface StorefrontHostGate {
   public_notice_copy: string | null;
   primary_domain: string | null;
   storefront_password_version: number | null;
+  custom_storefront_url?: string | null;
 }
 
 export async function resolveStorefrontHostGate(

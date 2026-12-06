@@ -1,5 +1,5 @@
 import type { HomepageSection } from "@/types/database";
-import { isCommerceHref, isSiteModeSkippedSection } from "./siteMode";
+import { isSiteModeSkippedSection } from "./siteMode";
 
 export interface SiteFeatureItem {
   title: string;
@@ -7,9 +7,8 @@ export interface SiteFeatureItem {
 }
 
 export interface SitePageContent {
-  heroHeading: string;
-  heroSubheading: string;
-  heroButtonText: string;
+  introHeading: string;
+  introText: string;
   aboutHeading: string;
   aboutText: string;
   features: [SiteFeatureItem, SiteFeatureItem, SiteFeatureItem];
@@ -36,9 +35,8 @@ export function getDefaultSitePageContent(
   const storeName = cleanText(store?.name, 80) || "Our Studio";
 
   return {
-    heroHeading: storeName,
-    heroSubheading: `Welcome to ${storeName}`,
-    heroButtonText: "Get in touch",
+    introHeading: storeName,
+    introText: `Welcome to ${storeName}`,
     aboutHeading: "About us",
     aboutText: `${storeName} is a dedicated service and portfolio site. Tell visitors who you are, what you do, and how you can help.`,
     features: [
@@ -105,9 +103,14 @@ export function sanitizeSitePageContent(
       : defaults.contactEmail;
 
   return {
-    heroHeading: cleanText(raw.heroHeading, 100) || defaults.heroHeading,
-    heroSubheading: cleanText(raw.heroSubheading, 240) || defaults.heroSubheading,
-    heroButtonText: cleanText(raw.heroButtonText, 40) || defaults.heroButtonText,
+    introHeading:
+      cleanText(raw.introHeading, 100) ||
+      cleanText(raw.heroHeading, 100) ||
+      defaults.introHeading,
+    introText:
+      cleanText(raw.introText, 240) ||
+      cleanText(raw.heroSubheading, 240) ||
+      defaults.introText,
     aboutHeading: cleanText(raw.aboutHeading, 80) || defaults.aboutHeading,
     aboutText: cleanText(raw.aboutText, 1200) || defaults.aboutText,
     features,
@@ -121,18 +124,14 @@ export function getSiteStarterLayout(
   rawContent?: Record<string, unknown> | null
 ): HomepageSection[] {
   const content = sanitizeSitePageContent(rawContent, store);
-  const ctaUrl = "#contact";
 
   return [
     {
-      id: "site-hero",
-      type: "hero",
+      id: "site-intro",
+      type: "rich_text",
       enabled: true,
-      variant: "centered",
-      heading: content.heroHeading,
-      subheading: content.heroSubheading,
-      button_text: content.heroButtonText,
-      button_url: isCommerceHref(ctaUrl) ? "#contact" : ctaUrl,
+      heading: content.introHeading,
+      content: content.introText,
     } as unknown as HomepageSection,
     {
       id: "site-about",

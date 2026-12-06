@@ -91,12 +91,15 @@ function createMockSupabase(initial: Record<string, Row[]>) {
   };
 }
 
-test("site starter layout renders hero, about, 3 features, and contact with zero commerce links", () => {
+test("site starter layout renders intro, about, 3 features, and contact with zero commerce links", () => {
   const layout = getSiteStarterLayout({ name: "Driptonia", contact_email: "hi@driptonia.com" });
   assert.deepEqual(
     layout.map((s) => s.type),
-    ["hero", "rich_text", "service_features", "contact_form"]
+    ["rich_text", "rich_text", "service_features", "contact_form"]
   );
+  assert.equal((layout[0] as any).id, "site-intro");
+  assert.equal((layout[0] as any).heading, "Driptonia");
+  assert.equal((layout[0] as any).content, "Welcome to Driptonia");
   assert.equal((layout[2] as any).items.length, 3);
   assert.equal((layout[3] as any).id, "contact");
 
@@ -268,7 +271,7 @@ test("Starter Site 90-day expiry returns paused_full (Coming soon) and upgrading
   assert.equal(getEffectiveState(upgradedStore), "active");
   assert.equal(canUseTheme(upgradedStore.current_plan_name, "glowing"), true);
   assert.equal(getPlan(upgradedStore.current_plan_name).maxPages, 3);
-  assert.equal(customContent.heroHeading, "Driptonia Custom");
+  assert.equal(customContent.introHeading, "Driptonia Custom");
 });
 
 test("PUBLIC_STORE_SELECT excludes private columns and contact route enforces honeypot, public gate, rate limit, and safe From name", async () => {

@@ -1688,6 +1688,8 @@ export default function StoreDetailPage() {
           />
           <HostedWebsiteCard
             storeId={store.id}
+            subdomain={store.subdomain}
+            customStorefrontUrl={store.custom_storefront_url}
             hostedVercelProjectId={(store as any).hosted_vercel_project_id}
             hostedSitePausedAt={(store as any).hosted_site_paused_at}
             effectiveState={getEffectiveState(store as any)}

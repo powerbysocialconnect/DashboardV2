@@ -8,31 +8,40 @@ import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteSt
 import CoreHeader from "./Header";
 import CoreFooter from "./Footer";
 
+export function resolveCoreActiveSections(
+  props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
+) {
+  const { store, sections = [] } = props;
+  const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
+  const baseSections =
+    Array.isArray(sections) && sections.length > 0
+      ? sections
+      : isSiteMode
+      ? []
+      : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
+  const rawSections = baseSections.filter((s: any) => s?.type !== "hero");
+  const filteredSections = isSiteMode
+    ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
+    : rawSections;
+  return (
+    isSiteMode && !hasUsableBodySections(filteredSections, true)
+      ? [...filteredSections, ...getSiteStarterLayout(store)]
+      : filteredSections
+  ).filter((s: any) => s?.type !== "hero");
+}
+
 export default function CoreThemeLayout(props: ThemeLayoutProps) {
   const {
     products = [],
     categories = [],
     store,
-    sections = [],
     children,
   } = props;
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
-  const rawSections =
-    Array.isArray(sections) && sections.length > 0
-      ? sections
-      : isSiteMode
-      ? []
-      : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
-  const filteredSections = isSiteMode
-    ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
-    : rawSections;
-  const activeSections =
-    isSiteMode && !hasUsableBodySections(filteredSections, true)
-      ? [...filteredSections, ...getSiteStarterLayout(store)]
-      : filteredSections;
+  const activeSections = resolveCoreActiveSections(props);
 
   return (
     <ThemeFrame

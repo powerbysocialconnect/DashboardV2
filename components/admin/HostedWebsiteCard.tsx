@@ -26,6 +26,8 @@ interface VercelProjectOption {
 
 interface HostedWebsiteCardProps {
   storeId: string;
+  subdomain?: string | null;
+  customStorefrontUrl?: string | null;
   hostedVercelProjectId?: string | null;
   hostedSitePausedAt?: string | null;
   effectiveState: EffectiveStoreState;
@@ -34,6 +36,8 @@ interface HostedWebsiteCardProps {
 
 export function HostedWebsiteCard({
   storeId,
+  subdomain,
+  customStorefrontUrl,
   hostedVercelProjectId,
   hostedSitePausedAt,
   effectiveState,
@@ -131,6 +135,23 @@ export function HostedWebsiteCard({
             </strong>
           </span>
         </div>
+
+        {customStorefrontUrl && subdomain && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+            <span>
+              Visitors to <strong>{subdomain}.pixeocommerce.com</strong> are sent to{" "}
+              <strong>{customStorefrontUrl}</strong>
+            </span>
+            <a
+              href={`https://${subdomain}.pixeocommerce.com/?pixeo_preview=theme`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium underline underline-offset-2 hover:text-foreground"
+            >
+              Open built-in theme
+            </a>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex-1 min-w-[220px] space-y-1.5">

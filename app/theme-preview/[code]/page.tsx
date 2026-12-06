@@ -164,6 +164,18 @@ export default async function ThemePreviewPage({
     });
   }
 
+  const isSiteModePreview = sp.siteMode === "1";
+  if (isSiteModePreview) {
+    previewData = {
+      ...previewData,
+      store: {
+        ...previewData.store,
+        current_plan_name: "entry-website",
+        isSiteMode: true,
+      } as any,
+    };
+  }
+
   return (
     <ThemePreviewClient
       themeCode={themeDef.code}
@@ -171,7 +183,7 @@ export default async function ThemePreviewPage({
       productId={typeof sp.product === "string" ? sp.product : undefined}
       fixture={previewData}
       settings={settings}
-      sections={sections}
+      sections={isSiteModePreview ? [] : sections}
     />
   );
 }

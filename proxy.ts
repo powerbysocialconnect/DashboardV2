@@ -213,12 +213,15 @@ export async function runProxy(
     const canonicalDecision = resolveHostRouting({
       host: cleanHost,
       pathname,
+      search: request.nextUrl.search,
       rootDomain,
       resolvedHost: {
         store_id: gate.store_id,
         subdomain: gate.subdomain,
         public_status: gate.effective_state,
         primary_domain: gate.primary_domain,
+        custom_storefront_url: gate.custom_storefront_url,
+        effective_state: gate.effective_state,
       },
     });
     if (
@@ -259,12 +262,15 @@ export async function runProxy(
           subdomain: gate.subdomain,
           public_status: gate.effective_state,
           primary_domain: gate.primary_domain,
+          custom_storefront_url: gate.custom_storefront_url,
+          effective_state: gate.effective_state,
         }
       : null;
 
   const decision = resolveHostRouting({
     host: cleanHost,
     pathname,
+    search: request.nextUrl.search,
     rootDomain,
     resolvedHost,
   });
@@ -273,6 +279,12 @@ export async function runProxy(
     const redirectUrl = new URL(request.url);
     redirectUrl.host = decision.targetHost;
     return NextResponse.redirect(redirectUrl, decision.status);
+  }
+
+  if (decision.action === "redirect_external") {
+    const response = NextResponse.redirect(decision.targetUrl, decision.status);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   }
 
   if (decision.action === "rewrite_store") {

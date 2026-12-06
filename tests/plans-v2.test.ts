@@ -14,7 +14,7 @@ test("pricing v2 catalogue matches Global table caps and flags", () => {
     { key: "custom-site", priceMonthly: 179, priceYearly: 1718, maxProducts: 0, maxPages: null, maxStorageMb: 102400, maxBandwidthGbMonthly: 500, customDomain: true, includesDomainOnAnnual: true, sellable: true },
     { key: "custom", priceMonthly: 200, priceYearly: 2000, maxProducts: null, maxPages: null, maxStorageMb: 102400, maxBandwidthGbMonthly: 500, customDomain: true, includesDomainOnAnnual: true, sellable: true },
     { key: "starter-site", priceMonthly: 1, priceYearly: 1, maxProducts: 0, maxPages: 1, maxStorageMb: 1024, maxBandwidthGbMonthly: 15, customDomain: false, includesDomainOnAnnual: false, sellable: true },
-    { key: "launch", priceMonthly: 1, priceYearly: 1, maxProducts: 25, maxPages: 5, maxStorageMb: 1024, maxBandwidthGbMonthly: 15, customDomain: false, includesDomainOnAnnual: false, sellable: true },
+    { key: "launch", priceMonthly: 1, priceYearly: 1, maxProducts: null, maxPages: 5, maxStorageMb: 1024, maxBandwidthGbMonthly: 15, customDomain: false, includesDomainOnAnnual: false, sellable: true },
   ];
 
   for (const row of expected) {

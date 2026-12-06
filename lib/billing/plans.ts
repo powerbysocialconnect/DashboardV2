@@ -39,7 +39,7 @@ const planDefinitions = {
   launch: {
     name: "launch",
     displayName: "Launch Store",
-    maxProducts: 25,
+    maxProducts: null,
     maxPages: 5,
     maxOrdersPerMonth: null,
     maxStorageMb: 1024,

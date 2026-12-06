@@ -19,7 +19,9 @@
     "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
     "store:ops": "node --experimental-strip-types scripts/store-ops.ts",
     "theme:preview": "node -e \"console.log('Open http://localhost:3000/theme-preview/core after npm run dev')\"",
-    "test:themes": "playwright test tests/themes"
+    "test:themes": "playwright test tests/themes",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "test:e2e:rehearsal": "node tests/e2e/rehearsal.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

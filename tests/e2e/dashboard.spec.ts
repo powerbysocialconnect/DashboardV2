@@ -1,0 +1,59 @@
+import { test, expect, Page } from "@playwright/test";
+import { assertLocalStack, DASHBOARD_URL } from "./fixtures/env";
+import { seed } from "./fixtures/seed";
+
+test.beforeAll(() => assertLocalStack());
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto(`${DASHBOARD_URL}/login`);
+  await page.locator("#login-email").fill(email);
+  await page.locator("#login-password").fill(password);
+  await page.getByRole("button", { name: /sign in|log in/i }).first().click();
+}
+
+test("owner signs in and reaches the dashboard", async ({ page }) => {
+  await signIn(page, seed.ownerEmail, seed.ownerPassword());
+  await expect(page).toHaveURL(/\/dashboard/);
+});
+
+test("admin signs in and is offered the admin dashboard", async ({ page }) => {
+  await signIn(page, seed.adminEmail, seed.adminPassword());
+  // Admins get a dashboard picker instead of an automatic redirect.
+  await expect(page.getByRole("button", { name: /admin/i }).first()).toBeVisible();
+  await page.getByRole("button", { name: /admin/i }).first().click();
+  await expect(page).toHaveURL(/\/admin/);
+});
+
+test("owner adds a product with a variant, then edits it", async ({ page }) => {
+  const name = `E2E Tee ${Date.now()}`;
+  await signIn(page, seed.ownerEmail, seed.ownerPassword());
+
+  await page.goto(`${DASHBOARD_URL}/dashboard/products/new`);
+  await page.getByPlaceholder("Product name").fill(name);
+  await page.getByPlaceholder("Describe your product...").fill("Created by the e2e suite.");
+  await page.getByPlaceholder("0.00").first().fill("20");
+  await page.getByPlaceholder("e.g. Size").fill("Size");
+  await page.getByPlaceholder("Type a choice and press Enter").fill("M{Enter}");
+  await page.getByRole("button", { name: /save|create|add product/i }).first().click();
+
+  await expect(page).toHaveURL(/\/dashboard\/products(\/|$)/);
+  await expect(page.getByText(name).first()).toBeVisible();
+
+  // Edit: open the product and rename it.
+  await page.getByText(name).first().click();
+  const renamed = `${name} (edited)`;
+  await page.getByPlaceholder("Product name").fill(renamed);
+  await page.getByRole("button", { name: /save/i }).first().click();
+  await expect(page.getByText(renamed).first()).toBeVisible();
+});
+
+// TODO: per-product override + inherit is NOT covered yet (needs the product custom-content UI selectors).
+test("owner saves Storefront Content", async ({ page }) => {
+  await signIn(page, seed.ownerEmail, seed.ownerPassword());
+
+  await page.goto(`${DASHBOARD_URL}/dashboard/theme`);
+  const heading = page.getByText(/storefront content/i).first();
+  await expect(heading).toBeVisible();
+  await page.getByRole("button", { name: /save/i }).first().click();
+  await expect(page.getByText(/saved|updated/i).first()).toBeVisible();
+});

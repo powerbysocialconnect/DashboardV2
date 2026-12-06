@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/billing/plans";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import {
+  extractRawSiteContent,
+  sanitizeSitePageContent,
+} from "@/lib/themes/siteStarterLayout";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
@@ -31,7 +38,7 @@ async function assertStoreAccess(storeId: string) {
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, owner_id, logo_url, social_links")
+      .select("id, name, subdomain, owner_id, logo_url, social_links, current_plan_name, branding, contact_email")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
@@ -112,6 +119,12 @@ export async function GET(
       storeId: store.id,
       subdomain: store.subdomain,
       themeCode: themeDef.code,
+      isSiteMode: isSiteModeStore(store as Record<string, unknown>),
+      siteContent: sanitizeSitePageContent(
+        extractRawSiteContent(themeConfig?.theme_settings),
+        store as Record<string, unknown>
+      ),
+      customLayout: Array.isArray(themeConfig?.homepage_layout) ? themeConfig.homepage_layout : [],
       brandingSpec: themeDef.brandingSpec || null,
       logoUrl: store.logo_url || "",
       socialLinks,
@@ -347,12 +360,35 @@ export async function PUT(
       );
     }
 
-    const configPayload: ThemeConfigData = {
+    const existingSiteContent = extractRawSiteContent(themeConfig?.theme_settings);
+    const incomingSiteContent =
+      body.siteContent && typeof body.siteContent === "object" && !Array.isArray(body.siteContent)
+        ? (body.siteContent as Record<string, unknown>)
+        : body.sections &&
+          typeof body.sections === "object" &&
+          !Array.isArray(body.sections) &&
+          (body.sections as Record<string, unknown>).site_content &&
+          typeof (body.sections as Record<string, unknown>).site_content === "object"
+        ? ((body.sections as Record<string, unknown>).site_content as Record<string, unknown>)
+        : null;
+
+    const configPayload: ThemeConfigData & { siteContent?: Record<string, unknown> } = {
       themeCode: themeDef.code,
       version: themeDef.version,
       tokens: validation.sanitized.tokens,
       sections: validation.sanitized.sections,
     };
+
+    const nextSiteContentRaw = incomingSiteContent ?? existingSiteContent;
+    if (nextSiteContentRaw) {
+      const sanitizedSiteContent = sanitizeSitePageContent(
+        nextSiteContentRaw,
+        store as Record<string, unknown>
+      );
+      configPayload.siteContent = sanitizedSiteContent as unknown as Record<string, unknown>;
+      (configPayload.sections as Record<string, unknown>).site_content =
+        sanitizedSiteContent as unknown as Record<string, unknown>;
+    }
 
     if (logoUrl !== undefined || nextSocialLinks !== undefined) {
       const storeUpdate: Record<string, unknown> = {};
@@ -365,13 +401,31 @@ export async function PUT(
       if (storeErr) throw storeErr;
     }
 
+    const hasCustomLayout = Object.hasOwn(body, "customLayout");
+    if (hasCustomLayout) {
+      const plan = getPlan((store as any).current_plan_name);
+      if (!plan.features.sectionEditing) {
+        return NextResponse.json(
+          { error: "Section editing requires Basic Site or higher.", requiresUpgrade: true },
+          { status: 403 }
+        );
+      }
+      if (!Array.isArray(body.customLayout)) {
+        return NextResponse.json({ error: "Invalid customLayout payload" }, { status: 400 });
+      }
+    }
+
     if (themeConfig) {
+      const updatePatch: Record<string, unknown> = {
+        theme_settings: configPayload,
+        updated_at: new Date().toISOString(),
+      };
+      if (hasCustomLayout) {
+        updatePatch.homepage_layout = body.customLayout;
+      }
       const { error } = await admin
         .from("store_theme_configs")
-        .update({
-          theme_settings: configPayload,
-          updated_at: new Date().toISOString(),
-        })
+        .update(updatePatch)
         .eq("store_id", storeId);
       if (error) throw error;
     } else {
@@ -379,7 +433,7 @@ export async function PUT(
         store_id: storeId,
         theme_code: themeDef.code,
         theme_settings: configPayload,
-        homepage_layout: [],
+        homepage_layout: hasCustomLayout ? body.customLayout : [],
       });
       if (error) throw error;
     }
@@ -406,6 +460,10 @@ export async function PUT(
       },
       performed_by: user.id,
     });
+
+    if (store.subdomain) {
+      revalidatePath(`/store/${store.subdomain}`);
+    }
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

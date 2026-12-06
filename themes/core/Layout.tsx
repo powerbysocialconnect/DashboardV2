@@ -4,6 +4,7 @@ import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
+import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import CoreHeader from "./Header";
 import CoreFooter from "./Footer";
 
@@ -25,9 +26,13 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
       : isSiteMode
       ? []
       : [{ type: "featured_products", enabled: true, limit: 12, columns: "4" }];
-  const activeSections = isSiteMode
+  const filteredSections = isSiteMode
     ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
     : rawSections;
+  const activeSections =
+    isSiteMode && !hasUsableBodySections(filteredSections, true)
+      ? [...filteredSections, ...getSiteStarterLayout(store)]
+      : filteredSections;
 
   return (
     <ThemeFrame

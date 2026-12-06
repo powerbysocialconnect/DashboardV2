@@ -177,6 +177,7 @@ export const navigation = [
   { label: "Shipping", href: "/dashboard/shipping", icon: "truck" as IconName },
   { label: "Customers", href: "/dashboard/customers", icon: "users" as IconName },
   { label: "Discounts", href: "/dashboard/discounts", icon: "discount" as IconName },
+  { label: "Pages", href: "/dashboard/pages", icon: "orders" as IconName },
   { label: "Theme & Design", href: "/dashboard/theme", icon: "theme" as IconName },
   { label: "Messages", href: "/dashboard/messages", icon: "message" as IconName },
   { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
@@ -204,7 +205,7 @@ export function isSiteModeHiddenDashboardPath(pathname: string): boolean {
 export function getDashboardNavigation(isSiteMode = false) {
   return isSiteMode
     ? navigation.filter((item) => !SITE_MODE_HIDDEN_HREFS.has(item.href))
-    : navigation;
+    : navigation.filter((item) => item.href !== "/dashboard/pages");
 }
 
 export type ShellProps = {

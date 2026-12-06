@@ -20,7 +20,7 @@ export const getStorefrontRequest = cache(async (subdomain: string) => {
   const admin = createAdminClient();
   const { data: store, error } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, name, description, logo_url, branding, current_plan_name, public_status, public_notice_copy, billing_status, is_disabled, access_mode, storefront_password_version, storefront_page")
+    .select("id, owner_id, subdomain, name, description, logo_url, branding, current_plan_name, public_status, public_notice_copy, billing_status, is_disabled, access_mode, storefront_password_version, storefront_page, trial_ends_at, created_at")
     .eq("subdomain", subdomain.toLowerCase())
     .maybeSingle();
 

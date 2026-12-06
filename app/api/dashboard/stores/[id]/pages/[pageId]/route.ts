@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { plainTextToTiptapDoc } from "@/lib/pages/richText";
+import { normalizePageSlug } from "@/lib/stores/ownerPages";
+
+async function assertStoreAccess(storeId: string) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) return { error: "Unauthorized", status: 401 } as const;
+
+  const admin = createAdminClient();
+  const [{ data: store }, { data: profile }] = await Promise.all([
+    admin
+      .from("stores")
+      .select("id, owner_id, subdomain")
+      .eq("id", storeId)
+      .maybeSingle(),
+    admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+  ]);
+
+  if (!store) return { error: "Store not found", status: 404 } as const;
+  if (store.owner_id !== user.id && !profile?.is_admin) {
+    return { error: "Forbidden", status: 403 } as const;
+  }
+
+  return { admin, store } as const;
+}
+
+export async function PATCH(
+  request: NextRequest,
+  props: { params: Promise<{ id: string; pageId: string }> }
+) {
+  try {
+    const { id: storeId, pageId } = await props.params;
+    const access = await assertStoreAccess(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const { admin, store } = access;
+    const body = await request.json().catch(() => ({}));
+    const patch: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (typeof body.title === "string") {
+      const title = body.title.trim();
+      if (!title) return NextResponse.json({ error: "Title cannot be empty" }, { status: 400 });
+      patch.title = title.slice(0, 100);
+    }
+
+    if (typeof body.slug === "string") {
+      const slugRes = normalizePageSlug(body.slug);
+      if (!slugRes.ok) {
+        return NextResponse.json({ error: slugRes.error }, { status: 400 });
+      }
+      patch.slug = slugRes.slug;
+    }
+
+    if (typeof body.content === "string") {
+      patch.content_doc = plainTextToTiptapDoc(body.content);
+    }
+
+    if (typeof body.is_published === "boolean") {
+      patch.is_published = body.is_published;
+    }
+    if (typeof body.show_in_header === "boolean") {
+      patch.show_in_header = body.show_in_header;
+    }
+    if (typeof body.show_in_footer === "boolean") {
+      patch.show_in_footer = body.show_in_footer;
+    }
+
+    const { data: updated, error } = await admin
+      .from("store_pages")
+      .update(patch)
+      .eq("id", pageId)
+      .eq("store_id", storeId)
+      .select("id, title, slug, is_published, show_in_header, show_in_footer, updated_at")
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (!updated) {
+      return NextResponse.json({ error: "Page not found" }, { status: 404 });
+    }
+
+    if (store.subdomain) {
+      revalidatePath(`/store/${store.subdomain}`);
+      revalidatePath(`/store/${store.subdomain}/${updated.slug}`);
+    }
+
+    return NextResponse.json({ page: updated });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err?.message || "Failed to update page" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  props: { params: Promise<{ id: string; pageId: string }> }
+) {
+  try {
+    const { id: storeId, pageId } = await props.params;
+    const access = await assertStoreAccess(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const { admin, store } = access;
+    const { data: deleted, error } = await admin
+      .from("store_pages")
+      .delete()
+      .eq("id", pageId)
+      .eq("store_id", storeId)
+      .select("slug")
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    if (!deleted) {
+      return NextResponse.json({ error: "Page not found" }, { status: 404 });
+    }
+
+    if (store.subdomain) {
+      revalidatePath(`/store/${store.subdomain}`);
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err?.message || "Failed to delete page" },
+      { status: 500 }
+    );
+  }
+}

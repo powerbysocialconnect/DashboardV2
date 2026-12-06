@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,17 @@ export default function DashboardLayout({
           setStore((prev) => (prev ? { ...prev, ...patch } : prev))
         }
       />
+      {store && isStarterSiteExpired(store as any) && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <span>Your trial site has ended. Choose Basic Site to put it back online.</span>
+          <a
+            href="/dashboard/billing"
+            className="inline-flex items-center rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+          >
+            Choose Basic Site
+          </a>
+        </div>
+      )}
       {isHiddenSiteRoute ? null : children}
       {isMessagesPage ? null : (
         <ProjectChatWidget

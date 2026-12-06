@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getPlan } from "@/lib/billing/plans";
+import { canUseTheme } from "@/lib/billing/plans";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -37,30 +37,27 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
     }
 
-    if (themeDef.minPlan) {
-      const { data: ownerProfile } = await adminClient
-        .from("profiles")
-        .select("subscription_plan")
-        .eq("id", store.owner_id)
-        .maybeSingle();
+    const { data: ownerProfile } = await adminClient
+      .from("profiles")
+      .select("subscription_plan")
+      .eq("id", store.owner_id)
+      .maybeSingle();
 
-      const entitlements = await getStoreEntitlements(
-        adminClient,
-        store.id,
-        ownerProfile?.subscription_plan
+    const entitlements = await getStoreEntitlements(
+      adminClient,
+      store.id,
+      ownerProfile?.subscription_plan
+    );
+
+    if (!canUseTheme(entitlements.planSlug, themeDef.code)) {
+      return NextResponse.json(
+        {
+          error: `The ${themeDef.name} theme requires Basic Site or higher.`,
+          requiresUpgrade: true,
+          requiredPlan: themeDef.minPlan || "Basic Site",
+        },
+        { status: 403 }
       );
-      const planFeatures = getPlan(entitlements.planSlug);
-
-      if (!planFeatures.features?.premiumThemes) {
-        return NextResponse.json(
-          {
-            error: `The ${themeDef.name} theme requires ${themeDef.minPlan} or higher.`,
-            requiresUpgrade: true,
-            requiredPlan: themeDef.minPlan,
-          },
-          { status: 403 }
-        );
-      }
     }
 
     const { error: upsertError } = await adminClient

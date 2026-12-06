@@ -41,6 +41,7 @@ import {
 } from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { getPlan } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -80,6 +81,7 @@ export default function SettingsPage() {
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState("GBP");
   const [logoUrl, setLogoUrl] = useState("");
+  const [hidePlatformBadge, setHidePlatformBadge] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -108,6 +110,8 @@ export default function SettingsPage() {
         setDescription(s.description || "");
         setCurrency(s.currency || "GBP");
         setLogoUrl(s.logo_url || "");
+        const b = (s.branding || {}) as Record<string, unknown>;
+        setHidePlatformBadge(Boolean(b.hidePlatformBadge));
       }
 
       setLoading(false);
@@ -155,6 +159,11 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       const existingBranding = (store.branding || {}) as Record<string, unknown>;
+      const canRemoveBranding = getPlan(store.current_plan_name).features.removeBranding;
+      const nextBranding = {
+        ...existingBranding,
+        ...(canRemoveBranding ? { hidePlatformBadge } : {}),
+      };
 
       const { data: updated, error } = await supabase
         .from("stores")
@@ -163,7 +172,7 @@ export default function SettingsPage() {
           description: description || null,
           currency,
           logo_url: logoUrl || null,
-          branding: { ...existingBranding },
+          branding: nextBranding,
           updated_at: new Date().toISOString(),
         })
         .eq("id", store.id)
@@ -186,7 +195,7 @@ export default function SettingsPage() {
               description,
               currency,
               logo_url: logoUrl || null,
-              branding: { ...existingBranding },
+              branding: nextBranding,
             }
           : null
       );
@@ -535,6 +544,29 @@ export default function SettingsPage() {
                   type="url"
                   className="h-9 text-xs"
                 />
+              </div>
+
+              <div className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
+                    <p className="text-xs text-muted-foreground">
+                      {getPlan(store?.current_plan_name).features.removeBranding
+                        ? "Turn on to remove the PixeoCommerce credit link from your site footer."
+                        : "Available on Basic Site and higher plans."}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Hide Built with PixeoCommerce footer badge"
+                    checked={hidePlatformBadge}
+                    disabled={!getPlan(store?.current_plan_name).features.removeBranding}
+                    onChange={(e) => {
+                      setHidePlatformBadge(e.target.checked);
+                      setSaved(false);
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>

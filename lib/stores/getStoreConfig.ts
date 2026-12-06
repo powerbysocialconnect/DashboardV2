@@ -14,6 +14,12 @@ import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/token
 import { createAdminClient } from "@/lib/supabase/server";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
+import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
+import {
+  extractRawSiteContent,
+  getSiteStarterLayout,
+  hasUsableBodySections,
+} from "@/lib/themes/siteStarterLayout";
 
 function getFallbackCoreConfig(): {
   settings: ThemeSettings;
@@ -144,13 +150,24 @@ export async function getStoreConfig(
           activeThemeCode,
           resolved.sections as Record<string, Record<string, unknown>>
         );
+        const siteMode = isSiteModeStore(store as Record<string, unknown>);
+        const siteContent = extractRawSiteContent(rawThemeSettings);
+        const filteredLayout = siteMode
+          ? mappedLayout.filter((s) => !isSiteModeSkippedSection(s?.type))
+          : mappedLayout;
+        const effectiveHomepageLayout = siteMode
+          ? hasUsableBodySections(filteredLayout, true)
+            ? filteredLayout
+            : [...filteredLayout, ...getSiteStarterLayout(store as Record<string, unknown>, siteContent)]
+          : filteredLayout.length > 0
+          ? filteredLayout
+          : fallback.layout;
 
         return {
           store: store as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
           effectiveThemeSettings: mappedSettings,
-          effectiveHomepageLayout:
-            mappedLayout.length > 0 ? mappedLayout : fallback.layout,
+          effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,
         };
@@ -159,6 +176,20 @@ export async function getStoreConfig(
 
     // Legacy settings shape fallback
     const fallback = getFallbackCoreConfig();
+    const siteMode = isSiteModeStore(store as Record<string, unknown>);
+    const siteContent = extractRawSiteContent(rawThemeSettings);
+    const legacyRawLayout = (themeConfig.homepage_layout as HomepageSection[]) || [];
+    const legacyFiltered = siteMode
+      ? legacyRawLayout.filter((s) => !isSiteModeSkippedSection(s?.type))
+      : legacyRawLayout;
+    const effectiveHomepageLayout = siteMode
+      ? hasUsableBodySections(legacyFiltered, true)
+        ? legacyFiltered
+        : [...legacyFiltered, ...getSiteStarterLayout(store as Record<string, unknown>, siteContent)]
+      : legacyFiltered.length > 0
+      ? legacyFiltered
+      : fallback.layout;
+
     return {
       store: store as unknown as Store,
       themeConfig: themeConfig as StoreThemeConfig,
@@ -166,10 +197,7 @@ export async function getStoreConfig(
         ...fallback.settings,
         ...(rawThemeSettings as ThemeSettings),
       },
-      effectiveHomepageLayout:
-        (themeConfig.homepage_layout as HomepageSection[])?.length > 0
-          ? (themeConfig.homepage_layout as HomepageSection[])
-          : fallback.layout,
+      effectiveHomepageLayout,
       sectionOverrides,
       isUsingNewConfig: true,
     };
@@ -177,6 +205,7 @@ export async function getStoreConfig(
 
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
+  const siteMode = isSiteModeStore(store as Record<string, unknown>);
   const branding = (store.branding as Record<string, unknown>) || {};
   const fallbackSettings: ThemeSettings = {
     ...fallback.settings,
@@ -190,7 +219,9 @@ export async function getStoreConfig(
     store: store as unknown as Store,
     themeConfig: null,
     effectiveThemeSettings: fallbackSettings,
-    effectiveHomepageLayout: fallback.layout,
+    effectiveHomepageLayout: siteMode
+      ? getSiteStarterLayout(store as Record<string, unknown>)
+      : fallback.layout,
     sectionOverrides: [],
     isUsingNewConfig: false,
   };

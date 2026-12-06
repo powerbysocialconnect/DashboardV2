@@ -11,7 +11,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
 export default function CoreHeader() {
-  const { store, sections, isSiteMode: ctxSiteMode } = useStorefront();
+  const { store, headerPages, sections, isSiteMode: ctxSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const { toggleSidebar, toggleSearch, toggleCart } = useUI();
   const { itemCount } = useCart();
@@ -30,10 +30,24 @@ export default function CoreHeader() {
       )}
     >
       <div className="max-w-[1600px] mx-auto h-16 md:h-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 md:gap-4 md:px-8 lg:px-12">
-        <div className="flex items-center">
+        <div className="flex items-center gap-4 min-w-0">
           <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
+          {isSiteMode && headerPages.length > 0 && (
+            <nav className="hidden md:flex items-center gap-4 min-w-0">
+              {headerPages.slice(0, 4).map((page) => (
+                <Link
+                  key={page.slug}
+                  href={getStoreLink(`/${page.slug}`)}
+                  title={page.title}
+                  className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                >
+                  {page.title}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
         {/* Reserve room for two action buttons on each side so the wordmark stays centered. */}
         <div className="flex min-w-0 max-w-[min(60vw,640px,calc(100cqw_-_232px))] justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]">

@@ -1,7 +1,7 @@
 /**
  * PixeoCommerce — Product Reviews Data Contract
  *
- * Stub contract used by themes with `supportsReviews: true` (Terra, Glowing, Velune)
+ * Stub contract used by themes with `supportsReviews: true` (currently enabled on `glowing`; planned for `terra` and `velune` once added)
  * when the store's `reviewsEnabled` setting is turned on.
  * Live stores must never display fake/sample review numbers.
  */

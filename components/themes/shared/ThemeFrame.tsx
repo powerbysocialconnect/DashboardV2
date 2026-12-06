@@ -125,12 +125,12 @@ export function ThemeFrame({
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
   const cartDrawerConfig = useMemo(
-    () => resolveCartDrawerConfig(themeDef, settings, store),
-    [themeDef, settings, store]
+    () => resolveCartDrawerConfig(themeDef, settings),
+    [themeDef, settings]
   );
   const productPageConfig = useMemo(
-    () => resolveProductPageConfig(themeDef, settings, store),
-    [themeDef, settings, store]
+    () => resolveProductPageConfig(themeDef, settings),
+    [themeDef, settings]
   );
   const reviewsEnabled = useMemo(
     () => resolveReviewsEnabled(themeDef, settings, store),

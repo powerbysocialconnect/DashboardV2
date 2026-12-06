@@ -143,34 +143,28 @@ export function inheritStoreProductValue<T>(
 
 export function resolveCartDrawerConfig(
   themeDef?: ThemeDefinition | null,
-  settings?: Record<string, unknown> | null,
-  store?: Record<string, any> | null
+  settings?: Record<string, unknown> | null
 ): CartDrawerConfig {
   const settingsCart = asRecord(settings?.cartDrawer ?? settings?.cart);
-  const storeCart = asRecord(store?.custom_content?.cartDrawer ?? store?.custom_content?.cart);
   return {
     ...DEFAULT_CART_DRAWER_CONFIG,
     ...(themeDef?.cartDrawer || {}),
     ...settingsCart,
-    ...storeCart,
   };
 }
 
 export function resolveProductPageConfig(
   themeDef?: ThemeDefinition | null,
   settings?: Record<string, unknown> | null,
-  store?: Record<string, any> | null,
   product?: Record<string, any> | null
 ): ProductPageConfig {
   const settingsProduct = asRecord(settings?.productPage);
-  const storeProduct = asRecord(store?.custom_content?.productPage);
   const perProduct = asRecord(product?.custom_content?.productPage);
 
   const mergedLabels: ProductInfoBlockLabels = {
     ...DEFAULT_PRODUCT_PAGE_CONFIG.infoBlockLabels,
     ...(themeDef?.productPage?.infoBlockLabels || {}),
     ...asRecord(settingsProduct.infoBlockLabels),
-    ...asRecord(storeProduct.infoBlockLabels),
     ...asRecord(perProduct.infoBlockLabels),
   };
 
@@ -178,7 +172,6 @@ export function resolveProductPageConfig(
     ...DEFAULT_PRODUCT_PAGE_CONFIG,
     ...(themeDef?.productPage || {}),
     ...settingsProduct,
-    ...storeProduct,
     ...perProduct,
     infoBlockLabels: mergedLabels,
   };
@@ -186,7 +179,7 @@ export function resolveProductPageConfig(
 
 /**
  * Reviews slot is only active when:
- * 1. The theme declares `supportsReviews: true` (Terra, Glowing, Velune)
+ * 1. The theme declares `supportsReviews: true`
  * 2. The store setting `reviewsEnabled` is explicitly true (default OFF)
  */
 export function resolveReviewsEnabled(
@@ -197,9 +190,6 @@ export function resolveReviewsEnabled(
   if (!themeDef?.supportsReviews) return false;
   if (typeof store?.reviews_enabled === "boolean") return store.reviews_enabled;
   if (typeof settings?.reviewsEnabled === "boolean") return settings.reviewsEnabled;
-  if (typeof store?.custom_content?.reviewsEnabled === "boolean") {
-    return store.custom_content.reviewsEnabled;
-  }
   return false;
 }
 
@@ -218,11 +208,11 @@ export interface ResolvedProductInfoBlocks {
 
 export function resolveProductContentFields(
   product: Record<string, any> | null | undefined,
-  store: Record<string, any> | null | undefined,
+  storeCustomContent: ContentDoc | null | undefined,
   fallbackCategory?: string | null
 ): ResolvedProductInfoBlocks {
   const pc = (product?.custom_content || null) as ContentDoc | null;
-  const sc = (store?.custom_content || null) as ContentDoc | null;
+  const sc = (storeCustomContent || null) as ContentDoc | null;
 
   const collectionRaw =
     inheritStoreProductValue<string>(pc, sc, "collection_label") ??

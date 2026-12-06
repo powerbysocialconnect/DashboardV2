@@ -18,6 +18,8 @@ import {
   resolveSKU,
 } from "@/lib/commerce/productUtils";
 import { productBadge } from "@/lib/custom-storefront/resolve";
+import { sanitizeRichText } from "@/lib/custom-storefront/sanitize";
+import type { ContentDoc } from "@/lib/custom-storefront/types";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
 import type { ProductReviewsResult } from "@/lib/reviews/types";
 import {
@@ -35,9 +37,14 @@ interface ProductDetailViewProps {
   product: any;
   store: any;
   subdomain?: string;
+  storeCustomContent?: ContentDoc | null;
 }
 
-export default function ProductDetailView({ product, store }: ProductDetailViewProps) {
+export default function ProductDetailView({
+  product,
+  store,
+  storeCustomContent,
+}: ProductDetailViewProps) {
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
   // pc-allow: platform GBP currency fallback
@@ -48,10 +55,9 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
       resolveProductPageConfig(
         ctx?.themeDef,
         ctx?.settings,
-        store ?? ctx?.store,
         product
       ),
-    [ctx?.themeDef, ctx?.settings, store, ctx?.store, product]
+    [ctx?.themeDef, ctx?.settings, product]
   );
 
   const reviewsEnabled = ctx?.reviewsEnabled ?? false;
@@ -199,8 +205,8 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
   })();
 
   const contentFields = useMemo(
-    () => resolveProductContentFields(product, store ?? ctx?.store, categoriesLabel),
-    [product, store, ctx?.store, categoriesLabel]
+    () => resolveProductContentFields(product, storeCustomContent, categoriesLabel),
+    [product, storeCustomContent, categoriesLabel]
   );
 
   const infoBlocks = useMemo(() => {
@@ -758,7 +764,12 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
                               </ul>
                             )
                           )}
-                          {block.body && <p className="whitespace-pre-line">{block.body}</p>}
+                          {block.body && (
+                            <div
+                              className="prose prose-sm max-w-none text-[var(--pc-muted)]"
+                              dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.body) }}
+                            />
+                          )}
                         </div>
                       ))}
                   </div>
@@ -803,7 +814,12 @@ export default function ProductDetailView({ product, store }: ProductDetailViewP
                                   </ul>
                                 )
                               )}
-                              {block.body && <p className="whitespace-pre-line">{block.body}</p>}
+                              {block.body && (
+                            <div
+                              className="prose prose-sm max-w-none text-[var(--pc-muted)]"
+                              dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.body) }}
+                            />
+                          )}
                             </div>
                           )}
                         </div>

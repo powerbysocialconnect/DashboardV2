@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { getContentSchema } from "@/lib/custom-storefront/registry";
+import { loadGlobalContent } from "@/lib/custom-storefront/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import ProductDetailView from "./ProductDetailView";
 
@@ -94,6 +97,10 @@ export default async function ProductPage(props: PageProps) {
 
   if (!product) notFound();
 
+  const storeCustomContent = getContentSchema(store)
+    ? await loadGlobalContent(createAdminClient(), store.id)
+    : null;
+
   const themeCode = config.themeConfig?.theme_code || "core";
 
   return (
@@ -107,7 +114,12 @@ export default async function ProductPage(props: PageProps) {
       headerPages={headerPages}
       footerPages={footerPages}
     >
-      <ProductDetailView product={product} store={store} subdomain={params.subdomain} />
+      <ProductDetailView
+        product={product}
+        store={store}
+        subdomain={params.subdomain}
+        storeCustomContent={storeCustomContent}
+      />
     </ThemeShell>
   );
 }

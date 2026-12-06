@@ -24,6 +24,17 @@ if (!sbUrl || sbUrl.includes(LIVE_PROJECT_REF) || !sbUrl.includes(TEST_PROJECT_R
   );
   process.exit(1);
 }
+if (!previewEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY || !previewEnv.SUPABASE_SERVICE_ROLE_KEY) {
+  console.error("[preview] Missing NEXT_PUBLIC_SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY in .env.preview.local.");
+  process.exit(1);
+}
+for (const localEnvName of [".env.local", ".env"]) {
+  const p = path.join(dashboardDir, localEnvName);
+  if (existsSync(p) && readFileSync(p, "utf8").includes(LIVE_PROJECT_REF)) {
+    console.error(`[preview] REFUSING TO START: ${localEnvName} references the live project (${LIVE_PROJECT_REF}).`);
+    process.exit(1);
+  }
+}
 
 const driptoniaDir =
   process.env.DRIPTONIA_DIR ||
@@ -52,6 +63,11 @@ if (existsSync(path.join(driptoniaDir, "package.json"))) {
         ...process.env,
         PORT: "3001",
         PIXEO_API_BASE: "http://localhost:3000/api/headless",
+        NEXT_PUBLIC_PIXEO_API_BASE: "http://localhost:3000",
+        PIXEO_STORE_ID:
+          previewEnv.DRIPTONIA_STORE_ID || "22222222-2222-4222-8222-222222222201",
+        NEXT_PUBLIC_PIXEO_STORE_ID:
+          previewEnv.DRIPTONIA_STORE_ID || "22222222-2222-4222-8222-222222222201",
         DRIPTONIA_STORE_ID:
           previewEnv.DRIPTONIA_STORE_ID || "22222222-2222-4222-8222-222222222201",
       },

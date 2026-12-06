@@ -46,8 +46,6 @@ if (!dbPassword) {
   process.exit(1);
 }
 
-const dbUrl = `postgresql://postgres.${TEST_PROJECT_REF}:${dbPassword}@aws-1-eu-west-2.pooler.supabase.com:5432/postgres`;
-
 function findPsql(): string {
   if (process.env.PSQL_BIN) return process.env.PSQL_BIN;
   const candidates = [
@@ -64,9 +62,30 @@ function findPsql(): string {
 const psql = findPsql();
 
 function runPsql(args: string[]) {
-  execFileSync(psql, [dbUrl, "-v", "ON_ERROR_STOP=1", ...args], {
-    stdio: "inherit",
-  });
+  execFileSync(
+    psql,
+    [
+      "-h",
+      "aws-1-eu-west-2.pooler.supabase.com",
+      "-p",
+      "5432",
+      "-U",
+      `postgres.${TEST_PROJECT_REF}`,
+      "-d",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+      ...args,
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        PGPASSWORD: dbPassword,
+        PGSSLMODE: "require",
+      },
+    }
+  );
 }
 
 console.log("[preview:reset] Wiping public objects + seeded auth data on pixeocommerce-test...");

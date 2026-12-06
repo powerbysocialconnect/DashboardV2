@@ -25,3 +25,4 @@ Both scripts (`preview` and `preview:reset`) refuse to run if the Supabase URL o
 ```bash
 npm run preview:reset
 ```
+`preview:reset` drops and recreates all `public` tables on `cxxejzrxeqydygwxpalz` (never live) and re-applies migrations + `seed.sql` (uses `PIXEOCOMMERCE_TEST_DB_PASSWORD` from env or the OpenBot vault).

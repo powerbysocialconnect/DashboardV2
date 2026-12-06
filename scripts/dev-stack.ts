@@ -60,6 +60,9 @@ async function main() {
           ...process.env,
           PORT: "3001",
           PIXEO_API_BASE: "http://localhost:3000/api/headless",
+          NEXT_PUBLIC_PIXEO_API_BASE: "http://localhost:3000",
+          PIXEO_STORE_ID: "22222222-2222-4222-8222-222222222201",
+          NEXT_PUBLIC_PIXEO_STORE_ID: "22222222-2222-4222-8222-222222222201",
           DRIPTONIA_STORE_ID: "22222222-2222-4222-8222-222222222201",
         },
       })

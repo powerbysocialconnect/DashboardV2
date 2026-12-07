@@ -65,6 +65,7 @@ export const morrowfenTheme: ThemeDefinition = {
     orderNoteEnabled: true,
     orderNoteLabel: "Order note",
     upsellEnabled: true,
+    upsellMaxItems: 1,
     upsellHeading: "Complete the edit",
     deliveryNoteText: "Delivery calculated at checkout.",
   },
@@ -242,7 +243,7 @@ export const morrowfenTheme: ThemeDefinition = {
               { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
             ],
           },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
         ],
       }),
       { style: "columns" }

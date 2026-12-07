@@ -2,7 +2,6 @@
 
 import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
-import { ThemeFonts } from "@/components/themes/shared/ThemeFonts";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
@@ -61,7 +60,6 @@ export default function MotionThemeLayout(props: ThemeLayoutProps) {
       header={MotionHeader}
       footer={MotionFooter}
     >
-      <ThemeFonts />
       <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
       {children ??
         activeSections.map((section: any, idx: number) => (

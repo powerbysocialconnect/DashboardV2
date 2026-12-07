@@ -96,3 +96,22 @@ export function resolveProductTabs(
     .sort((a, b) => a.position - b.position || a.order - b.order)
     .map(({ key, title, html }) => ({ key, title, html }));
 }
+
+/**
+ * Theme wording for the standard tabs (from resolveProductPageConfig(...).infoBlockLabels).
+ * Pass the result as `themeTitles` everywhere tabs are shown, storefront and dashboard preview,
+ * so an untouched "Shipping & Returns" reads the same as the theme (e.g. "Delivery & returns").
+ */
+export function themeTabTitles(labels?: {
+  details?: string;
+  materials?: string;
+  sizeFit?: string;
+  shippingReturns?: string;
+} | null): Record<string, string | undefined> {
+  return {
+    details: labels?.details,
+    materials: labels?.materials,
+    size_fit: labels?.sizeFit,
+    shipping_returns: labels?.shippingReturns,
+  };
+}

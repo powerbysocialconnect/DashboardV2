@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { toCheckoutItem, type CartLineLike } from "@/lib/commerce/cartLine";
 
 export interface ClientShippingOption {
   rateId: string;
@@ -30,7 +31,7 @@ const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: n
  */
 export function useShippingQuote(input: {
   storeId: string | null | undefined;
-  items: { product_id: string; variant_id?: string | null; quantity: number }[];
+  items: CartLineLike[];
   country?: string | null;
   postcode?: string | null;
   discountCode?: string | null;
@@ -40,7 +41,7 @@ export function useShippingQuote(input: {
   const body = useMemo(
     () =>
       JSON.stringify({
-        items: input.items.map((i) => ({ productId: i.product_id, variantId: i.variant_id || null, quantity: i.quantity })),
+        items: input.items.map((i) => toCheckoutItem(i)),
         dest: input.country ? { country: input.country, postcode: input.postcode || null } : null,
         discount_code: input.discountCode || null,
       }),

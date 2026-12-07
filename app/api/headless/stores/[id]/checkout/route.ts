@@ -14,6 +14,7 @@ import {
   headlessJson,
 } from "@/lib/headless/http";
 import { assertStoreCanSell } from "@/lib/headless/storeGate";
+import { describeModifiers, encodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
@@ -30,6 +31,11 @@ const CheckoutItemSchema = z.object({
   productId: z.string().uuid(),
   variantId: z.string().uuid().optional().nullable(),
   quantity: z.number().int().min(1).max(99).optional().default(1),
+  modifiers: z
+    .array(z.object({ id: z.string().uuid(), value: z.union([z.string().max(1000), z.boolean()]) }))
+    .max(30)
+    .optional()
+    .nullable(),
 });
 
 const CheckoutBodySchema = z.object({
@@ -189,10 +195,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         currency,
         product_data: {
           name: line.name,
+          ...(line.modifiers.length ? { description: describeModifiers(line.modifiers).slice(0, 1000) } : {}),
           images: line.image ? [line.image] : [],
           metadata: {
             supabase_product_id: line.productId,
             supabase_variant_id: line.variantId || "",
+            ...encodeModifiersMetadata(line.modifiers),
           },
         },
         unit_amount: toMinorUnits(line.unitAmount),

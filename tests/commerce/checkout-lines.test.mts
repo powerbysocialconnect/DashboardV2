@@ -108,3 +108,48 @@ test("digital-only carts need no shipping", () => {
   );
   assert.equal(r.ok && r.needsShipping, false);
 });
+
+test("modifiers are priced from the product row and added to the unit price", () => {
+  const mods = [
+    { id: "m1", kind: "text", label: "Monogram", required: false, max_length: 3, price_delta: 5, options: [] },
+    { id: "m2", kind: "checkbox", label: "Gift wrap", required: false, max_length: 100, price_delta: 2.5, options: [] },
+  ];
+  const r = buildCheckoutLines(
+    [{ productId: P1, quantity: 2, modifiers: [{ id: "m1", value: "ABC" }, { id: "m2", value: true }] }],
+    new Map([[P1, product({ product_modifiers: mods })]]),
+    NOW
+  );
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.equal(r.lines[0].unitAmount, 37.5);
+  assert.equal(r.subtotal, 75);
+  assert.deepEqual(r.lines[0].modifiers.map((m) => m.value), ["ABC", "Yes"]);
+});
+
+test("invalid modifiers are refused with 422 MODIFIER_INVALID", () => {
+  const mods = [{ id: "m1", kind: "text", label: "Monogram", required: true, max_length: 3, price_delta: 5, options: [] }];
+  for (const modifiers of [undefined, [{ id: "m1", value: "ABCD" }], [{ id: "zz", value: "x" }]]) {
+    const r = buildCheckoutLines(
+      [{ productId: P1, quantity: 1, modifiers } as any],
+      new Map([[P1, product({ product_modifiers: mods })]]),
+      NOW
+    );
+    assert.equal(r.ok, false);
+    if (!r.ok) {
+      assert.equal(r.status, 422);
+      assert.equal(r.code, "MODIFIER_INVALID");
+    }
+  }
+});
+
+test("variant sale price follows the product sale window", () => {
+  const variants = [{ id: V1, price: 40, sale_price: 32, stock: 3, active: true, product_variant_options: [] }];
+  const inWindow = buildCheckoutLines([{ productId: P1, variantId: V1, quantity: 1 }], new Map([[P1, product({ product_variants: variants })]]), NOW);
+  assert.equal(inWindow.ok && inWindow.lines[0].unitAmount, 32);
+  const after = buildCheckoutLines(
+    [{ productId: P1, variantId: V1, quantity: 1 }],
+    new Map([[P1, product({ product_variants: variants })]]),
+    new Date("2026-12-21T00:00:00Z")
+  );
+  assert.equal(after.ok && after.lines[0].unitAmount, 40);
+});

@@ -4,11 +4,14 @@
  */
 import { getEffectivePrice } from "./pricing";
 import { isPurchasable, isViewable } from "./eligibility";
+import { MODIFIER_SELECT, resolveModifiers, type ModifierInput, type ModifierSelection } from "./modifiers";
 
 export interface CheckoutItemInput {
   productId: string;
   variantId?: string | null;
   quantity: number;
+  /** Shopper's add-on choices; priced on the server from product_modifiers. */
+  modifiers?: ModifierInput[] | null;
 }
 
 export interface CheckoutLine {
@@ -16,8 +19,9 @@ export interface CheckoutLine {
   variantId: string | null;
   name: string;
   image: string | null;
-  /** Unit price in major units (e.g. 30.00). */
+  /** Unit price in major units (e.g. 30.00), modifiers included. */
   unitAmount: number;
+  modifiers: ModifierSelection[];
   quantity: number;
   requiresShipping: boolean;
   weightKg: number;
@@ -33,9 +37,10 @@ export const CHECKOUT_PRODUCT_SELECT = `
   image_urls, stock, status, visibility, active, track_inventory, inventory_policy,
   requires_shipping, product_type, weight, shipping_profile_id,
   product_variants(
-    id, sku, price, compare_at_price, stock, image_url, active,
+    id, sku, price, compare_at_price, sale_price, weight, stock, image_url, active,
     product_variant_options(product_option_values(value, product_option_groups(name)))
-  )
+  ),
+  ${MODIFIER_SELECT}
 `;
 
 function variantLabel(product: any, variant: any): string {
@@ -57,7 +62,8 @@ function fail(status: number, code: string, message: string): CheckoutLinesResul
 export function buildCheckoutLines(
   items: CheckoutItemInput[],
   productsById: Map<string, any>,
-  now: Date
+  now: Date,
+  opts: { modifiers?: "strict" | "lenient" } = {}
 ): CheckoutLinesResult {
   const lines: CheckoutLine[] = [];
   const requestedByStockKey = new Map<string, number>();
@@ -108,7 +114,15 @@ export function buildCheckoutLines(
             sale_ends_at: product.sale_ends_at ?? null,
           }
         : product;
-    const unitAmount = getEffectivePrice(priceInput, now).price;
+    let mods = resolveModifiers(product.product_modifiers || [], item.modifiers);
+    if (!mods.ok && opts.modifiers === "lenient") {
+      // Shipping quotes run before the shopper has filled every field; price what is valid so far.
+      mods = { ok: true, selections: [], total: 0, key: "" };
+    }
+    if (!mods.ok) {
+      return fail(422, mods.code, `${product.name}: ${mods.message}`);
+    }
+    const unitAmount = Math.round((getEffectivePrice(priceInput, now).price + mods.total) * 100) / 100;
 
     const requiresShipping = product.product_type !== "digital" && product.requires_shipping !== false;
     if (requiresShipping) needsShipping = true;
@@ -119,6 +133,7 @@ export function buildCheckoutLines(
       name: displayName,
       image: variant?.image_url || product.image_urls?.[0] || null,
       unitAmount,
+      modifiers: mods.selections,
       quantity: item.quantity,
       requiresShipping,
       weightKg: Number(variant?.weight ?? product.weight ?? 0) || 0,

@@ -22,6 +22,11 @@ const BodySchema = z.object({
         productId: z.string().uuid(),
         variantId: z.string().uuid().optional().nullable(),
         quantity: z.number().int().min(1).max(99).optional().default(1),
+        modifiers: z
+          .array(z.object({ id: z.string().uuid(), value: z.union([z.string().max(1000), z.boolean()]) }))
+          .max(30)
+          .optional()
+          .nullable(),
       })
     )
     .max(50),
@@ -81,7 +86,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .eq("store_id", storeId);
     if (error) throw new Error(error.message);
 
-    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date());
+    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date(), {
+      modifiers: "lenient",
+    });
     if (!built.ok) {
       return reply({ error: { code: built.code, message: built.message } }, built.status);
     }

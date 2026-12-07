@@ -85,6 +85,8 @@ export default async function ProductPage(props: PageProps) {
         sku,
         price,
         compare_at_price,
+        sale_price,
+        weight,
         stock,
         image_url,
         active,
@@ -93,7 +95,8 @@ export default async function ProductPage(props: PageProps) {
           option_value_id,
           product_option_values(id, value, option_group_id)
         )
-      )
+      ),
+      product_modifiers(id, kind, label, help_text, required, max_length, price_delta, options, position)
     `)
     .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
     .eq("store_id", store.id)

@@ -11,6 +11,7 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { toCheckoutItem } from "@/lib/commerce/cartLine";
 
 /**
  * CART CONTENT COMPONENT
@@ -52,11 +53,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map(item => ({
-            productId: item.product_id,
-            variantId: item.variant_id,
-            quantity: item.quantity
-          })),
+          items: items.map((item) => toCheckoutItem(item as any)),
           discount_code: discount?.code || null,
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/cart`,

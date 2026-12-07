@@ -1,0 +1,223 @@
+import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
+import {
+  createAnnouncementBarSection,
+  createHeaderSection,
+  createHeroSection,
+  createServiceFeaturesSection,
+  createFeaturedProductsSection,
+  createPromoTilesSection,
+  createBrandStatementSection,
+  createNewsletterSection,
+  createSocialGallerySection,
+  createFooterSection,
+} from "@/lib/themes/sectionBuilders";
+
+/** Sets default values on fields a builder already declares (image paths, select defaults). */
+function withFieldDefaults(
+  section: ThemeSectionDefinition,
+  defaults: Record<string, unknown>
+): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: section.fields.map((f) =>
+      f.key in defaults ? { ...f, defaultValue: defaults[f.key] } : f
+    ),
+  };
+}
+
+/**
+ * Velune — "Velune Strand" demo. Free tier. Soft lilac hair & beauty storefront:
+ * split hero, lilac text strip, three-up product grid, pill buttons, serif headings.
+ * Defaults come from the signed-off Stage 1 demo (themes-demo/velune/data.js).
+ */
+export const veluneTheme: ThemeDefinition = {
+  code: "velune",
+  name: "Velune",
+  version: 1,
+  supportsReviews: false,
+  description:
+    "A soft lilac beauty theme with a split hero, serif headings, lilac strip and pill buttons.",
+  minPlan: "Launch Store",
+
+  editableTokens: [
+    { key: "background", label: "Page Background", type: "color", defaultValue: "#F7F3F9" },
+    { key: "surface", label: "Surface / Card Background", type: "color", defaultValue: "#E3D3F2" },
+    { key: "text", label: "Body Text Color", type: "color", defaultValue: "#2A1A35" },
+    { key: "muted", label: "Muted Text Color", type: "color", defaultValue: "#6B5A75" },
+    { key: "accent", label: "Accent / Button Color", type: "color", defaultValue: "#331E40" },
+    { key: "accentText", label: "Button Text Color", type: "color", defaultValue: "#FFFFFF" },
+    { key: "border", label: "Border Color", type: "color", defaultValue: "#CFC8D4" },
+    { key: "headingFont", label: "Heading Font", type: "font", defaultValue: "Gelasio" },
+    { key: "bodyFont", label: "Body Font", type: "font", defaultValue: "Arimo" },
+    { key: "radius", label: "Corner Radius (px)", type: "text", defaultValue: "0" },
+    { key: "buttonStyle", label: "Button Style", type: "text", defaultValue: "pill" },
+  ],
+
+  editableSections: [
+    createAnnouncementBarSection({
+      defaultText: "Complimentary UK delivery on qualifying orders",
+      defaultBg: "#331E40",
+      defaultTextColor: "#FFFFFF",
+    }),
+
+    withFieldDefaults(
+      createHeaderSection({
+        defaultLogoText: "",
+        defaultSticky: true,
+        supportsToggle: false,
+        extraFields: [
+          { key: "searchLabel", label: "Search Link Label", type: "text", defaultValue: "Search" },
+          { key: "bagLabel", label: "Bag Link Label", type: "text", defaultValue: "Bag" },
+        ],
+      }),
+      { iconStyle: "text" }
+    ),
+
+    withFieldDefaults(
+      createHeroSection({
+        defaultHeading: "Hair with presence.",
+        defaultSubheading: "A glossy S-wave with movement from root to tip.",
+        defaultCtaLabel: "Shop the edit",
+        defaultCtaLink: "/collections/all",
+        variants: [
+          { label: "Split", value: "split" },
+          { label: "Overlay Card", value: "overlay-card" },
+          { label: "Centered", value: "centered" },
+          { label: "Minimal", value: "minimal" },
+        ],
+        defaultVariant: "split",
+      }),
+      {
+        desktopImage: "/themes/velune/hero.webp",
+        eyebrow: "The Texture Edit",
+        imageSide: "right",
+        panelColor: "#E3D3F2",
+      }
+    ),
+
+    withFieldDefaults(
+      createServiceFeaturesSection({
+        defaults: [
+          { title: "UK delivery", subtitle: "" },
+          { title: "Easy returns", subtitle: "" },
+          { title: "Shop the collection", subtitle: "" },
+        ],
+      }),
+      { style: "strip", stripBgColor: "#B898CC", separator: "/" }
+    ),
+
+    createFeaturedProductsSection({
+      defaultHeading: "The Texture Edit",
+      defaultCtaLabel: "Explore all →",
+      defaultCtaLink: "/collections/all",
+      defaultLimit: 3,
+      defaultColumns: "3",
+      variants: [
+        { label: "Grid", value: "grid" },
+        { label: "Compact Grid", value: "compact" },
+      ],
+      defaultVariant: "compact",
+    }),
+
+    // Optional extras — off by default (not in Iris's final mockup).
+    createBrandStatementSection({
+      defaultEnabled: false,
+      defaultHeading: "Texture, your way",
+      defaultBody: "Human hair bundles and edits chosen for movement, shine and wear.",
+    }),
+    createPromoTilesSection({ defaultEnabled: false }),
+    createNewsletterSection({
+      defaultEnabled: false,
+      defaultHeading: "Join the Velune list",
+      defaultSubheading: "New textures and care notes, straight to your inbox.",
+      defaultButtonLabel: "Sign up",
+    }),
+    createSocialGallerySection({
+      defaultEnabled: false,
+      defaultHeading: "Worn by you",
+      defaultHandle: "",
+      imageCount: 6,
+    }),
+
+    withFieldDefaults(
+      createFooterSection({
+        defaultBrandName: "",
+        defaultBrandDescription: "",
+        defaultCopyright: "",
+        supportsToggle: false,
+        extraFields: [
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+        ],
+      }),
+      { style: "minimal" }
+    ),
+  ],
+
+  productPage: {
+    showBreadcrumbs: false,
+    galleryLayout: "thumbs-left",
+    optionStyle: "buttons",
+    infoBlockStyle: "accordion",
+    infoBlockSurface: "plain",
+    infoBlockLabels: {
+      details: "Details & care",
+      materials: "Materials",
+      sizeFit: "Size & fit",
+      shippingReturns: "Delivery & returns",
+    },
+    addToCartLabel: "Add to bag",
+    showPriceInButton: true,
+    showQuantity: false,
+    showBuyNow: false,
+    showLowStockNote: true,
+    lowStockThreshold: 5,
+    lowStockTemplate: "Only {count} left",
+    soldOutStyle: "strike-label",
+    trustRowEnabled: true,
+    trustRowStyle: "text",
+    trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+    showRelatedProducts: true,
+    relatedHeading: "You may also like",
+    relatedCtaLabel: "Explore all",
+    relatedCount: 3,
+  },
+
+  cartDrawer: {
+    cartType: "drawer",
+    title: "Your bag",
+    freeDeliveryEnabled: true,
+    freeDeliveryThreshold: 75,
+    freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
+    freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
+    orderNoteEnabled: false,
+    upsellEnabled: true,
+    upsellHeading: "Complete the edit",
+    upsellSource: "related",
+    upsellMaxItems: 2,
+    deliveryNoteText: "Delivery calculated at checkout.",
+  },
+
+  brandingSpec: {
+    logo: {
+      recommendedSize: "500 × 120 px",
+      maxWidth: 1000,
+      maxHeight: 300,
+      maxBytesMb: 5,
+    },
+    hero: {
+      recommendedSize: "1440 × 1200 px",
+      aspectRatio: "6:5",
+      mobileRecommendedSize: "1080 × 1350 px",
+      mobileAspectRatio: "4:5",
+    },
+    colorPresets: [
+      { name: "Lilac", background: "#F7F3F9", surface: "#E3D3F2", text: "#2A1A35", accent: "#331E40", accentText: "#FFFFFF" },
+      { name: "Blush", background: "#FBF5F4", surface: "#F1DEDA", text: "#2E1C1A", accent: "#7A3E3A", accentText: "#FFFFFF" },
+      { name: "Honey", background: "#FBF7F0", surface: "#EEDFC6", text: "#2B2116", accent: "#2B2116", accentText: "#FBF7F0" },
+      { name: "Plum Night", background: "#1E1226", surface: "#331E40", text: "#F7F3F9", accent: "#E3D3F2", accentText: "#1E1226" },
+    ],
+  },
+};
+
+export const theme = veluneTheme;
+export default veluneTheme;

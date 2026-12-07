@@ -29,5 +29,14 @@ export async function resolve(specifier, context, next) {
     const file = tryFile(base);
     if (file) return next(pathToFileURL(file).href, context);
   }
-  return next(specifier, context);
+  try {
+    return await next(specifier, context);
+  } catch (err) {
+    // Packages such as `next` ship extension-ful entrypoints and no ESM "exports"
+    // map for subpaths, so retry the bare specifier with ".js".
+    if (!base && err?.code === "ERR_MODULE_NOT_FOUND" && !specifier.endsWith(".js")) {
+      return next(`${specifier}.js`, context);
+    }
+    throw err;
+  }
 }

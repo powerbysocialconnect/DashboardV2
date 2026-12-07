@@ -41,7 +41,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive } from "lucide-react";
+import { toast } from "sonner";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
@@ -49,6 +50,25 @@ import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const PAGE_SIZE = 10;
+
+const STATUS_FILTERS = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+  { value: "archived", label: "Archived" },
+] as const;
+
+/** One or two badges per row: the status, plus how the product is shown when it is not fully visible. */
+function statusBadges(product: any): { label: string; variant: "default" | "secondary" | "outline" }[] {
+  const status: string = product.status || (product.active === false ? "draft" : "active");
+  const out: { label: string; variant: "default" | "secondary" | "outline" }[] = [];
+  if (status === "draft") out.push({ label: "Draft", variant: "secondary" });
+  else if (status === "archived") out.push({ label: "Archived", variant: "outline" });
+  else out.push({ label: "Active", variant: "default" });
+  if (product.visibility === "catalog_hidden") out.push({ label: "Link only", variant: "outline" });
+  else if (product.visibility === "hidden") out.push({ label: "Hidden", variant: "outline" });
+  return out;
+}
 
 function ProductsTableSkeleton() {
   return (
@@ -86,13 +106,16 @@ export default function ProductsPage() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [archiving, setArchiving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [entitlements, setEntitlements] = useState<StoreEntitlements | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
   const loadProducts = useCallback(
-    async (storeId: string, pageNum: number, searchTerm: string, catId: string) => {
+    async (storeId: string, pageNum: number, searchTerm: string, catId: string, statusValue: string) => {
       const from = pageNum * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
@@ -107,6 +130,9 @@ export default function ProductsPage() {
         .order("created_at", { ascending: false })
         .range(from, to);
 
+      if (statusValue && statusValue !== "all") {
+        query = query.eq("status", statusValue);
+      }
       if (searchTerm.trim()) {
         query = query.ilike("name", `%${searchTerm.trim()}%`);
       }
@@ -172,7 +198,7 @@ export default function ProductsPage() {
       if (entData) {
         setEntitlements(entData);
       }
-      await loadProducts(currentStore.id, 0, "", "all");
+      await loadProducts(currentStore.id, 0, "", "all", "all");
       setLoading(false);
     }
 
@@ -183,15 +209,17 @@ export default function ProductsPage() {
     if (!store) return;
     const timeout = setTimeout(() => {
       setPage(0);
-      loadProducts(store.id, 0, search, categoryFilter);
+      loadProducts(store.id, 0, search, categoryFilter, statusFilter);
+      setSelected([]);
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search, categoryFilter, store, loadProducts]);
+  }, [search, categoryFilter, statusFilter, store, loadProducts]);
 
   useEffect(() => {
     if (!store) return;
-    loadProducts(store.id, page, search, categoryFilter);
-  }, [page, store, search, categoryFilter, loadProducts]);
+    setSelected([]);
+    loadProducts(store.id, page, search, categoryFilter, statusFilter);
+  }, [page, store, search, categoryFilter, statusFilter, loadProducts]);
 
   const handleDelete = async (productId: string) => {
     if (!store) return;
@@ -204,10 +232,32 @@ export default function ProductsPage() {
       .eq("store_id", store.id);
 
     if (!error) {
-      await loadProducts(store.id, page, search, categoryFilter);
+      await loadProducts(store.id, page, search, categoryFilter, statusFilter);
     }
     setDeleting(null);
   };
+
+  // Archiving keeps the product row (and its order history); it only hides it from the store.
+  const archiveProducts = async (ids: string[], restore = false) => {
+    if (!store || ids.length === 0) return;
+    setArchiving(true);
+    const { error } = await supabase
+      .from("products")
+      .update(restore ? { status: "draft", active: false } : { status: "archived", active: false })
+      .in("id", ids)
+      .eq("store_id", store.id);
+    if (error) {
+      toast.error(restore ? "Could not restore the selected products." : "Could not archive the selected products.");
+    } else {
+      toast.success(restore ? `${ids.length} restored as draft` : ids.length === 1 ? "Product archived" : `${ids.length} products archived`);
+      setSelected([]);
+      await loadProducts(store.id, page, search, categoryFilter, statusFilter);
+    }
+    setArchiving(false);
+  };
+
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
@@ -292,6 +342,18 @@ export default function ProductsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="min-h-11 w-full sm:w-[180px]" aria-label="Filter by status">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTERS.map((s) => (
+                  <SelectItem key={s.value} value={s.value}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -302,16 +364,55 @@ export default function ProductsPage() {
           <CardTitle className="text-lg">
             {totalCount} product{totalCount !== 1 ? "s" : ""}
           </CardTitle>
+          {selected.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <span className="text-sm text-muted-foreground">{selected.length} selected</span>
+              {statusFilter === "archived" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={archiving}
+                  onClick={() => archiveProducts(selected, true)}
+                >
+                  {archiving ? "Restoring..." : "Restore as draft"}
+                </Button>
+              ) : (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button type="button" variant="outline" className="min-h-11" disabled={archiving}>
+                      <Archive className="mr-2 h-4 w-4" />
+                      {archiving ? "Archiving..." : "Archive"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Archive {selected.length} product{selected.length !== 1 ? "s" : ""}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Archived products disappear from your store but keep their order history. You can restore them from the Archived filter.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+                      <AlertDialogAction className="min-h-11" onClick={() => archiveProducts(selected)}>
+                        Archive
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           {products.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <p className="text-sm text-muted-foreground">
-                {search || categoryFilter !== "all"
-                  ? "No products match your filters."
+                {search || categoryFilter !== "all" || statusFilter !== "all"
+                  ? statusFilter === "archived" && !search && categoryFilter === "all" ? "No archived products." : "No products match your filters."
                   : "No products yet. Add your first product to get started."}
               </p>
-              {!search && categoryFilter === "all" && (
+              {!search && categoryFilter === "all" && statusFilter === "all" && (
                 <Button asChild className="mt-4">
                   <Link href="/dashboard/products/new">
                     <Plus className="mr-2 h-4 w-4" />
@@ -325,21 +426,43 @@ export default function ProductsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[60px]">Image</TableHead>
+                    <TableHead className="w-[44px] px-0">
+                      <label className="flex h-11 w-11 cursor-pointer items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all products on this page"
+                          className="h-4 w-4"
+                          checked={products.length > 0 && products.every((p) => selected.includes(p.id))}
+                          onChange={(e) => setSelected(e.target.checked ? products.map((p) => p.id) : [])}
+                        />
+                      </label>
+                    </TableHead>
+                    <TableHead className="hidden w-[60px] sm:table-cell">Image</TableHead>
                     <TableHead>Name</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Stock</TableHead>
+                    <TableHead className="hidden sm:table-cell">Price</TableHead>
+                    <TableHead className="hidden sm:table-cell">Stock</TableHead>
                     <TableHead className="hidden md:table-cell">
                       Category
                     </TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden sm:table-cell">Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {products.map((product) => (
                     <TableRow key={product.id}>
-                      <TableCell>
+                      <TableCell className="px-0">
+                        <label className="flex h-11 w-11 cursor-pointer items-center justify-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${product.name}`}
+                            className="h-4 w-4"
+                            checked={selected.includes(product.id)}
+                            onChange={() => toggleSelected(product.id)}
+                          />
+                        </label>
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {product.image_urls?.[0] ? (
                           <div className="relative h-10 w-10 overflow-hidden rounded-md border">
                             <Image
@@ -358,8 +481,20 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell className="max-w-[12rem] break-words font-medium">
                         {product.name}
+                        <div className="mt-1 text-sm font-normal text-muted-foreground sm:hidden">
+                          {hasVariants(product)
+                            ? `From ${formatPrice(resolvePrice(product, (product as any).product_variants?.find((v: any) => v.is_default) || (product as any).product_variants?.[0]))}`
+                            : formatPrice(product.price)}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                          {statusBadges(product).map((b) => (
+                            <Badge key={b.label} variant={b.variant}>
+                              {b.label}
+                            </Badge>
+                          ))}
+                        </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {hasVariants(product) ? (
                           <span className="text-xs text-muted-foreground italic">
                             From {formatPrice(resolvePrice(product, (product as any).product_variants?.find((v: any) => v.is_default) || (product as any).product_variants?.[0]))}
@@ -368,7 +503,7 @@ export default function ProductsPage() {
                           formatPrice(product.price)
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {hasVariants(product) ? (
                           <div className="flex flex-col">
                             <span className="font-medium">{getTotalVariantStock(product)}</span>
@@ -393,18 +528,22 @@ export default function ProductsPage() {
                       <TableCell className="hidden md:table-cell">
                         {getCategoryNames(product)}
                       </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={product.active ? "default" : "secondary"}
-                        >
-                          {product.active ? "Active" : "Inactive"}
-                        </Badge>
+                      <TableCell className="hidden sm:table-cell">
+                        <div className="flex flex-wrap gap-1">
+                          {statusBadges(product).map((b) => (
+                            <Badge key={b.label} variant={b.variant}>
+                              {b.label}
+                            </Badge>
+                          ))}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-11 w-11"
+                            aria-label={`Edit ${product.name}`}
                             onClick={() =>
                               router.push(
                                 `/dashboard/products/${product.id}`
@@ -418,7 +557,8 @@ export default function ProductsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="text-destructive hover:text-destructive"
+                                className="h-11 w-11 text-destructive hover:text-destructive"
+                                aria-label={`Delete ${product.name}`}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

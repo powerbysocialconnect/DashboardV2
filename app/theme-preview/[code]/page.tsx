@@ -7,37 +7,49 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
 import { applyShowcase, type ThemeShowcase } from "@/lib/themes/showcase";
+import {
+  isShowcaseOnlyRequest,
+  sanitizePreviewParams,
+  type PreviewAccess,
+} from "@/lib/themes/previewAccess";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
 
-async function canAccessPreview(): Promise<boolean> {
-  if (process.env.NODE_ENV !== "production") return true;
+async function canAccessPreview(isShowcaseOnly: boolean): Promise<PreviewAccess> {
+  if (process.env.NODE_ENV !== "production") {
+    return { allowed: true, isAdmin: true };
+  }
   try {
     const supabase = await createServerSupabaseClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return false;
+    if (!user) return { allowed: false, isAdmin: false };
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("is_admin")
       .eq("id", user.id)
       .maybeSingle();
-    return profile?.is_admin === true;
-  } catch {
-    return false;
-  }
-}
+    if (profile?.is_admin === true) {
+      return { allowed: true, isAdmin: true };
+    }
 
-function decodeBase64Json(raw?: string): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    const json = Buffer.from(raw, "base64").toString("utf8");
-    const parsed = JSON.parse(json);
-    return parsed && typeof parsed === "object" ? parsed : {};
+    if (!isShowcaseOnly) {
+      return { allowed: false, isAdmin: false };
+    }
+
+    const { data: ownedStore } = await supabase
+      .from("stores")
+      .select("id")
+      .eq("owner_id", user.id)
+      .limit(1)
+      .maybeSingle();
+
+    return { allowed: Boolean(ownedStore), isAdmin: false };
   } catch {
-    return {};
+    return { allowed: false, isAdmin: false };
   }
 }
 
@@ -48,26 +60,29 @@ export default async function ThemePreviewPage({
   params: Promise<{ code: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const allowed = await canAccessPreview();
-  if (!allowed) notFound();
-
   const { code } = await params;
   const sp = await searchParams;
+  const storeSubdomain =
+    typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
+  const isShowcaseOnly = isShowcaseOnlyRequest(sp);
+
+  const access = await canAccessPreview(isShowcaseOnly);
+  if (!access.allowed) notFound();
+
   const themeDef = getThemeByCode(code);
   if (!themeDef) notFound();
 
-  const productCount = sp.products !== undefined ? Number(sp.products) : 12;
-  const categoryCount = sp.categories !== undefined ? Number(sp.categories) : 4;
-  const currency = typeof sp.currency === "string" && sp.currency ? sp.currency : "GBP";
-  const showLogo = sp.logo === "1";
-  const page = typeof sp.page === "string" && sp.page ? sp.page : "home";
-  const storeSubdomain =
-    typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
-
-  const tokenOverrides = decodeBase64Json(typeof sp.tokens === "string" ? sp.tokens : undefined);
-  const urlSectionOverrides = decodeBase64Json(
-    typeof sp.sections === "string" ? sp.sections : undefined
-  );
+  const {
+    productCount,
+    categoryCount,
+    currency,
+    showLogo,
+    page,
+    tokenOverrides,
+    urlSectionOverrides,
+    productId,
+    isSiteModePreview,
+  } = sanitizePreviewParams(access, sp);
 
   // ?showcase=1 renders the theme with its own demo brand and photos (picker screenshots).
   let showcase: ThemeShowcase | null = null;
@@ -184,7 +199,6 @@ export default async function ThemePreviewPage({
     previewData = showcase ? applyShowcase(baseFixture, showcase) : baseFixture;
   }
 
-  const isSiteModePreview = sp.siteMode === "1";
   if (isSiteModePreview) {
     previewData = {
       ...previewData,
@@ -200,7 +214,7 @@ export default async function ThemePreviewPage({
     <ThemePreviewClient
       themeCode={themeDef.code}
       page={page}
-      productId={typeof sp.product === "string" ? sp.product : undefined}
+      productId={productId}
       fixture={previewData}
       settings={settings}
       sections={isSiteModePreview ? [] : sections}

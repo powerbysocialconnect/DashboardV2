@@ -57,7 +57,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
           <span className="text-[10px] md:text-[11px] uppercase font-bold tracking-[0.25em] text-[var(--pc-text)]">
             {t.searchProducts}
           </span>
-          <button onClick={closeSearch} className="p-2 -mr-2 hover:opacity-40 transition-opacity">
+          <button type="button" onClick={closeSearch} aria-label="Close search" className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 hover:opacity-40 transition-opacity">
             <X className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
         </div>
@@ -142,7 +142,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                       <button
                         key={tag}
                         onClick={() => setQuery(tag)}
-                        className="px-6 py-3 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-all duration-300"
+                        className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-all duration-300"
                       >
                         {tag}
                       </button>

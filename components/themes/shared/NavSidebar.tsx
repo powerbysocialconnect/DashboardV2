@@ -68,29 +68,30 @@ export function NavSidebar(props: NavSidebarProps = {}) {
             <span className="text-[10px] uppercase font-bold tracking-[0.25em] text-[var(--pc-muted)]">
               {t.menu}
             </span>
-            <button onClick={closeSidebar} className="p-2 -mr-2 hover:opacity-40 transition-opacity">
+            <button type="button" onClick={closeSidebar} aria-label="Close menu" className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 hover:opacity-40 transition-opacity">
               <X className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
             </button>
           </div>
 
-          <nav className="flex-1 space-y-8">
+          <nav className="flex-1 space-y-6">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 href={link.href}
                 onClick={closeSidebar}
-                className="block text-2xl md:text-3xl font-bold tracking-tight uppercase hover:translate-x-2 transition-transform duration-300"
+                className="min-h-[44px] flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase hover:translate-x-2 transition-transform duration-300"
               >
                 {link.name}
               </Link>
             ))}
             {!isSiteMode && (
               <button
+                type="button"
                 onClick={() => {
                   closeSidebar();
                   toggleSearch();
                 }}
-                className="text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
+                className="min-h-[44px] w-full flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-left"
               >
                 {t.search}
               </button>

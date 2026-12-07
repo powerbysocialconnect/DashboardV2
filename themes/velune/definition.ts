@@ -119,21 +119,21 @@ export const veluneTheme: ThemeDefinition = {
       defaultVariant: "compact",
     }),
 
-    // Optional extras — off by default (not in Iris's final mockup).
+    // Optional extras — on by default; clients can switch any off.
     createBrandStatementSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Texture, your way",
       defaultBody: "Human hair bundles and edits chosen for movement, shine and wear.",
     }),
-    createPromoTilesSection({ defaultEnabled: false }),
+    createPromoTilesSection({ defaultEnabled: true }),
     createNewsletterSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Join the Velune list",
       defaultSubheading: "New textures and care notes, straight to your inbox.",
       defaultButtonLabel: "Sign up",
     }),
     createSocialGallerySection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Worn by you",
       defaultHandle: "",
       imageCount: 6,

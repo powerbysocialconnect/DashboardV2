@@ -119,21 +119,21 @@ export const motionTheme: ThemeDefinition = {
       defaultVariant: "compact",
     }),
 
-    // Optional extras — off by default (not in Iris's final mockup).
+    // Optional extras — on by default; clients can switch any off.
     createBrandStatementSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Made to move with you",
       defaultBody: "Training layers designed for studio sessions and everything after.",
     }),
-    createPromoTilesSection({ defaultEnabled: false }),
+    createPromoTilesSection({ defaultEnabled: true }),
     createNewsletterSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Join the studio list",
       defaultSubheading: "New drops and studio notes, straight to your inbox.",
       defaultButtonLabel: "Sign up",
     }),
     createSocialGallerySection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "In the studio",
       defaultHandle: "",
       imageCount: 6,

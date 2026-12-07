@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { CountrySelect } from "@/components/dashboard/shipping/CountrySelect";
+import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
 import {
   INVENTORY_POLICIES,
   PRODUCT_FIELD_DEFAULTS,
@@ -837,7 +838,8 @@ export function ProductSearchListingCard({
         name: name || "Product name",
         metaTitle,
         metaDescription,
-        description,
+        // Descriptions are HTML now; the snippet shows text only.
+        description: htmlToPlainText(description),
         storeOrigin,
         handle: handle.trim() || null,
         productId,

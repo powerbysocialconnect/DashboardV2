@@ -63,6 +63,16 @@ import { fromProductRow, toProductColumns } from "@/lib/products/productFields";
 import { loadProductCost, saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { toast } from "sonner";
+import RichTextField from "@/components/dashboard/RichTextField";
+import { MAX_PRODUCT_HTML_BYTES } from "@/lib/products/sanitizeProductHtml";
+import { ProductTabsCard } from "@/components/dashboard/products/ProductTabsCard";
+import {
+  EMPTY_PRODUCT_TABS,
+  loadProductTabs,
+  productTabsError,
+  saveProductTabs,
+  type ProductTabsState,
+} from "@/components/dashboard/products/productTabsData";
 import { VariantsCard } from "@/components/dashboard/products/VariantsCard";
 import { ModifiersCard } from "@/components/dashboard/products/ModifiersCard";
 import {
@@ -79,7 +89,12 @@ import type { Product, Category, Store } from "@/types/database";
 
 const productSchema = z.object({
   name: z.string().min(1, "Product name is required").max(200),
-  description: z.string().max(5000).optional().or(z.literal("")),
+  // Sanitised HTML from RichTextField (older products: plain text). Same 100 KB cap as the storefront.
+  description: z
+    .string()
+    .refine((v) => new TextEncoder().encode(v).length <= MAX_PRODUCT_HTML_BYTES, "The description is too long (100 KB max).")
+    .optional()
+    .or(z.literal("")),
   price: z.coerce.number().min(0, "Price must be positive"),
   compare_at_price: z.coerce
     .number()
@@ -172,6 +187,11 @@ export default function EditProductPage() {
   const [variants, setVariants] = useState<VariantsState>(EMPTY_VARIANTS);
   // If variants could not be loaded, never save (an empty grid would remove them).
   const [variantsLoadFailed, setVariantsLoadFailed] = useState(false);
+  // Simple products that stay simple skip the variants save entirely.
+  const [hadVariants, setHadVariants] = useState(false);
+  const [productTabs, setProductTabs] = useState<ProductTabsState>(EMPTY_PRODUCT_TABS);
+  const [enabledTabKeys, setEnabledTabKeys] = useState<string[]>([]);
+  const [tabsLoadFailed, setTabsLoadFailed] = useState(false);
 
   const {
     fields: imageFields,
@@ -244,10 +264,18 @@ export default function EditProductPage() {
         (pc: any) => pc.category_id
       );
       try {
-        setVariants(await loadVariantsState(supabase, prod.id));
+        const loadedVariants = await loadVariantsState(supabase, prod.id);
+        setVariants(loadedVariants);
+        setHadVariants(loadedVariants.groups.length > 0 || loadedVariants.rows.length > 0);
       } catch {
         setVariantsLoadFailed(true);
         toast.error("Could not load this product's variants");
+      }
+      try {
+        setProductTabs(await loadProductTabs(supabase, prod.id));
+      } catch {
+        setTabsLoadFailed(true);
+        toast.error("Could not load this product's tabs");
       }
 
       const cost = await loadProductCost(supabase, prod.id);
@@ -278,7 +306,7 @@ export default function EditProductPage() {
       toast.error("Please fix the highlighted fields.");
       return;
     }
-    const variantProblem = variantsError(variants, Number(values.price));
+    const variantProblem = variantsError(variants, Number(values.price)) || productTabsError(productTabs);
     if (variantProblem) {
       toast.error(variantProblem);
       return;
@@ -329,13 +357,23 @@ export default function EditProductPage() {
       }
 
       // 3. Options and variants: one atomic save that keeps variant ids (cart links, order history).
-      const variantSave = variantsLoadFailed
+      const nothingToSave = !hadVariants && variants.rows.length === 0 && variants.groups.length === 0;
+      const variantSave = variantsLoadFailed || nothingToSave
         ? ({ ok: true, result: null } as const)
         : await saveVariants(supabase, product.id, variants);
       if (!variantSave.ok) {
         setError(`Product saved, but the variants were not: ${variantSave.error}`);
         toast.error("Product saved, but the variants were not.");
         return;
+      }
+
+      if (!tabsLoadFailed) {
+        const tabsSave = await saveProductTabs(supabase, product.id, productTabs, enabledTabKeys);
+        if (tabsSave.error) {
+          setError(`Product saved, but the product tabs were not: ${tabsSave.error}`);
+          toast.error("Product saved, but the product tabs were not.");
+          return;
+        }
       }
 
       const contentSaved = await customContent.save(productId);
@@ -488,13 +526,13 @@ export default function EditProductPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Describe your product..."
-                            rows={5}
-                            {...field}
-                          />
-                        </FormControl>
+                        <RichTextField
+                          id="description"
+                          storeId={store?.id}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                          placeholder="Describe your product"
+                        />
                         <FormMessage />
                       </FormItem>
                     )}
@@ -549,6 +587,13 @@ export default function EditProductPage() {
                 productId={product!.id}
                 currency={store?.currency || "GBP"}
                 basePrice={Number.isFinite(Number(form.watch("price"))) ? Number(form.watch("price")) : null}
+              />
+              <ProductTabsCard
+                supabase={supabase}
+                storeId={store!.id}
+                value={productTabs}
+                onChange={setProductTabs}
+                onStoreTabs={setEnabledTabKeys}
               />
               <ProductContentSection state={customContent} colours={colourValues(groupsForColours(variants.groups))} />
               <ProductSearchListingCard

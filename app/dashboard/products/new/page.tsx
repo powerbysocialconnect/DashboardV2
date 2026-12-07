@@ -40,6 +40,15 @@ import { ImageUpload } from "@/components/dashboard/ImageUpload";
 import { ProductContentSection, colourValues, useProductContent } from "@/components/custom-storefront/ProductContentSection";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { toast } from "sonner";
+import RichTextField from "@/components/dashboard/RichTextField";
+import { MAX_PRODUCT_HTML_BYTES } from "@/lib/products/sanitizeProductHtml";
+import { ProductTabsCard } from "@/components/dashboard/products/ProductTabsCard";
+import {
+  EMPTY_PRODUCT_TABS,
+  productTabsError,
+  saveProductTabs,
+  type ProductTabsState,
+} from "@/components/dashboard/products/productTabsData";
 import { VariantsCard } from "@/components/dashboard/products/VariantsCard";
 import { ModifiersCard, saveDraftModifiers } from "@/components/dashboard/products/ModifiersCard";
 import type { ProductModifier } from "@/lib/commerce/modifiers";
@@ -77,7 +86,12 @@ import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const productSchema = z.object({
   name: z.string().min(1, "Product name is required").max(200),
-  description: z.string().max(5000).optional().or(z.literal("")),
+  // Sanitised HTML from RichTextField (older products: plain text). Same 100 KB cap as the storefront.
+  description: z
+    .string()
+    .refine((v) => new TextEncoder().encode(v).length <= MAX_PRODUCT_HTML_BYTES, "The description is too long (100 KB max).")
+    .optional()
+    .or(z.literal("")),
   price: z.coerce.number().min(0, "Price must be positive"),
   compare_at_price: z.coerce
     .number()
@@ -156,6 +170,8 @@ export default function CreateProductPage() {
 
   const [variants, setVariants] = useState<VariantsState>(EMPTY_VARIANTS);
   const [modifierDrafts, setModifierDrafts] = useState<ProductModifier[]>([]);
+  const [productTabs, setProductTabs] = useState<ProductTabsState>(EMPTY_PRODUCT_TABS);
+  const [enabledTabKeys, setEnabledTabKeys] = useState<string[]>([]);
 
   const {
     fields: imageFields,
@@ -241,7 +257,7 @@ export default function CreateProductPage() {
       toast.error("Please fix the highlighted fields.");
       return;
     }
-    const variantProblem = variantsError(variants, Number(values.price));
+    const variantProblem = variantsError(variants, Number(values.price)) || productTabsError(productTabs);
     if (variantProblem) {
       toast.error(variantProblem);
       return;
@@ -312,6 +328,12 @@ export default function CreateProductPage() {
       const modifierSave = await saveDraftModifiers(supabase, product.id, modifierDrafts);
       if (modifierSave.error) {
         toast.error("Product created, but the add-ons were not saved.");
+        router.push(`/dashboard/products/${product.id}`);
+        return;
+      }
+      const tabsSave = await saveProductTabs(supabase, product.id, productTabs, enabledTabKeys);
+      if (tabsSave.error) {
+        toast.error("Product created, but the product tabs were not saved.");
         router.push(`/dashboard/products/${product.id}`);
         return;
       }
@@ -425,14 +447,13 @@ export default function CreateProductPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className={ui.label}>Description</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Describe your product..."
-                            rows={6}
-                            className={`${ui.input} min-h-40 resize-y`}
-                            {...field}
-                          />
-                        </FormControl>
+                        <RichTextField
+                          id="description"
+                          storeId={store?.id}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                          placeholder="Describe your product"
+                        />
                         <FormMessage />
                       </FormItem>
                     )}
@@ -490,6 +511,13 @@ export default function CreateProductPage() {
                     basePrice={Number.isFinite(Number(form.watch("price"))) ? Number(form.watch("price")) : null}
                     drafts={modifierDrafts}
                     onDraftsChange={setModifierDrafts}
+                  />
+                  <ProductTabsCard
+                    supabase={supabase}
+                    storeId={store.id}
+                    value={productTabs}
+                    onChange={setProductTabs}
+                    onStoreTabs={setEnabledTabKeys}
                   />
                 </>
               )}

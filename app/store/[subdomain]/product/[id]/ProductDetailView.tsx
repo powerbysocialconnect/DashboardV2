@@ -18,7 +18,8 @@ import {
   resolveSKU,
 } from "@/lib/commerce/productUtils";
 import { productBadge } from "@/lib/custom-storefront/resolve";
-import { sanitizeRichText } from "@/lib/custom-storefront/sanitize";
+import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
+import { defaultStoreTabs, resolveProductTabs, type StoreTab } from "@/lib/products/resolveTabs";
 import type { ContentDoc } from "@/lib/custom-storefront/types";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
 import type { ProductReviewsResult } from "@/lib/reviews/types";
@@ -39,12 +40,19 @@ interface ProductDetailViewProps {
   store: any;
   subdomain?: string;
   storeCustomContent?: ContentDoc | null;
+  /** Enabled store tabs; null when the store has none or they could not be read. */
+  storeTabs?: StoreTab[] | null;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export default function ProductDetailView({
   product,
   store,
   storeCustomContent,
+  storeTabs,
 }: ProductDetailViewProps) {
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
@@ -193,6 +201,10 @@ export default function ProductDetailView({
   );
 
   const descriptionText = typeof product.description === "string" ? product.description.trim() : "";
+  const descriptionHtml = useMemo(
+    () => (looksLikeHtml(descriptionText) ? sanitizeProductHtml(descriptionText) : ""),
+    [descriptionText]
+  );
 
   const categoriesLabel = (() => {
     const pcs = product.product_categories || [];
@@ -216,40 +228,51 @@ export default function ProductDetailView({
       label: string;
       intro?: string;
       bullets?: string[];
-      body?: string;
+      html?: string;
     }[] = [];
 
-    if (contentFields.detailsIntro || contentFields.detailsBullets.length > 0) {
-      blocks.push({
-        id: "details",
-        label: pageConfig.infoBlockLabels.details,
-        intro: contentFields.detailsIntro,
-        bullets: contentFields.detailsBullets,
-      });
-    }
-    if (contentFields.materials) {
-      blocks.push({
-        id: "materials",
-        label: pageConfig.infoBlockLabels.materials,
-        body: contentFields.materials,
-      });
-    }
-    if (contentFields.sizeFit) {
-      blocks.push({
-        id: "size_fit",
-        label: pageConfig.infoBlockLabels.sizeFit,
-        body: contentFields.sizeFit,
-      });
-    }
-    if (contentFields.shippingReturns) {
-      blocks.push({
-        id: "shipping_returns",
-        label: pageConfig.infoBlockLabels.shippingReturns,
-        body: contentFields.shippingReturns,
-      });
+    // Older stores keep their custom_content tab text as the fallback body.
+    const legacyDetailsHtml = [
+      contentFields.detailsIntro ? `<p>${escapeHtml(contentFields.detailsIntro)}</p>` : "",
+      contentFields.detailsBullets.length
+        ? `<ul>${contentFields.detailsBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+        : "",
+    ].join("");
+    const resolved = resolveProductTabs(
+      storeTabs && storeTabs.length ? storeTabs : defaultStoreTabs(),
+      Array.isArray(product.product_tab_overrides) ? product.product_tab_overrides : [],
+      {
+        fallbacks: {
+          details: legacyDetailsHtml,
+          materials: contentFields.materials,
+          size_fit: contentFields.sizeFit,
+          shipping_returns: contentFields.shippingReturns,
+        },
+        themeTitles: {
+          details: pageConfig.infoBlockLabels.details,
+          materials: pageConfig.infoBlockLabels.materials,
+          size_fit: pageConfig.infoBlockLabels.sizeFit,
+          shipping_returns: pageConfig.infoBlockLabels.shippingReturns,
+        },
+      }
+    );
+    const legacyDetailsClean = legacyDetailsHtml ? sanitizeProductHtml(legacyDetailsHtml) : "";
+
+    for (const tab of resolved) {
+      if (tab.key === "details" && legacyDetailsClean && tab.html === legacyDetailsClean) {
+        // Keep the theme's own intro + bullet layout for legacy details content.
+        blocks.push({
+          id: tab.key,
+          label: tab.title,
+          intro: contentFields.detailsIntro,
+          bullets: contentFields.detailsBullets,
+        });
+      } else {
+        blocks.push({ id: tab.key, label: tab.title, html: tab.html });
+      }
     }
     return blocks;
-  }, [contentFields, pageConfig.infoBlockLabels]);
+  }, [contentFields, pageConfig.infoBlockLabels, storeTabs, product.product_tab_overrides]);
 
   const [openAccordionId, setOpenAccordionId] = useState<string | null>(null);
   const [activeTabId, setActiveTabId] = useState<string>("");
@@ -505,10 +528,18 @@ export default function ProductDetailView({
           </div>
 
           <div className="space-y-6">
-            {descriptionText && (
-              <p className="text-[14px] leading-relaxed text-[var(--pc-muted)]">
-                {descriptionText}
-              </p>
+            {descriptionHtml ? (
+              <div
+                className="prose prose-sm max-w-none text-[14px] leading-relaxed text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                data-pc-description="html"
+                dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+              />
+            ) : (
+              descriptionText && (
+                <p className="text-[14px] leading-relaxed text-[var(--pc-muted)] whitespace-pre-line">
+                  {descriptionText}
+                </p>
+              )
             )}
 
             {productHasVariants && optionGroups.length > 0 && (
@@ -766,10 +797,10 @@ export default function ProductDetailView({
                               </ul>
                             )
                           )}
-                          {block.body && (
+                          {block.html && (
                             <div
-                              className="prose prose-sm max-w-none text-[var(--pc-muted)]"
-                              dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.body) }}
+                              className="prose prose-sm max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                              dangerouslySetInnerHTML={{ __html: block.html }}
                             />
                           )}
                         </div>
@@ -816,10 +847,10 @@ export default function ProductDetailView({
                                   </ul>
                                 )
                               )}
-                              {block.body && (
+                              {block.html && (
                             <div
-                              className="prose prose-sm max-w-none text-[var(--pc-muted)]"
-                              dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.body) }}
+                              className="prose prose-sm max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                              dangerouslySetInnerHTML={{ __html: block.html }}
                             />
                           )}
                             </div>

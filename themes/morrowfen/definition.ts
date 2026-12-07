@@ -125,7 +125,7 @@ export const morrowfenTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaults: [
           { title: "UK DELIVERY", subtitle: "" },
           { title: "EASY RETURNS", subtitle: "" },
@@ -193,7 +193,7 @@ export const morrowfenTheme: ThemeDefinition = {
     }),
 
     createTestimonialsSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Kind words",
       variants: [
         { label: "Quotes", value: "quotes" },
@@ -243,7 +243,7 @@ export const morrowfenTheme: ThemeDefinition = {
               { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
             ],
           },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
       { style: "columns" }

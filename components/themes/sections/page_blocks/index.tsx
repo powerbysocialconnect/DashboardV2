@@ -370,7 +370,7 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
           {section.heading && (
             <h2 className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
           )}
-          <div className="grid gap-10 md:grid-cols-3">
+          <div className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
             {list.map((t: any, index: number) => (
               <figure key={index}>
                 <blockquote className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">

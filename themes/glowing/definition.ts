@@ -231,14 +231,14 @@ export const glowingTheme: ThemeDefinition = {
     ),
 
     createLogoCloudSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "As Seen In",
     }),
 
     withVariant(
     withDefaults(
       createSocialGallerySection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaultHeading: "Glow with us",
         defaultHandle: "",
         imageCount: 6,

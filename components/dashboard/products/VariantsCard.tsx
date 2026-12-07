@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertTriangle, Image as ImageIcon, Plus, Trash2, X } from "lucide-react";
@@ -11,13 +11,27 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { applyBulkVariantEdit, type BulkVariantAction } from "@/lib/commerce/bulkVariantEdit";
 import { variantKey } from "@/lib/commerce/variantMatrix";
 import { SortableList } from "./SortableList";
 import {
+  droppedRowsWithData,
   loadStoreAttributes,
+  missingOptions,
   newGroupKey,
+  NEW_VARIANT_DEFAULTS,
+  renameGroup,
   replanRows,
   VARIANT_LIMIT_MESSAGE,
   type StoreAttribute,
@@ -71,6 +85,43 @@ function NumberInput({
   );
 }
 
+/** Option name: applied on blur or Enter, so typing doesn't re-plan the grid on every key. */
+function OptionNameInput({ name, onCommit }: { name: string; onCommit: (next: string) => boolean }) {
+  const [text, setText] = useState(name);
+  const [prevName, setPrevName] = useState(name);
+  const [error, setError] = useState<string | null>(null);
+  if (name !== prevName) {
+    setPrevName(name);
+    setText(name);
+  }
+  const commit = () => {
+    if (text === name) return setError(null);
+    if (onCommit(text)) return setError(null);
+    setError(`Another option is already called ${text.trim()}.`);
+    setText(name);
+  };
+  return (
+    <div className="min-w-0 flex-1 space-y-1">
+      <Input
+        aria-label="Option name"
+        placeholder="Option name, e.g. Size"
+        className="min-h-11 min-w-0"
+        value={text}
+        aria-invalid={Boolean(error)}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        }}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 type BulkKind = BulkVariantAction["kind"] | "activate" | "deactivate";
 
 const BULK_ACTIONS: { kind: BulkKind; label: string; needsValue: boolean }[] = [
@@ -92,8 +143,12 @@ function toBulkAction(kind: BulkKind, value: number): BulkVariantAction {
   return { kind, value } as BulkVariantAction;
 }
 
-const comboLabel = (row: VariantGridRow, groups: VariantGroup[]) =>
-  groups.map((g) => row.options[g.name]).filter(Boolean).join(" / ") || "Variant";
+const comboLabel = (row: VariantGridRow, groups: VariantGroup[]) => {
+  const values = groups.map((g) => row.options[g.name.trim()]).filter(Boolean);
+  const label = (values.length ? values : Object.values(row.options)).join(" / ") || "Variant";
+  // Kept for order history after its option or value was removed (it stays off for shoppers).
+  return missingOptions(row, groups).length ? `${label} · option removed` : label;
+};
 
 export function VariantsCard({
   supabase,
@@ -117,14 +172,28 @@ export function VariantsCard({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkKind, setBulkKind] = useState<BulkKind>("set_price");
   const [bulkValue, setBulkValue] = useState("");
+  const [pending, setPending] = useState<{ next: VariantsState; title: string; count: number } | null>(null);
 
   useEffect(() => {
     loadStoreAttributes(supabase, storeId).then(setAttributes).catch(() => setAttributes([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
 
-  const defaults = useMemo(() => ({ price: basePrice ?? null }), [basePrice]);
+  const defaults = NEW_VARIANT_DEFAULTS;
   const setGroups = (groups: VariantGroup[]) => onChange(replanRows(value, groups, defaults));
+  /** Removals: ask first when saved variants or typed data would go (they can be re-added before saving). */
+  const removeWithConfirm = (groups: VariantGroup[], title: string) => {
+    const next = replanRows(value, groups, defaults);
+    const dropped = droppedRowsWithData(value, next);
+    if (dropped.length === 0) onChange(next);
+    else setPending({ next, title, count: dropped.length });
+  };
+  const commitName = (key: string, name: string) => {
+    const next = renameGroup(value, key, name, defaults);
+    if (!next) return false;
+    onChange(next);
+    return true;
+  };
   const updateGroup = (key: string, patch: Partial<VariantGroup>) =>
     setGroups(value.groups.map((g) => (g.key === key ? { ...g, ...patch } : g)));
   const setRows = (rows: VariantGridRow[]) => onChange({ ...value, rows });
@@ -153,10 +222,9 @@ export function VariantsCard({
   };
 
   const toggleAttributeValue = (g: VariantGroup, av: StoreAttribute["values"][number], on: boolean) => {
-    const values = on
-      ? [...g.values, { value: av.value, attributeValueId: av.id }]
-      : g.values.filter((v) => v.attributeValueId !== av.id && v.value !== av.value);
-    updateGroup(g.key, { values });
+    if (on) return updateGroup(g.key, { values: [...g.values, { value: av.value, attributeValueId: av.id }] });
+    const values = g.values.filter((v) => v.attributeValueId !== av.id && v.value !== av.value);
+    removeWithConfirm(value.groups.map((x) => (x.key === g.key ? { ...x, values } : x)), `Remove ${av.value}?`);
   };
 
   // Bulk selection by variant key, so it survives re-planning.
@@ -247,13 +315,7 @@ export function VariantsCard({
                       </Button>
                     </div>
                   ) : (
-                    <Input
-                      aria-label="Option name"
-                      placeholder="Option name, e.g. Size"
-                      className="min-h-11 min-w-0 flex-1"
-                      value={g.name}
-                      onChange={(e) => updateGroup(g.key, { name: e.target.value })}
-                    />
+                    <OptionNameInput name={g.name} onCommit={(next) => commitName(g.key, next)} />
                   )}
                   <Button
                     type="button"
@@ -261,7 +323,7 @@ export function VariantsCard({
                     size="icon"
                     className="h-11 w-11 shrink-0 text-destructive"
                     aria-label={`Remove option ${g.name || ""}`.trim()}
-                    onClick={() => setGroups(value.groups.filter((x) => x.key !== g.key))}
+                    onClick={() => removeWithConfirm(value.groups.filter((x) => x.key !== g.key), `Remove ${g.name.trim() || "this option"}?`)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -298,7 +360,12 @@ export function VariantsCard({
                           type="button"
                           aria-label={`Remove ${v.value}`}
                           className="flex h-11 w-9 items-center justify-center rounded hover:text-destructive"
-                          onClick={() => updateGroup(g.key, { values: g.values.filter((x) => x.value !== v.value) })}
+                          onClick={() =>
+                            removeWithConfirm(
+                              value.groups.map((x) => (x.key === g.key ? { ...x, values: g.values.filter((y) => y.value !== v.value) } : x)),
+                              `Remove ${v.value}?`
+                            )
+                          }
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -360,6 +427,31 @@ export function VariantsCard({
             </Button>
           </div>
         </div>
+
+        <AlertDialog open={Boolean(pending)} onOpenChange={(o) => !o && setPending(null)}>
+          <AlertDialogContent className="w-[calc(100%-2rem)]">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{pending?.title}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {pending?.count === 1 ? "1 variant" : `${pending?.count} variants`} with details (stock, SKU, price or
+                image) will be removed when you save. Variants with orders are turned off instead. Add it back before saving to
+                restore them.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => {
+                  if (pending) onChange(pending.next);
+                  setPending(null);
+                }}
+              >
+                Remove
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {value.overLimit && (
           <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">

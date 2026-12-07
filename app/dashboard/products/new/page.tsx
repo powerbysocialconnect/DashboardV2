@@ -64,6 +64,18 @@ import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import {
+  HANDLE_TAKEN_MESSAGE,
+  PRODUCT_FIELDS_FORM_DEFAULTS,
+  ProductFieldsCards,
+  ProductSearchListingCard,
+  isHandleConflict,
+  productFieldsFormShape,
+  validateProductFields,
+} from "@/components/dashboard/products/ProductFieldsCards";
+import { toProductColumns } from "@/lib/products/productFields";
+import { saveProductCost } from "@/lib/products/productCost";
+import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const optionValueSchema = z.object({
@@ -108,7 +120,7 @@ const productSchema = z.object({
   images: z.array(z.object({ url: z.string().url("Must be a valid URL") })),
   option_groups: z.array(optionGroupSchema).default([]),
   variants: z.array(variantSchema).default([]),
-  is_active: z.boolean(),
+  ...productFieldsFormShape,
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -171,9 +183,10 @@ export default function CreateProductPage() {
       images: [],
       option_groups: [],
       variants: [],
-      is_active: true,
-    },
+      ...PRODUCT_FIELDS_FORM_DEFAULTS,
+    } as any,
   });
+  const [storeOrigin, setStoreOrigin] = useState("");
 
   const optionGroupsNow = form.watch("option_groups") || [];
   const validOptionGroups = optionGroupsNow.filter(g => g.values && g.values.length > 0);
@@ -235,6 +248,11 @@ export default function CreateProductPage() {
 
       const currentStore = stores[0] as Store;
       setStore(currentStore);
+      try {
+        setStoreOrigin(await getPrimaryStoreOrigin(supabase, currentStore));
+      } catch {
+        // preview falls back to a generic origin
+      }
 
       const { data: cats } = await supabase
         .from("categories")
@@ -328,6 +346,11 @@ export default function CreateProductPage() {
       toast.error(`Product limit reached (${entitlements.maxProducts}). Upgrade your plan to add more products.`);
       return;
     }
+    const fields = validateProductFields(values, form.setError);
+    if (!fields) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -344,19 +367,30 @@ export default function CreateProductPage() {
           category_id: values.category_ids?.[0] || null,
           image_url: values.images?.[0]?.url || null,
           image_urls: values.images.map((img) => img.url),
-          active: values.is_active,
+          ...toProductColumns(fields),
           variants: null, // Clear legacy JSON variants
         })
         .select("id")
         .single();
 
       if (error) {
+        if (isHandleConflict(error)) {
+          form.setError("handle", { type: "validate", message: HANDLE_TAKEN_MESSAGE });
+          toast.error(HANDLE_TAKEN_MESSAGE);
+          setSubmitting(false);
+          return;
+        }
         if (isPlanLimitError(error)) {
           toast.error(planLimitMessage("products", { limit: entitlements?.maxProducts ?? undefined, plan: entitlements?.displayName }));
           setSubmitting(false);
           return;
         }
         throw error;
+      }
+
+      const costResult = await saveProductCost(supabase, product.id, fields.cost_per_item ?? null);
+      if (costResult.error) {
+        toast.error("Product saved, but the cost per item was not saved.");
       }
 
       // 2. Insert categories
@@ -969,149 +1003,18 @@ export default function CreateProductPage() {
                 </Card>
               )}
               <ProductContentSection state={customContent} colours={colourValues(watchedGroups)} />
+              <ProductSearchListingCard control={form.control as any} storeOrigin={storeOrigin || "https://your-store.pixeocommerce.com"} />
             </div>
 
             {/* Right Column - Pricing, Status */}
             <div className="min-w-0 space-y-6">
-              {/* Pricing */}
-              <Card className={ui.panel}>
-                <CardHeader>
-                  <CardTitle className={ui.subheading}>Pricing</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="price"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={ui.label}>Price</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="0.00"
-                            className={ui.input}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="compare_at_price"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={ui.label}>Compare at Price</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="0.00"
-                            className={ui.input}
-                            {...field}
-                            value={field.value ?? ""}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Inventory */}
-              <Card className={`${ui.panel} ${variantFields.length > 0 ? "opacity-60 bg-[#F5F3F1]" : ""}`}>
-                <CardHeader>
-                  <CardTitle className={ui.subheading}>Inventory</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="stock_quantity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={ui.label}>Base Stock Quantity</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="0"
-                            step="1"
-                            placeholder="0"
-                            className={ui.input}
-                            {...field}
-                            disabled={variantFields.length > 0}
-                          />
-                        </FormControl>
-                        {variantFields.length > 0 && (
-                          <div className="flex items-start gap-2 mt-2 p-2 rounded bg-blue-50/50 border border-blue-100 text-[11px] text-blue-700">
-                            <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
-                            <p>
-                              Variants are active. Sellable stock is managed per variant. 
-                              Base stock acts as a fallback or overall reference.
-                            </p>
-                          </div>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Organization */}
-              <Card className={ui.panel}>
-                <CardHeader>
-                  <CardTitle className={ui.subheading}>Organization</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="category_ids"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Categories</FormLabel>
-                        <FormControl>
-                          <MultiSelect
-                            className="[&_.flex-wrap>div]:max-w-full [&_.flex-wrap>div]:[overflow-wrap:anywhere] [&_[cmdk-item]]:[overflow-wrap:anywhere] [&_input]:min-w-0"
-                            options={categories.map((cat) => ({
-                              label: cat.name,
-                              value: cat.id,
-                            }))}
-                            selected={field.value || []}
-                            onChange={(vals) => field.onChange(vals)}
-                            placeholder="Select categories"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="is_active"
-                    render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                        <div>
-                          <FormLabel className="text-base">Active</FormLabel>
-                          <p className="text-sm text-muted-foreground">
-                            Make this product visible in your store
-                          </p>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+              <ProductFieldsCards
+                control={form.control as any}
+                supabase={supabase}
+                storeId={store!.id}
+                categories={categories}
+                stockLockedByVariants={variantFields.length > 0}
+              />
 
               {/* Actions */}
               <div className="flex flex-col gap-3">

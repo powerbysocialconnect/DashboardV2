@@ -165,12 +165,12 @@ export default function ProductActions({
           </div>
 
           {showQuantity && (
-            <div className="flex items-center w-full max-w-[132px] border border-[var(--pc-border)] h-10 rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+            <div className="flex items-center w-full max-w-[140px] border border-[var(--pc-border)] min-h-[44px] h-11 rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
               <button
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-r border-[var(--pc-border)] disabled:opacity-30"
+                className="flex-1 min-w-[44px] min-h-[44px] flex items-center justify-center hover:opacity-60 transition-opacity h-full border-r border-[var(--pc-border)] disabled:opacity-30"
                 disabled={quantity <= 1 || isSoldOut || isUnavailable}
               >
                 <Minus className="w-3 h-3 text-[var(--pc-text)]" />
@@ -182,7 +182,7 @@ export default function ProductActions({
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-                className="flex-1 flex items-center justify-center hover:opacity-60 transition-opacity h-full border-l border-[var(--pc-border)] disabled:opacity-30"
+                className="flex-1 min-w-[44px] min-h-[44px] flex items-center justify-center hover:opacity-60 transition-opacity h-full border-l border-[var(--pc-border)] disabled:opacity-30"
                 disabled={isSoldOut || isUnavailable || quantity >= currentStock}
               >
                 <Plus className="w-3 h-3 text-[var(--pc-text)]" />

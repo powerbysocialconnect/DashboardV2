@@ -455,11 +455,11 @@ export default function ProductDetailView({
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 text-[var(--pc-text)]">
       {pageConfig.showBreadcrumbs && (
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-[var(--pc-muted)]">
-          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] transition-colors">
+          <Link href={getStoreLink("/")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
             Home
           </Link>
           <span>/</span>
-          <Link href={getStoreLink("/collections/all")} className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] transition-colors">
+          <Link href={getStoreLink("/collections/all")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
             Shop
           </Link>
           <span>/</span>
@@ -857,7 +857,7 @@ export default function ProductDetailView({
             {pageConfig.relatedCtaLabel && (
               <Link
                 href={getStoreLink("/collections/all")}
-                className="text-xs font-bold uppercase tracking-wider text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-xs font-bold uppercase tracking-wider text-[var(--pc-text)] hover:opacity-60 transition-opacity"
               >
                 {pageConfig.relatedCtaLabel}
               </Link>

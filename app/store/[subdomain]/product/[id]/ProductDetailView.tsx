@@ -32,6 +32,7 @@ import {
   ProductReviewsPanel,
 } from "@/components/themes/shared/ProductReviewsSlot";
 import ProductActions from "./ProductActions";
+import { productPath } from "@/lib/products/handle";
 
 interface ProductDetailViewProps {
   product: any;
@@ -871,7 +872,7 @@ export default function ProductDetailView({
               return (
                 <Link
                   key={rel.id}
-                  href={getStoreLink(`/product/${rel.id}`)}
+                  href={getStoreLink(productPath(rel))}
                   className="group block"
                 >
                   <div className="aspect-[4/5] bg-[var(--pc-surface)] rounded-[var(--pc-radius)] overflow-hidden border border-[var(--pc-border)]">

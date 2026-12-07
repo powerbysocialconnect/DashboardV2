@@ -14,6 +14,8 @@ import {
   headlessJson,
 } from "@/lib/headless/http";
 import { assertStoreCanSell } from "@/lib/headless/storeGate";
+import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
+import { toMinorUnits } from "@/lib/commerce/pricing";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -167,111 +169,51 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       }
     }
 
-    // 3. Prepare line items for Stripe and validate stock
-    const lineItems = [];
-    let needsShipping = false;
+    // 3. Build line items on the server: price (incl. scheduled sales), availability and stock
+    //    all come from the database via the shared commerce rules.
+    const productIds = Array.from(new Set(items.map((i) => i.productId)));
+    const { data: productRows, error: productsError } = await supabase
+      .from("products")
+      .select(CHECKOUT_PRODUCT_SELECT)
+      .in("id", productIds)
+      .eq("store_id", storeId);
 
-    for (const item of items) {
-      // Fetch relational product and variant data
-      const { data: product, error: productError } = await supabase
-        .from("products")
-        .select(
-          `
-          name,
-          price,
-          image_urls,
-          stock,
-          requires_shipping,
-          product_variants(
-            id,
-            sku,
-            price,
-            stock,
-            image_url,
-            active,
-            product_variant_options(
-              product_option_values(
-                value,
-                product_option_groups(name)
-              )
-            )
-          )
-        `
-        )
-        .eq("id", item.productId)
-        .eq("store_id", storeId)
-        .single();
-
-      if (productError || !product) {
-        return NextResponse.json(
-          {
-            error: {
-              code: "PRODUCT_NOT_FOUND",
-              message: `Product with ID ${item.productId} was not found.`,
-            },
-          },
-          { status: 404 }
-        );
-      }
-
-      if (product.requires_shipping !== false) {
-        needsShipping = true;
-      }
-
-      // Find specific variant if requested
-      const variant = item.variantId
-        ? (product.product_variants || []).find((v: any) => v.id === item.variantId)
-        : null;
-
-      // Construct descriptive name
-      let displayName = product.name;
-      if (variant) {
-        const options = (variant.product_variant_options || [])
-          .map((vo: any) => vo.product_option_values?.value)
-          .filter(Boolean);
-
-        if (options.length > 0) {
-          displayName = `${product.name} - ${options.join(" / ")}`;
-        } else if (variant.sku) {
-          displayName = `${product.name} (${variant.sku})`;
-        }
-      }
-
-      // Stock Validation
-      const availableStock = variant ? (variant.stock ?? 0) : (product.stock ?? 0);
-      const requestedQuantity = item.quantity;
-
-      if (availableStock < requestedQuantity) {
-        return NextResponse.json(
-          {
-            error: {
-              code: "OUT_OF_STOCK",
-              message: `Not enough stock for ${displayName}. Available: ${availableStock}`,
-            },
-          },
-          { status: 400 }
-        );
-      }
-
-      const price = variant ? (variant.price || product.price) : product.price;
-
-      const lineImage = variant?.image_url || product.image_urls?.[0];
-      lineItems.push({
-        price_data: {
-          currency,
-          product_data: {
-            name: displayName,
-            images: lineImage ? [lineImage] : [],
-            metadata: {
-              supabase_product_id: item.productId,
-              supabase_variant_id: item.variantId || "",
-            },
-          },
-          unit_amount: Math.round(price * 100),
-        },
-        quantity: requestedQuantity,
-      });
+    if (productsError) {
+      console.error("[headless-checkout-products]", productsError);
+      return headlessJson(
+        { error: { code: "DATABASE_ERROR", message: "Could not load products for checkout." } },
+        { status: 500, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
     }
+
+    const built = buildCheckoutLines(
+      items,
+      new Map((productRows || []).map((p: any) => [p.id, p])),
+      new Date()
+    );
+    if (!built.ok) {
+      return headlessJson(
+        { error: { code: built.code, message: built.message } },
+        { status: built.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+
+    const needsShipping = built.needsShipping;
+    const lineItems = built.lines.map((line) => ({
+      price_data: {
+        currency,
+        product_data: {
+          name: line.name,
+          images: line.image ? [line.image] : [],
+          metadata: {
+            supabase_product_id: line.productId,
+            supabase_variant_id: line.variantId || "",
+          },
+        },
+        unit_amount: toMinorUnits(line.unitAmount),
+      },
+      quantity: line.quantity,
+    }));
 
     // 4. Handle Discount Code
     let couponId = null;

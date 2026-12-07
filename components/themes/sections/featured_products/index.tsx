@@ -17,6 +17,7 @@ import {
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { productPath } from "@/lib/products/handle";
 
 function pickDefaultVariant(product: any) {
   if (!hasVariants(product)) return null;
@@ -111,7 +112,7 @@ function ProductCard({
 
   return (
     <div className="group flex flex-col">
-      <Link href={getStoreLink(`/product/${product.id}`)} className="block cursor-pointer">
+      <Link href={getStoreLink(productPath(product))} className="block cursor-pointer">
         <div className="relative w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] transition-all duration-500 group-hover:shadow-xl">
           {mainImage ? (
             <img

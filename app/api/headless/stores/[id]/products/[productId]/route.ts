@@ -9,6 +9,7 @@ import {
 import { normalizeHeadlessVariants, pruneOptionGroups } from "@/lib/headless/variants";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 import { buildProductPage } from "@/lib/custom-storefront/headless";
+import { getEffectivePrice } from "@/lib/commerce/pricing";
 
 export async function OPTIONS(
   request: NextRequest,
@@ -19,7 +20,7 @@ export async function OPTIONS(
 }
 
 const PRODUCT_DETAIL_SELECT =
-  "id,name,description,price,compare_at_price,image_urls,stock,active,category,new_arrival,custom_content,product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
+  "id,name,handle,description,price,compare_at_price,sale_price,sale_starts_at,sale_ends_at,image_urls,stock,active,visibility,category,new_arrival,custom_content,product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
 
 export async function GET(
   request: NextRequest,
@@ -42,12 +43,26 @@ export async function GET(
     let resolvedId: string | null = isUuid ? productIdOrSlug : null;
 
     if (!resolvedId) {
-      // Look up by slugified name first; fall back to exact name match.
+      // Readable URL handle first (unique per store).
+      const { data: byHandle } = await supabase
+        .from("products")
+        .select("id")
+        .eq("store_id", storeId)
+        .eq("handle", productIdOrSlug.toLowerCase())
+        .eq("active", true)
+        .neq("visibility", "hidden")
+        .maybeSingle();
+      resolvedId = byHandle?.id ?? null;
+    }
+
+    if (!resolvedId) {
+      // Legacy: slugified name, then exact name match.
       const { data: candidates, error: listError } = await supabase
         .from("products")
         .select("id,name")
         .eq("store_id", storeId)
-        .eq("active", true);
+        .eq("active", true)
+        .neq("visibility", "hidden");
 
       if (listError) {
         console.error("[HEADLESS SINGLE PRODUCT LOOKUP ERROR]", listError);
@@ -92,6 +107,7 @@ export async function GET(
       .select(PRODUCT_DETAIL_SELECT)
       .eq("store_id", storeId)
       .eq("active", true)
+      .neq("visibility", "hidden")
       .eq("id", resolvedId)
       .maybeSingle();
 
@@ -129,15 +145,17 @@ export async function GET(
       : (rawProduct.stock || 0) > 0;
 
     const prunedOptionGroups = pruneOptionGroups(rawProduct.product_option_groups, activeVariants);
+    const effective = getEffectivePrice(rawProduct as any, new Date());
+    // Variants without their own price inherit the product's effective (sale-aware) price.
     const normalizedVariants = normalizeHeadlessVariants(
       rawProduct.product_variants,
       rawProduct.product_option_groups,
-      rawProduct.price,
-      rawProduct.compare_at_price
+      effective.price,
+      effective.wasPrice
     );
 
-    let price_min = rawProduct.price;
-    let price_max = rawProduct.price;
+    let price_min = effective.price;
+    let price_max = effective.price;
     if (has_variants) {
       const prices = normalizedVariants.map((v) => v.price);
       price_min = Math.min(...prices);
@@ -160,10 +178,14 @@ export async function GET(
     const product = {
       id: rawProduct.id,
       name: rawProduct.name,
-      slug: slugifyProductName(rawProduct.name) || rawProduct.id,
+      slug: (rawProduct as any).handle || slugifyProductName(rawProduct.name) || rawProduct.id,
+      handle: (rawProduct as any).handle || null,
       description: rawProduct.description,
-      price: rawProduct.price,
-      compare_at_price: rawProduct.compare_at_price,
+      // Effective price right now (scheduled sales applied) — the amount checkout charges.
+      price: effective.price,
+      compare_at_price: effective.wasPrice,
+      regular_price: rawProduct.price,
+      on_sale: effective.onSale,
       image_urls: rawProduct.image_urls,
       stock: rawProduct.stock,
       active: rawProduct.active,

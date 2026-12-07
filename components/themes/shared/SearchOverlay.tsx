@@ -1,5 +1,6 @@
 "use client";
 
+import { productPath } from "@/lib/products/handle";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -41,7 +42,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
           .slice(0, 6)
       : [];
 
-  const productHref = (id: string) => getStoreLink(`/product/${id}`);
+  const productHref = (product: { id: string; handle?: string | null }) => getStoreLink(productPath(product));
 
   return (
     <div
@@ -103,7 +104,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                     return (
                       <Link
                         key={product.id}
-                        href={productHref(product.id)}
+                        href={productHref(product)}
                         onClick={closeSearch}
                         className="flex items-center gap-6 p-4 rounded-[20px] hover:bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] transition-all group"
                       >

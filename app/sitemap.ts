@@ -31,9 +31,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ data: products }, { data: categories }, { data: pages }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, updated_at")
+      .select("id, handle, updated_at")
       .eq("store_id", resolved.store_id)
       .eq("active", true)
+      .eq("visibility", "visible")
       .limit(500),
     supabase
       .from("categories")
@@ -66,7 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const prod of products || []) {
     entries.push({
-      url: `${origin}/product/${prod.id}`,
+      url: `${origin}/product/${prod.handle || prod.id}`,
       lastModified: prod.updated_at ? new Date(prod.updated_at) : undefined,
     });
   }

@@ -6,6 +6,7 @@ import {
   slugifyProductName,
 } from "@/lib/headless/http";
 import { normalizeHeadlessVariants } from "@/lib/headless/variants";
+import { getEffectivePrice } from "@/lib/commerce/pricing";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 import { buildProductPage, loadGlobalFor } from "@/lib/custom-storefront/headless";
 
@@ -52,7 +53,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       .from("products")
       .select(
         `
-        id,name,description,price,compare_at_price,image_urls,stock,active,category,new_arrival,custom_content,
+        id,name,handle,description,price,compare_at_price,sale_price,sale_starts_at,sale_ends_at,image_urls,stock,active,category,new_arrival,custom_content,
         ${categorySelect},
         ${variantSelect}
       `,
@@ -60,6 +61,8 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       )
       .eq("store_id", storeId)
       .eq("active", true);
+    // Lists show visible products only; ?ids= (direct lookups such as a wishlist) also allows link-only ones.
+    query = searchParams.get("ids") !== null ? query.neq("visibility", "hidden") : query.eq("visibility", "visible");
 
     if (categoryId) {
       query = query.eq("product_categories.category_id", categoryId);
@@ -107,7 +110,9 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       }
     }
 
+    const now = new Date();
     const products = (rawProducts || []).map((p: any) => {
+      const effective = getEffectivePrice(p, now);
       const activeVariants = (p.product_variants || []).filter((v: any) => v.active);
       const has_variants = activeVariants.length > 0;
 
@@ -115,11 +120,11 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         ? activeVariants.some((v: any) => v.stock > 0)
         : (p.stock || 0) > 0;
 
-      let price_min = p.price;
-      let price_max = p.price;
+      let price_min = effective.price;
+      let price_max = effective.price;
 
       if (has_variants) {
-        const prices = activeVariants.map((v: any) => v.price ?? p.price);
+        const prices = activeVariants.map((v: any) => v.price ?? effective.price);
         price_min = Math.min(...prices);
         price_max = Math.max(...prices);
       }
@@ -131,10 +136,15 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       const base = {
         id: p.id,
         name: p.name,
-        slug: slugifyProductName(p.name) || p.id,
+        slug: p.handle || slugifyProductName(p.name) || p.id,
+        handle: p.handle || null,
         description: p.description,
-        price: p.price,
-        compare_at_price: p.compare_at_price,
+        // Effective price right now (scheduled sales applied) — the amount checkout charges.
+        price: effective.price,
+        compare_at_price: effective.wasPrice,
+        regular_price: p.price,
+        on_sale: effective.onSale,
+        sale_ends_at: effective.onSale && p.sale_price != null ? p.sale_ends_at ?? null : null,
         image_urls: p.image_urls,
         primary_image: p.image_urls?.[0] || null,
         stock: p.stock,
@@ -155,8 +165,8 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       const normalizedVariants = normalizeHeadlessVariants(
         p.product_variants,
         p.product_option_groups,
-        p.price,
-        p.compare_at_price
+        effective.price,
+        effective.wasPrice
       ).map((v) => ({
         id: v.id,
         sku: v.sku,

@@ -1,3 +1,4 @@
+import { getEffectivePrice, type PriceInput } from "./pricing";
 /**
  * Shared product & variant commerce helpers used across themes, storefront pages, and tests.
  */
@@ -37,24 +38,46 @@ export function isProductSoldOut(product: any): boolean {
 /**
  * Resolves the display price for a product or selected variant
  */
-export function resolvePrice(product: any, selectedVariant?: any): number {
-  if (!product) return 0;
-  if (hasVariants(product)) {
-    return selectedVariant?.price ?? product.price;
+/**
+ * Price inputs for a product or its selected variant. A variant with its own
+ * price uses its own compare-at/sale price; the sale window is the product's.
+ */
+export function priceInputFor(product: any, selectedVariant?: any): PriceInput {
+  const variantPrice = hasVariants(product) ? selectedVariant?.price : null;
+  if (variantPrice !== null && variantPrice !== undefined) {
+    return {
+      price: variantPrice,
+      compare_at_price: selectedVariant?.compare_at_price ?? product.compare_at_price ?? null,
+      sale_price: selectedVariant?.sale_price ?? null,
+      sale_starts_at: product.sale_starts_at ?? null,
+      sale_ends_at: product.sale_ends_at ?? null,
+    };
   }
-  return product.price;
+  return {
+    price: product.price,
+    compare_at_price: hasVariants(product)
+      ? selectedVariant?.compare_at_price ?? product.compare_at_price ?? null
+      : product.compare_at_price ?? null,
+    sale_price: product.sale_price ?? null,
+    sale_starts_at: product.sale_starts_at ?? null,
+    sale_ends_at: product.sale_ends_at ?? null,
+  };
+}
+
+export function resolvePrice(product: any, selectedVariant?: any, now: Date = new Date()): number {
+  if (!product) return 0;
+  return getEffectivePrice(priceInputFor(product, selectedVariant), now).price;
+}
+
+/** Struck-through price to show (compare-at, or the regular price during a sale). */
+export function resolveCompareAtPrice(product: any, selectedVariant?: any, now: Date = new Date()): number | null {
+  if (!product) return null;
+  return getEffectivePrice(priceInputFor(product, selectedVariant), now).wasPrice;
 }
 
 /**
  * Resolves the compare-at price for a product or selected variant
  */
-export function resolveCompareAtPrice(product: any, selectedVariant?: any): number | null {
-  if (!product) return null;
-  if (hasVariants(product)) {
-    return selectedVariant?.compare_at_price ?? product.compare_at_price ?? null;
-  }
-  return product.compare_at_price ?? null;
-}
 
 /**
  * Resolves the inventory stock for a product or selected variant

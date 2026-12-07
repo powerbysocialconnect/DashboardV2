@@ -7,6 +7,7 @@ import { formatCurrency } from "@/lib/utils";
 import { isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
+import { productPath } from "@/lib/products/handle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface CollectionPageProps {
@@ -50,6 +51,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
     .select("*, product_categories!inner(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
     .eq("store_id", store.id)
     .eq("active", true)
+    .eq("visibility", "visible")
     .order("created_at", { ascending: false });
 
   let collectionTitle = "Shop All";
@@ -77,6 +79,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
       .eq("store_id", store.id)
       .eq("active", true)
+      .eq("visibility", "visible")
       .order("created_at", { ascending: false });
   }
 
@@ -191,7 +194,7 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
   const isOutOfStock = isProductSoldOut(product);
 
   return (
-    <Link href={`/store/${subdomain}/product/${product.id}`} className="group block">
+    <Link href={`/store/${subdomain}${productPath(product)}`} className="group block">
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-100 mb-6">
         {/* Images */}
         <img

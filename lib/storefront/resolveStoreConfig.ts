@@ -19,6 +19,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
       .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
       .eq("store_id", config.store.id)
       .eq("active", true)
+      .eq("visibility", "visible")
       .order("created_at", { ascending: false })
       .limit(200),
     supabase

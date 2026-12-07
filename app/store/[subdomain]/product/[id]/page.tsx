@@ -1,5 +1,7 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
+import { isUuid, productPath } from "@/lib/products/handle";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -22,11 +24,12 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   const { data: product } = await supabase
     .from("products")
-    .select("name, description, image_urls")
-    .eq("id", params.id)
+    .select("id, handle, name, description, meta_title, meta_description, image_urls")
+    .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
     .eq("store_id", store.id)
     .eq("active", true)
-    .single();
+    .neq("visibility", "hidden")
+    .maybeSingle();
 
   if (!product) return { title: "Product Not Found" };
 
@@ -34,11 +37,13 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     id: store.id,
     subdomain: params.subdomain,
   });
-  const canonicalUrl = `${origin}/product/${params.id}`;
+  const canonicalUrl = `${origin}${productPath(product)}`;
+  const description =
+    product.meta_description || product.description || `${product.name} - Shop at ${store.name}`;
 
   return {
-    title: `${product.name} | ${store.name}`,
-    description: product.description || `${product.name} - Shop at ${store.name}`,
+    title: product.meta_title || `${product.name} | ${store.name}`,
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -90,12 +95,20 @@ export default async function ProductPage(props: PageProps) {
         )
       )
     `)
-    .eq("id", params.id)
+    .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
     .eq("store_id", store.id)
     .eq("active", true)
-    .single();
+    .neq("visibility", "hidden")
+    .maybeSingle();
 
   if (!product) notFound();
+
+  // Old /product/<uuid> links (carts, emails, bookmarks) move to the readable URL.
+  if (isUuid(params.id) && product.handle) {
+    // On a store's own host the proxy rewrites "/product/..." and sets x-store-pathname.
+    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${productPath(product)}`);
+  }
 
   const storeCustomContent = getContentSchema(store)
     ? await loadGlobalContent(createAdminClient(), store.id)

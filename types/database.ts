@@ -187,6 +187,9 @@ export interface StoreDomain {
   updated_at: string;
 }
 
+export type ProductStatus = "draft" | "active" | "archived";
+export type ProductVisibility = "visible" | "catalog_hidden" | "hidden";
+
 export interface Product {
   id: string;
   store_id: string;
@@ -202,6 +205,25 @@ export interface Product {
   product_option_groups?: ProductOptionGroup[];
   stock: number;
   active: boolean;
+  /** Product fields v2 (sql/migrations/20261208_product_fields_v2.sql) */
+  status?: ProductStatus;
+  visibility?: ProductVisibility;
+  product_type?: "physical" | "digital";
+  /** Readable URL segment, unique per store: /product/<handle> */
+  handle?: string | null;
+  sale_price?: number | null;
+  sale_starts_at?: string | null;
+  sale_ends_at?: string | null;
+  tax_class?: "standard" | "reduced" | "zero" | "exempt";
+  inventory_policy?: "deny" | "continue";
+  low_stock_threshold?: number | null;
+  track_inventory?: boolean;
+  sku?: string | null;
+  barcode?: string | null;
+  brand?: string | null;
+  tags?: string[] | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
   stripe_product_id: string | null;
   stripe_price_id: string | null;
   created_at: string;

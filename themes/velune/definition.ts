@@ -35,6 +35,7 @@ export const veluneTheme: ThemeDefinition = {
   name: "Velune",
   version: 1,
   supportsReviews: false,
+  supportsWishlist: true,
   description:
     "A soft lilac beauty theme with a split hero, serif headings, lilac strip and pill buttons.",
   minPlan: "Launch Store",
@@ -61,7 +62,7 @@ export const veluneTheme: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({
+      createHeaderSection({ wishlist: true,
         defaultLogoText: "",
         defaultSticky: true,
         supportsToggle: false,

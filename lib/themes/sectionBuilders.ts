@@ -124,6 +124,8 @@ export function createHeaderSection(
   opts: {
     defaultLogoText?: string;
     defaultSticky?: boolean;
+    /** Adds the "Show wishlist" toggle (themes with supportsWishlist). */
+    wishlist?: boolean;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -147,6 +149,9 @@ export function createHeaderSection(
             { label: "Text Labels", value: "text" },
           ],
         },
+        ...(opts.wishlist
+          ? [{ key: "showWishlist", label: "Show wishlist", type: "boolean" as const, defaultValue: true }]
+          : []),
       ],
       opts.extraFields
     ),

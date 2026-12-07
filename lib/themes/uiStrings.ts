@@ -35,6 +35,13 @@ export interface UIStrings {
   soldOut: string;
   addToCart: string;
   noProductsCatalog: string;
+
+  // Wishlist
+  wishlist: string;
+  addToWishlist: string;
+  removeFromWishlist: string;
+  wishlistEmptyTitle: string;
+  wishlistEmptyDescription: string;
 }
 
 export const DEFAULT_UI_STRINGS: UIStrings = {
@@ -70,6 +77,12 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   soldOut: "Sold out",
   addToCart: "Add to cart",
   noProductsCatalog: "No products found.",
+
+  wishlist: "Wishlist",
+  addToWishlist: "Save to wishlist",
+  removeFromWishlist: "Remove from wishlist",
+  wishlistEmptyTitle: "Your wishlist is empty",
+  wishlistEmptyDescription: "Tap the heart on any product to save it here.",
 };
 
 export function resolveUIStrings(overrides?: Partial<UIStrings>): UIStrings {

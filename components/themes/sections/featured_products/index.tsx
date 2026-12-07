@@ -17,6 +17,7 @@ import {
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { WishlistButton } from "@/components/themes/shared/Wishlist";
 
 function pickDefaultVariant(product: any) {
   if (!hasVariants(product)) return null;
@@ -48,7 +49,7 @@ function formatVariantLabel(variant: any): string | null {
   return parts.length > 0 ? parts.join(" / ") : variant.sku || null;
 }
 
-function ProductCard({
+export function ProductCard({
   product,
   currency,
   compact = false,
@@ -110,7 +111,8 @@ function ProductCard({
   };
 
   return (
-    <div className="group flex flex-col">
+    <div className="group relative flex flex-col">
+      <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
       <Link href={getStoreLink(`/product/${product.id}`)} className="block cursor-pointer">
         <div className="relative w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] transition-all duration-500 group-hover:shadow-xl">
           {mainImage ? (

@@ -9,6 +9,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { formatPrice } from "@/lib/currency";
 import ProductDetailView from "@/app/store/[subdomain]/product/[id]/ProductDetailView";
+import WishlistView from "@/app/store/[subdomain]/wishlist/WishlistView";
 
 function PreviewProductPage({ product }: { product: any }) {
   const { currency } = useStorefront();
@@ -189,6 +190,7 @@ export function ThemePreviewClient({
       )}
       {page === "cart" && <PreviewCartPage />}
       {page === "collection" && <PreviewCollectionPage products={fixture.products} />}
+      {page === "wishlist" && <WishlistView />}
       {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} />}
     </ThemeShell>
   );

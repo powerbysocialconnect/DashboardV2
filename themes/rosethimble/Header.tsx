@@ -45,7 +45,7 @@ export default function RosethimbleHeader() {
       )}
     >
       <div className="max-w-7xl mx-auto h-16 md:h-20 px-4 md:px-8 flex items-center justify-between gap-2 md:gap-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
+        <div className="flex min-w-0 flex-none items-center gap-2 md:flex-1 lg:gap-4">
           <button
             type="button"
             onClick={openSidebar}
@@ -78,7 +78,7 @@ export default function RosethimbleHeader() {
           )}
         </Link>
 
-        <div className="flex shrink-0 flex-1 items-center justify-end gap-1 md:gap-4">
+        <div className="flex shrink-0 flex-none items-center justify-end gap-1 whitespace-nowrap md:flex-1 md:gap-4">
           {!isSiteMode && (
             iconStyle === "text" ? (
               <>
@@ -86,7 +86,7 @@ export default function RosethimbleHeader() {
                   type="button"
                   onClick={openSearch}
                   aria-label={t.searchProducts}
-                  className="px-2 py-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   Search
                 </button>
@@ -94,7 +94,7 @@ export default function RosethimbleHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="px-2 py-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   Bag ({totalCount})
                 </button>

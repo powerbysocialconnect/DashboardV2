@@ -310,7 +310,7 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
         {section.cta_button_text && href && (
           <Link
             href={href}
-            className="mt-8 inline-block border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
+            className="mt-8 inline-flex min-h-[44px] items-center border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
           >
             {section.cta_button_text}
           </Link>

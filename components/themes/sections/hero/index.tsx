@@ -163,7 +163,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               <div>
                 <Link
                   href={resolvedLink}
-                  className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+                  className="inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
                 >
                   {ctaLabel}
                 </Link>
@@ -248,7 +248,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           {showCta && (
             <Link
               href={resolvedLink}
-              className="inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+              className="inline-flex min-h-[44px] items-center px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
             >
               {ctaLabel}
             </Link>
@@ -326,7 +326,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           {showCta && (
             <Link
               href={resolvedLink}
-              className="inline-block px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
+              className="inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
             >
               {ctaLabel}
             </Link>

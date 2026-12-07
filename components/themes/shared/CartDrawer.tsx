@@ -171,7 +171,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
                         <div className="flex justify-between items-start gap-2">
-                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="block group min-w-0">
+                          <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="min-h-[44px] inline-flex items-center group min-w-0">
                             <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[var(--pc-muted)] transition-colors">
                               {item.name}
                             </h4>
@@ -260,7 +260,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                               <Link
                                 href={itemHref(upsell.id)}
                                 onClick={closeCart}
-                                className="block truncate text-[12px] font-bold text-[var(--pc-text)]"
+                                className="min-h-[44px] inline-flex items-center max-w-full truncate text-[12px] font-bold text-[var(--pc-text)]"
                               >
                                 {upsell.name}
                               </Link>

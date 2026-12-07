@@ -455,11 +455,11 @@ export default function ProductDetailView({
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 text-[var(--pc-text)]">
       {pageConfig.showBreadcrumbs && (
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-[var(--pc-muted)]">
-          <Link href={getStoreLink("/")} className="hover:text-[var(--pc-text)] transition-colors">
+          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] transition-colors">
             Home
           </Link>
           <span>/</span>
-          <Link href={getStoreLink("/collections/all")} className="hover:text-[var(--pc-text)] transition-colors">
+          <Link href={getStoreLink("/collections/all")} className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] transition-colors">
             Shop
           </Link>
           <span>/</span>

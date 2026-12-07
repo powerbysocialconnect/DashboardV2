@@ -61,7 +61,7 @@ export function CategoryGridSection({
               <Link
                 key={cat.id}
                 href={getStoreLink(`/collections/${cat.slug}`)}
-                className="px-6 py-3 rounded-full border border-[var(--pc-border)] bg-[var(--pc-surface)] text-[11px] font-bold uppercase tracking-widest text-[var(--pc-text)] hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-colors"
+                className="inline-flex min-h-[44px] items-center px-6 py-3 rounded-full border border-[var(--pc-border)] bg-[var(--pc-surface)] text-[11px] font-bold uppercase tracking-widest text-[var(--pc-text)] hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-colors"
               >
                 {cat.name}
               </Link>
@@ -87,7 +87,7 @@ export function CategoryGridSection({
             {ctaLabel && (
               <Link
                 href={ctaLink}
-                className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                className="inline-flex min-h-[44px] items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
                 {ctaLabel}
               </Link>

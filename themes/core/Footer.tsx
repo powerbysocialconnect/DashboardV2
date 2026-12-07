@@ -105,7 +105,7 @@ export default function CoreFooter() {
     <footer className="py-24 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
       <div className="max-w-4xl mx-auto px-4 flex flex-col items-center text-center">
         <div className="mb-10">
-          <Link href={getStoreLink("/")} className="block group">
+          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center group">
             {store?.logo_url ? (
               <img src={store.logo_url} alt={storeName} className={STOREFRONT_LOGO_FOOTER_CLASSES} />
             ) : (

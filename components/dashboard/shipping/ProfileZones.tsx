@@ -134,7 +134,7 @@ export function ProfileZones({
         <div className="min-w-0">
           <CardTitle className="text-lg">Zones and rates · {profile.name}</CardTitle>
           <CardDescription>
-            When zones overlap, the one with postcodes that match wins. Otherwise the first zone in the list is used.
+            When zones overlap, a postcode match wins, then a zone that lists the country, then Rest of world. Ties go to the zone higher in the list.
           </CardDescription>
         </div>
         <Button className="min-h-11" onClick={() => setZoneEdit({ zone: null })}>

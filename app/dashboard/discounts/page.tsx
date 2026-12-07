@@ -66,6 +66,9 @@ export default function DiscountsPage() {
     freeShipping: false,
   });
 
+  // A free-shipping-only code (value 0) has no Stripe coupon, so nothing would count its uses.
+  const shippingOnlyForm = formData.freeShipping && formData.value !== "" && Number(formData.value) === 0;
+
   const router = useRouter();
   const supabase = createClient();
 
@@ -126,7 +129,7 @@ export default function DiscountsPage() {
           type: formData.type,
           value: parseFloat(formData.value),
           min_order_amount: formData.minOrder ? parseFloat(formData.minOrder) : null,
-          max_uses: formData.maxUses ? parseInt(formData.maxUses) : null,
+          max_uses: !shippingOnlyForm && formData.maxUses ? parseInt(formData.maxUses) : null,
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
@@ -171,7 +174,7 @@ export default function DiscountsPage() {
           type: formData.type,
           value: parseFloat(formData.value),
           min_order_amount: formData.minOrder ? parseFloat(formData.minOrder) : null,
-          max_uses: formData.maxUses ? parseInt(formData.maxUses) : null,
+          max_uses: !shippingOnlyForm && formData.maxUses ? parseInt(formData.maxUses) : null,
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
@@ -340,9 +343,16 @@ export default function DiscountsPage() {
                 <Input
                   type="number"
                   placeholder="Unlimited"
-                  value={formData.maxUses}
+                  value={shippingOnlyForm ? "" : formData.maxUses}
+                  disabled={shippingOnlyForm}
+                  aria-describedby={shippingOnlyForm ? "max-uses-note" : undefined}
                   onChange={(e) => setFormData({ ...formData, maxUses: e.target.value })}
                 />
+                {shippingOnlyForm && (
+                  <p id="max-uses-note" className="text-xs text-muted-foreground">
+                    Usage limits aren&apos;t available on free-shipping-only codes yet.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Min Spend ({store?.currency})</label>
@@ -462,9 +472,16 @@ export default function DiscountsPage() {
                 <Input
                   type="number"
                   placeholder="Unlimited"
-                  value={formData.maxUses}
+                  value={shippingOnlyForm ? "" : formData.maxUses}
+                  disabled={shippingOnlyForm}
+                  aria-describedby={shippingOnlyForm ? "max-uses-note" : undefined}
                   onChange={(e) => setFormData({ ...formData, maxUses: e.target.value })}
                 />
+                {shippingOnlyForm && (
+                  <p id="max-uses-note" className="text-xs text-muted-foreground">
+                    Usage limits aren&apos;t available on free-shipping-only codes yet.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Min Spend ({store?.currency})</label>

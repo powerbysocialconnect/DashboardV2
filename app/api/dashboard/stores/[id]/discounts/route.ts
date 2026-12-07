@@ -49,6 +49,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     // A free-shipping-only code (value 0) changes nothing Stripe charges for goods, so it needs no
     // Stripe coupon; checkout applies the free shipping itself.
     const shippingOnly = Boolean(free_shipping) && Number(value) === 0;
+    if (shippingOnly && max_uses !== null && max_uses !== undefined && max_uses !== "") {
+      // Nothing counts uses of a code without a Stripe coupon, so a limit would never apply.
+      return NextResponse.json({ error: "Free-shipping-only codes can't have a usage limit yet. Leave Max usage empty." }, { status: 400 });
+    }
     if (shippingOnly) {
       if (storeError || !store) {
         return NextResponse.json({ error: "Store not found" }, { status: 404 });
@@ -62,7 +66,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           type,
           value: 0,
           min_order_amount,
-          max_uses,
+          max_uses: null,
           starts_at,
           expires_at,
           stripe_coupon_id: null,

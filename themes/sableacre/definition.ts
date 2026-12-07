@@ -93,7 +93,7 @@ export const sableacreTheme: ThemeDefinition = {
       defaultBg: "#332A22",
       defaultTextColor: "#FFFFFF",
       marquee: true,
-      marqueeDefault: false,
+      marqueeDefault: true,
       marqueeSecondText: "Easy returns",
     }),
 
@@ -132,7 +132,7 @@ export const sableacreTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaults: [
           { title: "UK DELIVERY", subtitle: "" },
           { title: "EASY RETURNS", subtitle: "" },
@@ -195,8 +195,8 @@ export const sableacreTheme: ThemeDefinition = {
               { label: "Centered", value: "centered" },
             ],
           },
-          { key: "carousel", label: "Scrolling Carousel", type: "boolean", defaultValue: false, helpText: "Show products in a swipeable row with arrows." },
-          { key: "showArrows", label: "Show Carousel Arrows", type: "boolean", defaultValue: false },
+          { key: "carousel", label: "Scrolling Carousel", type: "boolean", defaultValue: true, helpText: "Show products in a swipeable row with arrows." },
+          { key: "showArrows", label: "Show Carousel Arrows", type: "boolean", defaultValue: true },
           { key: "quickAddLabel", label: "Quick Add Label", type: "text", defaultValue: "Quick add +" },
         ],
       }),
@@ -204,13 +204,8 @@ export const sableacreTheme: ThemeDefinition = {
     ),
 
     createTestimonialsSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultHeading: "Kind words",
-      defaultItems: [
-        { quote: "Rich enough for evenings, light enough for mornings.", name: "Sample customer" },
-        { quote: "The quietest, most considered routine I own.", name: "Sample customer" },
-        { quote: "My skin feels calm for the first time in years.", name: "Sample customer" },
-      ],
       variants: [
         { label: "Quotes", value: "quotes" },
         { label: "Cards", value: "cards" },
@@ -220,9 +215,9 @@ export const sableacreTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createSocialGallerySection({
-        defaultEnabled: false,
-        defaultHeading: "@sableacre",
-        defaultHandle: "Sample handle for the demo.",
+        defaultEnabled: true,
+        defaultHeading: "Follow along",
+        defaultHandle: "",
         imageCount: 6,
       }),
       {
@@ -276,7 +271,7 @@ export const sableacreTheme: ThemeDefinition = {
               { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
             ],
           },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
       { style: "columns" }

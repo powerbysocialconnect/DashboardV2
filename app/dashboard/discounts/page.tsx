@@ -42,6 +42,15 @@ import {
 import { Plus, Ticket, Loader2, Trash2, Edit2 } from "lucide-react";
 import type { Discount, Store } from "@/types/database";
 import { toast } from "sonner";
+import {
+  EMPTY_FREE_SHIPPING_RULE,
+  FreeShippingRuleFields,
+  freeShippingSummary,
+  ruleColumns,
+  freeShippingRuleError,
+  ruleFormFromRow,
+  type FreeShippingRuleForm,
+} from "@/components/dashboard/discounts/FreeShippingRuleFields";
 
 export default function DiscountsPage() {
   const [loading, setLoading] = useState(true);
@@ -63,7 +72,12 @@ export default function DiscountsPage() {
     startsAt: "",
     expiresAt: "",
     isActive: true,
+    freeShipping: false,
   });
+
+  // A free-shipping-only code (value 0) has no Stripe coupon, so nothing would count its uses.
+  const [fsRule, setFsRule] = useState<FreeShippingRuleForm>(EMPTY_FREE_SHIPPING_RULE);
+  const shippingOnlyForm = formData.freeShipping && formData.value !== "" && Number(formData.value) === 0;
 
   const router = useRouter();
   const supabase = createClient();
@@ -107,6 +121,11 @@ export default function DiscountsPage() {
 
   const handleCreateDiscount = async () => {
     if (!store || !formData.code.trim() || !formData.value) return;
+    const ruleError = freeShippingRuleError(formData.freeShipping, fsRule);
+    if (ruleError) {
+      toast.error(ruleError);
+      return;
+    }
 
     // Validation
     if (formData.startsAt && formData.expiresAt && new Date(formData.expiresAt) < new Date(formData.startsAt)) {
@@ -125,10 +144,12 @@ export default function DiscountsPage() {
           type: formData.type,
           value: parseFloat(formData.value),
           min_order_amount: formData.minOrder ? parseFloat(formData.minOrder) : null,
-          max_uses: formData.maxUses ? parseInt(formData.maxUses) : null,
+          max_uses: !shippingOnlyForm && formData.maxUses ? parseInt(formData.maxUses) : null,
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
+          free_shipping: formData.freeShipping,
+          ...ruleColumns(formData.freeShipping, fsRule),
         }),
       });
 
@@ -151,6 +172,11 @@ export default function DiscountsPage() {
 
   const handleUpdateDiscount = async () => {
     if (!store || !editingDiscount || !formData.code.trim() || !formData.value) return;
+    const ruleError = freeShippingRuleError(formData.freeShipping, fsRule);
+    if (ruleError) {
+      toast.error(ruleError);
+      return;
+    }
 
     // Validation
     if (formData.startsAt && formData.expiresAt && new Date(formData.expiresAt) < new Date(formData.startsAt)) {
@@ -169,10 +195,12 @@ export default function DiscountsPage() {
           type: formData.type,
           value: parseFloat(formData.value),
           min_order_amount: formData.minOrder ? parseFloat(formData.minOrder) : null,
-          max_uses: formData.maxUses ? parseInt(formData.maxUses) : null,
+          max_uses: !shippingOnlyForm && formData.maxUses ? parseInt(formData.maxUses) : null,
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
+          free_shipping: formData.freeShipping,
+          ...ruleColumns(formData.freeShipping, fsRule),
         }),
       });
 
@@ -205,7 +233,9 @@ export default function DiscountsPage() {
       startsAt: "",
       expiresAt: "",
       isActive: true,
+      freeShipping: false,
     });
+    setFsRule(EMPTY_FREE_SHIPPING_RULE);
   };
 
   const handleEditClick = (discount: Discount) => {
@@ -220,7 +250,9 @@ export default function DiscountsPage() {
       startsAt: discount.starts_at ? new Date(discount.starts_at).toISOString().split('T')[0] : "",
       expiresAt: discount.expires_at ? new Date(discount.expires_at).toISOString().split('T')[0] : "",
       isActive: discount.is_active,
+      freeShipping: Boolean(discount.free_shipping),
     });
+    setFsRule(ruleFormFromRow(discount as any));
     setIsEditDialogOpen(true);
   };
 
@@ -254,10 +286,12 @@ export default function DiscountsPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: store?.currency || "GBP",
-    }).format(amount);
+    store?.currency
+      ? new Intl.NumberFormat(typeof navigator !== "undefined" ? navigator.language : "en", {
+          style: "currency",
+          currency: store.currency,
+        }).format(amount)
+      : amount.toFixed(2);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -333,9 +367,16 @@ export default function DiscountsPage() {
                 <Input
                   type="number"
                   placeholder="Unlimited"
-                  value={formData.maxUses}
+                  value={shippingOnlyForm ? "" : formData.maxUses}
+                  disabled={shippingOnlyForm}
+                  aria-describedby={shippingOnlyForm ? "max-uses-note" : undefined}
                   onChange={(e) => setFormData({ ...formData, maxUses: e.target.value })}
                 />
+                {shippingOnlyForm && (
+                  <p id="max-uses-note" className="text-xs text-muted-foreground">
+                    Usage limits aren&apos;t available on free-shipping-only codes yet.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Min Spend ({store?.currency})</label>
@@ -372,12 +413,25 @@ export default function DiscountsPage() {
                 />
                 <label htmlFor="active" className="text-sm font-medium">Active Code</label>
               </div>
+              <div className="col-span-2 flex min-h-11 items-center space-x-2">
+                <input
+                  id="active-free-shipping"
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={formData.freeShipping}
+                  onChange={(e) => setFormData({ ...formData, freeShipping: e.target.checked })}
+                />
+                <label htmlFor="active-free-shipping" className="text-sm font-medium">Free shipping</label>
+              </div>
+              {formData.freeShipping && (
+                <FreeShippingRuleFields idPrefix="active" value={fsRule} onChange={setFsRule} currency={store?.currency} />
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleCreateDiscount} disabled={submitting || !formData.code || !formData.value}>
+              <Button onClick={handleCreateDiscount} disabled={submitting || !formData.code || !formData.value || Boolean(freeShippingRuleError(formData.freeShipping, fsRule))}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Discount
               </Button>
@@ -445,9 +499,16 @@ export default function DiscountsPage() {
                 <Input
                   type="number"
                   placeholder="Unlimited"
-                  value={formData.maxUses}
+                  value={shippingOnlyForm ? "" : formData.maxUses}
+                  disabled={shippingOnlyForm}
+                  aria-describedby={shippingOnlyForm ? "max-uses-note" : undefined}
                   onChange={(e) => setFormData({ ...formData, maxUses: e.target.value })}
                 />
+                {shippingOnlyForm && (
+                  <p id="max-uses-note" className="text-xs text-muted-foreground">
+                    Usage limits aren&apos;t available on free-shipping-only codes yet.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Min Spend ({store?.currency})</label>
@@ -484,12 +545,25 @@ export default function DiscountsPage() {
                 />
                 <label htmlFor="edit-active" className="text-sm font-medium">Active Code</label>
               </div>
+              <div className="col-span-2 flex min-h-11 items-center space-x-2">
+                <input
+                  id="edit-active-free-shipping"
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={formData.freeShipping}
+                  onChange={(e) => setFormData({ ...formData, freeShipping: e.target.checked })}
+                />
+                <label htmlFor="edit-active-free-shipping" className="text-sm font-medium">Free shipping</label>
+              </div>
+              {formData.freeShipping && (
+                <FreeShippingRuleFields idPrefix="edit-active" value={fsRule} onChange={setFsRule} currency={store?.currency} />
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleUpdateDiscount} disabled={submitting || !formData.code || !formData.value}>
+              <Button onClick={handleUpdateDiscount} disabled={submitting || !formData.code || !formData.value || Boolean(freeShippingRuleError(formData.freeShipping, fsRule))}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Update Discount
               </Button>
@@ -536,9 +610,12 @@ export default function DiscountsPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">
-                        {discount.type === "percentage" 
-                          ? `${discount.value}% OFF` 
-                          : `${formatCurrency(discount.value)} OFF`}
+                        {(() => {
+                          const fs = freeShippingSummary(discount as any, formatCurrency);
+                          if (fs && Number(discount.value) === 0) return fs;
+                          const off = discount.type === "percentage" ? `${discount.value}% OFF` : `${formatCurrency(discount.value)} OFF`;
+                          return fs ? `${off} + ${fs.charAt(0).toLowerCase()}${fs.slice(1)}` : off;
+                        })()}
                       </Badge>
                     </TableCell>
                     <TableCell>

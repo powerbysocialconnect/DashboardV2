@@ -79,6 +79,7 @@ export interface Profile {
 
 export interface Store {
   id: string;
+  country?: string | null;
   owner_id: string;
   name: string;
   subdomain: string;
@@ -434,6 +435,9 @@ export interface Discount {
   starts_at: string | null;
   expires_at: string | null;
   is_active: boolean;
+  free_shipping?: boolean;
+  free_shipping_countries?: string[] | null;
+  free_shipping_max_rate?: number | null;
   stripe_coupon_id: string | null;
   created_at: string;
 }

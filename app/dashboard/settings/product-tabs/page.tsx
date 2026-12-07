@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -25,13 +25,21 @@ import {
 import RichTextField from "@/components/dashboard/RichTextField";
 import { SortableList } from "@/components/dashboard/products/SortableList";
 import { defaultStoreTabs } from "@/lib/products/resolveTabs";
-import { isStandardTab, loadStoreTabs, tabKeyFromTitle, type StoreTabRow } from "@/components/dashboard/products/productTabsData";
+import {
+  isStandardTab,
+  loadActiveThemeConfig,
+  loadStoreTabs,
+  mergeTabDrafts,
+  tabKeyFromTitle,
+  themeTitleHint,
+  themeTitlesFor,
+  type ActiveThemeConfig,
+  type StoreTabDraft,
+  type StoreTabRow,
+} from "@/components/dashboard/products/productTabsData";
 import type { Store } from "@/types/database";
 
-interface Draft {
-  title: string;
-  body: string;
-}
+type Draft = StoreTabDraft;
 
 export default function ProductTabsSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -45,9 +53,16 @@ export default function ProductTabsSettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState<StoreTabRow | null>(null);
   const router = useRouter();
   const [supabase] = useState(() => createClient());
+  const [theme, setTheme] = useState<ActiveThemeConfig | null>(null);
+  const themeTitles = useMemo(() => themeTitlesFor(theme), [theme]);
+  // Tabs as last loaded, so a reload can tell which drafts hold unsaved edits.
+  const tabsRef = useRef<StoreTabRow[]>([]);
+  useLayoutEffect(() => {
+    tabsRef.current = tabs;
+  }, [tabs]);
 
   const reload = useCallback(
-    async (storeId: string) => {
+    async (storeId: string, resetIds: string[] = []) => {
       try {
         let rows = await loadStoreTabs(supabase, storeId);
         if (rows.length === 0) {
@@ -55,8 +70,10 @@ export default function ProductTabsSettingsPage() {
           await supabase.from("store_product_tabs").insert(defaultStoreTabs().map((t) => ({ ...t, store_id: storeId })));
           rows = await loadStoreTabs(supabase, storeId);
         }
+        const previous = tabsRef.current;
         setTabs(rows);
-        setDrafts(Object.fromEntries(rows.map((t) => [t.id, { title: t.title, body: t.body_html || "" }])));
+        // Keep unsaved edits on other tabs; only the tab just saved takes the stored values.
+        setDrafts((cur) => mergeTabDrafts(cur, previous, rows, resetIds));
       } catch {
         toast.error("Could not load your product tabs");
       }
@@ -84,6 +101,7 @@ export default function ProductTabsSettingsPage() {
         return;
       }
       setStore(stores[0] as Store);
+      loadActiveThemeConfig(supabase, stores[0].id).then(setTheme).catch(() => {});
       await reload(stores[0].id);
       setLoading(false);
     })();
@@ -113,7 +131,7 @@ export default function ProductTabsSettingsPage() {
       return;
     }
     toast.success(`${title} saved`);
-    reload(store.id);
+    reload(store.id, [t.id]);
   };
 
   const toggle = async (t: StoreTabRow, enabled: boolean) => {
@@ -212,6 +230,7 @@ export default function ProductTabsSettingsPage() {
             renderItem={(t, _i, handle) => {
               const d = drafts[t.id] || { title: t.title, body: t.body_html || "" };
               const expanded = open === t.id;
+              const shownAs = themeTitleHint(t, themeTitles);
               return (
                 <div className={`rounded-lg border ${t.enabled ? "" : "bg-muted/30"}`}>
                   <div className="flex items-center gap-2 p-2">
@@ -222,6 +241,7 @@ export default function ProductTabsSettingsPage() {
                         {t.enabled ? ((t.body_html || "").trim() ? "On" : "On · empty, so it's skipped") : "Off"}
                         {isStandardTab(t.key) ? " · standard" : ""}
                       </p>
+                      {shownAs && <p className="text-xs text-muted-foreground">{`Shown as '${shownAs}' in your theme`}</p>}
                     </div>
                     <Switch checked={t.enabled} onCheckedChange={(on) => toggle(t, on)} aria-label={`Show ${t.title}`} />
                     <Button

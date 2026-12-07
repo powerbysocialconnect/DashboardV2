@@ -49,6 +49,8 @@ interface RichTextEditorProps {
   storeId?: string;
   storePages?: Array<{ slug: string; title: string }>;
   placeholder?: string;
+  /** Hide the text-align buttons (for HTML that is stored without inline styles). */
+  hideAlign?: boolean;
 }
 
 function cleanPastedHtml(html: string): string {
@@ -67,6 +69,7 @@ export function RichTextEditor({
   storeId,
   storePages = [],
   placeholder = "Start writing rich content...",
+  hideAlign = false,
 }: RichTextEditorProps) {
   const initialContent = useMemo(() => {
     if (valueDoc && typeof valueDoc === "object" && valueDoc.type === "doc") {
@@ -361,6 +364,8 @@ export function RichTextEditor({
 
         <div className="w-px h-4 bg-border mx-1" />
 
+        {!hideAlign && (
+          <>
         <Button
           type="button"
           variant="ghost"
@@ -393,6 +398,8 @@ export function RichTextEditor({
         </Button>
 
         <div className="w-px h-4 bg-border mx-1" />
+          </>
+        )}
 
         <Button
           type="button"

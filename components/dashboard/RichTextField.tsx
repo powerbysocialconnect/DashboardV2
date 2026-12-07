@@ -4,7 +4,8 @@ import React, { useMemo, useState } from "react";
 import { generateHTML, generateJSON } from "@tiptap/html";
 import { RichTextEditor } from "@/components/admin/pages/RichTextEditor";
 import { getRichTextExtensions } from "@/lib/pages/richText";
-import { MAX_PRODUCT_HTML_BYTES, looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
+import { MAX_PRODUCT_HTML_BYTES, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
+import { productHtmlForEditor, wrapYoutubeEmbeds } from "@/lib/products/editorHtml";
 
 interface RichTextFieldProps {
   /** HTML (or plain text from older products). */
@@ -17,22 +18,6 @@ interface RichTextFieldProps {
   placeholder?: string;
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-/** Plain-text descriptions become paragraphs so the editor can open them. */
-function toHtml(value: string): string {
-  if (!value) return "";
-  if (looksLikeHtml(value)) return value;
-  return value
-    .split(/\r?\n\s*\r?\n|\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => `<p>${escapeHtml(line)}</p>`)
-    .join("");
-}
-
 /**
  * Product description / tab body editor: visual (TipTap) or raw HTML, same sanitiser as the
  * storefront so what the merchant sees is what shoppers get.
@@ -41,10 +26,10 @@ export default function RichTextField({ value, onChange, label, id, storeId, pla
   const [mode, setMode] = useState<"visual" | "html">("visual");
   const [draft, setDraft] = useState("");
   const extensions = useMemo(() => getRichTextExtensions(), []);
-  const html = useMemo(() => sanitizeProductHtml(toHtml(value)), [value]);
+  const html = useMemo(() => productHtmlForEditor(value), [value]);
   const doc = useMemo(() => {
     try {
-      return html ? (generateJSON(html, extensions) as Record<string, unknown>) : null;
+      return html ? (generateJSON(wrapYoutubeEmbeds(html), extensions) as Record<string, unknown>) : null;
     } catch {
       return null;
     }
@@ -92,6 +77,8 @@ export default function RichTextField({ value, onChange, label, id, storeId, pla
           valueDoc={doc}
           valueText=""
           storeId={storeId}
+          // Product HTML keeps no text-align (the sanitiser strips style), so don't offer it.
+          hideAlign
           placeholder={placeholder}
           onChange={(nextDoc) => {
             let out = "";

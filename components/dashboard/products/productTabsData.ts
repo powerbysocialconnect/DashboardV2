@@ -1,5 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SEED_TAB_TITLES, STORE_TABS_SELECT, TAB_OVERRIDES_SELECT, type StoreTab, type TabOverride } from "@/lib/products/resolveTabs";
+import {
+  SEED_TAB_TITLES,
+  STORE_TABS_SELECT,
+  TAB_OVERRIDES_SELECT,
+  themeTabTitles,
+  type StoreTab,
+  type TabOverride,
+} from "@/lib/products/resolveTabs";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { resolveProductPageConfig } from "@/lib/themes/storefrontConfig";
+import type { ThemeDefinition } from "@/lib/themes/types";
 import { isBlankHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 
 export const STANDARD_TAB_KEYS = Object.keys(SEED_TAB_TITLES);
@@ -56,6 +66,69 @@ export interface ProductTabsState {
 }
 
 export const EMPTY_PRODUCT_TABS: ProductTabsState = { choices: {}, customs: [], loadedKeys: [] };
+
+export interface ActiveThemeConfig {
+  themeDef: ThemeDefinition | null;
+  settings: Record<string, unknown> | null;
+}
+
+/**
+ * Active theme and its settings, picked the same way as the storefront product page
+ * (theme_code or "core"; schema-driven settings carry no productPage, legacy ones are used as is).
+ * Falls back to the core theme when the config can't be read.
+ */
+export async function loadActiveThemeConfig(supabase: SupabaseClient, storeId: string): Promise<ActiveThemeConfig> {
+  const { data } = await supabase
+    .from("store_theme_configs")
+    .select("theme_code, theme_settings")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  const code = (data?.theme_code as string | undefined) || "core";
+  const raw = data?.theme_settings as Record<string, unknown> | null | undefined;
+  const schemaDriven = !!raw && typeof raw.themeCode === "string" && typeof raw.version === "number";
+  return {
+    themeDef: getThemeByCode(code) || getThemeByCode("core") || null,
+    settings: raw && !schemaDriven ? raw : null,
+  };
+}
+
+/** Tab titles the theme shows for the standard tabs (for this product, if given). */
+export function themeTitlesFor(theme: ActiveThemeConfig | null, product?: Record<string, unknown> | null) {
+  return themeTabTitles(resolveProductPageConfig(theme?.themeDef, theme?.settings, product).infoBlockLabels);
+}
+
+export interface StoreTabDraft {
+  title: string;
+  body: string;
+}
+
+/**
+ * Drafts after a reload: unsaved edits on other tabs are kept; tabs in `resetIds` (just saved)
+ * and untouched tabs take the fresh values. Drafts for tabs that no longer exist are dropped.
+ */
+export function mergeTabDrafts(
+  drafts: Record<string, StoreTabDraft>,
+  previousTabs: StoreTabRow[],
+  rows: StoreTabRow[],
+  resetIds: string[] = []
+): Record<string, StoreTabDraft> {
+  const before = new Map(previousTabs.map((t) => [t.id, t]));
+  return Object.fromEntries(
+    rows.map((t) => {
+      const d = drafts[t.id];
+      const old = before.get(t.id);
+      const dirty = Boolean(d && old) && (d.title !== old!.title || d.body !== (old!.body_html || ""));
+      return [t.id, dirty && !resetIds.includes(t.id) ? d : { title: t.title, body: t.body_html || "" }];
+    })
+  );
+}
+
+/** Theme wording for a standard tab still at its default title, when it differs, else null. */
+export function themeTitleHint(tab: Pick<StoreTab, "key" | "title">, themeTitles: Record<string, string | undefined>) {
+  const themeTitle = themeTitles[tab.key]?.trim();
+  if (!themeTitle || tab.title !== SEED_TAB_TITLES[tab.key] || themeTitle === tab.title) return null;
+  return themeTitle;
+}
 
 export async function loadStoreTabs(supabase: SupabaseClient, storeId: string): Promise<StoreTabRow[]> {
   const { data, error } = await supabase

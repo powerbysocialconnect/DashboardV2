@@ -12,8 +12,11 @@ import { ui } from "@/components/dashboard/dashboard-shell";
 import RichTextField from "@/components/dashboard/RichTextField";
 import { resolveProductTabs } from "@/lib/products/resolveTabs";
 import {
+  loadActiveThemeConfig,
   loadStoreTabs,
   newCustomTabKey,
+  themeTitlesFor,
+  type ActiveThemeConfig,
   toOverrides,
   type ProductTabChoice,
   type ProductTabsState,
@@ -37,15 +40,19 @@ export function ProductTabsCard({
   value,
   onChange,
   onStoreTabs,
+  product,
 }: {
   supabase: SupabaseClient;
   storeId: string;
+  /** The saved product (for per-product theme labels in custom_content.productPage). */
+  product?: Record<string, unknown> | null;
   value: ProductTabsState;
   onChange: (next: ProductTabsState) => void;
   onStoreTabs?: (enabledKeys: string[]) => void;
 }) {
   const [storeTabs, setStoreTabs] = useState<StoreTabRow[] | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [theme, setTheme] = useState<ActiveThemeConfig | null>(null);
 
   useEffect(() => {
     loadStoreTabs(supabase, storeId)
@@ -54,13 +61,16 @@ export function ProductTabsCard({
         onStoreTabs?.(tabs.filter((t) => t.enabled).map((t) => t.key));
       })
       .catch(() => setLoadError(true));
+    // Theme wording is optional: without it the preview shows the store tab titles.
+    loadActiveThemeConfig(supabase, storeId).then(setTheme).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
 
   const enabled = useMemo(() => (storeTabs || []).filter((t) => t.enabled), [storeTabs]);
+  const themeTitles = useMemo(() => themeTitlesFor(theme, product), [theme, product]);
   const preview = useMemo(
-    () => resolveProductTabs(enabled, toOverrides(value, enabled.map((t) => t.key))),
-    [enabled, value]
+    () => resolveProductTabs(enabled, toOverrides(value, enabled.map((t) => t.key)), { themeTitles }),
+    [enabled, value, themeTitles]
   );
 
   const choiceFor = (key: string): ProductTabChoice => value.choices[key] || { mode: "default", title: "", body: "" };
@@ -185,11 +195,14 @@ export function ProductTabsCard({
               <details key={t.key} className="rounded-md border bg-background">
                 <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">{t.title}</summary>
                 {/* html comes from resolveProductTabs, which sanitises it. */}
-                <div className="prose prose-sm max-w-none break-words px-3 pb-3" dangerouslySetInnerHTML={{ __html: t.html }} />
+                <div className="pc-prose max-w-none break-words px-3 pb-3 text-sm text-muted-foreground [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: t.html }} />
               </details>
             ))
           )}
-          <p className="text-xs text-muted-foreground">Your theme shows these as tabs or an accordion.</p>
+          <p className="text-xs text-muted-foreground">
+            Your theme shows these as tabs or an accordion. Tabs left empty here can still show older text from
+            your theme&apos;s product content.
+          </p>
         </div>
       </CardContent>
     </Card>

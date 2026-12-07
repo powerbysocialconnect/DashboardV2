@@ -5,6 +5,7 @@ import {
   headlessJson,
   slugifyProductName,
 } from "@/lib/headless/http";
+import { headlessDescription } from "@/lib/headless/description";
 import { normalizeHeadlessVariants } from "@/lib/headless/variants";
 import { getEffectivePrice } from "@/lib/commerce/pricing";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
@@ -158,7 +159,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         name: p.name,
         slug: p.handle || slugifyProductName(p.name) || p.id,
         handle: p.handle || null,
-        description: p.description,
+        ...headlessDescription(p.description),
         // Effective price right now (scheduled sales applied) — the amount checkout charges.
         price: effective.price,
         compare_at_price: effective.wasPrice,

@@ -6,6 +6,7 @@ import {
   headlessJson,
   slugifyProductName,
 } from "@/lib/headless/http";
+import { headlessDescription } from "@/lib/headless/description";
 import { normalizeHeadlessVariants, pruneOptionGroups } from "@/lib/headless/variants";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
 import { buildProductPage } from "@/lib/custom-storefront/headless";
@@ -180,7 +181,7 @@ export async function GET(
       name: rawProduct.name,
       slug: (rawProduct as any).handle || slugifyProductName(rawProduct.name) || rawProduct.id,
       handle: (rawProduct as any).handle || null,
-      description: rawProduct.description,
+      ...headlessDescription(rawProduct.description),
       // Effective price right now (scheduled sales applied) — the amount checkout charges.
       price: effective.price,
       compare_at_price: effective.wasPrice,

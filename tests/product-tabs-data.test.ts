@@ -69,3 +69,38 @@ test("productTabsError requires titles on product-only tabs", () => {
     /title/
   );
 });
+
+test("reload keeps unsaved drafts on other tabs, resets the saved one", async () => {
+  const { mergeTabDrafts } = await import("@/components/dashboard/products/productTabsData");
+  const row = (id: string, title: string, body = "") => ({ id, key: id, title, body_html: body, position: 0, enabled: true });
+  const before = [row("a", "Details", "<p>old</p>"), row("b", "Materials"), row("c", "Care")];
+  const drafts = {
+    a: { title: "Details", body: "<p>new a</p>" }, // being saved
+    b: { title: "Fabric", body: "<p>unsaved b</p>" }, // dirty, other tab
+    c: { title: "Care", body: "" }, // clean
+  };
+  const after = [row("a", "Details", "<p>new a</p>"), row("b", "Materials"), row("c", "Care", "<p>from db</p>"), row("d", "New")];
+  const merged = mergeTabDrafts(drafts, before, after, ["a"]);
+  assert.deepEqual(merged.a, { title: "Details", body: "<p>new a</p>" });
+  assert.deepEqual(merged.b, { title: "Fabric", body: "<p>unsaved b</p>" });
+  assert.deepEqual(merged.c, { title: "Care", body: "<p>from db</p>" });
+  assert.deepEqual(merged.d, { title: "New", body: "" });
+  // A deleted tab's draft goes away.
+  assert.equal("b" in mergeTabDrafts(drafts, before, [after[0]]), false);
+});
+
+test("theme title hint only for standard tabs left at their default title", async () => {
+  const { themeTitleHint, themeTitlesFor } = await import("@/components/dashboard/products/productTabsData");
+  const titles = { shipping_returns: "Delivery & returns", details: "Details" };
+  assert.equal(themeTitleHint({ key: "shipping_returns", title: "Shipping & Returns" }, titles), "Delivery & returns");
+  assert.equal(themeTitleHint({ key: "shipping_returns", title: "Postage" }, titles), null);
+  assert.equal(themeTitleHint({ key: "details", title: "Details" }, titles), null);
+  assert.equal(themeTitleHint({ key: "care", title: "Care" }, titles), null);
+  // Theme + per-product labels feed the same titles as the storefront.
+  const t = themeTitlesFor(
+    { themeDef: { productPage: { infoBlockLabels: { shippingReturns: "Delivery" } } } as never, settings: null },
+    { custom_content: { productPage: { infoBlockLabels: { materials: "Fabric" } } } }
+  );
+  assert.equal(t.shipping_returns, "Delivery");
+  assert.equal(t.materials, "Fabric");
+});

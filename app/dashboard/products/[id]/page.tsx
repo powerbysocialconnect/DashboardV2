@@ -594,6 +594,7 @@ export default function EditProductPage() {
                 value={productTabs}
                 onChange={setProductTabs}
                 onStoreTabs={setEnabledTabKeys}
+                product={product as unknown as Record<string, unknown>}
               />
               <ProductContentSection state={customContent} colours={colourValues(groupsForColours(variants.groups))} />
               <ProductSearchListingCard

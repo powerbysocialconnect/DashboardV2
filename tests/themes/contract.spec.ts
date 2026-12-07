@@ -376,18 +376,31 @@ for (const code of THEMES) {
       const blackSrc = await mainImg.getAttribute("src");
       expect(blackSrc).toContain("%23111111");
 
+      // Variant picker is either buttons or a dropdown (theme optionStyle)
+      const picker = page.locator("main select");
+      const usesSelect = (await picker.count()) > 0;
+
       // Select Brown (stock 0): still selectable, switches to brown image, shows Sold Out
-      const brownBtn = page.locator("main button", { hasText: "Brown" });
-      await expect(brownBtn).toContainText(/sold out/i);
-      await brownBtn.click();
+      if (usesSelect) {
+        await expect(picker.locator("option", { hasText: "Brown" })).toContainText(/sold out/i);
+        await picker.selectOption({ label: "Brown (Sold out)" });
+      } else {
+        const brownBtn = page.locator("main button", { hasText: "Brown" });
+        await expect(brownBtn).toContainText(/sold out/i);
+        await brownBtn.click();
+      }
 
       await expect(mainImg).toHaveAttribute("src", /%236b4226/);
       await expect(
-        page.locator("main").getByRole("button", { name: "Sold Out", exact: true })
+        page.locator("main").getByRole("button", { name: /^Sold Out$/i })
       ).toBeDisabled();
 
       // Switch back to Black and add to cart
-      await page.locator("main button", { hasText: "Black" }).click();
+      if (usesSelect) {
+        await picker.selectOption({ label: "Black" });
+      } else {
+        await page.locator("main button", { hasText: "Black" }).click();
+      }
       await expect(mainImg).toHaveAttribute("src", blackSrc!);
 
       const addBtn = page.locator("main button", { hasText: /add to (cart|bag)/i });

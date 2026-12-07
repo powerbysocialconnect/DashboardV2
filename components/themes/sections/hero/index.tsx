@@ -284,6 +284,33 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
     );
   }
 
+  if (variant === "blob") {
+    return (
+      <section className="relative w-full min-h-[560px] md:min-h-[498px] overflow-hidden bg-[var(--pc-surface)] flex items-end md:items-start">
+        <div className="absolute inset-0 z-0">{renderHeroImage()}</div>
+        <div
+          className="relative z-10 m-3 md:mt-[119px] md:ml-[54px] md:mb-0 w-[calc(100%-1.5rem)] md:w-[403px] px-6 py-8 md:px-5 md:pt-11 md:pb-9 text-center text-[var(--pc-text)] rounded-[36px] md:rounded-[115px_125px_110px_105px/135px_140px_150px_140px]"
+          style={{ backgroundColor: panelColor || "var(--pc-bg)" }}
+        >
+          {eyebrow && <p className="text-base md:text-[17px] mb-3">{eyebrow}</p>}
+          {heading && (
+            <h1 className="pc-heading text-5xl md:text-[57px] leading-none mb-4">{heading}</h1>
+          )}
+          {subheading && <p className="text-[15px] mb-5">{subheading}</p>}
+          {showCta && (
+            <Link
+              href={resolvedLink}
+              data-pc-button
+              className="inline-flex items-center justify-center min-h-[44px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-85"
+            >
+              {ctaLabel}
+            </Link>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "minimal") {
     return (
       <section className="w-full bg-[var(--pc-bg)] py-20 md:py-28 border-b border-[var(--pc-border)]">

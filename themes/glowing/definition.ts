@@ -1,4 +1,4 @@
-import type { ThemeDefinition } from "@/lib/themes/types";
+import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
   createHeaderSection,
@@ -13,18 +13,123 @@ import {
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
 
+const IMG = "/themes/glowing";
+
+/** Override field defaults on a builder section without touching the shared builders. */
+function withDefaults(
+  section: ThemeSectionDefinition,
+  defaults: Record<string, unknown>
+): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: section.fields.map((f) =>
+      f.key in defaults ? { ...f, defaultValue: defaults[f.key] } : f
+    ),
+  };
+}
+
+/** Allow the service strip to use the left-aligned "columns" style. */
+function withColumnsStyle(section: ThemeSectionDefinition): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: section.fields.map((f) =>
+      f.key === "style"
+        ? { ...f, options: [{ label: "Columns (left-aligned)", value: "columns" }, ...(f.options ?? [])] }
+        : f
+    ),
+  };
+}
+
+/** Prepend a "Layout style" select to a section whose builder has no variant support. */
+function withVariant(
+  section: ThemeSectionDefinition,
+  options: { label: string; value: string }[],
+  defaultValue: string
+): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: [
+      { key: "variant", label: "Layout style", type: "select", defaultValue, options },
+      ...section.fields.filter((f) => f.key !== "variant"),
+    ],
+  };
+}
+
+/** Add an editable eyebrow line to each promo tile. */
+function withEyebrow(section: ThemeSectionDefinition): ThemeSectionDefinition {
+  return {
+    ...section,
+    fields: section.fields.map((f) =>
+      f.key === "tiles"
+        ? {
+            ...f,
+            itemFields: [
+              { key: "image", label: "Tile Image", type: "image" as const },
+              { key: "eyebrow", label: "Small Label", type: "text" as const },
+              ...(f.itemFields ?? []).filter((i) => i.key !== "image"),
+            ],
+          }
+        : f
+    ),
+  };
+}
+
 /**
  * Glowing Theme — editorial skincare & lifestyle theme.
- * Fully token-driven with currency-neutral defaults.
+ * Fully token-driven with currency-neutral defaults. Defaults come from the
+ * signed-off Aurelle demo (demo-data.json); all copy, images and links are editable.
  */
 export const glowingTheme: ThemeDefinition = {
   code: "glowing",
   name: "Glowing",
-  version: 3,
+  version: 4,
   supportsReviews: true,
   description:
     "An elegant, editorial theme with warm tones, serif typography, and soft rounded cards.",
-  minPlan: "Premium Store",
+  minPlan: "Pro Store",
+
+  productPage: {
+    showBreadcrumbs: false,
+    galleryLayout: "thumbs-left",
+    optionStyle: "buttons",
+    infoBlockStyle: "accordion",
+    addToCartLabel: "Add to bag",
+    showPriceInButton: false,
+    showQuantity: true,
+    showBuyNow: true,
+    trustRowEnabled: true,
+    trustRowStyle: "text",
+    trustRowItems: [
+      { label: "Free delivery on qualifying orders" },
+      { label: "30-day returns" },
+    ],
+    showRelatedProducts: true,
+    relatedHeading: "You may also like",
+    relatedCtaLabel: "View all",
+    relatedCount: 3,
+    infoBlockLabels: {
+      details: "Details",
+      materials: "Ingredients",
+      sizeFit: "How to use",
+      shippingReturns: "Delivery & returns",
+    },
+  },
+
+  cartDrawer: {
+    cartType: "drawer",
+    title: "Your bag",
+    freeDeliveryEnabled: true,
+    freeDeliveryThreshold: 60,
+    freeDeliveryRemainingMessage: "{amount} away from free delivery",
+    freeDeliveryUnlockedMessage: "Free delivery unlocked",
+    orderNoteEnabled: true,
+    orderNoteLabel: "Order note",
+    upsellEnabled: true,
+    upsellHeading: "Complete the ritual",
+    upsellSource: "related",
+    upsellMaxItems: 1,
+    deliveryNoteText: "Delivery calculated at checkout.",
+  },
 
   editableTokens: [
     { key: "background", label: "Page Background", type: "color", defaultValue: "#F5F1EB" },
@@ -47,7 +152,7 @@ export const glowingTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary shipping on qualifying orders",
+      defaultText: "Free delivery on qualifying orders",
     }),
 
     createHeaderSection({
@@ -56,48 +161,45 @@ export const glowingTheme: ThemeDefinition = {
       supportsToggle: false,
     }),
 
-    createHeroSection({
-      defaultHeading: "",
-      defaultSubheading: "Thoughtfully crafted pieces designed to elevate your everyday ritual.",
-      defaultCtaLabel: "Shop Collection",
-      defaultCtaLink: "/collections/all",
-      variants: [
-        { label: "Split", value: "split" },
-        { label: "Centered", value: "centered" },
-        { label: "Minimal", value: "minimal" },
-      ],
-      defaultVariant: "split",
-    }),
+    withDefaults(
+      createHeroSection({
+        defaultHeading: "Glow, gently.",
+        defaultSubheading: "Golden skincare for a luminous, lasting finish.",
+        defaultCtaLabel: "Shop the ritual",
+        defaultCtaLink: "/collections/all",
+        variants: [
+          { label: "Split", value: "split" },
+          { label: "Centered", value: "centered" },
+          { label: "Minimal", value: "minimal" },
+        ],
+        defaultVariant: "split",
+      }),
+      { desktopImage: `${IMG}/hero.jpg`, mobileImage: `${IMG}/hero.jpg` }
+    ),
 
     createBrandStatementSection({
-      defaultHeading: '"Elevated quality, crafted for daily life"',
+      defaultHeading: "Skin that looks lit from within.",
       defaultBody:
-        "Every item in our catalog is selected for lasting craftsmanship, clean materials, and timeless design.",
+        "Small-batch formulas, honest ingredients, and a routine that takes minutes.",
     }),
 
-    createServiceFeaturesSection({
-      defaults: [
-        { title: "Complimentary Shipping", subtitle: "On qualifying orders" },
-        { title: "Easy Returns", subtitle: "30-day return policy" },
-        { title: "Clean Materials", subtitle: "Thoughtfully sourced" },
-        { title: "Secure Payment", subtitle: "100% secure checkout" },
-      ],
-    }),
-
-    createLogoCloudSection({
-      defaultEnabled: false,
-      defaultHeading: "As Seen In",
-    }),
-
-    createPromoTilesSection({
-      defaultEnabled: false,
-    }),
+    withColumnsStyle(withDefaults(
+      createServiceFeaturesSection({
+        defaults: [
+          { title: "Free delivery", subtitle: "On qualifying orders" },
+          { title: "30-day returns", subtitle: "No questions" },
+          { title: "Dermatologist tested", subtitle: "Gentle on skin" },
+          { title: "Cruelty free", subtitle: "Always" },
+        ],
+      }),
+      { style: "columns" }
+    )),
 
     createFeaturedProductsSection({
-      defaultHeading: "Featured Products",
-      defaultCtaLabel: "View All",
+      defaultHeading: "The Edit",
+      defaultCtaLabel: "View all →",
       defaultCtaLink: "/collections/all",
-      defaultLimit: 12,
+      defaultLimit: 4,
       defaultColumns: "4",
       variants: [
         { label: "Editorial Grid", value: "grid" },
@@ -106,29 +208,99 @@ export const glowingTheme: ThemeDefinition = {
       defaultVariant: "grid",
     }),
 
+    withVariant(
+      withEyebrow(
+      createPromoTilesSection({
+        defaultTiles: [
+          { image: `${IMG}/lifestyle.jpg`, title: "Brighten", buttonLabel: "", buttonLink: "/collections/all" },
+          { image: `${IMG}/social-3.jpg`, title: "Restore", buttonLabel: "", buttonLink: "/collections/all" },
+          { image: `${IMG}/product-4.jpg`, title: "The Ritual Set", buttonLabel: "", buttonLink: "/collections/all" },
+        ].map((t, i) => ({
+          ...t,
+          eyebrow: ["The morning ritual", "The evening ritual", "Gifting"][i],
+        })) as any,
+      })
+      ),
+      [
+        { label: "Caption cards (3 across)", value: "caption-card" },
+        { label: "Large tiles (2 across)", value: "tiles" },
+      ],
+      "caption-card"
+    ),
+
+    createLogoCloudSection({
+      defaultEnabled: false,
+      defaultHeading: "As Seen In",
+    }),
+
+    withVariant(
+    withDefaults(
+      createSocialGallerySection({
+        defaultEnabled: false,
+        defaultHeading: "Glow with us",
+        defaultHandle: "",
+        imageCount: 6,
+      }),
+      {
+        image1: `${IMG}/social-1.jpg`,
+        image2: `${IMG}/social-2.jpg`,
+        image3: `${IMG}/social-3.jpg`,
+        image4: `${IMG}/social-4.jpg`,
+        image5: `${IMG}/social-5.jpg`,
+        image6: `${IMG}/social-6.jpg`,
+      }
+    ),
+    [
+      { label: "Editorial", value: "editorial" },
+      { label: "Classic", value: "classic" },
+    ],
+    "editorial"
+    ),
+
     createNewsletterSection({
-      defaultEnabled: false,
-      defaultHeading: "Good emails",
-      defaultSubheading: "Sign up for our newsletter for early access to new arrivals.",
+      defaultHeading: "Join the glow list",
+      defaultSubheading: "Early access and 10% off your first order.",
       defaultButtonLabel: "Subscribe",
-    }),
-
-    createSocialGallerySection({
-      defaultEnabled: false,
-      defaultHeading: "Follow Us",
-      defaultHandle: "",
-      imageCount: 6,
-    }),
-
-    createFooterSection({
-      defaultBrandName: "",
-      defaultBrandDescription: "",
-      defaultCopyright: "",
-      supportsToggle: false,
+      defaultBg: "",
+      defaultTextColor: "",
+      variants: [
+        { label: "Split", value: "split" },
+        { label: "Banner", value: "banner" },
+      ],
+      defaultVariant: "split",
       extraFields: [
-        { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+        { key: "placeholder", label: "Email Field Placeholder", type: "text", defaultValue: "Email address" },
       ],
     }),
+
+    withDefaults(
+      createFooterSection({
+        defaultBrandName: "",
+        defaultBrandDescription: "",
+        defaultCopyright: "",
+        supportsToggle: false,
+        extraFields: [
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+          {
+            key: "linkColumns",
+            label: "Link Columns (Columns style)",
+            type: "repeater",
+            maxItems: 4,
+            helpText: "One link per line as: Label | /link",
+            defaultValue: [
+              { title: "Shop", links: "New arrivals | /collections/all\nAll products | /collections/all" },
+              { title: "Help", links: "Delivery & returns | /shipping\nContact | /contact" },
+              { title: "Legal", links: "Privacy | /privacy\nTerms | /terms" },
+            ],
+            itemFields: [
+              { key: "title", label: "Column Title", type: "text" },
+              { key: "links", label: "Links", type: "textarea" },
+            ],
+          },
+        ],
+      }),
+      { style: "columns" }
+    ),
   ],
 
   brandingSpec: {

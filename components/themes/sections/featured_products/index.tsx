@@ -56,6 +56,7 @@ function ProductCard({
   showSaleBadge = true,
   cardLayout = "centered",
   quickAddLabel = "Quick add +",
+  landscape = false,
 }: {
   product: any;
   currency: string;
@@ -64,8 +65,10 @@ function ProductCard({
   showSaleBadge?: boolean;
   cardLayout?: "centered" | "left";
   quickAddLabel?: string;
+  landscape?: boolean;
 }) {
   const left = cardLayout === "left";
+  const alignLeft = left || landscape;
   const router = useRouter();
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
@@ -116,14 +119,18 @@ function ProductCard({
               alt={product.name}
               className={cn(
                 "w-full transition-transform duration-1000 group-hover:scale-105",
-                left ? "aspect-[4/3] object-cover" : "h-auto min-h-[300px] object-contain md:object-cover"
+                landscape
+                  ? "aspect-[318/196] object-cover"
+                  : left
+                    ? "aspect-[4/3] object-cover"
+                    : "h-auto min-h-[300px] object-contain md:object-cover"
               )}
             />
           ) : (
             <div
               className={cn(
                 "w-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]",
-                left ? "aspect-[4/3]" : "min-h-[300px] aspect-[4/5]"
+                landscape ? "aspect-[318/196]" : left ? "aspect-[4/3]" : "min-h-[300px] aspect-[4/5]"
               )}
             />
           )}
@@ -144,14 +151,19 @@ function ProductCard({
         <div
           className={cn(
             "flex flex-col",
-            left ? "items-start text-left mt-3" : "items-center text-center px-2",
-            !left && (compact ? "mt-3" : "mt-6")
+            alignLeft ? "items-start text-left" : "items-center text-center px-2",
+            left ? "mt-3" : landscape ? "mt-2" : compact ? "mt-3" : "mt-6"
           )}
         >
-          <h3 className="pc-heading pc-card-title text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4">
+          <h3
+            className={cn(
+              "pc-heading pc-card-title text-[var(--pc-text)] leading-tight mb-2 group-hover:underline underline-offset-4",
+              landscape ? "text-[17px] font-medium" : "text-[14px] font-bold uppercase tracking-tight"
+            )}
+          >
             {product.name}
           </h3>
-          <div className={cn("flex items-center gap-2", !left && "justify-center")}>
+          <div className={cn("flex items-center gap-2", !alignLeft && "justify-center")}>
             <p className="pc-card-price text-[15px] font-black text-[var(--pc-text)] tabular-nums">
               {formatPrice(currentPrice, currency)}
             </p>
@@ -164,7 +176,7 @@ function ProductCard({
         </div>
       </Link>
       {showQuickAdd && !isSoldOut && (
-        <div className={cn("mt-3 flex", left ? "" : "justify-center")}>
+        <div className={cn("mt-3 flex", alignLeft ? "justify-start" : "justify-center")}>
           <button
             type="button"
             onClick={handleQuickAdd}
@@ -258,7 +270,7 @@ export function FeaturedProductsSection({
     <section
       className={cn(
         "max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12",
-        variant === "compact" ? "py-10 md:py-16" : "py-12 md:py-24"
+        variant === "compact" || variant === "landscape" ? "py-10 md:py-16" : "py-12 md:py-24"
       )}
     >
       {(heading || ctaLabel) && (
@@ -310,7 +322,7 @@ export function FeaturedProductsSection({
           carousel
             ? "flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pc-carousel"
             : "grid gap-x-4 md:gap-x-8",
-          !carousel && (variant === "compact" ? "gap-y-10" : "gap-y-16 lg:gap-y-24"),
+          !carousel && (variant === "compact" || variant === "landscape" ? "gap-y-10" : "gap-y-16 lg:gap-y-24"),
           !carousel && gridColsClass
         )}
       >
@@ -332,6 +344,7 @@ export function FeaturedProductsSection({
               showSaleBadge={showSaleBadge}
               cardLayout={cardLayout}
               quickAddLabel={quickAddLabel}
+              landscape={variant === "landscape"}
             />
             </div>
           ))

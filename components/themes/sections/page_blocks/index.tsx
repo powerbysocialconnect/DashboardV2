@@ -25,9 +25,48 @@ export function TextSection({ section }: { section: PageSection & Record<string,
 }
 
 export function ImageTextSection({ section }: { section: PageSection & Record<string, any> }) {
+  const getStoreLink = useStoreLink();
   const isLeftImage = (section.image_position ?? section.imagePosition) !== "right";
   const imageUrl = section.image_url ?? section.image;
   const body = section.content ?? section.body ?? "";
+  const ctaLabel = section.ctaLabel;
+  const ctaLink = section.ctaLink || "/collections/all";
+
+  if (section.variant === "banner") {
+    return (
+      <section className="mx-auto max-w-[1440px] px-5 md:px-[54px] my-10 md:my-[52px]">
+        <div
+          className={cn(
+            "grid md:grid-cols-[minmax(0,650px)_1fr] bg-[var(--pc-surface)]",
+            !isLeftImage && "md:[direction:rtl]"
+          )}
+        >
+          <div className="aspect-[650/274] md:aspect-auto md:min-h-[274px] overflow-hidden md:[direction:ltr]">
+            {imageUrl && (
+              <img src={imageUrl} alt={section.imageAlt || ""} className="h-full w-full object-cover" />
+            )}
+          </div>
+          <div className="px-5 py-7 md:px-11 md:pt-9 md:pb-8 md:[direction:ltr]">
+            {section.heading && (
+              <h2 className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
+                {section.heading}
+              </h2>
+            )}
+            {body && <p className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
+            {ctaLabel && (
+              <Link
+                href={String(ctaLink).startsWith("http") ? ctaLink : getStoreLink(ctaLink)}
+                data-pc-button
+                className="inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
+              >
+                {ctaLabel}
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-[1400px] px-6 py-16 md:py-24">
@@ -518,14 +557,32 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
     return (
       <section
         className="w-full py-3.5 border-y border-[var(--pc-border)]"
-        style={{ backgroundColor: section.stripBgColor || "var(--pc-surface)" }}
+        style={{
+          backgroundColor: section.stripBgColor || "var(--pc-surface)",
+          ...(section.stripTextColor ? { color: section.stripTextColor } : {}),
+        }}
       >
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
           {items.map((item: any, idx: number) => (
             <React.Fragment key={idx}>
               {idx > 0 && <span className="opacity-45">{sep}</span>}
               <span>{item.title}</span>
             </React.Fragment>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (section.style === "columns") {
+    return (
+      <section className="w-full bg-[var(--pc-bg)] px-4 md:px-8 lg:px-12">
+        <div className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
+          {items.map((item: any, idx: number) => (
+            <div key={idx} className="md:px-8 space-y-1">
+              <h3 className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
+              {item.subtitle && <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
+            </div>
           ))}
         </div>
       </section>
@@ -679,6 +736,78 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const tiles = Array.isArray(section.tiles) ? section.tiles : [];
   if (tiles.length === 0) return null;
+  if (section.variant === "caption-below") {
+    return (
+      <section className="w-full py-6 md:py-8 bg-[var(--pc-bg)]">
+        <div className="max-w-[1440px] mx-auto px-5 md:px-[54px]">
+          {section.heading && (
+            <h2 className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
+          )}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          {tiles.map((tile: any, idx: number) => {
+            const rawLink = tile.buttonLink || "/collections/all";
+            const linkable = !(isSiteMode && isCommerceHref(rawLink));
+            const href = rawLink.startsWith("http") ? rawLink : getStoreLink(rawLink);
+            const body = (
+              <>
+                <div className="aspect-[318/172] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+                  {tile.image && (
+                    <img src={tile.image} alt={tile.title || ""} className="w-full h-full object-cover" />
+                  )}
+                </div>
+                {tile.title && (
+                  <span className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
+                )}
+              </>
+            );
+            return linkable ? (
+              <Link key={idx} href={href} className="block">{body}</Link>
+            ) : (
+              <div key={idx}>{body}</div>
+            );
+          })}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (section.variant === "caption-card") {
+    return (
+      <section className="w-full py-8 md:py-12 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {tiles.map((tile: any, idx: number) => {
+            const rawLink = tile.buttonLink || "/collections/all";
+            const linkable = !(isSiteMode && isCommerceHref(rawLink));
+            const href = rawLink.startsWith("http") ? rawLink : getStoreLink(rawLink);
+            const body = (
+              <>
+                {tile.image ? (
+                  <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
+                ) : (
+                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                )}
+                <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
+                  {tile.eyebrow && (
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
+                  )}
+                  {tile.title && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
+                  {tile.buttonLabel && (
+                    <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
+                  )}
+                </div>
+              </>
+            );
+            const cls = "relative aspect-[4/3] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end";
+            return linkable ? (
+              <Link key={idx} href={href} className={cls}>{body}</Link>
+            ) : (
+              <div key={idx} className={cls}>{body}</div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -731,7 +860,13 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-2">
+          <h2
+            className={
+              section.variant === "editorial"
+                ? "pc-heading text-3xl md:text-4xl text-[var(--pc-text)] mb-4"
+                : "pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-2"
+            }
+          >
             {section.heading}
           </h2>
         )}

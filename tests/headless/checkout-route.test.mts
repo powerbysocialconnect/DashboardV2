@@ -203,6 +203,7 @@ function makeClient(db: Db) {
 /* ------------------------------------------------------------- module fakes */
 
 const stripeCalls: { params: any; options: any }[] = [];
+let stripeFailure: unknown = null;
 let db: Db = {};
 
 mock.module("../../lib/stripe.ts", {
@@ -211,6 +212,7 @@ mock.module("../../lib/stripe.ts", {
       checkout: {
         sessions: {
           create: async (params: any, options: any) => {
+            if (stripeFailure) throw stripeFailure;
             stripeCalls.push({ params, options });
             return { url: "https://checkout.stripe.test/c/fake" };
           },
@@ -277,6 +279,7 @@ function selectedShipping(): number | undefined {
 
 beforeEach(() => {
   stripeCalls.length = 0;
+  stripeFailure = null;
   resetDb();
 });
 
@@ -423,4 +426,37 @@ test("(i) a digital-only cart has no shipping_options and requires a billing add
   assert.equal(params.shipping_options, undefined);
   assert.equal(params.shipping_address_collection, undefined);
   assert.equal(params.billing_address_collection, "required");
+});
+
+/* ------------------------------------------------- payment-provider failures */
+
+test("(j) a Stripe live-charge rejection returns a safe shopper message", async () => {
+  stripeFailure = Object.assign(
+    new Error(
+      "Your account cannot currently make live charges. Check your account status at https://dashboard.stripe.com/account/onboarding"
+    ),
+    { type: "StripeInvalidRequestError", rawType: "invalid_request_error", statusCode: 400 }
+  );
+
+  const res = await post({ items: [item(P_TEE)], shipping_address: { country: "GB", postcode: "M1 1AA" } });
+
+  assert.equal(res.status, 500);
+  assert.deepEqual(res.body.error, {
+    code: "PAYMENTS_UNAVAILABLE",
+    message: "This store can't take payments right now.",
+  });
+  assert.doesNotMatch(JSON.stringify(res.body), /dashboard\.stripe\.com|cannot currently make live charges/);
+});
+
+test("(k) an unexpected internal failure never leaks its message to the shopper", async () => {
+  stripeFailure = new Error("connect ECONNREFUSED 10.0.0.5:5432 password=secret");
+
+  const res = await post({ items: [item(P_TEE)], shipping_address: { country: "GB", postcode: "M1 1AA" } });
+
+  assert.equal(res.status, 500);
+  assert.deepEqual(res.body.error, {
+    code: "CHECKOUT_FAILED",
+    message: "We couldn't start checkout. Please try again.",
+  });
+  assert.doesNotMatch(JSON.stringify(res.body), /ECONNREFUSED|password|5432/);
 });

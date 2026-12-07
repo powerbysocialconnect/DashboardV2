@@ -18,6 +18,7 @@ import { assertStoreCanSell } from "@/lib/headless/storeGate";
 import { describeModifiers, encodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { pickupMetadata, type PickupLocationRow } from "@/lib/shipping/pickup";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
+import { shopperCheckoutError } from "@/lib/commerce/checkoutError";
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
@@ -396,14 +397,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       { cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );
   } catch (err: any) {
+    // Keep the provider/server detail in the logs; shoppers only get a safe message.
     console.error("[headless-checkout-error]", err);
     return headlessJson(
-      {
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: err.message || "An unexpected error occurred during checkout creation.",
-        },
-      },
+      { error: shopperCheckoutError(err) },
       { status: 500, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
     );
   }

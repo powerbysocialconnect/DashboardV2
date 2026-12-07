@@ -281,14 +281,24 @@ export const rosethimbleTheme: ThemeDefinition = {
 
     imageTextSection,
 
-    createLogoCloudSection({ defaultEnabled: false, defaultHeading: "As Seen In" }),
+    createLogoCloudSection({ defaultEnabled: true, defaultHeading: "As Seen In" }),
 
-    createSocialGallerySection({
-      defaultEnabled: false,
-      defaultHeading: "Follow Us",
-      defaultHandle: "",
-      imageCount: 6,
-    }),
+    withDefaults(
+      createSocialGallerySection({
+        defaultEnabled: true,
+        defaultHeading: "Follow Us",
+        defaultHandle: "",
+        imageCount: 6,
+      }),
+      {
+        image1: `${IMG}/model1.jpg`,
+        image2: `${IMG}/serum.jpg`,
+        image3: `${IMG}/model2.jpg`,
+        image4: `${IMG}/cream.jpg`,
+        image5: `${IMG}/serum2.jpg`,
+        image6: `${IMG}/balm.jpg`,
+      }
+    ),
 
     createNewsletterSection({
       defaultHeading: "Get collection updates",

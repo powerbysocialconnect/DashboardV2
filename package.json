@@ -27,7 +27,7 @@
     "test:themes": "playwright test tests/themes",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "test:e2e:rehearsal": "node tests/e2e/rehearsal.mjs",
-    "test:unit": "node --experimental-strip-types --import ./scripts/ts-test-register.mjs --test \"tests/**/*.test.ts\" \"tests/**/*.test.mts\""
+    "test:unit": "node --experimental-strip-types --experimental-test-module-mocks --import ./scripts/ts-test-register.mjs --test \"tests/**/*.test.ts\" \"tests/**/*.test.mts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

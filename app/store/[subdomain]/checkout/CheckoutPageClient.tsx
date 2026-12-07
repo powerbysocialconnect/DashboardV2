@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { readErrorMessage } from "@/lib/apiErrorMessage";
 
 /**
  * CHECKOUT CONTENT COMPONENT
@@ -111,7 +112,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       if (data.url) {
         window.location.href = data.url;
       } else {
-        toast.error(data.error || "Failed to initiate checkout");
+        toast.error(readErrorMessage(data, "Failed to initiate checkout"));
         setIsCheckoutLoading(false);
       }
     } catch (err) {

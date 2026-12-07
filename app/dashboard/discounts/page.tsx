@@ -63,6 +63,7 @@ export default function DiscountsPage() {
     startsAt: "",
     expiresAt: "",
     isActive: true,
+    freeShipping: false,
   });
 
   const router = useRouter();
@@ -129,6 +130,7 @@ export default function DiscountsPage() {
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
+          free_shipping: formData.freeShipping,
         }),
       });
 
@@ -173,6 +175,7 @@ export default function DiscountsPage() {
           starts_at: formData.startsAt ? new Date(formData.startsAt).toISOString() : null,
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
+          free_shipping: formData.freeShipping,
         }),
       });
 
@@ -205,6 +208,7 @@ export default function DiscountsPage() {
       startsAt: "",
       expiresAt: "",
       isActive: true,
+      freeShipping: false,
     });
   };
 
@@ -220,6 +224,7 @@ export default function DiscountsPage() {
       startsAt: discount.starts_at ? new Date(discount.starts_at).toISOString().split('T')[0] : "",
       expiresAt: discount.expires_at ? new Date(discount.expires_at).toISOString().split('T')[0] : "",
       isActive: discount.is_active,
+      freeShipping: Boolean(discount.free_shipping),
     });
     setIsEditDialogOpen(true);
   };
@@ -372,6 +377,16 @@ export default function DiscountsPage() {
                 />
                 <label htmlFor="active" className="text-sm font-medium">Active Code</label>
               </div>
+              <div className="col-span-2 flex min-h-11 items-center space-x-2">
+                <input
+                  id="active-free-shipping"
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={formData.freeShipping}
+                  onChange={(e) => setFormData({ ...formData, freeShipping: e.target.checked })}
+                />
+                <label htmlFor="active-free-shipping" className="text-sm font-medium">Free shipping</label>
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
@@ -483,6 +498,16 @@ export default function DiscountsPage() {
                   onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
                 />
                 <label htmlFor="edit-active" className="text-sm font-medium">Active Code</label>
+              </div>
+              <div className="col-span-2 flex min-h-11 items-center space-x-2">
+                <input
+                  id="edit-active-free-shipping"
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={formData.freeShipping}
+                  onChange={(e) => setFormData({ ...formData, freeShipping: e.target.checked })}
+                />
+                <label htmlFor="edit-active-free-shipping" className="text-sm font-medium">Free shipping</label>
               </div>
             </div>
             <DialogFooter>

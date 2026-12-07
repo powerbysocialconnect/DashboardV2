@@ -69,6 +69,9 @@ import {
   PRODUCT_FIELDS_FORM_DEFAULTS,
   ProductFieldsCards,
   ProductSearchListingCard,
+  ProductShippingCard,
+  validateProductShipping,
+  shippingFromRow,
   isHandleConflict,
   productFieldsFormShape,
   validateProductFields,
@@ -347,7 +350,8 @@ export default function CreateProductPage() {
       return;
     }
     const fields = validateProductFields(values, form.setError);
-    if (!fields) {
+    const shippingColumns = validateProductShipping(values, form.setError);
+    if (!fields || !shippingColumns) {
       toast.error("Please fix the highlighted fields.");
       return;
     }
@@ -368,6 +372,7 @@ export default function CreateProductPage() {
           image_url: values.images?.[0]?.url || null,
           image_urls: values.images.map((img) => img.url),
           ...toProductColumns(fields),
+          ...shippingColumns,
           variants: null, // Clear legacy JSON variants
         })
         .select("id")
@@ -1015,6 +1020,7 @@ export default function CreateProductPage() {
                 categories={categories}
                 stockLockedByVariants={variantFields.length > 0}
               />
+              <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
               {/* Actions */}
               <div className="flex flex-col gap-3">

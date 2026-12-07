@@ -53,6 +53,9 @@ import {
   PRODUCT_FIELDS_FORM_DEFAULTS,
   ProductFieldsCards,
   ProductSearchListingCard,
+  ProductShippingCard,
+  validateProductShipping,
+  shippingFromRow,
   isHandleConflict,
   productFieldsFormShape,
   validateProductFields,
@@ -357,6 +360,7 @@ export default function EditProductPage() {
       const cost = await loadProductCost(supabase, prod.id);
       form.reset({
         ...(fromProductRow(prod, cost) as any),
+        ...shippingFromRow(prod),
         name: prod.name,
         description: prod.description || "",
         price: prod.price,
@@ -440,7 +444,8 @@ export default function EditProductPage() {
   const onSubmit = async (values: ProductFormValues) => {
     if (!store || !product) return;
     const fields = validateProductFields(values, form.setError);
-    if (!fields) {
+    const shippingColumns = validateProductShipping(values, form.setError);
+    if (!fields || !shippingColumns) {
       toast.error("Please fix the highlighted fields.");
       return;
     }
@@ -460,6 +465,7 @@ export default function EditProductPage() {
           image_url: values.images?.[0]?.url || null,
           image_urls: values.images.map((img) => img.url),
           ...toProductColumns(fields),
+          ...shippingColumns,
           variants: null, // Clear legacy JSON variants
         })
         .eq("id", product.id)
@@ -1159,6 +1165,7 @@ export default function EditProductPage() {
                 categories={categories}
                 stockLockedByVariants={variantFields.length > 0}
               />
+              <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
               {/* Actions */}
               <div className="flex flex-col gap-3">

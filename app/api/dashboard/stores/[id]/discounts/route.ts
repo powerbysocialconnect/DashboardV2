@@ -35,7 +35,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       min_order_amount, 
       max_uses,
       starts_at,
-      expires_at 
+      expires_at,
+      free_shipping
     } = body;
 
     // 1. Fetch store for currency and stripe account
@@ -88,6 +89,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         starts_at,
         expires_at,
         stripe_coupon_id: coupon.id,
+        free_shipping: Boolean(free_shipping),
         is_active: true,
       })
       .select()

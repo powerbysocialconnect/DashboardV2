@@ -53,9 +53,64 @@ export const productFieldsFormShape = {
   tags: z.array(z.string()),
   meta_title: z.string().optional(),
   meta_description: z.string().optional(),
+  shipping_profile_id: z.string().optional(),
+  parcel_preset_id: z.string().optional(),
+  weight: z.any(),
+  hs_code: z.string().optional(),
+  country_of_origin: z.string().optional(),
 };
 
-export const PRODUCT_FIELDS_FORM_DEFAULTS = PRODUCT_FIELD_DEFAULTS as Record<string, any>;
+export const PRODUCT_FIELDS_FORM_DEFAULTS = {
+  ...PRODUCT_FIELD_DEFAULTS,
+  shipping_profile_id: "",
+  parcel_preset_id: "",
+  weight: "",
+  hs_code: "",
+  country_of_origin: "",
+} as Record<string, any>;
+
+/** Shipping columns for the products insert/update. Digital products leave them alone. */
+export function validateProductShipping(
+  values: Record<string, any>,
+  setError: UseFormSetError<any>
+): Record<string, any> | null {
+  if (values.product_type === "digital") return {};
+  const hs = String(values.hs_code ?? "").trim();
+  const origin = String(values.country_of_origin ?? "").trim().toUpperCase();
+  const weightRaw = values.weight === "" || values.weight === null || values.weight === undefined ? null : Number(values.weight);
+  let ok = true;
+  if (hs && !/^[0-9]{6,10}$/.test(hs)) {
+    setError("hs_code" as any, { type: "validate", message: "Use 6 to 10 digits" });
+    ok = false;
+  }
+  if (origin && !/^[A-Z]{2}$/.test(origin)) {
+    setError("country_of_origin" as any, { type: "validate", message: "Use a 2-letter country code, e.g. GB" });
+    ok = false;
+  }
+  if (weightRaw !== null && (!Number.isFinite(weightRaw) || weightRaw < 0)) {
+    setError("weight" as any, { type: "validate", message: "Enter a weight of 0 or more" });
+    ok = false;
+  }
+  if (!ok) return null;
+  return {
+    shipping_profile_id: values.shipping_profile_id || null,
+    parcel_preset_id: values.parcel_preset_id || null,
+    weight: weightRaw,
+    hs_code: hs || null,
+    country_of_origin: origin || null,
+  };
+}
+
+/** Form defaults for the shipping fields from a loaded product row. */
+export function shippingFromRow(row: Record<string, any>) {
+  return {
+    shipping_profile_id: row.shipping_profile_id ?? "",
+    parcel_preset_id: row.parcel_preset_id ?? "",
+    weight: row.weight ?? "",
+    hs_code: row.hs_code ?? "",
+    country_of_origin: row.country_of_origin ?? "",
+  };
+}
 
 const FIELD_NAMES = new Set(Object.keys(productFieldsFormShape).concat("price"));
 
@@ -610,6 +665,145 @@ export function ProductFieldsCards({
         </CardContent>
       </Card>
     </>
+  );
+}
+
+const NONE = "__none";
+
+/** Shipping card: profile, parcel, weight, customs. Hidden for digital products. */
+export function ProductShippingCard({
+  control,
+  supabase,
+  storeId,
+}: {
+  control: Control<any>;
+  supabase: SupabaseClient;
+  storeId: string;
+}) {
+  const productType = useWatch({ control, name: "product_type" }) as string | undefined;
+  const [profiles, setProfiles] = useState<{ id: string; name: string; is_default: boolean }[]>([]);
+  const [parcels, setParcels] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [p, pc] = await Promise.all([
+        supabase.from("shipping_profiles").select("id, name, is_default").eq("store_id", storeId).order("created_at"),
+        supabase.from("parcel_presets").select("id, name").eq("store_id", storeId).order("created_at"),
+      ]);
+      if (cancelled) return;
+      setProfiles((p.data || []) as any);
+      setParcels((pc.data || []) as any);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, storeId]);
+
+  if (productType === "digital") return null;
+  const defaultName = profiles.find((p) => p.is_default)?.name ?? "General";
+
+  return (
+    <Card className={ui.panel}>
+      <CardHeader>
+        <CardTitle className={ui.subheading}>Shipping</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <FormField
+          control={control}
+          name="shipping_profile_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={ui.label}>Shipping profile</FormLabel>
+              <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
+                <FormControl>
+                  <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value={NONE}>{defaultName} (default)</SelectItem>
+                  {profiles
+                    .filter((p) => !p.is_default)
+                    .map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name="parcel_preset_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={ui.label}>Parcel preset</FormLabel>
+              <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
+                <FormControl>
+                  <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value={NONE}>None</SelectItem>
+                  {parcels.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name="weight"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={ui.label}>Weight (kg)</FormLabel>
+              <FormControl>
+                <Input type="number" min="0" step="0.001" placeholder="0.000" className={ui.input} {...numberInputProps(field)} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name="hs_code"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={ui.label}>HS code</FormLabel>
+              <FormControl>
+                <Input inputMode="numeric" className={ui.input} {...field} value={field.value ?? ""} />
+              </FormControl>
+              <p className={`text-xs ${ui.muted}`}>6 to 10 digits. Used for customs on international orders.</p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name="country_of_origin"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={ui.label}>Country of origin</FormLabel>
+              <FormControl>
+                <Input maxLength={2} placeholder="GB" className={ui.input} {...field} value={field.value ?? ""} />
+              </FormControl>
+              <p className={`text-xs ${ui.muted}`}>2-letter code, e.g. GB.</p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </CardContent>
+    </Card>
   );
 }
 

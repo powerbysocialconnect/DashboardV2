@@ -79,7 +79,8 @@ export async function PATCH(
       max_uses,
       starts_at,
       expires_at,
-      is_active
+      is_active,
+      free_shipping
     } = body;
 
     // 1. Fetch current discount and store details
@@ -174,6 +175,7 @@ export async function PATCH(
         starts_at,
         expires_at,
         is_active,
+        ...(typeof free_shipping === "boolean" ? { free_shipping } : {}),
         stripe_coupon_id: currentStripeId,
       })
       .eq("id", discountId)

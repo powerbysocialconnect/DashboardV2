@@ -172,6 +172,8 @@ export default function EditProductPage() {
   const [variants, setVariants] = useState<VariantsState>(EMPTY_VARIANTS);
   // If variants could not be loaded, never save (an empty grid would remove them).
   const [variantsLoadFailed, setVariantsLoadFailed] = useState(false);
+  // Simple products that stay simple skip the variants save entirely.
+  const [hadVariants, setHadVariants] = useState(false);
 
   const {
     fields: imageFields,
@@ -244,7 +246,9 @@ export default function EditProductPage() {
         (pc: any) => pc.category_id
       );
       try {
-        setVariants(await loadVariantsState(supabase, prod.id));
+        const loadedVariants = await loadVariantsState(supabase, prod.id);
+        setVariants(loadedVariants);
+        setHadVariants(loadedVariants.groups.length > 0 || loadedVariants.rows.length > 0);
       } catch {
         setVariantsLoadFailed(true);
         toast.error("Could not load this product's variants");
@@ -329,7 +333,8 @@ export default function EditProductPage() {
       }
 
       // 3. Options and variants: one atomic save that keeps variant ids (cart links, order history).
-      const variantSave = variantsLoadFailed
+      const nothingToSave = !hadVariants && variants.rows.length === 0 && variants.groups.length === 0;
+      const variantSave = variantsLoadFailed || nothingToSave
         ? ({ ok: true, result: null } as const)
         : await saveVariants(supabase, product.id, variants);
       if (!variantSave.ok) {

@@ -227,7 +227,7 @@ export function ProductFieldsCards({
                 <FormLabel className={ui.label}>Status</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className={`${ui.input} min-h-11`}>
+                    <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -251,7 +251,7 @@ export function ProductFieldsCards({
                 <FormLabel className={ui.label}>Visibility</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className={`${ui.input} min-h-11`}>
+                    <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -275,7 +275,7 @@ export function ProductFieldsCards({
                 <FormLabel className={ui.label}>Product type</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className={`${ui.input} min-h-11`}>
+                    <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -418,7 +418,7 @@ export function ProductFieldsCards({
                 <FormLabel className={ui.label}>Tax class</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className={`${ui.input} min-h-11`}>
+                    <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -519,7 +519,7 @@ export function ProductFieldsCards({
                     <FormLabel className={ui.label}>When out of stock</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger className={`${ui.input} min-h-11`}>
+                        <SelectTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border-[#B8AEA7] bg-white px-3 text-left text-sm">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>

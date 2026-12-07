@@ -217,6 +217,7 @@ export default function ProductsPage() {
 
   useEffect(() => {
     if (!store) return;
+    setSelected([]);
     loadProducts(store.id, page, search, categoryFilter, statusFilter);
   }, [page, store, search, categoryFilter, statusFilter, loadProducts]);
 
@@ -237,18 +238,18 @@ export default function ProductsPage() {
   };
 
   // Archiving keeps the product row (and its order history); it only hides it from the store.
-  const archiveProducts = async (ids: string[]) => {
+  const archiveProducts = async (ids: string[], restore = false) => {
     if (!store || ids.length === 0) return;
     setArchiving(true);
     const { error } = await supabase
       .from("products")
-      .update({ status: "archived", active: false })
+      .update(restore ? { status: "draft", active: false } : { status: "archived", active: false })
       .in("id", ids)
       .eq("store_id", store.id);
     if (error) {
-      toast.error("Could not archive the selected products.");
+      toast.error(restore ? "Could not restore the selected products." : "Could not archive the selected products.");
     } else {
-      toast.success(ids.length === 1 ? "Product archived" : `${ids.length} products archived`);
+      toast.success(restore ? `${ids.length} restored as draft` : ids.length === 1 ? "Product archived" : `${ids.length} products archived`);
       setSelected([]);
       await loadProducts(store.id, page, search, categoryFilter, statusFilter);
     }
@@ -366,16 +367,40 @@ export default function ProductsPage() {
           {selected.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <span className="text-sm text-muted-foreground">{selected.length} selected</span>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                disabled={archiving}
-                onClick={() => archiveProducts(selected)}
-              >
-                <Archive className="mr-2 h-4 w-4" />
-                {archiving ? "Archiving..." : "Archive"}
-              </Button>
+              {statusFilter === "archived" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={archiving}
+                  onClick={() => archiveProducts(selected, true)}
+                >
+                  {archiving ? "Restoring..." : "Restore as draft"}
+                </Button>
+              ) : (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button type="button" variant="outline" className="min-h-11" disabled={archiving}>
+                      <Archive className="mr-2 h-4 w-4" />
+                      {archiving ? "Archiving..." : "Archive"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="w-[calc(100%-2rem)] grid-cols-1">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Archive {selected.length} product{selected.length !== 1 ? "s" : ""}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Archived products disappear from your store but keep their order history. You can restore them from the Archived filter.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+                      <AlertDialogAction className="min-h-11" onClick={() => archiveProducts(selected)}>
+                        Archive
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
             </div>
           )}
         </CardHeader>
@@ -384,7 +409,7 @@ export default function ProductsPage() {
             <div className="flex flex-col items-center justify-center py-12">
               <p className="text-sm text-muted-foreground">
                 {search || categoryFilter !== "all" || statusFilter !== "all"
-                  ? "No products match your filters."
+                  ? statusFilter === "archived" && !search && categoryFilter === "all" ? "No archived products." : "No products match your filters."
                   : "No products yet. Add your first product to get started."}
               </p>
               {!search && categoryFilter === "all" && statusFilter === "all" && (

@@ -11,7 +11,7 @@ import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
 
-async function canAccessPreview(): Promise<boolean> {
+async function canAccessPreview(isShowcaseOnly: boolean): Promise<boolean> {
   if (process.env.NODE_ENV !== "production") return true;
   try {
     const supabase = await createServerSupabaseClient();
@@ -19,6 +19,7 @@ async function canAccessPreview(): Promise<boolean> {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return false;
+    if (isShowcaseOnly) return true;
     const { data: profile } = await supabase
       .from("profiles")
       .select("is_admin")
@@ -48,11 +49,15 @@ export default async function ThemePreviewPage({
   params: Promise<{ code: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const allowed = await canAccessPreview();
-  if (!allowed) notFound();
-
   const { code } = await params;
   const sp = await searchParams;
+  const storeSubdomain =
+    typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
+  const isShowcaseOnly = sp.showcase === "1" && !storeSubdomain;
+
+  const allowed = await canAccessPreview(isShowcaseOnly);
+  if (!allowed) notFound();
+
   const themeDef = getThemeByCode(code);
   if (!themeDef) notFound();
 
@@ -61,8 +66,6 @@ export default async function ThemePreviewPage({
   const currency = typeof sp.currency === "string" && sp.currency ? sp.currency : "GBP";
   const showLogo = sp.logo === "1";
   const page = typeof sp.page === "string" && sp.page ? sp.page : "home";
-  const storeSubdomain =
-    typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
 
   const tokenOverrides = decodeBase64Json(typeof sp.tokens === "string" ? sp.tokens : undefined);
   const urlSectionOverrides = decodeBase64Json(

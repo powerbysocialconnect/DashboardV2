@@ -41,12 +41,12 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={placeholder}
-                className="pc-input h-12 flex-1 border border-[var(--pc-text)] bg-[var(--pc-bg)] px-4 text-sm text-[var(--pc-text)] rounded-[var(--pc-radius)] focus:outline-none"
+                className="pc-input min-h-[44px] h-12 w-full sm:w-auto sm:flex-1 border border-[var(--pc-text)] bg-[var(--pc-bg)] px-4 text-sm text-[var(--pc-text)] rounded-[var(--pc-radius)] focus:outline-none"
               />
               {buttonLabel && (
                 <button
                   type="submit"
-                  className="pc-btn h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
+                  className="pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
                 >
                   {submitted ? "✓" : buttonLabel}
                 </button>
@@ -90,12 +90,12 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={placeholder}
-            className="flex-1 h-14 bg-transparent border border-[color-mix(in_srgb,currentColor_20%,transparent)] px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-current transition-colors"
+            className="min-h-[44px] h-14 w-full sm:w-auto sm:flex-1 bg-transparent border border-[color-mix(in_srgb,currentColor_20%,transparent)] px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-current transition-colors"
           />
           {buttonLabel && (
             <button
               type="submit"
-              className="h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+              className="min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
             >
               {submitted ? "✓" : buttonLabel}
             </button>

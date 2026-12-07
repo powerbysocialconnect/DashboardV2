@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
+import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { canUseTheme } from "@/lib/billing/plans";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
@@ -69,6 +70,22 @@ export async function PUT(request: NextRequest) {
       !existingConfig.theme_settings;
 
     const defaults = shouldInitDefaults ? buildDefaultThemeConfig(themeDef) : null;
+    const existingSiteContent = shouldInitDefaults
+      ? extractRawSiteContent(existingConfig?.theme_settings)
+      : null;
+
+    const nextThemeSettings = defaults
+      ? {
+          themeCode: defaults.themeCode,
+          version: defaults.version,
+          tokens: defaults.tokens,
+          sections: {
+            ...defaults.sections,
+            ...(existingSiteContent ? { site_content: existingSiteContent } : {}),
+          },
+          ...(existingSiteContent ? { siteContent: existingSiteContent } : {}),
+        }
+      : undefined;
 
     const { error: upsertError } = await adminClient
       .from("store_theme_configs")
@@ -76,16 +93,8 @@ export async function PUT(request: NextRequest) {
         {
           store_id: store.id,
           theme_code: themeDef.code,
-          ...(defaults
-            ? {
-                theme_settings: {
-                  themeCode: defaults.themeCode,
-                  version: defaults.version,
-                  tokens: defaults.tokens,
-                  sections: defaults.sections,
-                },
-              }
-            : {}),
+          ...(nextThemeSettings ? { theme_settings: nextThemeSettings } : {}),
+          ...(existingConfig?.theme_code !== themeDef.code ? { homepage_layout: [] } : {}),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "store_id" }
@@ -99,7 +108,7 @@ export async function PUT(request: NextRequest) {
     }
 
     if (store.subdomain) {
-      revalidatePath(`/store/${store.subdomain}`);
+      revalidatePath(`/store/${store.subdomain}`, "layout");
     }
 
     return NextResponse.json({

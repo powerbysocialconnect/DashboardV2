@@ -34,6 +34,7 @@ import {
 } from "@/components/themes/shared/ProductReviewsSlot";
 import ProductActions from "./ProductActions";
 import { productPath } from "@/lib/products/handle";
+import { WishlistButton } from "@/components/themes/shared/Wishlist";
 
 interface ProductDetailViewProps {
   product: any;
@@ -715,6 +716,8 @@ export default function ProductDetailView({
                 lowStockThreshold={pageConfig.lowStockThreshold}
                 lowStockTemplate={pageConfig.lowStockTemplate}
               />
+
+              <WishlistButton productId={product.id} variant="inline" />
 
               {pageConfig.trustRowEnabled && pageConfig.trustRowItems.length > 0 && (
                 pageConfig.trustRowStyle === "icons" ? (

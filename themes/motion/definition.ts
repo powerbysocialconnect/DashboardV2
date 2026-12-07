@@ -35,6 +35,7 @@ export const motionTheme: ThemeDefinition = {
   name: "Motion",
   version: 1,
   supportsReviews: false,
+  supportsWishlist: true,
   description:
     "A crisp activewear theme with a full-bleed hero, floating copy card, sage strip and square buttons.",
   minPlan: "Launch Store",
@@ -61,7 +62,7 @@ export const motionTheme: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({
+      createHeaderSection({ wishlist: true,
         defaultLogoText: "",
         defaultSticky: true,
         supportsToggle: false,

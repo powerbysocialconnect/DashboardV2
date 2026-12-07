@@ -135,6 +135,7 @@ export const rosethimbleTheme: ThemeDefinition = {
   name: "Rosethimble",
   version: 1,
   supportsReviews: false,
+  supportsWishlist: true,
   description:
     "A soft, rose-toned skincare theme with a blob hero panel, italic serif headings and landscape product cards.",
   minPlan: "Premium Store",
@@ -203,7 +204,7 @@ export const rosethimbleTheme: ThemeDefinition = {
     createAnnouncementBarSection({ defaultText: "Free delivery on qualifying orders" }),
 
     withDefaults(
-      createHeaderSection({ defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
+      createHeaderSection({ wishlist: true, defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
       { iconStyle: "text" }
     ),
 

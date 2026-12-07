@@ -23,6 +23,7 @@ export const morrowfenTheme: ThemeDefinition = {
   name: "Morrow Fen",
   version: 1,
   supportsReviews: true,
+  supportsWishlist: true,
   typography: "editorial",
   description:
     "A warm, editorial theme for slow-fashion and lifestyle stores: terracotta framed hero, sage panels, serif headings and square buttons.",
@@ -92,7 +93,7 @@ export const morrowfenTheme: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({
+      createHeaderSection({ wishlist: true,
         defaultLogoText: "",
         defaultSticky: false,
         supportsToggle: false,

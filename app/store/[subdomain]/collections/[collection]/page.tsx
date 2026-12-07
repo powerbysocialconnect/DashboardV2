@@ -9,6 +9,7 @@ import type { Product } from "@/types/database";
 import Link from "next/link";
 import { productPath } from "@/lib/products/handle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { WishlistButton } from "@/components/themes/shared/Wishlist";
 
 interface CollectionPageProps {
   params: Promise<{ subdomain: string; collection: string }>;
@@ -194,6 +195,8 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
   const isOutOfStock = isProductSoldOut(product);
 
   return (
+    <div className="relative">
+    <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
     <Link href={`/store/${subdomain}${productPath(product)}`} className="group block">
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-100 mb-6">
         {/* Images */}
@@ -229,5 +232,6 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
         </p>
       </div>
     </Link>
+    </div>
   );
 }

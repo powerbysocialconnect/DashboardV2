@@ -68,6 +68,26 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       query = query.eq("product_categories.category_id", categoryId);
     }
 
+    // ?ids=a,b,c — fetch specific products (e.g. a shopper's wishlist). UUIDs only, max 100.
+    const idsParam = searchParams.get("ids");
+    if (idsParam !== null) {
+      const ids = Array.from(
+        new Set(
+          idsParam
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
+        )
+      ).slice(0, 100);
+      if (ids.length === 0) {
+        return headlessJson(
+          { products: [], pagination: { total: 0, page, limit, totalPages: 0 } },
+          { cacheControl: HEADLESS_READ_CACHE_HEADER, corsHeaders }
+        );
+      }
+      query = query.in("id", ids);
+    }
+
     if (q) {
       const safeQ = q.replace(/[,()%\\]/g, " ").trim();
       if (safeQ) {

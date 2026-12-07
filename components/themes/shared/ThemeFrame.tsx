@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo } fro
 import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { isWishlistEnabled } from "@/lib/wishlist/enabled";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import {
@@ -62,6 +63,8 @@ export interface StorefrontContextValue {
   cartDrawerConfig: CartDrawerConfig;
   productPageConfig: ProductPageConfig;
   reviewsEnabled: boolean;
+  /** Theme supports the wishlist and the header's "Show wishlist" is on. */
+  wishlistEnabled: boolean;
   isPreview?: boolean;
   isSiteMode?: boolean;
   showPlatformBadge?: boolean;
@@ -171,6 +174,11 @@ export function ThemeFrame({
     [themeDef, settings, store]
   );
 
+  const wishlistEnabled = useMemo(
+    () => isWishlistEnabled(themeDef, sections, isSiteMode),
+    [isSiteMode, themeDef, sections]
+  );
+
   const value = useMemo<StorefrontContextValue>(
     () => ({
       store,
@@ -190,6 +198,7 @@ export function ThemeFrame({
       cartDrawerConfig,
       productPageConfig,
       reviewsEnabled,
+      wishlistEnabled,
       isPreview,
       isSiteMode,
       showPlatformBadge:
@@ -215,6 +224,7 @@ export function ThemeFrame({
       cartDrawerConfig,
       productPageConfig,
       reviewsEnabled,
+      wishlistEnabled,
       isPreview,
       isSiteMode,
     ]

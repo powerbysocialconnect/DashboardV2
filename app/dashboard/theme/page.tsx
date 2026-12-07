@@ -243,9 +243,12 @@ export default function ThemePage() {
                         </Badge>
                       )}
                       {!isActive && isLocked && (
-                        <Badge variant="outline" className="bg-background/90 backdrop-blur-sm text-muted-foreground">
+                        <Badge
+                          variant="outline"
+                          className="border-amber-300 bg-amber-50/95 text-amber-800 backdrop-blur-sm"
+                        >
                           <Lock className="mr-1 h-3 w-3" />
-                          Locked
+                          Upgrade
                         </Badge>
                       )}
                     </div>
@@ -295,7 +298,7 @@ export default function ThemePage() {
                         Currently Active
                       </Button>
                     ) : isLocked ? (
-                      <Button asChild className="flex-1" variant="outline">
+                      <Button asChild className="flex-1">
                         <Link href="/dashboard/billing">
                           <Sparkles className="mr-2 h-4 w-4" />
                           Upgrade to {theme.minPlan || tierLabel}

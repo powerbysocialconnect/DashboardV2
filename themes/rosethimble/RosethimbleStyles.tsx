@@ -38,7 +38,7 @@ export default function RosethimbleStyles() {
 [data-pc-theme="rosethimble"] header span.pc-heading { font-size: clamp(22px, 3vw, 35px) !important; letter-spacing: 0 !important; }
 @media (max-width: 767px) {
   [data-pc-theme="rosethimble"] header a,
-  [data-pc-theme="rosethimble"] footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  [data-pc-theme="rosethimble"] footer a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   [data-pc-theme="rosethimble"] footer a:has(> svg) { justify-content: center; min-width: 44px; }
 }
 `}</style>

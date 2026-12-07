@@ -563,9 +563,9 @@ export default function DiscountsPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">
-                        {discount.type === "percentage" 
-                          ? `${discount.value}% OFF` 
-                          : `${formatCurrency(discount.value)} OFF`}
+                        {discount.free_shipping && Number(discount.value) === 0
+                          ? "Free shipping"
+                          : `${discount.type === "percentage" ? `${discount.value}% OFF` : `${formatCurrency(discount.value)} OFF`}${discount.free_shipping ? " + free shipping" : ""}`}
                       </Badge>
                     </TableCell>
                     <TableCell>

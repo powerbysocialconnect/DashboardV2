@@ -8,6 +8,7 @@ import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { defaultShippingCountry, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
+import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 /**
  * POST { items, dest?: { country, postcode? }, discount_code? }
@@ -94,12 +95,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     let off = 0;
-    let freeShippingCoupon = false;
+    let freeShippingCoupon: FreeShippingRule | null = null;
     if (discount_code) {
       const result = await lookupAndValidateDiscount(admin, storeId, discount_code);
       if (result.valid && (!result.discount.min_order_amount || built.subtotal >= Number(result.discount.min_order_amount))) {
-        const { data: d } = await admin.from("discounts").select("free_shipping, percentage, amount").eq("id", result.discount.id).single();
-        freeShippingCoupon = Boolean(d?.free_shipping);
+        const { data: d } = await admin.from("discounts").select(`${FREE_SHIPPING_COLUMNS}, percentage, amount`).eq("id", result.discount.id).single();
+        freeShippingCoupon = toFreeShippingRule(d as any);
         off = discountAmount({ type: result.discount.type, value: result.discount.value, percentage: d?.percentage, amount: d?.amount }, built.subtotal);
       }
     }

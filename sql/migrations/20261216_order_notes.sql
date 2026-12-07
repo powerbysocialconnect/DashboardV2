@@ -13,6 +13,10 @@ ALTER TABLE public.orders
   ADD CONSTRAINT orders_customer_note_length CHECK (customer_note IS NULL OR char_length(customer_note) <= 500);
 
 ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS order_notes_enabled boolean;
+-- Signed-out shoppers only have per-column SELECT on stores (live): the storefront reads this
+-- column through PUBLIC_STORE_SELECT, so anon must be granted it or the storefront can't load.
+GRANT SELECT (order_notes_enabled) ON public.stores TO anon;
+GRANT SELECT (order_notes_enabled) ON public.stores TO authenticated;
 
 COMMENT ON COLUMN public.orders.customer_note IS 'Shopper note from the cart (plain text, max 500).';
 COMMENT ON COLUMN public.stores.order_notes_enabled IS 'Cart order note box: NULL follows the theme default.';

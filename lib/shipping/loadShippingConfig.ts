@@ -8,11 +8,16 @@ export const LEGACY_FREE_RATE_ID = "legacy-free";
 /**
  * Stores that have not set up shipping v2 keep today's behaviour:
  *  - legacy shipping_methods → one GB/IE zone with those flat rates (same ids, so old clients still match);
- *  - no methods at all → one GB/IE zone with a single free "Shipping" rate (what checkout charged before).
+ *  - no methods at all → one free "Shipping" rate to GB/IE, or to the store's own country once it is set.
  */
 export function buildLegacyProfiles(
-  methods: { id: string; name: string | null; rate: number | string | null; estimated_days: string | null; active: boolean | null; sort_order: number | null }[]
+  methods: { id: string; name: string | null; rate: number | string | null; estimated_days: string | null; active: boolean | null; sort_order: number | null }[],
+  storeCountry?: string | null
 ): ShippingProfile[] {
+  // Stores that never set up shipping v2 keep GB/IE (what checkout allowed before). A store that has
+  // told us its own country (set in "Set up shipping") but has no zones yet ships domestically.
+  const own = (storeCountry || "").toUpperCase();
+  const countries = /^[A-Z]{2}$/.test(own) && hasNoActiveMethods(methods) ? [own] : LEGACY_SHIPPING_COUNTRIES;
   const active = methods.filter((m) => m.active !== false);
   const rates =
     active.length > 0
@@ -48,15 +53,37 @@ export function buildLegacyProfiles(
     {
       id: "legacy",
       is_default: true,
-      zones: [{ id: "legacy-zone", name: "UK & Ireland", countries: LEGACY_SHIPPING_COUNTRIES, postcode_patterns: [], position: 0, rates }],
+      zones: [{ id: "legacy-zone", name: countries === LEGACY_SHIPPING_COUNTRIES ? "UK & Ireland" : "Domestic", countries, postcode_patterns: [], position: 0, rates }],
     },
   ];
+}
+
+function hasNoActiveMethods(methods: { active: boolean | null }[]): boolean {
+  return !methods.some((m) => m.active !== false);
+}
+
+/** Store's own country (ISO-2) or null when not set yet. */
+export async function loadStoreCountry(admin: Pick<SupabaseClient, "from">, storeId: string): Promise<string | null> {
+  const { data } = await admin.from("stores").select("country").eq("id", storeId).maybeSingle();
+  const c = String((data as any)?.country || "").toUpperCase();
+  return /^[A-Z]{2}$/.test(c) ? c : null;
+}
+
+/** Profiles plus the store's own country (used as the default destination). */
+export async function loadShippingSetup(
+  admin: Pick<SupabaseClient, "from">,
+  storeId: string
+): Promise<{ profiles: ShippingProfile[]; storeCountry: string | null }> {
+  const storeCountry = await loadStoreCountry(admin, storeId);
+  const profiles = await loadShippingConfig(admin, storeId, storeCountry);
+  return { profiles, storeCountry };
 }
 
 /** Server-side (service role) load of a store's shipping setup. */
 export async function loadShippingConfig(
   admin: Pick<SupabaseClient, "from">,
-  storeId: string
+  storeId: string,
+  storeCountry?: string | null
 ): Promise<ShippingProfile[]> {
   const { data: profiles, error } = await admin
     .from("shipping_profiles")
@@ -86,5 +113,5 @@ export async function loadShippingConfig(
     .from("shipping_methods")
     .select("id, name, rate, estimated_days, active, sort_order")
     .eq("store_id", storeId);
-  return buildLegacyProfiles(methods || []);
+  return buildLegacyProfiles(methods || [], storeCountry);
 }

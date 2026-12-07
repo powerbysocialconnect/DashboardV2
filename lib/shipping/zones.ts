@@ -46,20 +46,25 @@ export function matchesPostcodePattern(postcode: string, pattern: string): boole
   return n >= lo && n <= hi;
 }
 
-/** Most specific zone wins: a postcode match beats a country-only zone, then lowest position. */
+/**
+ * Most specific zone wins: a postcode match beats a country zone, which beats "Rest of world" ("*");
+ * then lowest position.
+ */
 export function matchZone(zones: ShippingZone[], dest: Destination): ShippingZone | null {
   const country = (dest.country || "").toUpperCase();
   if (!country) return null;
   const candidates = zones
-    .filter((z) => z.countries.map((c) => c.toUpperCase()).includes(country))
     .map((z) => {
+      const list = z.countries.map((c) => c.toUpperCase());
+      const explicit = list.includes(country);
+      if (!explicit && !list.includes("*")) return null;
       const patterns = z.postcode_patterns || [];
-      if (patterns.length === 0) return { z, specific: false };
+      if (patterns.length === 0) return { z, rank: explicit ? 1 : 0 };
       const hit = dest.postcode ? patterns.some((p) => matchesPostcodePattern(dest.postcode!, p)) : false;
-      return hit ? { z, specific: true } : null;
+      return hit ? { z, rank: 2 } : null;
     })
-    .filter((x): x is { z: ShippingZone; specific: boolean } => x !== null)
-    .sort((x, y) => Number(y.specific) - Number(x.specific) || x.z.position - y.z.position);
+    .filter((x): x is { z: ShippingZone; rank: number } => x !== null)
+    .sort((x, y) => y.rank - x.rank || x.z.position - y.z.position);
   return candidates[0]?.z ?? null;
 }
 

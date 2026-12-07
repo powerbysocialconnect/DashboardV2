@@ -6,7 +6,7 @@ import { assertStorePublic } from "@/lib/headless/storeGate";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
-import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { defaultShippingCountry, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
 
 /**
@@ -70,9 +70,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
   try {
     const admin = createAdminClient();
-    const profiles = await loadShippingConfig(admin, storeId);
+    const { profiles, storeCountry } = await loadShippingSetup(admin, storeId);
     const countries = shippingCountries(profiles);
-    const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles) || "", postcode: null };
+    const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles, storeCountry) || "", postcode: null };
 
     if (items.length === 0) {
       return reply({ ok: true, options: [], freeShipping: null, countries, dest: destination });
@@ -131,6 +131,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       discount: off,
       countries,
       dest: destination,
+      storeCountry,
     });
   } catch (err) {
     console.error("[headless-shipping-quote]", err);

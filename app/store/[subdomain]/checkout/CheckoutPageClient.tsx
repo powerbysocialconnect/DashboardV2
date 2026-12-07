@@ -11,6 +11,7 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
 
 /**
@@ -26,7 +27,6 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [showPromoInput, setShowPromoInput] = useState(false);
-  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
 
   // Form State
   const [form, setForm] = useState({
@@ -36,7 +36,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     address: "",
     city: "",
     zip: "",
-    country: "GB"
+    // Filled from the store's own country once the first quote returns; never assumed.
+    country: ""
   });
 
   // Delivery options are quoted on the server for this address (same engine as the charge).
@@ -53,6 +54,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     rate: o.amount,
     description: o.estimatedDays || (o.kind === "pickup" ? "Collect in person" : ""),
   }));
+  useEffect(() => {
+    if (!form.country && quote.destCountry) setForm((f) => (f.country ? f : { ...f, country: quote.destCountry! }));
+  }, [quote.destCountry, form.country]);
   const [selectedShippingId, setSelectedShippingId] = useState<string>("");
   useEffect(() => {
     if (!shippingMethods.some((m) => m.id === selectedShippingId)) {
@@ -210,108 +214,18 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
                       value={form.zip}
                       onChange={(e) => setForm({...form, zip: e.target.value})}
-                      placeholder="SW1A 1AA"
+                      placeholder="Postcode / ZIP"
                     />
                   </div>
                   <div className="space-y-2 border-b border-black/10 pb-2 relative">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Country</label>
-                    <div
-                      className="w-full h-6 flex items-center justify-between cursor-pointer group"
-                      onClick={() => setShowCountryDropdown(!showCountryDropdown)}
-                    >
-                      <span className="font-bold text-[15px]">
-                        {(() => {
-                          const countries: any = {
-                            "GB": "United Kingdom",
-                            "US": "United States",
-                            "CA": "Canada",
-                            "AU": "Australia",
-                            "FR": "France",
-                            "DE": "Germany",
-                            "IT": "Italy",
-                            "ES": "Spain",
-                            "NL": "Netherlands",
-                            "BE": "Belgium",
-                            "SE": "Sweden",
-                            "NO": "Norway",
-                            "DK": "Denmark",
-                            "FI": "Finland",
-                            "IE": "Ireland",
-                            "AT": "Austria",
-                            "CH": "Switzerland",
-                            "PT": "Portugal",
-                            "GR": "Greece",
-                            "PL": "Poland",
-                            "CZ": "Czech Republic",
-                            "HU": "Hungary",
-                            "NZ": "New Zealand",
-                            "JP": "Japan",
-                            "CN": "China",
-                            "KR": "South Korea",
-                            "SG": "Singapore",
-                            "AE": "United Arab Emirates",
-                            "SA": "Saudi Arabia",
-                            "BR": "Brazil",
-                            "MX": "Mexico",
-                            "ZA": "South Africa"
-                          };
-                          return countries[form.country] || "Select Country";
-                        })()}
-                      </span>
-                      <ChevronDown className={`w-4 h-4 text-black transition-transform duration-300 ${showCountryDropdown ? 'rotate-180' : ''}`} />
-                    </div>
-
-                    {showCountryDropdown && (
-                      <div className="absolute top-full left-0 w-full z-50 bg-white border border-black/10 shadow-xl mt-1 animate-in fade-in zoom-in-95 duration-200">
-                        <div className="max-h-[250px] overflow-y-auto py-2">
-                          {[
-                            { code: "GB", name: "United Kingdom" },
-                            { code: "US", name: "United States" },
-                            { code: "CA", name: "Canada" },
-                            { code: "AU", name: "Australia" },
-                            { code: "FR", name: "France" },
-                            { code: "DE", name: "Germany" },
-                            { code: "IT", name: "Italy" },
-                            { code: "ES", name: "Spain" },
-                            { code: "NL", name: "Netherlands" },
-                            { code: "BE", name: "Belgium" },
-                            { code: "SE", name: "Sweden" },
-                            { code: "NO", name: "Norway" },
-                            { code: "DK", name: "Denmark" },
-                            { code: "FI", name: "Finland" },
-                            { code: "IE", name: "Ireland" },
-                            { code: "AT", name: "Austria" },
-                            { code: "CH", name: "Switzerland" },
-                            { code: "PT", name: "Portugal" },
-                            { code: "GR", name: "Greece" },
-                            { code: "PL", name: "Poland" },
-                            { code: "CZ", name: "Czech Republic" },
-                            { code: "HU", name: "Hungary" },
-                            { code: "NZ", name: "New Zealand" },
-                            { code: "JP", name: "Japan" },
-                            { code: "CN", name: "China" },
-                            { code: "KR", name: "South Korea" },
-                            { code: "SG", name: "Singapore" },
-                            { code: "AE", name: "United Arab Emirates" },
-                            { code: "SA", name: "Saudi Arabia" },
-                            { code: "BR", name: "Brazil" },
-                            { code: "MX", name: "Mexico" },
-                            { code: "ZA", name: "South Africa" }
-                          ].map((c) => (
-                            <div
-                              key={c.code}
-                              className="px-4 py-3 text-[13px] font-bold uppercase tracking-tight hover:bg-gray-50 cursor-pointer transition-colors"
-                              onClick={() => {
-                                setForm({...form, country: c.code});
-                                setShowCountryDropdown(false);
-                              }}
-                            >
-                              {c.name}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                    <ShipToCountrySelect
+                      label="Country"
+                      countries={quote.countries}
+                      value={form.country || quote.destCountry || ""}
+                      onChange={(code) => setForm({ ...form, country: code })}
+                      className="w-full min-h-[44px] bg-transparent outline-none font-bold text-[15px] cursor-pointer"
+                    />
                   </div>
                 </div>
 

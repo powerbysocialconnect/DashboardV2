@@ -23,13 +23,15 @@ export function resolveCheckoutShipping(input: {
   profiles: ShippingProfile[];
   freeShippingCoupon: boolean;
   requestedRateId?: string | null;
+  /** The store's own country, used when the shopper has not given one. */
+  storeCountry?: string | null;
 }): CheckoutShippingResult {
   if (!input.lines.some((l) => l.requiresShipping && l.qty > 0)) {
     return { ok: true, option: null, allowedCountries: [], collectShippingAddress: false };
   }
 
   const hasDest = Boolean(input.dest?.country);
-  const country = (input.dest?.country || defaultShippingCountry(input.profiles) || "").toUpperCase();
+  const country = (input.dest?.country || defaultShippingCountry(input.profiles, input.storeCountry) || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(country)) {
     return { ok: false, status: 409, code: "NO_SHIPPING_ZONE", message: "We don't ship to this address yet." };
   }

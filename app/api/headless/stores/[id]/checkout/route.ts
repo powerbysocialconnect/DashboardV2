@@ -20,7 +20,7 @@ import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/chec
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
-import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -255,7 +255,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     // 4b. Shipping: quoted on the server from the store's zones and rates (after discounts).
-    const profiles = await loadShippingConfig(supabase, storeId);
+    const { profiles, storeCountry } = await loadShippingSetup(supabase, storeId);
     const productById = new Map<string, any>((productRows || []).map((p: any) => [p.id, p]));
     const shipping = resolveCheckoutShipping({
       lines: built.lines.map((l) => ({
@@ -274,6 +274,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       profiles,
       freeShippingCoupon,
       requestedRateId: shipping_rate_id,
+      storeCountry,
     });
     if (!shipping.ok) {
       return headlessJson(

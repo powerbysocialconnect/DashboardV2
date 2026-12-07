@@ -17,13 +17,15 @@ export interface ShippingQuoteState {
   freeShipping: { threshold: number; remaining: number } | null;
   /** Countries the store ships to. */
   countries: string[];
+  /** Country that was quoted (the shopper's choice, else the store's own country). */
+  destCountry: string | null;
   /** Set when the destination can't be served (e.g. "We don't ship to this address yet."). */
   error: string | null;
   /** Nothing in the bag needs delivery (digital only). */
   nothingToShip: boolean;
 }
 
-const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: null, countries: [], error: null, nothingToShip: false };
+const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: null, countries: [], destCountry: null, error: null, nothingToShip: false };
 
 /**
  * Live shipping quote from /api/headless/stores/:id/shipping-quote — the same
@@ -62,13 +64,14 @@ export function useShippingQuote(input: {
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (data?.ok) {
-          setState({ loading: false, options: data.options || [], freeShipping: data.freeShipping ?? null, countries: data.countries || [], error: null, nothingToShip: false });
+          setState({ loading: false, options: data.options || [], freeShipping: data.freeShipping ?? null, countries: data.countries || [], destCountry: data.dest?.country || null, error: null, nothingToShip: false });
         } else {
           setState({
             loading: false,
             options: [],
             freeShipping: null,
             countries: data?.countries || [],
+            destCountry: data?.dest?.country || null,
             error: data?.reason === "nothing_to_ship" ? null : data?.message || data?.error?.message || "Could not calculate delivery.",
             nothingToShip: data?.reason === "nothing_to_ship",
           });

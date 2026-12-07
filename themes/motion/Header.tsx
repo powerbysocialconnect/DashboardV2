@@ -9,6 +9,7 @@ import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 
 /**
@@ -95,6 +96,8 @@ export default function MotionHeader() {
                 >
                   {searchLabel}
                 </button>
+                <WishlistLink display="text" className="hidden md:inline-flex" />
+                <WishlistLink display="icon" className="md:hidden" />
                 <button
                   type="button"
                   onClick={handleCartClick}
@@ -114,6 +117,7 @@ export default function MotionHeader() {
                 >
                   <Search className="h-5 w-5" />
                 </button>
+                <WishlistLink display="icon" />
                 <button
                   type="button"
                   onClick={handleCartClick}

@@ -298,20 +298,25 @@ export default function ProductsPage() {
             Manage your store&apos;s product catalog
           </p>
         </div>
-        {entitlements?.isAtLimit ? (
-          <Button asChild variant="destructive">
-            <Link href="/dashboard/billing">
-              Upgrade to Add More
-            </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/dashboard/products/attributes">Attributes</Link>
           </Button>
-        ) : (
-          <Button asChild>
-            <Link href="/dashboard/products/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Product
-            </Link>
-          </Button>
-        )}
+          {entitlements?.isAtLimit ? (
+            <Button asChild variant="destructive" className="min-h-11">
+              <Link href="/dashboard/billing">
+                Upgrade to Add More
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild className="min-h-11">
+              <Link href="/dashboard/products/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Product
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <ProductQuotaBanner entitlements={entitlements} />

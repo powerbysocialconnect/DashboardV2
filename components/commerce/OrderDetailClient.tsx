@@ -44,6 +44,24 @@ interface OrderDetailItem {
   unit_price?: number | null;
   total_price?: number | null;
   products?: { name?: string | null; image_urls?: string[] | null } | null;
+  modifiers?: OrderItemModifier[] | null;
+}
+
+interface OrderItemModifier {
+  label?: string;
+  value?: string;
+  priceDelta?: number;
+}
+
+/** "Monogram: ABC (+£5.00)" lines from an order line's add-on snapshot. */
+function modifierLines(mods: unknown, currency: string): string[] {
+  if (!Array.isArray(mods)) return [];
+  return mods
+    .filter((m): m is OrderItemModifier => Boolean(m) && typeof (m as OrderItemModifier).value === "string")
+    .map((m) => {
+      const delta = Number(m.priceDelta) || 0;
+      return `${m.label || "Add-on"}: ${m.value}${delta > 0 ? ` (+${formatCurrency(delta, currency)})` : ""}`;
+    });
 }
 
 interface OrderDetailResponse {
@@ -61,6 +79,7 @@ interface OrderDetailResponse {
       quantity?: number;
       price?: number;
       image?: string | null;
+      modifiers?: OrderItemModifier[] | null;
     }>;
     address?: Record<string, unknown> | null;
   };
@@ -173,6 +192,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           image: it.products?.image_urls?.[0] || null,
           quantity: it.quantity,
           price: Number(it.total_price ?? it.price * it.quantity),
+          modifiers: it.modifiers,
         }))
       : (order.products || []).map((it, idx) => ({
           key: `${it.product_id || "snap"}-${idx}`,
@@ -182,6 +202,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           image: it.image ?? null,
           quantity: Number(it.quantity || 1),
           price: Number(it.price || 0),
+          modifiers: it.modifiers,
         }));
 
   async function handleMarkDelivered() {
@@ -387,6 +408,11 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                       )}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{item.name}</p>
+                        {modifierLines(item.modifiers, currency).map((line, i) => (
+                          <p key={i} className="break-words text-xs text-muted-foreground">
+                            {line}
+                          </p>
+                        ))}
                         <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                       </div>
                     </div>

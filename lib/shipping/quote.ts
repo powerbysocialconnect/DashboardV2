@@ -6,6 +6,7 @@
 import { roundMoney, toMoney } from "../commerce/pricing";
 import type { Destination, ShippingProfile, ShippingRate, ShippingZone } from "./types";
 import { matchZone } from "./zones";
+import { REST_OF_WORLD, STRIPE_SHIPPING_COUNTRIES, isShippableCountry } from "./countries";
 
 export interface QuoteLine {
   productId: string;
@@ -50,6 +51,8 @@ interface Group {
   profile: ShippingProfile;
   weightKg: number;
   subtotal: number;
+  /** This group's share of the order discount applied; price tiers use it, like free_over. */
+  discountedSubtotal: number;
 }
 
 function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: number, freeCoupon: boolean): ShippingOption[] {
@@ -62,7 +65,7 @@ function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: n
         if (!inRange(group.weightKg, r.min_value, r.max_value)) continue;
         break;
       case "price":
-        if (!inRange(group.subtotal, r.min_value, r.max_value)) continue;
+        if (!inRange(group.discountedSubtotal, r.min_value, r.max_value)) continue;
         break;
       case "free_over": {
         const threshold = toMoney(r.free_over_amount as any);
@@ -108,11 +111,16 @@ export function quoteShipping(input: QuoteInput): QuoteResult {
   const groups = new Map<string, Group>();
   for (const l of shippable) {
     const profile = input.profiles.find((p) => p.id === l.profileId) ?? defaultProfile;
-    const g = groups.get(profile.id) ?? { profile, weightKg: 0, subtotal: 0 };
+    const g = groups.get(profile.id) ?? { profile, weightKg: 0, subtotal: 0, discountedSubtotal: 0 };
     g.weightKg += (Number(l.weightKg) || 0) * l.qty;
     g.subtotal = roundMoney(g.subtotal + l.unitPrice * l.qty);
     groups.set(profile.id, g);
   }
+
+  // Spread the order discount over groups in proportion to their value.
+  const fullSubtotal = input.lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
+  const ratio = fullSubtotal > 0 ? Math.min(1, Math.max(0, input.discountedSubtotal / fullSubtotal)) : 1;
+  for (const g of groups.values()) g.discountedSubtotal = roundMoney(g.subtotal * ratio);
 
   const ordered = Array.from(groups.values()).sort(
     (a, b) => Number(b.profile.id === defaultProfile.id) - Number(a.profile.id === defaultProfile.id)
@@ -160,16 +168,31 @@ export function quoteShipping(input: QuoteInput): QuoteResult {
 }
 
 /** Countries any zone ships to (sorted) — used for Stripe's allowed countries. */
+/** Countries this store ships to (for Stripe and country pickers). "Rest of world" expands to every country Stripe supports. */
 export function shippingCountries(profiles: ShippingProfile[]): string[] {
   const set = new Set<string>();
-  for (const p of profiles) for (const z of p.zones || []) for (const c of z.countries || []) set.add(c.toUpperCase());
+  for (const p of profiles)
+    for (const z of p.zones || [])
+      for (const c of z.countries || []) {
+        const code = c.toUpperCase();
+        if (code === REST_OF_WORLD) return [...STRIPE_SHIPPING_COUNTRIES];
+        if (isShippableCountry(code)) set.add(code);
+      }
   return Array.from(set).sort();
 }
 
-/** First country of the default profile's first zone; used when a cart has no address yet. */
-export function defaultShippingCountry(profiles: ShippingProfile[]): string | null {
+/**
+ * Country to quote when the shopper has not chosen one yet: the store's own country when the store
+ * ships there, else the first country of the default profile's first whole-country zone.
+ */
+export function defaultShippingCountry(profiles: ShippingProfile[], storeCountry?: string | null): string | null {
+  const own = (storeCountry || "").toUpperCase();
+  if (own && shippingCountries(profiles).includes(own)) return own;
   const p = profiles.find((x) => x.is_default) ?? profiles[0];
-  const zone = [...(p?.zones || [])].sort((a, b) => a.position - b.position).find((z) => (z.postcode_patterns || []).length === 0)
-    ?? [...(p?.zones || [])].sort((a, b) => a.position - b.position)[0];
-  return zone?.countries?.[0]?.toUpperCase() ?? null;
+  const zones = [...(p?.zones || [])].sort((a, b) => a.position - b.position);
+  const explicit = (z: ShippingZone) => (z.countries || []).map((c) => c.toUpperCase()).filter((c) => c !== REST_OF_WORLD);
+  const zone =
+    zones.find((z) => (z.postcode_patterns || []).length === 0 && explicit(z).length > 0) ??
+    zones.find((z) => explicit(z).length > 0);
+  return zone ? explicit(zone)[0] : own || null;
 }

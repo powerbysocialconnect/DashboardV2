@@ -134,6 +134,8 @@ export interface ThemeDefinition {
   thumbnail?: string;
   minPlan?: string;
   supportsReviews?: boolean;
+  /** Device-only wishlist: hearts on product cards and pages, header count, /wishlist page. */
+  supportsWishlist?: boolean;
   /** "editorial" = sentence-case serif headings, left-aligned cards (see components/themes/shared/editorial.css) */
   typography?: "display" | "editorial";
   productPage?: Partial<ProductPageConfig>;

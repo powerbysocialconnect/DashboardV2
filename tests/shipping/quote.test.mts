@@ -115,3 +115,18 @@ test("countries for Stripe and the default destination", () => {
   assert.deepEqual(shippingCountries(ps), ["FR", "GB", "IE"]);
   assert.equal(defaultShippingCountry(ps), "GB");
 });
+
+// Trace P3 regression #1: price tiers use the discounted subtotal, like free_over.
+test("price-tier rates are matched on the subtotal after discounts", async () => {
+  const { quoteShipping } = await import("../../lib/shipping/quote.ts");
+  const r = (id: string, over: Record<string, unknown>) => ({ id, name: id, kind: "price", amount: 0, min_value: null, max_value: null, free_over_amount: null, estimated_days: null, pickup_location_id: null, active: true, position: 0, ...over });
+  const profiles = [{ id: "p", is_default: true, zones: [{ id: "z", name: "UK", countries: ["GB"], postcode_patterns: [], position: 0, rates: [
+    r("small", { amount: 6, min_value: 0, max_value: 100 }),
+    r("big", { amount: 2, min_value: 100, max_value: null }),
+  ] }] }];
+  const lines = [{ productId: "a", qty: 1, unitPrice: 120, weightKg: 1, requiresShipping: true, profileId: null }];
+  const full = quoteShipping({ lines, discountedSubtotal: 120, dest: { country: "GB", postcode: null }, profiles: profiles as any, freeShippingCoupon: false });
+  assert.deepEqual(full.ok && full.options.map((o) => o.rateId), ["big"]);
+  const discounted = quoteShipping({ lines, discountedSubtotal: 90, dest: { country: "GB", postcode: null }, profiles: profiles as any, freeShippingCoupon: false });
+  assert.deepEqual(discounted.ok && discounted.options.map((o) => o.rateId), ["small"]);
+});

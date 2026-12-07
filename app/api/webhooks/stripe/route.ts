@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 
@@ -418,6 +419,7 @@ async function handleCheckoutCompleted(
     const prodMetadata = stripeProduct.metadata || {};
     const productId = prodMetadata.supabase_product_id || metadata[`product_${item.id}`] || null;
     const variantId = prodMetadata.supabase_variant_id || null;
+    const modifiers = decodeModifiersMetadata(prodMetadata);
     const quantity = item.quantity ?? 1;
     const lineTotal = (item.amount_total ?? 0) / 100;
     const unitPrice =
@@ -450,6 +452,7 @@ async function handleCheckoutCompleted(
           price: unitPrice,
           unit_price: unitPrice,
           total_price: lineTotal,
+          modifiers,
         })
         .select("id")
         .single();

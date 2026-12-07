@@ -11,6 +11,8 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
+import { toCheckoutItem } from "@/lib/commerce/cartLine";
 
 /**
  * CART CONTENT COMPONENT
@@ -26,7 +28,10 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const [showPromoInput, setShowPromoInput] = useState(false);
 
   // Estimate for the store's default destination; checkout charges the same engine's price.
-  const quote = useShippingQuote({ storeId: store?.id, items, discountCode: discount?.code || null });
+  // Shoppers pick where to ship before paying, so Stripe is locked to a country we quoted.
+  const [shipCountry, setShipCountry] = useState<string>("");
+  const quote = useShippingQuote({ storeId: store?.id, items, country: shipCountry || null, discountCode: discount?.code || null });
+  const quotedCountry = shipCountry || quote.destCountry || "";
   const cheapestShipping = quote.options[0]?.amount || 0;
   const finalTotal = total + cheapestShipping;
 
@@ -52,12 +57,9 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map(item => ({
-            productId: item.product_id,
-            variantId: item.variant_id,
-            quantity: item.quantity
-          })),
+          items: items.map((item) => toCheckoutItem(item as any)),
           discount_code: discount?.code || null,
+          ...(quotedCountry ? { shipping_address: { country: quotedCountry, postcode: null } } : {}),
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/cart`,
         }),
@@ -246,12 +248,27 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         <span className="text-gray-400 font-medium">Subtotal</span>
                         <span className="text-black font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                       </div>
+                      {quote.countries.length > 0 && !quote.nothingToShip && (
+                        <div className="flex justify-between items-center gap-4 text-[14px]">
+                          <label htmlFor="pc-cart-ship-to" className="text-gray-400 font-medium shrink-0">Ship to</label>
+                          <ShipToCountrySelect
+                            id="pc-cart-ship-to"
+                            countries={quote.countries}
+                            value={quotedCountry}
+                            onChange={setShipCountry}
+                            className="min-h-[44px] max-w-[60%] bg-transparent text-right font-bold text-black outline-none cursor-pointer"
+                          />
+                        </div>
+                      )}
                       <div className="flex justify-between items-center text-[14px]">
                         <span className="text-gray-400 font-medium">Estimated delivery costs</span>
                         <span className="text-black font-bold tabular-nums">
-                          {cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE"}
+                          {quote.error ? "—" : cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE"}
                         </span>
                       </div>
+                      {quote.error && (
+                        <p role="alert" className="text-[13px] font-semibold text-red-600">{quote.error}</p>
+                      )}
                       {discount && (
                         <div className="flex justify-between items-center text-[14px] text-green-600">
                            <span className="font-medium">Discount ({discount.code})</span>

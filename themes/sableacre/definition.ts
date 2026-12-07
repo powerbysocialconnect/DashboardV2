@@ -24,6 +24,7 @@ export const sableacreTheme: ThemeDefinition = {
   name: "Sable Acre",
   version: 1,
   supportsReviews: true,
+  supportsWishlist: true,
   typography: "editorial",
   description:
     "A quiet, editorial theme for skincare, wellness and home-ritual stores: ivory page, Didone serif headings, sand panels, round category tiles, a product carousel and pill buttons.",
@@ -98,7 +99,7 @@ export const sableacreTheme: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({
+      createHeaderSection({ wishlist: true,
         defaultLogoText: "",
         defaultSticky: false,
         supportsToggle: false,

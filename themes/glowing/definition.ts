@@ -84,6 +84,7 @@ export const glowingTheme: ThemeDefinition = {
   name: "Glowing",
   version: 4,
   supportsReviews: true,
+  supportsWishlist: true,
   description:
     "An elegant, editorial theme with warm tones, serif typography, and soft rounded cards.",
   minPlan: "Pro Store",
@@ -157,7 +158,7 @@ export const glowingTheme: ThemeDefinition = {
       defaultTextColor: "#FFFFFF",
     }),
 
-    createHeaderSection({
+    createHeaderSection({ wishlist: true,
       defaultLogoText: "",
       defaultSticky: true,
       supportsToggle: false,

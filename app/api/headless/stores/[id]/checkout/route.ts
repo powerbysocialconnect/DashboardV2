@@ -14,11 +14,13 @@ import {
   headlessJson,
 } from "@/lib/headless/http";
 import { assertStoreCanSell } from "@/lib/headless/storeGate";
+import { describeModifiers, encodeModifiersMetadata } from "@/lib/commerce/modifiers";
+import { pickupMetadata, type PickupLocationRow } from "@/lib/shipping/pickup";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
-import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -30,6 +32,11 @@ const CheckoutItemSchema = z.object({
   productId: z.string().uuid(),
   variantId: z.string().uuid().optional().nullable(),
   quantity: z.number().int().min(1).max(99).optional().default(1),
+  modifiers: z
+    .array(z.object({ id: z.string().uuid(), value: z.union([z.string().max(1000), z.boolean()]) }))
+    .max(30)
+    .optional()
+    .nullable(),
 });
 
 const CheckoutBodySchema = z.object({
@@ -189,10 +196,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         currency,
         product_data: {
           name: line.name,
+          ...(line.modifiers.length ? { description: describeModifiers(line.modifiers).slice(0, 1000) } : {}),
           images: line.image ? [line.image] : [],
           metadata: {
             supabase_product_id: line.productId,
             supabase_variant_id: line.variantId || "",
+            ...encodeModifiersMetadata(line.modifiers),
           },
         },
         unit_amount: toMinorUnits(line.unitAmount),
@@ -246,7 +255,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     // 4b. Shipping: quoted on the server from the store's zones and rates (after discounts).
-    const profiles = await loadShippingConfig(supabase, storeId);
+    const { profiles, storeCountry } = await loadShippingSetup(supabase, storeId);
     const productById = new Map<string, any>((productRows || []).map((p: any) => [p.id, p]));
     const shipping = resolveCheckoutShipping({
       lines: built.lines.map((l) => ({
@@ -265,6 +274,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       profiles,
       freeShippingCoupon,
       requestedRateId: shipping_rate_id,
+      storeCountry,
     });
     if (!shipping.ok) {
       return headlessJson(
@@ -272,12 +282,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         { status: shipping.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
-    // Kept on the session for the order emails; orders have no column for either.
+    // Pickup: the chosen location (same store, active) travels with the session.
+    let pickupLocation: PickupLocationRow | null = null;
+    if (shipping.option?.kind === "pickup" && shipping.option.pickupLocationId) {
+      const { data: loc } = await supabase
+        .from("pickup_locations")
+        .select("id, name, address, instructions")
+        .eq("id", shipping.option.pickupLocationId)
+        .eq("store_id", storeId)
+        .eq("active", true)
+        .maybeSingle();
+      pickupLocation = (loc as PickupLocationRow | null) ?? null;
+    }
+
+    // Kept on the session for the order emails; orders have no column for these.
     const shippingChoice: Record<string, string> = shipping.option
       ? {
           shipping_method: shipping.option.name.slice(0, 500),
           delivery_estimate: String(shipping.option.estimatedDays || "").slice(0, 500),
           shipping_rate_id: shipping.option.rateId.slice(0, 64),
+          ...pickupMetadata(shipping.option.name, pickupLocation),
         }
       : {};
 

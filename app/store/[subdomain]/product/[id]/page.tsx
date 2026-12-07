@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { isUuid, productPath } from "@/lib/products/handle";
+import { STORE_TABS_SELECT, TAB_OVERRIDES_SELECT } from "@/lib/products/resolveTabs";
+import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -38,8 +40,9 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     subdomain: params.subdomain,
   });
   const canonicalUrl = `${origin}${productPath(product)}`;
+  const plainDescription = htmlToPlainText(product.description).slice(0, 300);
   const description =
-    product.meta_description || product.description || `${product.name} - Shop at ${store.name}`;
+    product.meta_description || plainDescription || `${product.name} - Shop at ${store.name}`;
 
   return {
     title: product.meta_title || `${product.name} | ${store.name}`,
@@ -49,7 +52,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     },
     openGraph: {
       title: product.name,
-      description: product.description || undefined,
+      description: product.meta_description || plainDescription || undefined,
       url: canonicalUrl,
       images: product.image_urls?.[0] ? [product.image_urls[0]] : undefined,
     },
@@ -85,6 +88,8 @@ export default async function ProductPage(props: PageProps) {
         sku,
         price,
         compare_at_price,
+        sale_price,
+        weight,
         stock,
         image_url,
         active,
@@ -93,7 +98,9 @@ export default async function ProductPage(props: PageProps) {
           option_value_id,
           product_option_values(id, value, option_group_id)
         )
-      )
+      ),
+      product_modifiers(id, kind, label, help_text, required, max_length, price_delta, options, position),
+      product_tab_overrides(${TAB_OVERRIDES_SELECT})
     `)
     .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
     .eq("store_id", store.id)
@@ -114,6 +121,14 @@ export default async function ProductPage(props: PageProps) {
     ? await loadGlobalContent(createAdminClient(), store.id)
     : null;
 
+  // Store tabs are optional: if the read fails the view falls back to the 4 standard tabs.
+  const { data: storeTabs } = await supabase
+    .from("store_product_tabs")
+    .select(STORE_TABS_SELECT)
+    .eq("store_id", store.id)
+    .eq("enabled", true)
+    .order("position", { ascending: true });
+
   const themeCode = config.themeConfig?.theme_code || "core";
 
   return (
@@ -132,6 +147,7 @@ export default async function ProductPage(props: PageProps) {
         store={store}
         subdomain={params.subdomain}
         storeCustomContent={storeCustomContent}
+        storeTabs={(storeTabs as any[] | null) ?? null}
       />
     </ThemeShell>
   );

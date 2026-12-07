@@ -46,3 +46,21 @@ test("digital-only order skips shipping", () => {
   const r = resolveCheckoutShipping({ lines: [{ ...line, requiresShipping: false }], discountedSubtotal: 20, dest: { country: "US" }, profiles, freeShippingCoupon: false });
   assert.deepEqual(r, { ok: true, option: null, allowedCountries: [], collectShippingAddress: false });
 });
+
+// Trace P3 regression #2: no destination must not lock out shoppers from other countries
+// that get the very same rate and price.
+test("no address: Stripe accepts every country that resolves to the same rate and amount", () => {
+  const multi = [{ id: "p", is_default: true, zones: [
+    { id: "uk", name: "UK & Ireland", countries: ["GB", "IE"], postcode_patterns: [], position: 0, rates: [rate("std")] },
+    { id: "eu", name: "EU", countries: ["FR", "DE"], postcode_patterns: [], position: 1, rates: [rate("eu", { amount: 12 })] },
+  ] }];
+  const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 20, dest: null, profiles: multi, freeShippingCoupon: false });
+  assert.equal(r.ok && r.option?.rateId, "std");
+  assert.deepEqual(r.ok && r.allowedCountries, ["GB", "IE"]);
+});
+
+test("with an address the lock stays on that country", () => {
+  const multi = [{ id: "p", is_default: true, zones: [{ id: "uk", name: "UK & Ireland", countries: ["GB", "IE"], postcode_patterns: [], position: 0, rates: [rate("std")] }] }];
+  const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 20, dest: { country: "IE" }, profiles: multi, freeShippingCoupon: false });
+  assert.deepEqual(r.ok && r.allowedCountries, ["IE"]);
+});

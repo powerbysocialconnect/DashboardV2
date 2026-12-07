@@ -8,6 +8,9 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
+import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
+import { cartLineId } from "@/lib/commerce/cartLine";
+import ProductModifiers, { type ModifierValues } from "@/components/themes/shared/ProductModifiers";
 
 interface ProductActionsProps {
   product: any;
@@ -51,6 +54,14 @@ export default function ProductActions({
   const { openCart } = useUI();
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
+  const modifierDefs: ProductModifier[] = Array.isArray(product?.product_modifiers) ? product.product_modifiers : [];
+  const [modifierValues, setModifierValues] = useState<ModifierValues>({});
+  const [modifierError, setModifierError] = useState<string | null>(null);
+  const modifierInputs = Object.entries(modifierValues)
+    .filter(([, v]) => v !== "" && v !== false)
+    .map(([id, value]) => ({ id, value }));
+  const resolvedModifiers = resolveModifiers(modifierDefs, modifierInputs);
+  const unitPrice = currentPrice + (resolvedModifiers.ok ? resolvedModifiers.total : 0);
 
   const cartType = ctx?.cartDrawerConfig?.cartType ?? "drawer";
   const mainImage = resolveImage(product, selectedVariant);
@@ -65,30 +76,40 @@ export default function ProductActions({
     });
   }, [currentStock, selectedVariant?.id]);
 
-  const addSelectionToCart = () => {
+  const addSelectionToCart = (): boolean => {
+    if (!resolvedModifiers.ok) {
+      setModifierError(resolvedModifiers.message);
+      return false;
+    }
+    setModifierError(null);
     const displaySelections =
       selectedVariant?.optionDisplayValues || selectedVariant?.optionValues || {};
     const variantName = selectedVariant
       ? Object.values(displaySelections).filter(Boolean).join(" / ") || null
       : null;
 
+    const summary = describeModifiers(resolvedModifiers.selections);
     addItem({
-      id: selectedVariant?.id || product.id,
+      id: cartLineId(product.id, selectedVariant?.id || null, resolvedModifiers.key),
       product_id: product.id,
       name: product.name,
-      variant_name: variantName,
-      price: currentPrice,
+      variant_name: [variantName, summary].filter(Boolean).join(" · ") || null,
+      price: unitPrice,
       image: mainImage,
       quantity: Math.min(effectiveQty, currentStock || effectiveQty),
       variant_id: selectedVariant?.id || null,
       variant_selections: displaySelections,
+      modifiers: resolvedModifiers.selections.map((m) => ({ id: m.id, value: modifierValues[m.id] })),
+      modifier_key: resolvedModifiers.key,
+      modifier_summary: summary || null,
     });
+    return true;
   };
 
   const handleAddToCart = () => {
     if (isDisabled) return;
+    if (!addSelectionToCart()) return;
     setIsAdding(true);
-    addSelectionToCart();
 
     setTimeout(() => {
       setIsAdding(false);
@@ -102,7 +123,7 @@ export default function ProductActions({
 
   const handleBuyNow = () => {
     if (isDisabled || ctx?.isPreview) return;
-    addSelectionToCart();
+    if (!addSelectionToCart()) return;
     router.push(getStoreLink("/checkout"));
   };
 
@@ -144,11 +165,21 @@ export default function ProductActions({
       : isSoldOut
         ? "Sold Out"
         : showPriceInButton
-          ? `${baseLabel} · ${formatPrice(currentPrice * effectiveQty, currency)}`
+          ? `${baseLabel} · ${formatPrice(unitPrice * effectiveQty, currency)}`
           : baseLabel;
 
   return (
     <div className="space-y-4">
+      <ProductModifiers
+        modifiers={modifierDefs}
+        values={modifierValues}
+        onChange={(next) => {
+          setModifierValues(next);
+          setModifierError(null);
+        }}
+        currency={currency}
+        error={modifierError}
+      />
       {(showQuantity || showLowStock) && (
         <div className="flex flex-col space-y-3">
           <div className="flex items-center justify-between">

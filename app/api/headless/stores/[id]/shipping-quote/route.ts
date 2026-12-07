@@ -6,7 +6,7 @@ import { assertStorePublic } from "@/lib/headless/storeGate";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
-import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { defaultShippingCountry, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
 
 /**
@@ -22,6 +22,11 @@ const BodySchema = z.object({
         productId: z.string().uuid(),
         variantId: z.string().uuid().optional().nullable(),
         quantity: z.number().int().min(1).max(99).optional().default(1),
+        modifiers: z
+          .array(z.object({ id: z.string().uuid(), value: z.union([z.string().max(1000), z.boolean()]) }))
+          .max(30)
+          .optional()
+          .nullable(),
       })
     )
     .max(50),
@@ -65,9 +70,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
   try {
     const admin = createAdminClient();
-    const profiles = await loadShippingConfig(admin, storeId);
+    const { profiles, storeCountry } = await loadShippingSetup(admin, storeId);
     const countries = shippingCountries(profiles);
-    const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles) || "", postcode: null };
+    const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles, storeCountry) || "", postcode: null };
 
     if (items.length === 0) {
       return reply({ ok: true, options: [], freeShipping: null, countries, dest: destination });
@@ -81,7 +86,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .eq("store_id", storeId);
     if (error) throw new Error(error.message);
 
-    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date());
+    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date(), {
+      modifiers: "lenient",
+    });
     if (!built.ok) {
       return reply({ error: { code: built.code, message: built.message } }, built.status);
     }
@@ -124,6 +131,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       discount: off,
       countries,
       dest: destination,
+      storeCountry,
     });
   } catch (err) {
     console.error("[headless-shipping-quote]", err);

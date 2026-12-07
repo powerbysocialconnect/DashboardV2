@@ -6,6 +6,7 @@
 import { roundMoney, toMoney } from "../commerce/pricing";
 import type { Destination, ShippingProfile, ShippingRate, ShippingZone } from "./types";
 import { matchZone } from "./zones";
+import { freeShippingApplies, normalizeFreeShipping, type FreeShippingRule } from "../discounts/freeShippingRule";
 import { REST_OF_WORLD, STRIPE_SHIPPING_COUNTRIES, isShippableCountry } from "./countries";
 
 export interface QuoteLine {
@@ -36,7 +37,8 @@ export interface QuoteInput {
   discountedSubtotal: number;
   dest: Destination;
   profiles: ShippingProfile[];
-  freeShippingCoupon: boolean;
+  /** The discount's free-shipping rule (true = everywhere, no cap; false/null = none). */
+  freeShippingCoupon: FreeShippingRule | boolean | null;
 }
 
 function inRange(value: number, min: unknown, max: unknown): boolean {
@@ -55,7 +57,13 @@ interface Group {
   discountedSubtotal: number;
 }
 
-function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: number, freeCoupon: boolean): ShippingOption[] {
+function applicableRates(
+  zone: ShippingZone,
+  group: Group,
+  discountedSubtotal: number,
+  freeRule: FreeShippingRule | null,
+  country: string
+): ShippingOption[] {
   const out: ShippingOption[] = [];
   for (const r of zone.rates || []) {
     if (!r.active) continue;
@@ -82,7 +90,7 @@ function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: n
       default:
         continue;
     }
-    if (freeCoupon) amount = 0;
+    if (amount > 0 && freeShippingApplies(freeRule, country, { kind: r.kind, amount })) amount = 0;
     out.push({
       rateId: r.id,
       name: r.name,
@@ -104,6 +112,7 @@ export function quoteShipping(input: QuoteInput): QuoteResult {
   const shippable = input.lines.filter((l) => l.requiresShipping && l.qty > 0);
   if (shippable.length === 0) return { ok: false, reason: "nothing_to_ship" };
 
+  const freeRule = normalizeFreeShipping(input.freeShippingCoupon);
   const defaultProfile = input.profiles.find((p) => p.is_default) ?? input.profiles[0];
   if (!defaultProfile) return { ok: false, reason: "no_zone" };
 
@@ -130,7 +139,7 @@ export function quoteShipping(input: QuoteInput): QuoteResult {
   for (const g of ordered) {
     const zone = matchZone(g.profile.zones || [], input.dest);
     if (!zone) return { ok: false, reason: "no_zone" };
-    const options = sortOptions(applicableRates(zone, g, input.discountedSubtotal, input.freeShippingCoupon), zone.rates);
+    const options = sortOptions(applicableRates(zone, g, input.discountedSubtotal, freeRule, input.dest.country), zone.rates);
     if (options.length === 0) return { ok: false, reason: "no_rate" };
     perGroup.push({ zone, options });
   }

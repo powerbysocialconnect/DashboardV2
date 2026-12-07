@@ -1,5 +1,6 @@
 import { defaultShippingCountry, quoteShipping, shippingCountries, type QuoteLine, type ShippingOption } from "./quote";
 import type { Destination, ShippingProfile } from "./types";
+import type { FreeShippingRule } from "../discounts/freeShippingRule";
 
 export type CheckoutShippingResult =
   | {
@@ -21,7 +22,7 @@ export function resolveCheckoutShipping(input: {
   discountedSubtotal: number;
   dest: Partial<Destination> | null | undefined;
   profiles: ShippingProfile[];
-  freeShippingCoupon: boolean;
+  freeShippingCoupon: FreeShippingRule | boolean | null;
   requestedRateId?: string | null;
   /** The store's own country, used when the shopper has not given one. */
   storeCountry?: string | null;

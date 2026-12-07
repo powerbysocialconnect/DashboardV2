@@ -22,6 +22,7 @@ import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
+import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -212,7 +213,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     // 4. Discount: validated on the server (active, dates, usage, minimum).
     let couponId: string | null = null;
     let discountOff = 0;
-    let freeShippingCoupon = false;
+    let freeShippingCoupon: FreeShippingRule | null = null;
 
     if (discount_code) {
       const result = await lookupAndValidateDiscount(supabase, storeId, discount_code);
@@ -224,7 +225,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       }
       const { data: discountRow } = await supabase
         .from("discounts")
-        .select("stripe_coupon_id, free_shipping, percentage, amount")
+        .select(`stripe_coupon_id, ${FREE_SHIPPING_COLUMNS}, percentage, amount`)
         .eq("id", result.discount.id)
         .single();
       if (result.discount.min_order_amount && built.subtotal < Number(result.discount.min_order_amount)) {
@@ -239,7 +240,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         );
       }
       couponId = discountRow?.stripe_coupon_id ?? null;
-      freeShippingCoupon = Boolean(discountRow?.free_shipping);
+      freeShippingCoupon = toFreeShippingRule(discountRow as any);
       discountOff = discountAmount(
         { type: result.discount.type, value: result.discount.value, percentage: discountRow?.percentage, amount: discountRow?.amount },
         built.subtotal

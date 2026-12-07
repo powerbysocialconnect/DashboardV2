@@ -43,7 +43,7 @@ test("Starter Store (starter-store) can do everything in its plan", async () => 
   assert.equal(canUseTheme("starter-store", "motion"), true);
   assert.equal(canUseTheme("starter-store", "glowing"), false);
   assert.equal(canUseTheme("pro-store", "glowing"), true);
-  assert.equal(canUseTheme("pro-store", "rosethimble"), false);
+  assert.equal(canUseTheme("pro-store", "rosethimble"), true);
   assert.equal(canUseTheme("premium-store", "rosethimble"), true);
 
   // 4. Discounts, multiple images, section editing, remove branding, contact email, custom domain

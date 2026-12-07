@@ -552,12 +552,16 @@ const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
 };
 
 function getPlanThemeTier(plan: PlanDefinition): 0 | 1 | 2 {
-  if (plan.name === "premium" || plan.name === "custom" || plan.name === "custom-site") {
-    return 2;
-  }
   if (
     plan.name === "pro" ||
     plan.name === "pro-site" ||
+    plan.name === "premium" ||
+    plan.name === "custom" ||
+    plan.name === "custom-site"
+  ) {
+    return 2;
+  }
+  if (
     plan.name === "growth-store" ||
     plan.name === "growth-site" ||
     plan.name === "maintenance" ||

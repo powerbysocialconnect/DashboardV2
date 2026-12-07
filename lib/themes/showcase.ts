@@ -1,0 +1,68 @@
+import type { ThemeFixtureData } from "@/tests/themes/fixture";
+
+/**
+ * Showcase data for a theme's picker screenshot (`preview.png`).
+ * Used only by `/theme-preview/<code>?showcase=1` (dev/admin only) to render the theme with its own
+ * demo brand and photos instead of the grey sample-store fixture.
+ */
+export interface ShowcaseProduct {
+  name: string;
+  /** Price in whole currency units. */
+  price: number;
+  compareAtPrice?: number;
+  /** Public path of the product photo, e.g. `/themes/glowing/product-1.jpg`. */
+  image: string;
+  description?: string;
+}
+
+export interface ShowcaseCategory {
+  name: string;
+  image: string;
+}
+
+export interface ThemeShowcase {
+  storeName: string;
+  products: ShowcaseProduct[];
+  categories?: ShowcaseCategory[];
+  /** Section setting overrides applied on top of the theme defaults (keyed by section id). */
+  sections?: Record<string, Record<string, unknown>>;
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Replaces the store name, products and categories of a base fixture with showcase data. */
+export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): ThemeFixtureData {
+  const categories = (showcase.categories ?? []).map((category, idx) => ({
+    id: `showcase-cat-${idx + 1}`,
+    name: category.name,
+    slug: slugify(category.name),
+    image_url: category.image,
+  }));
+
+  const products = showcase.products.map((product, idx) => ({
+    id: `showcase-prod-${idx + 1}`,
+    store_id: base.store.id,
+    name: product.name,
+    description: product.description ?? "",
+    price: product.price,
+    compare_at_price: product.compareAtPrice ?? null,
+    stock: 10,
+    sku: `SHOW-${100 + idx + 1}`,
+    image_urls: [product.image],
+    images: [product.image],
+    category_id: categories.length > 0 ? categories[idx % categories.length].id : null,
+    is_active: true,
+  }));
+
+  return {
+    ...base,
+    store: { ...base.store, name: showcase.storeName },
+    products,
+    categories,
+  };
+}

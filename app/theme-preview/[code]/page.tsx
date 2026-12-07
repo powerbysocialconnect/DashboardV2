@@ -6,6 +6,7 @@ import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/token
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
+import { applyShowcase, type ThemeShowcase } from "@/lib/themes/showcase";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
@@ -64,9 +65,27 @@ export default async function ThemePreviewPage({
     typeof sp.store === "string" ? sp.store.trim().toLowerCase() : "";
 
   const tokenOverrides = decodeBase64Json(typeof sp.tokens === "string" ? sp.tokens : undefined);
-  const sectionOverrides = decodeBase64Json(
+  const urlSectionOverrides = decodeBase64Json(
     typeof sp.sections === "string" ? sp.sections : undefined
   );
+
+  // ?showcase=1 renders the theme with its own demo brand and photos (picker screenshots).
+  let showcase: ThemeShowcase | null = null;
+  if (sp.showcase === "1" && !storeSubdomain) {
+    try {
+      showcase = ((await import(`@/themes/${themeDef.code}/showcase`)) as { showcase: ThemeShowcase })
+        .showcase;
+    } catch {
+      showcase = null;
+    }
+  }
+  const sectionOverrides: Record<string, unknown> = { ...(showcase?.sections ?? {}) };
+  for (const [id, value] of Object.entries(urlSectionOverrides)) {
+    sectionOverrides[id] =
+      value && typeof value === "object"
+        ? { ...((sectionOverrides[id] as object) ?? {}), ...(value as object) }
+        : value;
+  }
 
   const resolved = mergeThemeConfigWithDefaults(themeDef, {
     tokens: tokenOverrides,
@@ -156,12 +175,13 @@ export default async function ThemePreviewPage({
       },
     };
   } else {
-    previewData = buildThemeFixture({
+    const baseFixture = buildThemeFixture({
       productCount: Number.isFinite(productCount) ? productCount : 12,
       categoryCount: Number.isFinite(categoryCount) ? categoryCount : 4,
       currency,
       showLogo,
     });
+    previewData = showcase ? applyShowcase(baseFixture, showcase) : baseFixture;
   }
 
   const isSiteModePreview = sp.siteMode === "1";

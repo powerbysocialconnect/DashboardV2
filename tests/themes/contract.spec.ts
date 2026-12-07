@@ -60,8 +60,9 @@ for (const code of THEMES) {
             waitUntil: "networkidle",
           });
           await page.setViewportSize({ width: 1600, height: 1000 });
+          // Test artifact only. The picker images are made by `npm run theme:previews`.
           await page.screenshot({
-            path: path.join(process.cwd(), "themes", code, "preview.png"),
+            path: path.join(process.cwd(), "test-results", "previews", `${code}.png`),
           });
         }
 

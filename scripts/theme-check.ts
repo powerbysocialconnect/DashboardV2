@@ -9,6 +9,7 @@
  * Pass --allow-legacy-glowing during Phase 5 prebuild (removed in Phase 6).
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -52,13 +53,71 @@ function walk(dir: string, out: string[] = []): string[] {
     } else if (entry.isFile()) {
       const rel = path.relative(ROOT, full).replace(/\\/g, "/");
       if (rel.endsWith(".generated.ts")) continue;
-      if (rel.endsWith("/definition.ts") || rel.endsWith("/fixture.ts")) continue;
+      if (rel.endsWith("/definition.ts") || rel.endsWith("/fixture.ts") || rel.endsWith("/showcase.ts")) continue;
       if (rel.endsWith(".tsx") || rel.endsWith(".ts")) {
         out.push(full);
       }
     }
   }
   return out;
+}
+
+const PREVIEW_WIDTH = 1600;
+const PREVIEW_HEIGHT = 1000;
+const PREVIEW_MAX_BYTES = 600 * 1024;
+
+/**
+ * Picker screenshots: every theme needs the same 1600x1000 PNG (<= 600 KB) in `themes/<code>/` and
+ * `public/themes/<code>/`. Regenerate with `npm run theme:previews`.
+ */
+function checkPreviewImages(): string[] {
+  const problems: string[] = [];
+  const themesDir = path.join(ROOT, "themes");
+  const codes = fs
+    .readdirSync(themesDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(themesDir, e.name, "definition.ts")))
+    .map((e) => e.name)
+    .sort();
+
+  for (const code of codes) {
+    const pkgPath = path.join(themesDir, code, "preview.png");
+    const pubPath = path.join(ROOT, "public", "themes", code, "preview.png");
+    const pkgRel = `themes/${code}/preview.png`;
+    const pubRel = `public/themes/${code}/preview.png`;
+    const missing = [
+      [pkgPath, pkgRel],
+      [pubPath, pubRel],
+    ].filter(([file]) => !fs.existsSync(file));
+    for (const [, rel] of missing) problems.push(`${rel} is missing`);
+    if (missing.length > 0) continue;
+
+    const pkg = fs.readFileSync(pkgPath);
+    const pub = fs.readFileSync(pubPath);
+    const hash = (b: Buffer) => crypto.createHash("sha256").update(b).digest("hex");
+    if (hash(pkg) !== hash(pub)) {
+      problems.push(`${pkgRel} and ${pubRel} are not identical (run npm run theme:previews)`);
+    }
+
+    for (const [buf, rel] of [
+      [pkg, pkgRel],
+      [pub, pubRel],
+    ] as [Buffer, string][]) {
+      const isPng = buf.length > 24 && buf.toString("ascii", 1, 4) === "PNG";
+      if (!isPng) {
+        problems.push(`${rel} is not a PNG`);
+        continue;
+      }
+      const width = buf.readUInt32BE(16);
+      const height = buf.readUInt32BE(20);
+      if (width !== PREVIEW_WIDTH || height !== PREVIEW_HEIGHT) {
+        problems.push(`${rel} is ${width}x${height}, expected ${PREVIEW_WIDTH}x${PREVIEW_HEIGHT}`);
+      }
+      if (buf.length > PREVIEW_MAX_BYTES) {
+        problems.push(`${rel} is ${Math.round(buf.length / 1024)} KB, max ${PREVIEW_MAX_BYTES / 1024} KB`);
+      }
+    }
+  }
+  return problems;
 }
 
 function main() {
@@ -123,8 +182,16 @@ function main() {
     }
   }
 
-  if (blockingFindings.length > 0) {
-    console.error("Blocking findings:");
+  const previewProblems = checkPreviewImages();
+  if (previewProblems.length > 0) {
+    console.error("Theme preview image problems:");
+    for (const problem of previewProblems) console.error(`  ${problem}`);
+  } else {
+    console.log("theme:check preview images: all themes have identical 1600x1000 PNGs within 600 KB");
+  }
+
+  if (blockingFindings.length > 0 || previewProblems.length > 0) {
+    if (blockingFindings.length > 0) console.error("Blocking findings:");
     for (const f of blockingFindings.slice(0, 60)) {
       console.error(`  ${f.file}:${f.line} [${f.rule}] ${f.snippet}`);
     }

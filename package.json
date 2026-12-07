@@ -22,6 +22,7 @@
     "theme:new": "node --experimental-strip-types scripts/create-theme.ts",
     "theme:registry": "node --experimental-strip-types scripts/gen-theme-registry.ts",
     "store:ops": "node --experimental-strip-types scripts/store-ops.ts",
+    "theme:previews": "node --experimental-strip-types scripts/theme-previews.ts",
     "theme:preview": "node -e \"console.log('Open http://localhost:3000/theme-preview/core after npm run dev')\"",
     "test:themes": "playwright test tests/themes",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",

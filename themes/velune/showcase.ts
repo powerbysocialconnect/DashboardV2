@@ -1,0 +1,18 @@
+import type { ThemeShowcase } from "@/lib/themes/showcase";
+
+const IMG = "/themes/velune";
+
+/** Demo brand and photos for the picker screenshot (`npm run theme:previews`). */
+export const showcase: ThemeShowcase = {
+  storeName: "Velune Strand",
+  products: [
+    { name: "Deep Wave Bundle", price: 84, image: `${IMG}/product-1.webp` },
+    { name: "Glass Straight Duo", price: 42, image: `${IMG}/card-1.webp` },
+    { name: "Soft Wave Edit", price: 36, image: `${IMG}/card-2.webp` },
+  ],
+  categories: [
+    { name: "Bundles", image: `${IMG}/product-1.webp` },
+    { name: "Straight", image: `${IMG}/card-1.webp` },
+    { name: "Wave", image: `${IMG}/card-2.webp` },
+  ],
+};

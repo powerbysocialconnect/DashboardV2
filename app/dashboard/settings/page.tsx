@@ -590,6 +590,24 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Product tabs
+          </CardTitle>
+          <CardDescription>Tabs like Details, Materials and Size &amp; fit that show on every product.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">Change or hide them per product on the product page.</p>
+            <Button variant="outline" className="min-h-11" asChild>
+              <Link href="/dashboard/settings/product-tabs">Edit tabs</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {store && getContentSchema(store) && (
         <Card>
           <CardHeader>

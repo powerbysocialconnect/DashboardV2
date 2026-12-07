@@ -2,6 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
+/** Free-shipping rule columns from the request body, cleaned. Off when free_shipping is off. */
+function freeShippingRuleColumns(body: any) {
+  if (!body?.free_shipping) return { free_shipping_countries: null, free_shipping_max_rate: null };
+  const countries = Array.isArray(body.free_shipping_countries)
+    ? Array.from(new Set(body.free_shipping_countries.map((c: unknown) => String(c).trim().toUpperCase()).filter((c: string) => /^[A-Z]{2}$/.test(c))))
+    : [];
+  const cap = body.free_shipping_max_rate === null || body.free_shipping_max_rate === undefined || body.free_shipping_max_rate === ""
+    ? null
+    : Number(body.free_shipping_max_rate);
+  return {
+    free_shipping_countries: countries.length ? countries : null,
+    free_shipping_max_rate: cap !== null && Number.isFinite(cap) && cap >= 0 ? cap : null,
+  };
+}
+
+
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const supabase = await createServerSupabaseClient();
@@ -71,6 +87,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           expires_at,
           stripe_coupon_id: null,
           free_shipping: true,
+          ...freeShippingRuleColumns(body),
           is_active: true,
         })
         .select()
@@ -123,6 +140,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         expires_at,
         stripe_coupon_id: coupon.id,
         free_shipping: Boolean(free_shipping),
+        ...freeShippingRuleColumns(body),
         is_active: true,
       })
       .select()

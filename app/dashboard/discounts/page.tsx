@@ -42,6 +42,14 @@ import {
 import { Plus, Ticket, Loader2, Trash2, Edit2 } from "lucide-react";
 import type { Discount, Store } from "@/types/database";
 import { toast } from "sonner";
+import {
+  EMPTY_FREE_SHIPPING_RULE,
+  FreeShippingRuleFields,
+  freeShippingSummary,
+  ruleColumns,
+  ruleFormFromRow,
+  type FreeShippingRuleForm,
+} from "@/components/dashboard/discounts/FreeShippingRuleFields";
 
 export default function DiscountsPage() {
   const [loading, setLoading] = useState(true);
@@ -67,6 +75,7 @@ export default function DiscountsPage() {
   });
 
   // A free-shipping-only code (value 0) has no Stripe coupon, so nothing would count its uses.
+  const [fsRule, setFsRule] = useState<FreeShippingRuleForm>(EMPTY_FREE_SHIPPING_RULE);
   const shippingOnlyForm = formData.freeShipping && formData.value !== "" && Number(formData.value) === 0;
 
   const router = useRouter();
@@ -134,6 +143,7 @@ export default function DiscountsPage() {
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
           free_shipping: formData.freeShipping,
+          ...ruleColumns(formData.freeShipping, fsRule),
         }),
       });
 
@@ -179,6 +189,7 @@ export default function DiscountsPage() {
           expires_at: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : null,
           is_active: formData.isActive,
           free_shipping: formData.freeShipping,
+          ...ruleColumns(formData.freeShipping, fsRule),
         }),
       });
 
@@ -213,6 +224,7 @@ export default function DiscountsPage() {
       isActive: true,
       freeShipping: false,
     });
+    setFsRule(EMPTY_FREE_SHIPPING_RULE);
   };
 
   const handleEditClick = (discount: Discount) => {
@@ -229,6 +241,7 @@ export default function DiscountsPage() {
       isActive: discount.is_active,
       freeShipping: Boolean(discount.free_shipping),
     });
+    setFsRule(ruleFormFromRow(discount as any));
     setIsEditDialogOpen(true);
   };
 
@@ -399,6 +412,9 @@ export default function DiscountsPage() {
                 />
                 <label htmlFor="active-free-shipping" className="text-sm font-medium">Free shipping</label>
               </div>
+              {formData.freeShipping && (
+                <FreeShippingRuleFields idPrefix="active" value={fsRule} onChange={setFsRule} currency={store?.currency} />
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
@@ -528,6 +544,9 @@ export default function DiscountsPage() {
                 />
                 <label htmlFor="edit-active-free-shipping" className="text-sm font-medium">Free shipping</label>
               </div>
+              {formData.freeShipping && (
+                <FreeShippingRuleFields idPrefix="edit-active" value={fsRule} onChange={setFsRule} currency={store?.currency} />
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
@@ -580,9 +599,12 @@ export default function DiscountsPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">
-                        {discount.free_shipping && Number(discount.value) === 0
-                          ? "Free shipping"
-                          : `${discount.type === "percentage" ? `${discount.value}% OFF` : `${formatCurrency(discount.value)} OFF`}${discount.free_shipping ? " + free shipping" : ""}`}
+                        {(() => {
+                          const fs = freeShippingSummary(discount as any, formatCurrency);
+                          if (fs && Number(discount.value) === 0) return fs;
+                          const off = discount.type === "percentage" ? `${discount.value}% OFF` : `${formatCurrency(discount.value)} OFF`;
+                          return fs ? `${off} + ${fs.charAt(0).toLowerCase()}${fs.slice(1)}` : off;
+                        })()}
                       </Badge>
                     </TableCell>
                     <TableCell>

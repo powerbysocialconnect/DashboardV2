@@ -436,6 +436,8 @@ export interface Discount {
   expires_at: string | null;
   is_active: boolean;
   free_shipping?: boolean;
+  free_shipping_countries?: string[] | null;
+  free_shipping_max_rate?: number | null;
   stripe_coupon_id: string | null;
   created_at: string;
 }

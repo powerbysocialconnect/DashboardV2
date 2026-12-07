@@ -17,10 +17,13 @@ export default function RosethimbleFooter() {
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style || "full";
+  const footerBg: React.CSSProperties | undefined = footerSection.backgroundColor
+    ? { backgroundColor: footerSection.backgroundColor }
+    : undefined;
 
   if (footerStyle === "minimal") {
     return (
-      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
+      <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
             {storeName}
@@ -59,7 +62,7 @@ export default function RosethimbleFooter() {
           return { label, href: href || "/" };
         });
     return (
-      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
+      <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-8">
             <div className="space-y-3">
@@ -109,7 +112,7 @@ export default function RosethimbleFooter() {
 
   if (footerStyle === "columns") {
     return (
-      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
+      <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-[var(--pc-border)]">
             <div className="space-y-3">
@@ -155,7 +158,7 @@ export default function RosethimbleFooter() {
   }
 
   return (
-    <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
+    <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
       <div className="max-w-4xl mx-auto px-4 text-center space-y-6">
         <div className="flex justify-center">
           <Link href={getStoreLink("/")}>

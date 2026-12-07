@@ -55,7 +55,7 @@ export const motionTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on qualifying orders",
+      defaultText: "Complimentary UK delivery on orders over £75",
       defaultBg: "#222724",
       defaultTextColor: "#FFFFFF",
     }),
@@ -154,7 +154,7 @@ export const motionTheme: ThemeDefinition = {
   ],
 
   productPage: {
-    showBreadcrumbs: false,
+    showBreadcrumbs: true,
     galleryLayout: "thumbs-right",
     optionStyle: "buttons",
     infoBlockStyle: "accordion",

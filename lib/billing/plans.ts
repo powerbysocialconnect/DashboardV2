@@ -77,7 +77,7 @@ const planDefinitions = {
     maxOrdersPerMonth: null,
     maxStorageMb: 1024,
     maxBandwidthGbMonthly: 15,
-    allowedThemes: ["core", "glowing", "motion", "velune"],
+    allowedThemes: ["core", "motion", "velune"],
     customDomain: true,
     includesDomainOnAnnual: true,
     sellable: true,
@@ -305,7 +305,7 @@ const planDefinitions = {
     maxOrdersPerMonth: null,
     maxStorageMb: 1024,
     maxBandwidthGbMonthly: 15,
-    allowedThemes: ["core", "glowing", "motion", "velune"],
+    allowedThemes: ["core", "motion", "velune"],
     customDomain: true,
     includesDomainOnAnnual: true,
     sellable: true,
@@ -541,12 +541,43 @@ export function isTrialActive(trialEndsAt: string | null | undefined): boolean {
   return new Date(trialEndsAt) > new Date();
 }
 
+const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
+  core: 0,
+  motion: 0,
+  velune: 0,
+  morrowfen: 1,
+  glowing: 1,
+  rosethimble: 2,
+  sableacre: 2,
+};
+
+function getPlanThemeTier(plan: PlanDefinition): 0 | 1 | 2 {
+  if (plan.name === "premium" || plan.name === "custom" || plan.name === "custom-site") {
+    return 2;
+  }
+  if (
+    plan.name === "pro" ||
+    plan.name === "pro-site" ||
+    plan.name === "growth-store" ||
+    plan.name === "growth-site" ||
+    plan.name === "maintenance" ||
+    plan.name === "maintenance-site"
+  ) {
+    return 1;
+  }
+  return 0;
+}
+
 export function canUseTheme(
   planNameOrSlug: string | null | undefined,
   themeCode: string | null | undefined
 ): boolean {
   const code = (themeCode || "core").toLowerCase().trim();
   const plan = getPlan(planNameOrSlug);
+  const requiredTier = THEME_REQUIRED_TIER[code];
+  if (requiredTier !== undefined) {
+    return getPlanThemeTier(plan) >= requiredTier;
+  }
   if (plan.features.premiumThemes) return true;
   if (Array.isArray(plan.allowedThemes)) {
     return plan.allowedThemes.includes(code);

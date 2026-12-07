@@ -31,7 +31,7 @@ export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
       theme_code: theme.code,
       name: theme.name,
       description: row?.description || theme.description || null,
-      thumbnail_url: row?.thumbnail_url || theme.thumbnail || null,
+      thumbnail_url: row?.thumbnail_url || theme.thumbnail || `/themes/${theme.code}/preview.png`,
       preview_url: row?.preview_url || `/theme-preview/${theme.code}`,
       category: row?.category ?? null,
       version: row?.version || String(theme.version),

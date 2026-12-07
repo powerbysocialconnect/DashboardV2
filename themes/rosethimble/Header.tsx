@@ -44,13 +44,13 @@ export default function RosethimbleHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="max-w-7xl mx-auto h-16 md:h-20 px-4 md:px-8 flex items-center justify-between gap-2 md:gap-4">
+      <div className="max-w-[1600px] mx-auto h-16 md:h-20 px-4 md:px-8 lg:px-12 flex items-center justify-between gap-2 md:gap-4">
         <div className="flex min-w-0 flex-none items-center gap-2 md:flex-1 lg:gap-4">
           <button
             type="button"
             onClick={openSidebar}
             aria-label={t.menu}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+            className={`inline-flex ${headerPages.length > 4 ? "" : "md:hidden"} h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity`}
           >
             <Menu className="w-5 h-5" />
           </button>

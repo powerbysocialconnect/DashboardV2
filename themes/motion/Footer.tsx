@@ -20,24 +20,24 @@ export default function MotionFooter() {
 
   if (footerStyle === "minimal") {
     return (
-      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
+      <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-bg)] py-2">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
+          <Link href={getStoreLink("/")} className="pc-footer-wordmark inline-flex items-center min-h-[44px] min-w-[44px] pc-heading text-lg md:text-xl text-[var(--pc-text)]">
             {storeName}
           </Link>
-          <div className="flex flex-wrap items-center justify-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-5">
             {footerPages.map((page) => (
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
               >
                 {page.title}
               </Link>
             ))}
-            <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">
-              {copyrightText}
-            </span>
+            {footerSection.copyrightText ? (
+              <span className="text-[12px] text-[var(--pc-muted)]">{copyrightText}</span>
+            ) : null}
           </div>
         </div>
       </footer>

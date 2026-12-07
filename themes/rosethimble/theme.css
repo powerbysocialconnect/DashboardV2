@@ -1,0 +1,91 @@
+/*
+ * Rosethimble — mockup polish (Diuse, Stage 2 sign-off).
+ * Spacing and type only, scoped to this theme. All text, images and colours
+ * still come from the editable sections and tokens.
+ */
+
+/* Strip under the hero: four items spread across, sentence case */
+[data-pc-theme="rosethimble"] [data-pc-section="service_features"] section { padding-top: 0.7rem !important; padding-bottom: 0.7rem !important; border: 0 !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="service_features"] section > div {
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+@media (min-width: 1024px) {
+  [data-pc-theme="rosethimble"] [data-pc-section="service_features"] section > div { padding-right: 14% !important; }
+}
+[data-pc-theme="rosethimble"] [data-pc-section="service_features"] section > div span.opacity-45 { display: none !important; }
+
+/* Section rhythm: ~40px between blocks, as mocked */
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] > section,
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] > section { padding-top: 1.75rem !important; padding-bottom: 0.5rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] h2,
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] h2.pc-heading { font-size: clamp(26px, 2.5vw, 36px) !important; margin-bottom: 0.9rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] a span,
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] a p,
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] a h3 { display: block; text-align: center !important; width: 100%; font-weight: 600 !important; font-style: normal !important; }
+
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section { padding-top: 1.75rem !important; padding-bottom: 1.5rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section > div:first-child { margin-bottom: 0.9rem !important; flex-direction: row; align-items: flex-end; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] h2.pc-heading { font-size: clamp(26px, 3vw, 44px) !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section > div:first-child a { font-size: 14px !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .grid { row-gap: 2rem !important; }
+
+/* Product cards: semibold name, regular price, full-width outlined pill */
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .group h3.pc-heading { font-weight: 600 !important; font-size: 16px !important; margin-bottom: 0.15rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .group p { font-weight: 400 !important; font-size: 14px !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .group > div:last-child { display: block !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .group > div:last-child > button {
+  width: 100% !important;
+  min-height: 44px !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--pc-text) !important;
+  background: transparent !important;
+  color: var(--pc-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Editorial banner */
+[data-pc-theme="rosethimble"] [data-pc-section="image_text"] > section,
+[data-pc-theme="rosethimble"] [data-pc-section="image_with_text"] > section,
+[data-pc-theme="rosethimble"] [data-pc-section="promotional_banner"] > section { padding-top: 1.5rem !important; padding-bottom: 2.25rem !important; }
+
+/* Newsletter: italic line left; small label above the form on the right; square fields */
+@media (min-width: 768px) {
+  [data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div { grid-template-columns: 1.25fr 1fr !important; align-items: start !important; row-gap: 0.6rem !important; column-gap: 4rem !important; }
+  [data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div > div:first-child { display: contents; }
+  [data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div > div:first-child > h2 { grid-column: 1; grid-row: 1 / span 2; }
+  [data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div > div:first-child > p { grid-column: 2; grid-row: 1; }
+  [data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div > form { grid-column: 2; grid-row: 2; }
+}
+[data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section { padding-top: 2rem !important; padding-bottom: 0.5rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="newsletter"] h2.pc-heading { font-size: clamp(20px, 1.8vw, 26px) !important; margin: 0 !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="newsletter"] section > div > div:first-child > p { font-family: var(--pc-font-heading), serif; font-style: italic; font-size: 16px !important; opacity: 1 !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="newsletter"] input { border-radius: 0 !important; height: 2.6rem !important; min-height: 44px; background: var(--pc-bg) !important; border-color: color-mix(in srgb, var(--pc-text) 35%, transparent) !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="newsletter"] button[type="submit"] { border-radius: 0 !important; height: auto !important; min-height: 44px; }
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] h2,
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] h2.pc-heading { font-size: clamp(26px, 2.5vw, 36px) !important; margin-bottom: 0.9rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] a > span { text-align: center !important; font-weight: 600 !important; font-size: 15px !important; }
+[data-pc-theme="rosethimble"] footer { border-top: 1px solid color-mix(in srgb, var(--pc-text) 12%, transparent) !important; }
+
+/* Footer: brand lines on separate rows, darker text on the rose band */
+[data-pc-theme="rosethimble"] footer p { white-space: pre-line; }
+[data-pc-theme="rosethimble"] footer p,
+[data-pc-theme="rosethimble"] footer a { color: var(--pc-text) !important; }
+
+/* Product page: full page width, gallery ~59%, landscape photos, rounded buttons */
+[data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 { max-width: 1600px !important; padding-top: 1.25rem !important; }
+@media (min-width: 1024px) {
+  [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 { padding-left: 3rem !important; padding-right: 3rem !important; }
+  [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row { gap: 3rem !important; }
+  [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row > div:first-child { width: 59% !important; }
+  [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row > div:last-child { width: 41% !important; }
+  [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 .flex-1[class*="aspect-[4/5]"] { aspect-ratio: 790 / 588 !important; }
+}
+[data-pc-theme="rosethimble"] nav[aria-label="Breadcrumb"] { margin-bottom: 0.5rem !important; }
+[data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 .grid [class*="aspect-[4/5]"] { aspect-ratio: 431 / 218 !important; }
+[data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 h2.pc-heading { font-size: clamp(28px, 3vw, 44px) !important; }
+[data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 button[class*="bg-[var(--pc-accent)]"] { border-radius: 9999px !important; font-size: 15px !important; min-height: 48px; }

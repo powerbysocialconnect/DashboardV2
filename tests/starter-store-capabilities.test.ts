@@ -38,9 +38,13 @@ test("Starter Store (starter-store) can do everything in its plan", async () => 
   assert.equal(checkPageLimit("starter-store", 3).allowed, true);
   assert.equal(checkPageLimit("starter-store", 4).allowed, false);
 
-  // 3. Theme save with Core + Glowing
+  // 3. Theme save with Free-tier themes (Core + Motion) and plan-locked Pro/Premium themes
   assert.equal(canUseTheme("starter-store", "core"), true);
-  assert.equal(canUseTheme("starter-store", "glowing"), true);
+  assert.equal(canUseTheme("starter-store", "motion"), true);
+  assert.equal(canUseTheme("starter-store", "glowing"), false);
+  assert.equal(canUseTheme("pro-store", "glowing"), true);
+  assert.equal(canUseTheme("pro-store", "rosethimble"), false);
+  assert.equal(canUseTheme("premium-store", "rosethimble"), true);
 
   // 4. Discounts, multiple images, section editing, remove branding, contact email, custom domain
   assert.equal(resolved.plan.features.discountCodes, true);

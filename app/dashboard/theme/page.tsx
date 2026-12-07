@@ -210,44 +210,65 @@ export default function ThemePage() {
             const isActive = activeThemeCode === theme.code;
             const isLocked = !canUseTheme(planSlug, theme.code);
             const isSaving = savingCode === theme.code;
+            const tierLabel =
+              theme.minPlan === "Premium Store"
+                ? "Premium"
+                : theme.minPlan === "Pro Store"
+                ? "Pro"
+                : "Free";
+            const previewSrc = theme.thumbnail || `/themes/${theme.code}/preview.png`;
 
             return (
               <Card
                 key={theme.code}
-                className={`flex flex-col justify-between transition-all ${
+                className={`flex flex-col justify-between overflow-hidden transition-all ${
                   isActive ? "ring-2 ring-primary shadow-md" : "hover:shadow-sm"
                 }`}
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Palette className="h-4 w-4" />
-                      {theme.name}
-                    </CardTitle>
-                    {isActive ? (
-                      <Badge className="bg-green-100 text-green-800 border-green-200">
-                        <CheckCircle2 className="mr-1 h-3 w-3" />
-                        Active
+                <div>
+                  <div className="relative aspect-[16/10] w-full bg-muted overflow-hidden border-b">
+                    <img
+                      src={previewSrc}
+                      alt={`${theme.name} theme preview`}
+                      className="h-full w-full object-cover object-top"
+                    />
+                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                      <Badge variant="secondary" className="bg-background/90 backdrop-blur-sm">
+                        {tierLabel}
                       </Badge>
-                    ) : isLocked ? (
-                      <Badge variant="outline" className="text-muted-foreground">
-                        <Lock className="mr-1 h-3 w-3" />
-                        {theme.minPlan}+
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">Ready</Badge>
-                    )}
+                      {isActive && (
+                        <Badge className="bg-green-100 text-green-800 border-green-200">
+                          <CheckCircle2 className="mr-1 h-3 w-3" />
+                          Active
+                        </Badge>
+                      )}
+                      {!isActive && isLocked && (
+                        <Badge variant="outline" className="bg-background/90 backdrop-blur-sm text-muted-foreground">
+                          <Lock className="mr-1 h-3 w-3" />
+                          Locked
+                        </Badge>
+                      )}
+                    </div>
                   </div>
-                  <CardDescription className="text-xs">
-                    {theme.description || "A professional PixeoCommerce theme."}
-                  </CardDescription>
-                </CardHeader>
+
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Palette className="h-4 w-4" />
+                        {theme.name}
+                      </CardTitle>
+                    </div>
+                    <CardDescription className="text-xs">
+                      {theme.description || "A professional PixeoCommerce theme."}
+                    </CardDescription>
+                  </CardHeader>
+                </div>
 
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Version</span>
-                      <span className="font-mono">{theme.version}</span>
+                      <span className="text-muted-foreground">Tier</span>
+                      <span className="font-medium">{theme.minPlan || "Free"}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Sections</span>
@@ -255,33 +276,46 @@ export default function ThemePage() {
                     </div>
                   </div>
 
-                  {isActive ? (
-                    <Button disabled className="w-full" variant="secondary">
-                      Currently Active
+                  <div className="flex items-center gap-2">
+                    <Button asChild variant="outline" className="shrink-0">
+                      <a
+                        href={`/theme-preview/${theme.code}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Preview
+                        <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                      </a>
                     </Button>
-                  ) : isLocked ? (
-                    <Button asChild className="w-full" variant="outline">
-                      <Link href="/dashboard/billing">
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        Upgrade to {theme.minPlan}
-                      </Link>
-                    </Button>
-                  ) : (
-                    <Button
-                      className="w-full"
-                      disabled={isSaving || savingCode !== null}
-                      onClick={() => handleSelectTheme(theme.code)}
-                    >
-                      {isSaving ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Activating...
-                        </>
-                      ) : (
-                        "Activate Theme"
-                      )}
-                    </Button>
-                  )}
+
+                    {isActive ? (
+                      <Button disabled className="flex-1" variant="secondary">
+                        Currently Active
+                      </Button>
+                    ) : isLocked ? (
+                      <Button asChild className="flex-1" variant="outline">
+                        <Link href="/dashboard/billing">
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          Upgrade to {theme.minPlan || tierLabel}
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        className="flex-1"
+                        disabled={isSaving || savingCode !== null}
+                        onClick={() => handleSelectTheme(theme.code)}
+                      >
+                        {isSaving ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Activating...
+                          </>
+                        ) : (
+                          "Activate Theme"
+                        )}
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             );

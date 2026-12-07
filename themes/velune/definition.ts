@@ -55,7 +55,7 @@ export const veluneTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on qualifying orders",
+      defaultText: "Complimentary UK delivery on orders over £75",
       defaultBg: "#331E40",
       defaultTextColor: "#FFFFFF",
     }),
@@ -154,7 +154,7 @@ export const veluneTheme: ThemeDefinition = {
   ],
 
   productPage: {
-    showBreadcrumbs: false,
+    showBreadcrumbs: true,
     galleryLayout: "thumbs-left",
     optionStyle: "buttons",
     infoBlockStyle: "accordion",

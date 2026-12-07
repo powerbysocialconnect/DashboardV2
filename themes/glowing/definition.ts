@@ -152,7 +152,9 @@ export const glowingTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultText: "Free UK delivery on orders over £60",
+      defaultBg: "#111111",
+      defaultTextColor: "#FFFFFF",
     }),
 
     createHeaderSection({

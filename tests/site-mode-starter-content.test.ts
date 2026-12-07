@@ -144,9 +144,11 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   assert.equal(basic.features.contactEmailNotify, true);
 
   assert.equal(canUseTheme("starter-site", "core"), true);
+  assert.equal(canUseTheme("starter-site", "motion"), true);
   assert.equal(canUseTheme("starter-site", "glowing"), false);
   assert.equal(canUseTheme("basic-site", "core"), true);
-  assert.equal(canUseTheme("basic-site", "glowing"), true);
+  assert.equal(canUseTheme("basic-site", "motion"), true);
+  assert.equal(canUseTheme("basic-site", "glowing"), false);
 });
 
 test("createOwnerPage enforces 5-page limit on Starter Site and 3-page limit on Basic Site", async () => {
@@ -269,7 +271,8 @@ test("Starter Site 90-day expiry returns paused_full (Coming soon) and upgrading
   assert.equal(upgradedStore.id, "store_driptonia");
   assert.equal(isStarterSiteExpired(upgradedStore), false);
   assert.equal(getEffectiveState(upgradedStore), "active");
-  assert.equal(canUseTheme(upgradedStore.current_plan_name, "glowing"), true);
+  assert.equal(canUseTheme(upgradedStore.current_plan_name, "motion"), true);
+  assert.equal(canUseTheme(upgradedStore.current_plan_name, "glowing"), false);
   assert.equal(getPlan(upgradedStore.current_plan_name).maxPages, 3);
   assert.equal(customContent.introHeading, "Driptonia Custom");
 });

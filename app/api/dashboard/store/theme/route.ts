@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { canUseTheme } from "@/lib/billing/plans";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
@@ -45,15 +46,29 @@ export async function PUT(request: NextRequest) {
     );
 
     if (!canUseTheme(entitlements.planSlug, themeDef.code)) {
+      const requiredPlan = themeDef.minPlan || "Pro Store";
       return NextResponse.json(
         {
-          error: `The ${themeDef.name} theme requires Basic Site or higher.`,
+          error: `The ${themeDef.name} theme requires ${requiredPlan} or higher.`,
           requiresUpgrade: true,
-          requiredPlan: themeDef.minPlan || "Basic Site",
+          requiredPlan,
         },
         { status: 403 }
       );
     }
+
+    const { data: existingConfig } = await adminClient
+      .from("store_theme_configs")
+      .select("theme_code, theme_settings")
+      .eq("store_id", store.id)
+      .maybeSingle();
+
+    const shouldInitDefaults =
+      !existingConfig ||
+      existingConfig.theme_code !== themeDef.code ||
+      !existingConfig.theme_settings;
+
+    const defaults = shouldInitDefaults ? buildDefaultThemeConfig(themeDef) : null;
 
     const { error: upsertError } = await adminClient
       .from("store_theme_configs")
@@ -61,6 +76,16 @@ export async function PUT(request: NextRequest) {
         {
           store_id: store.id,
           theme_code: themeDef.code,
+          ...(defaults
+            ? {
+                theme_settings: {
+                  themeCode: defaults.themeCode,
+                  version: defaults.version,
+                  tokens: defaults.tokens,
+                  sections: defaults.sections,
+                },
+              }
+            : {}),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "store_id" }

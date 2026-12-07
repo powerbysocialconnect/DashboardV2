@@ -200,7 +200,7 @@ export const rosethimbleTheme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultText: "Complimentary delivery on qualifying orders" }),
+    createAnnouncementBarSection({ defaultText: "Complimentary UK delivery on orders over £75" }),
 
     withDefaults(
       createHeaderSection({ defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
@@ -234,7 +234,7 @@ export const rosethimbleTheme: ThemeDefinition = {
           defaults: [
             { title: "Cleanse", subtitle: "" },
             { title: "Hydrate", subtitle: "" },
-            { title: "Complimentary delivery on qualifying orders", subtitle: "" },
+            { title: "Complimentary UK delivery over £75", subtitle: "" },
             { title: "Moisturise", subtitle: "" },
           ],
         }),
@@ -310,11 +310,12 @@ export const rosethimbleTheme: ThemeDefinition = {
     withDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "",
+        defaultBrandDescription: "Collection updates\nUnited Kingdom · GBP",
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+          { key: "backgroundColor", label: "Footer Background", type: "color", defaultValue: "#D9A59C" },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
           {
             key: "linkColumns",
             label: "Link Columns (Columns style)",

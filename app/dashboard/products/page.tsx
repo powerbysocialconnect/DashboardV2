@@ -426,7 +426,7 @@ export default function ProductsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[44px]">
+                    <TableHead className="w-[44px] px-0">
                       <label className="flex h-11 w-11 cursor-pointer items-center justify-center">
                         <input
                           type="checkbox"
@@ -437,21 +437,21 @@ export default function ProductsPage() {
                         />
                       </label>
                     </TableHead>
-                    <TableHead className="w-[60px]">Image</TableHead>
+                    <TableHead className="hidden w-[60px] sm:table-cell">Image</TableHead>
                     <TableHead>Name</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Stock</TableHead>
+                    <TableHead className="hidden sm:table-cell">Price</TableHead>
+                    <TableHead className="hidden sm:table-cell">Stock</TableHead>
                     <TableHead className="hidden md:table-cell">
                       Category
                     </TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden sm:table-cell">Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {products.map((product) => (
                     <TableRow key={product.id}>
-                      <TableCell>
+                      <TableCell className="px-0">
                         <label className="flex h-11 w-11 cursor-pointer items-center justify-center">
                           <input
                             type="checkbox"
@@ -462,7 +462,7 @@ export default function ProductsPage() {
                           />
                         </label>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {product.image_urls?.[0] ? (
                           <div className="relative h-10 w-10 overflow-hidden rounded-md border">
                             <Image
@@ -481,8 +481,20 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell className="max-w-[12rem] break-words font-medium">
                         {product.name}
+                        <div className="mt-1 text-sm font-normal text-muted-foreground sm:hidden">
+                          {hasVariants(product)
+                            ? `From ${formatPrice(resolvePrice(product, (product as any).product_variants?.find((v: any) => v.is_default) || (product as any).product_variants?.[0]))}`
+                            : formatPrice(product.price)}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                          {statusBadges(product).map((b) => (
+                            <Badge key={b.label} variant={b.variant}>
+                              {b.label}
+                            </Badge>
+                          ))}
+                        </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {hasVariants(product) ? (
                           <span className="text-xs text-muted-foreground italic">
                             From {formatPrice(resolvePrice(product, (product as any).product_variants?.find((v: any) => v.is_default) || (product as any).product_variants?.[0]))}
@@ -491,7 +503,7 @@ export default function ProductsPage() {
                           formatPrice(product.price)
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {hasVariants(product) ? (
                           <div className="flex flex-col">
                             <span className="font-medium">{getTotalVariantStock(product)}</span>
@@ -516,7 +528,7 @@ export default function ProductsPage() {
                       <TableCell className="hidden md:table-cell">
                         {getCategoryNames(product)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         <div className="flex flex-wrap gap-1">
                           {statusBadges(product).map((b) => (
                             <Badge key={b.label} variant={b.variant}>
@@ -530,6 +542,8 @@ export default function ProductsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-11 w-11"
+                            aria-label={`Edit ${product.name}`}
                             onClick={() =>
                               router.push(
                                 `/dashboard/products/${product.id}`
@@ -543,7 +557,8 @@ export default function ProductsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="text-destructive hover:text-destructive"
+                                className="h-11 w-11 text-destructive hover:text-destructive"
+                                aria-label={`Delete ${product.name}`}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

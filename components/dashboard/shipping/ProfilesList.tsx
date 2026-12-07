@@ -112,7 +112,13 @@ export function ProfilesList({
       if (e1) return void toast.error("Could not change the default profile");
     }
     const { error } = await supabase.from("shipping_profiles").update({ is_default: true }).eq("id", p.id);
-    if (error) return void toast.error("Could not change the default profile");
+    if (error) {
+      // Put the old default back so the store is never left without one.
+      if (current) await supabase.from("shipping_profiles").update({ is_default: true }).eq("id", current.id);
+      toast.error("Could not change the default profile");
+      onChanged();
+      return;
+    }
     toast.success(`${p.name} is now the default`);
     onChanged();
   };

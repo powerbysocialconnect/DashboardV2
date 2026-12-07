@@ -259,10 +259,12 @@ export default function DiscountsPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: store?.currency || "GBP",
-    }).format(amount);
+    store?.currency
+      ? new Intl.NumberFormat(typeof navigator !== "undefined" ? navigator.language : "en", {
+          style: "currency",
+          currency: store.currency,
+        }).format(amount)
+      : amount.toFixed(2);
 
   const today = new Date().toISOString().split('T')[0];
 

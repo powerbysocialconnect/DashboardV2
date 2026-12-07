@@ -79,6 +79,7 @@ export interface Profile {
 
 export interface Store {
   id: string;
+  country?: string | null;
   owner_id: string;
   name: string;
   subdomain: string;

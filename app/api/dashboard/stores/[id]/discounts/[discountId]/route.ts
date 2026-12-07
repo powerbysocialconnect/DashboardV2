@@ -101,11 +101,46 @@ export async function PATCH(
       .eq("id", storeId)
       .single();
 
-    if (storeError || !store || !store.stripe_account_id) {
+    const shippingOnly = Boolean(free_shipping) && Number(value) === 0;
+    if (!shippingOnly && (storeError || !store || !store.stripe_account_id)) {
       return NextResponse.json({ error: "Store not found or Stripe not connected" }, { status: 400 });
     }
 
     let currentStripeId = discount.stripe_coupon_id;
+
+    if (shippingOnly) {
+      // Free-shipping-only codes need no Stripe coupon; remove the old one if there was one.
+      if (discount.stripe_coupon_id && store?.stripe_account_id) {
+        try {
+          await stripe.coupons.del(discount.stripe_coupon_id, { stripeAccount: store.stripe_account_id });
+        } catch (e) {
+          console.error("Cleanup old coupon failed:", e);
+        }
+      }
+      const { data: updatedDiscount, error: updateError } = await supabase
+        .from("discounts")
+        .update({
+          code: String(code).toUpperCase(),
+          description: description || null,
+          type,
+          value: 0,
+          min_order_amount,
+          max_uses,
+          starts_at,
+          expires_at,
+          is_active,
+          free_shipping: true,
+          stripe_coupon_id: null,
+        })
+        .eq("id", discountId)
+        .select()
+        .single();
+      if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
+      return NextResponse.json({ discount: updatedDiscount });
+    }
+    if (!store?.stripe_account_id) {
+      return NextResponse.json({ error: "Store not found or Stripe not connected" }, { status: 400 });
+    }
 
     // 2. Determine if we need to recreate the Stripe coupon
     // Stripe coupons are largely immutable. If core fields change, we recreate.

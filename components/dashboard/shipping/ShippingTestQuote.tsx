@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CountrySelect } from "./CountrySelect";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { countryName } from "./countries";
+import { REST_OF_WORLD } from "@/lib/shipping/countries";
 import { formatMoney, type ProfileRow } from "./shippingData";
 
 type Option = { rateId: string; name: string; amount: number; estimatedDays: string | null; kind: string };
@@ -22,26 +23,49 @@ export function ShippingTestQuote({
   storeId,
   profiles,
   currency,
+  storeCountry,
 }: {
   supabase: SupabaseClient;
   storeId: string;
   profiles: ProfileRow[];
   currency: string;
+  storeCountry: string | null;
 }) {
   const [products, setProducts] = useState<{ id: string; name: string; product_variants: { id: string; sku: string | null; price: number }[] }[]>([]);
   const [productId, setProductId] = useState("");
   const [variantId, setVariantId] = useState("");
   const [qty, setQty] = useState("1");
-  const [country, setCountry] = useState("GB");
+  const [country, setCountry] = useState(storeCountry || "");
+  const [quoteCountries, setQuoteCountries] = useState<string[] | null>(null);
   const [postcode, setPostcode] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
-  const configured = useMemo(
-    () => Array.from(new Set(profiles.flatMap((p) => p.shipping_zones.flatMap((z) => z.countries)))).sort(),
+  // The countries the store ships to, as the quote route sees them ("Rest of world" already expanded).
+  const zoneKey = useMemo(() => JSON.stringify(profiles.map((p) => p.shipping_zones.map((z) => z.countries))), [profiles]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/headless/stores/${storeId}/shipping-quote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: [] }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (Array.isArray(d?.countries)) setQuoteCountries(d.countries);
+        setCountry((cur) => cur || d?.dest?.country || "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [storeId, zoneKey]);
+  const fallback = useMemo(
+    () => Array.from(new Set(profiles.flatMap((p) => p.shipping_zones.flatMap((z) => z.countries)))).filter((c) => c !== REST_OF_WORLD),
     [profiles]
   );
-  const countryChoices = useMemo(() => Array.from(new Set([...configured, "US"])), [configured]);
+  const shipsTo = quoteCountries ?? fallback;
 
   useEffect(() => {
     supabase
@@ -148,25 +172,14 @@ export function ShippingTestQuote({
           )}
           <div className="space-y-2">
             <Label>Country</Label>
-            <Select value={country} onValueChange={setCountry}>
-              <SelectTrigger className="min-h-11" aria-label="Country">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {countryChoices.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {countryName(c)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <CountrySelect value={country} onChange={setCountry} ariaLabel="Country" priority={shipsTo} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="tq-pc">Postcode</Label>
-            <Input id="tq-pc" className="min-h-11" value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="e.g. SW1A 1AA" />
+            <Label htmlFor="tq-pc">Postcode / ZIP</Label>
+            <Input id="tq-pc" className="min-h-11" value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="e.g. SW1A 1AA or 10001" />
           </div>
         </div>
-        <Button className="min-h-11" onClick={run} disabled={!productId || busy}>
+        <Button className="min-h-11" onClick={run} disabled={!productId || !country || busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Get quote
         </Button>

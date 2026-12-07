@@ -46,6 +46,35 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .eq("id", storeId)
       .single();
 
+    // A free-shipping-only code (value 0) changes nothing Stripe charges for goods, so it needs no
+    // Stripe coupon; checkout applies the free shipping itself.
+    const shippingOnly = Boolean(free_shipping) && Number(value) === 0;
+    if (shippingOnly) {
+      if (storeError || !store) {
+        return NextResponse.json({ error: "Store not found" }, { status: 404 });
+      }
+      const { data: discount, error: discountError } = await supabase
+        .from("discounts")
+        .insert({
+          store_id: storeId,
+          code: String(code).toUpperCase(),
+          description: description || null,
+          type,
+          value: 0,
+          min_order_amount,
+          max_uses,
+          starts_at,
+          expires_at,
+          stripe_coupon_id: null,
+          free_shipping: true,
+          is_active: true,
+        })
+        .select()
+        .single();
+      if (discountError) return NextResponse.json({ error: discountError.message }, { status: 400 });
+      return NextResponse.json({ discount });
+    }
+
     if (storeError || !store || !store.stripe_account_id) {
       return NextResponse.json({ error: "Store not connected to Stripe" }, { status: 400 });
     }

@@ -13,17 +13,20 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { PickupRow } from "./shippingData";
+import { CountrySelect } from "./CountrySelect";
 
 function PickupDialog({
   supabase,
   storeId,
   pickup,
+  storeCountry,
   onClose,
   onSaved,
 }: {
   supabase: SupabaseClient;
   storeId: string;
   pickup: PickupRow | null;
+  storeCountry: string | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -31,7 +34,7 @@ function PickupDialog({
   const [line1, setLine1] = useState(pickup?.address?.line1 ?? "");
   const [city, setCity] = useState(pickup?.address?.city ?? "");
   const [postcode, setPostcode] = useState(pickup?.address?.postcode ?? "");
-  const [country, setCountry] = useState(pickup?.address?.country ?? "GB");
+  const [country, setCountry] = useState(pickup?.address?.country || storeCountry || "");
   const [instructions, setInstructions] = useState(pickup?.instructions ?? "");
   const [active, setActive] = useState(pickup?.active ?? true);
   const [saving, setSaving] = useState(false);
@@ -76,13 +79,13 @@ function PickupDialog({
               <Input id="pk-city" className="min-h-11" value={city} onChange={(e) => setCity(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pk-postcode">Postcode</Label>
+              <Label htmlFor="pk-postcode">Postcode / ZIP</Label>
               <Input id="pk-postcode" className="min-h-11" value={postcode} onChange={(e) => setPostcode(e.target.value)} />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="pk-country">Country (2-letter code)</Label>
-            <Input id="pk-country" className="min-h-11" value={country} maxLength={2} onChange={(e) => setCountry(e.target.value)} />
+            <Label htmlFor="pk-country">Country</Label>
+            <CountrySelect id="pk-country" value={country} onChange={setCountry} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="pk-instr">Pickup instructions</Label>
@@ -97,7 +100,7 @@ function PickupDialog({
           <Button variant="outline" className="min-h-11" onClick={onClose}>
             Cancel
           </Button>
-          <Button className="min-h-11" disabled={!name.trim() || saving} onClick={save}>
+          <Button className="min-h-11" disabled={!name.trim() || !country || saving} onClick={save}>
             Save location
           </Button>
         </DialogFooter>
@@ -110,11 +113,13 @@ export function PickupLocations({
   supabase,
   storeId,
   pickups,
+  storeCountry,
   onChanged,
 }: {
   supabase: SupabaseClient;
   storeId: string;
   pickups: PickupRow[];
+  storeCountry: string | null;
   onChanged: () => void;
 }) {
   const [edit, setEdit] = useState<{ pickup: PickupRow | null } | null>(null);
@@ -166,7 +171,7 @@ export function PickupLocations({
           </div>
         ))}
       </CardContent>
-      {edit && <PickupDialog key={edit.pickup?.id ?? "new"} supabase={supabase} storeId={storeId} pickup={edit.pickup} onClose={() => setEdit(null)} onSaved={onChanged} />}
+      {edit && <PickupDialog key={edit.pickup?.id ?? "new"} supabase={supabase} storeId={storeId} pickup={edit.pickup} storeCountry={storeCountry} onClose={() => setEdit(null)} onSaved={onChanged} />}
     </Card>
   );
 }

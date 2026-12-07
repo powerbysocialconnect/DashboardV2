@@ -13,6 +13,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ui } from "@/components/dashboard/dashboard-shell";
+import { CountrySelect } from "@/components/dashboard/shipping/CountrySelect";
 import {
   INVENTORY_POLICIES,
   PRODUCT_FIELD_DEFAULTS,
@@ -795,9 +796,16 @@ export function ProductShippingCard({
             <FormItem>
               <FormLabel className={ui.label}>Country of origin</FormLabel>
               <FormControl>
-                <Input maxLength={2} placeholder="GB" className={ui.input} {...field} value={field.value ?? ""} />
+                <CountrySelect
+                  value={String(field.value ?? "").toUpperCase()}
+                  onChange={field.onChange}
+                  ariaLabel="Country of origin"
+                  allowNone
+                  noneLabel="Not set"
+                  className="min-h-11 rounded-lg border-[#B8AEA7] bg-white px-3 text-sm"
+                />
               </FormControl>
-              <p className={`text-xs ${ui.muted}`}>2-letter code, e.g. GB.</p>
+              <p className={`text-xs ${ui.muted}`}>Where the product was made. Used for customs on international orders.</p>
               <FormMessage />
             </FormItem>
           )}

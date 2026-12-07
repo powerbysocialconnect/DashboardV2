@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { starterShippingPlan } from "@/lib/shipping/starter";
 
 export type RateRow = {
   id: string;
@@ -109,32 +110,55 @@ export async function loadShippingAdmin(supabase: SupabaseClient, storeId: strin
   };
 }
 
-/** First-time setup: General profile, a United Kingdom zone and a £0 "Standard" flat rate to edit. */
-export async function createDefaultShipping(supabase: SupabaseClient, storeId: string) {
+/**
+ * First-time setup: saves the store's own country, then creates what starterShippingPlan returns
+ * (a domestic zone and optionally Rest of world, each with a rate switched off at 0).
+ */
+export async function createDefaultShipping(
+  supabase: SupabaseClient,
+  storeId: string,
+  country: string,
+  opts: { restOfWorld: boolean; locale?: string }
+) {
+  const plan = starterShippingPlan(country, { restOfWorld: opts.restOfWorld, locale: opts.locale });
+  const { error: se } = await supabase.from("stores").update({ country: plan.storeCountry }).eq("id", storeId);
+  if (se) throw new Error(se.message);
   const { data: profile, error: pe } = await supabase
     .from("shipping_profiles")
-    .insert({ store_id: storeId, name: "General", is_default: true })
+    .insert({ store_id: storeId, ...plan.profile })
     .select("id")
     .single();
   if (pe) throw new Error(pe.message);
-  const { data: zone, error: ze } = await supabase
-    .from("shipping_zones")
-    .insert({ profile_id: profile.id, name: "United Kingdom", countries: ["GB"], postcode_patterns: [], position: 0 })
-    .select("id")
-    .single();
-  if (ze) throw new Error(ze.message);
-  const { error: re } = await supabase
-    .from("shipping_rates")
-    .insert({ zone_id: zone.id, name: "Standard", kind: "flat", amount: 0, active: true, position: 0 });
-  if (re) throw new Error(re.message);
+  for (const z of plan.zones) {
+    const { data: zone, error: ze } = await supabase
+      .from("shipping_zones")
+      .insert({ profile_id: profile.id, name: z.name, countries: z.countries, postcode_patterns: [], position: z.position })
+      .select("id")
+      .single();
+    if (ze) throw new Error(ze.message);
+    const { error: re } = await supabase.from("shipping_rates").insert({ zone_id: zone.id, ...z.rate });
+    if (re) throw new Error(re.message);
+  }
 }
 
-export function formatMoney(currency: string | undefined, value: number): string {
+/** The merchant's browser language; "en" while rendering on the server. */
+export function browserLocale(): string {
+  return typeof navigator !== "undefined" && navigator.language ? navigator.language : "en";
+}
+
+/** Money in the store currency, formatted for the merchant's browser language. */
+export function formatMoney(currency: string | null | undefined, value: number): string {
+  if (!currency) return value.toFixed(2);
   try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency: currency || "GBP" }).format(value);
+    return new Intl.NumberFormat(browserLocale(), { style: "currency", currency }).format(value);
   } catch {
-    return value.toFixed(2);
+    return `${value.toFixed(2)} ${currency}`;
   }
+}
+
+/** Next position for a new zone or rate: one past the highest, so gaps or ties never collide. */
+export function nextPosition(items: { position: number }[]): number {
+  return items.reduce((max, x) => Math.max(max, Number(x.position) || 0), -1) + 1;
 }
 
 export const RATE_KIND_LABELS: Record<RateRow["kind"], string> = {

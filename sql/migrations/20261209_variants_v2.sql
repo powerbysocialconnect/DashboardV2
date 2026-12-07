@@ -184,7 +184,7 @@ BEGIN
 
   -- Key of every existing variant ("colour=Clay|size=S"), taken before options change.
   CREATE TEMP TABLE IF NOT EXISTS _spv_existing (id uuid, key text, matched boolean) ON COMMIT DROP;
-  DELETE FROM _spv_existing;
+  DELETE FROM _spv_existing WHERE true;
   INSERT INTO _spv_existing (id, key, matched)
     SELECT pv.id,
            COALESCE((SELECT string_agg(lower(og.name) || '=' || ov.value, '|' ORDER BY lower(og.name))

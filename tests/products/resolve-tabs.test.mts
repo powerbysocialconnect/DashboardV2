@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveProductTabs, defaultStoreTabs } from "../../lib/products/resolveTabs.ts";
+import { resolveProductTabs, defaultStoreTabs, themeTabTitles } from "../../lib/products/resolveTabs.ts";
 
 const store = [
   { key: "details", title: "Details", body_html: "", position: 0, enabled: true },
@@ -70,4 +70,17 @@ test("stores without tab rows get the 4 standard tabs", () => {
   assert.deepEqual(d.map((t) => t.key), ["details", "materials", "size_fit", "shipping_returns"]);
   const tabs = resolveProductTabs(d, [], { fallbacks: { materials: "<p>Wool</p>" } });
   assert.deepEqual(tabs.map((t) => [t.key, t.title]), [["materials", "Materials"]]);
+});
+
+test("themeTabTitles maps theme labels so untouched standard tabs use the theme's wording", () => {
+  const titles = themeTabTitles({ shippingReturns: "Delivery & returns", sizeFit: "Fit guide" });
+  const tabs = resolveProductTabs(
+    [
+      { key: "shipping_returns", title: "Shipping & Returns", body_html: "<p>Ships in 2 days</p>", position: 0, enabled: true },
+      { key: "size_fit", title: "Sizing", body_html: "<p>True to size</p>", position: 1, enabled: true },
+    ],
+    [],
+    { themeTitles: titles }
+  );
+  assert.deepEqual(tabs.map((t) => t.title), ["Delivery & returns", "Sizing"]);
 });

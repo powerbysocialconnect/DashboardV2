@@ -19,7 +19,7 @@ import {
 } from "@/lib/commerce/productUtils";
 import { productBadge } from "@/lib/custom-storefront/resolve";
 import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
-import { defaultStoreTabs, resolveProductTabs, type StoreTab } from "@/lib/products/resolveTabs";
+import { defaultStoreTabs, resolveProductTabs, themeTabTitles, type StoreTab } from "@/lib/products/resolveTabs";
 import type { ContentDoc } from "@/lib/custom-storefront/types";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
 import type { ProductReviewsResult } from "@/lib/reviews/types";
@@ -249,12 +249,7 @@ export default function ProductDetailView({
           size_fit: contentFields.sizeFit,
           shipping_returns: contentFields.shippingReturns,
         },
-        themeTitles: {
-          details: pageConfig.infoBlockLabels.details,
-          materials: pageConfig.infoBlockLabels.materials,
-          size_fit: pageConfig.infoBlockLabels.sizeFit,
-          shipping_returns: pageConfig.infoBlockLabels.shippingReturns,
-        },
+        themeTitles: themeTabTitles(pageConfig.infoBlockLabels),
       }
     );
     const legacyDetailsClean = legacyDetailsHtml ? sanitizeProductHtml(legacyDetailsHtml) : "";
@@ -531,7 +526,7 @@ export default function ProductDetailView({
           <div className="space-y-6">
             {descriptionHtml ? (
               <div
-                className="prose prose-sm max-w-none text-[14px] leading-relaxed text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                className="pc-prose max-w-none text-[14px] leading-relaxed text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                 data-pc-description="html"
                 dangerouslySetInnerHTML={{ __html: descriptionHtml }}
               />
@@ -802,7 +797,7 @@ export default function ProductDetailView({
                           )}
                           {block.html && (
                             <div
-                              className="prose prose-sm max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                              className="pc-prose max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                               dangerouslySetInnerHTML={{ __html: block.html }}
                             />
                           )}
@@ -852,7 +847,7 @@ export default function ProductDetailView({
                               )}
                               {block.html && (
                             <div
-                              className="prose prose-sm max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                              className="pc-prose max-w-none text-[var(--pc-muted)] [overflow-wrap:anywhere] [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                               dangerouslySetInnerHTML={{ __html: block.html }}
                             />
                           )}

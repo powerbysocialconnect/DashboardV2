@@ -88,13 +88,17 @@ function compatible(a: Record<string, string>, b: Record<string, string>): boole
  *    combination that agrees with it (Clay / S -> Clay / S / Cotton), id included, so the
  *    RPC updates that variant instead of replacing it.
  * Rows that end up nowhere go to the stash. Turned-off rows are never carried, only stashed.
+ * Turned-off "option removed" leftovers (kept in the database for order history) take no part:
+ * they could otherwise match a live combination once an option is removed. They leave the grid;
+ * the RPC keeps them turned off because they have orders.
  */
 export function replanRows(state: VariantsState, groups: VariantGroup[], defaults: Partial<VariantRow>): VariantsState {
+  const live = state.rows.filter((r) => !(r.active === false && missingOptions(r, state.groups).length > 0));
   let planned: VariantGridRow[];
   try {
     planned = planVariantMatrix(
       groups.map((g) => ({ name: g.name, values: g.values.map((v) => v.value) })),
-      state.rows,
+      live,
       defaults
     ) as VariantGridRow[];
   } catch (err) {
@@ -103,8 +107,8 @@ export function replanRows(state: VariantsState, groups: VariantGroup[], default
   }
 
   const plannedKeys = new Set(planned.map((r) => variantKey(r.options)));
-  const oldKeys = new Set(state.rows.map((r) => variantKey(r.options)));
-  const lost = state.rows.filter((r) => !plannedKeys.has(variantKey(r.options)));
+  const oldKeys = new Set(live.map((r) => variantKey(r.options)));
+  const lost = live.filter((r) => !plannedKeys.has(variantKey(r.options)));
   const stash: Record<string, VariantGridRow> = { ...(state.stash || {}) };
 
   const rows = planned.map((row) => {
@@ -151,6 +155,8 @@ export function renameGroup(
   if (!group) return state;
   const from = group.name.trim();
   const to = name.trim();
+  // Clearing a named option is refused too (it would drop the option from every variant).
+  if (from && !to) return null;
   if (to && state.groups.some((g) => g.key !== key && g.name.trim().toLowerCase() === to.toLowerCase())) return null;
   const groups = state.groups.map((g) => (g.key === key ? { ...g, name } : g));
   if (!from || !to || from === to) return replanRows(state, groups, defaults);
@@ -166,7 +172,8 @@ export function renameGroup(
     const moved = { ...r, options: move(r.options) };
     stash[variantKey(moved.options)] = moved;
   }
-  return replanRows({ ...state, rows, stash }, groups, defaults);
+  // Old-group check in replanRows must see the new name too, or every turned-off row looks "option removed".
+  return replanRows({ ...state, groups, rows, stash }, groups, defaults);
 }
 
 /** Options the row has no value for (it was made before an option or value was removed). */

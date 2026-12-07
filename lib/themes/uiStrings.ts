@@ -29,6 +29,7 @@ export interface UIStrings {
   shopAll: string;
   search: string;
   social: string;
+  bag: string;
 
   // Product / catalog
   soldOut: string;
@@ -64,6 +65,7 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   shopAll: "Shop All",
   search: "Search",
   social: "Social",
+  bag: "Bag",
 
   soldOut: "Sold out",
   addToCart: "Add to cart",

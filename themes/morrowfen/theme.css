@@ -1,0 +1,73 @@
+/*
+ * Morrow Fen — mockup polish (Diuse, Stage 2 sign-off).
+ * Spacing and type sizes only, scoped to this theme. All text, images and
+ * colours still come from the editable sections and tokens.
+ */
+[data-pc-theme="morrowfen"] [data-pc-announcement-bar] {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+  font-size: 12px !important;
+}
+
+/* Section rhythm: the mockup sits sections ~40px apart, not 80–100px */
+[data-pc-theme="morrowfen"] [data-pc-section="category_grid"] > section { padding-top: 2.5rem !important; padding-bottom: 1rem !important; }
+[data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] > section > div { margin-top: 1rem !important; margin-bottom: 1rem !important; }
+[data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section { padding-top: 2.5rem !important; padding-bottom: 3.5rem !important; }
+[data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child { margin-bottom: 1.25rem !important; align-items: flex-end; flex-direction: row; }
+
+/* Newsletter: "Get collection updates" is a small label above the form */
+[data-pc-theme="morrowfen"] [data-pc-section="newsletter"] h2.pc-heading {
+  font-size: 1.125rem !important;
+  line-height: 1.3 !important;
+  margin-bottom: 0.75rem !important;
+}
+[data-pc-theme="morrowfen"] [data-pc-section="newsletter"] p.pc-heading { font-size: 1.5rem !important; }
+@media (max-width: 767px) {
+  [data-pc-theme="morrowfen"] [data-pc-section="newsletter"] p.pc-heading { font-size: 1.3rem !important; }
+}
+/* Category tiles are wide, short photos in the mockup */
+@media (min-width: 768px) {
+  [data-pc-theme="morrowfen"] [data-pc-section="category_grid"] [class*="aspect-"] { aspect-ratio: 23 / 10 !important; }
+}
+
+
+/* Editorial banner: mockup panel is ~264px tall at 1440 */
+@media (min-width: 768px) {
+  [data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] [data-pc-banner] > div > div:not([class*="aspect-"]) { padding-top: 2.75rem !important; padding-bottom: 2.75rem !important; }
+  [data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] [data-pc-banner] [class*="aspect-"] { min-height: 264px !important; }
+}
+[data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] p { color: var(--pc-text) !important; }
+[data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] h2.pc-heading { font-size: clamp(1.75rem, 2.7vw, 2.4rem) !important; }
+
+/* Product page: mockup uses the full page width, gallery ~59% */
+[data-pc-theme="morrowfen"] main .max-w-7xl.mx-auto.py-12,
+[data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 { max-width: 1600px !important; padding-top: 1.25rem !important; }
+@media (min-width: 1024px) {
+  [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 { padding-left: 3rem !important; padding-right: 3rem !important; }
+  [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row { gap: 3rem !important; }
+  [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row > div:first-child { width: 59% !important; }
+  [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 > .lg\:flex-row > div:last-child { width: 41% !important; }
+}
+[data-pc-theme="morrowfen"] nav[aria-label="Breadcrumb"] { margin-bottom: 0.5rem !important; }
+
+/* Phone tap targets (44px) */
+[data-pc-theme="morrowfen"] [data-pc-section="newsletter"] input { flex: 1 1 auto !important; min-height: 48px !important; }
+@media (max-width: 767px) {
+  [data-pc-theme="morrowfen"] header a[href]:not([class*="min-h"]),
+  [data-pc-theme="morrowfen"] footer a[href] { min-height: 44px; display: inline-flex; align-items: center; }
+  [data-pc-theme="morrowfen"] header button { min-width: 44px; min-height: 44px; }
+}
+
+/* Photo shapes from the mockup (landscape cards and gallery) */
+[data-pc-theme="morrowfen"] [data-pc-section="featured_products"] [class*="aspect-[4/3]"] { aspect-ratio: 318 / 196 !important; }
+@media (min-width: 1024px) {
+  [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 .flex-1[class*="aspect-[4/5]"] { aspect-ratio: 790 / 492 !important; }
+}
+[data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 .grid [class*="aspect-[4/5]"] { aspect-ratio: 431 / 264 !important; }
+
+/* Bag drawer as mocked: count under the title, plain upsell row */
+[data-pc-theme="morrowfen"] aside > div > div:first-child { height: auto !important; padding-top: 1.25rem; padding-bottom: 1.25rem; align-items: flex-start; }
+[data-pc-theme="morrowfen"] aside > div > div:first-child > .items-baseline { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+[data-pc-theme="morrowfen"] aside > div > div:first-child > .items-baseline > span { font-size: 0.95rem !important; color: var(--pc-text) !important; }
+[data-pc-theme="morrowfen"] aside .p-2\.5.border.bg-\[var\(--pc-bg\)\] { border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }

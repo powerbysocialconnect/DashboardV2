@@ -141,6 +141,13 @@ export function resolveTokens(
   };
 }
 
+/** Quotes a single font family name so names like "Source Serif 4" are valid CSS. */
+function cssFontFamily(font: string): string {
+  const trimmed = font.trim();
+  if (!trimmed || trimmed.includes(",") || /^["']/.test(trimmed)) return trimmed;
+  return `"${trimmed.replace(/"/g, "")}"`;
+}
+
 export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
   return {
     "--pc-bg": tokens.background,
@@ -150,8 +157,8 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-accent": tokens.accent,
     "--pc-accent-text": tokens.accentText,
     "--pc-border": tokens.border,
-    "--pc-font-heading": tokens.headingFont,
-    "--pc-font-body": tokens.bodyFont,
+    "--pc-font-heading": cssFontFamily(tokens.headingFont),
+    "--pc-font-body": cssFontFamily(tokens.bodyFont),
     "--pc-radius": `${tokens.radius}px`,
   } as React.CSSProperties;
 }

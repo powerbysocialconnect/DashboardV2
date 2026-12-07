@@ -19,6 +19,7 @@ import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
 import { AnnouncementBarSection } from "../sections/page_blocks/index";
+import "./editorial.css";
 
 export type { NavPage };
 
@@ -96,6 +97,21 @@ export function useStoreLink(): (path: string) => string {
 export function useUIStrings(): UIStrings {
   const ctx = useContext(StorefrontContext);
   return ctx?.uiStrings ?? DEFAULT_UI_STRINGS;
+}
+
+function googleFontsHref(fonts: string[]): string | null {
+  const families = Array.from(
+    new Set(
+      fonts
+        .map((f) => f.trim())
+        .filter((f) => f && !/^(system-ui|ui-sans-serif|ui-serif|sans-serif|serif|monospace)$/i.test(f))
+    )
+  );
+  if (families.length === 0) return null;
+  const params = families
+    .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`)
+    .join("&");
+  return `https://fonts.googleapis.com/css2?${params}&display=swap`;
 }
 
 export function ThemeFrame({
@@ -204,6 +220,11 @@ export function ThemeFrame({
     ]
   );
 
+  const fontsHref = useMemo(
+    () => googleFontsHref([tokens.headingFont, tokens.bodyFont]),
+    [tokens.headingFont, tokens.bodyFont]
+  );
+
   const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;
 
   const announcementBarSection = useMemo(
@@ -221,9 +242,11 @@ export function ThemeFrame({
           <div
             data-pc-theme={code}
             data-pc-button={tokens.buttonStyle}
+            data-pc-type={themeDef?.typography === "editorial" ? "editorial" : undefined}
             style={tokenStyle(tokens)}
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
+            {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
               <AnnouncementBarSection section={announcementBarSection} />
             ) : null}

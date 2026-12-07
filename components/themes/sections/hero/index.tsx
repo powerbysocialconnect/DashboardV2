@@ -29,6 +29,8 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const splitRatio = settings.splitRatio === "40/60" ? "40/60" : "50/50";
   const cardPosition = settings.cardPosition === "right" ? "right" : "left";
   const cardColor = settings.cardColor || "";
+  const insetImage = settings.insetImage || "";
+  const imageShape = settings.imageShape === "portrait" ? "portrait" : "landscape";
 
   const rawLink = ctaLink || "/collections/all";
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawLink));
@@ -71,8 +73,23 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
 
     const imageBlock = (
       <div className={cn("p-6 md:p-10 lg:p-12", imageSide === "left" && "md:order-1")}>
-        <div className="relative aspect-[4/3] md:aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
-          {renderHeroImage()}
+        <div className="relative">
+          <div
+            className={cn(
+              "relative aspect-[4/3] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]",
+              imageShape === "portrait" ? "md:aspect-[4/5]" : "md:aspect-[6/5]"
+            )}
+          >
+            {renderHeroImage()}
+          </div>
+          {insetImage && (
+            <img
+              src={insetImage}
+              alt=""
+              data-pc-hero-inset
+              className="absolute bottom-6 -right-4 md:-right-8 w-[26%] aspect-[5/6] object-cover rounded-[var(--pc-radius)] shadow-sm"
+            />
+          )}
         </div>
       </div>
     );
@@ -90,7 +107,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           </p>
         )}
         {heading && (
-          <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
+          <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
             {heading}
           </h1>
         )}
@@ -126,6 +143,47 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
     );
   }
 
+  if (variant === "flanked") {
+    return (
+      <section
+        className="w-full border-b border-[var(--pc-border)]"
+        style={{ backgroundColor: panelColor || "var(--pc-bg)" }}
+      >
+        <div className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] gap-6 md:gap-10 items-center px-4 md:px-12 py-6 md:py-10">
+          <div className="relative aspect-[4/5] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] md:order-1 order-2">
+            {renderHeroImage()}
+          </div>
+          <div className="text-center md:order-2 order-1 py-6 md:py-0">
+            {eyebrow && (
+              <p className="text-[13px] mb-6 text-[var(--pc-text)] opacity-85">{eyebrow}</p>
+            )}
+            {heading && (
+              <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl leading-[1.02] mb-6 text-[var(--pc-text)]">
+                {heading}
+              </h1>
+            )}
+            {subheading && (
+              <p className="text-base md:text-[15px] text-[var(--pc-text)] mb-8">{subheading}</p>
+            )}
+            {showCta && (
+              <Link
+                href={resolvedLink}
+                className="inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold transition-opacity hover:opacity-85"
+              >
+                {ctaLabel}
+              </Link>
+            )}
+          </div>
+          {insetImage && (
+            <div className="relative aspect-[4/5] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] md:order-3 order-3">
+              <img src={insetImage} alt="" data-pc-hero-inset className="w-full h-full object-cover" />
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "split") {
     const gridCols =
       splitRatio === "40/60"
@@ -150,7 +208,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
+              <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}
               </h1>
             )}
@@ -203,7 +261,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
+              <h1 className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
                 {heading}
               </h1>
             )}
@@ -236,7 +294,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             </p>
           )}
           {heading && (
-            <h1 className="pc-heading text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
+            <h1 className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
               {heading}
             </h1>
           )}

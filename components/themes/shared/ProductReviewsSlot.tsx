@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Star } from "lucide-react";
 import type { Review, ReviewSummary } from "@/lib/reviews/types";
 
@@ -40,13 +40,66 @@ export function ProductReviewsPanel({
   enabled,
   summary,
   reviews,
+  panelStyle = "cards",
 }: {
   enabled: boolean;
   summary: ReviewSummary | null;
   reviews: Review[];
+  panelStyle?: "cards" | "strip";
 }) {
+  const [expanded, setExpanded] = useState(false);
   if (!enabled || reviews.length === 0) {
     return null;
+  }
+
+  if (panelStyle === "strip") {
+    const featured = reviews[0];
+    return (
+      <section className="mt-12" data-pc-reviews="strip">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-16 bg-[var(--pc-surface)] px-6 py-8 md:px-10 rounded-[var(--pc-radius)]">
+          {summary && summary.count > 0 && (
+            <div className="shrink-0">
+              <p className="pc-heading text-5xl text-[var(--pc-text)] tabular-nums">
+                {summary.average.toFixed(1)} / 5
+              </p>
+              <p className="mt-2 text-sm text-[var(--pc-text)] tabular-nums">
+                {summary.count} {summary.count === 1 ? "review" : "reviews"}
+              </p>
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="pc-heading text-2xl text-[var(--pc-text)]">Ratings &amp; reviews</h2>
+            <p className="pc-heading mt-1 text-xl italic text-[var(--pc-text)]">
+              {featured.title || featured.body}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="shrink-0 text-sm text-[var(--pc-text)] hover:opacity-70"
+          >
+            {expanded ? "Hide reviews" : "Read all reviews →"}
+          </button>
+        </div>
+        {expanded && (
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {reviews.map((review) => (
+              <article
+                key={review.id}
+                className="p-6 border border-[var(--pc-border)] rounded-[var(--pc-radius)] space-y-2"
+              >
+                <p className="text-sm text-[var(--pc-text)] leading-relaxed">{review.body}</p>
+                <p className="text-xs text-[var(--pc-muted)]">
+                  {review.author}
+                  {review.verified ? " · Verified buyer" : ""}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    );
   }
 
   return (

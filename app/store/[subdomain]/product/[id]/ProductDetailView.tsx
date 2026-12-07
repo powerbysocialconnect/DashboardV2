@@ -678,6 +678,7 @@ export default function ProductDetailView({
                 showPriceInButton={pageConfig.showPriceInButton}
                 showQuantity={pageConfig.showQuantity}
                 showBuyNow={pageConfig.showBuyNow}
+                buyNowPrimary={pageConfig.buyNowPrimary}
                 showLowStockNote={pageConfig.showLowStockNote}
                 lowStockThreshold={pageConfig.lowStockThreshold}
                 lowStockTemplate={pageConfig.lowStockTemplate}
@@ -846,6 +847,7 @@ export default function ProductDetailView({
         enabled={reviewsEnabled}
         summary={reviewsData.summary}
         reviews={reviewsData.reviews}
+        panelStyle={pageConfig.reviewsPanelStyle}
       />
 
       {relatedProducts.length > 0 && (

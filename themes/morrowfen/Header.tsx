@@ -10,6 +10,7 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 
 /** Morrow Fen header: page links left, serif wordmark centre, text actions right. */
 export default function MorrowFenHeader() {
@@ -36,7 +37,7 @@ export default function MorrowFenHeader() {
   };
 
   const actionClass =
-    "inline-flex min-h-11 items-center px-2 text-[15px] text-[var(--pc-text)] hover:opacity-60 transition-opacity";
+    "inline-flex min-h-11 items-center whitespace-nowrap px-2 text-[15px] text-[var(--pc-text)] hover:opacity-60 transition-opacity";
   const iconClass =
     "relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity";
 
@@ -47,7 +48,7 @@ export default function MorrowFenHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="mx-auto grid h-16 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:h-[4.5rem] md:px-8 lg:px-12">
+      <div className="mx-auto grid h-16 max-w-[1600px] grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[1fr_auto_1fr] px-4 md:h-[4.5rem] md:px-8 lg:px-12">
         <div className="flex min-w-0 items-center gap-2 lg:gap-5">
           <button
             type="button"
@@ -78,7 +79,7 @@ export default function MorrowFenHeader() {
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} className="pc-heading min-w-0 truncate text-2xl md:text-[2.1rem] text-[var(--pc-text)]">
+            <span title={storeName} className="pc-heading min-w-0 truncate text-xl md:text-[2.1rem] text-[var(--pc-text)]">
               {storeName}
             </span>
           )}
@@ -89,8 +90,11 @@ export default function MorrowFenHeader() {
             (iconStyle === "text" ? (
               <>
                 <button type="button" onClick={openSearch} aria-label={t.searchProducts} className={actionClass}>
-                  {t.search}
+                  <Search className="h-5 w-5 md:hidden" aria-hidden />
+                  <span className="hidden md:inline">{t.search}</span>
                 </button>
+                <WishlistLink display="text" className="hidden md:inline-flex" />
+                <WishlistLink display="icon" className="md:hidden" />
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={actionClass}>
                   {t.bag} ({totalCount})
                 </button>
@@ -100,6 +104,7 @@ export default function MorrowFenHeader() {
                 <button type="button" onClick={openSearch} aria-label={t.searchProducts} className={iconClass}>
                   <Search className="h-5 w-5" />
                 </button>
+                <WishlistLink display="icon" />
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={iconClass}>
                   <ShoppingBag className="h-5 w-5" />
                   {totalCount > 0 && (

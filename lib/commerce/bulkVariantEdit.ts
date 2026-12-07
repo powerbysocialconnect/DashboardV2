@@ -21,15 +21,27 @@ interface BulkRow {
 const money = (n: number) => Math.max(0, roundMoney(n));
 const units = (n: number) => Math.max(0, Math.trunc(n));
 
-export function applyBulkVariantEdit<T extends BulkRow>(rows: T[], selected: number[], action: BulkVariantAction): T[] {
+/**
+ * `basePrice` is the product price: a row with an empty price uses it (as checkout does).
+ * When neither exists, price-based actions leave the row alone instead of computing from 0.
+ */
+export function applyBulkVariantEdit<T extends BulkRow>(
+  rows: T[],
+  selected: number[],
+  action: BulkVariantAction,
+  basePrice: number | null = null
+): T[] {
   const pick = new Set(selected);
   return rows.map((row, i) => {
     if (!pick.has(i)) return row;
-    const price = Number(row.price ?? 0);
+    const own = row.price === null || row.price === undefined || !Number.isFinite(Number(row.price)) ? null : Number(row.price);
+    const base = basePrice === null || basePrice === undefined || !Number.isFinite(Number(basePrice)) ? null : Number(basePrice);
+    const price = own ?? base;
     switch (action.kind) {
       case "set_price":
         return { ...row, price: money(action.value) };
       case "adjust_price_percent":
+        if (price === null) return row;
         return { ...row, price: money(price * (1 + action.value / 100)) };
       case "set_stock":
         return { ...row, stock: units(action.value) };
@@ -38,7 +50,7 @@ export function applyBulkVariantEdit<T extends BulkRow>(rows: T[], selected: num
       case "set_sale_price": {
         const sale = money(action.value);
         // A sale price must be lower than the price; leave rows where it would not be.
-        return sale < price ? { ...row, sale_price: sale } : row;
+        return price !== null && sale < price ? { ...row, sale_price: sale } : row;
       }
       case "clear_sale_price":
         return { ...row, sale_price: null };

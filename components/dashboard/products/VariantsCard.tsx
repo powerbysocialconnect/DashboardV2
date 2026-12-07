@@ -96,6 +96,11 @@ function OptionNameInput({ name, onCommit }: { name: string; onCommit: (next: st
   }
   const commit = () => {
     if (text === name) return setError(null);
+    // Clearing a named option would drop it from every variant; keep the old name instead.
+    if (!text.trim() && name.trim()) {
+      setText(name);
+      return setError("An option needs a name. Use the bin to remove it.");
+    }
     if (onCommit(text)) return setError(null);
     setError(`Another option is already called ${text.trim()}.`);
     setText(name);
@@ -236,7 +241,7 @@ export function VariantsCard({
   const canApply = selectedIndexes.length > 0 && (!bulkMeta.needsValue || (bulkValue.trim() !== "" && Number.isFinite(bulkNumber)));
   const applyBulk = () => {
     if (!canApply) return;
-    setRows(applyBulkVariantEdit(value.rows, selectedIndexes, toBulkAction(bulkKind, bulkNumber)));
+    setRows(applyBulkVariantEdit(value.rows, selectedIndexes, toBulkAction(bulkKind, bulkNumber), basePrice ?? null));
   };
   const toggleRow = (key: string, on: boolean) =>
     setSelected((cur) => {

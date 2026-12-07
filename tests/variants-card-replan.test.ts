@@ -121,3 +121,41 @@ test("removing an option whose rows carry over asks nothing", () => {
   assert.equal(droppedRowsWithData(added, removed).length, 0);
   assert.equal(removed.rows[0].sku, "S1");
 });
+
+test("bulk % change and sale price use the product price for rows without their own", async () => {
+  const { applyBulkVariantEdit } = await import("@/lib/commerce/bulkVariantEdit");
+  const rows = [{ price: null }, { price: 40 }] as { price: number | null; sale_price?: number | null }[];
+  const pct = applyBulkVariantEdit(rows, [0, 1], { kind: "adjust_price_percent", value: -10 }, 20);
+  assert.deepEqual(pct.map((r) => r.price), [18, 36]);
+  const sale = applyBulkVariantEdit(rows, [0, 1], { kind: "set_sale_price", value: 15 }, 20);
+  assert.deepEqual(sale.map((r) => r.sale_price), [15, 15]);
+  // No row price and no product price: leave the row alone, never write £0.00.
+  const none = applyBulkVariantEdit(rows, [0], { kind: "adjust_price_percent", value: 10 }, null);
+  assert.equal(none[0], rows[0]);
+  const noneSale = applyBulkVariantEdit(rows, [0], { kind: "set_sale_price", value: 5 }, null);
+  assert.equal(noneSale[0], rows[0]);
+});
+
+test("clearing a named option is refused (the editor keeps the old name)", () => {
+  assert.equal(renameGroup(saved(), "s", "   ", NEW_VARIANT_DEFAULTS), null);
+  // A new, still unnamed option can stay empty.
+  const withNew = { ...saved(), groups: [...saved().groups, group("n", "", [])] };
+  assert.ok(renameGroup(withNew, "n", "", NEW_VARIANT_DEFAULTS));
+});
+
+test("a turned-off 'option removed' leftover can't replace a live variant when an option is removed", () => {
+  const before = saved();
+  // As loaded from the database: an ordered variant whose Size value was removed earlier.
+  const leftover = { id: "old", options: { Colour: "Clay" }, active: false, sku: "OLD", stock: 0, price: null };
+  const loaded: VariantsState = { ...before, rows: [...before.rows, leftover], stash: {} };
+  const colourOnly = replanRows(loaded, [group("c", "Colour", ["Clay", "Sage"], "gc")], NEW_VARIANT_DEFAULTS);
+  const clay = colourOnly.rows.find((r) => r.options.Colour === "Clay")!;
+  assert.equal(clay.id, "v0");
+  assert.equal(clay.active, true);
+  assert.equal(colourOnly.rows.some((r) => r.id === "old"), false);
+  assert.equal(Object.values(colourOnly.stash || {}).some((r) => r.id === "old"), false);
+  // A normal turned-off variant (all options present) survives a rename.
+  const off = { ...before, rows: before.rows.map((r, i) => (i === 0 ? { ...r, active: false } : r)) };
+  const renamed = renameGroup(off, "s", "Sizes", NEW_VARIANT_DEFAULTS)!;
+  assert.equal(renamed.rows.find((r) => r.id === "v0")?.active, false);
+});

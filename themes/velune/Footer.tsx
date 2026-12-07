@@ -22,7 +22,7 @@ export default function VeluneFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
+          <Link href={getStoreLink("/")} className="inline-flex items-center min-h-[44px] pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
@@ -30,7 +30,7 @@ export default function VeluneFooter() {
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                className="inline-flex items-center min-h-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
               >
                 {page.title}
               </Link>
@@ -50,7 +50,7 @@ export default function VeluneFooter() {
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-[var(--pc-border)]">
             <div className="space-y-3">
-              <Link href={getStoreLink("/")} className="pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)] inline-block">
+              <Link href={getStoreLink("/")} className="inline-flex items-center min-h-[44px] pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)] inline-block">
                 {storeName}
               </Link>
               {description && (
@@ -64,7 +64,7 @@ export default function VeluneFooter() {
                   <Link
                     key={page.slug}
                     href={getStoreLink(`/${page.slug}`)}
-                    className="text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                    className="inline-flex items-center min-h-[44px] text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
                   >
                     {page.title}
                   </Link>
@@ -80,7 +80,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center min-h-[44px] text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -121,7 +121,7 @@ export default function VeluneFooter() {
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                className="inline-flex items-center min-h-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
               >
                 {page.title}
               </Link>

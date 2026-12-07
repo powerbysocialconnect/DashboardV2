@@ -47,6 +47,7 @@ import {
   FreeShippingRuleFields,
   freeShippingSummary,
   ruleColumns,
+  freeShippingRuleError,
   ruleFormFromRow,
   type FreeShippingRuleForm,
 } from "@/components/dashboard/discounts/FreeShippingRuleFields";
@@ -120,6 +121,11 @@ export default function DiscountsPage() {
 
   const handleCreateDiscount = async () => {
     if (!store || !formData.code.trim() || !formData.value) return;
+    const ruleError = freeShippingRuleError(formData.freeShipping, fsRule);
+    if (ruleError) {
+      toast.error(ruleError);
+      return;
+    }
 
     // Validation
     if (formData.startsAt && formData.expiresAt && new Date(formData.expiresAt) < new Date(formData.startsAt)) {
@@ -166,6 +172,11 @@ export default function DiscountsPage() {
 
   const handleUpdateDiscount = async () => {
     if (!store || !editingDiscount || !formData.code.trim() || !formData.value) return;
+    const ruleError = freeShippingRuleError(formData.freeShipping, fsRule);
+    if (ruleError) {
+      toast.error(ruleError);
+      return;
+    }
 
     // Validation
     if (formData.startsAt && formData.expiresAt && new Date(formData.expiresAt) < new Date(formData.startsAt)) {
@@ -420,7 +431,7 @@ export default function DiscountsPage() {
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleCreateDiscount} disabled={submitting || !formData.code || !formData.value}>
+              <Button onClick={handleCreateDiscount} disabled={submitting || !formData.code || !formData.value || Boolean(freeShippingRuleError(formData.freeShipping, fsRule))}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Discount
               </Button>
@@ -552,7 +563,7 @@ export default function DiscountsPage() {
               <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleUpdateDiscount} disabled={submitting || !formData.code || !formData.value}>
+              <Button onClick={handleUpdateDiscount} disabled={submitting || !formData.code || !formData.value || Boolean(freeShippingRuleError(formData.freeShipping, fsRule))}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Update Discount
               </Button>

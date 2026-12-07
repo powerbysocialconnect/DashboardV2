@@ -1,21 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { parseFreeShippingRuleInput } from "@/lib/discounts/freeShippingRuleInput";
 
-/** Free-shipping rule columns from the request body, cleaned. Off when free_shipping is off. */
-function freeShippingRuleColumns(body: any) {
-  if (!body?.free_shipping) return { free_shipping_countries: null, free_shipping_max_rate: null };
-  const countries = Array.isArray(body.free_shipping_countries)
-    ? Array.from(new Set(body.free_shipping_countries.map((c: unknown) => String(c).trim().toUpperCase()).filter((c: string) => /^[A-Z]{2}$/.test(c))))
-    : [];
-  const cap = body.free_shipping_max_rate === null || body.free_shipping_max_rate === undefined || body.free_shipping_max_rate === ""
-    ? null
-    : Number(body.free_shipping_max_rate);
-  return {
-    free_shipping_countries: countries.length ? countries : null,
-    free_shipping_max_rate: cap !== null && Number.isFinite(cap) && cap >= 0 ? cap : null,
-  };
-}
 
 
 export async function DELETE(
@@ -117,6 +104,10 @@ export async function PATCH(
       .eq("id", storeId)
       .single();
 
+    const fsRule = parseFreeShippingRuleInput(body);
+
+    if (!fsRule.ok) return NextResponse.json({ error: fsRule.error }, { status: 400 });
+
     const shippingOnly = Boolean(free_shipping) && Number(value) === 0;
     if (shippingOnly && max_uses !== null && max_uses !== undefined && max_uses !== "") {
       // Nothing counts uses of a code without a Stripe coupon, so a limit would never apply.
@@ -143,7 +134,7 @@ export async function PATCH(
           expires_at,
           is_active,
           free_shipping: true,
-          ...freeShippingRuleColumns(body),
+          ...fsRule.columns,
           stripe_coupon_id: null,
         })
         .eq("id", discountId)
@@ -232,7 +223,7 @@ export async function PATCH(
         starts_at,
         expires_at,
         is_active,
-        ...(typeof free_shipping === "boolean" ? { free_shipping, ...freeShippingRuleColumns(body) } : {}),
+        ...(typeof free_shipping === "boolean" ? { free_shipping, ...fsRule.columns } : {}),
         stripe_coupon_id: currentStripeId,
       })
       .eq("id", discountId)

@@ -35,7 +35,17 @@ export function ruleFormFromRow(row: {
   };
 }
 
-/** API payload columns. "Selected" with nothing picked saves as all countries. */
+/** Why the rule can't be saved yet, or null. Incomplete restrictions must never save as "no restriction". */
+export function freeShippingRuleError(freeShipping: boolean, f: FreeShippingRuleForm): string | null {
+  if (!freeShipping) return null;
+  if (f.scope === "selected" && f.countries.length === 0) return "Choose at least one country, or pick All countries.";
+  if (f.capOn && (f.cap.trim() === "" || !Number.isFinite(Number(f.cap)) || Number(f.cap) < 0)) {
+    return "Enter a maximum rate of 0 or more, or untick the rate limit.";
+  }
+  return null;
+}
+
+/** API payload columns. Call only when freeShippingRuleError() is null. */
 export function ruleColumns(freeShipping: boolean, f: FreeShippingRuleForm) {
   if (!freeShipping) return { free_shipping_countries: null, free_shipping_max_rate: null };
   const cap = f.capOn && f.cap !== "" ? Number(f.cap) : null;
@@ -77,7 +87,8 @@ export function FreeShippingRuleFields({
     return STRIPE_SHIPPING_COUNTRIES.map((c) => ({ value: c, label: countryName(c, l) })).sort((a, b) => a.label.localeCompare(b.label, l));
   }, []);
   const presets = REGION_PRESETS.filter((p) => !p.countries.includes(REST_OF_WORLD));
-  const capInvalid = value.capOn && (value.cap === "" || !(Number(value.cap) >= 0));
+  const capInvalid = value.capOn && (value.cap.trim() === "" || !Number.isFinite(Number(value.cap)) || Number(value.cap) < 0);
+  const noCountries = value.scope === "selected" && value.countries.length === 0;
 
   return (
     <div className="col-span-2 space-y-4 rounded-lg border p-3">
@@ -117,8 +128,8 @@ export function FreeShippingRuleFields({
               onChange={(countries) => onChange({ ...value, countries })}
               placeholder="Select countries"
             />
-            {value.countries.length === 0 && (
-              <p className="text-xs text-muted-foreground">Pick at least one country, or the code applies everywhere.</p>
+            {noCountries && (
+              <p className="text-sm font-medium text-destructive" role="alert">Choose at least one country, or pick All countries.</p>
             )}
           </div>
         )}

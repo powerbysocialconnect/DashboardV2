@@ -904,8 +904,9 @@ export default function ProductDetailView({
             {relatedProducts.map((rel: any) => {
               const relImg = resolveImage(rel);
               return (
+                <div key={rel.id} className="relative">
+                <WishlistButton productId={rel.id} className="absolute right-3 top-3 z-[1]" />
                 <Link
-                  key={rel.id}
                   href={getStoreLink(productPath(rel))}
                   className="group block"
                 >
@@ -925,6 +926,7 @@ export default function ProductDetailView({
                     {formatPrice(rel.price, currency)}
                   </p>
                 </Link>
+                </div>
               );
             })}
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ProductCard } from "@/components/themes/sections/featured_products";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -18,6 +18,12 @@ export default function WishlistView() {
   const t = useUIStrings();
   const [fetched, setFetched] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  // The server cannot see this device's saved list; wait for the browser before showing "empty".
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   const catalogById = useMemo(() => {
     const map: Record<string, any> = {};
@@ -62,7 +68,9 @@ export default function WishlistView() {
     <section data-pc-wishlist-page className="mx-auto w-full max-w-[1600px] px-4 py-10 md:px-8 md:py-16 lg:px-12">
       <h1 className="pc-heading mb-8 text-3xl text-[var(--pc-text)] md:mb-12 md:text-4xl">{t.wishlist}</h1>
 
-      {items.length === 0 && !(loading && missing.length > 0) ? (
+      {!mounted ? (
+        <div className="min-h-[240px]" aria-busy="true" data-pc-wishlist-loading />
+      ) : items.length === 0 && !(loading && missing.length > 0) ? (
         <div className="border-t border-[var(--pc-border)] py-16 text-center">
           <p className="pc-heading text-xl text-[var(--pc-text)]">{t.wishlistEmptyTitle}</p>
           <p className="mt-2 text-[15px] text-[var(--pc-muted)]">{t.wishlistEmptyDescription}</p>

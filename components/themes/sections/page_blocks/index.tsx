@@ -393,7 +393,7 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
   };
 
   const inner = (
-    <span className="inline-block max-w-full truncate align-bottom">
+    <span className="inline-block max-w-full whitespace-normal break-words leading-snug align-bottom">
       {text}
       {linkLabel ? (
         <>
@@ -412,7 +412,7 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
           className="w-full py-2.5 px-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]"
           style={style}
         >
-          <Link href={storeLink(linkUrl)} className="block w-full truncate hover:opacity-90">
+          <Link href={storeLink(linkUrl)} className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-normal break-words hover:opacity-90">
             {inner}
           </Link>
         </div>
@@ -428,7 +428,7 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
           href={linkUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="block w-full truncate hover:opacity-90"
+          className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-normal break-words hover:opacity-90"
         >
           {inner}
         </a>
@@ -530,7 +530,7 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
             <div>
               <Link
                 href={href}
-                className="inline-block px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+                className="inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
               >
                 {ctaLabel}
               </Link>
@@ -614,7 +614,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 {showButton && (
                   <Link
                     href={getStoreLink(rawLink)}
-                    className="inline-block px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
+                    className="inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
                   >
                     {tile.buttonLabel}
                   </Link>

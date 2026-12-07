@@ -47,7 +47,7 @@ export default function GlowingHeader() {
             type="button"
             onClick={openSidebar}
             aria-label={t.menu}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+            className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -57,7 +57,7 @@ export default function GlowingHeader() {
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
                 title={page.title}
-                className="min-w-0 truncate text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                className="inline-flex min-h-[44px] items-center min-w-0 truncate text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
                 {page.title}
               </Link>
@@ -65,7 +65,7 @@ export default function GlowingHeader() {
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-w-0 shrink items-center justify-center max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className="flex min-h-[44px] min-w-0 shrink items-center justify-center max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
@@ -83,7 +83,7 @@ export default function GlowingHeader() {
                   type="button"
                   onClick={openSearch}
                   aria-label={t.searchProducts}
-                  className="px-2 py-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   Search
                 </button>
@@ -91,7 +91,7 @@ export default function GlowingHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="px-2 py-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   Bag ({totalCount})
                 </button>
@@ -102,7 +102,7 @@ export default function GlowingHeader() {
                   type="button"
                   onClick={openSearch}
                   aria-label={t.searchProducts}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   <Search className="w-5 h-5" />
                 </button>
@@ -110,7 +110,7 @@ export default function GlowingHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="relative inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   <ShoppingBag className="w-5 h-5" />
                   {totalCount > 0 && (

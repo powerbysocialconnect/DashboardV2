@@ -22,7 +22,7 @@ export default function GlowingFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
+          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
@@ -30,7 +30,7 @@ export default function GlowingFooter() {
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                className="min-h-[44px] inline-flex items-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
               >
                 {page.title}
               </Link>
@@ -50,7 +50,7 @@ export default function GlowingFooter() {
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-[var(--pc-border)]">
             <div className="space-y-3">
-              <Link href={getStoreLink("/")} className="pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)] inline-block">
+              <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)]">
                 {storeName}
               </Link>
               {description && (
@@ -59,12 +59,12 @@ export default function GlowingFooter() {
             </div>
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 {footerPages.map((page) => (
                   <Link
                     key={page.slug}
                     href={getStoreLink(`/${page.slug}`)}
-                    className="text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                    className="min-h-[44px] inline-flex items-center text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
                   >
                     {page.title}
                   </Link>
@@ -80,7 +80,7 @@ export default function GlowingFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="min-h-[44px] inline-flex items-center text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -95,7 +95,7 @@ export default function GlowingFooter() {
     <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
       <div className="max-w-4xl mx-auto px-4 text-center space-y-6">
         <div className="flex justify-center">
-          <Link href={getStoreLink("/")}>
+          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center">
             {store?.logo_url ? (
               <img
                 src={store.logo_url}
@@ -121,7 +121,7 @@ export default function GlowingFooter() {
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
+                className="min-h-[44px] inline-flex items-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
               >
                 {page.title}
               </Link>
@@ -138,7 +138,7 @@ export default function GlowingFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
               >
                 Built with PixeoCommerce
               </a>

@@ -37,7 +37,7 @@ export function SocialLinks({
             rel="noopener noreferrer"
             aria-label={label}
             title={label}
-            className="text-[var(--pc-text)] hover:opacity-40 transition-opacity"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[var(--pc-text)] hover:opacity-40 transition-opacity"
           >
             <Icon className={iconClassName} />
           </a>

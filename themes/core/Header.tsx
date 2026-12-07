@@ -42,7 +42,7 @@ export default function CoreHeader() {
     >
       <div className="max-w-[1600px] mx-auto h-16 md:h-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 md:gap-4 md:px-8 lg:px-12">
         <div className="flex items-center gap-4 min-w-0">
-          <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+          <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
           {isSiteMode && headerPages.length > 0 && (
@@ -52,7 +52,7 @@ export default function CoreHeader() {
                   key={page.slug}
                   href={getStoreLink(`/${page.slug}`)}
                   title={page.title}
-                  className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                  className="inline-flex min-h-[44px] items-center min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
                 >
                   {page.title}
                 </Link>
@@ -64,7 +64,7 @@ export default function CoreHeader() {
         <div className="flex min-w-0 max-w-[min(60vw,640px,calc(100cqw_-_232px))] justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]">
           <Link
             href={getStoreLink("/")}
-            className="flex min-w-0 max-w-full items-center justify-center transition-transform active:scale-95"
+            className="flex min-h-[44px] min-w-0 max-w-full items-center justify-center transition-transform active:scale-95"
           >
             {logoUrl ? (
               <img src={logoUrl} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
@@ -87,19 +87,19 @@ export default function CoreHeader() {
           {!isSiteMode && (
             iconStyle === "text" ? (
               <>
-                <button type="button" onClick={toggleSearch} aria-label="Search" className="px-2 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   Search
                 </button>
-                <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="px-2 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   Bag ({itemCount})
                 </button>
               </>
             ) : (
               <>
-                <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
                   <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
                 </button>
-                <button type="button" onClick={handleCartClick} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                <button type="button" onClick={handleCartClick} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
                   <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
                   {itemCount > 0 && (
                     <span className="absolute top-1 right-1 w-4 h-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[9px] font-bold flex items-center justify-center rounded-full">

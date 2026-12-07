@@ -24,7 +24,7 @@ export default function CoreFooter() {
     return (
       <footer className="py-10 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="pc-heading text-sm font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
+          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-sm font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
@@ -32,7 +32,7 @@ export default function CoreFooter() {
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                className="min-h-[44px] inline-flex items-center px-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
                 {page.title}
               </Link>
@@ -52,7 +52,7 @@ export default function CoreFooter() {
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-12 border-b border-[var(--pc-border)]">
             <div className="space-y-3">
-              <Link href={getStoreLink("/")} className="pc-heading text-lg font-bold uppercase tracking-[0.2em] text-[var(--pc-text)] inline-block">
+              <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-lg font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
                 {storeName}
               </Link>
               {description && (
@@ -61,12 +61,12 @@ export default function CoreFooter() {
             </div>
             <div className="space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 {footerPages.map((page) => (
                   <Link
                     key={page.slug}
                     href={getStoreLink(`/${page.slug}`)}
-                    className="text-xs text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                    className="min-h-[44px] inline-flex items-center text-xs text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
                   >
                     {page.title}
                   </Link>
@@ -77,7 +77,7 @@ export default function CoreFooter() {
               {showSocial && (
                 <SocialLinks
                   links={store?.social_links}
-                  className="flex flex-wrap items-center gap-5"
+                  className="flex flex-wrap items-center gap-4"
                   iconClassName="w-5 h-5"
                 />
               )}
@@ -90,7 +90,7 @@ export default function CoreFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="min-h-[44px] inline-flex items-center text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -140,12 +140,12 @@ export default function CoreFooter() {
         )}
 
         {footerPages.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 mb-12">
+          <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 mb-12">
             {footerPages.map((page) => (
               <Link
                 key={page.slug}
                 href={getStoreLink(`/${page.slug}`)}
-                className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                className="min-h-[44px] inline-flex items-center px-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
                 {page.title}
               </Link>
@@ -163,7 +163,7 @@ export default function CoreFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
               >
                 Built with PixeoCommerce
               </a>

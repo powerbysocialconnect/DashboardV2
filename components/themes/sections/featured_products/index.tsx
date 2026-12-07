@@ -239,7 +239,7 @@ export function FeaturedProductsSection({
           {ctaLabel && (
             <Link
               href={ctaLink}
-              className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+              className="min-h-[44px] inline-flex items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
             >
               {ctaLabel}
             </Link>

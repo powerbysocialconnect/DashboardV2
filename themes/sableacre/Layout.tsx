@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
@@ -49,14 +50,19 @@ export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
     >
       {children ??
         activeSections.map((section: any, idx: number) => (
-          <SectionRenderer
+          <div
             key={section.id || `${section.type}-${idx}`}
-            section={section}
-            products={isSiteMode ? [] : products}
-            categories={isSiteMode ? [] : categories}
-            currency={currency}
-            subdomain={subdomain}
-          />
+            data-pc-section={section.type}
+            style={{ display: "contents" }}
+          >
+            <SectionRenderer
+              section={section}
+              products={isSiteMode ? [] : products}
+              categories={isSiteMode ? [] : categories}
+              currency={currency}
+              subdomain={subdomain}
+            />
+          </div>
         ))}
     </ThemeFrame>
   );

@@ -68,6 +68,7 @@ export const sableacreTheme: ThemeDefinition = {
     orderNoteEnabled: true,
     orderNoteLabel: "Order note",
     upsellEnabled: true,
+    upsellMaxItems: 1,
     upsellHeading: "Complete the edit",
     deliveryNoteText: "Delivery calculated at checkout.",
   },
@@ -92,7 +93,7 @@ export const sableacreTheme: ThemeDefinition = {
       defaultBg: "#332A22",
       defaultTextColor: "#FFFFFF",
       marquee: true,
-      marqueeDefault: true,
+      marqueeDefault: false,
       marqueeSecondText: "Easy returns",
     }),
 
@@ -131,7 +132,7 @@ export const sableacreTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: true,
+        defaultEnabled: false,
         defaults: [
           { title: "UK DELIVERY", subtitle: "" },
           { title: "EASY RETURNS", subtitle: "" },
@@ -194,8 +195,8 @@ export const sableacreTheme: ThemeDefinition = {
               { label: "Centered", value: "centered" },
             ],
           },
-          { key: "carousel", label: "Scrolling Carousel", type: "boolean", defaultValue: true, helpText: "Show products in a swipeable row with arrows." },
-          { key: "showArrows", label: "Show Carousel Arrows", type: "boolean", defaultValue: true },
+          { key: "carousel", label: "Scrolling Carousel", type: "boolean", defaultValue: false, helpText: "Show products in a swipeable row with arrows." },
+          { key: "showArrows", label: "Show Carousel Arrows", type: "boolean", defaultValue: false },
           { key: "quickAddLabel", label: "Quick Add Label", type: "text", defaultValue: "Quick add +" },
         ],
       }),
@@ -203,7 +204,7 @@ export const sableacreTheme: ThemeDefinition = {
     ),
 
     createTestimonialsSection({
-      defaultEnabled: true,
+      defaultEnabled: false,
       defaultHeading: "Kind words",
       defaultItems: [
         { quote: "Rich enough for evenings, light enough for mornings.", name: "Sample customer" },
@@ -219,6 +220,7 @@ export const sableacreTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createSocialGallerySection({
+        defaultEnabled: false,
         defaultHeading: "@sableacre",
         defaultHandle: "Sample handle for the demo.",
         imageCount: 6,
@@ -246,7 +248,7 @@ export const sableacreTheme: ThemeDefinition = {
       ],
       defaultVariant: "split",
       extraFields: [
-        { key: "quote", label: "Editorial Note", type: "textarea", defaultValue: "Quiet notes on new rituals, once a month.", helpText: "Short brand line shown beside the signup form" },
+        { key: "quote", label: "Editorial Note", type: "textarea", defaultValue: "Creams, oils and cleansers for everyday use.", helpText: "Short brand line shown beside the signup form" },
         { key: "quoteCaption", label: "Editorial Note Caption", type: "text", defaultValue: "" },
         { key: "placeholder", label: "Email Placeholder", type: "text", defaultValue: "Email address" },
       ],
@@ -255,7 +257,7 @@ export const sableacreTheme: ThemeDefinition = {
     withFieldDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "Creams, oils and cleansers for everyday use.\nUnited Kingdom · GBP",
+        defaultBrandDescription: "Collection updates\nUnited Kingdom · GBP",
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
@@ -274,7 +276,7 @@ export const sableacreTheme: ThemeDefinition = {
               { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
             ],
           },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
         ],
       }),
       { style: "columns" }

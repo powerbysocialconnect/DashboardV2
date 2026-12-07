@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { planVariantMatrix, VariantLimitError, VARIANT_LIMIT, type VariantRow } from "@/lib/commerce/variantMatrix";
+import { planVariantMatrix, variantKey, VariantLimitError, VARIANT_LIMIT, type VariantRow } from "@/lib/commerce/variantMatrix";
 
 export type AttributeDisplay = "buttons" | "dropdown" | "swatch";
 
@@ -27,6 +27,8 @@ export interface VariantGroupValue {
 export interface VariantGroup {
   /** Stable client key for React lists. */
   key: string;
+  /** product_option_groups.id once saved; lets the RPC rename the group instead of replacing it. */
+  id?: string | null;
   name: string;
   attributeId: string | null;
   values: VariantGroupValue[];
@@ -42,30 +44,162 @@ export interface VariantsState {
   rows: VariantGridRow[];
   /** Combination count when it is over the limit, else null. */
   overLimit: number | null;
+  /**
+   * Rows that dropped out of the grid this session (value or option removed), by variant key.
+   * Re-adding the value restores them, so typed stock/SKU/price/image isn't lost.
+   */
+  stash?: Record<string, VariantGridRow>;
 }
 
-export const EMPTY_VARIANTS: VariantsState = { groups: [], rows: [], overLimit: null };
+export const EMPTY_VARIANTS: VariantsState = { groups: [], rows: [], overLimit: null, stash: {} };
+
+/**
+ * New rows start without their own price: empty means "use the product price" at checkout.
+ * (Copying the product price would freeze it, and on New product it is still 0.)
+ */
+export const NEW_VARIANT_DEFAULTS: Partial<VariantRow> = { price: null };
 
 export const VARIANT_LIMIT_MESSAGE = `Up to ${VARIANT_LIMIT} variants. Remove some option values.`;
 
 let keySeq = 0;
 export const newGroupKey = () => `g${Date.now().toString(36)}${(keySeq++).toString(36)}`;
 
-/** Re-plan the grid after the options change. Keeps typed data for surviving rows. */
+const lowerKeys = (o: Record<string, string>) =>
+  new Map(Object.entries(o || {}).map(([k, v]) => [k.trim().toLowerCase(), String(v).trim()]));
+
+/** Same value for every option both rows have, and at least one option in common. */
+function compatible(a: Record<string, string>, b: Record<string, string>): boolean {
+  const la = lowerKeys(a);
+  const lb = lowerKeys(b);
+  let shared = 0;
+  for (const [k, v] of la) {
+    if (!lb.has(k)) continue;
+    if (lb.get(k) !== v) return false;
+    shared++;
+  }
+  return shared > 0;
+}
+
+/**
+ * Re-plan the grid after the options change, losing as little typed data as possible:
+ * 1. rows whose combination survives keep everything (planVariantMatrix);
+ * 2. a combination that comes back (value removed, then added again) gets its stashed row;
+ * 3. after adding or removing an option, each old row carries over to the first new
+ *    combination that agrees with it (Clay / S -> Clay / S / Cotton), id included, so the
+ *    RPC updates that variant instead of replacing it.
+ * Rows that end up nowhere go to the stash. Turned-off rows are never carried, only stashed.
+ */
 export function replanRows(state: VariantsState, groups: VariantGroup[], defaults: Partial<VariantRow>): VariantsState {
+  let planned: VariantGridRow[];
   try {
-    const rows = planVariantMatrix(
+    planned = planVariantMatrix(
       groups.map((g) => ({ name: g.name, values: g.values.map((v) => v.value) })),
       state.rows,
       defaults
     ) as VariantGridRow[];
-    // Keep exactly one default when there are rows.
-    if (rows.length > 0 && !rows.some((r) => r.is_default)) rows[0] = { ...rows[0], is_default: true };
-    return { groups, rows, overLimit: null };
   } catch (err) {
-    if (err instanceof VariantLimitError) return { groups, rows: state.rows, overLimit: err.count };
+    if (err instanceof VariantLimitError) return { ...state, groups, overLimit: err.count };
     throw err;
   }
+
+  const plannedKeys = new Set(planned.map((r) => variantKey(r.options)));
+  const oldKeys = new Set(state.rows.map((r) => variantKey(r.options)));
+  const lost = state.rows.filter((r) => !plannedKeys.has(variantKey(r.options)));
+  const stash: Record<string, VariantGridRow> = { ...(state.stash || {}) };
+
+  const rows = planned.map((row) => {
+    const k = variantKey(row.options);
+    if (oldKeys.has(k)) return row;
+    const saved = stash[k];
+    if (saved) {
+      delete stash[k];
+      return { ...saved, options: row.options };
+    }
+    const i = lost.findIndex((o) => o.active !== false && compatible(o.options, row.options));
+    if (i >= 0) {
+      const [from] = lost.splice(i, 1);
+      return { ...from, options: row.options };
+    }
+    return row;
+  });
+  for (const o of lost) stash[variantKey(o.options)] = o;
+
+  // Keep exactly one default when there are rows.
+  if (rows.length > 0 && !rows.some((r) => r.is_default)) rows[0] = { ...rows[0], is_default: true };
+  if (rows.filter((r) => r.is_default).length > 1) {
+    let seen = false;
+    for (let i = 0; i < rows.length; i++) {
+      if (!rows[i].is_default) continue;
+      if (seen) rows[i] = { ...rows[i], is_default: false };
+      seen = true;
+    }
+  }
+  return { groups, rows, overLimit: null, stash };
+}
+
+/**
+ * Rename an option without losing variant data: rows and stash move to the new name, then the
+ * grid is re-planned. Returns null when another option already has that name (case-insensitive).
+ */
+export function renameGroup(
+  state: VariantsState,
+  key: string,
+  name: string,
+  defaults: Partial<VariantRow>
+): VariantsState | null {
+  const group = state.groups.find((g) => g.key === key);
+  if (!group) return state;
+  const from = group.name.trim();
+  const to = name.trim();
+  if (to && state.groups.some((g) => g.key !== key && g.name.trim().toLowerCase() === to.toLowerCase())) return null;
+  const groups = state.groups.map((g) => (g.key === key ? { ...g, name } : g));
+  if (!from || !to || from === to) return replanRows(state, groups, defaults);
+
+  const move = (o: Record<string, string>) => {
+    if (!(from in o)) return o;
+    const { [from]: v, ...rest } = o;
+    return { ...rest, [to]: v };
+  };
+  const rows = state.rows.map((r) => ({ ...r, options: move(r.options) }));
+  const stash: Record<string, VariantGridRow> = {};
+  for (const r of Object.values(state.stash || {})) {
+    const moved = { ...r, options: move(r.options) };
+    stash[variantKey(moved.options)] = moved;
+  }
+  return replanRows({ ...state, rows, stash }, groups, defaults);
+}
+
+/** Options the row has no value for (it was made before an option or value was removed). */
+export function missingOptions(row: VariantRow, groups: VariantGroup[]): string[] {
+  const have = lowerKeys(row.options);
+  return groups
+    .filter((g) => g.name.trim() && g.values.length)
+    .filter((g) => {
+      const v = have.get(g.name.trim().toLowerCase());
+      return !v || !g.values.some((x) => x.value.trim() === v);
+    })
+    .map((g) => g.name.trim());
+}
+
+/** Rows a change would drop that hold data the merchant typed (for a confirmation). */
+export function droppedRowsWithData(before: VariantsState, after: VariantsState): VariantGridRow[] {
+  // Rows that lost their place are exactly the ones replanRows just put in the stash
+  // (carried rows moved onto a new combination, so they don't count).
+  const newlyStashed = Object.entries(after.stash || {})
+    .filter(([k, r]) => before.stash?.[k] !== r)
+    .map(([, r]) => r);
+  return newlyStashed.filter((r) => {
+    return Boolean(
+      r.id ||
+        (r.sku && String(r.sku).trim()) ||
+        (r.barcode && String(r.barcode).trim()) ||
+        r.image_url ||
+        Number(r.stock ?? 0) > 0 ||
+        (r.price !== null && r.price !== undefined) ||
+        (r.sale_price !== null && r.sale_price !== undefined) ||
+        (r.cost !== null && r.cost !== undefined)
+    );
+  });
 }
 
 /** Blocking problems before save, or null. */
@@ -100,12 +234,15 @@ export function toSavePayload(state: VariantsState) {
   const groups = state.groups
     .filter((g) => g.name.trim() && g.values.length)
     .map((g) => ({
+      id: g.id ?? null,
       name: g.name.trim(),
       attribute_id: g.attributeId,
       values: g.values.map((v) => ({ value: v.value.trim(), attribute_value_id: v.attributeValueId })),
     }));
   const variants = groups.length === 0 ? [] : state.rows.map((r) => {
     const out: Record<string, unknown> = {
+      // Lets the RPC keep a variant whose options changed (an option was added or removed).
+      id: r.id ?? null,
       options: r.options,
       sku: r.sku || null,
       price: num(r.price),
@@ -191,6 +328,7 @@ export async function loadVariantsState(supabase: SupabaseClient, productId: str
     for (const v of vals) valueById.set(v.id, { group: g.name, value: v.value });
     return {
       key: newGroupKey(),
+      id: g.id,
       name: g.name,
       attributeId: g.attribute_id ?? null,
       values: vals.map((v: any) => ({ value: v.value, attributeValueId: v.attribute_value_id ?? null })),
@@ -230,7 +368,7 @@ export async function loadVariantsState(supabase: SupabaseClient, productId: str
     };
   });
 
-  return { groups, rows, overLimit: null };
+  return { groups, rows, overLimit: null, stash: {} };
 }
 
 /** Shape ProductContentSection's colourValues() expects. */

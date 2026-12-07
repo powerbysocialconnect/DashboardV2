@@ -58,6 +58,7 @@ function ValueRow({
   const [text, setText] = useState(value.value);
   const [hex, setHex] = useState(value.swatch_hex || "");
   const [image, setImage] = useState(value.image_url || "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     setText(value.value);
     setHex(value.swatch_hex || "");
@@ -75,6 +76,7 @@ function ValueRow({
   };
 
   const remove = async () => {
+    setConfirmDelete(false);
     const { error } = await supabase.from("store_attribute_values").delete().eq("id", value.id);
     if (error) toast.error("Could not delete the value");
     onChanged();
@@ -135,9 +137,25 @@ function ValueRow({
           />
         </>
       )}
-      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Delete ${value.value}`} onClick={remove}>
+      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Delete ${value.value}`} onClick={() => setConfirmDelete(true)}>
         <X className="h-4 w-4" />
       </Button>
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent className="w-[calc(100%-2rem)]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {value.value}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It is removed from {attribute.name}. Products that use it keep the value as their own option; it just stops being linked.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={remove}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

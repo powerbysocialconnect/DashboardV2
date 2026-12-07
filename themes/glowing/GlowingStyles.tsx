@@ -23,7 +23,7 @@ export default function GlowingStyles() {
 [data-pc-theme="glowing"] main h1.pc-heading { line-height: 1.02 !important; }
 @media (max-width: 767px) {
   [data-pc-theme="glowing"] header a,
-  [data-pc-theme="glowing"] footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  [data-pc-theme="glowing"] footer a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   [data-pc-theme="glowing"] footer a:has(> svg) { justify-content: center; min-width: 44px; }
 }
 `}</style>

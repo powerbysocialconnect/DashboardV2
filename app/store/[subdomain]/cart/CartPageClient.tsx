@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import OrderNoteField from "@/components/themes/shared/OrderNoteField";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
@@ -20,7 +22,10 @@ import { toCheckoutItem } from "@/lib/commerce/cartLine";
  */
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote } = useCart();
+  const storefront = useStorefrontOptional();
+  const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
+  const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
 
   const [isApplyingCode, setIsApplyingCode] = useState(false);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
@@ -58,6 +63,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((item) => toCheckoutItem(item as any)),
+          order_note: orderNoteOn ? orderNote || null : null,
           discount_code: discount?.code || null,
           ...(quotedCountry ? { shipping_address: { country: quotedCountry, postcode: null } } : {}),
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -288,6 +294,9 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       </div>
                     </div>
 
+                    {orderNoteOn && (
+                      <OrderNoteField label={orderNoteLabel} value={orderNote} onChange={setOrderNote} />
+                    )}
                     <button
                       onClick={handleProcessOrder}
                       disabled={isCheckoutLoading}

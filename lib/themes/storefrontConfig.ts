@@ -1,4 +1,5 @@
 import { getPath } from "@/lib/custom-storefront/paths";
+import { orderNotesEnabled } from "@/lib/orders/orderNote";
 import type { ContentDoc, TableValue } from "@/lib/custom-storefront/types";
 import type { ThemeDefinition } from "./types";
 
@@ -152,14 +153,18 @@ export function inheritStoreProductValue<T>(
 
 export function resolveCartDrawerConfig(
   themeDef?: ThemeDefinition | null,
-  settings?: Record<string, unknown> | null
+  settings?: Record<string, unknown> | null,
+  store?: { order_notes_enabled?: boolean | null } | null
 ): CartDrawerConfig {
   const settingsCart = asRecord(settings?.cartDrawer ?? settings?.cart);
-  return {
+  const merged: CartDrawerConfig = {
     ...DEFAULT_CART_DRAWER_CONFIG,
     ...(themeDef?.cartDrawer || {}),
     ...settingsCart,
   };
+  // Settings → Checkout "Order notes" wins over the theme default (NULL = follow the theme).
+  merged.orderNoteEnabled = orderNotesEnabled(store?.order_notes_enabled, merged.orderNoteEnabled);
+  return merged;
 }
 
 export function resolveProductPageConfig(

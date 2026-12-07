@@ -535,6 +535,8 @@ export interface MerchantAlertInput {
   currency: string;
   items: EmailItem[];
   deliveryMethod?: string | null;
+  /** Shopper's cart note, plain text (escaped here). */
+  customerNote?: string | null;
   total: number;
   dashboardUrl: string;
 }
@@ -564,6 +566,9 @@ export function renderMerchantAlert(input: MerchantAlertInput): RenderedEmail {
         (input.deliveryMethod
           ? `<div style="margin:14px 0;">${sub("Delivery method")}${e(input.deliveryMethod)}</div>`
           : `<div style="height:14px;"></div>`) +
+        (input.customerNote
+          ? `<div style="margin:0 0 14px;">${sub("Order note")}<span style="white-space:pre-line;word-break:break-word;">${e(input.customerNote)}</span></div>`
+          : "") +
         totalBlock(palette, total)
     ),
     footer: storeFooter(brand),
@@ -579,6 +584,7 @@ export function renderMerchantAlert(input: MerchantAlertInput): RenderedEmail {
     ...itemText(input.items, input.currency),
     "",
     input.deliveryMethod && `Delivery method: ${input.deliveryMethod}`,
+    input.customerNote && `Order note: ${input.customerNote}`,
     `Total: ${total}`,
     dashboard && `\nOpen in dashboard: ${dashboard}`,
     ...(brand.showPlatformBadge === false ? [] : ["", `Powered by PixeoCommerce: ${PIXEO_SITE_URL}`]),

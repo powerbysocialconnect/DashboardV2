@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import crypto from "crypto";
 import { z } from "zod";
 import { stripe } from "@/lib/stripe";
@@ -67,6 +68,8 @@ const CheckoutBodySchema = z.object({
     .nullable(),
   // uuid for shipping v2 / legacy methods; "legacy-free" for stores with no shipping set up.
   shipping_rate_id: z.string().trim().max(64).optional().nullable(),
+  /** Shopper's cart note (delivery instructions, gift note). Cleaned and capped at 500 below. */
+  order_note: z.string().max(5000).optional().nullable(),
 });
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -102,7 +105,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address } =
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note } =
       parsed.data;
 
     // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
@@ -359,6 +362,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         discount_code: discount_code || "",
         customer_name: `${customer_details?.firstName || ""} ${customer_details?.lastName || ""}`.trim(),
         customer_address: customer_details?.address || "",
+        ...(normalizeOrderNote(order_note) ? { order_note: normalizeOrderNote(order_note) } : {}),
         ...shippingChoice,
       },
     };

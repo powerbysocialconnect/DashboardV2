@@ -34,6 +34,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { OrderNotesCard } from "@/components/dashboard/settings/OrderNotesCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
   publishStoreStatusChange,
@@ -658,6 +659,8 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard

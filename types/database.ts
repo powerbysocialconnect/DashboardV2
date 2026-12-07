@@ -305,6 +305,8 @@ export interface Order {
   shipping_address: Record<string, unknown> | null;
   billing_address: Record<string, unknown> | null;
   notes: string | null;
+  /** Shopper's cart note (20261216_order_notes). */
+  customer_note?: string | null;
   // Fulfillment fields (additive — null/default for old rows)
   fulfillment_status: FulfillmentStatus;
   tracking_number: string | null;

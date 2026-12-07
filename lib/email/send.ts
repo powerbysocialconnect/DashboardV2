@@ -3,6 +3,7 @@
  * Every exported function swallows and logs its own errors, so an email problem
  * can never fail an order, webhook or fulfilment update.
  */
+import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { sendResendEmail, type ResendSendResult } from "@/lib/email/resend";
@@ -337,6 +338,7 @@ export async function sendNewOrderEmails(opts: {
       currency,
       items,
       deliveryMethod: shipping.method,
+      customerNote: normalizeOrderNote(session.metadata?.order_note),
       total,
       dashboardUrl: `${dashboardBase()}/dashboard/orders`,
     });

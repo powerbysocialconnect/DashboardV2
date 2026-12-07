@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -353,6 +354,7 @@ async function handleCheckoutCompleted(
     fulfillment_status: "unfulfilled",
     products: productsArray,
     address: addressObj,
+    customer_note: normalizeOrderNote(metadata.order_note),
   };
 
   try {

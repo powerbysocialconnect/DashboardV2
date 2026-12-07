@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import OrderNoteField from "@/components/themes/shared/OrderNoteField";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
@@ -20,7 +22,10 @@ import { toCheckoutItem } from "@/lib/commerce/cartLine";
  */
 function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote } = useCart();
+  const storefront = useStorefrontOptional();
+  const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
+  const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
 
   const [step, setStep] = useState<'shipping' | 'payment'>('shipping');
   const [isApplyingCode, setIsApplyingCode] = useState(false);
@@ -92,6 +97,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((item) => toCheckoutItem(item as any)),
+          order_note: orderNoteOn ? orderNote || null : null,
           discount_code: discount?.code || null,
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
@@ -450,6 +456,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 </div>
               </div>
 
+              {orderNoteOn && (
+                <OrderNoteField label={orderNoteLabel} value={orderNote} onChange={setOrderNote} />
+              )}
               {step === 'payment' && (
                 <div className="pt-4">
                   <button

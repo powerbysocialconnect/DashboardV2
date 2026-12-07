@@ -9,6 +9,7 @@ import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import OrderNoteField from "./OrderNoteField";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
@@ -51,6 +52,11 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const [isApplying, setIsApplying] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  // A saved note (from an earlier visit) opens the note box so the shopper can see it.
+  const hasNote = orderNote.trim().length > 0;
+  useEffect(() => {
+    if (hasNote) setNoteOpen(true);
+  }, [hasNote]);
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim()) return;
@@ -235,18 +241,20 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     <button
                       type="button"
                       onClick={() => setNoteOpen((prev) => !prev)}
+                      aria-expanded={noteOpen}
                       className="w-full min-h-[44px] py-2 flex items-center justify-between text-[11px] uppercase font-bold tracking-widest text-[var(--pc-text)]"
                     >
                       <span>{cartConfig.orderNoteLabel || "Order note"}</span>
-                      <span>{noteOpen ? "−" : "+"}</span>
+                      <span aria-hidden="true">{noteOpen ? "−" : "+"}</span>
                     </button>
                     {noteOpen && (
-                      <textarea
+                      <OrderNoteField
+                        className="mt-2"
                         rows={2}
+                        hideLabel
+                        label={cartConfig.orderNoteLabel || "Order note"}
                         value={orderNote}
-                        onChange={(e) => setOrderNote(e.target.value)}
-                        placeholder="Add delivery instructions or a gift note..."
-                        className="mt-2 w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[12px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
+                        onChange={setOrderNote}
                       />
                     )}
                   </div>

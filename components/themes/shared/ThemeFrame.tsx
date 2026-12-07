@@ -162,8 +162,8 @@ export function ThemeFrame({
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
   const cartDrawerConfig = useMemo(
-    () => resolveCartDrawerConfig(themeDef, settings),
-    [themeDef, settings]
+    () => resolveCartDrawerConfig(themeDef, settings, store),
+    [themeDef, settings, store]
   );
   const productPageConfig = useMemo(
     () => resolveProductPageConfig(themeDef, settings),

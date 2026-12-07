@@ -82,6 +82,7 @@ interface OrderDetailResponse {
       modifiers?: OrderItemModifier[] | null;
     }>;
     address?: Record<string, unknown> | null;
+    customer_note?: string | null;
   };
   items: OrderDetailItem[];
   events: OrderDetailEvent[];
@@ -518,6 +519,17 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
               )}
             </CardContent>
           </Card>
+
+          {order.customer_note && (
+            <Card data-order-note>
+              <CardHeader>
+                <CardTitle className="text-base">Order note</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-line break-words text-sm">{order.customer_note}</p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

@@ -644,14 +644,14 @@ export default function OrdersPage() {
                 </div>
               </div>
 
-              {selectedOrder.notes && (
+              {selectedOrder.customer_note && (
                 <>
                   <Separator />
                   <div>
                     <p className="mb-1 text-sm font-medium text-muted-foreground">
-                      Notes
+                      Order note
                     </p>
-                    <p className="break-words text-sm">{selectedOrder.notes}</p>
+                    <p className="whitespace-pre-line break-words text-sm">{selectedOrder.customer_note}</p>
                   </div>
                 </>
               )}

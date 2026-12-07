@@ -10,12 +10,13 @@ import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 
 /**
  * CART CONTENT COMPONENT
  * This component uses useCart and is wrapped by CartProvider inside CoreLayout
  */
-function CartContent({ store, subdomain, shippingMethods }: { store: any, subdomain: string, shippingMethods: any[] }) {
+function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
   const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount } = useCart();
 
@@ -24,7 +25,9 @@ function CartContent({ store, subdomain, shippingMethods }: { store: any, subdom
   const [promoCode, setPromoCode] = useState("");
   const [showPromoInput, setShowPromoInput] = useState(false);
 
-  const cheapestShipping = shippingMethods[0]?.rate || 0;
+  // Estimate for the store's default destination; checkout charges the same engine's price.
+  const quote = useShippingQuote({ storeId: store?.id, items, discountCode: discount?.code || null });
+  const cheapestShipping = quote.options[0]?.amount || 0;
   const finalTotal = total + cheapestShipping;
 
   const handleApplyPromo = async () => {
@@ -296,7 +299,6 @@ export default function CartPage() {
 
   const [store, setStore] = useState<any>(null);
   const [themeCode, setThemeCode] = useState<string>("core");
-  const [shippingMethods, setShippingMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -309,13 +311,7 @@ export default function CartPage() {
 
       if (storeData) {
         setStore(storeData);
-        const [{ data: shippingData }, { data: themeConfig }] = await Promise.all([
-          supabase
-            .from("shipping_methods")
-            .select("*")
-            .eq("store_id", storeData.id)
-            .eq("active", true)
-            .order("rate", { ascending: true }),
+        const [{ data: themeConfig }] = await Promise.all([
           supabase
             .from("store_theme_configs")
             .select("theme_code")
@@ -323,9 +319,6 @@ export default function CartPage() {
             .maybeSingle(),
         ]);
 
-        if (shippingData) {
-          setShippingMethods(shippingData);
-        }
         if (themeConfig?.theme_code) {
           setThemeCode(themeConfig.theme_code);
         }
@@ -347,7 +340,7 @@ export default function CartPage() {
 
   return (
     <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
-      <CartContent store={store} subdomain={subdomain} shippingMethods={shippingMethods} />
+      <CartContent store={store} subdomain={subdomain} />
     </ThemeShell>
   );
 }

@@ -10,12 +10,13 @@ import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
+import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 
 /**
  * CHECKOUT CONTENT COMPONENT
  * Handles 2 Steps: 'shipping' and 'payment'
  */
-function CheckoutContent({ store, subdomain, shippingMethods }: { store: any, subdomain: string, shippingMethods: any[] }) {
+function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
   const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart } = useCart();
 
@@ -37,7 +38,27 @@ function CheckoutContent({ store, subdomain, shippingMethods }: { store: any, su
     country: "GB"
   });
 
-  const [selectedShippingId, setSelectedShippingId] = useState<string>(shippingMethods[0]?.id || "");
+  // Delivery options are quoted on the server for this address (same engine as the charge).
+  const quote = useShippingQuote({
+    storeId: store?.id,
+    items,
+    country: form.country,
+    postcode: form.zip,
+    discountCode: discount?.code || null,
+  });
+  const shippingMethods = quote.options.map((o) => ({
+    id: o.rateId,
+    name: o.name,
+    rate: o.amount,
+    description: o.estimatedDays || (o.kind === "pickup" ? "Collect in person" : ""),
+  }));
+  const [selectedShippingId, setSelectedShippingId] = useState<string>("");
+  useEffect(() => {
+    if (!shippingMethods.some((m) => m.id === selectedShippingId)) {
+      setSelectedShippingId(shippingMethods[0]?.id || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote.options]);
   const selectedShipping = shippingMethods.find(m => m.id === selectedShippingId);
   const shippingCost = selectedShipping?.rate || 0;
 
@@ -74,7 +95,8 @@ function CheckoutContent({ store, subdomain, shippingMethods }: { store: any, su
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
           customer_details: form,
-          shipping_rate_id: selectedShippingId
+          shipping_address: { country: form.country, postcode: form.zip || null },
+          shipping_rate_id: selectedShippingId || null
         }),
       });
 
@@ -299,6 +321,12 @@ function CheckoutContent({ store, subdomain, shippingMethods }: { store: any, su
                 <div className="space-y-8 pt-6">
                   <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">02. Delivery Method</h3>
                   <div className="space-y-4">
+                    {quote.error && (
+                      <p role="alert" className="text-[13px] font-medium text-red-600">{quote.error}</p>
+                    )}
+                    {quote.nothingToShip && (
+                      <p className="text-[13px] text-gray-500">Nothing in your bag needs delivery.</p>
+                    )}
                     {shippingMethods.map((method) => (
                       <button
                         key={method.id}
@@ -326,7 +354,7 @@ function CheckoutContent({ store, subdomain, shippingMethods }: { store: any, su
                       toast.error("Please fill in the required fields");
                       return;
                     }
-                    if (!selectedShippingId) {
+                    if (!selectedShippingId && !quote.nothingToShip) {
                       toast.error("Please select a delivery method");
                       return;
                     }
@@ -543,7 +571,6 @@ export default function CheckoutPage() {
 
   const [store, setStore] = useState<any>(null);
   const [themeCode, setThemeCode] = useState<string>("core");
-  const [shippingMethods, setShippingMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -560,13 +587,7 @@ export default function CheckoutPage() {
           setLoading(false);
           return;
         }
-        const [{ data: shippingData }, { data: themeConfig }] = await Promise.all([
-          supabase
-            .from("shipping_methods")
-            .select("*")
-            .eq("store_id", storeData.id)
-            .eq("active", true)
-            .order("rate", { ascending: true }),
+        const [{ data: themeConfig }] = await Promise.all([
           supabase
             .from("store_theme_configs")
             .select("theme_code")
@@ -574,9 +595,6 @@ export default function CheckoutPage() {
             .maybeSingle(),
         ]);
 
-        if (shippingData) {
-          setShippingMethods(shippingData);
-        }
         if (themeConfig?.theme_code) {
           setThemeCode(themeConfig.theme_code);
         }
@@ -606,7 +624,7 @@ export default function CheckoutPage() {
 
   return (
     <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
-      <CheckoutContent store={store} subdomain={subdomain} shippingMethods={shippingMethods} />
+      <CheckoutContent store={store} subdomain={subdomain} />
     </ThemeShell>
   );
 }

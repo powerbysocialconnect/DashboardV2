@@ -1,0 +1,86 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+export interface ClientShippingOption {
+  rateId: string;
+  name: string;
+  amount: number;
+  estimatedDays: string | null;
+  kind: string;
+}
+
+export interface ShippingQuoteState {
+  loading: boolean;
+  options: ClientShippingOption[];
+  freeShipping: { threshold: number; remaining: number } | null;
+  /** Countries the store ships to. */
+  countries: string[];
+  /** Set when the destination can't be served (e.g. "We don't ship to this address yet."). */
+  error: string | null;
+  /** Nothing in the bag needs delivery (digital only). */
+  nothingToShip: boolean;
+}
+
+const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: null, countries: [], error: null, nothingToShip: false };
+
+/**
+ * Live shipping quote from /api/headless/stores/:id/shipping-quote — the same
+ * engine checkout uses to charge. Debounced; ignores stale responses.
+ */
+export function useShippingQuote(input: {
+  storeId: string | null | undefined;
+  items: { product_id: string; variant_id?: string | null; quantity: number }[];
+  country?: string | null;
+  postcode?: string | null;
+  discountCode?: string | null;
+  enabled?: boolean;
+}): ShippingQuoteState {
+  const [state, setState] = useState<ShippingQuoteState>(EMPTY);
+  const body = useMemo(
+    () =>
+      JSON.stringify({
+        items: input.items.map((i) => ({ productId: i.product_id, variantId: i.variant_id || null, quantity: i.quantity })),
+        dest: input.country ? { country: input.country, postcode: input.postcode || null } : null,
+        discount_code: input.discountCode || null,
+      }),
+    [input.items, input.country, input.postcode, input.discountCode]
+  );
+
+  useEffect(() => {
+    if (!input.storeId || input.enabled === false) return;
+    let cancelled = false;
+    setState((s) => ({ ...s, loading: true }));
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/headless/stores/${input.storeId}/shipping-quote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (data?.ok) {
+          setState({ loading: false, options: data.options || [], freeShipping: data.freeShipping ?? null, countries: data.countries || [], error: null, nothingToShip: false });
+        } else {
+          setState({
+            loading: false,
+            options: [],
+            freeShipping: null,
+            countries: data?.countries || [],
+            error: data?.reason === "nothing_to_ship" ? null : data?.message || data?.error?.message || "Could not calculate delivery.",
+            nothingToShip: data?.reason === "nothing_to_ship",
+          });
+        }
+      } catch {
+        if (!cancelled) setState({ ...EMPTY, error: "Could not calculate delivery." });
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [input.storeId, input.enabled, body]);
+
+  return state;
+}

@@ -1,0 +1,132 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { handleHeadlessOptions, HEADLESS_NO_STORE_HEADER, headlessJson } from "@/lib/headless/http";
+import { assertStorePublic } from "@/lib/headless/storeGate";
+import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
+import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
+import { discountAmount } from "@/lib/discounts/discountAmount";
+import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { defaultShippingCountry, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
+
+/**
+ * POST { items, dest?: { country, postcode? }, discount_code? }
+ * → { ok, options, freeShipping, countries, dest } or { ok: false, reason, message }.
+ * Same engine as checkout, so the cart, the free-shipping bar and the charge agree.
+ */
+
+const BodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().uuid(),
+        variantId: z.string().uuid().optional().nullable(),
+        quantity: z.number().int().min(1).max(99).optional().default(1),
+      })
+    )
+    .max(50),
+  dest: z
+    .object({ country: z.string().trim().length(2), postcode: z.string().trim().max(20).optional().nullable() })
+    .optional()
+    .nullable(),
+  discount_code: z.string().trim().max(100).optional().nullable(),
+});
+
+const MESSAGES: Record<string, string> = {
+  no_zone: "We don't ship to this address yet.",
+  no_rate: "No delivery option fits this order. Please contact the store.",
+  nothing_to_ship: "Nothing in your bag needs delivery.",
+};
+
+export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  return handleHeadlessOptions(request, params.id);
+}
+
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id: storeId } = await props.params;
+  const gate = await assertStorePublic(request, storeId);
+  if (!gate.ok) return gate.response;
+  const corsHeaders = gate.corsHeaders;
+  const reply = (body: unknown, status = 200) =>
+    headlessJson(body, { status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders });
+
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return reply({ error: { code: "BAD_REQUEST", message: "Invalid JSON request body." } }, 400);
+  }
+  const parsed = BodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return reply({ error: { code: "BAD_REQUEST", message: parsed.error.issues[0]?.message || "Invalid request." } }, 400);
+  }
+  const { items, dest, discount_code } = parsed.data;
+
+  try {
+    const admin = createAdminClient();
+    const profiles = await loadShippingConfig(admin, storeId);
+    const countries = shippingCountries(profiles);
+    const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles) || "", postcode: null };
+
+    if (items.length === 0) {
+      return reply({ ok: true, options: [], freeShipping: null, countries, dest: destination });
+    }
+
+    const productIds = Array.from(new Set(items.map((i) => i.productId)));
+    const { data: rows, error } = await admin
+      .from("products")
+      .select(CHECKOUT_PRODUCT_SELECT)
+      .in("id", productIds)
+      .eq("store_id", storeId);
+    if (error) throw new Error(error.message);
+
+    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date());
+    if (!built.ok) {
+      return reply({ error: { code: built.code, message: built.message } }, built.status);
+    }
+
+    let off = 0;
+    let freeShippingCoupon = false;
+    if (discount_code) {
+      const result = await lookupAndValidateDiscount(admin, storeId, discount_code);
+      if (result.valid && (!result.discount.min_order_amount || built.subtotal >= Number(result.discount.min_order_amount))) {
+        const { data: d } = await admin.from("discounts").select("free_shipping, percentage, amount").eq("id", result.discount.id).single();
+        freeShippingCoupon = Boolean(d?.free_shipping);
+        off = discountAmount({ type: result.discount.type, value: result.discount.value, percentage: d?.percentage, amount: d?.amount }, built.subtotal);
+      }
+    }
+
+    const byId = new Map<string, any>((rows || []).map((p: any) => [p.id, p]));
+    const quote = quoteShipping({
+      lines: built.lines.map((l) => ({
+        productId: l.productId,
+        qty: l.quantity,
+        unitPrice: l.unitAmount,
+        weightKg: l.weightKg,
+        requiresShipping: l.requiresShipping,
+        profileId: byId.get(l.productId)?.shipping_profile_id ?? null,
+      })),
+      discountedSubtotal: Math.max(0, built.subtotal - off),
+      dest: destination,
+      profiles,
+      freeShippingCoupon,
+    });
+
+    if (!quote.ok) {
+      return reply({ ok: false, reason: quote.reason, message: MESSAGES[quote.reason], countries, dest: destination });
+    }
+    return reply({
+      ok: true,
+      options: quote.options,
+      freeShipping: quote.freeShipping,
+      subtotal: built.subtotal,
+      discount: off,
+      countries,
+      dest: destination,
+    });
+  } catch (err) {
+    console.error("[headless-shipping-quote]", err);
+    return reply({ error: { code: "INTERNAL_SERVER_ERROR", message: "Could not calculate delivery." } }, 500);
+  }
+}

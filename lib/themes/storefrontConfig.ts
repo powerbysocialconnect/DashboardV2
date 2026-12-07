@@ -9,6 +9,8 @@ export interface CartDrawerConfig {
   title: string;
   freeDeliveryEnabled: boolean;
   freeDeliveryThreshold: number;
+  /** "shipping_rates" (default): threshold from the store's "free over" shipping rate; "theme": use freeDeliveryThreshold. */
+  freeDeliverySource?: "shipping_rates" | "theme";
   freeDeliveryRemainingMessage: string;
   freeDeliveryUnlockedMessage: string;
   orderNoteEnabled: boolean;
@@ -79,6 +81,7 @@ export const DEFAULT_CART_DRAWER_CONFIG: CartDrawerConfig = {
   title: "",
   freeDeliveryEnabled: false,
   freeDeliveryThreshold: 75,
+  freeDeliverySource: "shipping_rates",
   freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
   freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
   orderNoteEnabled: true,

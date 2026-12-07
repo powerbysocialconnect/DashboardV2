@@ -11,6 +11,8 @@ import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
+import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { resolveFreeBar } from "@/lib/shipping/freeBar";
 
 export interface CartDrawerProps {
   currency?: string;
@@ -92,6 +94,16 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   }, [cartConfig.upsellEnabled, cartConfig.upsellMaxItems, cartConfig.upsellSource, cartConfig.upsellProductIds, products, items]);
 
   const itemHref = (id: string) => getStoreLink(`/product/${id}`);
+
+  // Free-shipping bar reads the store's real free_over rate (same engine as checkout).
+  const freeBarWanted =
+    Boolean(cartConfig.freeDeliveryEnabled) && (cartConfig.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
+  const shippingQuote = useShippingQuote({
+    storeId: ctx?.isPreview ? null : ctx?.store?.id,
+    items,
+    discountCode: discount?.code || null,
+    enabled: freeBarWanted && isCartOpen && items.length > 0,
+  });
   const checkoutHref = getStoreLink("/checkout");
 
   if (ctx?.isSiteMode || isSiteModeStore(ctx?.store) || cartConfig.cartType === "page") {
@@ -99,16 +111,18 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   }
 
   const drawerTitle = cartConfig.title?.trim() || t.shoppingCart;
-  const threshold = Math.max(0, Number(cartConfig.freeDeliveryThreshold) || 0);
-  const showFreeDelivery = cartConfig.freeDeliveryEnabled && threshold > 0;
-  const remaining = Math.max(0, threshold - subtotal);
-  const deliveryUnlocked = subtotal >= threshold;
-  const progressPercent = threshold > 0 ? Math.min(100, Math.round((subtotal / threshold) * 100)) : 100;
-  const deliveryStatusText = deliveryUnlocked
-    ? cartConfig.freeDeliveryUnlockedMessage
-    : cartConfig.freeDeliveryRemainingMessage
-        .replace("{amount}", formatPrice(remaining, currency))
-        .replace("{threshold}", formatPrice(threshold, currency));
+  const freeBar = resolveFreeBar({
+    config: cartConfig,
+    quoteFree: shippingQuote.freeShipping,
+    subtotal: typeof total === "number" ? total : subtotal,
+    format: (n) => formatPrice(n, currency),
+  });
+  const threshold = freeBar.threshold;
+  const showFreeDelivery = freeBar.show;
+  const remaining = freeBar.remaining;
+  const deliveryUnlocked = freeBar.unlocked;
+  const progressPercent = freeBar.percent;
+  const deliveryStatusText = freeBar.message;
 
   return (
     <>

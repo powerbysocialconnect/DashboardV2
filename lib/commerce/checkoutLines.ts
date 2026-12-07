@@ -31,7 +31,7 @@ export type CheckoutLinesResult =
 export const CHECKOUT_PRODUCT_SELECT = `
   id, name, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at,
   image_urls, stock, status, visibility, active, track_inventory, inventory_policy,
-  requires_shipping, product_type, weight,
+  requires_shipping, product_type, weight, shipping_profile_id,
   product_variants(
     id, sku, price, compare_at_price, stock, image_url, active,
     product_variant_options(product_option_values(value, product_option_groups(name)))

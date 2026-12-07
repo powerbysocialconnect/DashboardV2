@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { stripe } from "@/lib/stripe";
@@ -16,6 +16,10 @@ import {
 import { assertStoreCanSell } from "@/lib/headless/storeGate";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { toMinorUnits } from "@/lib/commerce/pricing";
+import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
+import { discountAmount } from "@/lib/discounts/discountAmount";
+import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -39,13 +43,23 @@ const CheckoutBodySchema = z.object({
       firstName: z.string().max(100).optional(),
       lastName: z.string().max(100).optional(),
       address: z.string().max(500).optional(),
+      city: z.string().max(100).optional(),
+      postcode: z.string().max(20).optional(),
+      zip: z.string().max(20).optional(),
+      country: z.string().max(2).optional(),
     })
     .optional(),
-  shipping_rate_id: z.string().uuid().optional().nullable(),
+  /** Destination used to quote shipping. Falls back to customer_details, then the store's default country. */
+  shipping_address: z
+    .object({
+      country: z.string().trim().length(2),
+      postcode: z.string().trim().max(20).optional().nullable(),
+    })
+    .optional()
+    .nullable(),
+  // uuid for shipping v2 / legacy methods; "legacy-free" for stores with no shipping set up.
+  shipping_rate_id: z.string().trim().max(64).optional().nullable(),
 });
-
-// shipping_methods has no country column yet; narrowed from 32 countries to UK/IE until per-store shipping zones are added.
-const ALLOWED_SHIPPING_COUNTRIES = ["GB", "IE"] as const;
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -80,7 +94,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id } =
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address } =
       parsed.data;
 
     // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
@@ -141,34 +155,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    // 2. Fetch Shipping Method if provided (scoped to storeId)
-    let shippingRateData = null;
-    let shippingChoice: Record<string, string> = {};
-    if (shipping_rate_id) {
-      const { data: shippingMethod } = await supabase
-        .from("shipping_methods")
-        .select("*")
-        .eq("id", shipping_rate_id)
-        .eq("store_id", storeId)
-        .single();
-
-      if (shippingMethod) {
-        // Kept on the session for the order emails; orders have no column for either.
-        shippingChoice = {
-          shipping_method: String(shippingMethod.name || "").slice(0, 500),
-          delivery_estimate: String(shippingMethod.estimated_days || "").slice(0, 500),
-        };
-        shippingRateData = {
-          display_name: shippingMethod.name,
-          type: "fixed_amount" as const,
-          fixed_amount: {
-            amount: Math.round(shippingMethod.rate * 100),
-            currency,
-          },
-        };
-      }
-    }
-
     // 3. Build line items on the server: price (incl. scheduled sales), availability and stock
     //    all come from the database via the shared commerce rules.
     const productIds = Array.from(new Set(items.map((i) => i.productId)));
@@ -198,7 +184,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const needsShipping = built.needsShipping;
     const lineItems = built.lines.map((line) => ({
       price_data: {
         currency,
@@ -215,46 +200,86 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       quantity: line.quantity,
     }));
 
-    // 4. Handle Discount Code
-    let couponId = null;
+    // 4. Discount: validated on the server (active, dates, usage, minimum).
+    let couponId: string | null = null;
+    let discountOff = 0;
+    let freeShippingCoupon = false;
 
     if (discount_code) {
-      const { data: discount } = await supabase
+      const result = await lookupAndValidateDiscount(supabase, storeId, discount_code);
+      if (!result.valid) {
+        return headlessJson(
+          { error: { code: "INVALID_DISCOUNT_CODE", message: result.message } },
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
+      const { data: discountRow } = await supabase
         .from("discounts")
-        .select("stripe_coupon_id, min_order_amount, is_active")
-        .eq("store_id", storeId)
-        .eq("code", discount_code.toUpperCase())
+        .select("stripe_coupon_id, free_shipping, percentage, amount")
+        .eq("id", result.discount.id)
         .single();
-
-      if (discount && discount.is_active) {
-        const subtotal =
-          lineItems.reduce((acc, item) => acc + item.price_data.unit_amount * item.quantity, 0) /
-          100;
-        if (!discount.min_order_amount || subtotal >= discount.min_order_amount) {
-          couponId = discount.stripe_coupon_id;
-        } else {
-          return NextResponse.json(
-            {
-              error: {
-                code: "DISCOUNT_MIN_AMOUNT_NOT_MET",
-                message: `Discount code requires a minimum order of ${discount.min_order_amount}`,
-              },
-            },
-            { status: 400 }
-          );
-        }
-      } else {
-        return NextResponse.json(
+      if (result.discount.min_order_amount && built.subtotal < Number(result.discount.min_order_amount)) {
+        return headlessJson(
           {
             error: {
-              code: "INVALID_DISCOUNT_CODE",
-              message: "The discount code provided is invalid or expired.",
+              code: "DISCOUNT_MIN_AMOUNT_NOT_MET",
+              message: `Discount code requires a minimum order of ${result.discount.min_order_amount}`,
             },
           },
-          { status: 400 }
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
+      couponId = discountRow?.stripe_coupon_id ?? null;
+      freeShippingCoupon = Boolean(discountRow?.free_shipping);
+      discountOff = discountAmount(
+        { type: result.discount.type, value: result.discount.value, percentage: discountRow?.percentage, amount: discountRow?.amount },
+        built.subtotal
+      );
+      if (!couponId && discountOff > 0) {
+        // A code with no Stripe coupon would be shown to the shopper but not applied by Stripe.
+        console.error("[headless-checkout] discount has no stripe_coupon_id", { storeId, discountId: result.discount.id });
+        return headlessJson(
+          { error: { code: "INVALID_DISCOUNT_CODE", message: "This discount code can't be used right now." } },
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
         );
       }
     }
+
+    // 4b. Shipping: quoted on the server from the store's zones and rates (after discounts).
+    const profiles = await loadShippingConfig(supabase, storeId);
+    const productById = new Map<string, any>((productRows || []).map((p: any) => [p.id, p]));
+    const shipping = resolveCheckoutShipping({
+      lines: built.lines.map((l) => ({
+        productId: l.productId,
+        qty: l.quantity,
+        unitPrice: l.unitAmount,
+        weightKg: l.weightKg,
+        requiresShipping: l.requiresShipping,
+        profileId: productById.get(l.productId)?.shipping_profile_id ?? null,
+      })),
+      discountedSubtotal: Math.max(0, built.subtotal - discountOff),
+      dest: shipping_address ?? {
+        country: customer_details?.country,
+        postcode: customer_details?.postcode || customer_details?.zip || null,
+      },
+      profiles,
+      freeShippingCoupon,
+      requestedRateId: shipping_rate_id,
+    });
+    if (!shipping.ok) {
+      return headlessJson(
+        { error: { code: shipping.code, message: shipping.message } },
+        { status: shipping.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+    // Kept on the session for the order emails; orders have no column for either.
+    const shippingChoice: Record<string, string> = shipping.option
+      ? {
+          shipping_method: shipping.option.name.slice(0, 500),
+          delivery_estimate: String(shipping.option.estimatedDays || "").slice(0, 500),
+          shipping_rate_id: shipping.option.rateId.slice(0, 64),
+        }
+      : {};
 
     // 5. Validate return URLs against the store's own origins
     const storeOriginInput = {
@@ -309,17 +334,25 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         discount_code: discount_code || "",
         customer_name: `${customer_details?.firstName || ""} ${customer_details?.lastName || ""}`.trim(),
         customer_address: customer_details?.address || "",
-        ...(needsShipping ? shippingChoice : {}),
+        ...shippingChoice,
       },
     };
 
-    if (needsShipping) {
-      sessionParams.shipping_address_collection = {
-        allowed_countries: [...ALLOWED_SHIPPING_COUNTRIES],
-      };
-      if (shippingRateData) {
-        sessionParams.shipping_options = [{ shipping_rate_data: shippingRateData }];
+    if (shipping.option) {
+      if (shipping.collectShippingAddress) {
+        sessionParams.shipping_address_collection = { allowed_countries: shipping.allowedCountries };
+      } else {
+        sessionParams.billing_address_collection = "required";
       }
+      sessionParams.shipping_options = [
+        {
+          shipping_rate_data: {
+            display_name: shipping.option.name,
+            type: "fixed_amount" as const,
+            fixed_amount: { amount: toMinorUnits(shipping.option.amount), currency },
+          },
+        },
+      ];
     } else {
       sessionParams.billing_address_collection = "required";
     }

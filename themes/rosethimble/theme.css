@@ -89,3 +89,10 @@
 [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 .grid [class*="aspect-[4/5]"] { aspect-ratio: 431 / 218 !important; }
 [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 h2.pc-heading { font-size: clamp(28px, 3vw, 44px) !important; }
 [data-pc-theme="rosethimble"] .max-w-7xl.mx-auto.py-12 button[class*="bg-[var(--pc-accent)]"] { border-radius: 9999px !important; font-size: 15px !important; min-height: 48px; }
+
+/* Header on phones: keep the store name, Search, Wishlist and Bag on one line */
+@media (max-width: 480px) {
+  [data-pc-theme="rosethimble"] header button[aria-label],
+  [data-pc-theme="rosethimble"] header a[data-pc-wishlist-link] { font-size: 13px !important; padding-left: 3px !important; padding-right: 3px !important; white-space: nowrap; }
+  [data-pc-theme="rosethimble"] header a span.pc-heading { font-size: clamp(15px, 4.1vw, 20px) !important; }
+}

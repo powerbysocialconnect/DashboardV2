@@ -9,6 +9,7 @@ import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import RosethimbleStyles from "./RosethimbleStyles";
 
@@ -90,6 +91,7 @@ export default function RosethimbleHeader() {
                 >
                   Search
                 </button>
+                <WishlistLink display="text" />
                 <button
                   type="button"
                   onClick={handleCartClick}
@@ -109,6 +111,7 @@ export default function RosethimbleHeader() {
                 >
                   <Search className="w-5 h-5" />
                 </button>
+                <WishlistLink display="icon" />
                 <button
                   type="button"
                   onClick={handleCartClick}

@@ -137,14 +137,14 @@ export function ParcelPresets({
         {parcels.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
             <div className="min-w-0">
-              <p className="break-words font-medium">
+              <div className="break-words font-medium">
                 {p.name}
                 {p.is_default && (
                   <Badge variant="secondary" className="ml-2">
                     Default
                   </Badge>
                 )}
-              </p>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {p.length_cm} × {p.width_cm} × {p.height_cm} cm · {p.weight_kg} kg empty
               </p>

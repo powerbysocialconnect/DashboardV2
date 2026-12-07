@@ -143,14 +143,14 @@ export function PickupLocations({
         {pickups.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
             <div className="min-w-0">
-              <p className="break-words font-medium">
+              <div className="break-words font-medium">
                 {p.name}
                 {!p.active && (
                   <Badge variant="secondary" className="ml-2">
                     Off
                   </Badge>
                 )}
-              </p>
+              </div>
               <p className="break-words text-sm text-muted-foreground">
                 {[p.address?.line1, p.address?.city, p.address?.postcode].filter(Boolean).join(", ") || "No address"}
               </p>

@@ -159,14 +159,14 @@ export function ProfileZones({
               {z.shipping_rates.map((r, ri) => (
                 <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-2 pl-3">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-medium">
+                    <div className="break-words text-sm font-medium">
                       {r.name} <Badge variant="outline" className="ml-1">{RATE_KIND_LABELS[r.kind]}</Badge>
                       {!r.active && (
                         <Badge variant="secondary" className="ml-1">
                           Off
                         </Badge>
                       )}
-                    </p>
+                    </div>
                     <p className="break-words text-sm text-muted-foreground">
                       {rateSummary(r, currency)}
                       {r.estimated_days ? ` · ${r.estimated_days}` : ""}

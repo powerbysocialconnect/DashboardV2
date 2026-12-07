@@ -101,7 +101,7 @@ export function RateEditor({
           <div className="space-y-2">
             <Label>Type</Label>
             <Select value={kind} onValueChange={(v) => setKind(v as RateRow["kind"])}>
-              <SelectTrigger className="min-h-11">
+              <SelectTrigger className="min-h-11" aria-label="Type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -141,7 +141,7 @@ export function RateEditor({
                 <p className="text-sm text-muted-foreground">Add a pickup location first, further down this page.</p>
               ) : (
                 <Select value={pickupId} onValueChange={setPickupId}>
-                  <SelectTrigger className="min-h-11">
+                  <SelectTrigger className="min-h-11" aria-label="Pickup location">
                     <SelectValue placeholder="Choose a location" />
                   </SelectTrigger>
                   <SelectContent>

@@ -1,4 +1,4 @@
-import { defaultShippingCountry, quoteShipping, type QuoteLine, type ShippingOption } from "./quote";
+import { defaultShippingCountry, quoteShipping, shippingCountries, type QuoteLine, type ShippingOption } from "./quote";
 import type { Destination, ShippingProfile } from "./types";
 
 export type CheckoutShippingResult =
@@ -28,6 +28,7 @@ export function resolveCheckoutShipping(input: {
     return { ok: true, option: null, allowedCountries: [], collectShippingAddress: false };
   }
 
+  const hasDest = Boolean(input.dest?.country);
   const country = (input.dest?.country || defaultShippingCountry(input.profiles) || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(country)) {
     return { ok: false, status: 409, code: "NO_SHIPPING_ZONE", message: "We don't ship to this address yet." };
@@ -60,10 +61,27 @@ export function resolveCheckoutShipping(input: {
     option = chosen;
   }
 
+  // With an address, Stripe is locked to that country. Without one (e.g. straight from the cart),
+  // allow every country where the same rate costs the same, so the charge still matches the quote.
+  let allowedCountries = [country];
+  if (!hasDest) {
+    allowedCountries = shippingCountries(input.profiles).filter((c) => {
+      if (c === country) return true;
+      const q = quoteShipping({
+        lines: input.lines,
+        discountedSubtotal: input.discountedSubtotal,
+        dest: { country: c, postcode: null },
+        profiles: input.profiles,
+        freeShippingCoupon: input.freeShippingCoupon,
+      });
+      return q.ok && q.options.some((o) => o.rateId === option.rateId && o.amount === option.amount);
+    });
+  }
+
   return {
     ok: true,
     option,
-    allowedCountries: [country],
+    allowedCountries,
     collectShippingAddress: option.kind !== "pickup",
   };
 }

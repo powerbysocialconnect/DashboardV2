@@ -15,6 +15,7 @@ import {
 } from "@/lib/headless/http";
 import { assertStoreCanSell } from "@/lib/headless/storeGate";
 import { describeModifiers, encodeModifiersMetadata } from "@/lib/commerce/modifiers";
+import { pickupMetadata, type PickupLocationRow } from "@/lib/shipping/pickup";
 import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
@@ -280,12 +281,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         { status: shipping.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
-    // Kept on the session for the order emails; orders have no column for either.
+    // Pickup: the chosen location (same store, active) travels with the session.
+    let pickupLocation: PickupLocationRow | null = null;
+    if (shipping.option?.kind === "pickup" && shipping.option.pickupLocationId) {
+      const { data: loc } = await supabase
+        .from("pickup_locations")
+        .select("id, name, address, instructions")
+        .eq("id", shipping.option.pickupLocationId)
+        .eq("store_id", storeId)
+        .eq("active", true)
+        .maybeSingle();
+      pickupLocation = (loc as PickupLocationRow | null) ?? null;
+    }
+
+    // Kept on the session for the order emails; orders have no column for these.
     const shippingChoice: Record<string, string> = shipping.option
       ? {
           shipping_method: shipping.option.name.slice(0, 500),
           delivery_estimate: String(shipping.option.estimatedDays || "").slice(0, 500),
           shipping_rate_id: shipping.option.rateId.slice(0, 64),
+          ...pickupMetadata(shipping.option.name, pickupLocation),
         }
       : {};
 

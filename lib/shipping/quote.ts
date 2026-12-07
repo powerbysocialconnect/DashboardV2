@@ -50,6 +50,8 @@ interface Group {
   profile: ShippingProfile;
   weightKg: number;
   subtotal: number;
+  /** This group's share of the order discount applied; price tiers use it, like free_over. */
+  discountedSubtotal: number;
 }
 
 function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: number, freeCoupon: boolean): ShippingOption[] {
@@ -62,7 +64,7 @@ function applicableRates(zone: ShippingZone, group: Group, discountedSubtotal: n
         if (!inRange(group.weightKg, r.min_value, r.max_value)) continue;
         break;
       case "price":
-        if (!inRange(group.subtotal, r.min_value, r.max_value)) continue;
+        if (!inRange(group.discountedSubtotal, r.min_value, r.max_value)) continue;
         break;
       case "free_over": {
         const threshold = toMoney(r.free_over_amount as any);
@@ -108,11 +110,16 @@ export function quoteShipping(input: QuoteInput): QuoteResult {
   const groups = new Map<string, Group>();
   for (const l of shippable) {
     const profile = input.profiles.find((p) => p.id === l.profileId) ?? defaultProfile;
-    const g = groups.get(profile.id) ?? { profile, weightKg: 0, subtotal: 0 };
+    const g = groups.get(profile.id) ?? { profile, weightKg: 0, subtotal: 0, discountedSubtotal: 0 };
     g.weightKg += (Number(l.weightKg) || 0) * l.qty;
     g.subtotal = roundMoney(g.subtotal + l.unitPrice * l.qty);
     groups.set(profile.id, g);
   }
+
+  // Spread the order discount over groups in proportion to their value.
+  const fullSubtotal = input.lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
+  const ratio = fullSubtotal > 0 ? Math.min(1, Math.max(0, input.discountedSubtotal / fullSubtotal)) : 1;
+  for (const g of groups.values()) g.discountedSubtotal = roundMoney(g.subtotal * ratio);
 
   const ordered = Array.from(groups.values()).sort(
     (a, b) => Number(b.profile.id === defaultProfile.id) - Number(a.profile.id === defaultProfile.id)

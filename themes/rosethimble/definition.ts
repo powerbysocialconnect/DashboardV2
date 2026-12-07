@@ -200,7 +200,7 @@ export const rosethimbleTheme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultText: "Complimentary UK delivery on orders over £75" }),
+    createAnnouncementBarSection({ defaultText: "Free delivery on qualifying orders" }),
 
     withDefaults(
       createHeaderSection({ defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
@@ -234,7 +234,7 @@ export const rosethimbleTheme: ThemeDefinition = {
           defaults: [
             { title: "Cleanse", subtitle: "" },
             { title: "Hydrate", subtitle: "" },
-            { title: "Complimentary UK delivery over £75", subtitle: "" },
+            { title: "Free delivery", subtitle: "" },
             { title: "Moisturise", subtitle: "" },
           ],
         }),

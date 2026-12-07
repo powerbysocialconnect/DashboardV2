@@ -55,7 +55,7 @@ export const veluneTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on orders over £75",
+      defaultText: "Free delivery on qualifying orders",
       defaultBg: "#331E40",
       defaultTextColor: "#FFFFFF",
     }),

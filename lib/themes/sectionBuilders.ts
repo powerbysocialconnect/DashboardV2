@@ -273,7 +273,7 @@ export function createServiceFeaturesSection(
 ): ThemeSectionDefinition {
   const defaults = opts.defaults ?? [
     { title: "Free Shipping", subtitle: "On qualifying orders" },
-    { title: "Easy Returns", subtitle: "30-day return policy" },
+    { title: "Easy Returns", subtitle: "Hassle-free support" },
     { title: "100% Organic", subtitle: "Natural ingredients only" },
     { title: "Secure Payment", subtitle: "100% secure checkout" },
   ];
@@ -325,13 +325,7 @@ export function createLogoCloudSection(
     defaultLogos?: { name: string; image: string }[];
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
-  const defaults = opts.defaultLogos ?? [
-    { name: "VOGUE", image: "" },
-    { name: "ELLE", image: "" },
-    { name: "BAZAAR", image: "" },
-    { name: "GLAMOUR", image: "" },
-    { name: "ALLURE", image: "" },
-  ];
+  const defaults = opts.defaultLogos ?? [];
 
   return {
     id: "logo_cloud",

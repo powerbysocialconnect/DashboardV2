@@ -55,7 +55,7 @@ export const motionTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on orders over £75",
+      defaultText: "Free delivery on qualifying orders",
       defaultBg: "#222724",
       defaultTextColor: "#FFFFFF",
     }),

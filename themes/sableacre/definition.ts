@@ -89,7 +89,7 @@ export const sableacreTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on orders over £75",
+      defaultText: "Free delivery on qualifying orders",
       defaultBg: "#332A22",
       defaultTextColor: "#FFFFFF",
       marquee: true,

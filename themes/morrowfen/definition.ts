@@ -86,7 +86,7 @@ export const morrowfenTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Complimentary UK delivery on orders over £75",
+      defaultText: "Free delivery on qualifying orders",
       defaultBg: "#2E2820",
       defaultTextColor: "#FFFFFF",
     }),

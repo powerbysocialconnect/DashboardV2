@@ -101,7 +101,7 @@ export const glowingTheme: ThemeDefinition = {
     trustRowStyle: "text",
     trustRowItems: [
       { label: "Free delivery on qualifying orders" },
-      { label: "30-day returns" },
+      { label: "Easy returns" },
     ],
     showRelatedProducts: true,
     relatedHeading: "You may also like",
@@ -152,7 +152,7 @@ export const glowingTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free UK delivery on orders over £60",
+      defaultText: "Free delivery on qualifying orders",
       defaultBg: "#111111",
       defaultTextColor: "#FFFFFF",
     }),
@@ -189,9 +189,9 @@ export const glowingTheme: ThemeDefinition = {
       createServiceFeaturesSection({
         defaults: [
           { title: "Free delivery", subtitle: "On qualifying orders" },
-          { title: "30-day returns", subtitle: "No questions" },
-          { title: "Dermatologist tested", subtitle: "Gentle on skin" },
-          { title: "Cruelty free", subtitle: "Always" },
+          { title: "Fast dispatch", subtitle: "Tracked shipping" },
+          { title: "Quality checked", subtitle: "Small-batch care" },
+          { title: "Dedicated support", subtitle: "Here to help" },
         ],
       }),
       { style: "columns" }
@@ -261,7 +261,7 @@ export const glowingTheme: ThemeDefinition = {
 
     createNewsletterSection({
       defaultHeading: "Join the glow list",
-      defaultSubheading: "Early access and 10% off your first order.",
+      defaultSubheading: "Sign up for new arrivals and store updates.",
       defaultButtonLabel: "Subscribe",
       defaultBg: "",
       defaultTextColor: "",

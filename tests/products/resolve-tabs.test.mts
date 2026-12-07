@@ -84,3 +84,11 @@ test("themeTabTitles maps theme labels so untouched standard tabs use the theme'
   );
   assert.deepEqual(tabs.map((t) => t.title), ["Delivery & returns", "Sizing"]);
 });
+
+test("looksLikeHtml spots hr, s and iframe-only bodies", async () => {
+  const { looksLikeHtml } = await import("../../lib/products/sanitizeProductHtml.ts");
+  assert.equal(looksLikeHtml("<hr>"), true);
+  assert.equal(looksLikeHtml("<s>old</s> price"), true);
+  assert.equal(looksLikeHtml('<iframe src="https://www.youtube-nocookie.com/embed/x"></iframe>'), true);
+  assert.equal(looksLikeHtml("Size <s or m"), false);
+});

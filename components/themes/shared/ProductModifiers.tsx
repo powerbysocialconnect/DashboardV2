@@ -120,7 +120,7 @@ export default function ProductModifiers({ modifiers, values, onChange, currency
         );
       })}
       {error && (
-        <p role="alert" className="text-[13px] font-semibold text-[var(--pc-sale,#b42318)]">
+        <p role="alert" className="text-[13px] font-semibold text-[var(--pc-text)]">
           {error}
         </p>
       )}

@@ -60,7 +60,7 @@ export function isBlankHtml(html: string | null | undefined): boolean {
 
 /** Plain-text descriptions (older products) are shown as text; HTML ones are sanitised. */
 export function looksLikeHtml(value: string | null | undefined): boolean {
-  return !!value && /<\/?(p|br|h[1-6]|ul|ol|li|strong|em|a|img|table|div|span|b|i|u|blockquote)\b[^>]*>/i.test(value);
+  return !!value && /<\/?(p|br|hr|h[1-6]|ul|ol|li|strong|em|s|a|img|iframe|table|div|span|b|i|u|blockquote)\b[^>]*>/i.test(value);
 }
 
 /** For meta descriptions and other text-only places. */

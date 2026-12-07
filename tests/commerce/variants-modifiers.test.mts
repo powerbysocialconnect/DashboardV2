@@ -218,3 +218,9 @@ test("modifier metadata survives Stripe's 500-character value limit", async () =
   assert.deepEqual(decodeModifiersMetadata({ supabase_modifiers_0: "{bad" }), []);
   assert.equal(describeModifiers(sel.slice(1)), "Monogram: ABC");
 });
+
+test("bulk price edits treat a product price of 0 as no price (row left alone)", () => {
+  const rows = [{ price: null, stock: 1, sale_price: null, active: true }] as any[];
+  const out = applyBulkVariantEdit(rows, [0], { kind: "adjust_price_percent", value: 10 }, 0);
+  assert.equal(out[0].price, null);
+});

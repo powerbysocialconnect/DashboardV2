@@ -35,7 +35,8 @@ export function applyBulkVariantEdit<T extends BulkRow>(
   return rows.map((row, i) => {
     if (!pick.has(i)) return row;
     const own = row.price === null || row.price === undefined || !Number.isFinite(Number(row.price)) ? null : Number(row.price);
-    const base = basePrice === null || basePrice === undefined || !Number.isFinite(Number(basePrice)) ? null : Number(basePrice);
+    const baseNum = basePrice === null || basePrice === undefined ? NaN : Number(basePrice);
+    const base = Number.isFinite(baseNum) && baseNum > 0 ? baseNum : null;
     const price = own ?? base;
     switch (action.kind) {
       case "set_price":

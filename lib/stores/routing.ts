@@ -36,6 +36,26 @@ export function isLocalDevHost(host: string): boolean {
   );
 }
 
+/**
+ * Local servers bound to 127.0.0.1 (`next start -H 127.0.0.1`): Next reads our store rewrite
+ * (written as http://localhost) as another origin, so it calls this server again with
+ * Host: localhost and the visitor's host in x-forwarded-host. Redirecting that second call to
+ * the store host loops forever. Returns the visitor's host when this is that second call.
+ * Only ever matches loopback hosts, so real domains are untouched.
+ */
+export function loopbackRewriteHost(
+  host: string,
+  forwardedHost: string | null,
+  pathname: string
+): string | null {
+  const clean = host.split(":")[0].toLowerCase();
+  if (clean !== "localhost" && clean !== "127.0.0.1") return null;
+  const [, root, slug] = pathname.split("/");
+  if (!slug || !["store", "store-gate", "storefront-holding"].includes(root)) return null;
+  if (forwardedHost?.split(":")[0].toLowerCase() !== `${slug.toLowerCase()}.localhost`) return null;
+  return forwardedHost;
+}
+
 export function shouldBypassCanonicalRedirect(pathname: string): boolean {
   return (
     pathname.startsWith("/api/") ||

@@ -274,3 +274,107 @@ VALUES (
   '{"header":{"wordmark":"DRIPTONIA"}}'::jsonb
 )
 ON CONFLICT (store_id) DO NOTHING;
+
+-- >>> SUPER USER
+-- 9. Local super user: platform admin AND store owner in one login.
+--    Owns its own Premium Store test store (super-test) using Beauty Klub, so
+--    owner@'s stores and the tests that rely on them are unchanged.
+--    Idempotent: scripts/preview-super-user.ts re-runs this block on its own
+--    (used after preview:copy-live, which wipes auth.users).
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, confirmation_token, recovery_token,
+  email_change_token_new, email_change
+) VALUES (
+  '00000000-0000-0000-0000-000000000000',
+  '11111111-1111-4111-8111-111111111100',
+  'authenticated', 'authenticated',
+  'super@pixeocommerce.local',
+  extensions.crypt('PixeoLocalTest!2026', extensions.gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"full_name":"Pixeo Local Super User"}'::jsonb,
+  now(), now(), '', '', '', ''
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO auth.identities (
+  id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
+) VALUES (
+  '11111111-1111-4111-8111-111111111100',
+  '11111111-1111-4111-8111-111111111100',
+  '{"sub":"11111111-1111-4111-8111-111111111100","email":"super@pixeocommerce.local"}'::jsonb,
+  'email',
+  '11111111-1111-4111-8111-111111111100',
+  now(), now(), now()
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.profiles (
+  id, email, full_name, email_verified, is_admin, subscription_status, subscription_plan
+) VALUES (
+  '11111111-1111-4111-8111-111111111100',
+  'super@pixeocommerce.local',
+  'Pixeo Local Super User',
+  true, true, 'active', 'premium-store'
+)
+ON CONFLICT (id) DO UPDATE SET
+  is_admin = EXCLUDED.is_admin,
+  email_verified = EXCLUDED.email_verified,
+  subscription_status = EXCLUDED.subscription_status,
+  subscription_plan = EXCLUDED.subscription_plan;
+
+INSERT INTO public.stores (
+  id, owner_id, name, subdomain, description, contact_email,
+  currency, timezone, language, current_plan_name,
+  status, public_status, billing_status, access_mode,
+  onboarding_completed, custom_storefront_url, launched_at, published_at
+) VALUES (
+  '22222222-2222-4222-8222-222222222203',
+  '11111111-1111-4111-8111-111111111100',
+  'Super Test Store',
+  'super-test',
+  'Local test store for the super user (Premium Store, every theme unlocked)',
+  'super@pixeocommerce.local',
+  'GBP', 'gmt', 'en', 'premium-store',
+  'active', 'active', 'active', 'public',
+  true, NULL, now(), now()
+)
+ON CONFLICT (id) DO UPDATE SET
+  owner_id = EXCLUDED.owner_id,
+  current_plan_name = EXCLUDED.current_plan_name;
+
+INSERT INTO public.store_theme_configs (
+  id, store_id, theme_code, theme_settings, homepage_layout
+) VALUES (
+  '22222222-2222-4222-8222-222222222298',
+  '22222222-2222-4222-8222-222222222203',
+  'beauty-klub',
+  '{}'::jsonb,
+  '{}'::jsonb
+)
+ON CONFLICT (store_id) DO NOTHING;
+
+INSERT INTO public.categories (id, store_id, name, slug, sort_order, active) VALUES
+  ('33333333-3333-4333-8333-333333333311', '22222222-2222-4222-8222-222222222203', 'Skincare', 'skincare', 1, true),
+  ('33333333-3333-4333-8333-333333333312', '22222222-2222-4222-8222-222222222203', 'Makeup', 'makeup', 2, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.products (
+  id, store_id, name, description, price, compare_at_price, stock,
+  category_id, category, colors, sizes, active, status, visibility, featured, best_seller, new_arrival
+) VALUES
+  ('44444444-4444-4444-8444-444444444411', '22222222-2222-4222-8222-222222222203', 'Hydrating Glow Serum', 'Lightweight hyaluronic serum for daily hydration.', 24.00, NULL, 30, '33333333-3333-4333-8333-333333333311', 'Skincare', NULL, NULL, true, 'active', 'public', true, true, false),
+  ('44444444-4444-4444-8444-444444444412', '22222222-2222-4222-8222-222222222203', 'Gentle Cream Cleanser', 'Soft cream cleanser that keeps skin comfortable.', 16.00, 20.00, 25, '33333333-3333-4333-8333-333333333311', 'Skincare', NULL, NULL, true, 'active', 'public', true, false, true),
+  ('44444444-4444-4444-8444-444444444413', '22222222-2222-4222-8222-222222222203', 'Satin Lip Tint', 'Buildable satin-finish lip colour.', 14.00, NULL, 40, '33333333-3333-4333-8333-333333333312', 'Makeup', ARRAY['Rose','Berry'], NULL, true, 'active', 'public', false, true, false),
+  ('44444444-4444-4444-8444-444444444414', '22222222-2222-4222-8222-222222222203', 'Soft Focus Blush', 'Blendable powder blush with a natural finish.', 18.00, NULL, 18, '33333333-3333-4333-8333-333333333312', 'Makeup', ARRAY['Peach','Pink'], NULL, true, 'active', 'public', false, false, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.product_categories (id, product_id, category_id) VALUES
+  ('55555555-5555-4555-8555-555555555511', '44444444-4444-4444-8444-444444444411', '33333333-3333-4333-8333-333333333311'),
+  ('55555555-5555-4555-8555-555555555512', '44444444-4444-4444-8444-444444444412', '33333333-3333-4333-8333-333333333311'),
+  ('55555555-5555-4555-8555-555555555513', '44444444-4444-4444-8444-444444444413', '33333333-3333-4333-8333-333333333312'),
+  ('55555555-5555-4555-8555-555555555514', '44444444-4444-4444-8444-444444444414', '33333333-3333-4333-8333-333333333312')
+ON CONFLICT (id) DO NOTHING;
+-- <<< SUPER USER

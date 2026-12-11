@@ -56,7 +56,7 @@ export const motionTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultText: "Welcome to the studio",
       defaultBg: "#222724",
       defaultTextColor: "#FFFFFF",
     }),

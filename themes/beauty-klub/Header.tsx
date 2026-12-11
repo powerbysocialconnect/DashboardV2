@@ -187,7 +187,7 @@ export default function BeautyKlubHeader() {
               </button>
             ) : null}
             {h.showAccount !== false && !isSiteMode ? (
-              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(str(h.accountUrl, "/orders"))} aria-label={str(h.accountLabel)}>
+              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(str(h.accountUrl))} aria-label={str(h.accountLabel)}>
                 {action("account", str(h.accountLabel))}
               </a>
             ) : null}
@@ -215,7 +215,7 @@ export default function BeautyKlubHeader() {
             h.showAccount !== false && !isSiteMode ? (
               <span className="bk-mobile-only bk-menu-extras">
                 {h.showAccount !== false ? (
-                  <a href={getStoreLink(str(h.accountUrl, "/orders"))}>
+                  <a href={getStoreLink(str(h.accountUrl))}>
                     <Icon name="account" /> {str(h.accountLabel)}
                   </a>
                 ) : null}

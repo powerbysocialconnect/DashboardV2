@@ -79,7 +79,7 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <div className="bk-search-panel" data-bk-search="open">
       <div className="bk-search-shade" onClick={onClose} aria-hidden="true" />
-      <div className="bk-search-sheet" role="dialog" aria-label={str(h.searchInputLabel, "Search products")}>
+      <div className="bk-search-sheet" role="dialog" aria-label={str(h.searchInputLabel) || undefined}>
         <div className="bk-container">
           <form
             className="bk-search-form"
@@ -93,7 +93,7 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
             }}
           >
             <label className="bk-sr-only" htmlFor={inputId}>
-              {str(h.searchInputLabel, "Search products")}
+              {str(h.searchInputLabel)}
             </label>
             <span className="bk-search-field">
               <Icon name="search" />
@@ -109,7 +109,7 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
                 onChange={(e) => setQuery(e.target.value)}
               />
             </span>
-            <button type="button" className="bk-icon-button bk-search-close" aria-label={str(h.searchCloseLabel, "Close search")} onClick={onClose}>
+            <button type="button" className="bk-icon-button bk-search-close" aria-label={str(h.searchCloseLabel) || undefined} onClick={onClose}>
               <Icon name="close" />
             </button>
           </form>

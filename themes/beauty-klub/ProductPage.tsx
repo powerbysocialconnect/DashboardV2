@@ -246,7 +246,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
   const lowStockAt = Number(m.lowStockThreshold) || 5;
   const lowStockNote =
     m.showLowStock !== false && !soldOut && !unavailable && typeof stock === "number" && stock > 0 && stock <= lowStockAt
-      ? str(m.lowStockTemplate, "Only {count} left").replace("{count}", String(stock))
+      ? str(m.lowStockTemplate).replace("{count}", String(stock))
       : "";
   const stickyOn = isOn(sticky) && sticky.showOnMobile !== false;
   const accordions = list(acc.items)

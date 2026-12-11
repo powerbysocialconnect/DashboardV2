@@ -11,13 +11,28 @@ interface OrderNoteFieldProps {
   hideLabel?: boolean;
   rows?: number;
   className?: string;
+  /** Optional theme overrides; the defaults keep every other theme unchanged. */
+  placeholder?: string;
+  hint?: string;
+  /** Characters-left text, {count} is filled in. */
+  leftTemplate?: string;
 }
 
 /**
  * Shopper order note (delivery instructions, gift note). Plain text, max 500 characters.
  * The store owner sees it on the order page and in the new-order email.
  */
-export default function OrderNoteField({ value, onChange, label = "Order note", hideLabel, rows = 3, className = "" }: OrderNoteFieldProps) {
+export default function OrderNoteField({
+  value,
+  onChange,
+  label = "Order note",
+  hideLabel,
+  rows = 3,
+  className = "",
+  placeholder = "Add delivery instructions or a gift note...",
+  hint = "The store will see this with your order.",
+  leftTemplate = "{count} left",
+}: OrderNoteFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const left = ORDER_NOTE_MAX - value.length;
@@ -33,12 +48,12 @@ export default function OrderNoteField({ value, onChange, label = "Order note", 
         maxLength={ORDER_NOTE_MAX}
         onChange={(e) => onChange(e.target.value.slice(0, ORDER_NOTE_MAX))}
         aria-describedby={hintId}
-        placeholder="Add delivery instructions or a gift note..."
+        placeholder={placeholder || undefined}
         className="w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[16px] md:text-[13px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
       />
       <p id={hintId} className="flex justify-between gap-3 text-[11px] text-[var(--pc-muted)]">
-        <span>The store will see this with your order.</span>
-        <span aria-live="polite">{left < 100 ? `${left} left` : ""}</span>
+        <span>{hint}</span>
+        <span aria-live="polite">{left < 100 ? leftTemplate.replace("{count}", String(left)) : ""}</span>
       </p>
     </div>
   );

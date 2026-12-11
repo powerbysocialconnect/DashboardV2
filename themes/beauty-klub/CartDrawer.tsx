@@ -10,7 +10,7 @@ import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useCardSettings } from "./ProductCard";
 import { Icon, bkMoney, cssVars, list, pickProducts, str, useBkSection } from "./shared";
@@ -24,7 +24,6 @@ export default function BeautyKlubCartDrawer() {
   const router = useRouter();
   const s = useBkSection("bk_cart_drawer");
   const { products, currency, isPreview, store, cartDrawerConfig } = useStorefront();
-  const t = useUIStrings();
   const getStoreLink = useStoreLink();
   const { isCartOpen, closeCart } = useUI();
   const {
@@ -54,6 +53,8 @@ export default function BeautyKlubCartDrawer() {
   }, [hasNote]);
 
   const cfg = cartDrawerConfig;
+  // The section field is the merchant's label; the bag config only fills in when it is missing.
+  const noteLabel = s.orderNoteLabel != null ? str(s.orderNoteLabel) : cfg?.orderNoteLabel || "";
   const freeBarWanted =
     Boolean(cfg?.freeDeliveryEnabled) && (cfg?.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
   const shippingQuote = useShippingQuote({
@@ -245,14 +246,17 @@ export default function BeautyKlubCartDrawer() {
                 aria-expanded={noteOpen}
                 onClick={() => setNoteOpen((v) => !v)}
               >
-                <span>{cfg.orderNoteLabel || str(s.orderNoteLabel)}</span>
+                <span>{noteLabel}</span>
                 <Icon name={noteOpen ? "minus" : "plus"} />
               </button>
               {noteOpen ? (
                 <OrderNoteField
                   rows={2}
                   hideLabel
-                  label={cfg.orderNoteLabel || str(s.orderNoteLabel)}
+                  label={noteLabel}
+                  placeholder={str(s.orderNotePlaceholder)}
+                  hint={str(s.orderNoteHint)}
+                  leftTemplate={str(s.orderNoteLeftTemplate)}
                   value={orderNote}
                   onChange={setOrderNote}
                 />
@@ -269,7 +273,7 @@ export default function BeautyKlubCartDrawer() {
                   aria-expanded={codeOpen}
                   onClick={() => setCodeOpen((v) => !v)}
                 >
-                  <span>{t.discountCode}</span>
+                  <span>{str(s.discountLabel)}</span>
                   <Icon name={codeOpen ? "minus" : "plus"} />
                 </button>
               )}
@@ -278,11 +282,11 @@ export default function BeautyKlubCartDrawer() {
                   <span>
                     <b>{discount.code}</b>{" "}
                     {discount.type === "percentage"
-                      ? `${discount.value}% ${t.offSuffix}`
-                      : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
+                      ? `${discount.value}% ${str(s.discountOffSuffix)}`
+                      : `${formatPrice(discount.value, currency)} ${str(s.discountOffSuffix)}`}
                   </span>
                   <button type="button" className="bk-remove" onClick={removeDiscount}>
-                    {t.remove}
+                    {str(s.discountRemoveLabel)}
                   </button>
                 </div>
               ) : codeOpen ? (
@@ -290,8 +294,8 @@ export default function BeautyKlubCartDrawer() {
                   <div className="bk-discount-form">
                     <input
                       type="text"
-                      aria-label={t.discountCode}
-                      placeholder={t.discountCodePlaceholder}
+                      aria-label={str(s.discountLabel) || undefined}
+                      placeholder={str(s.discountPlaceholder) || undefined}
                       value={code}
                       onChange={(e) => {
                         setCode(e.target.value);
@@ -302,7 +306,7 @@ export default function BeautyKlubCartDrawer() {
                       }}
                     />
                     <button type="button" onClick={applyCode} disabled={applying || !code.trim()}>
-                      {applying ? t.applying : t.apply}
+                      {applying ? str(s.discountApplyingLabel) : str(s.discountApplyLabel)}
                     </button>
                   </div>
                   {codeError ? (
@@ -341,12 +345,12 @@ export default function BeautyKlubCartDrawer() {
             <>
               <div className="bk-subtotal bk-discount-line">
                 <span>
-                  {t.discount} ({discount.code})
+                  {str(s.discountLineLabel)} ({discount.code})
                 </span>
                 <span>-{money(subtotal - grandTotal)}</span>
               </div>
               <div className="bk-subtotal">
-                <strong>{t.total}</strong>
+                <strong>{str(s.totalLabel)}</strong>
                 <strong>{money(grandTotal)}</strong>
               </div>
             </>

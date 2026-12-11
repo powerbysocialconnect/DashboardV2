@@ -80,10 +80,11 @@
 .bk-hero { position: relative; display: grid; justify-items: center; align-items: start; height: 440px; overflow: hidden; padding-top: 54px; }
 .bk-hero h1 { font-size: clamp(90px, 17.35vw, 253px); text-align: center; padding-right: .085em; font-weight: inherit; }
 .bk-hero h1 .bk-wordmark { font-size: calc(1em * var(--bk-wm-fit, 1)); }
-.bk-root .bk-hero-image { width: clamp(170px, 23vw, 320px); height: auto; position: absolute; top: calc(148px + var(--offset-y, 0px)); left: 50%; transform: translateX(-50%) rotate(var(--tilt, -9deg)); filter: drop-shadow(7px 13px 10px color-mix(in srgb, var(--pc-text) 21%, transparent)); }
+/* Any photo fits a square box: cut-outs keep their size, tall photos are scaled down instead of cut off. */
+.bk-root .bk-hero-image { width: clamp(170px, 23vw, 320px); height: auto; max-height: clamp(170px, 23vw, 320px); object-fit: contain; position: absolute; top: calc(148px + var(--offset-y, 0px)); left: 50%; transform: translateX(-50%) rotate(var(--tilt, -9deg)); filter: drop-shadow(7px 13px 10px color-mix(in srgb, var(--pc-text) 21%, transparent)); }
 
 /* H2 category circles */
-.bk-category-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 18px; max-width: 920px; padding-block: 12px 25px; }
+.bk-category-strip { display: grid; grid-template-columns: repeat(var(--bk-cat-cols, 7), minmax(0, 1fr)); gap: 18px; max-width: 920px; padding-block: 12px 25px; }
 .bk-category-strip a { display: grid; justify-items: center; gap: 10px; font-size: 13px; }
 .bk-root .bk-category-strip img, .bk-circle-empty { width: 85px; height: 85px; border-radius: 50%; background: var(--bk-card); display: block; }
 /* category circles: lift, pink ring and pink label on hover / keyboard focus */
@@ -100,10 +101,10 @@
 }
 
 /* H3 brand strip */
-.bk-brand-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 51px; }
-.bk-brand-strip a { display: grid; place-items: center; border: 1px solid var(--bk-brand-border, var(--bk-line)); border-radius: var(--pc-radius); min-height: 61px; text-align: center; font: 700 clamp(14px, 2vw, 24px)/1 var(--pc-font-heading), Arial, sans-serif; }
-.bk-brand-strip a.bk-brand-serif { font-family: Georgia, serif; font-weight: 400; }
-.bk-brand-strip a.bk-brand-spaced { font: 700 14px/1 Arial, sans-serif; letter-spacing: .09em; }
+.bk-brand-strip { display: grid; grid-template-columns: repeat(var(--bk-brand-cols, 6), minmax(0, 1fr)); gap: 12px; margin-bottom: 51px; }
+.bk-brand-strip a { display: grid; place-items: center; border: 1px solid var(--bk-brand-border, var(--bk-line)); border-radius: var(--pc-radius); min-height: 61px; text-align: center; font: 700 clamp(14px, 2vw, 24px)/1 var(--bk-brand-display-font, var(--pc-font-heading)), Arial, sans-serif; }
+.bk-brand-strip a.bk-brand-serif { font-family: var(--bk-brand-serif-font, var(--pc-font-heading)), serif; font-weight: 400; }
+.bk-brand-strip a.bk-brand-spaced { font: 700 14px/1 var(--bk-brand-spaced-font, var(--pc-font-body)), sans-serif; letter-spacing: .09em; }
 .bk-root .bk-brand-strip img { max-height: 28px; width: auto; }
 
 /* product shelves + the one product card */
@@ -290,7 +291,7 @@
 .bk-search-empty small { display: block; margin-top: 6px; font-size: 13px; color: var(--pc-muted); }
 
 @media (min-width: 701px) {
-  .bk-root .bk-hero-image { width: clamp(170px, 21vw, 285px); top: calc(139px + var(--offset-y, 0px)); }
+  .bk-root .bk-hero-image { width: clamp(170px, 21vw, 285px); max-height: clamp(170px, 21vw, 285px); top: calc(139px + var(--offset-y, 0px)); }
 }
 
 @media (max-width: 700px) {
@@ -321,7 +322,7 @@
 
   .bk-hero { height: 253px; padding-top: 35px; }
   .bk-hero h1 { font-size: 18.1vw; }
-  .bk-root .bk-hero-image { width: 41vw; max-width: 230px; top: calc(78px + var(--offset-y, 0px)); }
+  .bk-root .bk-hero-image { width: 41vw; max-width: 230px; max-height: min(41vw, 230px); top: calc(78px + var(--offset-y, 0px)); }
   .bk-category-strip { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 8px 18px 18px; width: 100%; margin: 0; max-width: none; }
   .bk-category-strip a { font-size: 11px; gap: 7px; flex: 0 0 59px; }
   .bk-root .bk-category-strip img, .bk-circle-empty { width: 55px; height: 55px; }

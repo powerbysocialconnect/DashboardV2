@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
+import { buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
 import { ProductCard, type CardStyle } from "./ProductCard";
 import { Icon, Wordmark, cssVars, list, pickProducts, str, useBkHref, useBrand } from "./shared";
 
@@ -33,7 +34,11 @@ function HeroWordmark({ s }: { s: S }) {
 function CategoryCircles({ s }: { s: S }) {
   const href = useBkHref();
   return (
-    <section className="bk-container bk-category-strip" aria-label={str(s.ariaLabel) || undefined}>
+    <section
+      className="bk-container bk-category-strip"
+      aria-label={str(s.ariaLabel) || undefined}
+      style={cssVars({ "--bk-cat-cols": Math.max(1, list(s.items).length) || undefined })}
+    >
       {list(s.items).map((item, i) => (
         <a key={`${item.label}-${i}`} href={href(item.url)}>
           {item.image ? <img src={str(item.image)} alt="" /> : <span className="bk-circle-empty" />}
@@ -44,16 +49,35 @@ function CategoryCircles({ s }: { s: S }) {
   );
 }
 
+/** A merchant-picked font name as a safe, quoted CSS family ("" = use the CSS fallback). */
+function fontFamily(value: unknown): string {
+  const name = str(value).replace(/["';{}<>\\]/g, "").split(",")[0].trim();
+  return name ? `"${name}"` : "";
+}
+
 /* H3 */
 function BrandStrip({ s }: { s: S }) {
   const href = useBkHref();
+  const columns = Math.min(8, Math.max(2, Math.round(Number(s.columns)) || 6));
+  const fonts = [s.displayFont, s.serifFont, s.spacedFont].map((f) => str(f).trim()).filter(Boolean);
+  // The shared frame only loads the heading/body fonts; load the strip's own picks here.
+  const fontHrefs = Array.from(new Set(fonts.map((f) => buildGoogleFontsUrl(f, "")).filter(Boolean))) as string[];
   return (
     <section
       id={str(s.anchorId).replace(/^#/, "") || undefined}
       className="bk-container bk-brand-strip"
       aria-label={str(s.ariaLabel) || undefined}
-      style={cssVars({ "--bk-brand-border": s.borderColor })}
+      style={cssVars({
+        "--bk-brand-border": s.borderColor,
+        "--bk-brand-cols": columns,
+        "--bk-brand-display-font": fontFamily(s.displayFont),
+        "--bk-brand-serif-font": fontFamily(s.serifFont),
+        "--bk-brand-spaced-font": fontFamily(s.spacedFont),
+      })}
     >
+      {fontHrefs.map((h) => (
+        <link key={h} rel="stylesheet" href={h} />
+      ))}
       {list(s.items).map((item, i) => (
         <a key={`${item.text}-${i}`} className={`bk-brand-${str(item.style, "display")}`} href={href(item.url)}>
           {item.logo ? <img src={str(item.logo)} alt={str(item.text)} /> : str(item.text)}

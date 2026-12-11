@@ -72,7 +72,7 @@ export async function loadStoreThemeEditorPayload(
       .order("name"),
     admin
       .from("products")
-      .select("id, name, category_id, price, image_urls")
+      .select("id, name, category_id, price, image_urls, product_variants(price, active)")
       .eq("store_id", storeId)
       .eq("active", true)
       .order("created_at", { ascending: false })

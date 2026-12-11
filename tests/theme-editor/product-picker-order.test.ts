@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  pickerPrice,
   addProductId,
   moveProductId,
   pickedCountExceedsLimit,
@@ -36,4 +37,28 @@ test("pickedCountExceedsLimit flags only real overflows", () => {
   assert.equal(pickedCountExceedsLimit(2, 4), false);
   assert.equal(pickedCountExceedsLimit(6, null), false);
   assert.equal(pickedCountExceedsLimit(6, 0), false);
+});
+
+test("pickerPrice: product without variants shows its own price", () => {
+  assert.deepEqual(pickerPrice({ price: 12.5, product_variants: [] }), { amount: 12.5, from: false });
+  assert.equal(pickerPrice({ price: null }), null);
+});
+
+test("pickerPrice: product with variants shows the lowest active variant as from", () => {
+  const product = {
+    price: 30,
+    product_variants: [
+      { price: 24, active: true },
+      { price: 18, active: true },
+      { price: 5, active: false },
+    ],
+  };
+  assert.deepEqual(pickerPrice(product), { amount: 18, from: true }, "inactive variants are ignored");
+});
+
+test("pickerPrice: variant without a price falls back to the product price", () => {
+  assert.deepEqual(
+    pickerPrice({ price: 9, product_variants: [{ price: null, active: true }] }),
+    { amount: 9, from: false }
+  );
 });

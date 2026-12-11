@@ -31,3 +31,23 @@ export function moveProductId(ids: string[], index: number, direction: -1 | 1): 
 export function pickedCountExceedsLimit(pickedCount: number, limit: number | null | undefined): boolean {
   return typeof limit === "number" && Number.isFinite(limit) && limit > 0 && pickedCount > limit;
 }
+
+/**
+ * The price a picker row shows. A product with active variants shows the lowest
+ * variant price as "from"; otherwise the product's own price. Null when there is no price.
+ */
+export function pickerPrice(product: {
+  price?: number | null;
+  product_variants?: Array<{ price?: number | null; active?: boolean | null }> | null;
+}): { amount: number; from: boolean } | null {
+  const activeVariants = (product.product_variants ?? []).filter((v) => v && v.active !== false);
+  if (activeVariants.length > 0) {
+    const prices = activeVariants
+      .map((v) => v.price)
+      .filter((p): p is number => typeof p === "number" && Number.isFinite(p));
+    if (prices.length > 0) return { amount: Math.min(...prices), from: true };
+  }
+  return typeof product.price === "number" && Number.isFinite(product.price)
+    ? { amount: product.price, from: false }
+    : null;
+}

@@ -10,6 +10,7 @@ import {
   addProductId,
   moveProductId,
   pickedCountExceedsLimit,
+  pickerPrice,
   removeProductId,
 } from "@/lib/themes/productPickerOrder";
 
@@ -20,6 +21,7 @@ export type PickerProduct = {
   product_categories?: Array<{ category_id?: string | null }> | null;
   price?: number | null;
   image_urls?: string[] | null;
+  product_variants?: Array<{ price?: number | null; active?: boolean | null }> | null;
 };
 
 const MAX_ROWS = 50;
@@ -46,8 +48,14 @@ function Thumb({ product }: { product: PickerProduct | undefined }) {
 }
 
 function PriceText({ product, currency }: { product: PickerProduct | undefined; currency: string }) {
-  if (typeof product?.price !== "number") return null;
-  return <span className="text-[11px] text-muted-foreground tabular-nums">{formatPrice(product.price, currency)}</span>;
+  const price = product ? pickerPrice(product) : null;
+  if (!price) return null;
+  return (
+    <span className="text-[11px] text-muted-foreground tabular-nums">
+      {price.from ? "From " : ""}
+      {formatPrice(price.amount, currency)}
+    </span>
+  );
 }
 
 /**

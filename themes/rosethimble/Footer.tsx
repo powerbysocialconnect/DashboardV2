@@ -73,7 +73,7 @@ export default function RosethimbleFooter() {
                 <p className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
-            {linkColumns.map((col, i) => (
+            {linkColumns.filter((col) => parseLinks(col.links).length > 0).map((col, i) => (
               <div key={i} className="space-y-3">
                 {col.title && <p className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
                 <ul className="flex flex-col gap-3">

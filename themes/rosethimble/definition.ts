@@ -150,9 +150,9 @@ export const rosethimbleTheme: ThemeDefinition = {
     showPriceInButton: false,
     showQuantity: true,
     showBuyNow: false,
-    trustRowEnabled: true,
+    trustRowEnabled: false,
     trustRowStyle: "text",
-    trustRowItems: [{ label: "Delivery on qualifying orders" }, { label: "Easy returns" }],
+    trustRowItems: [],
     showRelatedProducts: true,
     relatedHeading: "You may also like",
     relatedCtaLabel: "View all",
@@ -169,9 +169,9 @@ export const rosethimbleTheme: ThemeDefinition = {
     cartType: "drawer",
     title: "Your bag",
     freeDeliveryEnabled: true,
-    freeDeliveryThreshold: 75,
-    freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
-    freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
+    freeDeliveryThreshold: 0,
+    freeDeliveryRemainingMessage: "{amount} away from free delivery",
+    freeDeliveryUnlockedMessage: "Free delivery unlocked",
     orderNoteEnabled: true,
     orderNoteLabel: "Order note",
     upsellEnabled: true,
@@ -201,7 +201,7 @@ export const rosethimbleTheme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultText: "Free delivery on qualifying orders" }),
+    createAnnouncementBarSection({ defaultText: "Welcome to the ritual" }),
 
     withDefaults(
       createHeaderSection({ wishlist: true, defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
@@ -235,7 +235,7 @@ export const rosethimbleTheme: ThemeDefinition = {
           defaults: [
             { title: "Cleanse", subtitle: "" },
             { title: "Hydrate", subtitle: "" },
-            { title: "Free delivery", subtitle: "" },
+            { title: "Gentle", subtitle: "" },
             { title: "Moisturise", subtitle: "" },
           ],
         }),
@@ -335,8 +335,8 @@ export const rosethimbleTheme: ThemeDefinition = {
             helpText: "One link per line as: Label | /link",
             defaultValue: [
               { title: "Shop", links: "New arrivals | /collections/all\nAll products | /collections/all" },
-              { title: "Help", links: "Delivery & returns | /shipping\nContact | /contact" },
-              { title: "About", links: "Our story | /about\nPrivacy | /privacy" },
+              { title: "Help", links: "" },
+              { title: "About", links: "" },
             ],
             itemFields: [
               { key: "title", label: "Column Title", type: "text" },

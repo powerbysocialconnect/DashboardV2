@@ -28,6 +28,8 @@ import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { buildStorefrontUrl } from "@/lib/stores/routing";
+import { useCurrentHost } from "@/lib/stores/useCurrentHost";
 import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
 
@@ -46,6 +48,7 @@ export default function ThemePage() {
   } | null>(null);
 
   const allThemes = getAllThemes();
+  const currentHost = useCurrentHost();
 
   useEffect(() => {
     async function init() {
@@ -150,11 +153,11 @@ export default function ThemePage() {
   }
 
   const customDomain = (store as { custom_domain?: string | null } | null)?.custom_domain;
-  const liveStoreUrl = customDomain
-    ? `https://${customDomain}`
-    : store?.subdomain
-    ? `https://${store.subdomain}.pixeocommerce.com`
-    : null;
+  const liveStoreUrl = buildStorefrontUrl({
+    subdomain: store?.subdomain,
+    customDomain,
+    currentHost,
+  });
 
   return (
     <div className="space-y-8">

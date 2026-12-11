@@ -56,6 +56,41 @@ export function loopbackRewriteHost(
   return forwardedHost;
 }
 
+const DEFAULT_ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
+
+/**
+ * Storefront URL to open from the dashboard.
+ *
+ * Production keeps the existing behaviour: a custom domain wins, then
+ * `<subdomain>.pixeocommerce.com`. On a local dev host the platform serves stores as
+ * `<subdomain>.localhost:<port>`, so the dashboard link must point there instead of the
+ * live platform, where a test store does not exist.
+ */
+export function buildStorefrontUrl(input: {
+  subdomain?: string | null;
+  customDomain?: string | null;
+  /** Host the dashboard is served from, e.g. window.location.host ("localhost:5423"). */
+  currentHost?: string | null;
+  rootDomain?: string;
+}): string | null {
+  const subdomain = String(input.subdomain ?? "").trim().replace(/^\.+|\.+$/g, "");
+  const host = String(input.currentHost ?? "").trim().replace(/^https?:\/\//i, "");
+  const custom = String(input.customDomain ?? "").trim();
+
+  if (host && isLocalDevHost(host) && subdomain) {
+    const port = host.split(":")[1];
+    return `http://${subdomain}.localhost${port ? `:${port}` : ""}`;
+  }
+
+  if (custom) {
+    const clean = custom.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    return `https://${clean}`;
+  }
+
+  if (!subdomain) return null;
+  return `https://${subdomain}.${input.rootDomain ?? DEFAULT_ROOT_DOMAIN}`;
+}
+
 export function shouldBypassCanonicalRedirect(pathname: string): boolean {
   return (
     pathname.startsWith("/api/") ||

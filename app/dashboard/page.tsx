@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { completeOnboardingTask } from "@/lib/stores/onboarding";
+import { buildStorefrontUrl } from "@/lib/stores/routing";
+import { useCurrentHost } from "@/lib/stores/useCurrentHost";
 import type {
   Store,
   Profile,
@@ -224,6 +226,7 @@ export default function DashboardPage() {
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const router = useRouter();
   const supabase = createClient();
+  const currentHost = useCurrentHost();
 
   const loadDashboard = useCallback(async () => {
     const {
@@ -428,11 +431,11 @@ export default function DashboardPage() {
       currency: store.currency || "GBP",
     }).format(amount);
 
-  const storeUrl = store.custom_storefront_url
-    ? store.custom_storefront_url.startsWith("http")
-      ? store.custom_storefront_url
-      : `https://${store.custom_storefront_url}`
-    : `https://${store.subdomain}.pixeocommerce.com`;
+  const storeUrl = buildStorefrontUrl({
+    subdomain: store.subdomain,
+    customDomain: store.custom_storefront_url,
+    currentHost,
+  });
 
   const todayFormatted = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -490,16 +493,18 @@ export default function DashboardPage() {
             <Icon name="calendar" />
             {todayFormatted}
           </span>
-          <a
-            href={storeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={ui.button}
-          >
-            Visit my store
-            <Icon name="external" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          {storeUrl && (
+            <a
+              href={storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ui.button}
+            >
+              Visit my store
+              <Icon name="external" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
           <button
             type="button"
             onClick={loadDashboard}

@@ -14,8 +14,8 @@ const STEPS = [
   },
   {
     icon: MousePointerClick,
-    title: "Click anything to change it",
-    body: "Pick a part on the left or in the preview. Its settings open on the right.",
+    title: "Pick a part to change it",
+    body: "Pick a part on the left. Its settings open on the right.",
   },
   {
     icon: Save,

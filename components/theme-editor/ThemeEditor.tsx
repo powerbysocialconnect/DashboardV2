@@ -595,7 +595,7 @@ export function ThemeEditor({
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           {/* Left: parts of the page */}
           <aside className="w-full shrink-0 overflow-y-auto border-b p-3 lg:w-64 lg:border-b-0 lg:border-r">
             <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -759,21 +759,6 @@ export function ThemeEditor({
                     Reset part
                   </Button>
                 </div>
-                {activeSection.type === "header" && (
-                  <div className="space-y-1.5 rounded-lg border bg-background p-3">
-                    <Label className="text-sm font-medium">Logo</Label>
-                    <ImageUploadField
-                      value={logoUrl}
-                      onChange={handleLogoChange}
-                      uploadEndpoint={uploadEndpoint}
-                      fieldKey="logo"
-                      sectionId="header"
-                      label="Header Logo"
-                      preset="logo"
-                      compact={true}
-                    />
-                  </div>
-                )}
                 <SectionFieldGroup
                   section={activeSection}
                   values={sections[activeSection.id] || {}}

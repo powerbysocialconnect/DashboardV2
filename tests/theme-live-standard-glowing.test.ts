@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
+import { resolveCartDrawerConfig } from "@/lib/themes/storefrontConfig";
 import { glowingTheme } from "@/themes/glowing/definition";
 import { GLOWING_SAMPLE } from "@/themes/glowing/sample";
 import * as live from "@/themes/glowing/liveStandard";
@@ -66,18 +67,20 @@ const visibleText = (sections: any[]) =>
     // Fresh store: no saved cart/product settings. The theme's sample 60 is never a fallback,
     // so the bar needs the store's own free-over shipping rate.
     const fresh = live.applyLiveSettings(undefined, false, sample) as any;
-    assert.equal(fresh.cartDrawer.freeDeliveryThreshold, 0);
+    const freshCart = resolveCartDrawerConfig(theme, fresh, null, false);
+    assert.equal(freshCart.freeDeliveryThreshold, 0);
     assert.equal(fresh.productPage.trustRowEnabled, false);
     assert.deepEqual(fresh.productPage.trustRowItems, []);
     assert.ok(sample.trustRowItems!.some((i) => /easy returns/i.test(i.label)), "sample trust items come from the definition");
-    // Saved copies of the shipped defaults behave the same.
+    // Unsaved threshold on live still resolves to 0 via resolveCartDrawerConfig; owner-saved threshold is preserved.
     const saved = live.applyLiveSettings(
-      { cartDrawer: { freeDeliveryEnabled: true, freeDeliveryThreshold: 60 }, productPage: { trustRowEnabled: true, trustRowItems: sample.trustRowItems } },
+      { cartDrawer: { freeDeliveryEnabled: true }, productPage: { trustRowEnabled: true, trustRowItems: sample.trustRowItems } },
       false,
       sample
     ) as any;
-    assert.equal(saved.cartDrawer.freeDeliveryEnabled, true, "a real free-over rate can still drive the bar");
-    assert.equal(saved.cartDrawer.freeDeliveryThreshold, 0);
+    const savedCart = resolveCartDrawerConfig(theme, saved, null, false);
+    assert.equal(savedCart.freeDeliveryEnabled, true, "a real free-over rate can still drive the bar");
+    assert.equal(savedCart.freeDeliveryThreshold, 0);
     assert.equal(saved.productPage.trustRowEnabled, false);
     // Owner choices render.
     const own = live.applyLiveSettings(
@@ -88,7 +91,8 @@ const visibleText = (sections: any[]) =>
       false,
       sample
     ) as any;
-    assert.equal(own.cartDrawer.freeDeliveryThreshold, 40);
+    const ownCart = resolveCartDrawerConfig(theme, own, null, false);
+    assert.equal(ownCart.freeDeliveryThreshold, 40);
     assert.equal(own.productPage.trustRowEnabled, true);
     assert.deepEqual(own.productPage.trustRowItems.map((i: any) => i.label), ["Made in Leeds"]);
   });

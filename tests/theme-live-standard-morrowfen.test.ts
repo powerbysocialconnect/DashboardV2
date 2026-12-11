@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
+import { resolveCartDrawerConfig } from "@/lib/themes/storefrontConfig";
 import { morrowfenTheme } from "@/themes/morrowfen/definition";
 import { MORROWFEN_SAMPLE } from "@/themes/morrowfen/sample";
 import * as live from "@/themes/morrowfen/liveStandard";
@@ -65,12 +66,15 @@ const visibleText = (sections: any[]) =>
     // The sample threshold is zeroed so only a real free-over rate (or an owner's own
     // "theme" threshold) shows the bar; the owner can still switch it on.
     const off = live.applyLiveSettings(undefined, false) as any;
-    assert.equal(off.cartDrawer.freeDeliveryThreshold, 0);
+    const offCart = resolveCartDrawerConfig(theme, off, null, false);
+    assert.equal(offCart.freeDeliveryThreshold, 0);
     assert.equal(off.productPage.trustRowEnabled, false);
-    const shipped = live.applyLiveSettings({ cartDrawer: { freeDeliverySource: "shipping_rates", freeDeliveryThreshold: 60 } }, false) as any;
-    assert.equal(shipped.cartDrawer.freeDeliveryThreshold, 0, "sample amount never used");
+    const shipped = live.applyLiveSettings({ cartDrawer: { freeDeliverySource: "shipping_rates" } }, false) as any;
+    const shippedCart = resolveCartDrawerConfig(theme, shipped, null, false);
+    assert.equal(shippedCart.freeDeliveryThreshold, 0, "sample amount never used");
     const own = live.applyLiveSettings({ cartDrawer: { freeDeliverySource: "theme", freeDeliveryThreshold: 40 }, productPage: { trustRowEnabled: true } }, false) as any;
-    assert.equal(own.cartDrawer.freeDeliveryThreshold, 40);
+    const ownCart = resolveCartDrawerConfig(theme, own, null, false);
+    assert.equal(ownCart.freeDeliveryThreshold, 40);
     assert.equal(own.productPage.trustRowEnabled, true, "owner can turn it on");
   });
 

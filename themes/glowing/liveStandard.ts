@@ -77,14 +77,12 @@ export function applyLiveSettings(
   sample?: Pick<LiveSample, "trustRowItems">
 ): Record<string, unknown> | undefined {
   if (isPreview) return settings;
-  const cart = (settings?.cartDrawer ?? settings?.cart ?? {}) as Record<string, unknown>;
   const pdp = (settings?.productPage ?? {}) as Record<string, unknown>;
   const sampleTrust = sample?.trustRowItems ?? [];
   const trust = (Array.isArray(pdp.trustRowItems) ? pdp.trustRowItems : sampleTrust) as { label?: string }[];
   const ownTrust = trust.filter((i) => norm(i?.label) && !sampleTrust.some((s) => same(s.label, i?.label)));
   return {
     ...(settings ?? {}),
-    cartDrawer: cart.freeDeliverySource === "theme" ? cart : { ...cart, freeDeliveryThreshold: 0 },
     productPage: { ...pdp, trustRowItems: ownTrust, ...(ownTrust.length === 0 ? { trustRowEnabled: false } : {}) },
   };
 }

@@ -62,16 +62,12 @@ export function applyLiveSections(sections: any[], sample: LiveSample, isPreview
   });
 }
 
-/** Bag and product-page promises are off on a live store until the owner switches them on. */
+/** Product-page promises are off on a live store until the owner switches them on; free-delivery bar is handled by resolveCartDrawerConfig. */
 export function applyLiveSettings(settings: Record<string, unknown> | undefined, isPreview: boolean): Record<string, unknown> | undefined {
   if (isPreview) return settings;
-  const cart = (settings?.cartDrawer ?? settings?.cart ?? {}) as Record<string, unknown>;
   const pdp = (settings?.productPage ?? {}) as Record<string, unknown>;
   return {
     ...(settings ?? {}),
-    // Keep the bar available: the sample amount is zeroed so only a real free-over shipping
-    // rate (or an owner-chosen "theme" threshold) ever drives it.
-    cartDrawer: cart.freeDeliverySource === "theme" ? cart : { ...cart, freeDeliveryThreshold: 0 },
     productPage: { trustRowEnabled: false, ...pdp },
   };
 }

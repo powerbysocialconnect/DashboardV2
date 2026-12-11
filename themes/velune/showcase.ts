@@ -15,4 +15,28 @@ export const showcase: ThemeShowcase = {
     { name: "Straight", image: `${IMG}/card-1.webp` },
     { name: "Wave", image: `${IMG}/card-2.webp` },
   ],
+  sections: {
+    announcement_bar: {
+      enabled: true,
+      text: "Free delivery on qualifying orders",
+    },
+    hero: {
+      eyebrow: "The Texture Edit",
+      heading: "Hair with presence.",
+      subheading: "A glossy S-wave with movement from root to tip.",
+    },
+    service_features: {
+      enabled: true,
+      items: [
+        { title: "UK delivery", subtitle: "" },
+        { title: "Easy returns", subtitle: "" },
+        { title: "Shop the collection", subtitle: "" },
+      ],
+    },
+    brand_statement: {
+      enabled: true,
+      heading: "Texture, your way",
+      body: "Human hair bundles and edits chosen for movement, shine and wear.",
+    },
+  },
 };

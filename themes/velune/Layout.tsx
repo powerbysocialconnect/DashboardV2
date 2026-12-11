@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import VeluneHeader from "./Header";
 import VeluneFooter from "./Footer";
+import { resolveVeluneRenderSection } from "./liveStandard";
 
 /**
  * Velune typography. Scoped to this theme; all colours and fonts come from
@@ -50,6 +51,7 @@ export default function VeluneThemeLayout(props: ThemeLayoutProps) {
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
+  const isPreview = Boolean(props.isPreview);
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
   const activeSections = resolveVeluneActiveSections(props);
 
@@ -63,21 +65,25 @@ export default function VeluneThemeLayout(props: ThemeLayoutProps) {
     >
       <style dangerouslySetInnerHTML={{ __html: VELUNE_CSS }} />
       {children ??
-        activeSections.map((section: any, idx: number) => (
-          <div
-            key={section.id || `${section.type}-${idx}`}
-            data-pc-section={section.type}
-            style={{ display: "contents" }}
-          >
-            <SectionRenderer
-              section={section}
-              products={isSiteMode ? [] : products}
-              categories={isSiteMode ? [] : categories}
-              currency={currency}
-              subdomain={subdomain}
-            />
-          </div>
-        ))}
+        activeSections.map((section: any, idx: number) => {
+          const resolved = resolveVeluneRenderSection(section, { isPreview, isSiteMode });
+          if (!resolved) return null;
+          return (
+            <div
+              key={resolved.id || `${resolved.type}-${idx}`}
+              data-pc-section={resolved.type}
+              style={{ display: "contents" }}
+            >
+              <SectionRenderer
+                section={resolved}
+                products={isSiteMode ? [] : products}
+                categories={isSiteMode ? [] : categories}
+                currency={currency}
+                subdomain={subdomain}
+              />
+            </div>
+          );
+        })}
     </ThemeFrame>
   );
 }

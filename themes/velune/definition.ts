@@ -56,7 +56,8 @@ export const veluneTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultEnabled: false,
+      defaultText: "New seasonal edit available now",
       defaultBg: "#331E40",
       defaultTextColor: "#FFFFFF",
     }),
@@ -76,8 +77,8 @@ export const veluneTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createHeroSection({
-        defaultHeading: "Hair with presence.",
-        defaultSubheading: "A glossy S-wave with movement from root to tip.",
+        defaultHeading: "New season collection.",
+        defaultSubheading: "Explore our latest arrivals and signature pieces.",
         defaultCtaLabel: "Shop the edit",
         defaultCtaLink: "/collections/all",
         variants: [
@@ -98,9 +99,10 @@ export const veluneTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
+        defaultEnabled: false,
         defaults: [
-          { title: "UK delivery", subtitle: "" },
-          { title: "Easy returns", subtitle: "" },
+          { title: "Curated edit", subtitle: "" },
+          { title: "New arrivals", subtitle: "" },
           { title: "Shop the collection", subtitle: "" },
         ],
       }),
@@ -120,21 +122,21 @@ export const veluneTheme: ThemeDefinition = {
       defaultVariant: "compact",
     }),
 
-    // Optional extras — on by default; clients can switch any off.
+    // Optional extras — off by default until the owner adds real content.
     createBrandStatementSection({
       defaultEnabled: true,
-      defaultHeading: "Texture, your way",
-      defaultBody: "Human hair bundles and edits chosen for movement, shine and wear.",
+      defaultHeading: "Our story",
+      defaultBody: "Thoughtfully chosen essentials designed for everyday use.",
     }),
-    createPromoTilesSection({ defaultEnabled: true }),
+    createPromoTilesSection({ defaultEnabled: false }),
     createNewsletterSection({
-      defaultEnabled: true,
+      defaultEnabled: false,
       defaultHeading: "Join the Velune list",
       defaultSubheading: "New textures and care notes, straight to your inbox.",
       defaultButtonLabel: "Sign up",
     }),
     createSocialGallerySection({
-      defaultEnabled: true,
+      defaultEnabled: false,
       defaultHeading: "Worn by you",
       defaultHandle: "",
       imageCount: 6,
@@ -147,10 +149,25 @@ export const veluneTheme: ThemeDefinition = {
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          {
+            key: "linkColumns",
+            label: "Link Columns",
+            type: "repeater",
+            maxItems: 4,
+            defaultValue: [
+              { heading: "Shop", links: "New arrivals | /collections/all?sort=newest\nAll products | /collections/all" },
+              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nOrders | /orders\nDelivery & returns | /delivery-returns\nContact | /contact" },
+              { heading: "About", links: "Our story | /about\nPrivacy | /privacy" },
+            ],
+            itemFields: [
+              { key: "heading", label: "Column Heading", type: "text" },
+              { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
+            ],
+          },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
-      { style: "minimal" }
+      { style: "columns" }
     ),
   ],
 
@@ -174,9 +191,9 @@ export const veluneTheme: ThemeDefinition = {
     lowStockThreshold: 5,
     lowStockTemplate: "Only {count} left",
     soldOutStyle: "strike-label",
-    trustRowEnabled: true,
+    trustRowEnabled: false,
     trustRowStyle: "text",
-    trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+    trustRowItems: [],
     showRelatedProducts: true,
     relatedHeading: "You may also like",
     relatedCtaLabel: "Explore all",
@@ -187,9 +204,9 @@ export const veluneTheme: ThemeDefinition = {
     cartType: "drawer",
     title: "Your bag",
     freeDeliveryEnabled: true,
-    freeDeliveryThreshold: 75,
-    freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
-    freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
+    freeDeliveryThreshold: 0,
+    freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
+    freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
     orderNoteEnabled: false,
     upsellEnabled: true,
     upsellHeading: "Complete the edit",

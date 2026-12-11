@@ -99,8 +99,8 @@ export const motionTheme: ThemeDefinition = {
     withFieldDefaults(
       createServiceFeaturesSection({
         defaults: [
-          { title: "UK delivery", subtitle: "" },
-          { title: "Easy returns", subtitle: "" },
+          { title: "Studio sessions", subtitle: "" },
+          { title: "Everyday layers", subtitle: "" },
           { title: "Shop the collection", subtitle: "" },
         ],
       }),

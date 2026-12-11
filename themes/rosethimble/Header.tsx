@@ -69,11 +69,11 @@ export default function RosethimbleHeader() {
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-w-0 shrink items-center justify-center max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className="flex min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} className="pc-heading min-w-0 truncate text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
               {storeName}
             </span>
           )}
@@ -87,11 +87,20 @@ export default function RosethimbleHeader() {
                   type="button"
                   onClick={openSearch}
                   aria-label={t.searchProducts}
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="hidden md:inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
                 >
                   Search
                 </button>
-                <WishlistLink display="text" />
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={t.searchProducts}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity md:hidden"
+                >
+                  <Search className="w-5 h-5" />
+                </button>
+                <WishlistLink display="text" className="hidden md:inline-flex" />
+                <WishlistLink display="icon" className="md:hidden" />
                 <button
                   type="button"
                   onClick={handleCartClick}

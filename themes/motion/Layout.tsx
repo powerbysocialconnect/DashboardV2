@@ -20,6 +20,7 @@ const MOTION_CSS = `
 [data-pc-theme="motion"] main h2.pc-heading{font-size:clamp(29px,3.35vw,48px);line-height:1.1}
 [data-pc-theme="motion"] main h3.pc-heading{font-family:var(--pc-font-body);font-size:16px;font-weight:400;text-transform:none;letter-spacing:0}
 [data-pc-theme="motion"][data-pc-button="pill"] :is(a,button)[class*="bg-[var(--pc-accent)]"]{border-radius:999px}
+@media (max-width:767px){[data-pc-theme="motion"] .pc-wordmark{font-size:20px}}
 @media (min-width:768px){[data-pc-theme="motion"] .pc-wordmark{font-size:38px}}
 `;
 

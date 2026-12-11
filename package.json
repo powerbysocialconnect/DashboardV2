@@ -7,6 +7,7 @@
     "dev": "next dev",
     "dev:stack": "node --experimental-strip-types scripts/dev-stack.ts",
     "preview": "node --experimental-strip-types scripts/preview.ts",
+    "preview:login": "node --experimental-strip-types --import ./scripts/ts-test-register.mjs scripts/preview-login.ts",
     "preview:reset": "node --experimental-strip-types scripts/preview-reset.ts",
     "preview:super-user": "node --experimental-strip-types scripts/preview-super-user.ts",
     "preview:copy-live": "node --experimental-strip-types scripts/copy-live-to-test.ts",

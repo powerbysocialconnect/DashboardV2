@@ -85,6 +85,28 @@ const STARTER_COPY: Record<string, StarterCopy> = {
       contactLine(email, "Send your feedback to"),
     ],
   },
+  // Generic set for every theme (created as drafts; see DEFAULT_STARTER_PAGES).
+  About: {
+    slug: "about",
+    body: ({ name }) => [`Tell customers about ${name} here: who you are and what you sell. Then publish this page.`],
+    draft: true,
+  },
+  Contact: {
+    slug: "contact",
+    body: () => ["Use the form to send us a message."],
+    contactForm: true,
+    draft: true,
+  },
+  "Shipping & Returns": {
+    slug: "shipping-and-returns",
+    body: () => ["Add your delivery and returns details here, then publish this page."],
+    draft: true,
+  },
+  "Privacy Policy": {
+    slug: "privacy-policy",
+    body: () => ["Add your privacy policy here, then publish this page."],
+    draft: true,
+  },
   Contacts: {
     slug: "contacts",
     body: () => ["Use the form to send us a message."],
@@ -100,6 +122,13 @@ const STARTER_COPY: Record<string, StarterCopy> = {
 };
 
 export const STARTER_PAGE_LABELS = Object.keys(STARTER_COPY);
+
+/**
+ * Pages every store should have, for themes that list no `starterPages` of their own. Always
+ * drafts (the owner fills them in and publishes), and only made on plans without a page limit,
+ * so they never use up the few pages a small plan allows.
+ */
+export const DEFAULT_STARTER_PAGES: readonly string[] = ["About", "Contact", "Shipping & Returns", "Privacy Policy"];
 
 export interface StarterPageDraft {
   title: string;
@@ -181,7 +210,8 @@ export function starterPageSections(draft: StarterPageDraft): Record<string, unk
 export async function ensureThemeStarterPages(
   admin: SupabaseClient,
   storeId: string,
-  labels: readonly string[] | undefined
+  labels: readonly string[] | undefined,
+  opts: { unlimitedPlansOnly?: boolean } = {}
 ): Promise<{ created: string[]; error?: string }> {
   if (!labels || labels.length === 0) return { created: [] };
   try {
@@ -192,6 +222,7 @@ export async function ensureThemeStarterPages(
     if (storeErr || pagesErr || !store) return { created: [], error: storeErr?.message || pagesErr?.message || "Store not found" };
     const existing = (pages ?? []) as Array<StorePageRef & { footer_order?: number | null }>;
     const limit = checkPageLimit(store.current_plan_name, existing.length);
+    if (opts.unlimitedPlansOnly && limit.maxPages !== null) return { created: [] };
     const room = limit.maxPages === null ? null : Math.max(0, limit.maxPages - limit.currentTotal);
     const drafts = planStarterPages(labels, existing, store, room);
     if (drafts.length === 0) return { created: [] };

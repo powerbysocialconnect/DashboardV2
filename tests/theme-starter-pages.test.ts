@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEFAULT_STARTER_PAGES,
   STARTER_PAGE_LABELS,
   ensureThemeStarterPages,
   planStarterPages,
   starterPageDraft,
   starterPageSections,
 } from "@/lib/themes/starterPages";
+import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { findStorePageFor } from "@/lib/themes/samplePageLinks";
 import { ownerPageContent, ownerPageContentPatch, withOwnerPageContent } from "@/lib/stores/ownerPages";
 import { liveLinkTarget } from "@/themes/beauty-klub/homeAnchors";
@@ -151,7 +153,7 @@ test("starter text makes no claims and falls back to the store name", () => {
   for (const label of STARTER_PAGE_LABELS) {
     const draft = starterPageDraft(label, STORE)!;
     const isOffer = label === "Gift Card" || label === "Loyalty Program";
-    assert.equal(Boolean(draft.draft), isOffer, label);
+    assert.equal(Boolean(draft.draft), isOffer || DEFAULT_STARTER_PAGES.includes(label), label);
     if (isOffer) assert.match(draft.content, /^Add your .* details here, then publish this page\.$/);
   }
   // Contacts: the public email shows once (the form's Email block), never in the text; without
@@ -249,4 +251,38 @@ test("a title or toggle save keeps page-builder formatting; only changed text re
   assert.equal(ownerPageContent(edited), "New text");
   assert.equal(edited[0].heading, "Delivery");
   assert.equal(edited[1].type, "image");
+});
+
+test("every theme without its own starter pages gets four unpublished drafts, once", async () => {
+  // Themes that list their own pages are unaffected; every other theme uses the generic set.
+  const { client, tables } = mockDb([STORE], [
+    { store_id: "s1", title: "Contact us", slug: "contact-us", is_published: true, content_json: [] },
+  ]);
+  const first = await applyThemeStarterPages(client, "s1", "core");
+  // The owner's "Contact us" page counts as Contact: no duplicate.
+  assert.deepEqual(first.created, ["about", "shipping-and-returns", "privacy-policy"]);
+  const rows = pagesOf(tables);
+  for (const slug of first.created) assert.equal(rows.find((p) => p.slug === slug)!.is_published, false, slug);
+  assert.equal(rows.find((p) => p.slug === "contact-us")!.is_published, true);
+  assert.deepEqual((await applyThemeStarterPages(client, "s1", "core")).created, []);
+  assert.equal(pagesOf(tables).length, 4);
+  // Drafts carry honest placeholders, not legal or policy text.
+  for (const label of DEFAULT_STARTER_PAGES) {
+    const draft = starterPageDraft(label, STORE)!;
+    assert.equal(draft.draft, true, label);
+    assert.doesNotMatch(draft.content, /we (ship|deliver|collect|never|always)|within|guarantee|free/i, label);
+  }
+});
+
+test("the generic drafts skip plans with a page limit, so small plans keep their room", async () => {
+  const { client, tables } = mockDb([{ ...STORE, current_plan_name: "launch" }], []);
+  assert.deepEqual((await applyThemeStarterPages(client, "s1", "core")).created, []);
+  assert.equal(pagesOf(tables).length, 0);
+});
+
+test("a Shipping and returns page stands in for Delivery and Return Policy", () => {
+  const pages = [{ title: "Shipping & Returns", slug: "shipping-and-returns" }];
+  assert.equal(findStorePageFor("Delivery", pages)?.slug, "shipping-and-returns");
+  assert.equal(findStorePageFor("Return Policy", pages)?.slug, "shipping-and-returns");
+  assert.equal(findStorePageFor("Privacy Policy", pages), null);
 });

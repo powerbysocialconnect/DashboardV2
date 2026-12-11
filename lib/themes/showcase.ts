@@ -12,6 +12,8 @@ export interface ShowcaseProduct {
   compareAtPrice?: number;
   /** Public path of the product photo, e.g. `/themes/glowing/product-1.jpg`. */
   image: string;
+  /** Optional extra gallery photos shown after `image` on the product page. */
+  gallery?: string[];
   description?: string;
 }
 
@@ -53,8 +55,8 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     compare_at_price: product.compareAtPrice ?? null,
     stock: 10,
     sku: `SHOW-${100 + idx + 1}`,
-    image_urls: [product.image],
-    images: [product.image],
+    image_urls: [product.image, ...(product.gallery ?? [])],
+    images: [product.image, ...(product.gallery ?? [])],
     category_id: categories.length > 0 ? categories[idx % categories.length].id : null,
     is_active: true,
   }));

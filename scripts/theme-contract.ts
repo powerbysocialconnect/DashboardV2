@@ -114,6 +114,17 @@ function readSource(files: string[]): string {
     .join("\n");
 }
 
+/** Renderer source inside a theme folder (definition and showcase data excluded). */
+function themeSource(code: string): string {
+  const dir = path.join(THEMES_DIR, code);
+  if (!fs.existsSync(dir)) return "";
+  return fs
+    .readdirSync(dir)
+    .filter((f) => /\.(ts|tsx)$/.test(f) && !/^(definition|showcase|fixture)\.ts$/.test(f))
+    .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
+
 function hasCase(source: string, type: string): boolean {
   const escaped = type.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`case\\s+["']${escaped}["']\\s*:`).test(source);
@@ -149,8 +160,9 @@ function contractSection(
   }
 
   // The announcement bar renders in the shared frame, not SectionRenderer.
+  // A theme may also render it itself (extra fields are read in the theme folder).
   if (type === "announcement_bar") {
-    const source = readSource([FRAME, PAGE_BLOCKS]);
+    const source = readSource([FRAME, PAGE_BLOCKS]) + "\n" + themeSource(code);
     return {
       ...base,
       source,
@@ -160,7 +172,9 @@ function contractSection(
 
   const files = SECTION_SOURCES[type];
   if (!files) {
-    return { ...base, source: "", rendered: false };
+    // Theme-owned section types: rendered by a `case "<type>":` inside themes/<code>/.
+    const local = themeSource(code);
+    return { ...base, source: local, rendered: hasCase(local, type) };
   }
 
   return {

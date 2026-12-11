@@ -1,0 +1,191 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkSection } from "./shared";
+
+/** G4: announcement strip, drawn under the category menu. */
+function AnnouncementBar() {
+  const s = useBkSection("announcement_bar");
+  const { page } = useBk();
+  const href = useBkHref();
+  const showOn = str(s.showOn, "all");
+  if (!isOn(s) || !str(s.text).trim()) return null;
+  if (showOn !== "all" && showOn !== page) return null;
+  return (
+    <div className="bk-announcement" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
+      {str(s.text)}
+      {s.linkLabel ? (
+        <>
+          {" "}
+          <a href={href(s.linkUrl)}>{str(s.linkLabel)}</a>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** G1: utility links above the logo (desktop). */
+function UtilityBar() {
+  const s = useBkSection("bk_utility_bar");
+  const href = useBkHref();
+  if (!isOn(s)) return null;
+  return (
+    <div className="bk-utility">
+      {list(s.links).map((l, i) => (
+        <a key={`${l.label}-${i}`} href={href(l.url)}>
+          {str(l.label)}
+        </a>
+      ))}
+      {s.rightLabel ? (
+        <a className="bk-utility-right" href={href(s.rightUrl)}>
+          {str(s.rightLabel)}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/** G3: category menu; on mobile it opens from the menu button. */
+function CategoryNav({ open }: { open: boolean }) {
+  const s = useBkSection("bk_category_nav");
+  const href = useBkHref();
+  if (!isOn(s)) return null;
+  return (
+    <nav
+      id="bk-main-nav"
+      className={`bk-main-nav${s.highlightLast !== false ? " bk-highlight-last" : ""}${open ? " bk-nav-open" : ""}`}
+      aria-label={str(s.ariaLabel) || undefined}
+    >
+      {list(s.items).map((l, i) => (
+        <a key={`${l.label}-${i}`} href={href(l.url)}>
+          {str(l.label)}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** G2: header group (utility bar, logo row, category menu, announcement). */
+export default function BeautyKlubHeader() {
+  const router = useRouter();
+  const { store, cartDrawerConfig, isSiteMode } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const { page } = useBk();
+  const h = useBkSection("header");
+  const { openCart, openSearch } = useUI();
+  const { items } = useCart();
+  const [navOpen, setNavOpen] = useState(false);
+
+  const inner = page !== "home";
+  const isProduct = page === "product";
+  const textActions = h.iconStyle === "text";
+  const count = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const homeLabel = str(h.homeLabel) || str(h.logoText) || str(store?.name);
+  const monogram = <Monogram first={str(h.monogramFirst)} second={str(h.monogramSecond)} />;
+  const wordmark = (
+    <span className="bk-inner-brand">
+      <Wordmark text={str(h.wordmarkText)} />
+      {h.tagline ? <small>{str(h.tagline)}</small> : null}
+    </span>
+  );
+  const choice = str(inner ? h.innerLogo : h.homeLogo, inner ? "wordmark" : "monogram");
+  let logo: React.ReactNode;
+  if (h.useStoreLogo && store?.logo_url) {
+    logo = <img className="bk-store-logo" src={store.logo_url} alt="" />;
+  } else if (choice === "wordmark") {
+    logo = (
+      <>
+        <span className="bk-desktop-only">{wordmark}</span>
+        <span className="bk-mobile-only">{monogram}</span>
+      </>
+    );
+  } else {
+    logo = monogram;
+  }
+
+  const onBag = () => {
+    if (cartDrawerConfig?.cartType === "page") router.push(getStoreLink("/cart"));
+    else openCart();
+  };
+
+  const onShare = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url: window.location.href });
+      else await navigator.clipboard?.writeText(window.location.href);
+    } catch {
+      /* the shopper closed the share sheet */
+    }
+  };
+
+  const action = (name: "search" | "bag" | "account", label: string) =>
+    textActions ? <span className="bk-action-text">{label}</span> : <Icon name={name} />;
+
+  return (
+    <header
+      className={`bk-site-header${inner ? " bk-inner" : ""}`}
+      data-sticky={h.sticky !== false ? "true" : "false"}
+    >
+      <div className="bk-container">
+        <UtilityBar />
+        <div className="bk-topnav">
+          <div className="bk-left-actions">
+            {isProduct ? (
+              <a className="bk-mobile-only bk-icon-button" href={getStoreLink("/")} aria-label={str(h.backLabel)}>
+                <Icon name="left" />
+              </a>
+            ) : null}
+            {h.showSearch !== false && !isSiteMode ? (
+              <button
+                type="button"
+                className="bk-icon-button bk-desktop-only"
+                aria-label={str(h.searchLabel)}
+                onClick={openSearch}
+              >
+                {action("search", str(h.searchLabel))}
+              </button>
+            ) : null}
+          </div>
+          <a href={getStoreLink("/")} className="bk-header-logo" aria-label={homeLabel || undefined}>
+            {logo}
+          </a>
+          <div className="bk-actions">
+            {isProduct && h.showShareOnProduct !== false ? (
+              <button type="button" className="bk-icon-button bk-mobile-only" aria-label={str(h.shareLabel)} onClick={onShare}>
+                <Icon name="share" />
+              </button>
+            ) : null}
+            {h.showBag !== false && !isSiteMode ? (
+              <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
+                {action("bag", str(h.bagLabel))}
+                {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
+              </button>
+            ) : null}
+            {h.showAccount !== false && !isSiteMode ? (
+              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(str(h.accountUrl, "/orders"))} aria-label={str(h.accountLabel)}>
+                {action("account", str(h.accountLabel))}
+              </a>
+            ) : null}
+            {!isProduct ? (
+              <button
+                type="button"
+                className="bk-icon-button bk-mobile-only"
+                aria-label={str(h.menuLabel)}
+                aria-expanded={navOpen}
+                aria-controls="bk-main-nav"
+                onClick={() => setNavOpen((v) => !v)}
+              >
+                <Icon name="menu" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <CategoryNav open={navOpen} />
+      </div>
+      <AnnouncementBar />
+    </header>
+  );
+}

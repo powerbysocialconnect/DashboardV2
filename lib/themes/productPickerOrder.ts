@@ -42,8 +42,9 @@ export function pickerPrice(product: {
 }): { amount: number; from: boolean } | null {
   const activeVariants = (product.product_variants ?? []).filter((v) => v && v.active !== false);
   if (activeVariants.length > 0) {
+    // A variant without its own price uses the product price, as checkout does.
     const prices = activeVariants
-      .map((v) => v.price)
+      .map((v) => (typeof v.price === "number" && Number.isFinite(v.price) ? v.price : product.price))
       .filter((p): p is number => typeof p === "number" && Number.isFinite(p));
     if (prices.length > 0) return { amount: Math.min(...prices), from: true };
   }

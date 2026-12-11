@@ -59,6 +59,12 @@ test("pickerPrice: product with variants shows the lowest active variant as from
 test("pickerPrice: variant without a price falls back to the product price", () => {
   assert.deepEqual(
     pickerPrice({ price: 9, product_variants: [{ price: null, active: true }] }),
-    { amount: 9, from: false }
+    { amount: 9, from: true },
+    "a variant with no price is priced at the product price, shown as from"
+  );
+  assert.deepEqual(
+    pickerPrice({ price: 10, product_variants: [{ price: null, active: true }, { price: 15, active: true }] }),
+    { amount: 10, from: true },
+    "Sage case: product 10, variants [null, 15] shows From 10, matching checkout"
   );
 });

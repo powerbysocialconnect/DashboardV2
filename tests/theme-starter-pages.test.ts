@@ -94,14 +94,20 @@ test("starter pages are created once and never overwrite or duplicate the owner'
 
   // New pages: published, in the footer, editable text section.
   const gift = after.find((p) => p.slug === "gift-card")!;
-  assert.equal(gift.is_published, true);
+  // Offer pages are drafts: shoppers never read the owner note, and the footer link stays hidden.
+  assert.equal(gift.is_published, false);
+  assert.equal(after.find((p) => p.slug === "loyalty-program")!.is_published, false);
+  assert.equal(after.find((p) => p.slug === "about-us")!.is_published, true);
   assert.equal(gift.show_in_footer, true);
   assert.equal(gift.show_in_header, false);
-  assert.equal(ownerPageContent(gift.content_json), "This page is a placeholder. Add your gift card details here, or unpublish it.");
-  // Contacts gets a working contact form under its text.
+  assert.equal(ownerPageContent(gift.content_json), "Add your gift card details here, then publish this page.");
+  // Contacts is one contact form section: heading, intro, public email once, working form.
   const contacts = after.find((p) => p.slug === "contacts")!;
-  assert.deepEqual(contacts.content_json.map((s: any) => s.type), ["text", "contact_form"]);
-  assert.equal(contacts.content_json[1].email, "hello@roselab.test");
+  assert.deepEqual(contacts.content_json.map((s: any) => s.type), ["contact_form"]);
+  assert.equal(contacts.content_json[0].form_heading, "Contacts");
+  assert.equal(contacts.content_json[0].email, "hello@roselab.test");
+  assert.ok(!contacts.content_json[0].intro.includes("@"));
+  assert.equal(ownerPageContent(contacts.content_json), "Use the form to send us a message.");
 
   // Running it again makes no copies.
   const second = await ensureThemeStarterPages(client, "s1", BK_LABELS);
@@ -141,17 +147,21 @@ test("starter text makes no claims and falls back to the store name", () => {
     assert.ok(!bare.content.includes("@"));
   }
   assert.match(starterPageDraft("Delivery", noEmail)!.content, /our store/);
-  // Offer pages say they are placeholders, with or without an email.
-  for (const label of ["Gift Card", "Loyalty Program"]) {
-    assert.match(starterPageDraft(label, STORE)!.content, /^This page is a placeholder\. .* or unpublish it\.$/);
+  // Offer pages are owner drafts, with or without an email; other pages are published.
+  for (const label of STARTER_PAGE_LABELS) {
+    const draft = starterPageDraft(label, STORE)!;
+    const isOffer = label === "Gift Card" || label === "Loyalty Program";
+    assert.equal(Boolean(draft.draft), isOffer, label);
+    if (isOffer) assert.match(draft.content, /^Add your .* details here, then publish this page\.$/);
   }
-  // Contacts: public email when set; otherwise a whole sentence pointing at the form, and the
-  // form carries no email (the owner's account email is never published).
-  assert.equal(starterPageDraft("Contacts", STORE)!.content, "You can reach Rose Lab at hello@roselab.test, or send us a message with the form below.");
+  // Contacts: the public email shows once (the form's Email block), never in the text; without
+  // one the block is empty (hidden) and the owner's account email is never published.
+  assert.equal(starterPageDraft("Contacts", STORE)!.content, "Use the form to send us a message.");
+  assert.deepEqual(starterPageDraft("Contacts", STORE)!.contactForm, { email: "hello@roselab.test" });
   const bareContacts = starterPageDraft("Contacts", noEmail)!;
-  assert.equal(bareContacts.content, "Send us a message with the form below.");
+  assert.equal(bareContacts.content, "Use the form to send us a message.");
   assert.deepEqual(bareContacts.contactForm, { email: "" });
-  assert.equal(starterPageSections(bareContacts)[1].email, "");
+  assert.equal(starterPageSections(bareContacts)[0].email, "");
   assert.equal(starterPageDraft("Delivery", STORE)!.contactForm, undefined);
   assert.equal(starterPageDraft("About Us", { ...STORE, description: "Small-batch skincare." })!.content.split("\n")[0], "Small-batch skincare.");
   assert.equal(starterPageDraft("Unknown", STORE), null);
@@ -189,6 +199,18 @@ test("owner dashboard text reads and writes the page's text section", () => {
   assert.equal(edited[1].heading, "About");
   assert.equal(ownerPageContent(edited), "New");
   assert.equal(ownerPageContent(null), "");
+});
+
+test("a contact page made of one form section is edited through the form's intro", () => {
+  const json = [{ id: "c", type: "contact_form", form_heading: "Contacts", intro: "Old", email: "a@b.test" }];
+  assert.equal(ownerPageContent(json), "Old");
+  assert.equal(ownerPageContentPatch(json, { title: "Contacts", content: "Old" }), null);
+  const edited = ownerPageContentPatch(json, { title: "Contacts", nextTitle: "Contact us", content: "New" })!;
+  assert.equal(edited.length, 1);
+  assert.deepEqual(edited[0], { ...json[0], intro: "New", form_heading: "Contact us" });
+  // A form without an intro is not the page text: a text section is added above it.
+  const plain = withOwnerPageContent([{ id: "f", type: "contact_form" }], "Contact", "Hi");
+  assert.deepEqual(plain.map((s: any) => s.type), ["text", "contact_form"]);
 });
 
 test("a title or toggle save keeps page-builder formatting; only changed text rewrites the section", () => {

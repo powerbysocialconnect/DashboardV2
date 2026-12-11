@@ -11,11 +11,13 @@
  * - the plan's page limit is respected: pages that do not fit are skipped (their links stay
  *   hidden on the live store, as before);
  * - starter text makes no claims: no programme, gift card, reviews, shops or delivery promises
- *   the store may not have. Offer pages (gift cards, loyalty) say they are placeholders for the
- *   owner to fill in or unpublish; the rest point customers at the store's public contact email;
- * - the owner's account email is never published. Contacts gets the storefront contact form,
+ *   the store may not have. Offer pages (gift cards, loyalty) are created as unpublished drafts
+ *   for the owner to fill in and publish (their links stay hidden until then); the rest point
+ *   customers at the store's public contact email;
+ * - the owner's account email is never published. Contacts is the storefront contact form,
  *   which delivers to the owner's inbox (and email) server-side, so a store without a public
- *   contact email still has a working way to be reached and no broken sentence.
+ *   contact email still has a working way to be reached. Its public email (when set) shows once,
+ *   in the form's Email block; the intro text never repeats it.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkPageLimit } from "@/lib/stores/ownerPages";
@@ -31,11 +33,15 @@ export interface StarterStore {
 interface StarterCopy {
   slug: string;
   body: (store: { name: string; email: string; description: string }) => string[];
-  /** Adds the storefront contact form below the text. */
+  /** The page is one contact form section, its text as the form's intro. */
   contactForm?: boolean;
+  /** Created unpublished: the owner fills it in and publishes it (its link stays hidden till then). */
+  draft?: boolean;
 }
 
-const placeholder = (what: string) => [`This page is a placeholder. Add your ${what} details here, or unpublish it.`];
+// Offer pages are drafts: shoppers never see this note, and no offer is implied until the owner
+// writes one and publishes the page.
+const placeholder = (what: string) => [`Add your ${what} details here, then publish this page.`];
 
 const contactLine = (email: string, lead: string) => (email ? `${lead} ${email}.` : "");
 
@@ -58,10 +64,12 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   "Gift Card": {
     slug: "gift-card",
     body: () => placeholder("gift card"),
+    draft: true,
   },
   "Loyalty Program": {
     slug: "loyalty-program",
     body: () => placeholder("loyalty program"),
+    draft: true,
   },
   "About Us": {
     slug: "about-us",
@@ -79,11 +87,7 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   },
   Contacts: {
     slug: "contacts",
-    body: ({ name, email }) => [
-      email
-        ? `You can reach ${name} at ${email}, or send us a message with the form below.`
-        : "Send us a message with the form below.",
-    ],
+    body: () => ["Use the form to send us a message."],
     contactForm: true,
   },
   Stores: {
@@ -101,7 +105,9 @@ export interface StarterPageDraft {
   title: string;
   slug: string;
   content: string;
-  /** Storefront contact form below the text; `email` is the store's public contact email or "". */
+  /** Created unpublished (offer pages the owner must fill in first). */
+  draft?: boolean;
+  /** The page is a contact form; `email` is the store's public contact email or "". */
   contactForm?: { email: string };
 }
 
@@ -113,7 +119,7 @@ export function starterPageDraft(label: string, store: StarterStore): StarterPag
   const email = (store.contact_email ?? "").trim();
   const description = (store.description ?? "").trim();
   const content = copy.body({ name, email, description }).filter(Boolean).join("\n");
-  return { title: label, slug: copy.slug, content, ...(copy.contactForm ? { contactForm: { email } } : {}) };
+  return { title: label, slug: copy.slug, content, ...(copy.contactForm ? { contactForm: { email } } : {}), ...(copy.draft ? { draft: true } : {}) };
 }
 
 /**
@@ -142,7 +148,21 @@ export function planStarterPages(
 }
 
 /** A text section the storefront page renders and the page builder edits. */
-export function starterPageSections(draft: StarterPageDraft) {
+export function starterPageSections(draft: StarterPageDraft): Record<string, unknown>[] {
+  if (draft.contactForm) {
+    // One section, so the heading, text, email and form share one container and left edge.
+    return [
+      {
+        id: `starter-${draft.slug}`,
+        type: "contact_form",
+        form_heading: draft.title,
+        intro: draft.content,
+        email: draft.contactForm.email,
+        phone: "",
+        address: "",
+      },
+    ];
+  }
   return [
     {
       id: `starter-${draft.slug}`,
@@ -151,18 +171,6 @@ export function starterPageSections(draft: StarterPageDraft) {
       content: draft.content,
       content_doc: plainTextToTiptapDoc(draft.content),
     },
-    ...(draft.contactForm
-      ? [
-          {
-            id: `starter-${draft.slug}-form`,
-            type: "contact_form",
-            form_heading: "Send us a message",
-            email: draft.contactForm.email,
-            phone: "",
-            address: "",
-          },
-        ]
-      : []),
   ];
 }
 
@@ -192,7 +200,7 @@ export async function ensureThemeStarterPages(
       store_id: storeId,
       title: draft.title,
       slug: draft.slug,
-      is_published: true,
+      is_published: !draft.draft,
       show_in_header: false,
       show_in_footer: true,
       footer_order: firstOrder + i,

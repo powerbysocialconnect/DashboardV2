@@ -175,6 +175,15 @@ export function SectionEditor({ section, onChange, storeId, storePages }: Sectio
             />
           </div>
           <div className="space-y-2">
+            <Label>Intro Text</Label>
+            <Textarea
+              value={section.intro || ""}
+              onChange={(e) => update({ intro: e.target.value })}
+              placeholder="Optional text under the heading"
+              rows={3}
+            />
+          </div>
+          <div className="space-y-2">
             <Label>Email Address</Label>
             <Input
               value={section.email || ""}

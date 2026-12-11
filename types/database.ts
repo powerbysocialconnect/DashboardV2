@@ -553,6 +553,7 @@ export interface PageSection {
   phone?: string;
   address?: string;
   form_heading?: string;
+  intro?: string;
   // CTA Banner
   cta_heading?: string;
   cta_description?: string;

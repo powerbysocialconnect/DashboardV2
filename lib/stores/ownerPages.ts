@@ -73,19 +73,36 @@ export function checkPageLimit(
  */
 export function ownerPageContent(contentJson: unknown): string {
   const sections = Array.isArray(contentJson) ? contentJson : [];
-  const text = sections.find((s: any) => s && s.type === "text");
-  if (!text) return "";
-  const fromDoc = text.content_doc ? tiptapDocToPlainText(text.content_doc) : "";
-  return fromDoc || (typeof text.content === "string" ? text.content : "");
+  const slot = ownerTextSlot(sections);
+  if (!slot) return "";
+  const s = sections[slot.index];
+  if (slot.kind === "intro") return s.intro;
+  const fromDoc = s.content_doc ? tiptapDocToPlainText(s.content_doc) : "";
+  return fromDoc || (typeof s.content === "string" ? s.content : "");
+}
+
+/**
+ * Where the owner's page text lives: the first text section, else the intro of a contact form
+ * that has one (a contact page made of a single form section).
+ */
+function ownerTextSlot(sections: any[]): { index: number; kind: "text" | "intro" } | null {
+  const text = sections.findIndex((s: any) => s && s.type === "text");
+  if (text >= 0) return { index: text, kind: "text" };
+  const form = sections.findIndex((s: any) => s && s.type === "contact_form" && typeof s.intro === "string");
+  return form >= 0 ? { index: form, kind: "intro" } : null;
 }
 
 /** `content_json` with the owner's text in its first text section (added at the top if missing). */
 export function withOwnerPageContent(contentJson: unknown, title: string, content: string): any[] {
   const sections = Array.isArray(contentJson) ? [...contentJson] : [];
-  const index = sections.findIndex((s: any) => s && s.type === "text");
+  const slot = ownerTextSlot(sections);
+  if (slot?.kind === "intro") {
+    sections[slot.index] = { ...sections[slot.index], intro: content };
+    return sections;
+  }
   const patch = { content, content_doc: plainTextToTiptapDoc(content) };
-  if (index >= 0) {
-    sections[index] = { ...sections[index], ...patch };
+  if (slot) {
+    sections[slot.index] = { ...sections[slot.index], ...patch };
     return sections;
   }
   return [{ id: `sec-${Date.now()}`, type: "text", heading: title, ...patch }, ...sections];
@@ -111,9 +128,10 @@ export function ownerPageContentPatch(
     changed = true;
   }
   if (nextTitle !== undefined && nextTitle !== current.title) {
-    const index = sections.findIndex((s: any) => s && s.type === "text");
-    if (index >= 0 && sections[index].heading === current.title) {
-      sections[index] = { ...sections[index], heading: nextTitle };
+    const slot = ownerTextSlot(sections);
+    const key = slot?.kind === "intro" ? "form_heading" : "heading";
+    if (slot && sections[slot.index][key] === current.title) {
+      sections[slot.index] = { ...sections[slot.index], [key]: nextTitle };
       changed = true;
     }
   }

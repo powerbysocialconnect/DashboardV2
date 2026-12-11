@@ -212,6 +212,12 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
               {section.form_heading}
             </h2>
           )}
+          {/* Optional intro text (opt-in; sections without it render as before). */}
+          {typeof section.intro === "string" && section.intro.trim() && (
+            <p className="mt-6 whitespace-pre-line text-[14px] leading-[1.8] text-[var(--pc-muted)]">
+              {section.intro}
+            </p>
+          )}
           <div className="mt-8 space-y-6">
             {section.email && (
               <div>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
+import { liveFooterColumns, liveText } from "./liveStandard";
+import { MORROWFEN_FOOTER_TAGLINES } from "./sample";
 
 interface FooterLink {
   label: string;
@@ -26,20 +28,28 @@ function parseLinkLines(raw: unknown): FooterLink[] {
 }
 
 export default function MorrowFenFooter() {
-  const { store, footerPages, sections, showPlatformBadge, currency } = useStorefront();
+  const { store, headerPages, footerPages, sections, showPlatformBadge, currency, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = footerSection.brandName || store?.name || "";
-  const description: string = footerSection.brandDescription || store?.footer_description || "";
+  const description: string =
+    liveText(footerSection.brandDescription, MORROWFEN_FOOTER_TAGLINES, Boolean(isPreview)) || store?.footer_description || "";
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  const columns: { heading: string; links: FooterLink[] }[] = Array.isArray(footerSection.linkColumns)
-    ? footerSection.linkColumns
-        .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
-        .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
-    : [];
+  // Live stores only keep links that open something real (see liveStandard.ts).
+  const columns: { heading: string; links: FooterLink[] }[] = liveFooterColumns(
+    Array.isArray(footerSection.linkColumns)
+      ? footerSection.linkColumns
+          .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
+          .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
+      : [],
+    [...(footerPages ?? []), ...(headerPages ?? [])],
+    Boolean(isPreview)
+  );
+  const sideCols = columns.length > 0 ? columns.length : footerPages.length > 0 ? 1 : 0;
+  const gridCols = ["md:grid-cols-1", "md:grid-cols-[1.3fr_1fr]", "md:grid-cols-[1.3fr_repeat(2,1fr)]", "md:grid-cols-[1.3fr_repeat(3,1fr)]"][Math.min(sideCols, 3)];
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -85,7 +95,7 @@ export default function MorrowFenFooter() {
   return (
     <footer className="bg-[var(--pc-surface)] pb-8 pt-12 md:pt-14">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8 lg:px-12">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)]">
+        <div className={`grid grid-cols-1 gap-10 ${gridCols}`}>
           <div className="space-y-3">
             <Link href={getStoreLink("/")} className="inline-block">
               {store?.logo_url ? (

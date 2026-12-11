@@ -8,6 +8,8 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import MorrowFenHeader from "./Header";
 import MorrowFenFooter from "./Footer";
+import { applyLiveSections, applyLiveSettings, liveReadyCategories } from "./liveStandard";
+import { MORROWFEN_SAMPLE } from "./sample";
 
 export function resolveMorrowFenActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -38,12 +40,16 @@ export default function MorrowFenThemeLayout(props: ThemeLayoutProps) {
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
-  const activeSections = resolveMorrowFenActiveSections(props);
+  const isPreview = Boolean(props.isPreview);
+  // Live stores drop the demo's sample claims; the demo and editor preview keep them.
+  const activeSections = applyLiveSections(resolveMorrowFenActiveSections(props), MORROWFEN_SAMPLE, isPreview);
+  const settings = applyLiveSettings(props.settings, isPreview);
 
   return (
     <ThemeFrame
       {...props}
       themeCode="morrowfen"
+      settings={settings}
       sections={activeSections}
       header={MorrowFenHeader}
       footer={MorrowFenFooter}
@@ -58,7 +64,7 @@ export default function MorrowFenThemeLayout(props: ThemeLayoutProps) {
             <SectionRenderer
               section={section}
               products={isSiteMode ? [] : products}
-              categories={isSiteMode ? [] : categories}
+              categories={isSiteMode ? [] : liveReadyCategories(categories, products, isPreview)}
               currency={currency}
               subdomain={subdomain}
             />

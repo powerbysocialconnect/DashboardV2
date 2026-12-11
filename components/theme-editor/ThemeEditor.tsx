@@ -44,6 +44,7 @@ import {
   ArrowUp,
   Check,
   Eye,
+  EyeOff,
   GripVertical,
   Image as ImageIcon,
   ListTree,
@@ -69,6 +70,7 @@ import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
 import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
+import { FirstVisitTour } from "./FirstVisitTour";
 
 export interface ThemeEditorProps {
   storeId: string;
@@ -81,6 +83,8 @@ export interface ThemeEditorProps {
   allowThemeSwitch?: boolean;
   /** Compact embedded mode for tabs (e.g. StoreThemeEditorTab) */
   embedded?: boolean;
+  /** "studio" = full-screen three-pane editor (merchant). "stack" = the original stacked page. */
+  layout?: "stack" | "studio";
 }
 
 const TOAST_OPTS = { position: "bottom-right" as const };
@@ -160,6 +164,7 @@ export function ThemeEditor({
   storeName: initialStoreName,
   allowThemeSwitch = true,
   embedded = false,
+  layout = "stack",
 }: ThemeEditorProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -194,6 +199,8 @@ export function ThemeEditor({
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
+  // Studio layout: which part of the page is open on the right. null = Theme settings.
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
 
   const allThemes = getAllThemes();
 
@@ -496,6 +503,290 @@ export function ThemeEditor({
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-44 w-full" />
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (layout === "studio" && !embedded && themeDef) {
+    const activeSection =
+      selectedSectionId === null
+        ? null
+        : orderedSections.find((s) => s.id === selectedSectionId) ?? null;
+
+    return (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in duration-200"
+        data-testid="shared-theme-editor"
+        data-editor-mode={mode}
+        data-store-id={storeId}
+      >
+        {/* Top bar */}
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {backHref && (
+              <Button variant="ghost" size="icon" asChild className="shrink-0">
+                <Link href={backHref} aria-label={backLabel || "Back"}>
+                  <ArrowLeft className="h-5 w-5" />
+                </Link>
+              </Button>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Customise your theme</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {storeName ? `${storeName} · ` : ""}
+                {themeDef.name}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {dirty && !saving && (
+              <Badge variant="outline" className="hidden text-[11px] sm:inline-flex">
+                Unsaved changes
+              </Badge>
+            )}
+            <Button onClick={handleSaveClick} disabled={saving} data-testid="theme-editor-save">
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                </>
+              ) : saved ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" /> Saved
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" /> Publish changes
+                </>
+              )}
+            </Button>
+          </div>
+        </header>
+
+        {validationErrors.length > 0 && (
+          <div className="shrink-0 border-b bg-red-50/60 px-4 py-2 text-xs text-red-800">
+            <AlertTriangle className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" />
+            {validationErrors.length} thing{validationErrors.length === 1 ? "" : "s"} need fixing before you can publish.
+          </div>
+        )}
+
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          {/* Left: parts of the page */}
+          <aside className="w-full shrink-0 overflow-y-auto border-b p-3 lg:w-64 lg:border-b-0 lg:border-r">
+            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Parts of the page
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedSectionId(null)}
+              className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${
+                selectedSectionId === null ? "bg-muted font-semibold" : "hover:bg-muted/60"
+              }`}
+            >
+              <Palette className="h-4 w-4 shrink-0 text-primary" />
+              Theme settings
+            </button>
+            <ul className="space-y-1">
+              {orderedSections.map((section) => {
+                const sectionValues = sections[section.id] || {};
+                const isEnabled =
+                  sectionValues.enabled !== undefined
+                    ? Boolean(sectionValues.enabled)
+                    : section.defaultEnabled !== false;
+                const showToggle = section.supportsToggle !== false;
+                const canReorder = isSectionReorderable(section);
+                const bodyIndex = canReorder ? reorderableIds.indexOf(section.id) : -1;
+                const isFirstBody = bodyIndex === 0;
+                const isLastBody =
+                  bodyIndex !== -1 && bodyIndex === reorderableIds.length - 1;
+                const isSelected = selectedSectionId === section.id;
+
+                return (
+                  <li
+                    key={section.id}
+                    data-testid={`theme-section-${section.id}`}
+                    className={`flex items-center gap-1 rounded-md pr-1 ${
+                      isSelected ? "bg-muted" : "hover:bg-muted/60"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSectionId(section.id)}
+                      className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-sm ${
+                        isSelected ? "font-semibold" : ""
+                      } ${isEnabled ? "" : "text-muted-foreground"}`}
+                    >
+                      <span className="truncate">{section.label}</span>
+                      {!isEnabled && (
+                        <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
+                      )}
+                    </button>
+                    {canReorder && reorderableIds.length > 1 && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          disabled={isFirstBody}
+                          onClick={() => shiftBodySection(section.id, -1)}
+                          aria-label={`Move ${section.label} up`}
+                          title="Move up"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          disabled={isLastBody}
+                          onClick={() => shiftBodySection(section.id, 1)}
+                          aria-label={`Move ${section.label} down`}
+                          title="Move down"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </Button>
+                      </>
+                    )}
+                    {showToggle && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        onClick={() => updateSectionField(section.id, "enabled", !isEnabled)}
+                        aria-label={isEnabled ? `Hide ${section.label}` : `Show ${section.label}`}
+                        title={isEnabled ? "Hide this part" : "Show this part"}
+                      >
+                        {isEnabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+
+          {/* Middle: live preview */}
+          <section className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-muted/30">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-background px-3 py-2">
+              <p className="text-xs text-muted-foreground">Click a part of the page on the left to change it.</p>
+              <div className="flex items-center gap-1 rounded-md border p-1">
+                <Button
+                  type="button"
+                  variant={previewMode === "desktop" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewMode("desktop")}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  <Monitor className="mr-1.5 h-3.5 w-3.5" />
+                  Desktop
+                </Button>
+                <Button
+                  type="button"
+                  variant={previewMode === "mobile" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewMode("mobile")}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  <Smartphone className="mr-1.5 h-3.5 w-3.5" />
+                  Phone
+                </Button>
+              </div>
+            </div>
+            <div className="flex min-h-0 flex-1 justify-center p-3 sm:p-4">
+              <iframe
+                title="Theme draft preview"
+                src={previewUrl}
+                data-testid="theme-preview-iframe"
+                className={`h-full min-h-[560px] rounded-md border bg-white transition-all duration-200 ${
+                  previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"
+                }`}
+              />
+            </div>
+          </section>
+
+          {/* Right: settings for the one part you picked */}
+          <aside className="w-full shrink-0 overflow-y-auto border-t p-4 lg:w-[360px] lg:border-l lg:border-t-0">
+            {activeSection ? (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold">{activeSection.label}</h2>
+                    {activeSection.description && (
+                      <p className="mt-1 text-xs text-muted-foreground">{activeSection.description}</p>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 text-xs"
+                    onClick={() => handleResetSection(activeSection.id)}
+                  >
+                    Reset part
+                  </Button>
+                </div>
+                {activeSection.type === "header" && (
+                  <div className="space-y-1.5 rounded-lg border bg-background p-3">
+                    <Label className="text-sm font-medium">Logo</Label>
+                    <ImageUploadField
+                      value={logoUrl}
+                      onChange={handleLogoChange}
+                      uploadEndpoint={uploadEndpoint}
+                      fieldKey="logo"
+                      sectionId="header"
+                      label="Header Logo"
+                      preset="logo"
+                      compact={true}
+                    />
+                  </div>
+                )}
+                <SectionFieldGroup
+                  section={activeSection}
+                  values={sections[activeSection.id] || {}}
+                  categories={categories}
+                  products={products}
+                  uploadEndpoint={uploadEndpoint}
+                  tokenValues={tokenValuesWithDefaults}
+                  onReset={() => handleResetSection(activeSection.id)}
+                  onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
+                />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-sm font-semibold">Theme settings</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Colours and fonts used across the whole store.
+                  </p>
+                </div>
+                <div className="space-y-1.5 rounded-lg border bg-background p-3">
+                  <Label className="text-sm font-medium">Store logo</Label>
+                  <ImageUploadField
+                    value={logoUrl}
+                    onChange={handleLogoChange}
+                    uploadEndpoint={uploadEndpoint}
+                    fieldKey="logo"
+                    sectionId="brand"
+                    label="Store Logo"
+                    preset="logo"
+                    compact={true}
+                  />
+                </div>
+                {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
+                  <TokenFieldGroup
+                    tokens={themeDef.editableTokens}
+                    values={tokens}
+                    products={products}
+                    uploadEndpoint={uploadEndpoint}
+                    onChange={updateToken}
+                  />
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
+        <FirstVisitTour />
       </div>
     );
   }

@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { MousePointerClick, Save, Palette } from "lucide-react";
+
+const STORAGE_KEY = "pixeo-theme-editor-tour-done";
+
+const STEPS = [
+  {
+    icon: Palette,
+    title: "This is your page",
+    body: "The middle is your store as shoppers will see it. The list on the left shows each part of it.",
+  },
+  {
+    icon: MousePointerClick,
+    title: "Click anything to change it",
+    body: "Pick a part on the left or in the preview. Its settings open on the right.",
+  },
+  {
+    icon: Save,
+    title: "Press Publish when you are happy",
+    body: "Your changes are saved to your store when you press Publish changes.",
+  },
+] as const;
+
+/** Three-step guided tour on the first visit to the theme editor. Skippable, shown once. */
+export function FirstVisitTour() {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(STORAGE_KEY) !== "1") setOpen(true);
+    } catch {
+      // Storage blocked: skip the tour rather than block the editor.
+    }
+  }, []);
+
+  function finish() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, "1");
+    } catch {
+      // ignore
+    }
+    setOpen(false);
+  }
+
+  if (!open) return null;
+
+  const current = STEPS[step];
+  const Icon = current.icon;
+  const isLast = step === STEPS.length - 1;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="false"
+      aria-label="Editor tour"
+      data-testid="editor-tour"
+      className="fixed bottom-4 right-4 z-[60] w-[min(360px,calc(100vw-2rem))] rounded-xl border bg-background p-5 shadow-lg"
+    >
+      <div className="flex items-start gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
+          <Icon className="h-4 w-4 text-primary" />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs text-muted-foreground">
+            Step {step + 1} of {STEPS.length}
+          </p>
+          <p className="text-sm font-semibold">{current.title}</p>
+          <p className="text-sm text-muted-foreground">{current.body}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={finish}>
+          Skip tour
+        </Button>
+        <div className="flex items-center gap-2">
+          {step > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setStep(step - 1)}>
+              Back
+            </Button>
+          )}
+          <Button size="sm" onClick={() => (isLast ? finish() : setStep(step + 1))}>
+            {isLast ? "Got it" : "Next"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

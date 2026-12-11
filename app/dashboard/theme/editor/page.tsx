@@ -76,6 +76,7 @@ export default function MerchantThemeEditorPage() {
     <ThemeEditor
       storeId={storeId}
       mode="merchant"
+      layout="studio"
       storeName={storeName}
       configEndpoint={`/api/dashboard/stores/${storeId}/theme-config`}
       uploadEndpoint={`/api/dashboard/stores/${storeId}/theme-assets`}

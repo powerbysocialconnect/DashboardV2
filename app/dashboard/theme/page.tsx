@@ -207,24 +207,6 @@ export default function ThemePage() {
         </Card>
       )}
 
-      {store && isSiteMode && (
-        <SitePageContentCard
-          storeId={store.id}
-          storeName={store.name}
-          sectionEditing={getPlan(planSlug).features.sectionEditing}
-          allowHero={activeThemeCode !== "core"}
-        />
-      )}
-
-      {store && (
-        <MerchantBrandingCard
-          key={activeThemeCode}
-          storeId={store.id}
-          storeName={store.name}
-          allowCustomColors={getPlan(planSlug).features.themeCustomization}
-        />
-      )}
-
       {/* Theme grid */}
       <div>
         <h2 className="mb-4 text-lg font-semibold">Available Themes</h2>
@@ -401,6 +383,25 @@ export default function ThemePage() {
           </div>
         );
       })()}
+
+      {store && isSiteMode && (
+        <SitePageContentCard
+          storeId={store.id}
+          storeName={store.name}
+          sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
+        />
+      )}
+
+      {store && (
+        <MerchantBrandingCard
+          key={activeThemeCode}
+          storeId={store.id}
+          storeName={store.name}
+          allowCustomColors={getPlan(planSlug).features.themeCustomization}
+        />
+      )}
+
     </div>
   );
 }

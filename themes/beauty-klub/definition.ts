@@ -98,6 +98,10 @@ const links = (
 /** Sample footer links; the footer swaps "/#footer" for the store page of the same name when it exists. */
 const footerLinks = (labels: string[]) => labels.map((label) => ({ label, url: "/#footer" }));
 
+/** Footer menu 2 and 3 pages, created with starter text when the theme is applied (see starterPages). */
+const MENU2_PAGES = ["Delivery", "Return Policy", "Gift Card", "Loyalty Program"];
+const MENU3_PAGES = ["About Us", "Reviews", "Contacts", "Stores"];
+
 const CARD_STYLES: Array<[string, string]> = [
   ["dots", "Colour dots"],
   ["sizes", "Size pills"],
@@ -157,6 +161,9 @@ export const beautyKlubTheme: ThemeDefinition = {
   description:
     "A bright pink skincare theme with a giant wordmark hero, category circles, brand strip, product shelves, countdown banners and a pink footer.",
   minPlan: "Premium Store",
+  // Missing footer pages are created when the theme is applied, so the live footer keeps the
+  // demo's menus. The category menu's "Stores" / "Gift Cards" tabs open the same pages.
+  starterPages: [...MENU2_PAGES, ...MENU3_PAGES],
 
   editableTokens: [
     { key: "background", label: "Page Background", type: "color", defaultValue: "#FFFFFF" },
@@ -678,9 +685,9 @@ export const beautyKlubTheme: ThemeDefinition = {
           { label: "Customer Days", url: "/#sale" },
         ], 8),
         text("menu2Title", "Menu 2 title", "For buyers"),
-        links("menu2Links", "Menu 2 links", footerLinks(["Delivery", "Return Policy", "Gift Card", "Loyalty Program"]), 8),
+        links("menu2Links", "Menu 2 links", footerLinks(MENU2_PAGES), 8),
         text("menu3Title", "Menu 3 title", "About the company"),
-        links("menu3Links", "Menu 3 links", footerLinks(["About Us", "Reviews", "Contacts", "Stores"]), 8),
+        links("menu3Links", "Menu 3 links", footerLinks(MENU3_PAGES), 8),
         bool("showNewsletter", "Show newsletter", true),
         url(
           "newsletterAction",

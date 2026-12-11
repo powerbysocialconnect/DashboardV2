@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { plainTextToTiptapDoc } from "@/lib/pages/richText";
-import { normalizePageSlug } from "@/lib/stores/ownerPages";
+import { normalizePageSlug, withOwnerPageContent } from "@/lib/stores/ownerPages";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -63,7 +62,19 @@ export async function PATCH(
     }
 
     if (typeof body.content === "string") {
-      patch.content_doc = plainTextToTiptapDoc(body.content);
+      // The storefront renders content_json; the owner's text goes in its first text section.
+      const { data: current } = await admin
+        .from("store_pages")
+        .select("title, content_json")
+        .eq("id", pageId)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (!current) return NextResponse.json({ error: "Page not found" }, { status: 404 });
+      patch.content_json = withOwnerPageContent(
+        current.content_json,
+        String(patch.title ?? current.title ?? ""),
+        body.content
+      );
     }
 
     if (typeof body.is_published === "boolean") {

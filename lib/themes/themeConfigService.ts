@@ -22,6 +22,7 @@ import {
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData } from "@/lib/themes/types";
+import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 
 const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
@@ -372,6 +373,10 @@ export async function saveStoreThemeEditorPayload(
     },
     performed_by: actorUserId,
   });
+
+  if (existing?.theme_code !== themeDef.code) {
+    await applyThemeStarterPages(admin, storeId, themeDef.code);
+  }
 
   if (store.subdomain) {
     try {

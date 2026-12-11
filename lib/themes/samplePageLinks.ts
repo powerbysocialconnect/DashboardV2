@@ -40,6 +40,13 @@ export function findStorePageFor(label: string, pages: StorePageRef[]): StorePag
   const key = norm(label);
   if (!key) return null;
   const wanted = new Set([key, ...(ALIASES[key] ?? [])]);
+  // Aliases work both ways: a "Gift Cards" tab finds the "Gift Card" page too.
+  for (const [base, aliases] of Object.entries(ALIASES)) {
+    if (aliases.includes(key)) {
+      wanted.add(base);
+      for (const a of aliases) wanted.add(a);
+    }
+  }
   for (const p of pages) {
     if (!p?.slug) continue;
     if (wanted.has(norm(p.title ?? "")) || wanted.has(norm(p.slug))) return p;

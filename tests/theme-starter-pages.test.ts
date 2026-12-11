@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  STARTER_PAGE_LABELS,
+  ensureThemeStarterPages,
+  planStarterPages,
+  starterPageDraft,
+} from "@/lib/themes/starterPages";
+import { findStorePageFor } from "@/lib/themes/samplePageLinks";
+import { ownerPageContent, withOwnerPageContent } from "@/lib/stores/ownerPages";
+import { liveLinkTarget } from "@/themes/beauty-klub/homeAnchors";
+import { beautyKlubTheme } from "@/themes/beauty-klub/definition";
+
+type Row = Record<string, any>;
+
+/** Minimal Supabase stand-in: stores + store_pages, unique (store_id, slug) like the real table. */
+function mockDb(stores: Row[], pages: Row[]) {
+  const tables: Record<string, Row[]> = { stores: [...stores], store_pages: [...pages] };
+  const from = (table: string) => {
+    const filters: Array<(r: Row) => boolean> = [];
+    let upsertRows: Row[] | null = null;
+    let ignoreDuplicates = false;
+    const run = () => {
+      if (upsertRows) {
+        const inserted: Row[] = [];
+        for (const row of upsertRows) {
+          const clash = tables[table].find((r) => r.store_id === row.store_id && r.slug === row.slug);
+          if (clash) {
+            if (!ignoreDuplicates) return { data: null, error: { message: "duplicate key" } };
+            continue;
+          }
+          tables[table].push({ ...row });
+          inserted.push(row);
+        }
+        return { data: inserted, error: null };
+      }
+      return { data: tables[table].filter((r) => filters.every((f) => f(r))), error: null };
+    };
+    const q: any = {
+      select: () => q,
+      eq: (col: string, val: unknown) => {
+        filters.push((r) => r[col] === val);
+        return q;
+      },
+      upsert: (rows: Row[], opts: { ignoreDuplicates?: boolean }) => {
+        upsertRows = rows;
+        ignoreDuplicates = Boolean(opts?.ignoreDuplicates);
+        return q;
+      },
+      maybeSingle: async () => {
+        const res = run();
+        return { data: (res.data ?? [])[0] ?? null, error: res.error };
+      },
+      then: (resolve: (v: unknown) => void, reject: (e: unknown) => void) => Promise.resolve(run()).then(resolve, reject),
+    };
+    return q;
+  };
+  return { client: { from } as any, tables };
+}
+
+const STORE = { id: "s1", name: "Rose Lab", contact_email: "hello@roselab.test", description: "", current_plan_name: "premium-store" };
+const BK_LABELS = beautyKlubTheme.starterPages ?? [];
+const pagesOf = (tables: Record<string, Row[]>) => tables.store_pages.filter((p) => p.store_id === "s1");
+
+test("Beauty Klub lists its footer menu 2 and 3 pages, and each has starter text", () => {
+  assert.deepEqual([...BK_LABELS], ["Delivery", "Return Policy", "Gift Card", "Loyalty Program", "About Us", "Reviews", "Contacts", "Stores"]);
+  for (const label of BK_LABELS) assert.ok(STARTER_PAGE_LABELS.includes(label), `${label} has starter text`);
+  const footer = beautyKlubTheme.editableSections.find((s) => s.id === "footer")!;
+  const menuLabels = ["menu2Links", "menu3Links"].flatMap((key) =>
+    (footer.fields.find((f) => f.key === key)!.defaultValue as Array<{ label: string }>).map((l) => l.label)
+  );
+  assert.deepEqual(menuLabels, [...BK_LABELS]);
+});
+
+test("starter pages are created once and never overwrite or duplicate the owner's pages", async () => {
+  // The owner already has a shipping page (matches "Delivery") and an unpublished "Reviews" draft.
+  const own = [
+    { store_id: "s1", title: "Shipping", slug: "shipping", content_json: [{ type: "text", content: "Owner text" }], is_published: true },
+    { store_id: "s1", title: "Reviews", slug: "reviews", content_json: [], is_published: false },
+  ];
+  const { client, tables } = mockDb([STORE], own);
+
+  const first = await ensureThemeStarterPages(client, "s1", BK_LABELS);
+  assert.equal(first.error, undefined);
+  assert.deepEqual(first.created, ["return-policy", "gift-card", "loyalty-program", "about-us", "contacts", "stores"]);
+
+  // Owner pages untouched; no second Delivery / Reviews page.
+  const after = pagesOf(tables);
+  assert.equal(after.find((p) => p.slug === "shipping")!.content_json[0].content, "Owner text");
+  assert.equal(after.find((p) => p.slug === "reviews")!.is_published, false);
+  assert.equal(after.filter((p) => p.slug === "delivery").length, 0);
+  assert.equal(after.length, 8);
+
+  // New pages: published, in the footer, editable text section.
+  const gift = after.find((p) => p.slug === "gift-card")!;
+  assert.equal(gift.is_published, true);
+  assert.equal(gift.show_in_footer, true);
+  assert.equal(gift.show_in_header, false);
+  assert.equal(ownerPageContent(gift.content_json), "Ask us about gift cards for Rose Lab.\n\nEmail us at hello@roselab.test.");
+
+  // Running it again makes no copies.
+  const second = await ensureThemeStarterPages(client, "s1", BK_LABELS);
+  assert.deepEqual(second.created, []);
+  assert.equal(pagesOf(tables).length, 8);
+});
+
+test("a slug taken in the meantime is kept, not overwritten", async () => {
+  const { client, tables } = mockDb([STORE], []);
+  const drafts = planStarterPages(BK_LABELS, [], STORE);
+  assert.equal(drafts.length, 8);
+  // Another request creates "contacts" between planning and insert: the upsert skips it.
+  tables.store_pages.push({ store_id: "s1", title: "Talk to us", slug: "contacts", content_json: [{ type: "text", content: "Mine" }] });
+  const res = await ensureThemeStarterPages(client, "s1", BK_LABELS);
+  assert.ok(!res.created.includes("contacts"));
+  assert.equal(pagesOf(tables).filter((p) => p.slug === "contacts").length, 1);
+  assert.equal(pagesOf(tables).find((p) => p.slug === "contacts")!.content_json[0].content, "Mine");
+});
+
+test("the plan's page limit is respected", async () => {
+  const { client, tables } = mockDb([{ ...STORE, current_plan_name: "launch" }], []);
+  const res = await ensureThemeStarterPages(client, "s1", BK_LABELS);
+  // Launch allows 5 pages including the home page: 4 starter pages fit, in menu order.
+  assert.deepEqual(res.created, ["delivery", "return-policy", "gift-card", "loyalty-program"]);
+  assert.equal(pagesOf(tables).length, 4);
+});
+
+test("starter text makes no claims and falls back to the store name", () => {
+  const noEmail = { name: "", contact_email: null, description: null };
+  for (const label of STARTER_PAGE_LABELS) {
+    const withEmail = starterPageDraft(label, STORE)!;
+    const bare = starterPageDraft(label, noEmail)!;
+    for (const text of [withEmail.content, bare.content]) {
+      assert.doesNotMatch(text, /free|points|stars|rated|award|\d+%|days|guarantee|branches|locations/i, `${label}: ${text}`);
+      assert.doesNotMatch(text, /undefined|null|\{|\}/);
+    }
+    assert.ok(!bare.content.includes("@"));
+  }
+  assert.match(starterPageDraft("Gift Card", noEmail)!.content, /our store/);
+  assert.equal(starterPageDraft("Contacts", STORE)!.content, "You can reach Rose Lab at hello@roselab.test.");
+  assert.equal(starterPageDraft("About Us", { ...STORE, description: "Small-batch skincare." })!.content.split("\n")[0], "Small-batch skincare.");
+  assert.equal(starterPageDraft("Unknown", STORE), null);
+});
+
+test("themes without starter pages are left alone", async () => {
+  const { client, tables } = mockDb([STORE], []);
+  assert.deepEqual(await ensureThemeStarterPages(client, "s1", undefined), { created: [] });
+  assert.deepEqual(await ensureThemeStarterPages(client, "s1", []), { created: [] });
+  assert.equal(tables.store_pages.length, 0);
+});
+
+test("live links open the starter pages, including the category menu's Gift Cards tab", () => {
+  const pages = planStarterPages(BK_LABELS, [], STORE).map(({ title, slug }) => ({ title, slug }));
+  const ctx = { anchors: new Set(["footer"]), pages, hasSale: false };
+  for (const label of BK_LABELS) assert.ok(liveLinkTarget({ label, url: "/#footer" }, ctx), label);
+  assert.equal(liveLinkTarget({ label: "Gift Cards", url: "/#footer" }, ctx), "/gift-card");
+  assert.equal(liveLinkTarget({ label: "Stores", url: "/#footer" }, ctx), "/stores");
+  // Legal links have no starter page and stay hidden.
+  assert.equal(liveLinkTarget({ label: "Public Offer", url: "/#footer" }, ctx), null);
+  // Aliases work both ways.
+  assert.equal(findStorePageFor("Gift Cards", [{ title: "Gift Card", slug: "gift-card" }])?.slug, "gift-card");
+  assert.equal(findStorePageFor("Shipping", [{ title: "Delivery", slug: "delivery" }])?.slug, "delivery");
+});
+
+test("owner dashboard text reads and writes the page's text section", () => {
+  const sections = withOwnerPageContent([], "About", "Line one\nLine two");
+  assert.equal(sections.length, 1);
+  assert.equal(sections[0].type, "text");
+  assert.equal(sections[0].heading, "About");
+  assert.equal(ownerPageContent(sections), "Line one\n\nLine two");
+  const edited = withOwnerPageContent([{ id: "img", type: "image" }, ...sections], "About", "New");
+  assert.equal(edited.length, 2);
+  assert.equal(edited[0].type, "image");
+  assert.equal(edited[1].heading, "About");
+  assert.equal(ownerPageContent(edited), "New");
+  assert.equal(ownerPageContent(null), "");
+});

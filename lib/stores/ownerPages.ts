@@ -67,11 +67,35 @@ export function checkPageLimit(
   return { allowed: true, maxPages, currentTotal };
 }
 
+/**
+ * store_pages has no page-level text column: the storefront renders `content_json` sections.
+ * The owner dashboard edits the plain text of the page's first text section.
+ */
+export function ownerPageContent(contentJson: unknown): string {
+  const sections = Array.isArray(contentJson) ? contentJson : [];
+  const text = sections.find((s: any) => s && s.type === "text");
+  if (!text) return "";
+  const fromDoc = text.content_doc ? tiptapDocToPlainText(text.content_doc) : "";
+  return fromDoc || (typeof text.content === "string" ? text.content : "");
+}
+
+/** `content_json` with the owner's text in its first text section (added at the top if missing). */
+export function withOwnerPageContent(contentJson: unknown, title: string, content: string): any[] {
+  const sections = Array.isArray(contentJson) ? [...contentJson] : [];
+  const index = sections.findIndex((s: any) => s && s.type === "text");
+  const patch = { content, content_doc: plainTextToTiptapDoc(content) };
+  if (index >= 0) {
+    sections[index] = { ...sections[index], ...patch };
+    return sections;
+  }
+  return [{ id: `sec-${Date.now()}`, type: "text", heading: title, ...patch }, ...sections];
+}
+
 export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
   const { data, error } = await admin
     .from("store_pages")
     .select(
-      "id, store_id, title, slug, content_doc, is_published, show_in_header, show_in_footer, nav_order, updated_at, created_at"
+      "id, store_id, title, slug, content_json, is_published, show_in_header, show_in_footer, nav_order, updated_at, created_at"
     )
     .eq("store_id", storeId)
     .order("nav_order", { ascending: true })
@@ -83,7 +107,7 @@ export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
     id: row.id,
     title: row.title || "",
     slug: row.slug || "",
-    content: tiptapDocToPlainText(row.content_doc),
+    content: ownerPageContent(row.content_json),
     is_published: Boolean(row.is_published),
     show_in_header: Boolean(row.show_in_header),
     show_in_footer: Boolean(row.show_in_footer),
@@ -164,7 +188,7 @@ export async function createOwnerPage(
       is_published: opts.isPublished !== false,
       show_in_header: opts.showInHeader !== false,
       show_in_footer: Boolean(opts.showInFooter),
-      content_doc: plainTextToTiptapDoc(opts.content || ""),
+      content_json: withOwnerPageContent([], title.slice(0, 100), opts.content || ""),
     })
     .select("id, title, slug, is_published, show_in_header, show_in_footer, updated_at")
     .single();

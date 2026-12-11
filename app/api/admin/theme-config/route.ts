@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function PUT(request: NextRequest) {
     // Upsert: create if not exists, update if exists
     const { data: existing } = await adminClient
       .from("store_theme_configs")
-      .select("id")
+      .select("id, theme_code")
       .eq("store_id", storeId)
       .single();
 
@@ -76,6 +77,10 @@ export async function PUT(request: NextRequest) {
         });
 
       if (error) throw error;
+    }
+
+    if (themeCode && existing?.theme_code !== themeCode) {
+      await applyThemeStarterPages(adminClient, storeId, String(themeCode));
     }
 
     if (isAdmin) {

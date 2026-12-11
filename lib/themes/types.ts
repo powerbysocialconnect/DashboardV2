@@ -145,6 +145,12 @@ export interface ThemeDefinition {
   editableSections: ThemeSectionDefinition[];
   uiStrings?: Partial<UIStrings>;
   brandingSpec?: ThemeBrandingDefinition;
+  /**
+   * Labels of sample links that open the store's own page ("Delivery", "Contacts", ...).
+   * When the theme is applied, each missing page is created with editable starter text
+   * (lib/themes/starterPages.ts). Labels must have starter text there.
+   */
+  starterPages?: readonly string[];
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

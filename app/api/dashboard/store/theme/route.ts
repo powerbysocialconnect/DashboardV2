@@ -8,6 +8,7 @@ import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { getThemeAccess } from "@/lib/billing/plans";
 import { loadThemeAccessMap, loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 
 async function findOwnedStore(userId: string) {
   const adminClient = createAdminClient();
@@ -144,6 +145,10 @@ export async function PUT(request: NextRequest) {
         { error: upsertError.message || "Failed to update theme" },
         { status: 500 }
       );
+    }
+
+    if (existingConfig?.theme_code !== themeDef.code) {
+      await applyThemeStarterPages(adminClient, store.id, themeDef.code);
     }
 
     if (store.subdomain) {

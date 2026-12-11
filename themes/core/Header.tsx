@@ -90,8 +90,13 @@ export default function CoreHeader() {
                 <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   <Search className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Search</span>
                 </button>
-                <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   <ShoppingBag className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Bag ({itemCount})</span>
+                  {itemCount > 0 && (
+                    <span aria-hidden="true" className="absolute top-1 right-1 flex min-w-4 h-4 items-center justify-center rounded-full bg-[var(--pc-accent)] px-0.5 text-[9px] tracking-normal text-[var(--pc-accent-text)] md:hidden">
+                      {itemCount}
+                    </span>
+                  )}
                 </button>
               </>
             ) : (

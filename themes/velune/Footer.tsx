@@ -69,15 +69,16 @@ export default function VeluneFooter() {
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-            {SHOP_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                href={getStoreLink(item.href)}
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {!isSiteMode &&
+              SHOP_LINKS.map((item) => (
+                <Link
+                  key={item.label}
+                  href={getStoreLink(item.href)}
+                  className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
+                >
+                  {item.label}
+                </Link>
+              ))}
             {footerPages.map((page) => (
               <Link
                 key={page.slug}

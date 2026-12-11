@@ -70,6 +70,14 @@ test("velune: live store respects enabled newsletter, hides empty social/promo t
     "/contact"
   );
   assert.equal(resolveLiveFooterHref({ label: "Contact", href: "/contact" }, true, []), "/contact");
+  // In site mode, commerce routes (/collections, /cart, etc.) are dropped while store pages remain.
+  assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, [], true), null);
+  assert.equal(resolveLiveFooterHref({ label: "Your bag", href: "/cart" }, false, [], true), null);
+  assert.equal(
+    resolveLiveFooterHref({ label: "Contact", href: "/contact" }, false, [{ title: "Contact", slug: "contact" }], true),
+    "/contact"
+  );
+  assert.match(footerSrc, /!isSiteMode\s*&&\s*SHOP_LINKS\.map/);
 
   assert.equal(
     resolveVeluneRenderSection({ type: "social_grid", enabled: true }, {

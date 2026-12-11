@@ -108,6 +108,16 @@ export function resolveImage(product: any, selectedVariant?: any): string {
   return galleryImage || "";
 }
 
+export const PRODUCT_CARD_IMAGE_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 800'%3E%3Crect width='600' height='800' fill='%23f3f4f6'/%3E%3Cpath d='M210 310h180v230H210z' fill='none' stroke='%23d1d5db' stroke-width='12'/%3E%3Ccircle cx='300' cy='270' r='34' fill='none' stroke='%23d1d5db' stroke-width='12'/%3E%3C/svg%3E";
+
+export function getProductCardImageSrc(imageUrls: unknown): string {
+  const firstImage = Array.isArray(imageUrls) ? imageUrls[0] : undefined;
+  return typeof firstImage === "string" && firstImage.trim()
+    ? firstImage.trim()
+    : PRODUCT_CARD_IMAGE_PLACEHOLDER;
+}
+
 /**
  * Builds an ordered, deduplicated gallery with the selected variant's image first,
  * followed by all product images.

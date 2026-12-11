@@ -32,7 +32,10 @@ const SECTION_SOURCES: Record<string, string[]> = {
   featured_products: ["components/themes/sections/featured_products/index.tsx"],
   category_grid: ["components/themes/sections/category_grid/index.tsx"],
   brand_statement: ["components/themes/sections/brand_statement/index.tsx"],
-  newsletter: ["components/themes/sections/newsletter/index.tsx"],
+  newsletter: [
+    "components/themes/sections/newsletter/index.tsx",
+    "lib/themes/newsletterTarget.ts",
+  ],
   service_features: [PAGE_BLOCKS],
   logo_cloud: [PAGE_BLOCKS],
   collection_promo: [PAGE_BLOCKS],

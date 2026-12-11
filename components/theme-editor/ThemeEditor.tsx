@@ -189,6 +189,8 @@ export function ThemeEditor({
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [products, setProducts] = useState<PickerProduct[]>([]);
   const [currency, setCurrency] = useState("GBP");
+  // Owner product search and id lookup, next to the config endpoint (dashboard or admin).
+  const productsEndpoint = `${configEndpoint}/products`;
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
@@ -892,6 +894,7 @@ export function ThemeEditor({
                           categories={categories}
                           products={products}
                           currency={currency}
+                          productsEndpoint={productsEndpoint}
                           uploadEndpoint={uploadEndpoint}
                           tokenValues={tokenValuesWithDefaults}
                           onReset={() => handleResetSection(section.id)}

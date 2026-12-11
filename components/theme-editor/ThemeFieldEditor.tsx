@@ -44,6 +44,7 @@ function FieldInput({
   sectionId = "theme",
   compact = false,
   currency = "GBP",
+  productsEndpoint,
   pickerLimit = null,
 }: {
   field: ThemeFieldDefinition | ThemeTokenDefinition;
@@ -59,6 +60,8 @@ function FieldInput({
   compact?: boolean;
   /** Store currency for product prices in the picker. */
   currency?: string;
+  /** Owner product search endpoint for the picker. */
+  productsEndpoint?: string;
   /** The section's "Number of products", used by the product picker hint. */
   pickerLimit?: number | null;
 }) {
@@ -273,6 +276,7 @@ function FieldInput({
           categoryId={selectedCategoryId}
           limit={pickerLimit}
           currency={currency}
+          productsEndpoint={productsEndpoint}
         />
       );
     }
@@ -358,6 +362,7 @@ function FieldInput({
                     categories={categories}
                     products={products}
                     currency={currency}
+                    productsEndpoint={productsEndpoint}
                     uploadEndpoint={uploadEndpoint}
                     sectionId={`${sectionId}_${f.key}_${idx}`}
                     compact={true}
@@ -447,6 +452,7 @@ export function SectionFieldGroup({
   uploadEndpoint,
   tokenValues,
   currency = "GBP",
+  productsEndpoint,
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -458,6 +464,8 @@ export function SectionFieldGroup({
   tokenValues?: Record<string, unknown>;
   /** Store currency, shown on product prices in the picker. */
   currency?: string;
+  /** Owner product search endpoint for the picker. */
+  productsEndpoint?: string;
 }) {
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
@@ -531,6 +539,7 @@ export function SectionFieldGroup({
                 uploadEndpoint={uploadEndpoint}
                 sectionId={section.id}
                 currency={currency}
+                productsEndpoint={productsEndpoint}
                 pickerLimit={safePickerLimit}
                 onChange={(v) => onChange(field.key, v)}
               />

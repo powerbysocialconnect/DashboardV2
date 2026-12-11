@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Package, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,29 @@ export type PickerProduct = {
 };
 
 const MAX_ROWS = 50;
+const SEARCH_DEBOUNCE_MS = 250;
+
+/** Pauses after the owner stops typing, so each pause sends one search request. */
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+async function fetchPickerProducts(
+  endpoint: string,
+  params: Record<string, string>,
+  signal: AbortSignal
+): Promise<PickerProduct[]> {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`${endpoint}?${qs}`, { signal, cache: "no-store" });
+  if (!res.ok) throw new Error(`Product lookup failed (${res.status})`);
+  const data = (await res.json()) as { products?: PickerProduct[] };
+  return Array.isArray(data.products) ? data.products : [];
+}
 
 function productInCategory(p: PickerProduct, categoryId: string): boolean {
   if (p.category_id === categoryId) return true;
@@ -69,6 +92,7 @@ export function ProductPicker({
   categoryId,
   limit,
   currency,
+  productsEndpoint,
   addProductHref = "/dashboard/products/new",
 }: {
   products: PickerProduct[];
@@ -79,21 +103,101 @@ export function ProductPicker({
   /** The section's "Number of products"; hand-picked items beyond it are not shown. */
   limit?: number | null;
   currency: string;
+  /** Owner product search and id lookup, e.g. `.../theme-config/products`. Without it the picker only uses `products`. */
+  productsEndpoint?: string;
   addProductHref?: string;
 }) {
   const [query, setQuery] = useState("");
-  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
+
+  // Results of the server search for the typed text.
+  const [searchResults, setSearchResults] = useState<PickerProduct[]>([]);
+  const [searching, setSearching] = useState(false);
+  // Products fetched by id for hand-picked items that are not in `products`.
+  const [fetchedById, setFetchedById] = useState<Record<string, PickerProduct>>({});
+  // Ids whose lookup has finished (found or not), so a missing product is not requested again.
+  const [settledIds, setSettledIds] = useState<Set<string>>(() => new Set());
+  const requestedIds = useRef<Set<string>>(new Set());
+
+  const byId = useMemo(() => {
+    const map = new Map<string, PickerProduct>();
+    for (const p of products) map.set(p.id, p);
+    for (const p of searchResults) map.set(p.id, p);
+    for (const [id, p] of Object.entries(fetchedById)) map.set(id, p);
+    return map;
+  }, [products, searchResults, fetchedById]);
+
+  // Typed text: ask the server for matching store products (active only, store-scoped).
+  useEffect(() => {
+    if (!productsEndpoint || !debouncedQuery) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearching(true);
+    const params: Record<string, string> = { q: debouncedQuery };
+    if (categoryId) params.categoryId = categoryId;
+    fetchPickerProducts(productsEndpoint, params, controller.signal)
+      .then((rows) => {
+        setSearchResults(rows);
+        setSearching(false);
+      })
+      .catch((err: unknown) => {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        setSearchResults([]);
+        setSearching(false);
+      });
+    return () => controller.abort();
+  }, [productsEndpoint, debouncedQuery, categoryId]);
+
+  // Hand-picked ids that the picker has not seen: fetch them by id so they always show.
+  useEffect(() => {
+    if (!productsEndpoint) return;
+    const missing = selectedIds.filter(
+      (id) => !byId.has(id) && !requestedIds.current.has(id)
+    );
+    if (missing.length === 0) return;
+    missing.forEach((id) => requestedIds.current.add(id));
+    const controller = new AbortController();
+    fetchPickerProducts(productsEndpoint, { ids: missing.join(",") }, controller.signal)
+      .then((rows) => {
+        setFetchedById((prev) => {
+          const next = { ...prev };
+          for (const row of rows) next[row.id] = row;
+          return next;
+        });
+      })
+      .catch((err: unknown) => {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        // Failed lookups are left unresolved and shown as unavailable below.
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setSettledIds((prev) => {
+          const next = new Set(prev);
+          missing.forEach((id) => next.add(id));
+          return next;
+        });
+      });
+    return () => {
+      // An aborted lookup is not settled: allow these ids to be requested again.
+      controller.abort();
+      missing.forEach((id) => requestedIds.current.delete(id));
+    };
+  }, [productsEndpoint, selectedIds, byId]);
 
   const selectedProducts = selectedIds.map((id) => ({ id, product: byId.get(id) }));
 
   const available = useMemo(() => {
     const selected = new Set(selectedIds);
-    const q = query.trim().toLowerCase();
-    return products
+    const typed = query.trim();
+    const source = productsEndpoint && typed ? searchResults : products;
+    return source
       .filter((p) => !selected.has(p.id))
-      .filter((p) => (categoryId ? productInCategory(p, categoryId) : true))
-      .filter((p) => (q ? p.name.toLowerCase().includes(q) : true));
-  }, [products, selectedIds, categoryId, query]);
+      .filter((p) => (categoryId && source === products ? productInCategory(p, categoryId) : true))
+      .filter((p) => (typed && source === products ? p.name.toLowerCase().includes(typed.toLowerCase()) : true));
+  }, [products, searchResults, productsEndpoint, selectedIds, categoryId, query]);
 
   if (products.length === 0) {
     return (
@@ -127,7 +231,8 @@ export function ProductPicker({
                 <Thumb product={product} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">
-                    {product?.name ?? "Unavailable product"}
+                    {product?.name ??
+                      (productsEndpoint && !settledIds.has(id) ? "Loading product…" : "Unavailable product")}
                   </p>
                   <PriceText product={product} currency={currency} />
                 </div>
@@ -189,7 +294,9 @@ export function ProductPicker({
         {categoryId && (
           <p className="text-[11px] text-muted-foreground">Showing products from the selected collection only.</p>
         )}
-        {available.length === 0 ? (
+        {searching && available.length === 0 ? (
+          <p className="text-xs text-muted-foreground px-1 py-2">Searching…</p>
+        ) : available.length === 0 ? (
           <p className="text-xs text-muted-foreground px-1 py-2">
             {query.trim() ? "No products match your search." : "All matching products are already chosen."}
           </p>

@@ -71,7 +71,8 @@ export default function CoreHeader() {
             ) : (
               <span
                 title={storeName}
-                className="pc-heading block min-w-0 truncate whitespace-nowrap text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
+                data-long={storeName.length > 18 || undefined}
+                className="pc-heading pc-store-name block text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
                 style={{
                   WebkitTextStroke: "1px var(--pc-text)",
                   WebkitTextFillColor: "transparent",

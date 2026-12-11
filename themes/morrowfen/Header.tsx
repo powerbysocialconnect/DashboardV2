@@ -79,7 +79,7 @@ export default function MorrowFenHeader() {
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} className="pc-heading min-w-0 truncate text-xl md:text-[2.1rem] text-[var(--pc-text)]">
+            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-xl md:text-[2.1rem] text-[var(--pc-text)]">
               {storeName}
             </span>
           )}

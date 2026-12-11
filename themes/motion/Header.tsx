@@ -48,7 +48,7 @@ export default function MotionHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="grid h-[60px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:h-[75px] md:px-8 lg:px-[54px]">
+      <div className="grid h-[60px] grid-cols-[2.75rem_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:h-[75px] md:px-8 lg:px-[54px]">
         <div className="flex min-w-0 items-center">
           <button
             type="button"
@@ -74,12 +74,12 @@ export default function MotionHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 max-w-[52vw] items-center justify-center md:max-w-[40vw]"
+          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span title={storeName} className="pc-wordmark pc-heading min-w-0 truncate leading-none text-[var(--pc-text)]">
+            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]">
               {storeName}
             </span>
           )}

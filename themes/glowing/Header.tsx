@@ -46,7 +46,7 @@ export default function GlowingHeader() {
       )}
     >
       <div className="max-w-7xl mx-auto h-16 md:h-20 px-4 md:px-8 flex items-center justify-between gap-2 md:gap-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
+        <div className="flex min-w-0 flex-none items-center gap-2 md:flex-1 lg:gap-4">
           <button
             type="button"
             onClick={openSidebar}
@@ -69,17 +69,17 @@ export default function GlowingHeader() {
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-h-[44px] min-w-0 shrink items-center justify-center max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} className="pc-heading min-w-0 truncate text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
               {storeName}
             </span>
           )}
         </Link>
 
-        <div className="flex shrink-0 flex-1 items-center justify-end gap-1 md:gap-4">
+        <div className="flex shrink-0 flex-none items-center justify-end md:flex-1 gap-1 md:gap-4">
           {!isSiteMode && (
             iconStyle === "text" ? (
               <>

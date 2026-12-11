@@ -6,6 +6,7 @@ import {
   isLocalDevHost,
   isPlatformAdminPath,
   isPlatformDomainHost,
+  loopbackRewriteHost,
   resolveHostRouting,
   shouldBypassCanonicalRedirect,
   type ResolvedHostRecord,
@@ -130,6 +131,14 @@ export async function runProxy(
   const hostname = request.headers.get("host") || "";
   const cleanHost = hostname.split(":")[0].toLowerCase();
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
+
+  // Our own store rewrite coming back through a loopback server: render it, never redirect.
+  const visitorHost = loopbackRewriteHost(hostname, request.headers.get("x-forwarded-host"), pathname);
+  if (visitorHost) {
+    const headers = new Headers(request.headers);
+    headers.set("host", visitorHost);
+    return NextResponse.next({ request: { headers } });
+  }
 
   // Platform control-plane hosts (root, www, dashboard, admin, api, localhost, preview vercel.app)
   if (isPlatformControlPlaneHost(cleanHost, rootDomain)) {

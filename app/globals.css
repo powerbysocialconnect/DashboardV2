@@ -114,3 +114,19 @@
 .pc-prose table { border-collapse: collapse; }
 .pc-prose th, .pc-prose td { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 0.4em 0.6em; text-align: left; }
 .pc-prose th { font-weight: 600; }
+
+/* Store name in theme headers: never cut off. Wraps to two lines, and long names scale down on phones. */
+.pc-store-name {
+  min-width: 0;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (max-width: 767px) {
+  .pc-store-name.pc-store-name[data-long] {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+  }
+}

@@ -4,7 +4,9 @@
 // Usage: node --experimental-strip-types --import ./scripts/ts-test-register.mjs --test <files>
 import { existsSync, statSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXTS = [".ts", ".tsx", ".mts", "/index.ts", "/index.tsx"];
@@ -39,4 +41,16 @@ export async function resolve(specifier, context, next) {
     }
     throw err;
   }
+}
+
+// Node strips types from .ts only, so compile .tsx components (layouts, dashboard widgets) here.
+export async function load(url, context, next) {
+  // Stylesheets are the bundler's job; tests only need the import to succeed.
+  if (url.endsWith(".css")) return { format: "module", source: "export default {};", shortCircuit: true };
+  if (!url.startsWith("file:") || !url.endsWith(".tsx")) return next(url, context);
+  const { outputText } = ts.transpileModule(await readFile(fileURLToPath(url), "utf8"), {
+    fileName: fileURLToPath(url),
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  return { format: "module", source: outputText, shortCircuit: true };
 }

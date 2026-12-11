@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { listAdminThemes, type HeadlessTemplateRow } from "../lib/themes/adminThemeList";
+import { getAllThemes } from "../lib/themes/registry";
 
 function template(id: string, theme_code: string, is_active: boolean): HeadlessTemplateRow {
   return {
@@ -15,9 +16,11 @@ function template(id: string, theme_code: string, is_active: boolean): HeadlessT
 test("shows every registry theme and uses only the active Core details", () => {
   const activeCore = template("Active Core details", "CORE", true);
   const inactiveCore = template("Inactive duplicate", "core", false);
-  const [core, glowing, ...extra] = listAdminThemes([inactiveCore, activeCore]);
+  const themes = listAdminThemes([inactiveCore, activeCore]);
+  const core = themes.find(({ theme_code }) => theme_code === "core")!;
+  const glowing = themes.find(({ theme_code }) => theme_code === "glowing")!;
 
-  assert.deepEqual(extra, []);
+  assert.deepEqual(themes.map(({ theme_code }) => theme_code), getAllThemes().map(({ code }) => code));
   assert.equal(core.name, "Core");
   assert.equal(core.row, activeCore);
   assert.equal(core.description, activeCore.description);

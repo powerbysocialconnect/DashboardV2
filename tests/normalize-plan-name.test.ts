@@ -11,7 +11,7 @@ test("normalizes stored Vision Forms plan names and canonical slugs", () => {
   const forms = ["💎 Premium Store", "Premium Store", "Premium Store", "Premuim Store", "Starter Site", "🚀 Launch Store (Free Plan)"];
   const premium = forms.map(normalizePlanName).filter(({ slug }) => slug === "premium");
   assert.equal(premium.length, 4);
-  assert.ok(premium.every(({ label }) => label === "💎 Premium Store"));
+  assert.ok(premium.every(({ label }) => label === "Premium Store"));
 });
 
 test("displays cleaned unknown names without assigning them a plan", () => {

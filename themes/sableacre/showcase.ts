@@ -40,5 +40,13 @@ export const showcase: ThemeShowcase = {
       image5: `${IMG}/card-4.webp`,
       image6: `${IMG}/card-3.webp`,
     },
+    promotional_banner: {
+      heading: "The Dune ritual",
+      subheading: "Massage Dune Barrier Cream onto freshly cleansed skin.",
+      ctaLabel: "Shop Dune →",
+    },
+    footer: {
+      brandDescription: "Collection updates\nUnited Kingdom · GBP",
+    },
   },
 };

@@ -62,8 +62,8 @@ export const sableacreTheme: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: false,
-    freeDeliveryThreshold: 75,
+    freeDeliveryEnabled: true,
+    freeDeliveryThreshold: 0,
     freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
     freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
     orderNoteEnabled: true,
@@ -136,7 +136,7 @@ export const sableacreTheme: ThemeDefinition = {
       createServiceFeaturesSection({
         defaultEnabled: false,
         defaults: [
-          { title: "SMALL-BATCH CARE", subtitle: "" },
+          { title: "CAREFULLY SOURCED", subtitle: "" },
           { title: "CURATED EDIT", subtitle: "" },
           { title: "SHOP THE COLLECTION", subtitle: "" },
         ],
@@ -159,9 +159,9 @@ export const sableacreTheme: ThemeDefinition = {
     }),
 
     createPromotionalBannerSection({
-      defaultHeading: "The Dune ritual",
-      defaultSubheading: "Massage Dune Barrier Cream onto freshly cleansed skin.",
-      defaultCtaLabel: "Shop Dune →",
+      defaultHeading: "Featured ritual",
+      defaultSubheading: "Daily essentials chosen for calm, considered routines.",
+      defaultCtaLabel: "Shop collection →",
       defaultCtaLink: "/collections/all",
       defaultImage: "/themes/sableacre/editorial.webp",
       defaultPanelColor: "#E9DFCD",
@@ -244,7 +244,7 @@ export const sableacreTheme: ThemeDefinition = {
     withFieldDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "Collection updates\nUnited Kingdom · GBP",
+        defaultBrandDescription: "",
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [

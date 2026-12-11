@@ -20,7 +20,11 @@ test("sableacre: fresh store defaults contain no fake delivery, return, or socia
 
   assert.equal(sableacreTheme.productPage?.trustRowEnabled, false);
   assert.deepEqual(sableacreTheme.productPage?.trustRowItems, []);
-  assert.equal(sableacreTheme.cartDrawer?.freeDeliveryEnabled, false);
+  assert.equal(sableacreTheme.cartDrawer?.freeDeliveryEnabled, true);
+  assert.equal(sableacreTheme.cartDrawer?.freeDeliveryThreshold, 0);
+  assert.equal((sections.footer as any).brandDescription, "");
+  assert.doesNotMatch(String((sections.promotional_banner as any).heading), /Dune/i);
+  assert.doesNotMatch(JSON.stringify(sections.service_features), /SMALL-BATCH/i);
 
   // Demo showcase keeps preview-only sections intact.
   assert.equal((sableacreShowcase.sections?.announcement_bar as any)?.enabled, true);

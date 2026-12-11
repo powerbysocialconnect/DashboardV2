@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { liveCollectionTiles, socialGridImages } from "@/lib/themes/liveSectionContent";
 import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
@@ -734,7 +735,8 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
-  const tiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const rawTiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const tiles = liveCollectionTiles(rawTiles, Boolean(ctx?.isPreview));
   if (tiles.length === 0) return null;
   if (section.variant === "caption-below") {
     return (
@@ -847,14 +849,20 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
 }
 
 export function SocialGridSection({ section }: { section: Record<string, any> }) {
-  const images = [
-    section.image1,
-    section.image2,
-    section.image3,
-    section.image4,
-    section.image5,
-    section.image6,
-  ].filter(Boolean);
+  const ctx = useStorefrontOptional();
+  const images = socialGridImages(
+    [
+      section.image1,
+      section.image2,
+      section.image3,
+      section.image4,
+      section.image5,
+      section.image6,
+    ],
+    Boolean(ctx?.isPreview)
+  );
+  // Live stores hide the whole section until the owner uploads photos.
+  if (!ctx?.isPreview && images.length === 0) return null;
 
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">

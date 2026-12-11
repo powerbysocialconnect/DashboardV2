@@ -1,5 +1,6 @@
 "use client";
 
+import { headerNameZoom } from "@/lib/themes/headerName";
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,8 +72,8 @@ export default function CoreHeader() {
             ) : (
               <span
                 title={storeName}
-                className="pc-heading block min-w-0 truncate whitespace-nowrap text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
-                style={{
+                className="pc-heading block min-w-0 text-center leading-tight [overflow-wrap:anywhere] text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
+                style={{ zoom: headerNameZoom(storeName),
                   WebkitTextStroke: "1px var(--pc-text)",
                   WebkitTextFillColor: "transparent",
                   color: "transparent",

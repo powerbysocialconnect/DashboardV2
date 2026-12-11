@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
 import { ProductCard, type CardStyle } from "./ProductCard";
+import { circleItems, type CircleItem } from "./categoryCircles";
 import { Icon, Wordmark, cssVars, list, pickProducts, str, useBk, useBkLink, useBrand } from "./shared";
 
 type S = Record<string, any>;
@@ -33,10 +34,12 @@ function HeroWordmark({ s }: { s: S }) {
 /* H2 */
 function CategoryCircles({ s }: { s: S }) {
   const link = useBkLink();
+  const { categories } = useStorefront();
+  // "Use my categories" (default) or the owner's own list; a store without categories shows the list.
   // On a live store a circle whose link leads nowhere is left out; the row reflows.
-  const items = list(s.items)
-    .map((item) => ({ item, url: link({ url: item.url }) }))
-    .filter((c): c is { item: S; url: string } => Boolean(c.url));
+  const items = circleItems(s.source, list(s.items), categories)
+    .map((item) => ({ item, url: link({ label: item.label, url: item.url }) }))
+    .filter((c): c is { item: CircleItem; url: string } => Boolean(c.url));
   if (items.length === 0) return null;
   return (
     <section
@@ -46,8 +49,8 @@ function CategoryCircles({ s }: { s: S }) {
     >
       {items.map(({ item, url }, i) => (
         <a key={`${item.label}-${i}`} href={url}>
-          {item.image ? <img src={str(item.image)} alt="" /> : <span className="bk-circle-empty" />}
-          <span>{str(item.label)}</span>
+          {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" />}
+          <span>{item.label}</span>
         </a>
       ))}
     </section>

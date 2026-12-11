@@ -323,10 +323,20 @@ export const beautyKlubTheme: ThemeDefinition = {
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
+        select(
+          "source",
+          "Which circles to show",
+          [
+            ["categories", "Use my categories"],
+            ["custom", "My own list"],
+          ],
+          "categories"
+        ),
         text("ariaLabel", "Row label (screen readers)", "Skincare categories"),
         {
           key: "items",
-          label: "Categories",
+          label: "My own list",
+          helpText: "Used when you pick 'My own list', or while you have no categories yet. Sample circles: replace with your own.",
           type: "repeater",
           maxItems: 10,
           itemFields: [text("label", "Label"), img("image", "Image"), url("url", "Link")],

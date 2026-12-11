@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
-import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkSection } from "./shared";
+import { SearchPanel } from "./SearchPanel";
+import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkSection, useBrand } from "./shared";
 
 /** G4: announcement strip, drawn under the category menu. */
 function AnnouncementBar() {
@@ -16,7 +17,7 @@ function AnnouncementBar() {
   if (!isOn(s) || !str(s.text).trim()) return null;
   if (showOn !== "all" && showOn !== page) return null;
   return (
-    <div className="bk-announcement" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
+    <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
       {str(s.text)}
       {s.linkLabel ? (
         <>
@@ -50,21 +51,23 @@ function UtilityBar() {
 }
 
 /** G3: category menu; on mobile it opens from the menu button. */
-function CategoryNav({ open }: { open: boolean }) {
+function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode }) {
   const s = useBkSection("bk_category_nav");
   const href = useBkHref();
-  if (!isOn(s)) return null;
+  const items = isOn(s) ? list(s.items) : [];
+  if (items.length === 0 && !extras) return null;
   return (
     <nav
       id="bk-main-nav"
       className={`bk-main-nav${s.highlightLast !== false ? " bk-highlight-last" : ""}${open ? " bk-nav-open" : ""}`}
       aria-label={str(s.ariaLabel) || undefined}
     >
-      {list(s.items).map((l, i) => (
+      {items.map((l, i) => (
         <a key={`${l.label}-${i}`} href={href(l.url)}>
           {str(l.label)}
         </a>
       ))}
+      {extras}
     </nav>
   );
 }
@@ -76,25 +79,40 @@ export default function BeautyKlubHeader() {
   const getStoreLink = useStoreLink();
   const { page } = useBk();
   const h = useBkSection("header");
-  const { openCart, openSearch } = useUI();
+  const { openCart } = useUI();
   const { items } = useCart();
   const [navOpen, setNavOpen] = useState(false);
+  // Beauty Klub draws its own search panel (G5) instead of the platform overlay.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchOpener = useRef<HTMLElement | null>(null);
+  const openSearch = (from: HTMLElement) => {
+    searchOpener.current = from;
+    setNavOpen(false);
+    setSearchOpen(true);
+  };
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    searchOpener.current?.focus({ preventScroll: true });
+  }, []);
+  const showSearch = h.showSearch !== false && !isSiteMode;
 
   const inner = page !== "home";
   const isProduct = page === "product";
   const textActions = h.iconStyle === "text";
   const count = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
-  const homeLabel = str(h.homeLabel) || str(h.logoText) || str(store?.name);
-  const monogram = <Monogram first={str(h.monogramFirst)} second={str(h.monogramSecond)} />;
+  const brand = useBrand();
+  const homeLabel = str(h.homeLabel) || str(h.logoText) || brand.name;
+  const [m1, m2] = brand.initials(h.monogramFirst, h.monogramSecond);
+  const monogram = <Monogram first={m1} second={m2} />;
   const wordmark = (
     <span className="bk-inner-brand">
-      <Wordmark text={str(h.wordmarkText)} />
+      <Wordmark text={brand.wordmark(h.wordmarkText)} />
       {h.tagline ? <small>{str(h.tagline)}</small> : null}
     </span>
   );
   const choice = str(inner ? h.innerLogo : h.homeLogo, inner ? "wordmark" : "monogram");
   let logo: React.ReactNode;
-  if (h.useStoreLogo && store?.logo_url) {
+  if (h.useStoreLogo !== false && store?.logo_url) {
     logo = <img className="bk-store-logo" src={store.logo_url} alt="" />;
   } else if (choice === "wordmark") {
     logo = (
@@ -108,6 +126,7 @@ export default function BeautyKlubHeader() {
   }
 
   const onBag = () => {
+    setSearchOpen(false);
     if (cartDrawerConfig?.cartType === "page") router.push(getStoreLink("/cart"));
     else openCart();
   };
@@ -138,19 +157,21 @@ export default function BeautyKlubHeader() {
                 <Icon name="left" />
               </a>
             ) : null}
-            {h.showSearch !== false && !isSiteMode ? (
+            {showSearch ? (
               <button
                 type="button"
-                className="bk-icon-button bk-desktop-only"
+                className="bk-icon-button bk-search-trigger"
                 aria-label={str(h.searchLabel)}
-                onClick={openSearch}
+                aria-expanded={searchOpen}
+                onClick={(e) => (searchOpen ? closeSearch() : openSearch(e.currentTarget))}
               >
                 {action("search", str(h.searchLabel))}
               </button>
             ) : null}
           </div>
-          <a href={getStoreLink("/")} className="bk-header-logo" aria-label={homeLabel || undefined}>
+          <a href={getStoreLink("/")} className="bk-header-logo">
             {logo}
+            {homeLabel ? <span className="bk-sr-only">{homeLabel}</span> : null}
           </a>
           <div className="bk-actions">
             {isProduct && h.showShareOnProduct !== false ? (
@@ -176,16 +197,34 @@ export default function BeautyKlubHeader() {
                 aria-label={str(h.menuLabel)}
                 aria-expanded={navOpen}
                 aria-controls="bk-main-nav"
-                onClick={() => setNavOpen((v) => !v)}
+                onClick={() => {
+                  setSearchOpen(false);
+                  setNavOpen((v) => !v);
+                }}
               >
                 <Icon name="menu" />
               </button>
             ) : null}
           </div>
         </div>
-        <CategoryNav open={navOpen} />
+        <CategoryNav
+          open={navOpen}
+          extras={
+            // Phones: the account link lives in the menu (search has its own icon in the header row).
+            h.showAccount !== false && !isSiteMode ? (
+              <span className="bk-mobile-only bk-menu-extras">
+                {h.showAccount !== false ? (
+                  <a href={getStoreLink(str(h.accountUrl, "/orders"))}>
+                    <Icon name="account" /> {str(h.accountLabel)}
+                  </a>
+                ) : null}
+              </span>
+            ) : null
+          }
+        />
       </div>
       <AnnouncementBar />
+      {showSearch ? <SearchPanel open={searchOpen} onClose={closeSearch} /> : null}
     </header>
   );
 }

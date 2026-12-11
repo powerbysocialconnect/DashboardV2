@@ -1,27 +1,67 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { hasVariants, resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { productPath } from "@/lib/products/handle";
+import { formatPrice } from "@/lib/currency";
+import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { resolveFreeBar } from "@/lib/shipping/freeBar";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useCardSettings } from "./ProductCard";
 import { Icon, bkMoney, cssVars, list, pickProducts, str, useBkSection } from "./shared";
 
-/** G5 / C1-C5: slide-out bag with promo progress, lines, one pairing and subtotal. */
+/**
+ * G5 / C1-C5: slide-out bag with progress bars, lines, order note, discount code,
+ * one pairing and totals. Honours the merchant's bag settings (order note, free
+ * delivery bar from real shipping rates) like the shared drawer does.
+ */
 export default function BeautyKlubCartDrawer() {
   const router = useRouter();
   const s = useBkSection("bk_cart_drawer");
-  const { products, currency, isPreview } = useStorefront();
+  const { products, currency, isPreview, store, cartDrawerConfig } = useStorefront();
+  const t = useUIStrings();
   const getStoreLink = useStoreLink();
   const { isCartOpen, closeCart } = useUI();
-  const { items, subtotal, updateQuantity, removeItem, addItem } = useCart();
+  const {
+    items,
+    subtotal,
+    total,
+    discount,
+    orderNote,
+    setOrderNote,
+    applyDiscount,
+    removeDiscount,
+    updateQuantity,
+    removeItem,
+    addItem,
+  } = useCart();
   const card = useCardSettings();
   const closeRef = useRef<HTMLButtonElement>(null);
   const money = (n: number) => bkMoney(n, currency, card.hideZeroDecimals);
+  const [code, setCode] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const hasNote = str(orderNote).trim().length > 0;
+  useEffect(() => {
+    if (hasNote) setNoteOpen(true);
+  }, [hasNote]);
+
+  const cfg = cartDrawerConfig;
+  const freeBarWanted =
+    Boolean(cfg?.freeDeliveryEnabled) && (cfg?.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
+  const shippingQuote = useShippingQuote({
+    storeId: isPreview ? null : store?.id,
+    items,
+    discountCode: discount?.code || null,
+    enabled: freeBarWanted && isCartOpen && items.length > 0,
+  });
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -47,6 +87,25 @@ export default function BeautyKlubCartDrawer() {
   const left = Math.max(0, threshold - subtotal);
   const pct = threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100;
   const [before, after] = str(s.promoTemplate).replace("{reward}", reward).split("{amount}");
+  const freeBar = cfg
+    ? resolveFreeBar({
+        config: cfg,
+        quoteFree: shippingQuote.freeShipping,
+        subtotal: typeof total === "number" ? total : subtotal,
+        format: (n) => formatPrice(n, currency),
+      })
+    : null;
+  const grandTotal = typeof total === "number" ? total : subtotal;
+
+  const applyCode = async () => {
+    if (!code.trim() || !store?.id) return;
+    setApplying(true);
+    setCodeError(null);
+    const result = await applyDiscount(code, store.id);
+    if (!result.success) setCodeError(result.message);
+    else setCode("");
+    setApplying(false);
+  };
 
   const inBag = new Set(items.map((l) => l.product_id));
   const pairPool = products.filter((p: any) => !inBag.has(p.id));
@@ -123,6 +182,22 @@ export default function BeautyKlubCartDrawer() {
             </div>
           ) : null}
 
+          {freeBar?.show && items.length > 0 ? (
+            <div className="bk-progress" style={cssVars({ "--bk-track": s.trackColor })}>
+              <p>{freeBar.message}</p>
+              <div
+                className="bk-bar"
+                role="progressbar"
+                aria-label={freeBar.message || undefined}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={freeBar.percent}
+              >
+                <i style={{ width: `${freeBar.percent}%` }} />
+              </div>
+            </div>
+          ) : null}
+
           <div className="bk-lines">
             {items.length === 0 ? (
               <p className="bk-empty">{str(s.emptyText)}</p>
@@ -162,6 +237,84 @@ export default function BeautyKlubCartDrawer() {
             )}
           </div>
 
+          {items.length > 0 && cfg?.orderNoteEnabled ? (
+            <div className="bk-cart-extra">
+              <button
+                type="button"
+                className="bk-cart-extra-toggle"
+                aria-expanded={noteOpen}
+                onClick={() => setNoteOpen((v) => !v)}
+              >
+                <span>{cfg.orderNoteLabel || str(s.orderNoteLabel)}</span>
+                <Icon name={noteOpen ? "minus" : "plus"} />
+              </button>
+              {noteOpen ? (
+                <OrderNoteField
+                  rows={2}
+                  hideLabel
+                  label={cfg.orderNoteLabel || str(s.orderNoteLabel)}
+                  value={orderNote}
+                  onChange={setOrderNote}
+                />
+              ) : null}
+            </div>
+          ) : null}
+
+          {items.length > 0 && s.showDiscountCode !== false ? (
+            <div className="bk-cart-extra">
+              {discount ? null : (
+                <button
+                  type="button"
+                  className="bk-cart-extra-toggle"
+                  aria-expanded={codeOpen}
+                  onClick={() => setCodeOpen((v) => !v)}
+                >
+                  <span>{t.discountCode}</span>
+                  <Icon name={codeOpen ? "minus" : "plus"} />
+                </button>
+              )}
+              {discount ? (
+                <div className="bk-discount-applied">
+                  <span>
+                    <b>{discount.code}</b>{" "}
+                    {discount.type === "percentage"
+                      ? `${discount.value}% ${t.offSuffix}`
+                      : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
+                  </span>
+                  <button type="button" className="bk-remove" onClick={removeDiscount}>
+                    {t.remove}
+                  </button>
+                </div>
+              ) : codeOpen ? (
+                <>
+                  <div className="bk-discount-form">
+                    <input
+                      type="text"
+                      aria-label={t.discountCode}
+                      placeholder={t.discountCodePlaceholder}
+                      value={code}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        setCodeError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") applyCode();
+                      }}
+                    />
+                    <button type="button" onClick={applyCode} disabled={applying || !code.trim()}>
+                      {applying ? t.applying : t.apply}
+                    </button>
+                  </div>
+                  {codeError ? (
+                    <p className="bk-discount-error" role="alert">
+                      {codeError}
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
           {pair ? (
             <div className="bk-cart-pair">
               <h3>{str(s.pairingsTitle)}</h3>
@@ -184,6 +337,20 @@ export default function BeautyKlubCartDrawer() {
             <strong>{str(s.subtotalLabel)}</strong>
             <strong>{money(subtotal)}</strong>
           </div>
+          {discount && grandTotal !== subtotal ? (
+            <>
+              <div className="bk-subtotal bk-discount-line">
+                <span>
+                  {t.discount} ({discount.code})
+                </span>
+                <span>-{money(subtotal - grandTotal)}</span>
+              </div>
+              <div className="bk-subtotal">
+                <strong>{t.total}</strong>
+                <strong>{money(grandTotal)}</strong>
+              </div>
+            </>
+          ) : null}
           {s.note ? <p>{str(s.note)}</p> : null}
           <button
             type="button"

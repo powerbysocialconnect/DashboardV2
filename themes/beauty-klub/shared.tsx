@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext } from "react";
 import { formatPrice } from "@/lib/currency";
-import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
 
 /* ─── page context (which page, every section incl. the announcement bar) ─── */
 
@@ -57,20 +57,25 @@ export function cssVars(vars: Record<string, unknown>): React.CSSProperties {
 
 /* ─── links ─── */
 
-/** Resolves a merchant link: "#anchor" jumps on home, "/path" stays inside the store. */
+/**
+ * Resolves a merchant link: "/#anchor" (or "#anchor") jumps to a home-page section,
+ * "/path" stays inside the store. Defaults use "/#anchor" so they pass the merchant
+ * link check (links must start with / or http).
+ */
 export function useBkHref(): (value: unknown) => string {
   const getStoreLink = useStoreLink();
-  const { page } = useBk();
   return useCallback(
     (value: unknown) => {
-      const v = str(value).trim();
+      let v = str(value).trim();
+      if (v.startsWith("/#")) v = v.slice(1);
       if (!v) return getStoreLink("/");
-      if (v.startsWith("#")) return page === "home" ? v : `${getStoreLink("/")}${v}`;
+      // Always store-rooted: on the home page this is still an in-page jump (same path + hash).
+      if (v.startsWith("#")) return `${getStoreLink("/").replace(/\/$/, "") || "/"}${v}`;
       if (/^(https?:|mailto:|tel:)/i.test(v)) return v;
       if (v.startsWith("/")) return getStoreLink(v);
       return v;
     },
-    [getStoreLink, page]
+    [getStoreLink]
   );
 }
 
@@ -86,7 +91,11 @@ export function bkMoney(amount: number, currency: string, hideZeroDecimals: bool
 export function Wordmark({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
   const i = text.indexOf(" ");
   return (
-    <span className={`bk-wordmark${className ? ` ${className}` : ""}`} style={style}>
+    <span
+      className={`bk-wordmark${className ? ` ${className}` : ""}`}
+      // Shrinks names longer than the 11-character demo wordmark so they still fit the row.
+      style={{ ["--bk-wm-fit" as string]: String(Math.min(1, 11 / Math.max(1, text.length))), ...style }}
+    >
       {i < 0 ? (
         text
       ) : (
@@ -97,6 +106,25 @@ export function Wordmark({ text, className, style }: { text: string; className?:
       )}
     </span>
   );
+}
+
+/**
+ * Brand text with the store's own name as the fallback, so an empty wordmark or
+ * monogram setting shows the merchant's brand, never the demo one.
+ */
+export function useBrand(): { name: string; wordmark: (v: unknown) => string; initials: (a: unknown, b: unknown) => [string, string] } {
+  const { store } = useStorefront();
+  const name = str(store?.name).trim();
+  const words = name.split(/\s+/).filter(Boolean);
+  const auto: [string, string] = [
+    (words[0]?.[0] ?? "").toLowerCase(),
+    (words[1]?.[0] ?? words[0]?.[1] ?? "").toLowerCase(),
+  ];
+  return {
+    name,
+    wordmark: (v) => str(v) || name,
+    initials: (a, b) => (str(a) || str(b) ? [str(a), str(b)] : auto),
+  };
 }
 
 export function Monogram({ first, second, label }: { first: string; second: string; label?: string }) {

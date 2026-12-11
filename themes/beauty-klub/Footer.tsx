@@ -2,24 +2,48 @@
 
 import React, { useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkHref, useBkSection } from "./shared";
+import { listSocialLinks } from "@/lib/social/links";
+import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkHref, useBkSection, useBrand } from "./shared";
 
-/** F4: newsletter. Checks the address and shows the merchant's message (no list is connected yet). */
-function Newsletter({ s }: { s: Record<string, any> }) {
+/**
+ * F4: newsletter. Posts the address to the merchant's own sign-up form URL
+ * (Mailchimp, Klaviyo, ...). Without a URL the form is not shown on a live store,
+ * and the theme never claims a sign-up it did not make.
+ */
+function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boolean }) {
   const [status, setStatus] = useState("");
+  const action = str(s.newsletterAction).trim();
   return (
     <form
       noValidate
+      method="post"
+      action={action || undefined}
+      target={action ? "_blank" : undefined}
       onSubmit={(e) => {
-        e.preventDefault();
         const input = e.currentTarget.querySelector<HTMLInputElement>("input[type=email]");
-        setStatus(input?.checkValidity() && input.value ? str(s.newsletterSuccess) : str(s.newsletterInvalid));
+        if (!input?.value || !input.checkValidity()) {
+          e.preventDefault();
+          setStatus(str(s.newsletterInvalid));
+          return;
+        }
+        if (isPreview || !action) {
+          e.preventDefault();
+          setStatus(str(s.newsletterPreviewText));
+          return;
+        }
+        setStatus("");
       }}
     >
       <label className="bk-sr-only" htmlFor="bk-news-email">
         {str(s.emailLabel)}
       </label>
-      <input id="bk-news-email" type="email" placeholder={str(s.newsletterPlaceholder)} required />
+      <input
+        id="bk-news-email"
+        type="email"
+        name={str(s.newsletterFieldName) || "email"}
+        placeholder={str(s.newsletterPlaceholder)}
+        required
+      />
       <button type="submit" className="bk-white-button">
         {str(s.newsletterButton)}
       </button>
@@ -34,8 +58,19 @@ function Newsletter({ s }: { s: Record<string, any> }) {
 export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
-  const { store } = useStorefront();
+  const { store, isPreview } = useStorefront();
   const href = useBkHref();
+  // The newsletter needs a real sign-up URL on a live store; previews show it so it can be styled.
+  const newsletterOn = s.showNewsletter === true && (Boolean(str(s.newsletterAction).trim()) || Boolean(isPreview));
+  const appOn = s.showApp === true && Boolean(str(s.appUrl).trim());
+  // Store social links (Theme & Design > social) first, then any extra links from this section.
+  const storeSocial = listSocialLinks(store?.social_links).map((l) => ({ label: l.label, url: l.href, external: true }));
+  const socials = [
+    ...storeSocial,
+    ...list(s.socialLinks)
+      .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).toLowerCase()))
+      .map((l) => ({ label: str(l.label), url: href(l.url), external: false })),
+  ];
   const style = str(s.style, "full");
   const menus = [
     { title: s.menu1Title, links: s.menu1Links },
@@ -44,7 +79,10 @@ export default function BeautyKlubFooter() {
   ].filter((m) => str(m.title) || list(m.links).length > 0);
   const lines = str(s.brandDescription).split("\n").filter(Boolean);
   const cities = csv(s.cityOptions);
-  const brandName = str(s.brandName) || str(store?.name);
+  const brand = useBrand();
+  const brandName = str(s.brandName) || brand.name;
+  const [m1, m2] = brand.initials(header.monogramFirst, header.monogramSecond);
+  const giantMark = brand.wordmark(s.wordmarkText);
 
   return (
     <footer
@@ -87,18 +125,18 @@ export default function BeautyKlubFooter() {
                 ))}
               </section>
             ))}
-            {s.showNewsletter !== false || s.showApp !== false ? (
+            {newsletterOn || appOn ? (
               <section className="bk-newsletter">
-                {s.showNewsletter !== false ? (
+                {newsletterOn ? (
                   <>
                     <h3>{str(s.newsletterHeading)}</h3>
-                    <Newsletter s={s} />
+                    <Newsletter s={s} isPreview={Boolean(isPreview)} />
                     {s.newsletterConsent ? <small>{str(s.newsletterConsent)}</small> : null}
                   </>
                 ) : null}
-                {s.showApp !== false ? (
+                {appOn ? (
                   <a className="bk-app-card" href={href(s.appUrl)}>
-                    <Monogram first={str(header.monogramFirst)} second={str(header.monogramSecond)} />
+                    <Monogram first={m1} second={m2} />
                     <span>{str(s.appText)}</span>
                   </a>
                 ) : null}
@@ -130,19 +168,23 @@ export default function BeautyKlubFooter() {
           ) : null}
         </div>
         <div className="bk-footer-line bk-bottom">
-          <span>{str(s.copyrightText)}</span>
+          <span>{str(s.copyrightText) || (brand.name ? `© ${brand.name}` : "")}</span>
           <div>
-            {list(s.socialLinks).map((l, i) => (
-              <a key={`${l.label}-${i}`} href={href(l.url)}>
-                {str(l.label)}
+            {socials.map((l, i) => (
+              <a
+                key={`${l.label}-${i}`}
+                href={l.url}
+                {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                {l.label}
               </a>
             ))}
           </div>
         </div>
       </div>
-      {s.showWordmark !== false && str(s.wordmarkText) ? (
+      {s.showWordmark !== false && giantMark ? (
         <div className="bk-footer-mark" aria-hidden="true">
-          <Wordmark text={str(s.wordmarkText)} />
+          <Wordmark text={giantMark} />
         </div>
       ) : null}
     </footer>

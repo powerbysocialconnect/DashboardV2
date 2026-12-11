@@ -48,7 +48,21 @@ export function useCardSettings() {
   };
 }
 
-/** The one product-card snippet: colour dots, size pills or plain. */
+/** Real option values of the product's first option group (e.g. its sizes). */
+function productOptionValues(product: any): string[] {
+  const groups = Array.isArray(product?.product_option_groups) ? product.product_option_groups.slice() : [];
+  groups.sort((a: any, b: any) => (a?.position || 0) - (b?.position || 0));
+  return list<any>(groups[0]?.product_option_values)
+    .map((v) => str(v?.value).trim())
+    .filter(Boolean)
+    .slice(0, 4);
+}
+
+/**
+ * The one product-card snippet: colour dots, size pills or plain.
+ * Size pills show the product's own option values; the card setting is only a
+ * fallback the merchant opts into (empty by default), so nothing is invented.
+ */
 export function ProductCard({ product, cardStyle }: { product: any; cardStyle: CardStyle }) {
   const { currency, categories } = useStorefront();
   const getStoreLink = useStoreLink();
@@ -58,6 +72,8 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
   const price = resolvePrice(product);
   const kind = card.showKind ? categoryName(product, categories) : "";
   const saveLabel = [card.saveLabel, product.name].filter(Boolean).join(" ");
+  const ownSizes = productOptionValues(product);
+  const sizes = ownSizes.length > 0 ? ownSizes : card.sizes;
 
   return (
     <article className="bk-product-card" data-style={cardStyle}>
@@ -76,9 +92,9 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
           ))}
         </span>
       ) : null}
-      {cardStyle === "sizes" && card.sizes.length > 0 ? (
+      {cardStyle === "sizes" && sizes.length > 0 ? (
         <span className="bk-pills">
-          {card.sizes.map((s) => (
+          {sizes.map((s) => (
             <span key={s}>{s}</span>
           ))}
         </span>

@@ -209,6 +209,48 @@ function sanitizeScalarInput(
   }
 }
 
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+/**
+ * Repeater items are saved whole, so they can carry theme-defined keys that the
+ * merchant form does not show (number / select / color). Keep those values only
+ * when they are valid for the theme's own field definition.
+ */
+function sanitizeThemeItemInput(
+  field: ThemeFieldDefinition,
+  raw: unknown,
+  sectionLabel: string
+): { ok: true; value: unknown } | { ok: false; error: string } {
+  switch (field.type) {
+    case "number": {
+      const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+      if (typeof n !== "number" || !Number.isFinite(n)) {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} must be a number` };
+      }
+      if ((field.min !== undefined && n < field.min) || (field.max !== undefined && n > field.max)) {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} is out of range` };
+      }
+      return { ok: true, value: n };
+    }
+    case "select": {
+      const allowed = (field.options || []).map((o) => o.value);
+      if (typeof raw !== "string" || !allowed.includes(raw)) {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} has an unknown option` };
+      }
+      return { ok: true, value: raw };
+    }
+    case "color": {
+      const v = typeof raw === "string" ? raw.trim() : raw;
+      if (typeof v !== "string" || (v !== "" && !HEX_COLOR_RE.test(v))) {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} must be a hex colour` };
+      }
+      return { ok: true, value: v };
+    }
+    default:
+      return sanitizeScalarInput(field, raw, sectionLabel);
+  }
+}
+
 export function sanitizeAndValidateSectionUpdates(
   themeDef: ThemeDefinition,
   existingSections: Record<string, ThemeSectionConfigData>,
@@ -268,7 +310,12 @@ export function sanitizeAndValidateSectionUpdates(
             error: `"${field.label}" in ${schema.label} allows at most ${field.maxItems} items`,
           };
         }
-        const itemFieldByKey = new Map((field.itemFields || []).map((f) => [f.key, f]));
+        // Look item keys up in the theme's full definition (not only the merchant-visible subset).
+        const fullField =
+          themeDef.editableSections
+            .find((s) => s.id === sectionId)
+            ?.fields.find((f) => f.key === key) ?? field;
+        const itemFieldByKey = new Map((fullField.itemFields || []).map((f) => [f.key, f]));
         const cleanedItems: Record<string, unknown>[] = [];
         for (let i = 0; i < val.length; i++) {
           const item = val[i];
@@ -284,7 +331,7 @@ export function sanitizeAndValidateSectionUpdates(
                 error: `Field "${itemKey}" in "${field.label}" is not editable`,
               };
             }
-            const itemRes = sanitizeScalarInput(itemField, itemVal, `${schema.label} item #${i + 1}`);
+            const itemRes = sanitizeThemeItemInput(itemField, itemVal, `${schema.label} item #${i + 1}`);
             if (!itemRes.ok) return itemRes;
             cleanedItem[itemKey] = itemRes.value;
           }

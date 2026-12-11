@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { ProductCard, type CardStyle } from "./ProductCard";
-import { Icon, Wordmark, cssVars, list, pickProducts, str, useBkHref } from "./shared";
+import { Icon, Wordmark, cssVars, list, pickProducts, str, useBkHref, useBrand } from "./shared";
 
 type S = Record<string, any>;
 
@@ -11,10 +11,11 @@ type S = Record<string, any>;
 function HeroWordmark({ s }: { s: S }) {
   const tilt = Number(s.tilt) || 0;
   const offsetY = Number(s.offsetY) || 0;
+  const brand = useBrand();
   return (
     <section className="bk-hero" style={cssVars({ "--bk-wordmark": s.textColor })}>
       <h1>
-        <Wordmark text={str(s.text)} />
+        <Wordmark text={brand.wordmark(s.text)} />
       </h1>
       {s.image ? (
         <img
@@ -96,16 +97,11 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
   );
 }
 
-/* H6 */
-function secondsLeft(item: S, startedAt: number, now: number): number {
-  const endsAt = str(item.endsAt).trim();
-  if (endsAt) {
-    const end = Date.parse(endsAt);
-    if (!Number.isNaN(end)) return Math.max(0, Math.floor((end - now) / 1000));
-  }
-  const [h, m, sec] = str(item.time, "00:00:00").split(":").map((n) => Number(n) || 0);
-  const total = (Number(item.days) || 0) * 86400 + h * 3600 + m * 60 + sec;
-  return Math.max(0, total - Math.floor((now - startedAt) / 1000));
+/* H6: the timer only runs against a real end date; no date or a past date = no timer. */
+function secondsLeft(item: S, now: number): number {
+  const end = Date.parse(str(item.endsAt).trim());
+  if (Number.isNaN(end)) return 0;
+  return Math.max(0, Math.floor((end - now) / 1000));
 }
 
 function hms(t: number): string {
@@ -116,8 +112,7 @@ function hms(t: number): string {
 
 function CountdownBanners({ s }: { s: S }) {
   const href = useBkHref();
-  const [startedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(startedAt);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
@@ -125,20 +120,22 @@ function CountdownBanners({ s }: { s: S }) {
   return (
     <section id={str(s.anchorId) || undefined} className="bk-container bk-sale" aria-label={str(s.ariaLabel) || undefined}>
       {list(s.items).map((item, i) => {
-        const left = secondsLeft(item, startedAt, now);
+        const left = secondsLeft(item, now);
         return (
           <a key={i} className="bk-sale-card" href={href(item.url)}>
             <figure>
               {item.image ? <img src={str(item.image)} alt={str(item.imageAlt)} /> : null}
-              <figcaption>
-                <strong>
-                  <span>{Math.floor(left / 86400)}</span> {str(s.daysLabel)}
-                </strong>{" "}
-                <span className="bk-timer" suppressHydrationWarning>
-                  {hms(left)}
-                </span>
-                <span>{str(s.caption)}</span>
-              </figcaption>
+              {left > 0 ? (
+                <figcaption suppressHydrationWarning>
+                  <strong suppressHydrationWarning>
+                    <span suppressHydrationWarning>{Math.floor(left / 86400)}</span> {str(s.daysLabel)}
+                  </strong>{" "}
+                  <span className="bk-timer" suppressHydrationWarning>
+                    {hms(left)}
+                  </span>
+                  <span>{str(s.caption)}</span>
+                </figcaption>
+              ) : null}
             </figure>
           </a>
         );
@@ -149,13 +146,14 @@ function CountdownBanners({ s }: { s: S }) {
 
 /* H8 */
 function WordmarkDivider({ s }: { s: S }) {
+  const brand = useBrand();
   return (
     <div
       className="bk-container bk-division"
       aria-hidden="true"
       style={cssVars({ "--bk-division-bg": s.bgColor, "--bk-wordmark": s.textColor })}
     >
-      <Wordmark text={str(s.text)} />
+      <Wordmark text={brand.wordmark(s.text)} />
     </div>
   );
 }

@@ -230,7 +230,8 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
     }, 300);
   };
 
-  const description = plain(product.description) || str(m.descriptionFallback);
+  // Only the product's own description; the theme never invents product copy.
+  const description = plain(product.description);
   const brandLine = str(m.brandLine) || str(store?.name);
   const money = (n: number) => bkMoney(n, currency, card.hideZeroDecimals);
   const firstValue = variant ? (Object.values(variant.optionDisplayValues || {})[0] as string | undefined) : undefined;
@@ -242,8 +243,17 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
       : soldOut
         ? str(m.soldOutLabel)
         : str(m.addToCartLabel);
+  const lowStockAt = Number(m.lowStockThreshold) || 5;
+  const lowStockNote =
+    m.showLowStock !== false && !soldOut && !unavailable && typeof stock === "number" && stock > 0 && stock <= lowStockAt
+      ? str(m.lowStockTemplate, "Only {count} left").replace("{count}", String(stock))
+      : "";
   const stickyOn = isOn(sticky) && sticky.showOnMobile !== false;
-  const accordions = list(acc.items).filter((a) => a && a.enabled !== false);
+  const accordions = list(acc.items)
+    .filter((a) => a && a.enabled !== false)
+    .map((a): Record<string, any> => ({ ...a, text: a.source === "description" ? description || str(a.body) : str(a.body) }))
+    .filter((a) => str(a.title) && a.text);
+  const sizeChip = firstValue || str(m.sizeChip);
 
   return (
     <div className={`bk-product-view${stickyOn ? " bk-has-sticky" : ""}`}>
@@ -261,7 +271,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
             {str(product.name)}
           </h1>
           <div className="bk-mobile-size">
-            <span>{firstValue || str(m.sizeChip)}</span>
+            {sizeChip ? <span>{sizeChip}</span> : null}
             <strong>{money(unitPrice)}</strong>
           </div>
 
@@ -280,18 +290,23 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
                       value={selected[key] ?? ""}
                       onChange={(e) => setSelected((prev) => ({ ...prev, [key]: e.target.value }))}
                     >
-                      {og.values.map((v: any) => (
-                        <option key={v.id} value={v.value.toLowerCase().trim()}>
-                          {v.value}
-                        </option>
-                      ))}
+                      {og.values.map((v: any) => {
+                        const val = v.value.toLowerCase().trim();
+                        const match = findMatchingVariant(variants, { ...selected, [key]: val });
+                        const out = Boolean(match) && isSoldOut(product, match);
+                        return (
+                          <option key={v.id} value={val}>
+                            {out && str(m.soldOutLabel) ? `${v.value} (${str(m.soldOutLabel)})` : v.value}
+                          </option>
+                        );
+                      })}
                     </select>
                     <Icon name="down" />
                   </span>
                 </label>
               );
             })
-          ) : (
+          ) : str(m.formulaLabel) || str(m.formulaLabelMobile) ? (
             <label className="bk-formula">
               <span>
                 {card.swatches[dot] ? <i style={{ background: card.swatches[dot] }} /> : null}{" "}
@@ -305,7 +320,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
                 <Icon name="down" />
               </span>
             </label>
-          )}
+          ) : null}
 
           {m.showSwatches !== false && card.swatches.length > 0 ? (
             <div className="bk-desktop-only bk-formula-dots" role="radiogroup" aria-label={str(m.swatchesAriaLabel) || undefined}>
@@ -352,6 +367,12 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
             ) : null}
           </div>
 
+          {lowStockNote ? (
+            <p className="bk-low-stock" role="status">
+              {lowStockNote}
+            </p>
+          ) : null}
+
           <div className="bk-desktop-only bk-buy-copy">
             {m.availabilityLabel ? (
               <a href={href(m.availabilityUrl)}>
@@ -359,7 +380,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
               </a>
             ) : null}
             {m.showDescription !== false && description ? <p>{description}</p> : null}
-            {m.sizeLineLabel || m.sizeLineValue ? (
+            {str(m.sizeLineValue) ? (
               <p>
                 <b>{str(m.sizeLineLabel)}</b> {str(m.sizeLineValue)}
               </p>
@@ -371,7 +392,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
               {accordions.map((a, i) => (
                 <details key={`${a.title}-${i}`} open={Boolean(a.open)}>
                   <summary>{str(a.title)}</summary>
-                  <p>{a.source === "description" ? plain(product.description) || str(a.body) : str(a.body)}</p>
+                  <p>{a.text}</p>
                 </details>
               ))}
             </div>

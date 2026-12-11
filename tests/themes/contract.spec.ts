@@ -11,6 +11,7 @@ const ALL_THEMES = [
   "morrowfen",
   "sableacre",
   "rosethimble",
+  "beauty-klub",
 ];
 const THEMES = ALL_THEMES.filter((code) =>
   fs.existsSync(path.join(process.cwd(), "themes", code))
@@ -25,6 +26,16 @@ const THEMES_WITH_HERO = new Set([
 ]);
 // Themes whose product page renders options as a <select> (no per-option buttons)
 const THEMES_WITH_SELECT_OPTIONS = new Set(["morrowfen", "sableacre"]);
+// Themes whose primary button is drawn in the text colour token (accent is decorative).
+const THEMES_BUTTON_USES_TEXT_TOKEN = new Set(["beauty-klub"]);
+// Themes that render the announcement under the category menu inside the header group.
+const THEMES_ANNOUNCEMENT_BELOW_NAV = new Set(["beauty-klub"]);
+// Themes without a featured_products section: the home product grids to toggle/edit instead.
+const PRODUCT_GRID_SECTIONS: Record<string, { ids: string[]; headingKey: string }> = {
+  "beauty-klub": { ids: ["shelf_new", "shelf_serums", "shelf_hair", "shelf_body"], headingKey: "title" },
+};
+const gridSections = (code: string) =>
+  PRODUCT_GRID_SECTIONS[code] ?? { ids: ["featured_products"], headingKey: "heading" };
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -101,7 +112,10 @@ for (const code of THEMES) {
 
     test(`[${code}] token overrides change computed CSS variables and colors`, async ({ page }) => {
       const tokens = Buffer.from(
-        JSON.stringify({ background: "#FAF0E6", accent: "#E11D48" }),
+        JSON.stringify({
+          background: "#FAF0E6",
+          [THEMES_BUTTON_USES_TEXT_TOKEN.has(code) ? "text" : "accent"]: "#E11D48",
+        }),
         "utf8"
       ).toString("base64");
 
@@ -124,7 +138,9 @@ for (const code of THEMES) {
 
     test(`[${code}] toggling featured_products off removes it`, async ({ page }) => {
       const sections = Buffer.from(
-        JSON.stringify({ featured_products: { enabled: false } }),
+        JSON.stringify(
+          Object.fromEntries(gridSections(code).ids.map((id) => [id, { enabled: false }]))
+        ),
         "utf8"
       ).toString("base64");
 
@@ -198,9 +214,11 @@ for (const code of THEMES) {
           if (!b || !h) return false;
           return b.getBoundingClientRect().top <= h.getBoundingClientRect().top;
         });
-        expect(isAboveHeader, `Announcement bar should be above header on ${code} ${p}`).toBe(
-          true
-        );
+        if (!THEMES_ANNOUNCEMENT_BELOW_NAV.has(code)) {
+          expect(isAboveHeader, `Announcement bar should be above header on ${code} ${p}`).toBe(
+            true
+          );
+        }
       }
 
       const offSections = Buffer.from(
@@ -308,9 +326,9 @@ for (const code of THEMES) {
     }) => {
       const customSections = Buffer.from(
         JSON.stringify({
-          featured_products: {
+          [gridSections(code).ids[0]]: {
             enabled: true,
-            heading: "Custom Curated Grid",
+            [gridSections(code).headingKey]: "Custom Curated Grid",
           },
         }),
         "utf8"

@@ -144,7 +144,7 @@ export default async function ThemePreviewPage({
 
   const settings = {
     ...mapTokensToLegacyThemeSettings(resolved.tokens),
-    ...tokenOverrides,
+    ...safeTokens,
   };
 
   const requestedOrder =

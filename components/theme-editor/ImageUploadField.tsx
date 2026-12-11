@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -52,17 +52,22 @@ export function ImageUploadField({
   const [uploading, setUploading] = useState(false);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imgError, setImgError] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
 
   const effectivePreset = preset ?? inferImagePreset(fieldKey, sectionId);
   const hasValue = Boolean(value && value.trim().length > 0);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [value]);
 
   async function handleFile(rawFile: File) {
     setError(null);
     const validationErr = validateClientImageFile(rawFile);
     if (validationErr) {
       setError(validationErr);
-      toast.error(validationErr);
+      toast.error(validationErr, { position: "bottom-right" });
       return;
     }
 
@@ -92,21 +97,27 @@ export function ImageUploadField({
       if (!res.ok) {
         const msg = data.error || "Failed to upload image.";
         setError(msg);
-        toast.error(msg);
+        toast.error(msg, { position: "bottom-right" });
         return;
       }
 
       if (typeof data.url === "string" && data.url) {
+        setImgError(false);
         onChange(data.url);
         setShowLinkInput(false);
-        toast.success("Image uploaded — save changes to publish.");
+        toast.success("Image uploaded — save changes to publish.", {
+          position: "bottom-right",
+        });
       } else {
         setError("Upload succeeded but no image URL was returned.");
       }
-    } catch {
-      const msg = "Network error while uploading image.";
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Network error while uploading image.";
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { position: "bottom-right" });
     } finally {
       setUploading(false);
       setUploadingName(null);
@@ -137,10 +148,10 @@ export function ImageUploadField({
 
   const maxWidthHint =
     effectivePreset === "logo"
-      ? "PNG, JPEG, or WebP · resized to 1000px · max 5 MB"
+      ? "PNG, JPEG, or WebP · resized to 1000px · max 4 MB"
       : effectivePreset === "mobile"
-      ? "PNG, JPEG, or WebP · resized to 1080px · max 5 MB"
-      : "PNG, JPEG, or WebP · resized to 1920px · max 5 MB";
+      ? "PNG, JPEG, or WebP · resized to 1080px · max 4 MB"
+      : "PNG, JPEG, or WebP · resized to 1920px · max 4 MB";
 
   return (
     <div
@@ -180,15 +191,23 @@ export function ImageUploadField({
                 : "h-36"
             }`}
           >
-            <img
-              src={value}
-              alt={label}
-              className={
-                effectivePreset === "logo"
-                  ? "max-h-14 max-w-[220px] object-contain"
-                  : "h-full w-full object-cover"
-              }
-            />
+            {imgError ? (
+              <div className="flex flex-col items-center gap-1 text-center px-3 py-2 text-muted-foreground">
+                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <span className="text-[11px]">Preview could not load. Replace or check the link.</span>
+              </div>
+            ) : (
+              <img
+                src={value}
+                alt={label}
+                onError={() => setImgError(true)}
+                className={
+                  effectivePreset === "logo"
+                    ? "max-h-14 max-w-[220px] object-contain"
+                    : "h-full w-full object-cover"
+                }
+              />
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-3 py-2">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate max-w-[60%]">

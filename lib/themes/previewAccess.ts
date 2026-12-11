@@ -5,7 +5,7 @@ export type PreviewAccess = {
   canEditDraft?: boolean;
 };
 
-const SAFE_PREVIEW_LOGO_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
+const SAFE_PREVIEW_LOGO_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export function isShowcaseOnlyRequest(sp: Record<string, string | string[] | undefined>): boolean {
   const storeSubdomain =

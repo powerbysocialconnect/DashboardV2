@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
 
 export const THEME_ASSET_BUCKET = "store-images";
-export const MAX_THEME_ASSET_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_THEME_ASSET_BYTES = 4 * 1024 * 1024; // 4 MB (fits under Vercel's 4.5 MB request cap)
 
 const ALLOWED_MIME_TO_EXT: Record<string, string> = {
   "image/png": "png",

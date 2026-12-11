@@ -30,6 +30,7 @@ import {
   SOCIAL_PLATFORMS,
   type SocialPlatform,
 } from "@/lib/social/links";
+import { downscaleImageToWebP } from "@/components/theme-editor/imageResize";
 
 const SOCIAL_PLACEHOLDERS: Record<SocialPlatform, string> = {
   instagram: "@yourbrand or https://instagram.com/yourbrand",
@@ -93,46 +94,6 @@ function contrastRatio(hex1: string, hex2: string): number | null {
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
   return (lighter + 0.05) / (darker + 0.05);
-}
-
-async function downscaleImageToWebP(file: File, maxWidth: number): Promise<File> {
-  if (typeof window === "undefined" || !file.type.startsWith("image/")) return file;
-  return new Promise((resolve) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-      const w = Math.max(1, Math.round(img.width * scale));
-      const h = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(file);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, w, h);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            resolve(file);
-            return;
-          }
-          const base = file.name.replace(/\.[^.]+$/, "");
-          resolve(new File([blob], `${base}.webp`, { type: "image/webp" }));
-        },
-        "image/webp",
-        0.88
-      );
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(file);
-    };
-    img.src = objectUrl;
-  });
 }
 
 function assetFieldForSection(sectionId: string, fieldKey: string): string {

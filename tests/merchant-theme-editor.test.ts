@@ -14,7 +14,12 @@ import {
 } from "@/lib/themes/sectionOrder";
 import { validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { saveStoreThemeEditorPayload } from "@/lib/themes/themeConfigService";
+import { sanitizePreviewLogoUrl } from "@/lib/themes/previewAccess";
 import { getThemeByCode } from "@/lib/themes/registry";
+import {
+  encodeCanvasToAllowedFile,
+  MAX_IMAGE_UPLOAD_BYTES,
+} from "@/components/theme-editor/imageResize";
 
 const PNG_BYTES = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -236,4 +241,62 @@ test("saveStoreThemeEditorPayload enforces plan theme gate for merchants and all
     sections: {},
   });
   assert.equal(adminAllowed.ok, true);
+});
+
+test("encodeCanvasToAllowedFile handles Safari PNG fallback and oversized PNG JPEG re-encode", async () => {
+  assert.equal(MAX_THEME_ASSET_BYTES, 4 * 1024 * 1024);
+  assert.equal(MAX_IMAGE_UPLOAD_BYTES, 4 * 1024 * 1024);
+
+  const original = new File([PNG_BYTES], "hero-banner.png", { type: "image/png" });
+
+  // Safari ignores image/webp and returns image/png -> File must be .png + image/png
+  const safariPng = await encodeCanvasToAllowedFile(
+    async () => new Blob([PNG_BYTES], { type: "image/png" }),
+    original,
+    1024
+  );
+  assert.equal(safariPng.type, "image/png");
+  assert.equal(safariPng.name, "hero-banner.png");
+
+  // Safari PNG exceeds limit -> falls back to JPEG under limit
+  const bigPng = new Blob([PNG_BYTES, new Uint8Array(2048)], { type: "image/png" });
+  const smallJpeg = new Blob([JPEG_BYTES], { type: "image/jpeg" });
+  const safariFallbackJpeg = await encodeCanvasToAllowedFile(
+    async (mime) => (mime === "image/webp" ? bigPng : smallJpeg),
+    new File([new Uint8Array(2048)], "photo.jpg", { type: "image/jpeg" }),
+    1024
+  );
+  assert.equal(safariFallbackJpeg.type, "image/jpeg");
+  assert.equal(safariFallbackJpeg.name, "photo.jpg");
+
+  // Still over limit even after JPEG fallback -> throws instead of sending oversized file
+  const hugeBlob = new Blob([JPEG_BYTES, new Uint8Array(4096)], { type: "image/jpeg" });
+  await assert.rejects(
+    () =>
+      encodeCanvasToAllowedFile(
+        async () => hugeBlob,
+        new File([new Uint8Array(4096)], "huge.jpg", { type: "image/jpeg" }),
+        1024
+      ),
+    /upload limit/i
+  );
+});
+
+test("URL validators reject backslash-prefixed /\\evil.com paths", () => {
+  assert.equal(sanitizePreviewLogoUrl("/\\evil.com/logo.png"), null);
+  assert.equal(sanitizePreviewLogoUrl("//evil.com/logo.png"), null);
+  assert.equal(sanitizePreviewLogoUrl("/uploads/logo.webp"), "/uploads/logo.webp");
+
+  const glowing = getThemeByCode("glowing")!;
+  const bad = validateThemeConfig(glowing, {
+    tokens: {},
+    sections: {
+      hero: {
+        desktopImage: "/\\evil.com/hero.png",
+        ctaLink: "/\\evil.com",
+      },
+    },
+  });
+  assert.equal(bad.valid, false);
+  assert.equal(bad.errors.length >= 2, true);
 });

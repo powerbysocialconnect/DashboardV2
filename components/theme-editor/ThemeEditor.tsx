@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +25,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,7 +51,6 @@ import {
   Lock,
   Monitor,
   Palette,
-  RotateCcw,
   Save,
   Smartphone,
 } from "lucide-react";
@@ -70,6 +79,64 @@ export interface ThemeEditorProps {
   allowThemeSwitch?: boolean;
   /** Compact embedded mode for tabs (e.g. StoreThemeEditorTab) */
   embedded?: boolean;
+}
+
+const TOAST_OPTS = { position: "bottom-right" as const };
+
+interface ThemeDraftSnapshot {
+  tokens: Record<string, unknown>;
+  sections: Record<string, Record<string, unknown>>;
+  sectionOrder: string[];
+}
+
+function cloneDraftSnapshot(snap: ThemeDraftSnapshot): ThemeDraftSnapshot {
+  const sectionsCopy: Record<string, Record<string, unknown>> = {};
+  for (const [k, v] of Object.entries(snap.sections)) {
+    sectionsCopy[k] = { ...v };
+  }
+  return {
+    tokens: { ...snap.tokens },
+    sections: sectionsCopy,
+    sectionOrder: [...snap.sectionOrder],
+  };
+}
+
+/**
+ * Diffs current tokens & sections against the theme's defaults so the live draft
+ * preview GET URL stays compact (empty at defaults instead of ~4.7 KB).
+ */
+export function computeDraftPreviewOverrides(
+  themeDef: ThemeDefinition | null,
+  tokens: Record<string, unknown>,
+  sections: Record<string, Record<string, unknown>>
+): {
+  tokenOverrides: Record<string, unknown>;
+  sectionOverrides: Record<string, Record<string, unknown>>;
+} {
+  if (!themeDef) {
+    return { tokenOverrides: tokens, sectionOverrides: sections };
+  }
+  const defaults = buildDefaultThemeConfig(themeDef);
+  const tokenOverrides: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(tokens)) {
+    if (JSON.stringify(v) !== JSON.stringify(defaults.tokens[k])) {
+      tokenOverrides[k] = v;
+    }
+  }
+  const sectionOverrides: Record<string, Record<string, unknown>> = {};
+  for (const [secId, secVal] of Object.entries(sections)) {
+    const defSec = defaults.sections[secId] || {};
+    const diff: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(secVal || {})) {
+      if (JSON.stringify(v) !== JSON.stringify(defSec[k])) {
+        diff[k] = v;
+      }
+    }
+    if (Object.keys(diff).length > 0) {
+      sectionOverrides[secId] = diff;
+    }
+  }
+  return { tokenOverrides, sectionOverrides };
 }
 
 function encodeBase64Json(obj: unknown): string {
@@ -107,10 +174,13 @@ export function ThemeEditor({
   >([]);
 
   const [themeCode, setThemeCode] = useState("core");
+  const [savedThemeCode, setSavedThemeCode] = useState<string | null>(null);
+  const [confirmThemeSwitchOpen, setConfirmThemeSwitchOpen] = useState(false);
   const [themeDef, setThemeDef] = useState<ThemeDefinition | null>(null);
   const [tokens, setTokens] = useState<Record<string, unknown>>({});
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
+  const draftsByThemeRef = useRef<Record<string, ThemeDraftSnapshot>>({});
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [products, setProducts] = useState<
     { id: string; name: string; category_id?: string | null }[]
@@ -126,12 +196,13 @@ export function ThemeEditor({
       const res = await fetch(configEndpoint);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        toast.error(errData.error || "Failed to load theme configuration.");
+        toast.error(errData.error || "Failed to load theme configuration.", TOAST_OPTS);
         return;
       }
       const data = await res.json();
       const code = data.themeCode || "core";
       setThemeCode(code);
+      setSavedThemeCode(code);
 
       if (data.storeName) setStoreName(data.storeName);
       if (typeof data.subdomain === "string") setSubdomain(data.subdomain);
@@ -147,24 +218,32 @@ export function ThemeEditor({
       setThemeDef(def);
 
       const resolved = data.resolvedConfig as ResolvedThemeConfig | null;
+      let loadedTokens: Record<string, unknown> = {};
+      let loadedSections: Record<string, Record<string, unknown>> = {};
       if (resolved) {
-        setTokens(resolved.tokens);
-        setSections(resolved.sections);
+        loadedTokens = resolved.tokens;
+        loadedSections = resolved.sections;
       } else if (def) {
         const defaults = buildDefaultThemeConfig(def);
-        setTokens(defaults.tokens);
-        setSections(defaults.sections);
+        loadedTokens = defaults.tokens;
+        loadedSections = defaults.sections;
       }
+      setTokens(loadedTokens);
+      setSections(loadedSections);
 
-      if (def) {
-        setSectionOrder(normalizeSectionOrder(def, data.sectionOrder));
-      } else {
-        setSectionOrder([]);
-      }
+      const loadedOrder = def ? normalizeSectionOrder(def, data.sectionOrder) : [];
+      setSectionOrder(loadedOrder);
+      draftsByThemeRef.current = {
+        [code]: cloneDraftSnapshot({
+          tokens: loadedTokens,
+          sections: loadedSections,
+          sectionOrder: loadedOrder,
+        }),
+      };
       setDirty(false);
     } catch (err) {
       console.error(err);
-      toast.error("Error loading theme configuration.");
+      toast.error("Error loading theme configuration.", TOAST_OPTS);
     } finally {
       setLoading(false);
     }
@@ -187,10 +266,22 @@ export function ThemeEditor({
   const computedPreviewUrl = useMemo(() => {
     try {
       const params = new URLSearchParams();
-      params.set("tokens", encodeBase64Json(tokens));
-      params.set("sections", encodeBase64Json(sections));
-      if (sectionOrder.length > 0) {
-        params.set("order", encodeBase64Json(sectionOrder));
+      const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(
+        themeDef,
+        tokens,
+        sections
+      );
+      if (Object.keys(tokenOverrides).length > 0) {
+        params.set("tokens", encodeBase64Json(tokenOverrides));
+      }
+      if (Object.keys(sectionOverrides).length > 0) {
+        params.set("sections", encodeBase64Json(sectionOverrides));
+      }
+      if (themeDef && sectionOrder.length > 0) {
+        const defaultOrder = normalizeSectionOrder(themeDef);
+        if (JSON.stringify(sectionOrder) !== JSON.stringify(defaultOrder)) {
+          params.set("order", encodeBase64Json(sectionOrder));
+        }
       }
       if (logoUrl.trim()) {
         params.set("logoUrl", logoUrl.trim());
@@ -198,11 +289,14 @@ export function ThemeEditor({
       if (subdomain) {
         params.set("store", subdomain);
       }
-      return `/theme-preview/${encodeURIComponent(themeCode)}?${params.toString()}`;
+      const qs = params.toString();
+      return qs
+        ? `/theme-preview/${encodeURIComponent(themeCode)}?${qs}`
+        : `/theme-preview/${encodeURIComponent(themeCode)}`;
     } catch {
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
-  }, [themeCode, tokens, sections, sectionOrder, logoUrl, subdomain]);
+  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl, subdomain]);
 
   const [previewUrl, setPreviewUrl] = useState(computedPreviewUrl);
   useEffect(() => {
@@ -211,13 +305,23 @@ export function ThemeEditor({
   }, [computedPreviewUrl]);
 
   function handleThemeSwitch(newCode: string) {
+    if (newCode === themeCode) return;
     if (mode === "merchant" && !canUseTheme(planSlug, newCode)) {
       const lockedDef = getThemeByCode(newCode);
       toast.error(
-        `The ${lockedDef?.name || newCode} theme requires ${lockedDef?.minPlan || "a higher plan"}.`
+        `The ${lockedDef?.name || newCode} theme requires ${lockedDef?.minPlan || "a higher plan"}.`,
+        TOAST_OPTS
       );
       return;
     }
+
+    // Preserve the current theme's edits so switching A -> B -> A never wipes saved content
+    draftsByThemeRef.current[themeCode] = cloneDraftSnapshot({
+      tokens,
+      sections,
+      sectionOrder,
+    });
+
     setThemeCode(newCode);
     const def = getThemeByCode(newCode) || null;
     setThemeDef(def);
@@ -225,7 +329,13 @@ export function ThemeEditor({
     setSaved(false);
     setDirty(true);
 
-    if (def) {
+    const existingDraft = draftsByThemeRef.current[newCode];
+    if (existingDraft) {
+      const restored = cloneDraftSnapshot(existingDraft);
+      setTokens(restored.tokens);
+      setSections(restored.sections);
+      setSectionOrder(restored.sectionOrder);
+    } else if (def) {
       const defaults = buildDefaultThemeConfig(def);
       setTokens(defaults.tokens);
       setSections(defaults.sections);
@@ -275,7 +385,7 @@ export function ThemeEditor({
     setValidationErrors([]);
     const label =
       themeDef.editableSections.find((s) => s.id === sectionId)?.label || sectionId;
-    toast.success(`Reset "${label}" to default. Click Save Changes to publish.`);
+    toast.success(`Reset "${label}" to default. Click Save Changes to publish.`, TOAST_OPTS);
   }
 
   function moveBodySection(fromId: string, toId: string) {
@@ -305,7 +415,16 @@ export function ThemeEditor({
     setDirty(true);
   }
 
-  async function handleSave() {
+  function handleSaveClick() {
+    if (savedThemeCode && themeCode !== savedThemeCode) {
+      setConfirmThemeSwitchOpen(true);
+      return;
+    }
+    void persistSave();
+  }
+
+  async function persistSave() {
+    setConfirmThemeSwitchOpen(false);
     setSaving(true);
     setValidationErrors([]);
     try {
@@ -324,22 +443,28 @@ export function ThemeEditor({
 
       if (res.status === 422 && Array.isArray(data.details)) {
         setValidationErrors(data.details);
-        toast.error(`Validation failed: ${data.details.length} issue(s) found.`);
+        toast.error(`Validation failed: ${data.details.length} issue(s) found.`, TOAST_OPTS);
         return;
       }
 
       if (!res.ok) {
-        toast.error(data.error || "Failed to save theme configuration.");
+        toast.error(data.error || "Failed to save theme configuration.", TOAST_OPTS);
         return;
       }
 
+      setSavedThemeCode(themeCode);
+      draftsByThemeRef.current[themeCode] = cloneDraftSnapshot({
+        tokens,
+        sections,
+        sectionOrder,
+      });
       setSaved(true);
       setDirty(false);
-      toast.success("Theme configuration saved.");
+      toast.success("Theme configuration saved.", TOAST_OPTS);
       window.setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error(err);
-      toast.error("Network error while saving.");
+      toast.error("Network error while saving.", TOAST_OPTS);
     } finally {
       setSaving(false);
     }
@@ -360,7 +485,7 @@ export function ThemeEditor({
       className={
         embedded
           ? "space-y-8 animate-in fade-in duration-300"
-          : "max-w-5xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300"
+          : "max-w-5xl mx-auto pb-12 sm:pb-10 space-y-6 sm:space-y-8 animate-in fade-in duration-300"
       }
       data-testid="shared-theme-editor"
       data-editor-mode={mode}
@@ -393,7 +518,7 @@ export function ThemeEditor({
               Unsaved changes
             </Badge>
           )}
-          <Button onClick={handleSave} disabled={saving} data-testid="theme-editor-save">
+          <Button onClick={handleSaveClick} disabled={saving} data-testid="theme-editor-save">
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
@@ -474,15 +599,19 @@ export function ThemeEditor({
                     })}
                   </SelectContent>
                 </Select>
-                <Badge variant="outline" className="font-mono">
-                  {themeCode}
-                </Badge>
+                {mode === "admin" && (
+                  <Badge variant="outline" className="font-mono">
+                    {themeCode}
+                  </Badge>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-2.5">
-                <Badge variant="outline" className="font-mono">
-                  {themeCode}
-                </Badge>
+                {mode === "admin" && (
+                  <Badge variant="outline" className="font-mono">
+                    {themeCode}
+                  </Badge>
+                )}
                 <span className="text-sm font-medium">
                   {themeDef?.name || themeCode}
                 </span>
@@ -631,84 +760,78 @@ export function ThemeEditor({
                       isDropTarget ? "ring-2 ring-primary border-primary" : ""
                     } ${draggedSectionId === section.id ? "opacity-60" : ""}`}
                   >
-                    <div className="flex items-center gap-1 pr-2">
+                    <div className="flex items-center">
                       {canReorder ? (
-                        <div
-                          className="pl-3 pr-1 py-4 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
-                          title="Drag to reorder section"
-                          aria-label={`Drag ${section.label} to reorder`}
-                        >
-                          <GripVertical className="h-4 w-4" />
-                        </div>
-                      ) : (
-                        <div className="w-4 shrink-0" />
-                      )}
-
-                      <AccordionTrigger className="flex-1 py-4 px-2 text-sm font-semibold hover:no-underline">
-                        <div className="flex flex-wrap items-center gap-2 text-left">
-                          <Badge
-                            variant="secondary"
-                            className="text-[10px] font-mono px-1.5 h-5"
+                        <div className="flex items-center gap-0.5 pl-2.5 pr-1 shrink-0">
+                          <div
+                            className="p-1.5 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+                            title="Drag to reorder section"
+                            aria-label={`Drag ${section.label} to reorder`}
                           >
-                            {section.type}
-                          </Badge>
-                          <span>{section.label}</span>
-                          {showToggle && !isEnabled && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] text-muted-foreground h-5"
-                            >
-                              Hidden
-                            </Badge>
+                            <GripVertical className="h-4 w-4" />
+                          </div>
+                          {reorderableIds.length > 1 && (
+                            <>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                disabled={isFirstBody}
+                                onClick={() => shiftBodySection(section.id, -1)}
+                                aria-label={`Move ${section.label} up`}
+                                title="Move up"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                disabled={isLastBody}
+                                onClick={() => shiftBodySection(section.id, 1)}
+                                aria-label={`Move ${section.label} down`}
+                                title="Move down"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
                           )}
                         </div>
-                      </AccordionTrigger>
+                      ) : null}
 
-                      {canReorder && reorderableIds.length > 1 && (
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            disabled={isFirstBody}
-                            onClick={() => shiftBodySection(section.id, -1)}
-                            aria-label={`Move ${section.label} up`}
-                            title="Move up"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            disabled={isLastBody}
-                            onClick={() => shiftBodySection(section.id, 1)}
-                            aria-label={`Move ${section.label} down`}
-                            title="Move down"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      )}
+                      <div className="flex-1 min-w-0">
+                        <AccordionTrigger
+                          className={`w-full py-4 pr-4 text-sm font-semibold hover:no-underline ${
+                            canReorder ? "pl-2" : "pl-4"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center gap-2 text-left">
+                            {mode === "admin" && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] font-mono px-1.5 h-5"
+                              >
+                                {section.type}
+                              </Badge>
+                            )}
+                            <span>{section.label}</span>
+                            {showToggle && !isEnabled && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] text-muted-foreground h-5"
+                              >
+                                Hidden
+                              </Badge>
+                            )}
+                          </div>
+                        </AccordionTrigger>
+                      </div>
                     </div>
 
                     <AccordionContent className="px-4 sm:px-5 pt-0 pb-5 border-t bg-muted/5">
                       <div className="pt-4 space-y-4">
-                        <div className="flex justify-end">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                            onClick={() => handleResetSection(section.id)}
-                          >
-                            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                            Reset section to default
-                          </Button>
-                        </div>
-
                         {section.type === "announcement_bar" &&
                           isEnabled &&
                           !String(
@@ -746,6 +869,7 @@ export function ThemeEditor({
                           categories={categories}
                           products={products}
                           uploadEndpoint={uploadEndpoint}
+                          onReset={() => handleResetSection(section.id)}
                           onChange={(key, val) =>
                             updateSectionField(section.id, key, val)
                           }
@@ -814,6 +938,28 @@ export function ThemeEditor({
           )}
         </>
       )}
+      <AlertDialog
+        open={confirmThemeSwitchOpen}
+        onOpenChange={setConfirmThemeSwitchOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Switch store theme to {themeDef?.name || themeCode}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Saving will replace your store&apos;s current active theme layout with{" "}
+              {themeDef?.name || themeCode}. You can switch back in the editor before saving without losing your current edits.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void persistSave()}>
+              Switch &amp; Save
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

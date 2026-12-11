@@ -32,7 +32,7 @@ export interface ValidationResult {
 
 export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
-const SAFE_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
+const SAFE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export function isValidCssColor(value: unknown): value is string {
   if (typeof value !== "string") return false;

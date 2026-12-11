@@ -19,7 +19,7 @@ import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData } from "@/lib/themes/types";
 
-const SAFE_LOGO_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
+const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export async function loadStoreThemeEditorPayload(
   admin: SupabaseClient,

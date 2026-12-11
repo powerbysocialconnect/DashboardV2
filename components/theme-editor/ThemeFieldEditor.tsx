@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
   ThemeTokenDefinition,
@@ -111,18 +111,18 @@ function FieldInput({
 
     case "color":
       return (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <input
             type="color"
             value={String(value ?? "#000000") || "#000000"}
             onChange={(e) => onChange(e.target.value)}
-            className="h-9 w-12 cursor-pointer rounded border p-0.5"
+            className="h-9 w-11 shrink-0 cursor-pointer rounded border p-0.5"
           />
           <Input
             value={String(value ?? "")}
             onChange={(e) => onChange(e.target.value)}
             placeholder="#000000"
-            className="flex-1 font-mono text-xs"
+            className="w-full max-w-[220px] font-mono text-xs"
           />
         </div>
       );
@@ -369,7 +369,7 @@ export function TokenFieldGroup({
   uploadEndpoint?: string;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
       {tokens.map((token) => (
         <div key={token.key} className="space-y-1.5">
           <Label className="text-sm font-medium">{token.label}</Label>
@@ -399,6 +399,7 @@ export function SectionFieldGroup({
   section,
   values,
   onChange,
+  onReset,
   categories = [],
   products = [],
   uploadEndpoint,
@@ -406,6 +407,7 @@ export function SectionFieldGroup({
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
+  onReset?: () => void;
   categories?: { id: string; name: string }[];
   products?: { id: string; name: string; category_id?: string | null }[];
   uploadEndpoint?: string;
@@ -426,8 +428,24 @@ export function SectionFieldGroup({
 
   return (
     <div className="space-y-4">
-      {section.description && (
-        <p className="text-xs text-muted-foreground">{section.description}</p>
+      {(section.description || onReset) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {section.description || "Customise this section's content and layout."}
+          </p>
+          {onReset && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
+              onClick={onReset}
+            >
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              Reset section to default
+            </Button>
+          )}
+        </div>
       )}
 
       {showToggle && (

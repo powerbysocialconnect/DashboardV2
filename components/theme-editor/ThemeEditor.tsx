@@ -67,6 +67,7 @@ import {
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
+import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
 
 export interface ThemeEditorProps {
@@ -186,9 +187,8 @@ export function ThemeEditor({
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
   const draftsByThemeRef = useRef<Record<string, ThemeDraftSnapshot>>({});
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
-  const [products, setProducts] = useState<
-    { id: string; name: string; category_id?: string | null }[]
-  >([]);
+  const [products, setProducts] = useState<PickerProduct[]>([]);
+  const [currency, setCurrency] = useState("GBP");
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
@@ -217,6 +217,7 @@ export function ThemeEditor({
       if (typeof data.logoUrl === "string") setLogoUrl(data.logoUrl);
       if (Array.isArray(data.categories)) setCategories(data.categories);
       if (Array.isArray(data.products)) setProducts(data.products);
+      if (typeof data.currency === "string" && data.currency) setCurrency(data.currency);
 
       const def =
         (data.themeDefinition as ThemeDefinition | null) ??
@@ -890,6 +891,7 @@ export function ThemeEditor({
                           values={sectionValues}
                           categories={categories}
                           products={products}
+                          currency={currency}
                           uploadEndpoint={uploadEndpoint}
                           tokenValues={tokenValuesWithDefaults}
                           onReset={() => handleResetSection(section.id)}

@@ -21,6 +21,8 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
+import { ProductPicker, type PickerProduct } from "./ProductPicker";
+import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import {
   BUTTON_STYLE_OPTIONS,
   getFontOptionsForValue,
@@ -41,18 +43,24 @@ function FieldInput({
   uploadEndpoint,
   sectionId = "theme",
   compact = false,
+  currency = "GBP",
+  pickerLimit = null,
 }: {
   field: ThemeFieldDefinition | ThemeTokenDefinition;
   value: unknown;
   onChange: (val: unknown) => void;
   categories?: { id: string; name: string }[];
-  products?: { id: string; name: string; category_id?: string | null }[];
+  products?: PickerProduct[];
   contextValues?: Record<string, unknown>;
   /** Current theme colours, so an automatic section colour shows its real swatch. */
   tokenValues?: Record<string, unknown>;
   uploadEndpoint?: string;
   sectionId?: string;
   compact?: boolean;
+  /** Store currency for product prices in the picker. */
+  currency?: string;
+  /** The section's "Number of products", used by the product picker hint. */
+  pickerLimit?: number | null;
 }) {
   const fieldType = field.type;
   const placeholder =
@@ -256,80 +264,16 @@ function FieldInput({
 
     case "product_multi": {
       const selectedIds = Array.isArray(value) ? (value as string[]) : [];
-      const selectedSet = new Set(selectedIds);
-      const safe = "__pick__";
       const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
-
-      const availableProducts = selectedCategoryId
-        ? products.filter((p) => {
-            if (p.category_id === selectedCategoryId) return true;
-            const pcArr = (p as { product_categories?: Array<{ category_id?: string }> }).product_categories;
-            if (Array.isArray(pcArr)) {
-              return pcArr.some((link) => link.category_id === selectedCategoryId);
-            }
-            return false;
-          })
-        : products;
-
-      const selectedProducts = selectedIds
-        .map((id) => products.find((p) => p.id === id))
-        .filter(Boolean) as { id: string; name: string }[];
-
       return (
-        <div className="space-y-2">
-          <Select
-            value={safe}
-            onValueChange={(v) => {
-              if (v === "__pick__") return;
-              if (!selectedSet.has(v)) {
-                onChange([...selectedIds, v]);
-              }
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Add product…" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__pick__">Select product to add…</SelectItem>
-              {availableProducts
-                .filter((p) => !selectedSet.has(p.id))
-                .map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          {selectedCategoryId && (
-            <p className="text-[11px] text-muted-foreground">
-              Showing products from selected category only.
-            </p>
-          )}
-
-          {selectedProducts.length > 0 ? (
-            <div className="space-y-1">
-              {selectedProducts.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between rounded border bg-muted/30 px-2 py-1"
-                >
-                  <span className="text-xs">{p.name}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={() => onChange(selectedIds.filter((id) => id !== p.id))}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[11px] text-muted-foreground">No manual products selected.</p>
-          )}
-        </div>
+        <ProductPicker
+          products={products}
+          selectedIds={selectedIds}
+          onChange={(ids) => onChange(ids)}
+          categoryId={selectedCategoryId}
+          limit={pickerLimit}
+          currency={currency}
+        />
       );
     }
 
@@ -413,6 +357,7 @@ function FieldInput({
                     value={item[sub.key]}
                     categories={categories}
                     products={products}
+                    currency={currency}
                     uploadEndpoint={uploadEndpoint}
                     sectionId={`${sectionId}_${f.key}_${idx}`}
                     compact={true}
@@ -462,7 +407,7 @@ export function TokenFieldGroup({
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   categories?: { id: string; name: string }[];
-  products?: { id: string; name: string; category_id?: string | null }[];
+  products?: PickerProduct[];
   uploadEndpoint?: string;
 }) {
   return (
@@ -501,28 +446,35 @@ export function SectionFieldGroup({
   products = [],
   uploadEndpoint,
   tokenValues,
+  currency = "GBP",
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   onReset?: () => void;
   categories?: { id: string; name: string }[];
-  products?: { id: string; name: string; category_id?: string | null }[];
+  products?: PickerProduct[];
   uploadEndpoint?: string;
   tokenValues?: Record<string, unknown>;
+  /** Store currency, shown on product prices in the picker. */
+  currency?: string;
 }) {
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
     values.enabled !== undefined
       ? Boolean(values.enabled)
       : section.defaultEnabled !== false;
-  const sourceType = (values.sourceType as string | undefined) || "latest";
 
+  // The section's "Number of products", falling back to its default when unset.
+  const limitField = section.fields.find((f) => f.key === "limit");
+  const limitRaw = values.limit ?? limitField?.defaultValue;
+  const pickerLimit = typeof limitRaw === "number" ? limitRaw : Number(limitRaw);
+  const safePickerLimit = Number.isFinite(pickerLimit) && pickerLimit > 0 ? pickerLimit : null;
+
+  // Which product-picker fields show follows the key this section really uses:
+  // `sourceType` (shared builder) or `source` (Beauty Klub shelves).
   function shouldRenderField(fieldKey: string): boolean {
-    if (fieldKey === "categoryId")
-      return sourceType === "category" || sourceType === "manual";
-    if (fieldKey === "productIds") return sourceType === "manual";
-    return true;
+    return isSectionFieldVisible(section.fields, values, fieldKey);
   }
 
   return (
@@ -578,6 +530,8 @@ export function SectionFieldGroup({
                 tokenValues={tokenValues}
                 uploadEndpoint={uploadEndpoint}
                 sectionId={section.id}
+                currency={currency}
+                pickerLimit={safePickerLimit}
                 onChange={(v) => onChange(field.key, v)}
               />
             </div>

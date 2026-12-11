@@ -56,7 +56,7 @@ export async function loadStoreThemeEditorPayload(
   ] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, logo_url, current_plan_name, public_status")
+      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency")
       .eq("id", storeId)
       .maybeSingle(),
     admin
@@ -72,7 +72,7 @@ export async function loadStoreThemeEditorPayload(
       .order("name"),
     admin
       .from("products")
-      .select("id, name, category_id")
+      .select("id, name, category_id, price, image_urls")
       .eq("store_id", storeId)
       .eq("active", true)
       .order("created_at", { ascending: false })
@@ -143,6 +143,7 @@ export async function loadStoreThemeEditorPayload(
     sectionOrder,
     categories: categories || [],
     products: products || [],
+    currency: store.currency || "GBP",
   };
 }
 

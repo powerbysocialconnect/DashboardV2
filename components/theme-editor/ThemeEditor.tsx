@@ -201,6 +201,32 @@ export function ThemeEditor({
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   // Studio layout: which part of the page is open on the right. null = Theme settings.
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const studioPreviewRef = useRef<HTMLIFrameElement | null>(null);
+
+  // Preview bridge (EDITOR_CONTRACTS.md 2.2): a click in the preview selects the part on the right.
+  // Same-origin only. The storefront side that sends these events is not built yet.
+  useEffect(() => {
+    if (layout !== "studio") return;
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: unknown; payload?: { sectionId?: unknown } } | null;
+      if (!data || data.type !== "pixeo:editor:select") return;
+      const id = data.payload?.sectionId;
+      if (typeof id === "string" && id.length > 0) setSelectedSectionId(id);
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [layout]);
+
+  // Tell the preview which part is open, so it can outline it (sent on selection change and iframe load).
+  useEffect(() => {
+    const win = studioPreviewRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      { type: "pixeo:editor:highlight", payload: { sectionId: selectedSectionId, blockId: null } },
+      window.location.origin
+    );
+  }, [selectedSectionId]);
 
   const allThemes = getAllThemes();
 
@@ -696,8 +722,15 @@ export function ThemeEditor({
             </div>
             <div className="flex min-h-0 flex-1 justify-center p-3 sm:p-4">
               <iframe
+                ref={studioPreviewRef}
                 title="Theme draft preview"
                 src={previewUrl}
+                onLoad={() =>
+                  studioPreviewRef.current?.contentWindow?.postMessage(
+                    { type: "pixeo:editor:highlight", payload: { sectionId: selectedSectionId, blockId: null } },
+                    window.location.origin
+                  )
+                }
                 data-testid="theme-preview-iframe"
                 className={`h-full min-h-[560px] rounded-md border bg-white transition-all duration-200 ${
                   previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"

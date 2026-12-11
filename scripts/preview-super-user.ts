@@ -87,4 +87,45 @@ execFileSync(
     env: { ...process.env, PGPASSWORD: dbPassword, PGSSLMODE: "require" },
   }
 );
-console.log("[preview:super-user] Done: super@pixeocommerce.local (admin + owner of super-test, Premium Store).");
+// Optional local password: PIXEOCOMMERCE_SUPER_USER_PASSWORD (process env, or the
+// gitignored .env.preview.local) replaces the seed's test password, so a reset or
+// copy-live keeps the founder's own password. Missing = the seed password stays.
+// The value is sent only in the request body and is never printed.
+const SUPER_USER_ID = "11111111-1111-4111-8111-111111111100";
+const superPassword =
+  process.env.PIXEOCOMMERCE_SUPER_USER_PASSWORD || previewEnv.PIXEOCOMMERCE_SUPER_USER_PASSWORD || "";
+
+async function applySuperPassword(): Promise<void> {
+  if (!superPassword) {
+    console.log("[preview:super-user] No PIXEOCOMMERCE_SUPER_USER_PASSWORD set; keeping the seed password.");
+    return;
+  }
+  const serviceKey = previewEnv.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey) {
+    console.error("[preview:super-user] Missing SUPABASE_SERVICE_ROLE_KEY in .env.preview.local.");
+    process.exit(1);
+  }
+  const res = await fetch(`${sbUrl.replace(/\/+$/, "")}/auth/v1/admin/users/${SUPER_USER_ID}`, {
+    method: "PUT",
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password: superPassword }),
+  });
+  if (!res.ok) {
+    console.error(`[preview:super-user] Setting the local password failed (HTTP ${res.status}).`);
+    process.exit(1);
+  }
+  console.log("[preview:super-user] Applied the local super user password from PIXEOCOMMERCE_SUPER_USER_PASSWORD.");
+}
+
+applySuperPassword()
+  .then(() => {
+    console.log("[preview:super-user] Done: super@pixeocommerce.local (admin + owner of super-test, Premium Store).");
+  })
+  .catch((err: unknown) => {
+    console.error(`[preview:super-user] Setting the local password failed: ${err instanceof Error ? err.name : "error"}.`);
+    process.exit(1);
+  });

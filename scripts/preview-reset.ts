@@ -136,6 +136,12 @@ const seedPath = path.join(dashboardDir, "supabase", "seed.sql");
 if (existsSync(seedPath)) {
   console.log("[preview:reset] Applying supabase/seed.sql...");
   runPsql(["-f", seedPath]);
+  // The seed recreates super@ with its test password; this re-applies the
+  // optional local PIXEOCOMMERCE_SUPER_USER_PASSWORD (gitignored) on top.
+  execFileSync(process.execPath, ["--experimental-strip-types", path.join(dashboardDir, "scripts", "preview-super-user.ts")], {
+    stdio: "inherit",
+    cwd: dashboardDir,
+  });
 }
 
 console.log("[preview:reset] Done.");

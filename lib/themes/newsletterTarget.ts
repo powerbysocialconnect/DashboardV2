@@ -13,7 +13,7 @@ export function resolveNewsletterFormConfig(
 
   try {
     const url = new URL(candidate);
-    if (url.protocol === "http:" || url.protocol === "https:") action = candidate;
+    if (url.protocol === "https:") action = candidate;
   } catch {
     action = undefined;
   }

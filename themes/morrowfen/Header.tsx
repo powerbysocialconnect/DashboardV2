@@ -1,6 +1,5 @@
 "use client";
 
-import { headerNameZoom } from "@/lib/themes/headerName";
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -80,7 +79,7 @@ export default function MorrowFenHeader() {
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} style={{ zoom: headerNameZoom(storeName) }} className="pc-heading min-w-0 leading-tight [overflow-wrap:anywhere] text-xl md:text-[2.1rem] text-[var(--pc-text)]">
+            <span title={storeName} className="pc-heading min-w-0 truncate text-xl md:text-[2.1rem] text-[var(--pc-text)]">
               {storeName}
             </span>
           )}

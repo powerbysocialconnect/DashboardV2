@@ -1,6 +1,5 @@
 "use client";
 
-import { headerNameZoom } from "@/lib/themes/headerName";
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,7 +73,7 @@ export default function RosethimbleHeader() {
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} style={{ zoom: headerNameZoom(storeName) }} className="pc-heading min-w-0 leading-tight [overflow-wrap:anywhere] text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} className="pc-heading min-w-0 truncate text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
               {storeName}
             </span>
           )}

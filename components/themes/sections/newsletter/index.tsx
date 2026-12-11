@@ -44,6 +44,8 @@ export function NewsletterSection({
             <form
               method="post"
               action={form.action}
+              target={form.action ? "_blank" : undefined}
+              rel={form.action ? "noopener" : undefined}
               onSubmit={handleSubmit}
               className="flex flex-col sm:flex-row gap-2.5"
             >
@@ -92,6 +94,8 @@ export function NewsletterSection({
         <form
           method="post"
           action={form.action}
+          target={form.action ? "_blank" : undefined}
+          rel={form.action ? "noopener" : undefined}
           onSubmit={handleSubmit}
           className="flex flex-col sm:flex-row gap-4"
         >

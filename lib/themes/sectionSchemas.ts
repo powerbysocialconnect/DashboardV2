@@ -354,6 +354,24 @@ const newsletterSchema: SectionSchemaDefinition = {
       group: "cta",
       maxLength: 30,
     },
+    {
+      id: "newsletterAction",
+      type: "url",
+      label: "Newsletter Form Action URL",
+      description:
+        "POST endpoint (https://) for your email marketing form. Required for the newsletter to appear on live stores.",
+      default: "",
+      group: "cta",
+    },
+    {
+      id: "newsletterFieldName",
+      type: "text",
+      label: "Email Field Name",
+      description: "The form field name your email provider expects. Leave as 'email' unless it asks for another.",
+      default: "email",
+      group: "cta",
+      maxLength: 60,
+    },
   ],
 };
 

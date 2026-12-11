@@ -61,7 +61,6 @@ function fromNow(days: number, h: number, m: number, s: number): string {
  * start from the honest definition defaults (no offers, claims or countdowns).
  */
 function demoSections(): Record<string, Record<string, unknown>> {
-  const footerLink = (label: string) => ({ label, url: "/#footer" });
   return {
     header: {
       monogramFirst: "b",
@@ -122,27 +121,12 @@ function demoSections(): Record<string, Record<string, unknown>> {
       promoDoneText: "Your bag qualifies for 10% off",
       deliveryNote: "Free UK delivery on orders over £50",
     },
+    // Brand text only: menus, newsletter, app card, legal links, cities and socials
+    // are the theme's own defaults, so a new store's footer matches this demo.
     footer: {
       brandName: "Beauty Klub Online Skincare Store",
       copyrightText: "© Beauty Klub",
-      newsletterHeading: "Get Beauty Klub news",
       wordmarkText: "beauty klub",
-      showCity: true,
-      cityOptions: "London, Manchester, Edinburgh",
-      menu1Links: [
-        { label: "Brands", url: "/#brands" },
-        { label: "New Arrivals", url: "/#new" },
-        { label: "Promotions", url: "/#sale" },
-        { label: "Customer Days", url: "/#sale" },
-      ],
-      menu2Links: ["Delivery", "Return Policy", "Gift Card", "Loyalty Program"].map(footerLink),
-      legalLinks: ["Privacy Policy", "Public Offer", "User Agreement", "Site Map"].map(footerLink),
-      menu3Title: "About the company",
-      menu3Links: ["About Us", "Reviews", "Contacts", "Stores"].map(footerLink),
-      showNewsletter: true,
-      showApp: true,
-      appUrl: "/#footer",
-      socialLinks: [footerLink("Instagram"), footerLink("Facebook"), footerLink("YouTube"), footerLink("TikTok")],
     },
   };
 }

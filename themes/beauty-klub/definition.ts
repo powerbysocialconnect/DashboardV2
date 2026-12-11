@@ -35,11 +35,12 @@ const area = (key: string, label: string, defaultValue = "", helpText?: string):
   defaultValue,
   ...(helpText ? { helpText } : {}),
 });
-const url = (key: string, label: string, defaultValue = ""): ThemeFieldDefinition => ({
+const url = (key: string, label: string, defaultValue = "", helpText?: string): ThemeFieldDefinition => ({
   key,
   label,
   type: "url",
   defaultValue,
+  ...(helpText ? { helpText } : {}),
 });
 const img = (key: string, label: string, defaultValue = "", helpText?: string): ThemeFieldDefinition => ({
   key,
@@ -94,6 +95,8 @@ const links = (
   defaultValue: defaults,
   itemFields: [text("label", "Label"), url("url", "Link")],
 });
+/** Sample footer links; the footer swaps "/#footer" for the store page of the same name when it exists. */
+const footerLinks = (labels: string[]) => labels.map((label) => ({ label, url: "/#footer" }));
 
 const CARD_STYLES: Array<[string, string]> = [
   ["dots", "Colour dots"],
@@ -651,47 +654,49 @@ export const beautyKlubTheme: ThemeDefinition = {
         color("bgColor", "Background colour", "var(--pc-accent)"),
         color("textColor", "Text colour", "#26131D"),
         text("menu1Title", "Menu 1 title", "Shop"),
-        // Real store pages only by default; add delivery, returns or about pages once they exist.
+        // Sample menus like the demo, so a new store looks finished. A "/#footer" link
+        // opens the store's own page with the same name (Delivery, Contacts, ...) once
+        // that page exists; edit or clear any of them.
         links("menu1Links", "Menu 1 links", [
+          { label: "Brands", url: "/#brands" },
           { label: "New Arrivals", url: "/#new" },
-          { label: "Catalog", url: "/collections/all" },
-          { label: "Wishlist", url: "/wishlist" },
+          { label: "Promotions", url: "/#sale" },
+          { label: "Customer Days", url: "/#sale" },
         ], 8),
         text("menu2Title", "Menu 2 title", "For buyers"),
-        links("menu2Links", "Menu 2 links", [
-          { label: "Your Bag", url: "/cart" },
-          { label: "Track an Order", url: "/orders" },
-        ], 8),
-        text("menu3Title", "Menu 3 title", ""),
-        links("menu3Links", "Menu 3 links", [], 8),
-        bool("showNewsletter", "Show newsletter", false),
+        links("menu2Links", "Menu 2 links", footerLinks(["Delivery", "Return Policy", "Gift Card", "Loyalty Program"]), 8),
+        text("menu3Title", "Menu 3 title", "About the company"),
+        links("menu3Links", "Menu 3 links", footerLinks(["About Us", "Reviews", "Contacts", "Stores"]), 8),
+        bool("showNewsletter", "Show newsletter", true),
         url(
           "newsletterAction",
-          "Newsletter sign-up form URL"
+          "Newsletter sign-up form URL",
+          "",
+          "Add your sign-up form URL to collect emails."
         ),
         text(
           "newsletterFieldName",
           "Email field name for that form",
           "email",
-          "e.g. EMAIL for Mailchimp. Without a sign-up URL the form stays hidden on your live store."
+          "e.g. EMAIL for Mailchimp."
         ),
-        text("newsletterHeading", "Newsletter heading", "Get our news"),
+        text("newsletterHeading", "Newsletter heading", "", "Empty = Get <store name> news"),
         text("emailLabel", "Email label (screen readers)", "Email address"),
         text("newsletterPlaceholder", "Email placeholder", "Enter your email"),
         text("newsletterButton", "Button label", "Subscribe to our news"),
         text("newsletterConsent", "Consent note", "By subscribing, you agree to our Privacy Policy."),
         text("newsletterInvalid", "Invalid email message", "Enter a valid email address."),
         text("newsletterPreviewText", "Message in theme preview", "Preview only: sign-ups are not sent."),
-        bool("showApp", "Show app card", false),
+        text("newsletterClosedText", "Message without a sign-up URL", "Sign-ups open soon."),
+        bool("showApp", "Show app card", true),
         text("appText", "App card text", "Download our app to keep up with the latest news"),
-        url("appUrl", "App card link (needed for the card to show)", ""),
-        // Empty until the store has these pages; link each to its real page.
-        links("legalLinks", "Legal links", [], 6),
-        bool("showCity", "Show city selector", false),
+        url("appUrl", "App card link", "", "Empty = the card shows without a link."),
+        links("legalLinks", "Legal links", footerLinks(["Privacy Policy", "Public Offer", "User Agreement", "Site Map"]), 6),
+        bool("showCity", "Show city selector", true),
         text("cityLabel", "City label", "Your city"),
-        text("cityOptions", "Cities (comma separated)", ""),
-        // The store's social links (Theme & Design) show first; these are extra links only.
-        links("socialLinks", "Extra social links", [], 6),
+        text("cityOptions", "Cities (comma separated)", "London, Manchester, Edinburgh"),
+        // The store's social links (Theme & Design) replace these sample links when set.
+        links("socialLinks", "Social links (used when the store has none)", footerLinks(["Instagram", "Facebook", "YouTube", "TikTok"]), 6),
         bool("showWordmark", "Show giant wordmark", true),
         text("wordmarkText", "Giant wordmark text", "", "Empty = store name"),
         color("wordmarkColor", "Giant wordmark colour", "#FFFFFF"),

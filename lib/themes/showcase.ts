@@ -28,6 +28,11 @@ export interface ThemeShowcase {
   categories?: ShowcaseCategory[];
   /** Section setting overrides applied on top of the theme defaults (keyed by section id). */
   sections?: Record<string, Record<string, unknown>>;
+  /**
+   * Store social links for the demo brand. Default: none, like a new store, so the
+   * demo shows the theme's own sample links instead of the grey fixture's accounts.
+   */
+  socialLinks?: Record<string, string>;
 }
 
 function slugify(value: string): string {
@@ -63,7 +68,7 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
 
   return {
     ...base,
-    store: { ...base.store, name: showcase.storeName },
+    store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {} },
     products,
     categories,
   };

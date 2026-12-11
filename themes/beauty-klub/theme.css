@@ -165,7 +165,7 @@
 .bk-newsletter small { display: block; margin-top: 7px; font-size: 11px; }
 .bk-news-status { margin: 2px 0 0; font-size: 12px; font-weight: 700; }
 .bk-news-status:empty { display: none; }
-.bk-footer-grid section > a.bk-app-card { display: flex; width: auto; align-items: center; gap: 10px; margin-top: 12px; background: var(--pc-bg); border-radius: 8px; padding: 9px; font-size: 12px; line-height: normal; }
+.bk-footer-grid section > .bk-app-card { display: flex; width: auto; align-items: center; gap: 10px; margin-top: 12px; background: var(--pc-bg); border-radius: 8px; padding: 9px; font-size: 12px; line-height: normal; }
 .bk-app-card .bk-monogram { width: 33px; height: 31px; font-size: 25px; flex: none; }
 .bk-footer-line { border-top: 1px solid color-mix(in srgb, var(--bk-footer-text, var(--pc-text)) 30%, transparent); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; padding-block: 10px; }
 .bk-footer-line > div { display: flex; gap: 12px; flex-wrap: wrap; }

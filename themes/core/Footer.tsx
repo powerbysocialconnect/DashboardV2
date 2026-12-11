@@ -5,6 +5,7 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
+import { resolveOptionalCopy } from "./footerCopy";
 
 export default function CoreFooter() {
   const { store, footerPages, sections, showPlatformBadge } = useStorefront();
@@ -13,10 +14,10 @@ export default function CoreFooter() {
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = footerSection.brandName || store?.name || "";
   const headline = store?.footer_headline || "";
-  const description = footerSection.brandDescription || store?.footer_description || "";
+  const description = resolveOptionalCopy(footerSection.brandDescription, store?.footer_description);
   const showSocial = footerSection.showSocialLinks !== false;
   const copyrightText =
-    footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
+    resolveOptionalCopy(footerSection.copyrightText);
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style || "full";
 
@@ -37,9 +38,9 @@ export default function CoreFooter() {
                 {page.title}
               </Link>
             ))}
-            <span className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.2em]">
+            {copyrightText && <span className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.2em]">
               {copyrightText}
-            </span>
+            </span>}
           </div>
         </div>
       </footer>
@@ -50,7 +51,7 @@ export default function CoreFooter() {
     return (
       <footer className="py-16 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-12 border-b border-[var(--pc-border)]">
+          <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-8 pb-8 border-b border-[var(--pc-border)]">
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-lg font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
                 {storeName}
@@ -59,7 +60,7 @@ export default function CoreFooter() {
                 <p className="text-xs leading-relaxed text-[var(--pc-muted)] max-w-xs">{description}</p>
               )}
             </div>
-            <div className="space-y-3">
+            {footerPages.length > 0 && <div className="space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
               <div className="flex flex-col gap-1">
                 {footerPages.map((page) => (
@@ -72,8 +73,7 @@ export default function CoreFooter() {
                   </Link>
                 ))}
               </div>
-            </div>
-            <div className="space-y-3">
+            </div>}
               {showSocial && (
                 <SocialLinks
                   links={store?.social_links}
@@ -81,7 +81,6 @@ export default function CoreFooter() {
                   iconClassName="w-5 h-5"
                 />
               )}
-            </div>
           </div>
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.25em]">{copyrightText}</p>
@@ -102,7 +101,7 @@ export default function CoreFooter() {
   }
 
   return (
-    <footer className="py-24 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
+    <footer className="py-10 md:py-14 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
       <div className="max-w-4xl mx-auto px-4 flex flex-col items-center text-center">
         <div className="mb-10">
           <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center group">
@@ -153,10 +152,10 @@ export default function CoreFooter() {
           </div>
         )}
 
-        <div className="pt-8 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)] w-full space-y-2">
-          <p className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.3em] font-medium leading-none">
+        {(copyrightText || !hideBadge) && <div className="pt-4 border-t border-[var(--pc-border)] w-full space-y-2">
+          {copyrightText && <p className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.3em] font-medium leading-none">
             {copyrightText}
-          </p>
+          </p>}
           {!hideBadge && (
             <p className="text-[10px] text-[var(--pc-muted)] tracking-[0.12em]">
               <a
@@ -169,7 +168,7 @@ export default function CoreFooter() {
               </a>
             </p>
           )}
-        </div>
+        </div>}
       </div>
     </footer>
   );

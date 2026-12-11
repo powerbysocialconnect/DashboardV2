@@ -6,7 +6,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { listSocialLinks } from "@/lib/social/links";
 import { veluneTheme } from "@/themes/velune/definition";
 import { showcase as veluneShowcase } from "@/themes/velune/showcase";
-import { resolveVeluneRenderSection } from "@/themes/velune/liveStandard";
+import { resolveVeluneRenderSection, resolveLiveFooterHref } from "@/themes/velune/liveStandard";
 
 test("velune: fresh store defaults contain no fake delivery, return, placeholder, or UGC claims", () => {
   const { sections } = mergeThemeConfigWithDefaults(veluneTheme, null);
@@ -60,6 +60,16 @@ test("velune: live store respects enabled newsletter, hides empty social/promo t
   assert.match(footerSrc, /listSocialLinks\(store\?\.social_links\)/);
   assert.doesNotMatch(footerSrc, /Array\.isArray\(store\?\.social_links\)/);
   assert.match(footerSrc, /footerSection\.brandDescription\s*\|\|\s*store\?\.footer_description/);
+
+  // Footer linkColumns: real routes stay, missing store pages drop on live stores and return when pages exist.
+  assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, []), "/collections/all");
+  assert.equal(resolveLiveFooterHref({ label: "Your bag", href: "/cart" }, false, []), "/cart");
+  assert.equal(resolveLiveFooterHref({ label: "Contact", href: "/contact" }, false, []), null);
+  assert.equal(
+    resolveLiveFooterHref({ label: "Contact", href: "/contact" }, false, [{ title: "Contact", slug: "contact" }]),
+    "/contact"
+  );
+  assert.equal(resolveLiveFooterHref({ label: "Contact", href: "/contact" }, true, []), "/contact");
 
   assert.equal(
     resolveVeluneRenderSection({ type: "social_grid", enabled: true }, {

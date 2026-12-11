@@ -149,10 +149,25 @@ export const veluneTheme: ThemeDefinition = {
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
+          {
+            key: "linkColumns",
+            label: "Link Columns",
+            type: "repeater",
+            maxItems: 4,
+            defaultValue: [
+              { heading: "Shop", links: "New arrivals | /collections/all?sort=newest\nAll products | /collections/all" },
+              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nOrders | /orders\nDelivery & returns | /delivery-returns\nContact | /contact" },
+              { heading: "About", links: "Our story | /about\nPrivacy | /privacy" },
+            ],
+            itemFields: [
+              { key: "heading", label: "Column Heading", type: "text" },
+              { key: "links", label: "Links (one per line: Label | /path)", type: "textarea" },
+            ],
+          },
           { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
-      { style: "minimal" }
+      { style: "columns" }
     ),
   ],
 

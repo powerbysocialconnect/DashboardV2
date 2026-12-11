@@ -1,3 +1,53 @@
+import { findStorePageFor } from "@/lib/themes/samplePageLinks";
+
+export interface FooterLink {
+  label: string;
+  href: string;
+}
+
+const COMMERCE_PREFIXES = [
+  "/collections",
+  "/product",
+  "/products",
+  "/cart",
+  "/wishlist",
+  "/orders",
+  "/checkout",
+];
+
+function isBuiltinRoute(pathname: string, isSiteMode: boolean): boolean {
+  if (pathname === "/") return true;
+  if (isSiteMode) return false;
+  return COMMERCE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+/** Resolves a footer link for live stores; returns null if it points to a missing store page or commerce route in site mode. */
+export function resolveLiveFooterHref(
+  link: FooterLink,
+  isPreview: boolean,
+  storePages: { title: string; slug: string }[],
+  isSiteMode = false
+): string | null {
+  const raw = (link.href || "").trim();
+  if (!raw) return null;
+  if (isPreview) return raw;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(raw)) return raw;
+  if (raw === "/#footer" || raw === "#footer") return null;
+
+  const [pathPart] = raw.split("#");
+  const normalizedPath = pathPart.startsWith("/") ? pathPart : `/${pathPart}`;
+  if (isBuiltinRoute(normalizedPath, isSiteMode)) return raw;
+
+  const slug = normalizedPath.replace(/^\/+/, "");
+  const exact = storePages.find((p) => p.slug === slug);
+  if (exact) return `/${exact.slug}`;
+
+  const matched = findStorePageFor(link.label, storePages);
+  return matched ? `/${matched.slug.replace(/^\/+/, "")}` : null;
+}
+
 /** Filters Velune sections on live stores so placeholder/empty sections never render without owner content. */
 export function resolveVeluneRenderSection(
   section: Record<string, any>,

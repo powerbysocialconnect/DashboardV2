@@ -5,6 +5,18 @@ import { validateThemeConfig, sanitizeStoredConfig } from "@/lib/themes/validate
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData } from "@/lib/themes/types";
+import { getThemeAccess } from "@/lib/billing/plans";
+import { loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
+
+/** Minimum plan name per theme for the "Requires ..." badge (null = every plan). Admins are never blocked by it. */
+async function loadThemePlanNames(): Promise<Record<string, string | null>> {
+  const requirements = await loadThemePlanRequirements();
+  const names: Record<string, string | null> = {};
+  for (const [code, requirement] of Object.entries(requirements)) {
+    names[code] = getThemeAccess(null, code, requirement).requiredPlan;
+  }
+  return names;
+}
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -44,6 +56,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 
     const themeCode = themeConfig?.theme_code || "core";
     const themeDef = getThemeByCode(themeCode);
+    const themePlans = await loadThemePlanNames();
 
     if (!themeDef) {
       return NextResponse.json({
@@ -51,6 +64,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
         themeCode,
         themeDefinition: null,
         resolvedConfig: null,
+        themePlans,
       });
     }
 
@@ -69,6 +83,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       themeCode,
       themeDefinition: themeDef,
       resolvedConfig,
+      themePlans,
     });
   } catch (err: unknown) {
     console.error("[theme-config GET]", err);

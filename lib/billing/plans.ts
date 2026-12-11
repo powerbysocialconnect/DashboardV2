@@ -541,7 +541,14 @@ export function isTrialActive(trialEndsAt: string | null | undefined): boolean {
   return new Date(trialEndsAt) > new Date();
 }
 
-const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
+/**
+ * Fallback minimum plan per theme, used only when the `templates` table has no
+ * matching row (or a row with no plan we recognise) or the read fails.
+ * 0 = every plan, 1 = Growth and above, 2 = Premium and above.
+ * The source of truth is `templates.required_subscription_plans`, set by the founder
+ * on pixeocommerce.com. Every folder in themes/ needs an entry here.
+ */
+export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   core: 0,
   motion: 0,
   velune: 0,
@@ -549,44 +556,103 @@ const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   glowing: 1,
   rosethimble: 2,
   sableacre: 2,
+  "beauty-klub": 2,
 };
 
-function getPlanThemeTier(plan: PlanDefinition): 0 | 1 | 2 {
-  if (
-    plan.name === "pro" ||
-    plan.name === "pro-site" ||
-    plan.name === "premium" ||
-    plan.name === "custom" ||
-    plan.name === "custom-site"
-  ) {
-    return 2;
+/**
+ * Plan order for theme access, by price: Launch / Entry < Growth < Premium < Pro < Custom.
+ * Maintenance plans keep the Growth level they always had.
+ */
+const PLAN_THEME_RANK: Record<string, number> = {
+  launch: 0,
+  starter: 0,
+  "starter-site": 0,
+  "basic-site": 0,
+  "growth-store": 1,
+  "growth-site": 1,
+  maintenance: 1,
+  "maintenance-site": 1,
+  premium: 2,
+  pro: 3,
+  "pro-site": 3,
+  custom: 4,
+  "custom-site": 4,
+};
+
+const THEME_RANK_PLAN_NAME = ["Launch Store", "Growth Store", "Premium Store", "Pro Store", "Custom Store"];
+
+const KNOWN_PLAN_WORD = /(launch|starter|entry|basic|growth|premium|premuim|maintain|maintenance|pro|custom)/;
+
+/** What the templates table says about one theme. */
+export type ThemePlanRequirement =
+  /** a templates row matched; plans null or empty = open to every plan */
+  | { source: "template"; plans: string[] | null }
+  /** no templates row for this theme */
+  | { source: "none" }
+  /** the templates read failed */
+  | { source: "error" };
+
+export interface ThemeAccess {
+  allowed: boolean;
+  /** plan name to show ("Premium Store"), or null when every plan can use the theme */
+  requiredPlan: string | null;
+}
+
+function planThemeRank(planNameOrSlug: string | null | undefined): number {
+  return PLAN_THEME_RANK[getPlan(planNameOrSlug).name] ?? 0;
+}
+
+/** Rank of a plan slug written in templates.required_subscription_plans, or undefined if unknown. */
+export function templatePlanRank(slug: string): number | undefined {
+  const normalized = String(slug || "").toLowerCase().trim();
+  if (!normalized || !KNOWN_PLAN_WORD.test(normalized)) return undefined;
+  return PLAN_THEME_RANK[getPlan(normalized).name];
+}
+
+/**
+ * The one theme access rule, used by the dashboard picker, the save route and the admin badges.
+ * The lowest plan listed in the templates row is the minimum; higher plans also get the theme.
+ */
+export function getThemeAccess(
+  planNameOrSlug: string | null | undefined,
+  themeCode: string | null | undefined,
+  requirement?: ThemePlanRequirement
+): ThemeAccess {
+  const code = (themeCode || "core").toLowerCase().trim();
+  const rank = planThemeRank(planNameOrSlug);
+
+  if (requirement?.source === "template") {
+    const plans = (requirement.plans || []).filter((p) => typeof p === "string" && p.trim());
+    if (plans.length === 0) return { allowed: true, requiredPlan: null };
+    const ranks = plans.map(templatePlanRank).filter((r): r is number => r !== undefined);
+    if (ranks.length > 0) {
+      const floor = Math.min(...ranks);
+      return { allowed: rank >= floor, requiredPlan: floor === 0 ? null : THEME_RANK_PLAN_NAME[floor] };
+    }
+    // only unknown plan names: use the fallback below
   }
-  if (
-    plan.name === "growth-store" ||
-    plan.name === "growth-site" ||
-    plan.name === "maintenance" ||
-    plan.name === "maintenance-site"
-  ) {
-    return 1;
+
+  const requiredTier = THEME_REQUIRED_TIER[code];
+  if (requiredTier !== undefined) {
+    return { allowed: rank >= requiredTier, requiredPlan: requiredTier === 0 ? null : THEME_RANK_PLAN_NAME[requiredTier] };
   }
-  return 0;
+  if (code === "core") return { allowed: true, requiredPlan: null };
+  if (requirement?.source === "error") return { allowed: false, requiredPlan: null };
+
+  const plan = getPlan(planNameOrSlug);
+  if (plan.features.premiumThemes) return { allowed: true, requiredPlan: null };
+  if (Array.isArray(plan.allowedThemes)) {
+    return { allowed: plan.allowedThemes.includes(code), requiredPlan: null };
+  }
+  return { allowed: false, requiredPlan: null };
 }
 
 export function canUseTheme(
   planNameOrSlug: string | null | undefined,
-  themeCode: string | null | undefined
+  themeCode: string | null | undefined,
+  requirement?: ThemePlanRequirement
 ): boolean {
-  const code = (themeCode || "core").toLowerCase().trim();
-  const plan = getPlan(planNameOrSlug);
-  const requiredTier = THEME_REQUIRED_TIER[code];
-  if (requiredTier !== undefined) {
-    return getPlanThemeTier(plan) >= requiredTier;
-  }
-  if (plan.features.premiumThemes) return true;
-  if (Array.isArray(plan.allowedThemes)) {
-    return plan.allowedThemes.includes(code);
-  }
-  return code === "core";
+  return getThemeAccess(planNameOrSlug, themeCode, requirement).allowed;
 }
 
 export function isTrialExpiringSoon(

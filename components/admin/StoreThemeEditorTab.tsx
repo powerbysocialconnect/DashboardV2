@@ -42,6 +42,7 @@ export function StoreThemeEditorTab({ storeId }: StoreThemeEditorTabProps) {
 
   const [themeCode, setThemeCode] = useState("core");
   const [themeDef, setThemeDef] = useState<ThemeDefinition | null>(null);
+  const [themePlans, setThemePlans] = useState<Record<string, string | null> | null>(null);
   const [tokens, setTokens] = useState<Record<string, unknown>>({});
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
@@ -56,6 +57,7 @@ export function StoreThemeEditorTab({ storeId }: StoreThemeEditorTabProps) {
       }
       const data = await res.json();
       const code = data.themeCode || "core";
+      if (data.themePlans && typeof data.themePlans === "object") setThemePlans(data.themePlans);
 
       setThemeCode(code);
 
@@ -236,9 +238,9 @@ export function StoreThemeEditorTab({ storeId }: StoreThemeEditorTabProps) {
               <span className="text-sm font-medium">
                 {themeDef?.name || "Unknown Theme"}
               </span>
-              {themeDef?.minPlan && (
+              {themeDef && (themePlans ? themePlans[themeDef.code] : themeDef.minPlan) && (
                 <Badge variant="secondary" className="text-[10px]">
-                  Requires {themeDef.minPlan}
+                  Requires {themePlans ? themePlans[themeDef.code] : themeDef.minPlan}
                 </Badge>
               )}
             </div>

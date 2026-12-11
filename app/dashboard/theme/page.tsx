@@ -25,7 +25,7 @@ import {
 import type { Store } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { getPlan, canUseTheme } from "@/lib/billing/plans";
+import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
@@ -37,6 +37,7 @@ export default function ThemePage() {
   const [activeThemeCode, setActiveThemeCode] = useState<string>("core");
   const [planSlug, setPlanSlug] = useState<string>("starter");
   const [isSiteMode, setIsSiteMode] = useState<boolean>(false);
+  const [themeAccess, setThemeAccess] = useState<Record<string, ThemeAccess> | null>(null);
   const [savingCode, setSavingCode] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
@@ -66,10 +67,18 @@ export default function ThemePage() {
       }
       setStore(storeData as Store);
 
-      const [brandingRes, entRes] = await Promise.all([
+      const [brandingRes, entRes, accessRes] = await Promise.all([
         fetch(`/api/dashboard/stores/${storeData.id}/branding`),
         fetch(`/api/dashboard/stores/${storeData.id}/entitlements`),
+        fetch("/api/dashboard/store/theme").catch(() => null),
       ]);
+
+      if (accessRes?.ok) {
+        const accessData = await accessRes.json().catch(() => null);
+        if (accessData?.themes && typeof accessData.themes === "object") {
+          setThemeAccess(accessData.themes as Record<string, ThemeAccess>);
+        }
+      }
 
       if (brandingRes.ok) {
         const brandingData = await brandingRes.json();
@@ -208,14 +217,12 @@ export default function ThemePage() {
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {allThemes.map((theme: ThemeDefinition) => {
             const isActive = activeThemeCode === theme.code;
-            const isLocked = !canUseTheme(planSlug, theme.code);
+            // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
+            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code);
+            const isLocked = !access.allowed;
             const isSaving = savingCode === theme.code;
-            const tierLabel =
-              theme.minPlan === "Premium Store"
-                ? "Premium"
-                : theme.minPlan === "Pro Store"
-                ? "Pro"
-                : "Free";
+            const requiredPlanName = access.requiredPlan;
+            const tierLabel = requiredPlanName ? requiredPlanName.replace(/ Store$/, "") : "Free";
             const previewSrc = theme.thumbnail || `/themes/${theme.code}/preview.png`;
 
             return (
@@ -271,7 +278,7 @@ export default function ThemePage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Tier</span>
-                      <span className="font-medium">{theme.minPlan || "Free"}</span>
+                      <span className="font-medium">{requiredPlanName || "Free"}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Sections</span>
@@ -301,7 +308,7 @@ export default function ThemePage() {
                       <Button asChild className="flex-1">
                         <Link href="/dashboard/billing">
                           <Sparkles className="mr-2 h-4 w-4" />
-                          Upgrade to {theme.minPlan || tierLabel}
+                          Upgrade to {requiredPlanName || theme.minPlan || "a higher plan"}
                         </Link>
                       </Button>
                     ) : (

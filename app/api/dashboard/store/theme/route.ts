@@ -5,8 +5,51 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { canUseTheme } from "@/lib/billing/plans";
+import { getThemeAccess } from "@/lib/billing/plans";
+import { loadThemeAccessMap, loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+
+async function findOwnedStore(userId: string) {
+  const adminClient = createAdminClient();
+  const { data: store } = await adminClient
+    .from("stores")
+    .select("id, owner_id, subdomain, current_plan_name")
+    .eq("owner_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return { adminClient, store };
+}
+
+/** Theme access for the signed-in owner's store, from the same rule the PUT below enforces. */
+export async function GET() {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { adminClient, store } = await findOwnedStore(user.id);
+    if (!store) {
+      return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+
+    const entitlements = await getStoreEntitlements(
+      adminClient,
+      store.id,
+      resolveStorePlan(store).slug
+    );
+    const themes = await loadThemeAccessMap(entitlements.planSlug);
+
+    return NextResponse.json({ planSlug: entitlements.planSlug, themes });
+  } catch {
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
+}
 
 export async function PUT(request: NextRequest) {
   try {
@@ -27,14 +70,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unknown theme code" }, { status: 400 });
     }
 
-    const adminClient = createAdminClient();
-    const { data: store } = await adminClient
-      .from("stores")
-      .select("id, owner_id, subdomain, current_plan_name")
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { adminClient, store } = await findOwnedStore(user.id);
 
     if (!store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
@@ -46,8 +82,11 @@ export async function PUT(request: NextRequest) {
       resolveStorePlan(store).slug
     );
 
-    if (!canUseTheme(entitlements.planSlug, themeDef.code)) {
-      const requiredPlan = themeDef.minPlan || "Pro Store";
+    const requirements = await loadThemePlanRequirements();
+    const access = getThemeAccess(entitlements.planSlug, themeDef.code, requirements[themeDef.code]);
+
+    if (!access.allowed) {
+      const requiredPlan = access.requiredPlan || themeDef.minPlan || "a higher plan";
       return NextResponse.json(
         {
           error: `The ${themeDef.name} theme requires ${requiredPlan} or higher.`,

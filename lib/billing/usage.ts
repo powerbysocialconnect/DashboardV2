@@ -28,10 +28,13 @@ export interface StoreUsageSummary {
  * Estimated transfer weight per storefront page render (bytes).
  * Core: lightweight storefront shell + CSS + hero assets (~185 KB).
  * Glowing: editorial theme + richer typography/imagery (~320 KB).
+ * Beauty Klub: measured locally on a production build (/theme-preview, showcase data, cold cache)
+ *   at 0.91x Glowing (1.36 MB vs 1.49 MB encoded), scaled from the Glowing estimate (~295 KB).
  */
 export const THEME_PAGE_WEIGHT_BYTES: Record<string, number> = {
   core: 185_000,
   glowing: 320_000,
+  "beauty-klub": 295_000,
 };
 
 export function getThemePageWeightBytes(themeCode?: string | null): number {

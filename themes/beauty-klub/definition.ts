@@ -153,7 +153,7 @@ export const beautyKlubTheme: ThemeDefinition = {
   supportsWishlist: true,
   description:
     "A bright pink skincare theme with a giant wordmark hero, category circles, brand strip, product shelves, countdown banners and a pink footer.",
-  minPlan: "Launch Store",
+  minPlan: "Premium Store",
 
   editableTokens: [
     { key: "background", label: "Page Background", type: "color", defaultValue: "#FFFFFF" },

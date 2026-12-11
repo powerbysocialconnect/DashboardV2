@@ -52,6 +52,7 @@ export default function AdminThemeEditorPage() {
 
   const [themeCode, setThemeCode] = useState("core");
   const [themeDef, setThemeDef] = useState<ThemeDefinition | null>(null);
+  const [themePlans, setThemePlans] = useState<Record<string, string | null> | null>(null);
   const [tokens, setTokens] = useState<Record<string, unknown>>({});
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
@@ -91,6 +92,7 @@ export default function AdminThemeEditorPage() {
       }
       const data = await res.json();
       const code = data.themeCode || "core";
+      if (data.themePlans && typeof data.themePlans === "object") setThemePlans(data.themePlans);
 
       setThemeCode(code);
 
@@ -287,9 +289,9 @@ export default function AdminThemeEditorPage() {
               </SelectContent>
             </Select>
             <Badge variant="outline">{themeCode}</Badge>
-            {themeDef?.minPlan && (
+            {themeDef && (themePlans ? themePlans[themeDef.code] : themeDef.minPlan) && (
               <Badge variant="secondary" className="text-[10px]">
-                Requires {themeDef.minPlan}
+                Requires {themePlans ? themePlans[themeDef.code] : themeDef.minPlan}
               </Badge>
             )}
           </div>

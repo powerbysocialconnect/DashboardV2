@@ -7,7 +7,7 @@ import {
   starterPageDraft,
 } from "@/lib/themes/starterPages";
 import { findStorePageFor } from "@/lib/themes/samplePageLinks";
-import { ownerPageContent, withOwnerPageContent } from "@/lib/stores/ownerPages";
+import { ownerPageContent, ownerPageContentPatch, withOwnerPageContent } from "@/lib/stores/ownerPages";
 import { liveLinkTarget } from "@/themes/beauty-klub/homeAnchors";
 import { beautyKlubTheme } from "@/themes/beauty-klub/definition";
 
@@ -173,4 +173,42 @@ test("owner dashboard text reads and writes the page's text section", () => {
   assert.equal(edited[1].heading, "About");
   assert.equal(ownerPageContent(edited), "New");
   assert.equal(ownerPageContent(null), "");
+});
+
+test("a title or toggle save keeps page-builder formatting; only changed text rewrites the section", () => {
+  // Rich section from the admin page builder: a heading node, bold and a link.
+  const rich = {
+    id: "sec-1",
+    type: "text",
+    heading: "Delivery",
+    content: "",
+    content_doc: {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "UK orders" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Ships in ", marks: [] }, { type: "text", text: "two days", marks: [{ type: "bold" }] }] },
+        { type: "paragraph", content: [{ type: "text", text: "Contact", marks: [{ type: "link", attrs: { href: "/contacts" } }] }] },
+      ],
+    },
+  };
+  const json = [rich, { id: "img", type: "image" }];
+  const shown = ownerPageContent(json); // what the dashboard textarea shows and sends back
+
+  // Toggle save (same text, same title): nothing changes.
+  assert.equal(ownerPageContentPatch(json, { title: "Delivery", content: shown }), null);
+  assert.equal(ownerPageContentPatch(json, { title: "Delivery", content: shown.replace(/\n/g, "\r\n") + "\n" }), null);
+
+  // Rename with the same text: formatting kept, heading follows the title.
+  const renamed = ownerPageContentPatch(json, { title: "Delivery", nextTitle: "Shipping", content: shown })!;
+  assert.equal(renamed[0].heading, "Shipping");
+  assert.deepEqual(renamed[0].content_doc, rich.content_doc);
+  assert.equal(renamed[1].type, "image");
+  // A heading the owner set themselves is not replaced by a rename.
+  assert.equal(ownerPageContentPatch([{ ...rich, heading: "Our shipping" }], { title: "Delivery", nextTitle: "Shipping" }), null);
+
+  // Edited text rewrites the section's text.
+  const edited = ownerPageContentPatch(json, { title: "Delivery", content: "New text" })!;
+  assert.equal(ownerPageContent(edited), "New text");
+  assert.equal(edited[0].heading, "Delivery");
+  assert.equal(edited[1].type, "image");
 });

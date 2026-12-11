@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { normalizePageSlug, withOwnerPageContent } from "@/lib/stores/ownerPages";
+import { normalizePageSlug, ownerPageContentPatch } from "@/lib/stores/ownerPages";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -61,8 +61,9 @@ export async function PATCH(
       patch.slug = slugRes.slug;
     }
 
-    if (typeof body.content === "string") {
-      // The storefront renders content_json; the owner's text goes in its first text section.
+    if (typeof body.content === "string" || typeof patch.title === "string") {
+      // The storefront renders content_json; the owner's text lives in its first text section.
+      // Unchanged text leaves it alone, so page-builder formatting survives a title or toggle edit.
       const { data: current } = await admin
         .from("store_pages")
         .select("title, content_json")
@@ -70,11 +71,12 @@ export async function PATCH(
         .eq("store_id", storeId)
         .maybeSingle();
       if (!current) return NextResponse.json({ error: "Page not found" }, { status: 404 });
-      patch.content_json = withOwnerPageContent(
-        current.content_json,
-        String(patch.title ?? current.title ?? ""),
-        body.content
-      );
+      const nextSections = ownerPageContentPatch(current.content_json, {
+        title: String(current.title ?? ""),
+        nextTitle: typeof patch.title === "string" ? patch.title : undefined,
+        content: typeof body.content === "string" ? body.content : undefined,
+      });
+      if (nextSections) patch.content_json = nextSections;
     }
 
     if (typeof body.is_published === "boolean") {

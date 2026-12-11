@@ -91,6 +91,35 @@ export function withOwnerPageContent(contentJson: unknown, title: string, conten
   return [{ id: `sec-${Date.now()}`, type: "text", heading: title, ...patch }, ...sections];
 }
 
+const sameText = (a: string, b: string) => a.replace(/\r\n/g, "\n").trim() === b.replace(/\r\n/g, "\n").trim();
+
+/**
+ * The owner dashboard's save: the next `content_json`, or null when nothing changes.
+ * The dashboard sends the plain text on every save, so text equal to what it was shown
+ * leaves the section alone (keeping headings, links and bold from the page builder).
+ * A renamed page's text section follows the new title while its heading was the old title.
+ */
+export function ownerPageContentPatch(
+  contentJson: unknown,
+  current: { title: string; nextTitle?: string; content?: string }
+): any[] | null {
+  let sections: any[] = Array.isArray(contentJson) ? [...contentJson] : [];
+  let changed = false;
+  const nextTitle = current.nextTitle;
+  if (typeof current.content === "string" && !sameText(current.content, ownerPageContent(sections))) {
+    sections = withOwnerPageContent(sections, nextTitle ?? current.title, current.content);
+    changed = true;
+  }
+  if (nextTitle !== undefined && nextTitle !== current.title) {
+    const index = sections.findIndex((s: any) => s && s.type === "text");
+    if (index >= 0 && sections[index].heading === current.title) {
+      sections[index] = { ...sections[index], heading: nextTitle };
+      changed = true;
+    }
+  }
+  return changed ? sections : null;
+}
+
 export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
   const { data, error } = await admin
     .from("store_pages")

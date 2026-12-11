@@ -148,10 +148,10 @@ export function ImageUploadField({
 
   const maxWidthHint =
     effectivePreset === "logo"
-      ? "PNG, JPEG, or WebP · resized to 1000px · max 4 MB"
+      ? "PNG, JPEG, or WebP · auto-resized to 1000px · up to 25 MB"
       : effectivePreset === "mobile"
-      ? "PNG, JPEG, or WebP · resized to 1080px · max 4 MB"
-      : "PNG, JPEG, or WebP · resized to 1920px · max 4 MB";
+      ? "PNG, JPEG, or WebP · auto-resized to 1080px · up to 25 MB"
+      : "PNG, JPEG, or WebP · auto-resized to 1920px · up to 25 MB";
 
   return (
     <div

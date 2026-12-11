@@ -340,7 +340,7 @@ export default function ThemePage() {
                       <Button asChild size="sm" className="flex-1">
                         <Link href="/dashboard/billing">
                           <Sparkles className="mr-2 h-4 w-4" />
-                          Upgrade to {requiredPlanName || "a higher plan"}
+                          Upgrade
                         </Link>
                       </Button>
                     ) : (
@@ -406,24 +406,6 @@ export default function ThemePage() {
         )}
       </div>
 
-      {store && isSiteMode && (
-        <SitePageContentCard
-          storeId={store.id}
-          storeName={store.name}
-          sectionEditing={getPlan(planSlug).features.sectionEditing}
-          allowHero={activeThemeCode !== "core"}
-        />
-      )}
-
-      {store && (
-        <MerchantBrandingCard
-          key={activeThemeCode}
-          storeId={store.id}
-          storeName={store.name}
-          allowCustomColors={getPlan(planSlug).features.themeCustomization}
-        />
-      )}
-
       {/* Current theme detail */}
       {(() => {
         const activeDef = allThemes.find((t) => t.code === activeThemeCode);
@@ -476,6 +458,25 @@ export default function ThemePage() {
           </div>
         );
       })()}
+
+      {store && isSiteMode && (
+        <SitePageContentCard
+          storeId={store.id}
+          storeName={store.name}
+          sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
+        />
+      )}
+
+      {store && (
+        <MerchantBrandingCard
+          key={activeThemeCode}
+          storeId={store.id}
+          storeName={store.name}
+          allowCustomColors={getPlan(planSlug).features.themeCustomization}
+        />
+      )}
+
     </div>
   );
 }

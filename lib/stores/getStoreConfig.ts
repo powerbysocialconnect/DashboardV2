@@ -166,6 +166,8 @@ export async function getStoreConfig(
         const mappedSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
           ...fallback.settings,
           ...mapTokensToLegacyThemeSettings(resolved.tokens),
+          ...("cartDrawer" in rawThemeSettings ? { cartDrawer: rawThemeSettings.cartDrawer } : {}),
+          ...("cart" in rawThemeSettings ? { cart: rawThemeSettings.cart } : {}),
           showPlatformBadge,
         };
 

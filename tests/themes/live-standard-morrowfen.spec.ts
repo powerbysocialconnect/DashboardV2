@@ -148,6 +148,29 @@ test("Theme & Design colours and fonts apply to the storefront", async ({ page }
   await saveSettings((s) => ({ ...s, tokens: {} }));
 });
 
+test("the store name in the header fits at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page);
+  const name = page.locator("header .pc-store-name").first();
+  await expect(name).toBeVisible();
+  const clipped = await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(clipped, "header store name is cut off").toBe(false);
+});
+
+test("the featured products header stays on one line at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page);
+  const link = page.locator('[data-pc-section="featured_products"] a').filter({ hasText: /view|shop|collection/i }).first();
+  if ((await link.count()) === 0) test.skip(true, "no featured products link");
+  // A wrapped label gives the anchor more than one line box; the arrow must not drop alone.
+  const lines = await link.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines, "label wraps onto two lines").toBeLessThanOrEqual(1);
+});
+
 test("this theme is what the store renders", async ({ page }) => {
   await open(page);
   await expect(page.locator(`[data-pc-theme="${THEME}"]`).first()).toBeVisible();

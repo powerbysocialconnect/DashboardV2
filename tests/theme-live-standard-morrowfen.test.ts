@@ -61,14 +61,17 @@ const visibleText = (sections: any[]) =>
     assert.deepEqual(features.items.map((i: any) => i.title), ["Made in Leeds"]);
   });
 
-  test(`${name}: bag and product-page promises are off until the owner turns them on`, () => {
+  test(`${name}: bag and product-page promises never fall back to sample copy on live`, () => {
+    // The sample threshold is zeroed so only a real free-over rate (or an owner's own
+    // "theme" threshold) shows the bar; the owner can still switch it on.
     const off = live.applyLiveSettings(undefined, false) as any;
-    assert.equal(off.cartDrawer.freeDeliveryEnabled, false);
+    assert.equal(off.cartDrawer.freeDeliveryThreshold, 0);
     assert.equal(off.productPage.trustRowEnabled, false);
-    const on = live.applyLiveSettings({ cartDrawer: { freeDeliveryEnabled: true, freeDeliveryThreshold: 40 }, productPage: { trustRowEnabled: true } }, false) as any;
-    assert.equal(on.cartDrawer.freeDeliveryEnabled, true);
-    assert.equal(on.cartDrawer.freeDeliveryThreshold, 40);
-    assert.equal(on.productPage.trustRowEnabled, true);
+    const shipped = live.applyLiveSettings({ cartDrawer: { freeDeliverySource: "shipping_rates", freeDeliveryThreshold: 60 } }, false) as any;
+    assert.equal(shipped.cartDrawer.freeDeliveryThreshold, 0, "sample amount never used");
+    const own = live.applyLiveSettings({ cartDrawer: { freeDeliverySource: "theme", freeDeliveryThreshold: 40 }, productPage: { trustRowEnabled: true } }, false) as any;
+    assert.equal(own.cartDrawer.freeDeliveryThreshold, 40);
+    assert.equal(own.productPage.trustRowEnabled, true, "owner can turn it on");
   });
 
   test(`${name}: footer sample links keep only what exists; empty columns go`, () => {
@@ -102,6 +105,35 @@ const visibleText = (sections: any[]) =>
   test(`${name}: sample defaults do not carry fake review, rating or sale claims`, () => {
     const text = visibleText(freshSections());
     assert.ok(!/[★☆]|\d+\s*reviews?|\d+\s*%\s*off|rated \d/i.test(text));
+  });
+
+  test(`${name}: footer links target pages that exist`, () => {
+    const check = (href: string, ctx?: live.LiveLinkContext) =>
+      Boolean(live.liveFooterLink({ label: "x", href }, [], ctx));
+    // Real shop routes only.
+    for (const href of ["/cart", "/wishlist", "/product/tee", "/collections/all"]) assert.ok(check(href), href);
+    for (const href of ["/products", "/search", "/collections", "/collections/sale", "/collections/unknown"]) {
+      assert.ok(!check(href), `dead link dropped: ${href}`);
+    }
+    // Sale page only when a product is actually on sale; a real category slug is fine.
+    assert.ok(check("/collections/sale", { hasSale: true }));
+    assert.ok(check("/collections/outerwear", { categorySlugs: ["outerwear"] }));
+    // A site-mode store has no shop routes.
+    assert.ok(!check("/collections/all", { isSiteMode: true }));
+    assert.ok(check("https://example.com/x"), "external links always stay");
+    assert.ok(!live.hasSaleProduct([{ price: 10, compare_at_price: 10 }]));
+    assert.ok(live.hasSaleProduct([{ price: 10, compare_at_price: 20 }]));
+  });
+
+  test(`${name}: every published footer page appears once`, () => {
+    const cols = [{ heading: "Help", links: [{ label: "Contact", href: "/contact" }] }];
+    const out = live.appendUnlinkedFooterPages(cols, [
+      { title: "Contact", slug: "contact" },
+      { title: "Privacy", slug: "privacy" },
+      { title: "Privacy again", slug: "/privacy/" },
+    ]) as { links: { label: string; href: string }[] }[];
+    assert.equal(out.length, 2);
+    assert.deepEqual(out[1].links.map((l) => l.href), ["/privacy"], "no duplicate of a linked page or of itself");
   });
 }
 

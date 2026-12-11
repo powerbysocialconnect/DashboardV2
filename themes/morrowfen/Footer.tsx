@@ -5,7 +5,7 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
-import { liveFooterColumns, liveText } from "./liveStandard";
+import { appendUnlinkedFooterPages, hasSaleProduct, liveFooterColumns, liveText } from "./liveStandard";
 import { MORROWFEN_FOOTER_TAGLINES } from "./sample";
 
 interface FooterLink {
@@ -28,7 +28,8 @@ function parseLinkLines(raw: unknown): FooterLink[] {
 }
 
 export default function MorrowFenFooter() {
-  const { store, headerPages, footerPages, sections, showPlatformBadge, currency, isPreview } = useStorefront();
+  const { store, products, categories, headerPages, footerPages, sections, showPlatformBadge, currency, isPreview, isSiteMode } =
+    useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -38,16 +39,25 @@ export default function MorrowFenFooter() {
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  // Live stores only keep links that open something real (see liveStandard.ts).
-  const columns: { heading: string; links: FooterLink[] }[] = liveFooterColumns(
-    Array.isArray(footerSection.linkColumns)
-      ? footerSection.linkColumns
-          .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
-          .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
-      : [],
-    [...(footerPages ?? []), ...(headerPages ?? [])],
-    Boolean(isPreview)
-  );
+  // Live stores only keep links that open something real (see liveStandard.ts), and every
+  // published footer page appears even when no sample label matches it.
+  const columns: { heading: string; links: FooterLink[] }[] = appendUnlinkedFooterPages(
+    liveFooterColumns<{ heading: string; links: FooterLink[] }>(
+      Array.isArray(footerSection.linkColumns)
+        ? footerSection.linkColumns
+            .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
+            .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
+        : [],
+      [...(footerPages ?? []), ...(headerPages ?? [])],
+      Boolean(isPreview),
+      {
+        isSiteMode: Boolean(isSiteMode),
+        categorySlugs: (categories ?? []).map((c: any) => String(c?.slug ?? "")).filter(Boolean),
+        hasSale: hasSaleProduct(products),
+      }
+    ),
+    footerPages
+  ) as { heading: string; links: FooterLink[] }[];
   const sideCols = columns.length > 0 ? columns.length : footerPages.length > 0 ? 1 : 0;
   const gridCols = ["md:grid-cols-1", "md:grid-cols-[1.3fr_1fr]", "md:grid-cols-[1.3fr_repeat(2,1fr)]", "md:grid-cols-[1.3fr_repeat(3,1fr)]"][Math.min(sideCols, 3)];
 

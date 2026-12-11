@@ -10,22 +10,53 @@ import {
   parsePreviewLoginArgs,
 } from "./preview-login-lib";
 
-function openInDefaultBrowser(url: string): void {
+const WIN32_LAUNCHER_TIMEOUT_MS = 10_000;
+
+function openInDefaultBrowser(url: string): Promise<void> {
   if (process.platform === "win32") {
     // Pass the URL via env to Start-Process so '&' query separators are never
     // mangled by cmd.exe and the PowerShell launcher argv stays clean.
-    const child = spawn(
-      "powershell.exe",
-      ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Process $env:PREVIEW_LOGIN_URL"],
-      {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-        env: { ...process.env, PREVIEW_LOGIN_URL: url },
-      }
-    );
-    child.unref();
-    return;
+    // Wait for PowerShell to exit (bounded by a short timeout) so node does not
+    // exit before Start-Process hands the URL to the default browser.
+    return new Promise((resolve, reject) => {
+      const child = spawn(
+        "powershell.exe",
+        ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Process $env:PREVIEW_LOGIN_URL"],
+        {
+          stdio: "ignore",
+          windowsHide: true,
+          env: { ...process.env, PREVIEW_LOGIN_URL: url },
+        }
+      );
+
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        child.kill();
+        reject(new Error("[preview:login] Timed out waiting for Windows browser launcher."));
+      }, WIN32_LAUNCHER_TIMEOUT_MS);
+
+      child.once("error", (err: NodeJS.ErrnoException) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        const detail = err.code ? ` (${err.code})` : "";
+        reject(new Error(`[preview:login] Failed to start Windows browser launcher${detail}.`));
+      });
+
+      child.once("exit", (code, signal) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (code !== 0) {
+          const reason = signal ? `signal ${signal}` : `code ${code ?? "unknown"}`;
+          reject(new Error(`[preview:login] Windows browser launcher exited with ${reason}.`));
+          return;
+        }
+        resolve();
+      });
+    });
   }
 
   const opener = process.platform === "darwin" ? "open" : "xdg-open";
@@ -34,6 +65,7 @@ function openInDefaultBrowser(url: string): void {
     stdio: "ignore",
   });
   child.unref();
+  return Promise.resolve();
 }
 
 async function main(): Promise<void> {
@@ -64,7 +96,7 @@ async function main(): Promise<void> {
 
   const localCallbackUrl = buildLocalMagicLinkCallbackUrl(port, hashedToken, to);
   console.log(`Opening sign-in link for ${SUPER_USER_EMAIL} on port ${port}`);
-  openInDefaultBrowser(localCallbackUrl);
+  await openInDefaultBrowser(localCallbackUrl);
 }
 
 main().catch((err: unknown) => {

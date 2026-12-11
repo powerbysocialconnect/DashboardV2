@@ -11,6 +11,8 @@ npm run preview
 ```
 Both scripts (`preview` and `preview:reset`) refuse to run if the Supabase URL or DB connection string references the live project (`lsfyeemzwegsakcosmxa`).
 
+- **Git worktrees with junctioned `node_modules`:** In a worktree whose `node_modules` is a junction to another folder, `next dev` (Turbopack) fails with `Could not find the Next.js package`. Start the dev server with webpack instead: `npx next dev --webpack -p <port>`.
+
 ## 3. Links to click through
 - **Merchant / Admin Dashboard:** http://localhost:3000/login
 - **Standard Store (`core` theme):** http://north-test.localhost:3000 (or http://localhost:3000/store/north-test)

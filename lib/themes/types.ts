@@ -71,9 +71,10 @@ export interface ThemeFieldDefinition {
 export interface ThemeTokenDefinition {
   key: string;
   label: string;
-  type: "color" | "text" | "font";
+  type: "color" | "text" | "font" | "select";
   defaultValue?: string;
   helpText?: string;
+  options?: ThemeFieldOption[];
 }
 
 // ─── Section (grouped block of fields) ──────────────────────────────────────

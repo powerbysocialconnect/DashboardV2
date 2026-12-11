@@ -13,7 +13,8 @@
  * SVG is intentionally rejected (no unsanitized SVG uploads).
  */
 
-export const MAX_IMAGE_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (fits under Vercel's 4.5 MB request cap)
+export const MAX_IMAGE_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB resized upload cap (fits under Vercel's 4.5 MB request cap)
+export const MAX_RAW_IMAGE_INPUT_BYTES = 25 * 1024 * 1024; // 25 MB raw input cap so phone photos can shrink down before upload
 
 export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/png",
@@ -70,9 +71,9 @@ export function validateClientImageFile(file: File): string | null {
   if (file.size <= 0) {
     return "Selected file is empty.";
   }
-  if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+  if (file.size > MAX_RAW_IMAGE_INPUT_BYTES) {
     const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    return `File is too large (${sizeMb} MB). Maximum size is 4 MB.`;
+    return `File is too large (${sizeMb} MB). Maximum original file size is 25 MB.`;
   }
   return null;
 }
@@ -141,7 +142,11 @@ export async function downscaleImageToWebP(file: File, maxWidth: number): Promis
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        resolve(file);
+        if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+          reject(new Error("Image exceeds the 4 MB upload limit and could not be resized in this browser."));
+        } else {
+          resolve(file);
+        }
         return;
       }
       ctx.drawImage(img, 0, 0, w, h);
@@ -158,7 +163,11 @@ export async function downscaleImageToWebP(file: File, maxWidth: number): Promis
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      resolve(file);
+      if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+        reject(new Error("Image exceeds the 4 MB upload limit and could not be decoded for resizing."));
+      } else {
+        resolve(file);
+      }
     };
 
     img.src = objectUrl;

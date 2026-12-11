@@ -99,9 +99,10 @@ export const ThemeFieldSchema: z.ZodType<ThemeFieldInput> = z.lazy(() =>
 export const ThemeTokenSchema = z.object({
   key: z.string().min(1),
   label: z.string().min(1),
-  type: z.enum(["color", "text", "font"]),
+  type: z.enum(["color", "text", "font", "select"]),
   defaultValue: z.string().optional(),
   helpText: z.string().optional(),
+  options: z.array(ThemeFieldOptionSchema).optional(),
 });
 
 export const ThemeSectionSchema = z.object({

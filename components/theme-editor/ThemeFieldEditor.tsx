@@ -21,6 +21,11 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
+import {
+  BUTTON_STYLE_OPTIONS,
+  getFontOptionsForValue,
+  resolveTokenColorDisplay,
+} from "@/lib/themes/tokenFieldMeta";
 
 /**
  * Renders a single field based on its schema definition.
@@ -51,15 +56,62 @@ function FieldInput({
     "placeholder" in field ? (field as ThemeFieldDefinition).placeholder : undefined;
 
   switch (fieldType) {
-    case "text":
-    case "font":
+    case "font": {
+      const fontOptions = getFontOptionsForValue(value, field.defaultValue);
+      const currentFont = String(value ?? field.defaultValue ?? "").trim();
+      const allowedFonts = new Set(fontOptions.map((o) => o.value));
+      const safeFont = currentFont && allowedFonts.has(currentFont) ? currentFont : "";
+      return (
+        <Select value={safeFont} onValueChange={(v) => onChange(v)}>
+          <SelectTrigger className="w-full max-w-[260px]" data-testid={`token-font-${field.key}`}>
+            <SelectValue placeholder="Choose a font…" />
+          </SelectTrigger>
+          <SelectContent>
+            {fontOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    case "text": {
+      const tokenOpts =
+        "options" in field && Array.isArray(field.options) && field.options.length > 0
+          ? field.options
+          : field.key === "buttonStyle"
+            ? BUTTON_STYLE_OPTIONS
+            : null;
+      if (tokenOpts) {
+        const current = String(value ?? field.defaultValue ?? "");
+        const allowed = new Set(tokenOpts.map((o) => o.value));
+        const safeValue = current && allowed.has(current) ? current : "";
+        return (
+          <Select value={safeValue} onValueChange={(v) => onChange(v)}>
+            <SelectTrigger className="w-full max-w-[220px]" data-testid={`token-select-${field.key}`}>
+              <SelectValue placeholder="Select…" />
+            </SelectTrigger>
+            <SelectContent>
+              {tokenOpts.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      }
       return (
         <Input
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          className={field.key === "radius" ? "w-full max-w-[220px]" : undefined}
         />
       );
+    }
 
     case "textarea":
     case "richtext":
@@ -109,23 +161,61 @@ function FieldInput({
         />
       );
 
-    case "color":
+    case "color": {
+      const colorInfo = resolveTokenColorDisplay(value, field.defaultValue, contextValues);
       return (
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2" data-testid={`token-color-${field.key}`}>
           <input
             type="color"
-            value={String(value ?? "#000000") || "#000000"}
+            value={colorInfo.swatchHex}
             onChange={(e) => onChange(e.target.value)}
-            className="h-9 w-11 shrink-0 cursor-pointer rounded border p-0.5"
+            aria-label={`${field.label} swatch`}
+            className="h-9 w-11 shrink-0 cursor-pointer rounded border p-0.5 bg-background"
           />
-          <Input
-            value={String(value ?? "")}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="#000000"
-            className="w-full max-w-[220px] font-mono text-xs"
-          />
+          {colorInfo.isAutoCss ? (
+            <>
+              <div
+                className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-xs text-muted-foreground"
+                title="Automatically derived from your theme colours"
+              >
+                {colorInfo.autoLabel}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 px-2.5 text-xs shrink-0"
+                onClick={() => onChange(colorInfo.swatchHex)}
+              >
+                Custom
+              </Button>
+            </>
+          ) : (
+            <>
+              <Input
+                value={String(value ?? "")}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="#000000"
+                className="w-full max-w-[160px] font-mono text-xs"
+              />
+              {colorInfo.canResetToAuto && typeof field.defaultValue === "string" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onChange(field.defaultValue)}
+                  title="Reset to automatic border colour"
+                >
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                  Auto
+                </Button>
+              )}
+            </>
+          )}
         </div>
       );
+    }
 
     case "boolean":
       return (

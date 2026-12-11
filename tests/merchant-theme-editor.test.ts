@@ -19,7 +19,14 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import {
   encodeCanvasToAllowedFile,
   MAX_IMAGE_UPLOAD_BYTES,
+  MAX_RAW_IMAGE_INPUT_BYTES,
+  validateClientImageFile,
 } from "@/components/theme-editor/imageResize";
+import {
+  BUTTON_STYLE_OPTIONS,
+  getFontOptionsForValue,
+  resolveTokenColorDisplay,
+} from "@/lib/themes/tokenFieldMeta";
 
 const PNG_BYTES = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -299,4 +306,67 @@ test("URL validators reject backslash-prefixed /\\evil.com paths", () => {
   });
   assert.equal(bad.valid, false);
   assert.equal(bad.errors.length >= 2, true);
+});
+
+test("resolveTokenColorDisplay resolves color-mix border formulas to accurate swatch hex and auto state", () => {
+  const glowingBorder = resolveTokenColorDisplay(
+    "color-mix(in srgb, var(--pc-text) 10%, transparent)",
+    "color-mix(in srgb, var(--pc-text) 10%, transparent)",
+    { background: "#F5F1EB", text: "#111111" }
+  );
+  assert.equal(glowingBorder.isAutoCss, true);
+  assert.equal(glowingBorder.swatchHex, "#dedbd5");
+  assert.equal(glowingBorder.autoLabel, "Auto (from text colour)");
+  assert.equal(glowingBorder.canResetToAuto, true);
+
+  const customHex = resolveTokenColorDisplay(
+    "#b0a898",
+    "color-mix(in srgb, var(--pc-text) 10%, transparent)",
+    { background: "#F5F1EB", text: "#111111" }
+  );
+  assert.equal(customHex.isAutoCss, false);
+  assert.equal(customHex.swatchHex, "#b0a898");
+  assert.equal(customHex.canResetToAuto, true);
+
+  const plainHexDefault = resolveTokenColorDisplay("#CFC8B9", "#CFC8B9", {});
+  assert.equal(plainHexDefault.isAutoCss, false);
+  assert.equal(plainHexDefault.swatchHex, "#cfc8b9");
+  assert.equal(plainHexDefault.canResetToAuto, false);
+});
+
+test("Design Token font picker and buttonStyle options stay valid and typo-safe", () => {
+  assert.deepEqual(
+    BUTTON_STYLE_OPTIONS.map((o) => o.value),
+    ["solid", "outline", "pill"]
+  );
+
+  const opts = getFontOptionsForValue("Custom Brand Serif", "Inter");
+  assert.equal(opts[0].value, "Custom Brand Serif");
+  assert.equal(opts.some((o) => o.value === "Cormorant Garamond"), true);
+
+  const glowing = getThemeByCode("glowing")!;
+  const badButtonStyle = validateThemeConfig(glowing, {
+    tokens: { buttonStyle: "rounded-typo" },
+    sections: {},
+  });
+  assert.equal(badButtonStyle.valid, false);
+
+  const goodButtonStyle = validateThemeConfig(glowing, {
+    tokens: { buttonStyle: "outline" },
+    sections: {},
+  });
+  assert.equal(goodButtonStyle.valid, true);
+});
+
+test("validateClientImageFile accepts normal phone photos up to 25 MB before resize", () => {
+  assert.equal(MAX_RAW_IMAGE_INPUT_BYTES, 25 * 1024 * 1024);
+  const phonePhoto = new File([new Uint8Array(7 * 1024 * 1024)], "IMG_4821.jpg", {
+    type: "image/jpeg",
+  });
+  assert.equal(validateClientImageFile(phonePhoto), null);
+
+  const tooHuge = new File([new Uint8Array(26 * 1024 * 1024)], "raw.png", {
+    type: "image/png",
+  });
+  assert.match(validateClientImageFile(tooHuge) ?? "", /25 MB/i);
 });

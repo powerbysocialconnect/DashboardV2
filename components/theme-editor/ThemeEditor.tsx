@@ -948,7 +948,7 @@ export function ThemeEditor({
               Switch store theme to {themeDef?.name || themeCode}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Saving will replace your store&apos;s current active theme layout with{" "}
+              Saving will replace your store&apos;s current active theme and its saved customisations with{" "}
               {themeDef?.name || themeCode}. You can switch back in the editor before saving without losing your current edits.
             </AlertDialogDescription>
           </AlertDialogHeader>

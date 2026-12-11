@@ -234,6 +234,22 @@ function validateTokens(
       continue;
     }
 
+    if (typeof val === "string" && val.length > 0) {
+      const allowedOptions =
+        def.options && def.options.length > 0
+          ? def.options.map((o) => o.value)
+          : def.key === "buttonStyle"
+            ? ["solid", "outline", "pill"]
+            : null;
+      if (allowedOptions && !allowedOptions.includes(val)) {
+        errors.push({
+          path: `tokens.${key}`,
+          message: `Token "${def.label}" value "${val}" is not one of [${allowedOptions.join(", ")}]`,
+        });
+        continue;
+      }
+    }
+
     sanitized[key] = val;
   }
 

@@ -74,12 +74,12 @@ export default function SableAcreHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-w-0 items-center justify-center max-w-[60vw] md:max-w-[40vw]"
+          className="flex min-w-0 items-center justify-center max-w-[66vw] md:max-w-[40vw]"
         >
           {store?.logo_url ? (
-            <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
+            <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,66vw)]")} />
           ) : (
-            <span title={storeName} className="pc-heading min-w-0 truncate text-xl md:text-[2.1rem] text-[var(--pc-text)]">
+            <span title={storeName} className="pc-heading min-w-0 truncate text-[17px] sm:text-xl md:text-[2.1rem] text-[var(--pc-text)]">
               {storeName}
             </span>
           )}
@@ -95,8 +95,16 @@ export default function SableAcreHeader() {
                 </button>
                 <WishlistLink display="text" className="hidden md:inline-flex" />
                 <WishlistLink display="icon" className="md:hidden" />
-                <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={actionClass}>
-                  {t.bag} ({totalCount})
+                <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={cn(actionClass, "relative px-1.5 md:px-2")}>
+                  <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
+                  {totalCount > 0 && (
+                    <span className="absolute right-0 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
+                      {totalCount}
+                    </span>
+                  )}
+                  <span className="hidden md:inline">
+                    {t.bag} ({totalCount})
+                  </span>
                 </button>
               </>
             ) : (

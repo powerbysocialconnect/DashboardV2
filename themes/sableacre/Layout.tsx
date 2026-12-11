@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import SableAcreHeader from "./Header";
 import SableAcreFooter from "./Footer";
+import { resolveSableAcreRenderSection } from "./liveStandard";
 
 export function resolveSableAcreActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -37,6 +38,7 @@ export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
 
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
+  const isPreview = Boolean(props.isPreview);
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
   const activeSections = resolveSableAcreActiveSections(props);
 
@@ -49,21 +51,25 @@ export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
       footer={SableAcreFooter}
     >
       {children ??
-        activeSections.map((section: any, idx: number) => (
-          <div
-            key={section.id || `${section.type}-${idx}`}
-            data-pc-section={section.type}
-            style={{ display: "contents" }}
-          >
-            <SectionRenderer
-              section={section}
-              products={isSiteMode ? [] : products}
-              categories={isSiteMode ? [] : categories}
-              currency={currency}
-              subdomain={subdomain}
-            />
-          </div>
-        ))}
+        activeSections.map((section: any, idx: number) => {
+          const resolved = resolveSableAcreRenderSection(section, { isPreview, isSiteMode, categories });
+          if (!resolved) return null;
+          return (
+            <div
+              key={resolved.id || `${resolved.type}-${idx}`}
+              data-pc-section={resolved.type}
+              style={{ display: "contents" }}
+            >
+              <SectionRenderer
+                section={resolved}
+                products={isSiteMode ? [] : products}
+                categories={isSiteMode ? [] : categories}
+                currency={currency}
+                subdomain={subdomain}
+              />
+            </div>
+          );
+        })}
     </ThemeFrame>
   );
 }

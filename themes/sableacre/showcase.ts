@@ -17,4 +17,28 @@ export const showcase: ThemeShowcase = {
     { name: "Cleansers", image: `${IMG}/category-3.webp` },
     { name: "Pairs", image: `${IMG}/category-4.webp` },
   ],
+  sections: {
+    announcement_bar: {
+      enabled: true,
+      text: "Free delivery on qualifying orders",
+      marqueeSecondText: "Easy returns",
+    },
+    service_features: {
+      enabled: true,
+      items: [
+        { title: "UK DELIVERY", subtitle: "" },
+        { title: "EASY RETURNS", subtitle: "" },
+        { title: "SHOP THE COLLECTION", subtitle: "" },
+      ],
+    },
+    social_gallery: {
+      enabled: true,
+      image1: `${IMG}/hero.webp`,
+      image2: `${IMG}/card-1.webp`,
+      image3: `${IMG}/card-2.webp`,
+      image4: `${IMG}/category-4.webp`,
+      image5: `${IMG}/card-4.webp`,
+      image6: `${IMG}/card-3.webp`,
+    },
+  },
 };

@@ -71,6 +71,8 @@
 .bk-bag-count { position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--pc-accent); color: var(--pc-accent-text); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .bk-main-nav { display: flex; justify-content: center; align-items: center; gap: clamp(15px, 4vw, 60px); height: 42px; font-size: 13px; }
 .bk-main-nav.bk-highlight-last > a:last-of-type { color: var(--bk-strong); font-weight: 700; }
+.bk-main-nav > a { transition: color .15s ease; }
+.bk-main-nav > a:hover, .bk-main-nav > a:focus-visible { color: var(--bk-strong); }
 .bk-announcement { text-align: center; background: var(--bk-ann-bg, var(--pc-accent)); color: var(--bk-ann-text, var(--pc-accent-text)); font-size: 13px; font-weight: 700; line-height: 19px; padding: 8px 16px; margin-top: 6px; }
 .bk-announcement a { text-decoration: underline; }
 

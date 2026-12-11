@@ -6,6 +6,7 @@ import {
   moveProductId,
   pickedCountExceedsLimit,
   removeProductId,
+  missingPickerIds,
 } from "../../lib/themes/productPickerOrder";
 
 test("addProductId appends once and never mutates the input", () => {
@@ -67,4 +68,27 @@ test("pickerPrice: variant without a price falls back to the product price", () 
     { amount: 10, from: true },
     "Sage case: product 10, variants [null, 15] shows From 10, matching checkout"
   );
+});
+
+test("missingPickerIds asks only for unknown, unsettled ids, once each", () => {
+  const known = new Set(["a"]);
+  const isKnown = (id: string) => known.has(id);
+  assert.deepEqual(missingPickerIds(["a", "b", "c", "b"], isKnown, new Set()), ["b", "c"]);
+  // A id the server did not return is settled, so it is not requested again.
+  assert.deepEqual(missingPickerIds(["a", "b", "c"], isKnown, new Set(["b"])), ["c"]);
+  assert.deepEqual(missingPickerIds(["a"], isKnown, new Set()), []);
+});
+
+test("the lookup key is stable once the missing ids are settled (no refetch loop)", () => {
+  // Simulates the effect: each round fetches what is missing, then settles it.
+  const found = new Map([["x", 1]]);
+  let settled = new Set<string>();
+  const selected = ["x", "gone"];
+  const keys: string[] = [];
+  for (let round = 0; round < 5; round++) {
+    const missing = missingPickerIds(selected, (id) => found.has(id), settled);
+    keys.push(missing.join(","));
+    settled = new Set([...settled, ...missing]);
+  }
+  assert.deepEqual(keys, ["gone", "", "", "", ""]);
 });

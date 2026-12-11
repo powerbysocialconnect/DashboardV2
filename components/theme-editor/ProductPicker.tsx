@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Package, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/currency";
 import {
   addProductId,
   moveProductId,
+  missingPickerIds,
   pickedCountExceedsLimit,
   pickerPrice,
   removeProductId,
@@ -117,7 +118,6 @@ export function ProductPicker({
   const [fetchedById, setFetchedById] = useState<Record<string, PickerProduct>>({});
   // Ids whose lookup has finished (found or not), so a missing product is not requested again.
   const [settledIds, setSettledIds] = useState<Set<string>>(() => new Set());
-  const requestedIds = useRef<Set<string>>(new Set());
 
   const byId = useMemo(() => {
     const map = new Map<string, PickerProduct>();
@@ -151,14 +151,16 @@ export function ProductPicker({
     return () => controller.abort();
   }, [productsEndpoint, debouncedQuery, categoryId]);
 
-  // Hand-picked ids that the picker has not seen: fetch them by id so they always show.
+  // Hand-picked ids the picker has not seen yet. The effect keys on this string, so it
+  // runs once per change, and an id that the server does not return is settled, not re-asked.
+  const missingKey = useMemo(
+    () => missingPickerIds(selectedIds, (id) => byId.has(id), settledIds).join(","),
+    [selectedIds, byId, settledIds]
+  );
+
   useEffect(() => {
-    if (!productsEndpoint) return;
-    const missing = selectedIds.filter(
-      (id) => !byId.has(id) && !requestedIds.current.has(id)
-    );
-    if (missing.length === 0) return;
-    missing.forEach((id) => requestedIds.current.add(id));
+    if (!productsEndpoint || !missingKey) return;
+    const missing = missingKey.split(",");
     const controller = new AbortController();
     fetchPickerProducts(productsEndpoint, { ids: missing.join(",") }, controller.signal)
       .then((rows) => {
@@ -170,9 +172,10 @@ export function ProductPicker({
       })
       .catch((err: unknown) => {
         if ((err as { name?: string })?.name === "AbortError") return;
-        // Failed lookups are left unresolved and shown as unavailable below.
+        // Failed lookups are settled below and shown as unavailable.
       })
       .finally(() => {
+        // An aborted lookup is not settled, so its ids are asked again with the next change.
         if (controller.signal.aborted) return;
         setSettledIds((prev) => {
           const next = new Set(prev);
@@ -180,12 +183,8 @@ export function ProductPicker({
           return next;
         });
       });
-    return () => {
-      // An aborted lookup is not settled: allow these ids to be requested again.
-      controller.abort();
-      missing.forEach((id) => requestedIds.current.delete(id));
-    };
-  }, [productsEndpoint, selectedIds, byId]);
+    return () => controller.abort();
+  }, [productsEndpoint, missingKey]);
 
   const selectedProducts = selectedIds.map((id) => ({ id, product: byId.get(id) }));
 
@@ -294,7 +293,7 @@ export function ProductPicker({
         {categoryId && (
           <p className="text-[11px] text-muted-foreground">Showing products from the selected collection only.</p>
         )}
-        {searching && available.length === 0 ? (
+        {productsEndpoint && query.trim() && (searching || query.trim() !== debouncedQuery) && available.length === 0 ? (
           <p className="text-xs text-muted-foreground px-1 py-2">Searching…</p>
         ) : available.length === 0 ? (
           <p className="text-xs text-muted-foreground px-1 py-2">

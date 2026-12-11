@@ -52,3 +52,22 @@ export function pickerPrice(product: {
     ? { amount: product.price, from: false }
     : null;
 }
+
+/**
+ * Selected ids the picker still has to look up: not already known, and not yet
+ * settled (a lookup that finished without finding them is not asked again).
+ */
+export function missingPickerIds(
+  selectedIds: string[],
+  isKnown: (id: string) => boolean,
+  settledIds: ReadonlySet<string>
+): string[] {
+  const seen = new Set<string>();
+  const missing: string[] = [];
+  for (const id of selectedIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (!isKnown(id) && !settledIds.has(id)) missing.push(id);
+  }
+  return missing;
+}

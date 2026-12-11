@@ -290,7 +290,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       defaultEnabled: true,
       fields: [
         text("text", "Wordmark text", "", "Empty = store name"),
-        color("textColor", "Wordmark colour", "", "Empty = accent"),
+        color("textColor", "Wordmark colour", "var(--pc-accent)"),
         img("image", "Product photo", `${IMG}/hero-cream.webp`, "Transparent cut-out works best, about 640 × 560 px"),
         text("imageAlt", "Photo description", "Open frosted skincare cream jar with a champagne-gold lid"),
         num("tilt", "Photo tilt (degrees)", -9, -30, 30),
@@ -422,7 +422,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       defaultEnabled: true,
       fields: [
         text("text", "Wordmark text", "", "Empty = store name"),
-        color("textColor", "Text colour", "", "Empty = accent"),
+        color("textColor", "Text colour", "var(--pc-accent)"),
         color("bgColor", "Background colour", "#FBDEEA"),
       ],
     },
@@ -569,8 +569,8 @@ export const beautyKlubTheme: ThemeDefinition = {
       defaultEnabled: true,
       fields: [
         bool("showOnMobile", "Stick to the bottom on mobile", true),
-        color("buttonColor", "Button colour on mobile", "", "Empty = accent"),
-        color("buttonTextColor", "Button text colour on mobile", "", "Empty = text colour"),
+        color("buttonColor", "Button colour on mobile", "var(--pc-accent)"),
+        color("buttonTextColor", "Button text colour on mobile", "var(--pc-text)"),
       ],
     },
 
@@ -648,7 +648,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       supportsToggle: false,
       extraFields: [
         text("anchorId", "Anchor ID", "footer"),
-        color("bgColor", "Background colour", "", "Empty = accent"),
+        color("bgColor", "Background colour", "var(--pc-accent)"),
         color("textColor", "Text colour", "#26131D"),
         text("menu1Title", "Menu 1 title", "Shop"),
         // Real store pages only by default; add delivery, returns or about pages once they exist.

@@ -37,6 +37,7 @@ function FieldInput({
   categories = [],
   products = [],
   contextValues = {},
+  tokenValues,
   uploadEndpoint,
   sectionId = "theme",
   compact = false,
@@ -47,6 +48,8 @@ function FieldInput({
   categories?: { id: string; name: string }[];
   products?: { id: string; name: string; category_id?: string | null }[];
   contextValues?: Record<string, unknown>;
+  /** Current theme colours, so an automatic section colour shows its real swatch. */
+  tokenValues?: Record<string, unknown>;
   uploadEndpoint?: string;
   sectionId?: string;
   compact?: boolean;
@@ -162,7 +165,11 @@ function FieldInput({
       );
 
     case "color": {
-      const colorInfo = resolveTokenColorDisplay(value, field.defaultValue, contextValues);
+      const colorInfo = resolveTokenColorDisplay(
+        value,
+        field.defaultValue,
+        tokenValues ? { ...contextValues, ...tokenValues } : contextValues
+      );
       return (
         <div className="flex flex-wrap items-center gap-2" data-testid={`token-color-${field.key}`}>
           <input
@@ -205,7 +212,7 @@ function FieldInput({
                   size="sm"
                   className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0"
                   onClick={() => onChange(field.defaultValue)}
-                  title="Reset to automatic border colour"
+                  title="Reset to automatic colour"
                 >
                   <RotateCcw className="mr-1 h-3.5 w-3.5" />
                   Auto
@@ -493,6 +500,7 @@ export function SectionFieldGroup({
   categories = [],
   products = [],
   uploadEndpoint,
+  tokenValues,
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -501,6 +509,7 @@ export function SectionFieldGroup({
   categories?: { id: string; name: string }[];
   products?: { id: string; name: string; category_id?: string | null }[];
   uploadEndpoint?: string;
+  tokenValues?: Record<string, unknown>;
 }) {
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
@@ -566,6 +575,7 @@ export function SectionFieldGroup({
                 categories={categories}
                 products={products}
                 contextValues={values}
+                tokenValues={tokenValues}
                 uploadEndpoint={uploadEndpoint}
                 sectionId={section.id}
                 onChange={(v) => onChange(field.key, v)}

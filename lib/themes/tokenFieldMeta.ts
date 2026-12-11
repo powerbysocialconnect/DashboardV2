@@ -106,6 +106,13 @@ const CSS_VAR_TO_TOKEN_KEY: Record<string, string> = {
   "--pc-accent-text": "accentText",
 };
 
+const VAR_AUTO_LABELS: Record<string, string> = {
+  accent: "Auto (accent colour)",
+  text: "Auto (text colour)",
+  background: "Auto (background colour)",
+  accentText: "Auto (text on accent colour)",
+};
+
 export interface TokenColorDisplay {
   /** Valid 6-digit #rrggbb hex suitable for <input type="color"> */
   swatchHex: string;
@@ -126,8 +133,10 @@ export function resolveTokenColorDisplay(
   defaultValue: unknown,
   contextValues: Record<string, unknown> = {}
 ): TokenColorDisplay {
-  const str = typeof value === "string" ? value.trim() : "";
   const defStr = typeof defaultValue === "string" ? defaultValue.trim() : "";
+  const rawStr = typeof value === "string" ? value.trim() : "";
+  // An empty value renders the default, so an automatic default is shown as automatic.
+  const str = rawStr || (defStr && !normalizeSixDigitHex(defStr) ? defStr : "");
 
   const bgHex =
     normalizeSixDigitHex(contextValues.background) ??
@@ -185,7 +194,7 @@ export function resolveTokenColorDisplay(
     return {
       swatchHex: resolved,
       isAutoCss: true,
-      autoLabel: "Auto (from theme palette)",
+      autoLabel: VAR_AUTO_LABELS[tokenKey ?? ""] ?? "Auto (from theme palette)",
       canResetToAuto,
     };
   }

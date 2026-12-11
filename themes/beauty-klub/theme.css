@@ -86,7 +86,8 @@
 /* H2 category circles */
 .bk-category-strip { display: grid; grid-template-columns: repeat(var(--bk-cat-cols, 7), minmax(0, 1fr)); gap: 18px; max-width: 920px; padding-block: 12px 25px; }
 .bk-category-strip a { display: grid; justify-items: center; gap: 10px; font-size: 13px; }
-.bk-root .bk-category-strip img, .bk-circle-empty { width: 85px; height: 85px; border-radius: 50%; background: var(--bk-card); display: block; }
+/* Shrinks with the column, so 9+ circles never overlap on narrow desktops. */
+.bk-root .bk-category-strip img, .bk-circle-empty { width: min(85px, 100%); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; background: var(--bk-card); display: block; }
 /* category circles: lift, pink ring and pink label on hover / keyboard focus */
 .bk-category-strip a { transition: color .2s ease; }
 .bk-root .bk-category-strip img, .bk-category-strip .bk-circle-empty { transition: transform .25s ease, box-shadow .25s ease; }

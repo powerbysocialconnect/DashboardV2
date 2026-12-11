@@ -334,6 +334,29 @@ test("resolveTokenColorDisplay resolves color-mix border formulas to accurate sw
   assert.equal(plainHexDefault.canResetToAuto, false);
 });
 
+test("automatic var() colour defaults show the real theme colour, also when the saved value is empty", () => {
+  const palette = { accent: "#F27BA8", text: "#111111", background: "#FFFFFF" };
+  for (const value of ["var(--pc-accent)", "", undefined]) {
+    const info = resolveTokenColorDisplay(value, "var(--pc-accent)", palette);
+    assert.equal(info.isAutoCss, true);
+    assert.equal(info.autoLabel, "Auto (accent colour)");
+    assert.equal(info.swatchHex, "#f27ba8");
+    assert.equal(info.canResetToAuto, true);
+  }
+  const textAuto = resolveTokenColorDisplay("", "var(--pc-text)", palette);
+  assert.equal(textAuto.autoLabel, "Auto (text colour)");
+  assert.equal(textAuto.swatchHex, "#111111");
+
+  const custom = resolveTokenColorDisplay("#123456", "var(--pc-accent)", palette);
+  assert.equal(custom.isAutoCss, false);
+  assert.equal(custom.swatchHex, "#123456");
+  assert.equal(custom.canResetToAuto, true);
+
+  // A plain empty colour with no automatic default keeps the old behaviour.
+  const plainEmpty = resolveTokenColorDisplay("", "", palette);
+  assert.equal(plainEmpty.isAutoCss, false);
+});
+
 test("Design Token font picker and buttonStyle options stay valid and typo-safe", () => {
   assert.deepEqual(
     BUTTON_STYLE_OPTIONS.map((o) => o.value),

@@ -433,6 +433,13 @@ export function ThemeEditor({
     void persistSave();
   }
 
+  const tokenValuesWithDefaults: Record<string, unknown> = {
+    ...Object.fromEntries(
+      (themeDef?.editableTokens ?? []).map((t) => [t.key, t.defaultValue])
+    ),
+    ...tokens,
+  };
+
   async function persistSave() {
     setConfirmThemeSwitchOpen(false);
     setSaving(true);
@@ -884,6 +891,7 @@ export function ThemeEditor({
                           categories={categories}
                           products={products}
                           uploadEndpoint={uploadEndpoint}
+                          tokenValues={tokenValuesWithDefaults}
                           onReset={() => handleResetSection(section.id)}
                           onChange={(key, val) =>
                             updateSectionField(section.id, key, val)

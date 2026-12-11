@@ -10,8 +10,12 @@
  *   ignores a slug taken in the meantime, so running it twice makes no copies;
  * - the plan's page limit is respected: pages that do not fit are skipped (their links stay
  *   hidden on the live store, as before);
- * - starter text makes no claims: no programme, reviews, shops or delivery promises the
- *   store may not have. It points customers at the store's contact email instead.
+ * - starter text makes no claims: no programme, gift card, reviews, shops or delivery promises
+ *   the store may not have. Offer pages (gift cards, loyalty) say they are placeholders for the
+ *   owner to fill in or unpublish; the rest point customers at the store's public contact email;
+ * - the owner's account email is never published. Contacts gets the storefront contact form,
+ *   which delivers to the owner's inbox (and email) server-side, so a store without a public
+ *   contact email still has a working way to be reached and no broken sentence.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkPageLimit } from "@/lib/stores/ownerPages";
@@ -27,7 +31,11 @@ export interface StarterStore {
 interface StarterCopy {
   slug: string;
   body: (store: { name: string; email: string; description: string }) => string[];
+  /** Adds the storefront contact form below the text. */
+  contactForm?: boolean;
 }
+
+const placeholder = (what: string) => [`This page is a placeholder. Add your ${what} details here, or unpublish it.`];
 
 const contactLine = (email: string, lead: string) => (email ? `${lead} ${email}.` : "");
 
@@ -49,17 +57,11 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   },
   "Gift Card": {
     slug: "gift-card",
-    body: ({ name, email }) => [
-      `Ask us about gift cards for ${name}.`,
-      contactLine(email, "Email us at"),
-    ],
+    body: () => placeholder("gift card"),
   },
   "Loyalty Program": {
     slug: "loyalty-program",
-    body: ({ email }) => [
-      "Ask us about rewards for returning customers.",
-      contactLine(email, "Email us at"),
-    ],
+    body: () => placeholder("loyalty program"),
   },
   "About Us": {
     slug: "about-us",
@@ -77,7 +79,12 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   },
   Contacts: {
     slug: "contacts",
-    body: ({ name, email }) => [email ? `You can reach ${name} at ${email}.` : `Get in touch with ${name}.`],
+    body: ({ name, email }) => [
+      email
+        ? `You can reach ${name} at ${email}, or send us a message with the form below.`
+        : "Send us a message with the form below.",
+    ],
+    contactForm: true,
   },
   Stores: {
     slug: "stores",
@@ -94,6 +101,8 @@ export interface StarterPageDraft {
   title: string;
   slug: string;
   content: string;
+  /** Storefront contact form below the text; `email` is the store's public contact email or "". */
+  contactForm?: { email: string };
 }
 
 /** The starter page for one sample label, or null when no starter text exists for it. */
@@ -104,7 +113,7 @@ export function starterPageDraft(label: string, store: StarterStore): StarterPag
   const email = (store.contact_email ?? "").trim();
   const description = (store.description ?? "").trim();
   const content = copy.body({ name, email, description }).filter(Boolean).join("\n");
-  return { title: label, slug: copy.slug, content };
+  return { title: label, slug: copy.slug, content, ...(copy.contactForm ? { contactForm: { email } } : {}) };
 }
 
 /**
@@ -142,6 +151,18 @@ export function starterPageSections(draft: StarterPageDraft) {
       content: draft.content,
       content_doc: plainTextToTiptapDoc(draft.content),
     },
+    ...(draft.contactForm
+      ? [
+          {
+            id: `starter-${draft.slug}-form`,
+            type: "contact_form",
+            form_heading: "Send us a message",
+            email: draft.contactForm.email,
+            phone: "",
+            address: "",
+          },
+        ]
+      : []),
   ];
 }
 

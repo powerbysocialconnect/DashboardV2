@@ -5,6 +5,7 @@ import {
   ensureThemeStarterPages,
   planStarterPages,
   starterPageDraft,
+  starterPageSections,
 } from "@/lib/themes/starterPages";
 import { findStorePageFor } from "@/lib/themes/samplePageLinks";
 import { ownerPageContent, ownerPageContentPatch, withOwnerPageContent } from "@/lib/stores/ownerPages";
@@ -96,7 +97,11 @@ test("starter pages are created once and never overwrite or duplicate the owner'
   assert.equal(gift.is_published, true);
   assert.equal(gift.show_in_footer, true);
   assert.equal(gift.show_in_header, false);
-  assert.equal(ownerPageContent(gift.content_json), "Ask us about gift cards for Rose Lab.\n\nEmail us at hello@roselab.test.");
+  assert.equal(ownerPageContent(gift.content_json), "This page is a placeholder. Add your gift card details here, or unpublish it.");
+  // Contacts gets a working contact form under its text.
+  const contacts = after.find((p) => p.slug === "contacts")!;
+  assert.deepEqual(contacts.content_json.map((s: any) => s.type), ["text", "contact_form"]);
+  assert.equal(contacts.content_json[1].email, "hello@roselab.test");
 
   // Running it again makes no copies.
   const second = await ensureThemeStarterPages(client, "s1", BK_LABELS);
@@ -130,13 +135,24 @@ test("starter text makes no claims and falls back to the store name", () => {
     const withEmail = starterPageDraft(label, STORE)!;
     const bare = starterPageDraft(label, noEmail)!;
     for (const text of [withEmail.content, bare.content]) {
-      assert.doesNotMatch(text, /free|points|stars|rated|award|\d+%|days|guarantee|branches|locations/i, `${label}: ${text}`);
+      assert.doesNotMatch(text, /free|points|stars|rated|award|\d+%|days|guarantee|branches|locations|ask us about|offer|available/i, `${label}: ${text}`);
       assert.doesNotMatch(text, /undefined|null|\{|\}/);
     }
     assert.ok(!bare.content.includes("@"));
   }
-  assert.match(starterPageDraft("Gift Card", noEmail)!.content, /our store/);
-  assert.equal(starterPageDraft("Contacts", STORE)!.content, "You can reach Rose Lab at hello@roselab.test.");
+  assert.match(starterPageDraft("Delivery", noEmail)!.content, /our store/);
+  // Offer pages say they are placeholders, with or without an email.
+  for (const label of ["Gift Card", "Loyalty Program"]) {
+    assert.match(starterPageDraft(label, STORE)!.content, /^This page is a placeholder\. .* or unpublish it\.$/);
+  }
+  // Contacts: public email when set; otherwise a whole sentence pointing at the form, and the
+  // form carries no email (the owner's account email is never published).
+  assert.equal(starterPageDraft("Contacts", STORE)!.content, "You can reach Rose Lab at hello@roselab.test, or send us a message with the form below.");
+  const bareContacts = starterPageDraft("Contacts", noEmail)!;
+  assert.equal(bareContacts.content, "Send us a message with the form below.");
+  assert.deepEqual(bareContacts.contactForm, { email: "" });
+  assert.equal(starterPageSections(bareContacts)[1].email, "");
+  assert.equal(starterPageDraft("Delivery", STORE)!.contactForm, undefined);
   assert.equal(starterPageDraft("About Us", { ...STORE, description: "Small-batch skincare." })!.content.split("\n")[0], "Small-batch skincare.");
   assert.equal(starterPageDraft("Unknown", STORE), null);
 });

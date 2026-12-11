@@ -9,6 +9,7 @@ import type {
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
+import { extractStoredSectionOrder, orderThemeSections } from "@/lib/themes/sectionOrder";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -66,14 +67,17 @@ function isSchemaDrivenThemeSettings(value: unknown): value is ThemeConfigData {
 
 function mapResolvedSectionsToHomepageLayout(
   themeCode: string,
-  sections: Record<string, Record<string, unknown>>
+  sections: Record<string, Record<string, unknown>>,
+  sectionOrder?: string[]
 ): HomepageSection[] {
   const themeDef = getThemeByCode(themeCode);
   if (!themeDef) return [];
 
-  return themeDef.editableSections.map((def) => {
+  const orderedDefs = orderThemeSections(themeDef, sectionOrder);
+  return orderedDefs.map((def) => {
     const resolvedSection = sections[def.id] || {};
     return {
+      id: def.id,
       type: def.type as HomepageSection["type"],
       variant: undefined,
       ...(resolvedSection as Record<string, unknown>),
@@ -165,9 +169,15 @@ export async function getStoreConfig(
           showPlatformBadge,
         };
 
+        const sectionOrder = extractStoredSectionOrder(
+          themeDef,
+          rawThemeSettings,
+          themeConfig.homepage_layout
+        );
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
-          resolved.sections as Record<string, Record<string, unknown>>
+          resolved.sections as Record<string, Record<string, unknown>>,
+          sectionOrder
         );
         const siteContent = extractRawSiteContent(rawThemeSettings);
         const filteredLayout = siteMode

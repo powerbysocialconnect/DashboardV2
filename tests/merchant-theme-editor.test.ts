@@ -1,0 +1,239 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildThemeAssetStoragePath,
+  detectImageMagicBytes,
+  MAX_THEME_ASSET_BYTES,
+  validateThemeAssetBuffer,
+} from "@/lib/themes/themeAssetUpload";
+import {
+  extractStoredSectionOrder,
+  isSectionReorderable,
+  normalizeSectionOrder,
+  orderThemeSections,
+} from "@/lib/themes/sectionOrder";
+import { validateThemeConfig } from "@/lib/themes/validateThemeConfig";
+import { saveStoreThemeEditorPayload } from "@/lib/themes/themeConfigService";
+import { getThemeByCode } from "@/lib/themes/registry";
+
+const PNG_BYTES = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+]);
+const JPEG_BYTES = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+const WEBP_BYTES = Buffer.from([
+  0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+]);
+
+test("validateThemeAssetBuffer accepts valid PNG, JPEG, and WebP magic bytes", () => {
+  assert.equal(detectImageMagicBytes(PNG_BYTES), "image/png");
+  assert.equal(detectImageMagicBytes(JPEG_BYTES), "image/jpeg");
+  assert.equal(detectImageMagicBytes(WEBP_BYTES), "image/webp");
+
+  const png = validateThemeAssetBuffer({ buffer: PNG_BYTES, contentType: "image/png" });
+  assert.equal(png.ok, true);
+  if (png.ok) assert.equal(png.ext, "png");
+
+  const jpg = validateThemeAssetBuffer({ buffer: JPEG_BYTES, contentType: "image/jpeg" });
+  assert.equal(jpg.ok, true);
+  if (jpg.ok) assert.equal(jpg.ext, "jpg");
+
+  const webp = validateThemeAssetBuffer({ buffer: WEBP_BYTES, contentType: "image/webp" });
+  assert.equal(webp.ok, true);
+  if (webp.ok) assert.equal(webp.ext, "webp");
+});
+
+test("validateThemeAssetBuffer rejects SVG, non-images, spoofed MIME, and oversized files", () => {
+  const svg = validateThemeAssetBuffer({
+    buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"),
+    contentType: "image/svg+xml",
+  });
+  assert.equal(svg.ok, false);
+  if (!svg.ok) assert.equal(svg.status, 400);
+
+  const textAsPng = validateThemeAssetBuffer({
+    buffer: Buffer.from("not a real png file"),
+    contentType: "image/png",
+  });
+  assert.equal(textAsPng.ok, false);
+  if (!textAsPng.ok) assert.equal(textAsPng.status, 400);
+
+  const wrongMime = validateThemeAssetBuffer({
+    buffer: PNG_BYTES,
+    contentType: "image/jpeg",
+  });
+  assert.equal(wrongMime.ok, false);
+
+  const oversized = validateThemeAssetBuffer({
+    buffer: Buffer.concat([PNG_BYTES, Buffer.alloc(MAX_THEME_ASSET_BYTES)]),
+    contentType: "image/png",
+  });
+  assert.equal(oversized.ok, false);
+  if (!oversized.ok) assert.equal(oversized.status, 413);
+});
+
+test("buildThemeAssetStoragePath forces store-scoped random paths and strips traversal", () => {
+  const p1 = buildThemeAssetStoragePath({
+    storeId: "11111111-2222-4333-8444-555555555555",
+    sectionId: "../../other-store",
+    fieldKey: "desktopImage",
+    ext: "webp",
+  });
+  const p2 = buildThemeAssetStoragePath({
+    storeId: "11111111-2222-4333-8444-555555555555",
+    sectionId: "hero",
+    fieldKey: "desktopImage",
+    ext: "webp",
+  });
+
+  assert.match(p1, /^stores\/11111111-2222-4333-8444-555555555555\/theme\/[a-z0-9_-]+\.webp$/);
+  assert.equal(p1.includes(".."), false);
+  assert.notEqual(p1, p2);
+});
+
+test("normalizeSectionOrder pins header/announcement top, footer bottom, and reorders body", () => {
+  const glowing = getThemeByCode("glowing")!;
+  assert.ok(glowing);
+  assert.equal(isSectionReorderable({ type: "header" }), false);
+  assert.equal(isSectionReorderable({ type: "announcement_bar" }), false);
+  assert.equal(isSectionReorderable({ type: "footer" }), false);
+  assert.equal(isSectionReorderable({ type: "hero" }), true);
+
+  const normalized = normalizeSectionOrder(glowing, [
+    "footer", // ignored from body
+    "newsletter",
+    "hero",
+    "unknown_section",
+    "newsletter", // duplicate ignored
+  ]);
+
+  assert.equal(normalized[0], "announcement_bar");
+  assert.equal(normalized[1], "header");
+  assert.equal(normalized[2], "newsletter");
+  assert.equal(normalized[3], "hero");
+  assert.equal(normalized[normalized.length - 1], "footer");
+
+  const orderedDefs = orderThemeSections(glowing, normalized);
+  assert.equal(orderedDefs.length, glowing.editableSections.length);
+
+  const extracted = extractStoredSectionOrder(glowing, { sectionOrder: normalized }, []);
+  assert.deepEqual(extracted, normalized);
+});
+
+test("validateThemeConfig rejects javascript: and protocol-relative // URLs", () => {
+  const glowing = getThemeByCode("glowing")!;
+  const bad = validateThemeConfig(glowing, {
+    tokens: {},
+    sections: {
+      hero: {
+        desktopImage: "//evil.example/track.png",
+        ctaLink: "javascript:alert(1)",
+      },
+    },
+  });
+  assert.equal(bad.valid, false);
+  assert.equal(bad.errors.length >= 2, true);
+
+  const good = validateThemeConfig(glowing, {
+    tokens: {},
+    sections: {
+      hero: {
+        desktopImage: "https://example.com/banner.webp",
+        ctaLink: "/collections/all",
+      },
+    },
+  });
+  assert.equal(good.valid, true);
+});
+
+test("saveStoreThemeEditorPayload enforces plan theme gate for merchants and allows admin", async () => {
+  const updates: Array<{ table: string; patch: Record<string, unknown> }> = [];
+  const fakeAdmin: any = {
+    rpc: async () => ({ data: null, error: null }),
+    from(table: string) {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                maybeSingle: async () => {
+                  if (table === "stores") {
+                    return {
+                      data: {
+                        id: "store-1",
+                        owner_id: "user-1",
+                        subdomain: "demo",
+                        logo_url: null,
+                        current_plan_name: "starter",
+                        public_status: "live",
+                      },
+                      error: null,
+                    };
+                  }
+                  if (table === "store_theme_configs") {
+                    return {
+                      data: {
+                        id: "cfg-1",
+                        theme_code: "core",
+                        theme_settings: null,
+                        homepage_layout: [],
+                      },
+                      error: null,
+                    };
+                  }
+                  return { data: null, error: null };
+                },
+              };
+            },
+          };
+        },
+        update(patch: Record<string, unknown>) {
+          updates.push({ table, patch });
+          return { eq: async () => ({ error: null }) };
+        },
+        insert: async () => ({ error: null }),
+      };
+    },
+  };
+
+  // Merchant on starter plan trying to switch to rosethimble (tier 2) -> 403
+  const blocked = await saveStoreThemeEditorPayload(fakeAdmin, {
+    storeId: "store-1",
+    actorUserId: "user-1",
+    isAdmin: false,
+    themeCode: "rosethimble",
+    tokens: {},
+    sections: {},
+  });
+  assert.equal(blocked.ok, false);
+  if (!blocked.ok) {
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.requiresUpgrade, true);
+  }
+
+  // Merchant on starter plan saving core with logoUrl -> ok + logo synced
+  const allowed = await saveStoreThemeEditorPayload(fakeAdmin, {
+    storeId: "store-1",
+    actorUserId: "user-1",
+    isAdmin: false,
+    themeCode: "core",
+    tokens: { background: "#FFFFFF" },
+    sections: { announcement_bar: { enabled: true, text: "Spring Sale" } },
+    logoUrl: "https://example.com/logo.webp",
+  });
+  assert.equal(allowed.ok, true);
+  assert.equal(
+    updates.some((u) => u.table === "stores" && u.patch.logo_url === "https://example.com/logo.webp"),
+    true
+  );
+
+  // Admin can save rosethimble for the same store -> ok
+  const adminAllowed = await saveStoreThemeEditorPayload(fakeAdmin, {
+    storeId: "store-1",
+    actorUserId: "admin-1",
+    isAdmin: true,
+    themeCode: "rosethimble",
+    tokens: {},
+    sections: {},
+  });
+  assert.equal(adminAllowed.ok, true);
+});

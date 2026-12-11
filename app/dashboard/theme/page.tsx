@@ -21,6 +21,7 @@ import {
   Loader2,
   Sparkles,
   AlertCircle,
+  SlidersHorizontal,
 } from "lucide-react";
 import type { Store } from "@/types/database";
 import { getAllThemes } from "@/lib/themes/registry";
@@ -155,14 +156,24 @@ export default function ThemePage() {
             Switch your storefront theme anytime without losing products or orders.
           </p>
         </div>
-        {liveStoreUrl && (
-          <Button asChild variant="outline">
-            <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
-              Preview Live Store
-              <ExternalLink className="ml-2 h-4 w-4" />
-            </a>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {store && (
+            <Button asChild data-testid="customize-sections-cta">
+              <Link href="/dashboard/theme/editor">
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
+                Customise sections
+              </Link>
+            </Button>
+          )}
+          {liveStoreUrl && (
+            <Button asChild variant="outline">
+              <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
+                Preview Live Store
+                <ExternalLink className="ml-2 h-4 w-4" />
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
 
       {statusMessage && (
@@ -362,6 +373,17 @@ export default function ThemePage() {
                         </Badge>
                       ))}
                     </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+                    <p className="text-xs text-muted-foreground">
+                      Edit text, upload images, toggle visibility, and reorder homepage sections.
+                    </p>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/dashboard/theme/editor">
+                        <SlidersHorizontal className="mr-2 h-3.5 w-3.5" />
+                        Customise sections
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </CardContent>

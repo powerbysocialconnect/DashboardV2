@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { getThemeByCode } from "@/lib/themes/registry";
-import { validateThemeConfig, sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
-import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
-import { logStoreAction } from "@/lib/admin/logStoreAction";
-import type { ThemeConfigData } from "@/lib/themes/types";
+import {
+  loadStoreThemeEditorPayload,
+  saveStoreThemeEditorPayload,
+} from "@/lib/themes/themeConfigService";
 
-async function requireAdmin(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
-  const { data: { user } } = await supabase.auth.getUser();
+async function requireAdmin(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>
+) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized", status: 401 } as const;
 
   const { data: profile } = await supabase
@@ -22,9 +25,12 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createServerSupa
 
 /**
  * GET /api/admin/stores/[id]/theme-config
- * Returns the store's current theme config merged with schema defaults.
+ * Returns the store's current theme config merged with schema defaults, sectionOrder, logoUrl, categories, and products.
  */
-export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
+export async function GET(
+  _request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
   const params = await props.params;
   try {
     const supabase = await createServerSupabaseClient();
@@ -34,42 +40,12 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
     }
 
     const adminClient = createAdminClient();
-    const storeId = params.id;
-
-    const { data: themeConfig } = await adminClient
-      .from("store_theme_configs")
-      .select("*")
-      .eq("store_id", storeId)
-      .maybeSingle();
-
-    const themeCode = themeConfig?.theme_code || "core";
-    const themeDef = getThemeByCode(themeCode);
-
-    if (!themeDef) {
-      return NextResponse.json({
-        themeConfig,
-        themeCode,
-        themeDefinition: null,
-        resolvedConfig: null,
-      });
+    const payload = await loadStoreThemeEditorPayload(adminClient, params.id);
+    if (!payload) {
+      return NextResponse.json({ error: "Store not found" }, { status: 404 });
     }
 
-    const storedSettings = themeConfig?.theme_settings as ThemeConfigData | null;
-    const sanitized = storedSettings
-      ? sanitizeStoredConfig(themeDef, {
-          tokens: storedSettings.tokens,
-          sections: storedSettings.sections,
-        })
-      : null;
-
-    const resolvedConfig = mergeThemeConfigWithDefaults(themeDef, sanitized);
-
-    return NextResponse.json({
-      themeConfig,
-      themeCode,
-      themeDefinition: themeDef,
-      resolvedConfig,
-    });
+    return NextResponse.json(payload);
   } catch (err: unknown) {
     console.error("[theme-config GET]", err);
     return NextResponse.json(
@@ -81,12 +57,13 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 
 /**
  * PUT /api/admin/stores/[id]/theme-config
- * Save updated theme config (tokens + sections) for a store.
- * Admin-only. Validates payload against theme schema before saving.
- *
- * Body: { themeCode: string, tokens: Record<string, unknown>, sections: Record<string, Record<string, unknown>> }
+ * Save updated theme config (tokens + sections + sectionOrder + logoUrl) for any store.
+ * Admin-only. Validates payload against theme schema and logs the edit before saving.
  */
-export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
   const params = await props.params;
   try {
     const supabase = await createServerSupabaseClient();
@@ -96,90 +73,33 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     }
 
     const body = await request.json();
-    const { themeCode, tokens, sections } = body as {
-      themeCode: string;
-      tokens: Record<string, unknown>;
-      sections: Record<string, Record<string, unknown>>;
-    };
-
-    if (!themeCode || typeof themeCode !== "string") {
-      return NextResponse.json({ error: "themeCode is required" }, { status: 400 });
-    }
-
-    const themeDef = getThemeByCode(themeCode);
-    if (!themeDef) {
-      return NextResponse.json({ error: `Unknown theme: ${themeCode}` }, { status: 400 });
-    }
-
-    const validation = validateThemeConfig(themeDef, {
-      tokens: tokens || {},
-      sections: sections || {},
+    const adminClient = createAdminClient();
+    const result = await saveStoreThemeEditorPayload(adminClient, {
+      storeId: params.id,
+      actorUserId: auth.user.id,
+      isAdmin: true,
+      themeCode: body?.themeCode,
+      tokens: body?.tokens,
+      sections: body?.sections,
+      sectionOrder: body?.sectionOrder,
+      logoUrl: body?.logoUrl,
     });
 
-    if (!validation.valid) {
+    if (!result.ok) {
       return NextResponse.json(
         {
-          error: "Validation failed",
-          details: validation.errors,
+          error: result.error,
+          ...(result.details ? { details: result.details } : {}),
         },
-        { status: 422 }
+        { status: result.status }
       );
     }
 
-    const adminClient = createAdminClient();
-    const storeId = params.id;
-
-    const configPayload: ThemeConfigData = {
-      themeCode,
-      version: themeDef.version,
-      tokens: validation.sanitized.tokens,
-      sections: validation.sanitized.sections,
-    };
-
-    const { data: existing } = await adminClient
-      .from("store_theme_configs")
-      .select("id, theme_code, theme_settings")
-      .eq("store_id", storeId)
-      .maybeSingle();
-
-    if (existing) {
-      const { error } = await adminClient
-        .from("store_theme_configs")
-        .update({
-          theme_code: themeCode,
-          theme_settings: configPayload,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("store_id", storeId);
-
-      if (error) throw error;
-    } else {
-      const { error } = await adminClient
-        .from("store_theme_configs")
-        .insert({
-          store_id: storeId,
-          theme_code: themeCode,
-          theme_settings: configPayload,
-          homepage_layout: [],
-        });
-
-      if (error) throw error;
-    }
-
-    await logStoreAction(adminClient, {
-      store_id: storeId,
-      action: "theme_config_updated",
-      details: {
-        theme_code: themeCode,
-        before: existing
-          ? { theme_code: existing.theme_code, theme_settings: existing.theme_settings }
-          : null,
-        after: { theme_code: themeCode, theme_settings: configPayload },
-      },
-      performed_by: auth.user.id,
+    return NextResponse.json({
+      success: true,
+      themeCode: result.themeCode,
+      sectionOrder: result.sectionOrder,
     });
-
-    return NextResponse.json({ success: true });
   } catch (err: unknown) {
     console.error("[theme-config PUT]", err);
     return NextResponse.json(

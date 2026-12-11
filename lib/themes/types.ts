@@ -153,6 +153,7 @@ export interface ThemeConfigData {
   version: number;
   tokens: Record<string, unknown>;
   sections: Record<string, ThemeSectionConfigData>;
+  sectionOrder?: string[];
 }
 
 export interface ThemeSectionConfigData {

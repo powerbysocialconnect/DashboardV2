@@ -73,8 +73,10 @@ test("v2 top-level productPage, cartDrawer, and reviewsEnabled reach storefront 
   assert.equal(cartCfg.title, "Boutique Bag");
   assert.equal(cartCfg.upsellHeading, "Pair it with");
   assert.equal(cartCfg.deliveryNoteText, "Tracked courier delivery.");
-  // Unsaved cart fields keep theme defaults
-  assert.equal(cartCfg.freeDeliveryThreshold, glowing.cartDrawer?.freeDeliveryThreshold);
+  // Live stores hide unsaved sample thresholds; preview keeps theme defaults
+  assert.equal(cartCfg.freeDeliveryThreshold, 0);
+  const previewCartCfg = resolveCartDrawerConfig(glowing, effectiveSettings as unknown as Record<string, unknown>, undefined, true);
+  assert.equal(previewCartCfg.freeDeliveryThreshold, glowing.cartDrawer?.freeDeliveryThreshold);
 
   assert.equal(
     resolveReviewsEnabled(glowing, effectiveSettings as unknown as Record<string, unknown>),

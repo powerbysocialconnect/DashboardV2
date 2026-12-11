@@ -54,9 +54,7 @@ test("getStoreConfig gates on the caller client but reads theme config with the 
   // Public-access gate stays on the caller's client.
   assert.match(source, /await supabase\s*\.from\("stores"\)/);
   // Theme config read goes through the service-role client.
-  assert.match(
-    source,
-    /readStoreThemeConfig\(createAdminClient\(\), storeId\)/
-  );
+  assert.match(source, /const adminClient = createAdminClient\(\);/);
+  assert.match(source, /readStoreThemeConfig\(adminClient, storeId\)/);
   assert.doesNotMatch(source, /supabase\s*\.from\("store_theme_configs"\)/);
 });

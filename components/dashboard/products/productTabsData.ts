@@ -9,6 +9,7 @@ import {
 } from "@/lib/products/resolveTabs";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { resolveProductPageConfig } from "@/lib/themes/storefrontConfig";
+import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { isBlankHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 
@@ -86,9 +87,14 @@ export async function loadActiveThemeConfig(supabase: SupabaseClient, storeId: s
   const code = (data?.theme_code as string | undefined) || "core";
   const raw = data?.theme_settings as Record<string, unknown> | null | undefined;
   const schemaDriven = !!raw && typeof raw.themeCode === "string" && typeof raw.version === "number";
+  const settings = raw
+    ? schemaDriven
+      ? (extractV2StorefrontOverrides({ rawThemeSettings: raw }) as Record<string, unknown>)
+      : raw
+    : null;
   return {
     themeDef: getThemeByCode(code) || getThemeByCode("core") || null,
-    settings: raw && !schemaDriven ? raw : null,
+    settings,
   };
 }
 

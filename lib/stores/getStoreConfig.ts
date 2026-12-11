@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/billing/plans";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
+import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import {
   extractRawSiteContent,
@@ -163,11 +164,14 @@ export async function getStoreConfig(
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
         const fallback = getFallbackCoreConfig();
-        const mappedSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
-          ...fallback.settings,
-          ...mapTokensToLegacyThemeSettings(resolved.tokens),
+        const mappedSettings = buildV2EffectiveThemeSettings({
+          fallbackSettings: fallback.settings,
+          resolvedTokens: resolved.tokens,
+          resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
+          storedSections: sanitized.sections as Record<string, Record<string, unknown>>,
+          rawThemeSettings: rawThemeSettings as unknown as Record<string, unknown>,
           showPlatformBadge,
-        };
+        });
 
         const sectionOrder = extractStoredSectionOrder(
           themeDef,

@@ -4,6 +4,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
+import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
@@ -142,9 +143,15 @@ export default async function ThemePreviewPage({
     sections: safeSections,
   });
 
+  const v2Overrides = extractV2StorefrontOverrides({
+    resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
+    storedSections: safeSections,
+  });
+
   const settings = {
     ...mapTokensToLegacyThemeSettings(resolved.tokens),
     ...safeTokens,
+    ...v2Overrides,
   };
 
   const requestedOrder =

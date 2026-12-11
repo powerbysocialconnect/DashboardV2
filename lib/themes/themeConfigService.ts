@@ -278,13 +278,46 @@ export async function saveStoreThemeEditorPayload(
     .maybeSingle();
 
   const existingSiteContent = extractRawSiteContent(existing?.theme_settings);
-  const configPayload: ThemeConfigData & { siteContent?: Record<string, unknown> } = {
+  const existingSettingsRecord =
+    existing?.theme_code === themeDef.code &&
+    existing?.theme_settings &&
+    typeof existing.theme_settings === "object" &&
+    !Array.isArray(existing.theme_settings)
+      ? (existing.theme_settings as Record<string, unknown>)
+      : null;
+
+  const configPayload: ThemeConfigData & {
+    siteContent?: Record<string, unknown>;
+    productPage?: Record<string, unknown>;
+    cartDrawer?: Record<string, unknown>;
+    reviewsEnabled?: boolean;
+  } = {
     themeCode: themeDef.code,
     version: themeDef.version,
     tokens: validation.sanitized.tokens,
     sections: validation.sanitized.sections,
     sectionOrder: normalizedOrder,
   };
+
+  if (existingSettingsRecord) {
+    if (
+      existingSettingsRecord.productPage &&
+      typeof existingSettingsRecord.productPage === "object" &&
+      !Array.isArray(existingSettingsRecord.productPage)
+    ) {
+      configPayload.productPage = existingSettingsRecord.productPage as Record<string, unknown>;
+    }
+    if (
+      existingSettingsRecord.cartDrawer &&
+      typeof existingSettingsRecord.cartDrawer === "object" &&
+      !Array.isArray(existingSettingsRecord.cartDrawer)
+    ) {
+      configPayload.cartDrawer = existingSettingsRecord.cartDrawer as Record<string, unknown>;
+    }
+    if (typeof existingSettingsRecord.reviewsEnabled === "boolean") {
+      configPayload.reviewsEnabled = existingSettingsRecord.reviewsEnabled;
+    }
+  }
 
   if (existingSiteContent) {
     configPayload.siteContent = existingSiteContent;

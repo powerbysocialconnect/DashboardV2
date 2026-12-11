@@ -5,11 +5,7 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
-
-interface FooterLink {
-  label: string;
-  href: string;
-}
+import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
 
 /** Parses "Label | /path" lines typed in the editor. */
 function parseLinkLines(raw: unknown): FooterLink[] {
@@ -26,20 +22,30 @@ function parseLinkLines(raw: unknown): FooterLink[] {
 }
 
 export default function SableAcreFooter() {
-  const { store, footerPages, sections, showPlatformBadge, currency } = useStorefront();
+  const { store, headerPages = [], footerPages = [], sections, showPlatformBadge, currency, isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
+  const storePages = [...headerPages, ...footerPages];
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = footerSection.brandName || store?.name || "";
-  const description: string = footerSection.brandDescription || store?.footer_description || "";
+  const description = String(footerSection.brandDescription || store?.footer_description || "");
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  const columns: { heading: string; links: FooterLink[] }[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
-        .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
-        .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
+        .map((col: any) => {
+          const parsed = parseLinkLines(col?.links)
+            .map((l) => {
+              const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
+              return resolved ? { label: l.label, href: resolved } : null;
+            })
+            .filter((l): l is FooterLink => Boolean(l));
+          return { heading: String(col?.heading ?? ""), links: parsed };
+        })
+        .filter((col: FooterColumn) => col.links.length > 0)
     : [];
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -82,10 +88,22 @@ export default function SableAcreFooter() {
     );
   }
 
+  const visibleColCount = columns.length > 0 ? columns.length : footerPages.length > 0 ? 1 : 0;
+  const gridColsClass =
+    visibleColCount === 0
+      ? "md:grid-cols-1"
+      : visibleColCount === 1
+      ? "md:grid-cols-[1.3fr_1fr]"
+      : visibleColCount === 2
+      ? "md:grid-cols-[1.3fr_repeat(2,1fr)]"
+      : visibleColCount === 3
+      ? "md:grid-cols-[1.3fr_repeat(3,1fr)]"
+      : "md:grid-cols-[1.3fr_repeat(4,1fr)]";
+
   return (
     <footer className="bg-[var(--pc-surface)] pb-8 pt-12 md:pt-14">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8 lg:px-12">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)]">
+        <div className={`grid grid-cols-1 gap-10 ${gridColsClass}`}>
           <div className="space-y-3">
             <Link href={getStoreLink("/")} className="inline-block">
               {store?.logo_url ? (

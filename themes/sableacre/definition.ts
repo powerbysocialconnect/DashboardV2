@@ -51,9 +51,9 @@ export const sableacreTheme: ThemeDefinition = {
     reviewsPanelStyle: "strip",
     badgeStyle: "pill",
     soldOutStyle: "strike-label",
-    trustRowEnabled: true,
+    trustRowEnabled: false,
     trustRowStyle: "text",
-    trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+    trustRowItems: [],
     relatedHeading: "You may also like",
     relatedCtaLabel: "Explore all",
     relatedCount: 3,
@@ -63,9 +63,9 @@ export const sableacreTheme: ThemeDefinition = {
     cartType: "drawer",
     title: "Your bag",
     freeDeliveryEnabled: true,
-    freeDeliveryThreshold: 75,
-    freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
-    freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
+    freeDeliveryThreshold: 0,
+    freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
+    freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
     orderNoteEnabled: true,
     orderNoteLabel: "Order note",
     upsellEnabled: true,
@@ -90,12 +90,13 @@ export const sableacreTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultEnabled: false,
+      defaultText: "New seasonal edit available now",
       defaultBg: "#332A22",
       defaultTextColor: "#FFFFFF",
       marquee: true,
       marqueeDefault: true,
-      marqueeSecondText: "Easy returns",
+      marqueeSecondText: "",
     }),
 
     withFieldDefaults(
@@ -133,10 +134,10 @@ export const sableacreTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: true,
+        defaultEnabled: false,
         defaults: [
-          { title: "UK DELIVERY", subtitle: "" },
-          { title: "EASY RETURNS", subtitle: "" },
+          { title: "THE COLLECTION", subtitle: "" },
+          { title: "CURATED EDIT", subtitle: "" },
           { title: "SHOP THE COLLECTION", subtitle: "" },
         ],
       }),
@@ -158,9 +159,9 @@ export const sableacreTheme: ThemeDefinition = {
     }),
 
     createPromotionalBannerSection({
-      defaultHeading: "The Dune ritual",
-      defaultSubheading: "Massage Dune Barrier Cream onto freshly cleansed skin.",
-      defaultCtaLabel: "Shop Dune →",
+      defaultHeading: "Featured ritual",
+      defaultSubheading: "Daily essentials chosen for calm, considered routines.",
+      defaultCtaLabel: "Shop collection →",
       defaultCtaLink: "/collections/all",
       defaultImage: "/themes/sableacre/editorial.webp",
       defaultPanelColor: "#E9DFCD",
@@ -205,7 +206,7 @@ export const sableacreTheme: ThemeDefinition = {
     ),
 
     createTestimonialsSection({
-      defaultEnabled: true,
+      defaultEnabled: false,
       defaultHeading: "Kind words",
       variants: [
         { label: "Quotes", value: "quotes" },
@@ -214,22 +215,12 @@ export const sableacreTheme: ThemeDefinition = {
       defaultVariant: "quotes",
     }),
 
-    withFieldDefaults(
-      createSocialGallerySection({
-        defaultEnabled: true,
-        defaultHeading: "Follow along",
-        defaultHandle: "",
-        imageCount: 6,
-      }),
-      {
-        image1: "/themes/sableacre/hero.webp",
-        image2: "/themes/sableacre/card-1.webp",
-        image3: "/themes/sableacre/card-2.webp",
-        image4: "/themes/sableacre/category-4.webp",
-        image5: "/themes/sableacre/card-4.webp",
-        image6: "/themes/sableacre/card-3.webp",
-      }
-    ),
+    createSocialGallerySection({
+      defaultEnabled: false,
+      defaultHeading: "Follow along",
+      defaultHandle: "",
+      imageCount: 6,
+    }),
 
     createNewsletterSection({
       defaultHeading: "Get collection updates",
@@ -253,7 +244,7 @@ export const sableacreTheme: ThemeDefinition = {
     withFieldDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "Collection updates\nUnited Kingdom · GBP",
+        defaultBrandDescription: "",
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [

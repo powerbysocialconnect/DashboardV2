@@ -30,7 +30,14 @@ for (const def of [rosethimbleTheme]) {
   test(`${def.code}: fresh-store defaults carry no delivery or returns claims`, () => {
     const config = buildDefaultThemeConfig(def);
     const hits: string[] = [];
-    for (const [path, text] of strings(config, def.code, [])) {
+    const scanned = [
+      ...strings(config, def.code, []),
+      ...strings(def.cartDrawer, `${def.code}.cartDrawer`, []),
+      ...strings(def.productPage, `${def.code}.productPage`, []),
+    ];
+    // Cart free-delivery messages show only when a real free-delivery rate exists.
+    const exempt = /freeDelivery(Remaining|Unlocked)Message$/;
+    for (const [path, text] of scanned.filter(([p]) => !exempt.test(p))) {
       for (const re of OFFER_CLAIMS) if (re.test(text)) hits.push(`${path}: "${text.slice(0, 80)}"`);
     }
     assert.deepEqual(hits, []);

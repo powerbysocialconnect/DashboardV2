@@ -28,9 +28,9 @@ function strings(value: unknown, path: string, out: Array<[string, string]>) {
 
 for (const def of [motionTheme]) {
   test(`${def.code}: fresh-store defaults carry no delivery or returns claims`, () => {
-    const { sections } = buildDefaultThemeConfig(def);
+    const config = buildDefaultThemeConfig(def);
     const hits: string[] = [];
-    for (const [path, text] of strings(sections, def.code, [])) {
+    for (const [path, text] of strings(config, def.code, [])) {
       for (const re of OFFER_CLAIMS) if (re.test(text)) hits.push(`${path}: "${text.slice(0, 80)}"`);
     }
     assert.deepEqual(hits, []);

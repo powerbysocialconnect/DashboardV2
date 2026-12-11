@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sableacreTheme } from "@/themes/sableacre/definition";
 import { showcase as sableacreShowcase } from "@/themes/sableacre/showcase";
@@ -24,7 +26,10 @@ test("sableacre: fresh store defaults contain no fake delivery, return, or socia
   assert.equal(sableacreTheme.cartDrawer?.freeDeliveryThreshold, 0);
   assert.equal((sections.footer as any).brandDescription, "");
   assert.doesNotMatch(String((sections.promotional_banner as any).heading), /Dune/i);
-  assert.doesNotMatch(JSON.stringify(sections.service_features), /SMALL-BATCH/i);
+  assert.doesNotMatch(JSON.stringify(sections.service_features), /SMALL-BATCH|CAREFULLY SOURCED/i);
+
+  const footerSrc = fs.readFileSync(path.join(process.cwd(), "themes/sableacre/Footer.tsx"), "utf8");
+  assert.match(footerSrc, /footerSection\.brandDescription\s*\|\|\s*store\?\.footer_description/);
 
   // Demo showcase keeps preview-only sections intact.
   assert.equal((sableacreShowcase.sections?.announcement_bar as any)?.enabled, true);

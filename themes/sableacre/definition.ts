@@ -136,7 +136,7 @@ export const sableacreTheme: ThemeDefinition = {
       createServiceFeaturesSection({
         defaultEnabled: false,
         defaults: [
-          { title: "CAREFULLY SOURCED", subtitle: "" },
+          { title: "THE COLLECTION", subtitle: "" },
           { title: "CURATED EDIT", subtitle: "" },
           { title: "SHOP THE COLLECTION", subtitle: "" },
         ],

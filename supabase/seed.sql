@@ -277,8 +277,10 @@ ON CONFLICT (store_id) DO NOTHING;
 
 -- >>> SUPER USER
 -- 9. Local super user: platform admin AND store owner in one login.
---    Owns its own Premium Store test store (super-test) using Beauty Klub, so
---    owner@'s stores and the tests that rely on them are unchanged.
+--    Owns its own Premium Store test store (super-test), so owner@'s stores and
+--    the tests that rely on them are unchanged. It starts on the core theme:
+--    pick Beauty Klub (or any theme) in /dashboard/theme, which fills in that
+--    theme's default sections the same way it does for real merchants.
 --    Idempotent: scripts/preview-super-user.ts re-runs this block on its own
 --    (used after preview:copy-live, which wipes auth.users).
 INSERT INTO auth.users (
@@ -350,7 +352,7 @@ INSERT INTO public.store_theme_configs (
 ) VALUES (
   '22222222-2222-4222-8222-222222222298',
   '22222222-2222-4222-8222-222222222203',
-  'beauty-klub',
+  'core',
   '{}'::jsonb,
   '{}'::jsonb
 )

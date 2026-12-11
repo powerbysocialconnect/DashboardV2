@@ -48,6 +48,33 @@ export function resolveLiveFooterHref(
   return matched ? `/${matched.slug.replace(/^\/+/, "")}` : null;
 }
 
+export interface FooterColumn {
+  heading: string;
+  links: FooterLink[];
+}
+
+/** Appends a "Links" column for any footerPages not already linked by an existing column. */
+export function appendUnlinkedFooterPages(
+  columns: FooterColumn[],
+  footerPages: { title: string; slug: string }[]
+): FooterColumn[] {
+  const normalize = (href: string) => {
+    const clean = href.trim().split("#")[0].replace(/\/+$/, "");
+    return clean.startsWith("/") ? clean : `/${clean}`;
+  };
+  const linked = new Set(columns.flatMap((c) => c.links.map((l) => normalize(l.href))));
+  const extra: FooterLink[] = [];
+  for (const page of footerPages) {
+    if (!page?.slug) continue;
+    const href = `/${page.slug.replace(/^\/+/, "")}`;
+    if (linked.has(normalize(href))) continue;
+    linked.add(normalize(href));
+    extra.push({ label: page.title || page.slug, href });
+  }
+  if (extra.length === 0) return columns;
+  return [...columns, { heading: "Links", links: extra }];
+}
+
 /** Filters Velune sections on live stores so placeholder/empty sections never render without owner content. */
 export function resolveVeluneRenderSection(
   section: Record<string, any>,

@@ -6,7 +6,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { listSocialLinks } from "@/lib/social/links";
 import { veluneTheme } from "@/themes/velune/definition";
 import { showcase as veluneShowcase } from "@/themes/velune/showcase";
-import { resolveVeluneRenderSection, resolveLiveFooterHref } from "@/themes/velune/liveStandard";
+import { appendUnlinkedFooterPages, resolveVeluneRenderSection, resolveLiveFooterHref } from "@/themes/velune/liveStandard";
 
 test("velune: fresh store defaults contain no fake delivery, return, placeholder, or UGC claims", () => {
   const { sections } = mergeThemeConfigWithDefaults(veluneTheme, null);
@@ -78,6 +78,17 @@ test("velune: live store respects enabled newsletter, hides empty social/promo t
     "/contact"
   );
   assert.match(footerSrc, /!isSiteMode\s*&&\s*SHOP_LINKS\.map/);
+
+  // Unlinked owner footerPages appear in an extra column without duplicating pages already linked.
+  const mergedCols = appendUnlinkedFooterPages(
+    [{ heading: "Shop", links: [{ label: "All products", href: "/collections/all" }] }, { heading: "Help", links: [{ label: "Contact", href: "/contact" }] }],
+    [
+      { title: "Contact", slug: "contact" },
+      { title: "Shipping policy", slug: "shipping-policy" },
+    ]
+  );
+  assert.equal(mergedCols.length, 3);
+  assert.deepEqual(mergedCols[2], { heading: "Links", links: [{ label: "Shipping policy", href: "/shipping-policy" }] });
 
   assert.equal(
     resolveVeluneRenderSection({ type: "social_grid", enabled: true }, {

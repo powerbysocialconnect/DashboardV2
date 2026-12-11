@@ -6,7 +6,7 @@ import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefr
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
-import { resolveLiveFooterHref, type FooterLink } from "./liveStandard";
+import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
 
 const SHOP_LINKS = [
   { label: "New arrivals", href: "/collections/all?sort=newest" },
@@ -42,7 +42,7 @@ export default function VeluneFooter() {
   const hasSocials =
     footerSection.showSocialLinks !== false && listSocialLinks(store?.social_links).length > 0;
 
-  const columns: { heading: string; links: FooterLink[] }[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
         .map((col: any) => {
           const parsed = parseLinkLines(col?.links)
@@ -53,8 +53,9 @@ export default function VeluneFooter() {
             .filter((l): l is FooterLink => Boolean(l));
           return { heading: String(col?.heading ?? ""), links: parsed };
         })
-        .filter((col: { heading: string; links: FooterLink[] }) => col.links.length > 0)
+        .filter((col: FooterColumn) => col.links.length > 0)
     : [];
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");

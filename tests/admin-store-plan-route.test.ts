@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleAdminStorePlanPut } from "@/app/api/admin/stores/[id]/plan/route";
+import { handleAdminStorePlanPut } from "@/lib/billing/adminStorePlan";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 interface MockStoreState {

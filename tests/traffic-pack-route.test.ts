@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleTrafficPackPost } from "@/app/api/dashboard/stores/[id]/traffic-pack/route";
+import { handleTrafficPackPost } from "@/lib/billing/trafficPack";
 
 function makeDeps(storePlanName: string, profilePlanName: string = storePlanName) {
   let stripeCalled = false;

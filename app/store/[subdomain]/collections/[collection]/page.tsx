@@ -109,6 +109,8 @@ export default async function CollectionPage(props: CollectionPageProps) {
     const onSale = ((data || []) as Product[]).filter(
       (p: any) => Number(p.compare_at_price) > Number(p.price)
     );
+    // No real sale: no sale page either (the theme hides the Sale tab in the same case).
+    if (onSale.length === 0) notFound();
     count = onSale.length;
     products = onSale.slice(offset, offset + ITEMS_PER_PAGE);
   } else {

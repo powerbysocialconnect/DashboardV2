@@ -80,6 +80,7 @@ async function open(page: Page, width: number, pathname = "/"): Promise<Facts> {
 
 let saleProduct: { id: string; compare_at_price: number | null; price: number } | null = null;
 let savedSections: Record<string, any> = {};
+let ready = false;
 let discounts: { id: string; compare_at_price: number | null }[] = [];
 
 async function setSection(id: string, value: any) {
@@ -108,13 +109,15 @@ test.beforeAll(async () => {
     .order("created_at", { ascending: false });
   saleProduct = products?.find((p) => p.compare_at_price != null) ?? products?.[0] ?? null;
   test.skip(!saleProduct, "super-test has no products");
-  // Start from a store without any discount.
-  for (const p of products ?? []) if (p.compare_at_price != null) await db!.from("products").update({ compare_at_price: null }).eq("id", p.id);
+  // Remember every discount first, then start from a store without any discount.
   discounts = (products ?? []).filter((p) => p.compare_at_price != null);
+  ready = true;
+  for (const p of discounts) await db!.from("products").update({ compare_at_price: null }).eq("id", p.id);
 });
 
 test.afterAll(async () => {
-  if (!db) return;
+  // Put back only what this run changed (nothing when setup skipped).
+  if (!db || !ready) return;
   for (const p of discounts) {
     await db.from("products").update({ compare_at_price: p.compare_at_price }).eq("id", p.id);
   }
@@ -140,6 +143,9 @@ test("no sale, no pages: only tabs that lead somewhere, no placeholder links, em
   // Pages without the product list read it themselves: same menu on a collection page.
   const c = await open(page, 1440, "/collections/all");
   expect(c.nav).toEqual(["New Arrivals"]);
+  // No discounted product: the built-in sale page does not exist either.
+  const sale = await page.goto(`${STORE_URL}/collections/sale`);
+  expect(sale?.status()).toBe(404);
 });
 
 test("one discounted product: Sale appears, opens the sale page that lists it", async ({ page }) => {

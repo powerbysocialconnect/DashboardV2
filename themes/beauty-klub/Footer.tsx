@@ -86,7 +86,7 @@ export default function BeautyKlubFooter() {
 
   return (
     <footer
-      id={str(s.anchorId) || undefined}
+      id={str(s.anchorId).replace(/^#/, "") || undefined}
       className="bk-footer"
       data-style={style}
       style={cssVars({ "--bk-footer-bg": s.bgColor, "--bk-footer-text": s.textColor, "--bk-footer-mark": s.wordmarkColor })}

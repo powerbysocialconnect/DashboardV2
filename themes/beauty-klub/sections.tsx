@@ -49,7 +49,7 @@ function BrandStrip({ s }: { s: S }) {
   const href = useBkHref();
   return (
     <section
-      id={str(s.anchorId) || undefined}
+      id={str(s.anchorId).replace(/^#/, "") || undefined}
       className="bk-container bk-brand-strip"
       aria-label={str(s.ariaLabel) || undefined}
       style={cssVars({ "--bk-brand-border": s.borderColor })}
@@ -81,7 +81,7 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
   if (items.length === 0) return null;
   const style = (["dots", "sizes", "plain"].includes(s.cardStyle) ? s.cardStyle : "plain") as CardStyle;
   return (
-    <section id={str(s.anchorId) || undefined} className={`bk-shelf bk-container${s.large ? " bk-shelf-large" : ""}`}>
+    <section id={str(s.anchorId).replace(/^#/, "") || undefined} className={`bk-shelf bk-container${s.large ? " bk-shelf-large" : ""}`}>
       <div className="bk-section-head">
         <h2>{str(s.title)}</h2>
         <a className="bk-icon-button" href={href(s.viewAllUrl)} aria-label={str(s.viewAllLabel) || undefined}>
@@ -118,7 +118,7 @@ function CountdownBanners({ s }: { s: S }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <section id={str(s.anchorId) || undefined} className="bk-container bk-sale" aria-label={str(s.ariaLabel) || undefined}>
+    <section id={str(s.anchorId).replace(/^#/, "") || undefined} className="bk-container bk-sale" aria-label={str(s.ariaLabel) || undefined}>
       {list(s.items).map((item, i) => {
         const left = secondsLeft(item, now);
         return (

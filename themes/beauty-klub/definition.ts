@@ -122,7 +122,7 @@ function shelf(opts: {
     defaultEnabled: true,
     fields: [
       text("title", "Title", opts.title),
-      text("anchorId", "Anchor ID", opts.anchorId, "Lets menu links jump here, e.g. #new"),
+      text("anchorId", "Anchor ID", opts.anchorId, "A short word such as new (no #). Menu links then jump here with /#new"),
       url("viewAllUrl", "View-all link", opts.viewAllUrl ?? "/collections/all"),
       text("viewAllLabel", "View-all label (screen readers)", `Explore ${opts.title.toLowerCase()}`),
       select(
@@ -512,7 +512,7 @@ export const beautyKlubTheme: ThemeDefinition = {
         text("addingLabel", "Adding label", "Adding..."),
         bool("showWishlist", "Show save button", true),
         text("saveLabel", "Save label (screen readers)", "Save"),
-        text("availabilityLabel", "Availability link text", "Availability in stores"),
+        text("availabilityLabel", "Availability link text", "", "Leave empty to hide the link"),
         url("availabilityUrl", "Availability link", "/#footer"),
         bool("showDescription", "Show the product description under the button (desktop)", true),
         text("sizeLineLabel", "Size line label", "Size:"),

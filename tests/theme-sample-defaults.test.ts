@@ -65,6 +65,47 @@ test("beauty-klub: a fresh store's footer matches the demo footer", () => {
   assert.deepEqual(Object.keys(beautyKlubShowcase.sections?.footer ?? {}).sort(), ["brandName", "copyrightText", "wordmarkText"]);
 });
 
+test("beauty-klub: the rest of a fresh store looks like the demo without fake offers or product data", () => {
+  const sections = mergeThemeConfigWithDefaults(beautyKlubTheme, null).sections as Record<string, any>;
+  const nav = sections.category_nav;
+  assert.deepEqual(
+    nav.items.map((l: { label: string }) => l.label),
+    ["Brands", "New Arrivals", "Promotions", "Customer Days", "Stores", "Gift Cards", "Sale"]
+  );
+  assert.equal(nav.highlightLast, true);
+  // The demo uses the same menu as a new store.
+  assert.equal(beautyKlubShowcase.sections?.category_nav, undefined);
+
+  const banners = sections.countdown_banners.items as Array<Record<string, string>>;
+  assert.equal(banners.length, 2);
+  for (const b of banners) {
+    assert.ok(b.image, "banner image");
+    assert.equal(b.url, "/collections/all");
+    assert.equal(b.endsAt, "");
+  }
+
+  // Offers stay off until the owner turns on a real one; the field keeps neutral text.
+  assert.equal(sections.announcement_bar.enabled, false);
+  assert.ok(String(sections.announcement_bar.text).trim());
+  assert.equal(sections.cart_drawer.promoEnabled, false);
+  assert.equal(sections.cart_drawer.deliveryNote, "");
+
+  // No sample product facts: colour dots, size and formula labels come from real options.
+  assert.deepEqual(sections.product_card.swatches, []);
+  assert.equal(sections.product_card.sizes, "");
+  for (const key of ["sizeChip", "formulaLabel", "formulaLabelMobile", "sizeLineValue"]) {
+    assert.equal(sections.product_main[key], "", key);
+  }
+
+  const acc = sections.product_accordions.items as Array<Record<string, any>>;
+  assert.deepEqual(acc.map((a) => a.title), ["Specification", "Review", "Compound", "Application", "Additional information"]);
+  assert.equal(acc[0].source, "description");
+  for (const a of acc.slice(1)) assert.equal(a.body, "", `${a.title} body`);
+  // No placeholder review text anywhere, demo included.
+  const demoAcc = (beautyKlubShowcase.sections?.product_accordions?.items ?? []) as Array<Record<string, any>>;
+  assert.ok(!demoAcc.some((a) => /reviews will appear/i.test(String(a.body))));
+});
+
 test("sample footer links open the store's own page of the same name when it exists", () => {
   const pages = [
     { title: "Shipping", slug: "shipping" },

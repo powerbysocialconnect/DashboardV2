@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext } from "react";
 import { formatPrice } from "@/lib/currency";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
+import { resolveSampleLink } from "@/lib/themes/samplePageLinks";
 
 /* ─── page context (which page, every section incl. the announcement bar) ─── */
 
@@ -76,6 +77,27 @@ export function useBkHref(): (value: unknown) => string {
       return v;
     },
     [getStoreLink]
+  );
+}
+
+/**
+ * Menu links (category menu, footer): a sample "/#footer" link opens the store's own
+ * page of the same name when it exists, and "/#brands" opens the catalog while the
+ * brand strip is off, so no default link jumps to nothing.
+ */
+export function useBkMenuHref(): (link: { label?: unknown; url?: unknown }) => string {
+  const href = useBkHref();
+  const { headerPages, footerPages } = useStorefront();
+  const strip = useBkSection("bk_brand_strip");
+  const brandsOn = strip.type === "bk_brand_strip" && strip.enabled !== false && list(strip.items).length > 0;
+  return useCallback(
+    (link) => {
+      const pages = [...(footerPages ?? []), ...(headerPages ?? [])];
+      let url = resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages);
+      if (!brandsOn && url.trim() === "/#brands") url = "/collections/all";
+      return href(url);
+    },
+    [href, headerPages, footerPages, brandsOn]
   );
 }
 

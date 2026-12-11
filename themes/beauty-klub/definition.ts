@@ -185,9 +185,10 @@ export const beautyKlubTheme: ThemeDefinition = {
 
   editableSections: [
     // G4 announcement bar (rendered under the category nav by the theme header).
-    // Empty by default: only announce offers the store's checkout really applies.
+    // Off by default with neutral sample text: only announce offers the store's checkout really applies.
     createAnnouncementBarSection({
-      defaultText: "",
+      defaultEnabled: false,
+      defaultText: "Free delivery on your first order",
       defaultBg: "",
       defaultTextColor: "",
       extraFields: [
@@ -270,15 +271,19 @@ export const beautyKlubTheme: ThemeDefinition = {
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        // Links to the theme's own shelves only; add sale or offer links when you run one.
+        // Sample menu like the demo (labels only, no offer claims). "/#footer" opens the
+        // store's own page of the same name once it exists; "/#brands" opens the catalog
+        // while the brand strip is off.
         links("items", "Menu items", [
+          { label: "Brands", url: "/#brands" },
           { label: "New Arrivals", url: "/#new" },
-          { label: "Serums & Treatments", url: "/#serums" },
-          { label: "Hair & Scalp", url: "/#hair" },
-          { label: "Body Care", url: "/#body" },
-          { label: "Catalog", url: "/collections/all" },
+          { label: "Promotions", url: "/#sale" },
+          { label: "Customer Days", url: "/#sale" },
+          { label: "Stores", url: "/#footer" },
+          { label: "Gift Cards", url: "/#footer" },
+          { label: "Sale", url: "/#sale" },
         ], 9),
-        bool("highlightLast", "Highlight the last item", false),
+        bool("highlightLast", "Highlight the last item", true),
         text("ariaLabel", "Menu label (screen readers)", "Shop categories"),
       ],
     },
@@ -405,8 +410,8 @@ export const beautyKlubTheme: ThemeDefinition = {
             ),
           ],
           defaultValue: [
-            { image: `${IMG}/campaign-still-life.webp`, imageAlt: "Skincare bottles on pink plinths", url: "/#new", endsAt: "" },
-            { image: `${IMG}/campaign-portrait.webp`, imageAlt: "Close-up portrait of two skincare models", url: "/#new", endsAt: "" },
+            { image: `${IMG}/campaign-still-life.webp`, imageAlt: "Skincare bottles on pink plinths", url: "/collections/all", endsAt: "" },
+            { image: `${IMG}/campaign-portrait.webp`, imageAlt: "Close-up portrait of two skincare models", url: "/collections/all", endsAt: "" },
           ],
         },
       ],
@@ -556,8 +561,15 @@ export const beautyKlubTheme: ThemeDefinition = {
             bool("open", "Open by default", false),
             bool("enabled", "Show", true),
           ],
-          // Only the product's own description by default; empty accordions are hidden.
-          defaultValue: [{ title: "Specification", body: "", source: "description", open: true, enabled: true }],
+          // The demo's titles. Specification shows the product description; the others
+          // stay hidden until the owner adds their text (no sample product facts or reviews).
+          defaultValue: [
+            { title: "Specification", body: "", source: "description", open: true, enabled: true },
+            { title: "Review", body: "", source: "custom", open: false, enabled: true },
+            { title: "Compound", body: "", source: "custom", open: false, enabled: true },
+            { title: "Application", body: "", source: "custom", open: false, enabled: true },
+            { title: "Additional information", body: "", source: "custom", open: false, enabled: true },
+          ],
         },
       ],
     },
@@ -606,10 +618,11 @@ export const beautyKlubTheme: ThemeDefinition = {
           "Show a promo progress bar (only for an offer your checkout really applies)",
           false
         ),
-        num("promoThreshold", "Promo threshold (store currency)", 0, 0, 100000),
-        text("promoReward", "Reward text", ""),
+        // Neutral sample text; the bar stays off until the owner turns on a real offer.
+        num("promoThreshold", "Promo threshold (store currency)", 50, 0, 100000),
+        text("promoReward", "Reward text", "free delivery"),
         text("promoTemplate", "Progress text", "Add {amount} more for {reward}", "{amount} and {reward} are filled in"),
-        text("promoDoneText", "Reached text", ""),
+        text("promoDoneText", "Reached text", "Your bag qualifies for free delivery"),
         text("promoAriaLabel", "Progress bar label (screen readers)", "Progress towards {reward}"),
         text("deliveryNote", "Note under the promo bar", ""),
         bool("showDiscountCode", "Show the discount code field", true),

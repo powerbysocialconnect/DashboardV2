@@ -73,26 +73,17 @@ function demoSections(): Record<string, Record<string, unknown>> {
     },
     // Off like the demo (founder, 11 Dec): the category menu already has these links.
     utility_bar: { enabled: false, rightLabel: "Sale", rightUrl: "/#sale" },
-    category_nav: {
-      items: [
-        { label: "Brands", url: "/#brands" },
-        { label: "New Arrivals", url: "/#new" },
-        { label: "Promotions", url: "/#sale" },
-        { label: "Customer Days", url: "/#sale" },
-        { label: "Stores", url: "/#footer" },
-        { label: "Gift Cards", url: "/#footer" },
-        { label: "Up to 50% off", url: "/#sale" },
-      ],
-      highlightLast: true,
-    },
+    // The category menu is the theme's own default (same as a new store).
     hero_wordmark: { text: "beauty klub" },
     brand_strip: { enabled: true },
     wordmark_divider: { text: "beauty klub" },
-    announcement_bar: { text: "10% off your first order when you spend £100", showOn: "product" },
+    // Off by default on real stores; the demo shows how an offer bar looks.
+    announcement_bar: { enabled: true, text: "10% off your first order when you spend £100", showOn: "product" },
+    // Same images and links as the defaults; the demo adds end dates so the timers show.
     countdown_banners: {
       items: [
-        { image: `${IMG}/campaign-still-life.webp`, imageAlt: "Skincare bottles on pink plinths", url: "/#new", endsAt: fromNow(14, 4, 36, 36) },
-        { image: `${IMG}/campaign-portrait.webp`, imageAlt: "Close-up portrait of two skincare models", url: "/#new", endsAt: fromNow(7, 12, 45, 36) },
+        { image: `${IMG}/campaign-still-life.webp`, imageAlt: "Skincare bottles on pink plinths", url: "/collections/all", endsAt: fromNow(14, 4, 36, 36) },
+        { image: `${IMG}/campaign-portrait.webp`, imageAlt: "Close-up portrait of two skincare models", url: "/collections/all", endsAt: fromNow(7, 12, 45, 36) },
       ],
     },
     product_card: {
@@ -108,7 +99,7 @@ function demoSections(): Record<string, Record<string, unknown>> {
     product_accordions: {
       items: [
         { title: "Specification", body: "", source: "description", open: true, enabled: true },
-        { title: "Review", body: "Reviews will appear here.", source: "custom", open: false, enabled: true },
+        { title: "Review", body: "", source: "custom", open: false, enabled: true },
         { title: "Compound", body: "Ceramides, squalane and oat lipids.", source: "custom", open: false, enabled: true },
         { title: "Application", body: "Massage a small amount into clean skin morning and evening.", source: "custom", open: false, enabled: true },
         { title: "Additional information", body: "50 ml | 1.7 fl. oz.", source: "custom", open: false, enabled: true },

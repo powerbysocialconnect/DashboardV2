@@ -6,7 +6,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SearchPanel } from "./SearchPanel";
-import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkSection, useBrand } from "./shared";
+import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkMenuHref, useBkSection, useBrand } from "./shared";
 
 /** G4: announcement strip, drawn under the category menu. */
 function AnnouncementBar() {
@@ -53,7 +53,7 @@ function UtilityBar() {
 /** G3: category menu; on mobile it opens from the menu button. */
 function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode }) {
   const s = useBkSection("bk_category_nav");
-  const href = useBkHref();
+  const href = useBkMenuHref();
   const items = isOn(s) ? list(s.items) : [];
   if (items.length === 0 && !extras) return null;
   return (
@@ -63,7 +63,7 @@ function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode
       aria-label={str(s.ariaLabel) || undefined}
     >
       {items.map((l, i) => (
-        <a key={`${l.label}-${i}`} href={href(l.url)}>
+        <a key={`${l.label}-${i}`} href={href(l)}>
           {str(l.label)}
         </a>
       ))}

@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { listSocialLinks } from "@/lib/social/links";
-import { isSamplePlaceholder, resolveSampleLink } from "@/lib/themes/samplePageLinks";
-import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkHref, useBkSection, useBrand } from "./shared";
+import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
+import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkMenuHref, useBkSection, useBrand } from "./shared";
 
 /**
  * F4: newsletter. Posts the address to the merchant's own sign-up form URL
@@ -64,11 +64,10 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
 export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
-  const { store, isPreview, headerPages, footerPages } = useStorefront();
-  const bkHref = useBkHref();
-  const pages = [...(footerPages ?? []), ...(headerPages ?? [])];
-  // Sample "/#footer" links open the store's page of the same name once it exists.
-  const href = (l: Record<string, any>) => bkHref(resolveSampleLink(l, pages));
+  const { store, isPreview } = useStorefront();
+  // Sample "/#footer" links open the store's page of the same name once it exists;
+  // "/#brands" opens the catalog while the brand strip is off.
+  const href = useBkMenuHref();
   const newsletterOn = s.showNewsletter === true;
   const appOn = s.showApp === true && Boolean(str(s.appText).trim());
   const appUrl = str(s.appUrl).trim();
@@ -151,7 +150,7 @@ export default function BeautyKlubFooter() {
                 ) : null}
                 {appOn ? (
                   appUrl ? (
-                    <a className="bk-app-card" href={bkHref(appUrl)}>
+                    <a className="bk-app-card" href={href({ url: appUrl })}>
                       <Monogram first={m1} second={m2} />
                       <span>{str(s.appText)}</span>
                     </a>

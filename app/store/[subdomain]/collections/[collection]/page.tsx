@@ -4,7 +4,7 @@ import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
-import { isProductSoldOut } from "@/lib/commerce/productUtils";
+import { getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
 import { productPath } from "@/lib/products/handle";
@@ -225,7 +225,7 @@ function ProductItem({ product, currency, subdomain, showCompare = false }: { pr
   const compareAt = Number((product as any).compare_at_price);
   const struck = showCompare && compareAt > Number(product.price);
   const images = (product.image_urls as string[]) || [];
-  const mainImage = images[0] || "/placeholder-product.png";
+  const mainImage = getProductCardImageSrc(images);
   const hoverImage = images[1] || mainImage;
   const isOutOfStock = isProductSoldOut(product);
 

@@ -1,11 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { cn } from "@/lib/utils";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 
-export function NewsletterSection({ settings = {} }: { settings?: Record<string, any> }) {
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+export function NewsletterSection({
+  settings = {},
+  isPreview: previewOverride,
+}: {
+  settings?: Record<string, any>;
+  isPreview?: boolean;
+}) {
+  const storefront = useStorefrontOptional();
+  const isPreview = previewOverride ?? Boolean(storefront?.isPreview);
+  const form = resolveNewsletterFormConfig(settings, isPreview);
+  if (!form.visible) return null;
 
   const variant = settings.variant || "banner";
   const heading = settings.heading ?? "";
@@ -16,6 +26,9 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
   const fg = settings.textColor || "var(--pc-text)";
   const quote = settings.quote ?? "";
   const quoteCaption = settings.quoteCaption ?? "";
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (isPreview) event.preventDefault();
+  };
 
   if (variant === "split") {
     return (
@@ -29,17 +42,15 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
             {heading && <h2 className="pc-heading text-xl md:text-2xl mb-3">{heading}</h2>}
             {subheading && <p className="mb-3 text-sm opacity-80">{subheading}</p>}
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (email.trim()) setSubmitted(true);
-              }}
+              method="post"
+              action={form.action}
+              onSubmit={handleSubmit}
               className="flex flex-col sm:flex-row gap-2.5"
             >
               <input
                 type="email"
+                name={form.fieldName}
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 placeholder={placeholder}
                 className="pc-input min-h-[44px] h-12 w-full sm:w-auto sm:flex-1 border border-[var(--pc-text)] bg-[var(--pc-bg)] px-4 text-sm text-[var(--pc-text)] rounded-[var(--pc-radius)] focus:outline-none"
               />
@@ -48,10 +59,11 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
                   type="submit"
                   className="pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
                 >
-                  {submitted ? "✓" : buttonLabel}
+                  {buttonLabel}
                 </button>
               )}
             </form>
+            {isPreview && <p role="status" className="mt-3 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
           </div>
         </div>
       </section>
@@ -78,17 +90,15 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
           </p>
         )}
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (email.trim()) setSubmitted(true);
-          }}
+          method="post"
+          action={form.action}
+          onSubmit={handleSubmit}
           className="flex flex-col sm:flex-row gap-4"
         >
           <input
             type="email"
+            name={form.fieldName}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             placeholder={placeholder}
             className="min-h-[44px] h-14 w-full sm:w-auto sm:flex-1 bg-transparent border border-[color-mix(in_srgb,currentColor_20%,transparent)] px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-current transition-colors"
           />
@@ -97,10 +107,11 @@ export function NewsletterSection({ settings = {} }: { settings?: Record<string,
               type="submit"
               className="min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
             >
-              {submitted ? "✓" : buttonLabel}
+              {buttonLabel}
             </button>
           )}
         </form>
+        {isPreview && <p role="status" className="mt-6 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
       </div>
     </section>
   );

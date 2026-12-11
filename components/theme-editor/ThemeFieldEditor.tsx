@@ -1,0 +1,578 @@
+"use client";
+
+import React from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import type {
+  ThemeFieldDefinition,
+  ThemeTokenDefinition,
+  ThemeSectionDefinition,
+} from "@/lib/themes/types";
+import { ImageUploadField } from "./ImageUploadField";
+import {
+  BUTTON_STYLE_OPTIONS,
+  getFontOptionsForValue,
+  resolveTokenColorDisplay,
+} from "@/lib/themes/tokenFieldMeta";
+
+/**
+ * Renders a single field based on its schema definition.
+ */
+function FieldInput({
+  field,
+  value,
+  onChange,
+  categories = [],
+  products = [],
+  contextValues = {},
+  uploadEndpoint,
+  sectionId = "theme",
+  compact = false,
+}: {
+  field: ThemeFieldDefinition | ThemeTokenDefinition;
+  value: unknown;
+  onChange: (val: unknown) => void;
+  categories?: { id: string; name: string }[];
+  products?: { id: string; name: string; category_id?: string | null }[];
+  contextValues?: Record<string, unknown>;
+  uploadEndpoint?: string;
+  sectionId?: string;
+  compact?: boolean;
+}) {
+  const fieldType = field.type;
+  const placeholder =
+    "placeholder" in field ? (field as ThemeFieldDefinition).placeholder : undefined;
+
+  switch (fieldType) {
+    case "font": {
+      const fontOptions = getFontOptionsForValue(value, field.defaultValue);
+      const currentFont = String(value ?? field.defaultValue ?? "").trim();
+      const allowedFonts = new Set(fontOptions.map((o) => o.value));
+      const safeFont = currentFont && allowedFonts.has(currentFont) ? currentFont : "";
+      return (
+        <Select value={safeFont} onValueChange={(v) => onChange(v)}>
+          <SelectTrigger className="w-full max-w-[260px]" data-testid={`token-font-${field.key}`}>
+            <SelectValue placeholder="Choose a font…" />
+          </SelectTrigger>
+          <SelectContent>
+            {fontOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    case "text": {
+      const tokenOpts =
+        "options" in field && Array.isArray(field.options) && field.options.length > 0
+          ? field.options
+          : field.key === "buttonStyle"
+            ? BUTTON_STYLE_OPTIONS
+            : null;
+      if (tokenOpts) {
+        const current = String(value ?? field.defaultValue ?? "");
+        const allowed = new Set(tokenOpts.map((o) => o.value));
+        const safeValue = current && allowed.has(current) ? current : "";
+        return (
+          <Select value={safeValue} onValueChange={(v) => onChange(v)}>
+            <SelectTrigger className="w-full max-w-[220px]" data-testid={`token-select-${field.key}`}>
+              <SelectValue placeholder="Select…" />
+            </SelectTrigger>
+            <SelectContent>
+              {tokenOpts.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      }
+      return (
+        <Input
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={field.key === "radius" ? "w-full max-w-[220px]" : undefined}
+        />
+      );
+    }
+
+    case "textarea":
+    case "richtext":
+      return (
+        <Textarea
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          rows={3}
+        />
+      );
+
+    case "image":
+      return (
+        <ImageUploadField
+          value={String(value ?? "")}
+          onChange={(url) => onChange(url)}
+          uploadEndpoint={uploadEndpoint}
+          fieldKey={field.key}
+          sectionId={sectionId}
+          label={field.label}
+          placeholder={placeholder || "https://… or /uploads/…"}
+          compact={compact}
+        />
+      );
+
+    case "url":
+      return (
+        <Input
+          type="url"
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder || "https://… or /collections/all"}
+        />
+      );
+
+    case "number":
+      return (
+        <Input
+          type="number"
+          value={value !== undefined && value !== null ? String(value) : ""}
+          onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
+          placeholder={placeholder}
+          min={"min" in field ? (field as ThemeFieldDefinition).min : undefined}
+          max={"max" in field ? (field as ThemeFieldDefinition).max : undefined}
+          step={"step" in field ? (field as ThemeFieldDefinition).step : undefined}
+        />
+      );
+
+    case "color": {
+      const colorInfo = resolveTokenColorDisplay(value, field.defaultValue, contextValues);
+      return (
+        <div className="flex flex-wrap items-center gap-2" data-testid={`token-color-${field.key}`}>
+          <input
+            type="color"
+            value={colorInfo.swatchHex}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={`${field.label} swatch`}
+            className="h-9 w-11 shrink-0 cursor-pointer rounded border p-0.5 bg-background"
+          />
+          {colorInfo.isAutoCss ? (
+            <>
+              <div
+                className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-xs text-muted-foreground"
+                title="Automatically derived from your theme colours"
+              >
+                {colorInfo.autoLabel}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 px-2.5 text-xs shrink-0"
+                onClick={() => onChange(colorInfo.swatchHex)}
+              >
+                Custom
+              </Button>
+            </>
+          ) : (
+            <>
+              <Input
+                value={String(value ?? "")}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="#000000"
+                className="w-full max-w-[160px] font-mono text-xs"
+              />
+              {colorInfo.canResetToAuto && typeof field.defaultValue === "string" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onChange(field.defaultValue)}
+                  title="Reset to automatic border colour"
+                >
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                  Auto
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    case "boolean":
+      return (
+        <Switch
+          checked={Boolean(value)}
+          onCheckedChange={(checked) => onChange(checked)}
+        />
+      );
+
+    case "category": {
+      const safe = value ? String(value) : "__all__";
+      return (
+        <Select
+          value={safe}
+          onValueChange={(v) => onChange(v === "__all__" ? undefined : v)}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select Category…" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">All Products (No Filter)</SelectItem>
+            {categories.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    case "product_multi": {
+      const selectedIds = Array.isArray(value) ? (value as string[]) : [];
+      const selectedSet = new Set(selectedIds);
+      const safe = "__pick__";
+      const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
+
+      const availableProducts = selectedCategoryId
+        ? products.filter((p) => {
+            if (p.category_id === selectedCategoryId) return true;
+            const pcArr = (p as { product_categories?: Array<{ category_id?: string }> }).product_categories;
+            if (Array.isArray(pcArr)) {
+              return pcArr.some((link) => link.category_id === selectedCategoryId);
+            }
+            return false;
+          })
+        : products;
+
+      const selectedProducts = selectedIds
+        .map((id) => products.find((p) => p.id === id))
+        .filter(Boolean) as { id: string; name: string }[];
+
+      return (
+        <div className="space-y-2">
+          <Select
+            value={safe}
+            onValueChange={(v) => {
+              if (v === "__pick__") return;
+              if (!selectedSet.has(v)) {
+                onChange([...selectedIds, v]);
+              }
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Add product…" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__pick__">Select product to add…</SelectItem>
+              {availableProducts
+                .filter((p) => !selectedSet.has(p.id))
+                .map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          {selectedCategoryId && (
+            <p className="text-[11px] text-muted-foreground">
+              Showing products from selected category only.
+            </p>
+          )}
+
+          {selectedProducts.length > 0 ? (
+            <div className="space-y-1">
+              {selectedProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded border bg-muted/30 px-2 py-1"
+                >
+                  <span className="text-xs">{p.name}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={() => onChange(selectedIds.filter((id) => id !== p.id))}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">No manual products selected.</p>
+          )}
+        </div>
+      );
+    }
+
+    case "select": {
+      const rawOpts =
+        "options" in field ? (field as ThemeFieldDefinition).options ?? [] : [];
+      const opts = rawOpts.filter((o) => o.value !== "");
+      const current = String(value ?? "");
+      const allowed = new Set(opts.map((o) => o.value));
+      const safeValue = current !== "" && allowed.has(current) ? current : "";
+      return (
+        <Select
+          value={safeValue}
+          onValueChange={(v) => onChange(v)}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select…" />
+          </SelectTrigger>
+          <SelectContent>
+            {opts.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    case "repeater": {
+      const f = field as ThemeFieldDefinition;
+      const items = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+      const itemFields = f.itemFields ?? [];
+      const maxItems = f.maxItems ?? 20;
+
+      const updateItem = (index: number, key: string, val: unknown) => {
+        const updated = [...items];
+        updated[index] = { ...updated[index], [key]: val };
+        onChange(updated);
+      };
+
+      const addItem = () => {
+        const emptyItem: Record<string, unknown> = {};
+        for (const sub of itemFields) {
+          emptyItem[sub.key] = sub.defaultValue ?? "";
+        }
+        onChange([...items, emptyItem]);
+      };
+
+      const removeItem = (index: number) => {
+        onChange(items.filter((_, i) => i !== index));
+      };
+
+      return (
+        <div className="space-y-3">
+          {items.map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-lg border bg-muted/30 p-3 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Item {idx + 1}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => removeItem(idx)}
+                  aria-label={`Remove item ${idx + 1}`}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+              {itemFields.map((sub) => (
+                <div key={sub.key} className="space-y-1">
+                  <Label className="text-xs">{sub.label}</Label>
+                  <FieldInput
+                    field={sub}
+                    value={item[sub.key]}
+                    categories={categories}
+                    products={products}
+                    uploadEndpoint={uploadEndpoint}
+                    sectionId={`${sectionId}_${f.key}_${idx}`}
+                    compact={true}
+                    onChange={(v) => updateItem(idx, sub.key, v)}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+          {items.length < maxItems && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addItem}
+              className="w-full"
+            >
+              <Plus className="mr-2 h-3 w-3" /> Add Item
+            </Button>
+          )}
+        </div>
+      );
+    }
+
+    default:
+      return (
+        <Input
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+  }
+}
+
+/**
+ * Renders a group of token fields (global design variables).
+ */
+export function TokenFieldGroup({
+  tokens,
+  values,
+  onChange,
+  categories = [],
+  products = [],
+  uploadEndpoint,
+}: {
+  tokens: ThemeTokenDefinition[];
+  values: Record<string, unknown>;
+  onChange: (key: string, value: unknown) => void;
+  categories?: { id: string; name: string }[];
+  products?: { id: string; name: string; category_id?: string | null }[];
+  uploadEndpoint?: string;
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+      {tokens.map((token) => (
+        <div key={token.key} className="space-y-1.5">
+          <Label className="text-sm font-medium">{token.label}</Label>
+          {token.helpText && (
+            <p className="text-[11px] text-muted-foreground">{token.helpText}</p>
+          )}
+          <FieldInput
+            field={token}
+            value={values[token.key] ?? token.defaultValue}
+            categories={categories}
+            products={products}
+            contextValues={values}
+            uploadEndpoint={uploadEndpoint}
+            sectionId="tokens"
+            onChange={(v) => onChange(token.key, v)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Renders all fields for a single section, including an optional enabled toggle.
+ */
+export function SectionFieldGroup({
+  section,
+  values,
+  onChange,
+  onReset,
+  categories = [],
+  products = [],
+  uploadEndpoint,
+}: {
+  section: ThemeSectionDefinition;
+  values: Record<string, unknown>;
+  onChange: (key: string, value: unknown) => void;
+  onReset?: () => void;
+  categories?: { id: string; name: string }[];
+  products?: { id: string; name: string; category_id?: string | null }[];
+  uploadEndpoint?: string;
+}) {
+  const showToggle = section.supportsToggle !== false;
+  const isEnabled =
+    values.enabled !== undefined
+      ? Boolean(values.enabled)
+      : section.defaultEnabled !== false;
+  const sourceType = (values.sourceType as string | undefined) || "latest";
+
+  function shouldRenderField(fieldKey: string): boolean {
+    if (fieldKey === "categoryId")
+      return sourceType === "category" || sourceType === "manual";
+    if (fieldKey === "productIds") return sourceType === "manual";
+    return true;
+  }
+
+  return (
+    <div className="space-y-4">
+      {(section.description || onReset) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {section.description || "Customise this section's content and layout."}
+          </p>
+          {onReset && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
+              onClick={onReset}
+            >
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              Reset section to default
+            </Button>
+          )}
+        </div>
+      )}
+
+      {showToggle && (
+        <>
+          <div className="flex items-center justify-between">
+            <Label className="text-sm font-medium">Enable Section</Label>
+            <Switch
+              checked={isEnabled}
+              onCheckedChange={(checked) => onChange("enabled", checked)}
+            />
+          </div>
+          <Separator />
+        </>
+      )}
+
+      <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
+        {section.fields
+          .filter((field) => shouldRenderField(field.key))
+          .map((field) => (
+            <div key={field.key} className="space-y-1.5 mb-4">
+              <Label className="text-sm font-medium">{field.label}</Label>
+              {field.helpText && (
+                <p className="text-[11px] text-muted-foreground">{field.helpText}</p>
+              )}
+              <FieldInput
+                field={field}
+                value={values[field.key] ?? field.defaultValue}
+                categories={categories}
+                products={products}
+                contextValues={values}
+                uploadEndpoint={uploadEndpoint}
+                sectionId={section.id}
+                onChange={(v) => onChange(field.key, v)}
+              />
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}

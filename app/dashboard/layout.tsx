@@ -30,6 +30,7 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const isMessagesPage = pathname === "/dashboard/messages";
+  const isThemeEditorPage = pathname === "/dashboard/theme/editor";
   const supabase = createClient();
 
   useEffect(() => {
@@ -191,7 +192,7 @@ export default function DashboardLayout({
         </div>
       )}
       {isHiddenSiteRoute ? null : children}
-      {isMessagesPage ? null : (
+      {isMessagesPage || isThemeEditorPage ? null : (
         <ProjectChatWidget
           storeId={store?.id}
           onUnreadChange={setUnreadMessages}

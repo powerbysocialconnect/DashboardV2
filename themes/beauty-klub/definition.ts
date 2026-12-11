@@ -171,7 +171,12 @@ export const beautyKlubTheme: ThemeDefinition = {
       label: "Button Style",
       type: "text",
       defaultValue: "soft",
-      helpText: "soft (slightly rounded), pill or square",
+      helpText: "Soft (slightly rounded), pill or square corners",
+      options: [
+        { value: "soft", label: "Soft" },
+        { value: "pill", label: "Pill" },
+        { value: "square", label: "Square" },
+      ],
     },
   ],
 

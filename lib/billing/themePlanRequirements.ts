@@ -1,4 +1,4 @@
-import type { ThemePlanRequirement } from "./plans";
+import { getThemeAccess, type ThemeAccess, type ThemePlanRequirement } from "./plans";
 
 /** One row of the `templates` table, reduced to what theme access needs. */
 export interface TemplatePlanRow {
@@ -41,4 +41,68 @@ export function buildThemePlanRequirements(
       : { source: "none" };
   }
   return result;
+}
+
+/** Anything with a Supabase-style `from()` (the service-role client in routes, a fake in tests). */
+export interface TemplatesReader {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  from(table: string): any;
+}
+
+const CACHE_TTL_MS = 60_000;
+let requirementsCache: { at: number; value: Record<string, ThemePlanRequirement> } | null = null;
+
+/** Test hook: forget the cached templates read. */
+export function resetThemePlanRequirementsCache(): void {
+  requirementsCache = null;
+}
+
+/**
+ * Plan requirement per theme code, read from templates.required_subscription_plans
+ * (set by the founder on pixeocommerce.com) with the given client. Cached for
+ * 60 seconds; a failed read is not cached and marks every theme { source: "error" }.
+ */
+export async function readThemePlanRequirements(
+  client: TemplatesReader,
+  themes: Array<{ code: string; name?: string | null }>
+): Promise<Record<string, ThemePlanRequirement>> {
+  if (requirementsCache && Date.now() - requirementsCache.at < CACHE_TTL_MS) {
+    return requirementsCache.value;
+  }
+  try {
+    const { data, error } = await client
+      .from("templates")
+      .select("name, required_subscription_plans");
+    if (error || !Array.isArray(data)) return buildThemePlanRequirements(null, themes);
+    const value = buildThemePlanRequirements(data as TemplatePlanRow[], themes);
+    requirementsCache = { at: Date.now(), value };
+    return value;
+  } catch {
+    return buildThemePlanRequirements(null, themes);
+  }
+}
+
+/** Access to every theme for one plan: the one rule shared by the picker, the editor and both save routes. */
+export function buildThemeAccessMap(
+  planSlug: string | null | undefined,
+  requirements: Record<string, ThemePlanRequirement>,
+  themes: Array<{ code: string }>
+): Record<string, ThemeAccess> {
+  const map: Record<string, ThemeAccess> = {};
+  for (const theme of themes) {
+    map[theme.code] = getThemeAccess(planSlug, theme.code, requirements[theme.code]);
+  }
+  return map;
+}
+
+/**
+ * The editor's lock for one theme. Uses the server's access map when it has one,
+ * else the same rule with only the built-in fallback.
+ */
+export function editorThemeAccess(
+  themeAccess: Record<string, ThemeAccess> | null | undefined,
+  planSlug: string | null | undefined,
+  code: string
+): ThemeAccess {
+  return themeAccess?.[code] ?? getThemeAccess(planSlug, code);
 }

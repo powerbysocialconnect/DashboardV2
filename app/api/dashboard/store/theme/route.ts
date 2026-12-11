@@ -86,7 +86,7 @@ export async function PUT(request: NextRequest) {
     const access = getThemeAccess(entitlements.planSlug, themeDef.code, requirements[themeDef.code]);
 
     if (!access.allowed) {
-      const requiredPlan = access.requiredPlan || themeDef.minPlan || "a higher plan";
+      const requiredPlan = access.requiredPlan || "a higher plan";
       return NextResponse.json(
         {
           error: `The ${themeDef.name} theme requires ${requiredPlan} or higher.`,

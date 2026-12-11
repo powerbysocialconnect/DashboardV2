@@ -32,7 +32,7 @@ export interface ValidationResult {
 
 export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
-const SAFE_URL_RE = /^(\/[^\s]*|https?:\/\/[^\s]+)$/;
+const SAFE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export function isValidCssColor(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -232,6 +232,22 @@ function validateTokens(
     if (typeof val !== "string" && val !== undefined) {
       errors.push({ path: `tokens.${key}`, message: `Token "${def.label}" must be a string` });
       continue;
+    }
+
+    if (typeof val === "string" && val.length > 0) {
+      const allowedOptions =
+        def.options && def.options.length > 0
+          ? def.options.map((o) => o.value)
+          : def.key === "buttonStyle"
+            ? ["solid", "outline", "pill"]
+            : null;
+      if (allowedOptions && !allowedOptions.includes(val)) {
+        errors.push({
+          path: `tokens.${key}`,
+          message: `Token "${def.label}" value "${val}" is not one of [${allowedOptions.join(", ")}]`,
+        });
+        continue;
+      }
     }
 
     sanitized[key] = val;

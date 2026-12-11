@@ -155,18 +155,43 @@ export async function getStoreStorageUsedMb(
   admin: SupabaseClient,
   storeId: string
 ): Promise<number> {
-  const prefix = `stores/${storeId}/`;
+  const storesPrefix = `stores/${storeId}/`;
+  const legacyPrefix = `${storeId}/`;
   let totalBytes = 0;
 
   try {
-    const { data, error } = await admin
-      .schema("storage")
-      .from("objects")
-      .select("metadata")
-      .eq("bucket_id", "products")
-      .like("name", `${prefix}%`);
-    if (!error && Array.isArray(data)) {
-      for (const row of data) {
+    const [productsRes, themeImagesRes, legacyImagesRes] = await Promise.all([
+      admin
+        .schema("storage")
+        .from("objects")
+        .select("metadata")
+        .eq("bucket_id", "products")
+        .like("name", `${storesPrefix}%`),
+      admin
+        .schema("storage")
+        .from("objects")
+        .select("metadata")
+        .eq("bucket_id", "store-images")
+        .like("name", `${storesPrefix}%`),
+      admin
+        .schema("storage")
+        .from("objects")
+        .select("metadata")
+        .eq("bucket_id", "store-images")
+        .like("name", `${legacyPrefix}%`),
+    ]);
+
+    if (!productsRes.error && Array.isArray(productsRes.data)) {
+      const allRows = [
+        ...productsRes.data,
+        ...(!themeImagesRes.error && Array.isArray(themeImagesRes.data)
+          ? themeImagesRes.data
+          : []),
+        ...(!legacyImagesRes.error && Array.isArray(legacyImagesRes.data)
+          ? legacyImagesRes.data
+          : []),
+      ];
+      for (const row of allRows) {
         const size = Number((row as { metadata?: { size?: number } })?.metadata?.size ?? 0);
         if (Number.isFinite(size) && size > 0) {
           totalBytes += size;
@@ -178,20 +203,28 @@ export async function getStoreStorageUsedMb(
     // Fallback below
   }
 
-  try {
-    const { data, error } = await admin.storage.from("products").list(`stores/${storeId}`, {
-      limit: 1000,
-    });
-    if (!error && Array.isArray(data)) {
-      for (const item of data) {
-        const size = Number((item as { metadata?: { size?: number } })?.metadata?.size ?? 0);
-        if (Number.isFinite(size) && size > 0) {
-          totalBytes += size;
+  const buckets: Array<{ bucket: string; folder: string }> = [
+    { bucket: "products", folder: `stores/${storeId}` },
+    { bucket: "store-images", folder: `stores/${storeId}/theme` },
+    { bucket: "store-images", folder: `${storeId}` },
+  ];
+
+  for (const { bucket, folder } of buckets) {
+    try {
+      const { data, error } = await admin.storage.from(bucket).list(folder, {
+        limit: 1000,
+      });
+      if (!error && Array.isArray(data)) {
+        for (const item of data) {
+          const size = Number((item as { metadata?: { size?: number } })?.metadata?.size ?? 0);
+          if (Number.isFinite(size) && size > 0) {
+            totalBytes += size;
+          }
         }
       }
+    } catch {
+      // Ignore storage query errors
     }
-  } catch {
-    // Ignore storage query errors and return 0
   }
 
   return Number((totalBytes / (1024 * 1024)).toFixed(2));

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
-import { resolveLiveFooterHref, type FooterLink } from "./liveStandard";
+import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
 
 /** Parses "Label | /path" lines typed in the editor. */
 function parseLinkLines(raw: unknown): FooterLink[] {
@@ -32,7 +32,7 @@ export default function SableAcreFooter() {
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  const columns: { heading: string; links: FooterLink[] }[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
         .map((col: any) => {
           const parsed = parseLinkLines(col?.links)
@@ -43,8 +43,9 @@ export default function SableAcreFooter() {
             .filter((l): l is FooterLink => Boolean(l));
           return { heading: String(col?.heading ?? ""), links: parsed };
         })
-        .filter((col: { heading: string; links: FooterLink[] }) => col.links.length > 0)
+        .filter((col: FooterColumn) => col.links.length > 0)
     : [];
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");

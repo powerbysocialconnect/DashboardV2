@@ -5,7 +5,7 @@ import path from "node:path";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sableacreTheme } from "@/themes/sableacre/definition";
 import { showcase as sableacreShowcase } from "@/themes/sableacre/showcase";
-import { resolveSableAcreRenderSection, resolveLiveFooterHref } from "@/themes/sableacre/liveStandard";
+import { appendUnlinkedFooterPages, resolveSableAcreRenderSection, resolveLiveFooterHref } from "@/themes/sableacre/liveStandard";
 
 test("sableacre: fresh store defaults contain no fake delivery, return, or social claims", () => {
   const { sections } = mergeThemeConfigWithDefaults(sableacreTheme, null);
@@ -102,4 +102,15 @@ test("sableacre: live store hides fake newsletter, empty social/testimonials, an
     resolveLiveFooterHref({ label: "Contact", href: "/contact" }, false, [{ title: "Contact", slug: "contact" }], true),
     "/contact"
   );
+
+  // Unlinked owner footerPages appear in an extra column without duplicating pages already linked.
+  const mergedCols = appendUnlinkedFooterPages(
+    [{ heading: "Shop", links: [{ label: "All products", href: "/collections/all" }] }, { heading: "Help", links: [{ label: "Contact", href: "/contact" }] }],
+    [
+      { title: "Contact", slug: "contact" },
+      { title: "Shipping policy", slug: "shipping-policy" },
+    ]
+  );
+  assert.equal(mergedCols.length, 3);
+  assert.deepEqual(mergedCols[2], { heading: "Links", links: [{ label: "Shipping policy", href: "/shipping-policy" }] });
 });

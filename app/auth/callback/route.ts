@@ -1,21 +1,15 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { sanitizeCallbackNextPath } from "@/lib/auth/callbackNext";
-
-const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
-  "magiclink",
-  "email",
-  "signup",
-  "recovery",
-  "invite",
-  "email_change",
-]);
+import {
+  canAcceptMagicLinkTokenHash,
+  sanitizeCallbackNextPath,
+} from "@/lib/auth/callbackNext";
 
 /**
- * Auth redirect target — exchanges an OAuth code or verifies a single-use
- * Supabase OTP / magic-link token_hash for a standard session cookie.
+ * Auth redirect target — exchanges an OAuth PKCE code for a session cookie.
+ * On the dedicated TEST Supabase project only, also verifies a single-use
+ * `type=magiclink` `token_hash` for local `preview:login`.
  */
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -25,12 +19,11 @@ export async function GET(request: Request) {
   const safeNext = sanitizeCallbackNextPath(requestUrl.searchParams.get("next"));
   const origin = requestUrl.origin;
 
-  const otpType =
-    rawType && ALLOWED_OTP_TYPES.has(rawType as EmailOtpType)
-      ? (rawType as EmailOtpType)
-      : null;
+  const allowMagicLink =
+    Boolean(tokenHash) &&
+    canAcceptMagicLinkTokenHash(process.env.NEXT_PUBLIC_SUPABASE_URL, rawType);
 
-  if (!code && !(tokenHash && otpType)) {
+  if (!code && !allowMagicLink) {
     return NextResponse.redirect(`${origin}/login?error=auth`);
   }
 
@@ -60,7 +53,7 @@ export async function GET(request: Request) {
     ? await supabase.auth.exchangeCodeForSession(code)
     : await supabase.auth.verifyOtp({
         token_hash: tokenHash!,
-        type: otpType!,
+        type: "magiclink",
       });
 
   if (error) {

@@ -12,8 +12,8 @@ import {
 
 function openInDefaultBrowser(url: string): void {
   if (process.platform === "win32") {
-    // Pass the URL via env so the single-use token is not exposed in process
-    // command-line arguments and '&' query separators are never mangled by cmd.
+    // Pass the URL via env to Start-Process so '&' query separators are never
+    // mangled by cmd.exe and the PowerShell launcher argv stays clean.
     const child = spawn(
       "powershell.exe",
       ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Process $env:PREVIEW_LOGIN_URL"],

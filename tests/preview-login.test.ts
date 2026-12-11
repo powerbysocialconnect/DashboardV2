@@ -11,7 +11,10 @@ import {
   parsePreviewLoginArgs,
   validatePreviewSupabaseUrl,
 } from "../scripts/preview-login-lib";
-import { sanitizeCallbackNextPath } from "../lib/auth/callbackNext";
+import {
+  canAcceptMagicLinkTokenHash,
+  sanitizeCallbackNextPath,
+} from "../lib/auth/callbackNext";
 
 function withTempDir(fn: (dir: string) => void): void {
   const dir = mkdtempSync(path.join(os.tmpdir(), "preview-login-test-"));
@@ -143,4 +146,30 @@ test("buildLocalMagicLinkCallbackUrl constructs local /auth/callback URL", () =>
   assert.equal(url.searchParams.get("token_hash"), "tok_hash_example");
   assert.equal(url.searchParams.get("type"), "magiclink");
   assert.equal(url.searchParams.get("next"), "/admin");
+});
+
+test("canAcceptMagicLinkTokenHash allows only TEST Supabase host and type=magiclink", () => {
+  const testUrl = `https://${TEST_PROJECT_REF}.supabase.co`;
+  const liveUrl = `https://${LIVE_PROJECT_REF}.supabase.co`;
+
+  assert.equal(canAcceptMagicLinkTokenHash(testUrl, "magiclink"), true);
+  assert.equal(canAcceptMagicLinkTokenHash(`${testUrl}/`, "magiclink"), true);
+
+  // Reject live project, spoofed hosts, HTTP, and missing URLs
+  assert.equal(canAcceptMagicLinkTokenHash(liveUrl, "magiclink"), false);
+  assert.equal(
+    canAcceptMagicLinkTokenHash(`http://${TEST_PROJECT_REF}.supabase.co`, "magiclink"),
+    false
+  );
+  assert.equal(
+    canAcceptMagicLinkTokenHash(`https://evil.example/?ref=${TEST_PROJECT_REF}`, "magiclink"),
+    false
+  );
+  assert.equal(canAcceptMagicLinkTokenHash("", "magiclink"), false);
+  assert.equal(canAcceptMagicLinkTokenHash(undefined, "magiclink"), false);
+
+  // Reject every OTP type other than magiclink
+  for (const otherType of ["email", "signup", "recovery", "invite", "email_change", "", null]) {
+    assert.equal(canAcceptMagicLinkTokenHash(testUrl, otherType), false);
+  }
 });

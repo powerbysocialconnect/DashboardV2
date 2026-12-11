@@ -1,3 +1,5 @@
+const TEST_SUPABASE_HOST = "cxxejzrxeqydygwxpalz.supabase.co";
+
 /**
  * Validates an internal post-auth redirect target (e.g. `/dashboard`, `/admin`).
  * Rejects protocol-relative URLs (`//evil.com`), backslash tricks (`/\evil.com`),
@@ -16,5 +18,27 @@ export function sanitizeCallbackNextPath(raw: string | null | undefined): string
     return `${parsed.pathname}${parsed.search}`;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Restricts non-PKCE `token_hash` verification to `type=magiclink` on the
+ * dedicated TEST Supabase project only, preventing login CSRF on production.
+ */
+export function canAcceptMagicLinkTokenHash(
+  supabaseUrl: string | null | undefined,
+  otpType: string | null | undefined
+): boolean {
+  if (otpType !== "magiclink") return false;
+  const trimmed = (supabaseUrl || "").trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname.toLowerCase() === TEST_SUPABASE_HOST
+    );
+  } catch {
+    return false;
   }
 }

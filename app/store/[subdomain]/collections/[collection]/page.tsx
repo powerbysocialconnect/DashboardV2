@@ -73,7 +73,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       query = query.eq("product_categories.category_id", category.id);
     } else if (params.collection.toLowerCase() === SALE_SLUG) {
       // Built-in sale page (a store category with the slug "sale" wins): every live product
-      // whose compare-at price is above its price.
+      // whose compare-at price, or an active variant's, is above its price.
       saleOnly = true;
       collectionTitle = "Sale";
       query = supabase
@@ -82,7 +82,6 @@ export default async function CollectionPage(props: CollectionPageProps) {
         .eq("store_id", store.id)
         .eq("active", true)
         .eq("visibility", "visible")
-        .not("compare_at_price", "is", null)
         .order("created_at", { ascending: false });
     } else {
       // If collection slug doesn't exist as a category, return empty or notFound
@@ -106,9 +105,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   if (saleOnly) {
     // The price comparison runs here (the query API cannot compare two columns).
     const { data } = await query.limit(SALE_SCAN_LIMIT);
-    const onSale = ((data || []) as Product[]).filter(
-      (p: any) => Number(p.compare_at_price) > Number(p.price)
-    );
+    const onSale = ((data || []) as Product[]).filter(isMarkedDown);
     // No real sale: no sale page either (the theme hides the Sale tab in the same case).
     if (onSale.length === 0) notFound();
     count = onSale.length;
@@ -221,6 +218,16 @@ export default async function CollectionPage(props: CollectionPageProps) {
 /**
  * Local ProductItem component to match the Core theme aesthetic perfectly.
  */
+/** Compare-at above price on the product or on any active variant (variant price falls back to the product's). */
+function isMarkedDown(p: any): boolean {
+  const down = (compare: unknown, price: unknown) =>
+    compare != null && compare !== "" && Number.isFinite(Number(compare)) && Number(compare) > Number(price);
+  if (down(p.compare_at_price, p.price)) return true;
+  return (Array.isArray(p.product_variants) ? p.product_variants : []).some(
+    (v: any) => v && v.active !== false && down(v.compare_at_price, v.price ?? p.price)
+  );
+}
+
 function ProductItem({ product, currency, subdomain, showCompare = false }: { product: Product; currency: string; subdomain: string; showCompare?: boolean }) {
   const compareAt = Number((product as any).compare_at_price);
   const struck = showCompare && compareAt > Number(product.price);

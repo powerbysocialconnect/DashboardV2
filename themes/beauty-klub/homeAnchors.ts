@@ -13,15 +13,32 @@ const list = <T = Record<string, any>>(value: unknown): T[] => (Array.isArray(va
 /** Store page that lists every product with a compare-at price above its price. */
 export const BK_SALE_PATH = "/collections/sale";
 
-/** A real markdown: compare-at price above the selling price. */
+const markedDown = (compareAt: unknown, price: unknown): boolean => {
+  const compare = Number(compareAt);
+  const now = Number(price);
+  return compareAt != null && compareAt !== "" && Number.isFinite(compare) && Number.isFinite(now) && compare > now;
+};
+
+/**
+ * A real markdown: the product, or any of its active variants, has a compare-at price
+ * above its selling price (a variant without its own price sells at the product price).
+ */
 export function isOnSale(product: any): boolean {
-  const compare = Number(product?.compare_at_price);
-  const price = Number(product?.price);
-  return product?.compare_at_price != null && Number.isFinite(compare) && Number.isFinite(price) && compare > price;
+  if (markedDown(product?.compare_at_price, product?.price)) return true;
+  return list(product?.product_variants).some(
+    (v: any) => v && v.active !== false && markedDown(v.compare_at_price, v.price ?? product?.price)
+  );
 }
 
-/** Sample offer tabs: they point at the "/#sale" banners and claim an offer the store may not run. */
-const SAMPLE_OFFER_LABELS = new Set(["sale", "promotions", "customer days"]);
+/**
+ * The theme's sample offer tabs, exactly as shipped (label and "/#sale" target). They claim
+ * an offer the store may not run, so on a live store "Sale" opens the sale page only while a
+ * product is discounted and "Promotions" / "Customer Days" stay demo-only. Any other link,
+ * including an owner's own tab to "/#sale", is judged by its target alone.
+ */
+const SAMPLE_OFFER_TABS = new Set(["Sale", "Promotions", "Customer Days"]);
+const isSampleOfferTab = (label: string, rawUrl: string) =>
+  SAMPLE_OFFER_TABS.has(label) && (rawUrl === "/#sale" || rawUrl === "#sale");
 
 export interface BkLinkContext {
   /** Home anchors that render; null = not known yet (anchor links stay). */
@@ -37,16 +54,17 @@ export interface BkLinkContext {
  * - a sample "/#footer" link with no store page of the same name;
  * - the sample "Sale" tab while the store has no discounted product (with one, it opens
  *   the sale page); the sample "Promotions" / "Customer Days" tabs always;
+ * - a link to the sale page while no product is discounted;
  * - a "/#anchor" jump to a home section that is off or empty.
  * Any other link (the owner's own) is returned unchanged.
  */
 export function liveLinkTarget(link: { label?: unknown; url?: unknown }, ctx: BkLinkContext): string | null {
   const label = str(link.label).trim();
-  const url = resolveSampleLink({ label, url: str(link.url).trim() }, ctx.pages).trim();
+  const rawUrl = str(link.url).trim();
+  if (isSampleOfferTab(label, rawUrl)) return label === "Sale" && ctx.hasSale === true ? BK_SALE_PATH : null;
+  const url = resolveSampleLink({ label, url: rawUrl }, ctx.pages).trim();
   if (isSamplePlaceholder(url)) return null;
   const hash = url.startsWith("/#") ? url.slice(1) : url.startsWith("#") ? url : "";
-  const key = label.toLowerCase();
-  if (hash === "#sale" && SAMPLE_OFFER_LABELS.has(key)) return key === "sale" && ctx.hasSale === true ? BK_SALE_PATH : null;
   if ((url === BK_SALE_PATH || url.startsWith(`${BK_SALE_PATH}?`)) && ctx.hasSale === false) return null;
   if (hash && /^#[^/?\s]+$/.test(hash) && ctx.anchors && !ctx.anchors.has(hash.slice(1))) return null;
   return url;

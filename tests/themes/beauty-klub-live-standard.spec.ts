@@ -82,6 +82,7 @@ let saleProduct: { id: string; compare_at_price: number | null; price: number } 
 let savedSections: Record<string, any> = {};
 let ready = false;
 let discounts: { id: string; compare_at_price: number | null }[] = [];
+let tempVariantId: string | null = null;
 
 async function setSection(id: string, value: any) {
   const { data } = await db!.from("store_theme_configs").select("theme_settings").eq("store_id", STORE_ID).single();
@@ -118,6 +119,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   // Put back only what this run changed (nothing when setup skipped).
   if (!db || !ready) return;
+  if (tempVariantId) await db.from("product_variants").delete().eq("id", tempVariantId);
   for (const p of discounts) {
     await db.from("products").update({ compare_at_price: p.compare_at_price }).eq("id", p.id);
   }
@@ -163,6 +165,28 @@ test("one discounted product: Sale appears, opens the sale page that lists it", 
   await setDiscount(null);
 });
 
+test("a discount on one variant only: Sale appears and the sale page lists the product", async ({ page }) => {
+  const price = Number(saleProduct!.price);
+  const { data, error } = await db!
+    .from("product_variants")
+    .insert({ product_id: saleProduct!.id, sku: "bk-live-spec-variant", price, compare_at_price: price + 6, stock: 5, active: true })
+    .select("id")
+    .single();
+  expect(error, error?.message).toBeNull();
+  tempVariantId = data!.id;
+  const f = await open(page, 1440);
+  expect(f.nav).toEqual(["New Arrivals", "Sale"]);
+  // A first visit to a page without the product list reads it in the browser.
+  await page.evaluate(() => sessionStorage.clear());
+  const c = await open(page, 1440, "/collections/all");
+  expect(c.nav).toEqual(["New Arrivals", "Sale"]);
+  const sale = await page.goto(`${STORE_URL}/collections/sale`, { waitUntil: "networkidle" });
+  expect(sale?.status()).toBe(200);
+  await expect(page.locator(`a[href*="/product/"]`).first()).toBeVisible();
+  await db!.from("product_variants").delete().eq("id", tempVariantId);
+  tempVariantId = null;
+});
+
 test("owner-saved links are kept; only jumps to a missing section are hidden; app card with a link shows", async ({ page }) => {
   await setSection("category_nav", {
     enabled: true,
@@ -171,12 +195,14 @@ test("owner-saved links are kept; only jumps to a missing section are hidden; ap
       { label: "Skincare", url: "/collections/all" },
       { label: "Lookbook", url: "/#lookbook" },
       { label: "Promotions", url: "/collections/all" },
+      { label: "Spring Promotions", url: "/#sale" },
       { label: "Brands", url: "/#brands" },
     ],
   });
   await setSection("footer", { ...(savedSections.footer || {}), showApp: true, appText: "Get the app", appUrl: "https://example.com/app" });
   const f = await open(page, 1440);
-  expect(f.nav).toEqual(["Skincare", "Promotions"]);
+  // An owner tab to "/#sale" is judged by target: the sale row renders, so it stays.
+  expect(f.nav).toEqual(["Skincare", "Promotions", "Spring Promotions"]);
   expect(f.highlighted, "the owner's last item is hidden, so nothing is highlighted").toEqual([]);
   expect(f.appCard).toBe("A:https://example.com/app");
   expect(f.dead).toEqual([]);

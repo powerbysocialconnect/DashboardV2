@@ -117,18 +117,19 @@ export function useBkLink(): (link: { label?: unknown; url?: unknown }) => strin
  * product list (collection, cart, policy pages). Home and product pages already pass it;
  * it is kept for the visit so other pages do not ask again.
  */
-const CATALOG_SELECT = "id, price, compare_at_price, category_id, product_categories(category_id)";
+const CATALOG_SELECT =
+  "id, price, compare_at_price, category_id, product_categories(category_id), product_variants(price, compare_at_price, active)";
 
 export function useBkCatalog(storeId: string, known: any[] | null, skip: boolean): any[] | null {
   const [fetched, setFetched] = useState<any[] | null>(null);
   useEffect(() => {
     if (skip || !storeId) return;
-    const key = `bk-catalog:${storeId}`;
+    const key = `bk-catalog-v2:${storeId}`;
     if (known) {
       try {
         sessionStorage.setItem(
           key,
-          JSON.stringify(known.map((p) => ({ id: p.id, price: p.price, compare_at_price: p.compare_at_price, category_id: p.category_id, product_categories: p.product_categories })))
+          JSON.stringify(known.map((p) => ({ id: p.id, price: p.price, compare_at_price: p.compare_at_price, category_id: p.category_id, product_categories: p.product_categories, product_variants: (p.product_variants || []).map((v: any) => ({ price: v.price, compare_at_price: v.compare_at_price, active: v.active })) })))
         );
       } catch {
         /* storage full or blocked */

@@ -157,9 +157,19 @@ test("beauty-klub live store: sample offer tabs, dead anchors and placeholder li
   assert.equal(liveLinkTarget({ label: "Lookbook", url: "/#lookbook" }, { anchors, pages: [], hasSale: false }), null);
   assert.equal(liveLinkTarget({ label: "Offers", url: BK_SALE_PATH }, { anchors, pages: [], hasSale: false }), null);
 
+  // Owner tabs to "/#sale" are judged by target: kept while the sale row renders, hidden when it does not.
+  assert.equal(liveLinkTarget({ label: "Spring Promotions", url: "/#sale" }, { anchors, pages: [], hasSale: false }), "/#sale");
+  assert.equal(liveLinkTarget({ label: "Customer Days", url: "/collections/customer-days" }, { anchors, pages: [], hasSale: false }), "/collections/customer-days");
+  assert.equal(liveLinkTarget({ label: "Spring Promotions", url: "/#sale" }, { anchors: new Set(["footer"]), pages: [], hasSale: false }), null);
+
   assert.ok(isOnSale({ price: 16, compare_at_price: 20 }));
   assert.ok(!isOnSale({ price: 16, compare_at_price: 16 }));
   assert.ok(!isOnSale({ price: 16, compare_at_price: null }));
+  // A discount on one active variant is a real sale; an inactive variant's is not.
+  assert.ok(isOnSale({ price: 30, compare_at_price: null, product_variants: [{ price: 30 }, { price: 24, compare_at_price: 30 }] }));
+  assert.ok(isOnSale({ price: 24, compare_at_price: null, product_variants: [{ price: null, compare_at_price: 30 }] }));
+  assert.ok(!isOnSale({ price: 24, compare_at_price: null, product_variants: [{ price: 20, compare_at_price: 30, active: false }] }));
+  assert.ok(!isOnSale({ price: 24, compare_at_price: null, product_variants: [{ price: 30, compare_at_price: 30 }] }));
 });
 
 test("sample footer links open the store's own page of the same name when it exists", () => {

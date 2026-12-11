@@ -142,7 +142,7 @@ function shelf(opts: {
         ],
         "latest"
       ),
-      { key: "categoryId", label: "Collection", type: "category", helpText: "Used when 'A collection' is chosen" },
+      { key: "categoryId", label: "Only show products from", type: "category", helpText: "Optional. Used when 'A collection' is chosen." },
       { key: "productIds", label: "Hand-picked products", type: "product_multi", defaultValue: [] },
       num("offset", "Skip the first N products (latest only)", opts.offset, 0, 200),
       num("limit", "Number of products", 4, 1, 12),

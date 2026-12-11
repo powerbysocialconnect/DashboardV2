@@ -30,17 +30,29 @@ export function productSourceType(fields: FieldLike[], values: Record<string, un
 }
 
 /**
- * Whether a field is shown in the editor. Only the two product-picker fields are gated:
- * the collection picker (`categoryId`) and the hand-picked list (`productIds`).
- * Every other field is always shown.
+ * The source values each source-dependent field applies to. The storefront ignores a field
+ * outside its values, so the editor hides it there:
+ * - `categoryId` ("Only show products from", a collection) applies to "category" only;
+ * - `productIds` (hand-picked list) applies to "manual" only;
+ * - `offset` ("Skip the first N products") applies to "latest" only.
+ */
+const SOURCE_GATES: Record<string, readonly string[]> = {
+  categoryId: ["category"],
+  productIds: ["manual"],
+  offset: ["latest"],
+};
+
+/**
+ * Whether a field is shown in the editor. Gated fields show only for their source values.
+ * A section with no source control shows every field, and every other field is always shown.
  */
 export function isSectionFieldVisible(
   fields: FieldLike[],
   values: Record<string, unknown>,
   fieldKey: string
 ): boolean {
-  if (fieldKey !== "categoryId" && fieldKey !== "productIds") return true;
-  const sourceType = productSourceType(fields, values);
-  if (fieldKey === "categoryId") return sourceType === "category" || sourceType === "manual";
-  return sourceType === "manual";
+  const gate = SOURCE_GATES[fieldKey];
+  if (!gate) return true;
+  if (productSourceKey(fields) === null) return true;
+  return gate.includes(productSourceType(fields, values));
 }

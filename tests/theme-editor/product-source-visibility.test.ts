@@ -38,11 +38,27 @@ test("productSourceKey picks the key the section declares", () => {
   assert.equal(productSourceKey([{ key: "title" }]), null);
 });
 
-test("beauty-klub shelf: hand-picked products shows the product picker", () => {
+test("beauty-klub shelf: hand-picked products shows the product picker, hides the collection and skip fields", () => {
   const fields = beautyKlubShelfFields();
   const values = { source: "manual", productIds: ["a", "b"] };
   assert.equal(isSectionFieldVisible(fields, values, "productIds"), true);
-  assert.equal(isSectionFieldVisible(fields, values, "categoryId"), true);
+  // The storefront ignores the collection filter and the skip count for hand-picked products.
+  assert.equal(isSectionFieldVisible(fields, values, "categoryId"), false);
+  assert.equal(isSectionFieldVisible(fields, values, "offset"), false);
+});
+
+test("beauty-klub shelf: the skip field shows only for latest products", () => {
+  const fields = beautyKlubShelfFields();
+  assert.equal(isSectionFieldVisible(fields, { source: "latest" }, "offset"), true);
+  assert.equal(isSectionFieldVisible(fields, { source: "category" }, "offset"), false);
+  assert.equal(isSectionFieldVisible(fields, { source: "manual" }, "offset"), false);
+});
+
+test("beauty-klub shelf: limit is shown for every source", () => {
+  const fields = beautyKlubShelfFields();
+  for (const source of ["latest", "category", "manual"]) {
+    assert.equal(isSectionFieldVisible(fields, { source }, "limit"), true, source);
+  }
 });
 
 test("beauty-klub shelf: collection shows the collection picker, not the product picker", () => {
@@ -71,6 +87,7 @@ test("shared featured-products builder: sourceType still drives the pickers", ()
   assert.equal(isSectionFieldVisible(sharedFeaturedFields, { sourceType: "category" }, "productIds"), false);
   assert.equal(isSectionFieldVisible(sharedFeaturedFields, { sourceType: "category" }, "categoryId"), true);
   assert.equal(isSectionFieldVisible(sharedFeaturedFields, { sourceType: "latest" }, "categoryId"), false);
+  assert.equal(isSectionFieldVisible(sharedFeaturedFields, { sourceType: "manual" }, "categoryId"), false);
 });
 
 test("a section with no source control shows its pickers (no hidden fields)", () => {

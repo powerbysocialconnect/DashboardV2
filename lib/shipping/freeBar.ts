@@ -1,7 +1,7 @@
 /**
  * Free-shipping progress bar ("Spend £12.50 to unlock free shipping").
  * Source of truth is the store's `free_over` shipping rate (same engine as checkout);
- * the theme's own threshold is only used when the theme opts into it or the store has no such rate.
+ * the fallback threshold comes from merchant settings on live stores or theme defaults in preview.
  */
 
 export interface FreeBarConfig {

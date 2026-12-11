@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatFreeShippingMessage, resolveFreeBar } from "../../lib/shipping/freeBar.ts";
+import { resolveCartDrawerConfig } from "../../lib/themes/storefrontConfig.ts";
+import type { ThemeDefinition } from "../../lib/themes/types.ts";
 
 const gbp = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 const config = {
@@ -20,9 +22,30 @@ test("the store's free_over rate wins over the theme threshold (bar and checkout
   assert.deepEqual([s.show, s.threshold, s.remaining, s.unlocked, s.percent, s.message], [true, 100, 12.5, false, 88, "Spend £12.50 to unlock free shipping"]);
 });
 
-test("falls back to the theme threshold when the store has no free_over rate", () => {
-  const s = resolveFreeBar({ config, quoteFree: null, subtotal: 80, format: gbp });
-  assert.deepEqual([s.threshold, s.unlocked, s.message], [75, true, "Free shipping unlocked"]);
+const theme = { cartDrawer: config } as ThemeDefinition;
+
+test("live stores hide sample thresholds without a shipping rate", () => {
+  const live = resolveCartDrawerConfig(theme);
+  assert.equal(resolveFreeBar({ config: live, quoteFree: null, subtotal: 20, format: gbp }).show, false);
+  const quoted = resolveFreeBar({ config: live, quoteFree: { threshold: 100, remaining: 80 }, subtotal: 20, format: gbp });
+  assert.deepEqual([quoted.show, quoted.threshold], [true, 100]);
+});
+
+test("live stores keep a saved threshold even if it matches the sample", () => {
+  const live = resolveCartDrawerConfig(theme, { cartDrawer: { freeDeliveryThreshold: 75 } });
+  const s = resolveFreeBar({ config: live, quoteFree: null, subtotal: 80, format: gbp });
+  assert.deepEqual([s.show, s.threshold, s.unlocked], [true, 75, true]);
+});
+
+test("a cleared threshold stays hidden on live stores", () => {
+  const live = resolveCartDrawerConfig(theme, { cart: { freeDeliveryThreshold: 0 } });
+  assert.equal(resolveFreeBar({ config: live, quoteFree: null, subtotal: 20, format: gbp }).show, false);
+});
+
+test("the preview retains the sample threshold", () => {
+  const preview = resolveCartDrawerConfig(theme, null, null, true);
+  const s = resolveFreeBar({ config: preview, quoteFree: null, subtotal: 20, format: gbp });
+  assert.deepEqual([s.show, s.threshold, s.remaining], [true, 75, 55]);
 });
 
 test("theme source keeps the theme threshold", () => {

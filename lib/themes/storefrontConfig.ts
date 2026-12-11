@@ -154,7 +154,8 @@ export function inheritStoreProductValue<T>(
 export function resolveCartDrawerConfig(
   themeDef?: ThemeDefinition | null,
   settings?: Record<string, unknown> | null,
-  store?: { order_notes_enabled?: boolean | null } | null
+  store?: { order_notes_enabled?: boolean | null } | null,
+  isPreview = false
 ): CartDrawerConfig {
   const settingsCart = asRecord(settings?.cartDrawer ?? settings?.cart);
   const merged: CartDrawerConfig = {
@@ -162,6 +163,8 @@ export function resolveCartDrawerConfig(
     ...(themeDef?.cartDrawer || {}),
     ...settingsCart,
   };
+  // Live drawers may only fall back to a threshold the merchant actually saved.
+  if (!isPreview) merged.freeDeliveryThreshold = Number(settingsCart.freeDeliveryThreshold) || 0;
   // Settings → Checkout "Order notes" wins over the theme default (NULL = follow the theme).
   merged.orderNoteEnabled = orderNotesEnabled(store?.order_notes_enabled, merged.orderNoteEnabled);
   return merged;

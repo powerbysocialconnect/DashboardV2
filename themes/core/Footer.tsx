@@ -17,7 +17,7 @@ export default function CoreFooter() {
   const description = resolveOptionalCopy(footerSection.brandDescription, store?.footer_description);
   const showSocial = footerSection.showSocialLinks !== false;
   const copyrightText =
-    resolveOptionalCopy(footerSection.copyrightText);
+    resolveOptionalCopy(footerSection.copyrightText, `© ${new Date().getFullYear()} ${storeName}`);
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style || "full";
 

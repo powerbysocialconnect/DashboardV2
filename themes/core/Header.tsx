@@ -40,7 +40,7 @@ export default function CoreHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="max-w-[1600px] mx-auto min-h-16 md:min-h-20 grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-2 md:gap-4 md:px-8 lg:px-12">
+      <div className="max-w-[1600px] mx-auto min-h-16 md:min-h-20 grid grid-cols-[minmax(0,1fr)_minmax(0,calc(100%_-_200px))_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-2 md:gap-4 md:px-8 lg:px-12">
         <div className="flex items-center gap-4 min-w-0">
           <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
@@ -88,10 +88,10 @@ export default function CoreHeader() {
             iconStyle === "text" ? (
               <>
                 <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
-                  Search
+                  <Search className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Search</span>
                 </button>
                 <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
-                  Bag ({itemCount})
+                  <ShoppingBag className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Bag ({itemCount})</span>
                 </button>
               </>
             ) : (

@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
   Lock,
   Palette,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Loader2,
   Sparkles,
@@ -30,8 +30,23 @@ import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { useCurrentHost } from "@/lib/stores/useCurrentHost";
+import {
+  THEMES_PER_PAGE,
+  clampPage,
+  getPageCount,
+  pageForCode,
+  pageSlice,
+} from "@/lib/themes/themePaging";
 import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
+
+function readPageFromUrl(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("page");
+  if (raw === null) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export default function ThemePage() {
   const supabase = createClient();
@@ -46,9 +61,14 @@ export default function ThemePage() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [page, setPage] = useState<number>(1);
 
   const allThemes = getAllThemes();
   const currentHost = useCurrentHost();
+  const themeCodes = allThemes.map((t) => t.code);
+  const pageCount = getPageCount(allThemes.length, THEMES_PER_PAGE);
+  const currentPage = clampPage(page, allThemes.length, THEMES_PER_PAGE);
+  const visibleThemes = pageSlice(allThemes, currentPage, THEMES_PER_PAGE);
 
   useEffect(() => {
     async function init() {
@@ -105,6 +125,38 @@ export default function ThemePage() {
     }
     init();
   }, [supabase]);
+
+  // Page from the URL (?page=N) on load and on back/forward.
+  useEffect(() => {
+    const fromUrl = readPageFromUrl();
+    if (fromUrl !== null) setPage(clampPage(fromUrl, allThemes.length, THEMES_PER_PAGE));
+    const onPop = () => {
+      const p = readPageFromUrl();
+      setPage(clampPage(p ?? 1, allThemes.length, THEMES_PER_PAGE));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [allThemes.length]);
+
+  // Open on the page that holds the active theme, unless the URL already names a page.
+  useEffect(() => {
+    if (loading) return;
+    if (readPageFromUrl() !== null) return;
+    const target = pageForCode(themeCodes, activeThemeCode, THEMES_PER_PAGE);
+    setPage(target);
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", String(target));
+    window.history.replaceState(null, "", url.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  const changePage = (next: number) => {
+    const target = clampPage(next, allThemes.length, THEMES_PER_PAGE);
+    setPage(target);
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", String(target));
+    window.history.pushState(null, "", url.toString());
+  };
 
   const handleSelectTheme = async (themeCode: string) => {
     setSavingCode(themeCode);
@@ -207,11 +259,11 @@ export default function ThemePage() {
         </Card>
       )}
 
-      {/* Theme grid */}
+      {/* Theme grid: 5 per page */}
       <div>
         <h2 className="mb-4 text-lg font-semibold">Available Themes</h2>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {allThemes.map((theme: ThemeDefinition) => {
+        <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+          {visibleThemes.map((theme: ThemeDefinition) => {
             const isActive = activeThemeCode === theme.code;
             // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
             const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code);
@@ -224,21 +276,18 @@ export default function ThemePage() {
             return (
               <Card
                 key={theme.code}
-                className={`flex flex-col justify-between overflow-hidden transition-all ${
+                className={`flex flex-row overflow-hidden transition-all sm:flex-col ${
                   isActive ? "ring-2 ring-primary shadow-md" : "hover:shadow-sm"
                 }`}
               >
-                <div>
-                  <div className="relative aspect-[16/10] w-full bg-muted overflow-hidden border-b">
-                    <img
-                      src={previewSrc}
-                      alt={`${theme.name} theme preview`}
-                      className="h-full w-full object-cover object-top"
-                    />
-                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                      <Badge variant="secondary" className="bg-background/90 backdrop-blur-sm">
-                        {tierLabel}
-                      </Badge>
+                <div className="relative aspect-[4/3] w-28 shrink-0 bg-muted overflow-hidden border-r sm:w-full sm:border-r-0 sm:border-b">
+                  <img
+                    src={previewSrc}
+                    alt={`${theme.name} theme preview`}
+                    className="h-full w-full object-cover object-top"
+                  />
+                  {(isActive || isLocked) && (
+                    <div className="absolute top-2 left-2 flex items-center gap-1">
                       {isActive && (
                         <Badge className="bg-green-100 text-green-800 border-green-200">
                           <CheckCircle2 className="mr-1 h-3 w-3" />
@@ -255,36 +304,23 @@ export default function ThemePage() {
                         </Badge>
                       )}
                     </div>
-                  </div>
-
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Palette className="h-4 w-4" />
-                        {theme.name}
-                      </CardTitle>
-                    </div>
-                    <CardDescription className="text-xs">
-                      {theme.description || "A professional PixeoCommerce theme."}
-                    </CardDescription>
-                  </CardHeader>
+                  )}
                 </div>
 
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Tier</span>
-                      <span className="font-medium">{requiredPlanName || "Free"}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Sections</span>
-                      <span>{theme.editableSections.length}</span>
-                    </div>
+                <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-sm flex items-center gap-1.5 min-w-0">
+                      <Palette className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{theme.name}</span>
+                    </CardTitle>
+                    <Badge variant="secondary" className="shrink-0 text-[10px]">
+                      {tierLabel}
+                    </Badge>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {theme.code !== "core" && (
-                      <Button asChild variant="outline" className="shrink-0">
+                      <Button asChild variant="outline" size="sm" className="shrink-0">
                         <a
                           href={`/theme-preview/${theme.code}?showcase=1`}
                           target="_blank"
@@ -297,11 +333,11 @@ export default function ThemePage() {
                     )}
 
                     {isActive ? (
-                      <Button disabled className="flex-1" variant="secondary">
+                      <Button disabled size="sm" className="flex-1" variant="secondary">
                         Currently Active
                       </Button>
                     ) : isLocked ? (
-                      <Button asChild className="flex-1">
+                      <Button asChild size="sm" className="flex-1">
                         <Link href="/dashboard/billing">
                           <Sparkles className="mr-2 h-4 w-4" />
                           Upgrade to {requiredPlanName || "a higher plan"}
@@ -309,6 +345,7 @@ export default function ThemePage() {
                       </Button>
                     ) : (
                       <Button
+                        size="sm"
                         className="flex-1"
                         disabled={isSaving || savingCode !== null}
                         onClick={() => handleSelectTheme(theme.code)}
@@ -329,7 +366,63 @@ export default function ThemePage() {
             );
           })}
         </div>
+
+        {pageCount > 1 && (
+          <nav
+            aria-label="Theme pages"
+            className="mt-5 flex items-center justify-center gap-1.5"
+          >
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Previous page"
+              disabled={currentPage <= 1}
+              onClick={() => changePage(currentPage - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+              <Button
+                key={n}
+                variant={n === currentPage ? "default" : "outline"}
+                size="icon"
+                aria-label={`Page ${n}`}
+                aria-current={n === currentPage ? "page" : undefined}
+                onClick={() => changePage(n)}
+              >
+                {n}
+              </Button>
+            ))}
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Next page"
+              disabled={currentPage >= pageCount}
+              onClick={() => changePage(currentPage + 1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </nav>
+        )}
       </div>
+
+      {store && isSiteMode && (
+        <SitePageContentCard
+          storeId={store.id}
+          storeName={store.name}
+          sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
+        />
+      )}
+
+      {store && (
+        <MerchantBrandingCard
+          key={activeThemeCode}
+          storeId={store.id}
+          storeName={store.name}
+          allowCustomColors={getPlan(planSlug).features.themeCustomization}
+        />
+      )}
 
       {/* Current theme detail */}
       {(() => {
@@ -383,25 +476,6 @@ export default function ThemePage() {
           </div>
         );
       })()}
-
-      {store && isSiteMode && (
-        <SitePageContentCard
-          storeId={store.id}
-          storeName={store.name}
-          sectionEditing={getPlan(planSlug).features.sectionEditing}
-          allowHero={activeThemeCode !== "core"}
-        />
-      )}
-
-      {store && (
-        <MerchantBrandingCard
-          key={activeThemeCode}
-          storeId={store.id}
-          storeName={store.name}
-          allowCustomColors={getPlan(planSlug).features.themeCustomization}
-        />
-      )}
-
     </div>
   );
 }

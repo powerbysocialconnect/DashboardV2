@@ -56,7 +56,7 @@ export const motionTheme: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultText: "Welcome to the studio",
       defaultBg: "#222724",
       defaultTextColor: "#FFFFFF",
     }),
@@ -99,8 +99,8 @@ export const motionTheme: ThemeDefinition = {
     withFieldDefaults(
       createServiceFeaturesSection({
         defaults: [
-          { title: "UK delivery", subtitle: "" },
-          { title: "Easy returns", subtitle: "" },
+          { title: "Studio sessions", subtitle: "" },
+          { title: "Everyday layers", subtitle: "" },
           { title: "Shop the collection", subtitle: "" },
         ],
       }),
@@ -174,9 +174,9 @@ export const motionTheme: ThemeDefinition = {
     lowStockThreshold: 8,
     lowStockTemplate: "Only {count} left",
     soldOutStyle: "strike-label",
-    trustRowEnabled: true,
+    trustRowEnabled: false,
     trustRowStyle: "text",
-    trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+    trustRowItems: [],
     showRelatedProducts: true,
     relatedHeading: "Styled in the studio",
     relatedCtaLabel: "Explore all",
@@ -187,9 +187,9 @@ export const motionTheme: ThemeDefinition = {
     cartType: "drawer",
     title: "Your bag",
     freeDeliveryEnabled: true,
-    freeDeliveryThreshold: 75,
-    freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
-    freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
+    freeDeliveryThreshold: 0,
+    freeDeliveryRemainingMessage: "{amount} away from free delivery",
+    freeDeliveryUnlockedMessage: "Free delivery unlocked",
     orderNoteEnabled: false,
     upsellEnabled: true,
     upsellHeading: "Complete the edit",

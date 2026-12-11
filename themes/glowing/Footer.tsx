@@ -5,10 +5,10 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
-import { liveFooterColumns } from "./liveStandard";
+import { appendUnlinkedFooterPages, hasSaleProduct, liveFooterColumns } from "./liveStandard";
 
 export default function GlowingFooter() {
-  const { store, headerPages, footerPages, sections, showPlatformBadge, isPreview } = useStorefront();
+  const { store, products, categories, headerPages, footerPages, sections, showPlatformBadge, isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -55,13 +55,22 @@ export default function GlowingFooter() {
         return { label: label || href || "", href: href || "/" };
       })
       .filter((l) => l.label);
-  // Live stores only keep links that open something real (see liveStandard.ts).
-  const linkColumns = liveFooterColumns<{ title?: string; links: { label: string; href: string }[] }>(
-    (Array.isArray(footerSection.linkColumns) ? footerSection.linkColumns : []).map(
-      (col: { title?: string; links?: string }) => ({ title: col.title, links: parseLinks(col.links) })
+  // Live stores only keep links that open something real (see liveStandard.ts), and every
+  // published footer page appears even when no sample label matches it.
+  const linkColumns = appendUnlinkedFooterPages(
+    liveFooterColumns<{ title?: string; links: { label: string; href: string }[] }>(
+      (Array.isArray(footerSection.linkColumns) ? footerSection.linkColumns : []).map(
+        (col: { title?: string; links?: string }) => ({ title: col.title, links: parseLinks(col.links) })
+      ),
+      [...(footerPages ?? []), ...(headerPages ?? [])],
+      Boolean(isPreview),
+      {
+        isSiteMode: Boolean(isSiteMode),
+        categorySlugs: (categories ?? []).map((c: any) => String(c?.slug ?? "")).filter(Boolean),
+        hasSale: hasSaleProduct(products),
+      }
     ),
-    [...(footerPages ?? []), ...(headerPages ?? [])],
-    Boolean(isPreview)
+    footerPages
   );
   const colCount = Math.min(linkColumns.length + 1, 4);
   const gridCols = colCount >= 4 ? "md:grid-cols-4" : colCount === 3 ? "md:grid-cols-3" : "md:grid-cols-2";

@@ -34,7 +34,7 @@ const visibleText = (sections: any[]) =>
     const out = live.applyLiveSections(fresh, sample, false);
     const text = visibleText(out);
     assert.ok(!CLAIM.test(text), `claim still visible: ${text.match(CLAIM)?.[0]}`);
-    for (const type of ["announcement_bar", "service_features", "logo_cloud"]) {
+    for (const type of ["announcement_bar", "service_features", "logo_cloud", "brand_statement"]) {
       const s = out.find((x) => x.type === type);
       if (s) assert.equal(s.enabled, false, `${type} hidden`);
     }
@@ -119,6 +119,53 @@ const visibleText = (sections: any[]) =>
     // Owner links to missing pages are dropped; web links stay.
     const owner = live.liveFooterColumns([{ heading: "x", links: [{ label: "Gone", href: "/nope" }, { label: "IG", href: "https://instagram.com/x" }] }], [], false);
     assert.deepEqual(owner[0].links.map((l) => l.href), ["https://instagram.com/x"]);
+  });
+
+  test(`${name}: footer shop links only when the page exists; site mode has none`, () => {
+    const links = [
+      { label: "All", href: "/collections/all?sort=newest" },
+      { label: "Products", href: "/products" },
+      { label: "Search", href: "/search" },
+      { label: "Collections", href: "/collections" },
+      { label: "Sale", href: "/collections/sale" },
+      { label: "Skincare", href: "/collections/skincare" },
+      { label: "Bag", href: "/cart" },
+    ];
+    const kept = (ctx: live.LiveLinkContext) =>
+      live.liveFooterColumns([{ links }], [], false, ctx).flatMap((c) => c.links.map((l) => l.label));
+    assert.deepEqual(kept({}), ["All", "Bag"], "no /products, /search or bare /collections route; no sale, no category");
+    assert.deepEqual(kept({ hasSale: true, categorySlugs: ["Skincare"] }), ["All", "Sale", "Skincare", "Bag"]);
+    assert.deepEqual(kept({ isSiteMode: true, hasSale: true, categorySlugs: ["skincare"] }), [], "a site-mode store has no shop pages");
+    assert.equal(live.hasSaleProduct([{ price: 10, compare_at_price: 12 }]), true);
+    assert.equal(live.hasSaleProduct([{ price: 10, compare_at_price: 10 }, { price: 5, compare_at_price: null }]), false);
+  });
+
+  test(`${name}: every published footer page appears once, even with no matching sample label`, () => {
+    const cols = [{ title: "Help", links: [{ label: "Contact", href: "/contact" }] }];
+    const out = live.appendUnlinkedFooterPages(cols, [
+      { title: "Contact", slug: "contact" },
+      { title: "Our story", slug: "our-story" },
+      { title: "Our story", slug: "/our-story/" },
+    ]);
+    assert.equal(out.length, 2);
+    assert.deepEqual(out[1], { links: [{ label: "Our story", href: "/our-story" }] });
+    assert.equal(live.appendUnlinkedFooterPages(cols, [{ title: "Contact", slug: "contact" }]), cols, "nothing new: unchanged");
+    assert.equal(live.appendUnlinkedFooterPages([], [{ title: "Terms", slug: "terms" }]).length, 1, "pages show with no sample columns left");
+  });
+
+  test(`${name}: the sample brand statement is not shown as the owner's claim`, () => {
+    const fresh = freshSections();
+    const statement = () => fresh.find((s) => s.type === "brand_statement");
+    assert.ok(statement(), "theme has a brand statement");
+    assert.ok(sample.brandStatements!.some((b) => /small-batch formulas/i.test(b.body)), "sample comes from the definition");
+    const pick = (sections: any[]) => live.applyLiveSections(sections, sample, false).find((s) => s.type === "brand_statement");
+    assert.equal(pick(fresh).enabled, false, "untouched: hidden");
+    const withHeading = fresh.map((s) => (s.type === "brand_statement" ? { ...s, heading: "Made by two sisters in Leeds" } : s));
+    assert.deepEqual([pick(withHeading).enabled, pick(withHeading).body], [true, ""], "owner heading kept, sample body dropped");
+    const own = fresh.map((s) => (s.type === "brand_statement" ? { ...s, body: "Vegan, cruelty-free, made to order." } : s));
+    assert.equal(pick(own).body, "Vegan, cruelty-free, made to order.");
+    assert.equal(pick(own).enabled, true);
+    assert.equal(live.applyLiveSections(fresh, sample, true).find((s) => s.type === "brand_statement").enabled, true, "demo keeps it");
   });
 
   test(`${name}: sample defaults do not carry fake review, rating or sale claims`, () => {

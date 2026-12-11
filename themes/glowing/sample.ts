@@ -19,4 +19,10 @@ export const GLOWING_SAMPLE: LiveSample = {
   socialImages: [1, 2, 3, 4, 5, 6].map((n) => `${IMG}/social-${n}.jpg`),
   bannerSubheadings: [],
   trustRowItems: ((glowingTheme.productPage as any)?.trustRowItems ?? []) as { label: string }[],
+  brandStatements: glowingTheme.editableSections
+    .filter((s) => s.type === "brand_statement")
+    .map((s) => {
+      const def = (key: string) => String(s.fields.find((f) => f.key === key)?.defaultValue ?? "");
+      return { heading: def("heading"), body: def("body") };
+    }),
 };

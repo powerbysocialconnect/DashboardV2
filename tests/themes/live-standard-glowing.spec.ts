@@ -20,7 +20,7 @@ const TEST_REF = "cxxejzrxeqydygwxpalz";
 const LIVE_REF = "lsfyeemzwegsakcosmxa";
 // The newsletter and sample social grid ("Glow with us") are fixed in the shared branch
 // (fix/live-standard-shared), so they are not part of this theme's check.
-const CLAIM = /free (delivery|shipping)|away from free|complimentary|easy returns|uk delivery|as seen in|fast dispatch|dedicated support|quality checked/i;
+const CLAIM = /free (delivery|shipping)|away from free|complimentary|easy returns|uk delivery|as seen in|fast dispatch|dedicated support|quality checked|small-batch formulas|honest ingredients/i;
 
 function testDb(): SupabaseClient | null {
   const file = path.join(process.cwd(), ".env.preview.local");
@@ -203,6 +203,31 @@ test("owner's own trust items and real free-delivery rate render; removed, they 
   await expect(body).not.toContainText("Hand-poured in Leeds");
   await addToBag(page);
   await expect(body).not.toContainText(/away from free delivery/i);
+});
+
+test("an owner's footer page with no matching sample label shows in the footer and opens", async ({ page }) => {
+  const slug = "live-spec-our-story";
+  await db!.from("store_pages").delete().eq("store_id", storeId).eq("slug", slug);
+  const { error } = await db!.from("store_pages").insert({
+    store_id: storeId,
+    title: "Our Story Spec",
+    slug,
+    is_published: true,
+    show_in_header: false,
+    show_in_footer: true,
+    content_json: [{ id: "sec-spec", type: "text", heading: "Our Story Spec", content: "Spec page." }],
+  });
+  expect(error, error?.message).toBeNull();
+  try {
+    await open(page);
+    const link = page.locator("footer").getByRole("link", { name: "Our Story Spec" });
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/${slug}$`));
+    await expect(page.getByRole("heading", { name: "Our Story Spec" }).first()).toBeVisible();
+  } finally {
+    await db!.from("store_pages").delete().eq("store_id", storeId).eq("slug", slug);
+  }
 });
 
 test("Theme & Design colours and fonts apply to the storefront", async ({ page }) => {

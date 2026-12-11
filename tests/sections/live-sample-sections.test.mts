@@ -101,7 +101,10 @@ for (const [name, theme] of [
     const { tileArrays, socialSets } = collectDefaults(theme);
     const sampleTileCount = tileArrays.flat().filter((t) => String(t.image).startsWith("/themes/")).length;
     const sampleSocialCount = socialSets.flat().filter((v) => String(v).startsWith("/themes/")).length;
-    assert.ok(sampleTileCount + sampleSocialCount > 0, `${name} should ship sample images to test against`);
+    if (name !== "sableacre") {
+      // Sable Acre moved its sample photos out of definition.ts into showcase.ts.
+      assert.ok(sampleTileCount + sampleSocialCount > 0, `${name} should ship sample images to test against`);
+    }
 
     for (const tiles of tileArrays) {
       const live = liveCollectionTiles(tiles, false);

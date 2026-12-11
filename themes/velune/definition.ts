@@ -77,8 +77,8 @@ export const veluneTheme: ThemeDefinition = {
 
     withFieldDefaults(
       createHeroSection({
-        defaultHeading: "Hair with presence.",
-        defaultSubheading: "A glossy S-wave with movement from root to tip.",
+        defaultHeading: "New season collection.",
+        defaultSubheading: "Explore our latest arrivals and signature pieces.",
         defaultCtaLabel: "Shop the edit",
         defaultCtaLink: "/collections/all",
         variants: [
@@ -101,8 +101,8 @@ export const veluneTheme: ThemeDefinition = {
       createServiceFeaturesSection({
         defaultEnabled: false,
         defaults: [
-          { title: "Curated textures", subtitle: "" },
-          { title: "Carefully sourced", subtitle: "" },
+          { title: "Curated edit", subtitle: "" },
+          { title: "New arrivals", subtitle: "" },
           { title: "Shop the collection", subtitle: "" },
         ],
       }),
@@ -125,8 +125,8 @@ export const veluneTheme: ThemeDefinition = {
     // Optional extras — off by default until the owner adds real content.
     createBrandStatementSection({
       defaultEnabled: true,
-      defaultHeading: "Texture, your way",
-      defaultBody: "Human hair bundles and edits chosen for movement, shine and wear.",
+      defaultHeading: "Our story",
+      defaultBody: "Thoughtfully chosen essentials designed for everyday use.",
     }),
     createPromoTilesSection({ defaultEnabled: false }),
     createNewsletterSection({
@@ -149,7 +149,7 @@ export const veluneTheme: ThemeDefinition = {
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
       { style: "minimal" }
@@ -188,8 +188,8 @@ export const veluneTheme: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: false,
-    freeDeliveryThreshold: 75,
+    freeDeliveryEnabled: true,
+    freeDeliveryThreshold: 0,
     freeDeliveryRemainingMessage: "{amount} away from complimentary delivery",
     freeDeliveryUnlockedMessage: "Complimentary delivery unlocked",
     orderNoteEnabled: false,

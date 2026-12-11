@@ -7,9 +7,6 @@ export function resolveVeluneRenderSection(
   const { isPreview, isSiteMode } = opts;
 
   if (!isPreview && !isSiteMode) {
-    if (section.type === "newsletter" && !String(section.actionUrl || "").trim()) {
-      return null;
-    }
     if (section.type === "social_grid" || section.type === "social_gallery") {
       const hasImages = [1, 2, 3, 4, 5, 6].some((i) => Boolean(String(section[`image${i}`] || "").trim()));
       if (!hasImages) return null;

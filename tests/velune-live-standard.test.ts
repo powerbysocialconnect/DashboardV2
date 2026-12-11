@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
+import { listSocialLinks } from "@/lib/social/links";
 import { veluneTheme } from "@/themes/velune/definition";
 import { showcase as veluneShowcase } from "@/themes/velune/showcase";
 import { resolveVeluneRenderSection } from "@/themes/velune/liveStandard";
@@ -11,35 +14,52 @@ test("velune: fresh store defaults contain no fake delivery, return, placeholder
   assert.equal((sections.announcement_bar as any).enabled, false);
   assert.doesNotMatch(String((sections.announcement_bar as any).text), /free delivery|easy returns/i);
   assert.equal((sections.service_features as any).enabled, false);
+  assert.doesNotMatch(JSON.stringify(sections.service_features), /carefully sourced/i);
+  assert.doesNotMatch(String((sections.hero as any).subheading), /s-wave/i);
+  assert.doesNotMatch(String((sections.brand_statement as any).body), /human hair/i);
   assert.equal((sections.collection_promo as any).enabled, false);
   assert.equal((sections.newsletter as any).enabled, false);
   assert.equal((sections.social_gallery as any).enabled, false);
 
   assert.equal(veluneTheme.productPage?.trustRowEnabled, false);
   assert.deepEqual(veluneTheme.productPage?.trustRowItems, []);
-  assert.equal(veluneTheme.cartDrawer?.freeDeliveryEnabled, false);
+  assert.equal(veluneTheme.cartDrawer?.freeDeliveryEnabled, true);
+  assert.equal(veluneTheme.cartDrawer?.freeDeliveryThreshold, 0);
 
   // Demo showcase keeps preview-only sections intact.
   assert.equal((veluneShowcase.sections?.announcement_bar as any)?.enabled, true);
   assert.equal((veluneShowcase.sections?.service_features as any)?.enabled, true);
+  assert.match(String((veluneShowcase.sections?.hero as any)?.subheading), /s-wave/i);
+  assert.match(String((veluneShowcase.sections?.brand_statement as any)?.body), /human hair/i);
 });
 
-test("velune: live store hides fake newsletter, empty social gallery, and imageless promo tiles", () => {
+test("velune: live store respects enabled newsletter, hides empty social/promo tiles, and handles footer socials/description", () => {
   const { sections } = mergeThemeConfigWithDefaults(veluneTheme, null);
 
+  // Newsletter renders on live store when enabled by owner (no hidden actionUrl gate).
+  assert.ok(
+    resolveVeluneRenderSection({ type: "newsletter", ...(sections.newsletter as object), enabled: true }, {
+      isPreview: false,
+      isSiteMode: false,
+    })
+  );
   assert.equal(
-    resolveVeluneRenderSection({ type: "newsletter", ...(sections.newsletter as object) }, {
+    resolveVeluneRenderSection({ type: "newsletter", ...(sections.newsletter as object), enabled: false }, {
       isPreview: false,
       isSiteMode: false,
     }),
     null
   );
-  assert.ok(
-    resolveVeluneRenderSection({ type: "newsletter", ...(sections.newsletter as object), enabled: true }, {
-      isPreview: true,
-      isSiteMode: false,
-    })
-  );
+
+  // Social links object Record<string, string> is detected via listSocialLinks.
+  assert.equal(listSocialLinks({ instagram: "https://instagram.com/velune" }).length, 1);
+  assert.equal(listSocialLinks({}).length, 0);
+
+  // Footer uses listSocialLinks (not Array.isArray) and falls back to store.footer_description with ||.
+  const footerSrc = fs.readFileSync(path.join(process.cwd(), "themes/velune/Footer.tsx"), "utf8");
+  assert.match(footerSrc, /listSocialLinks\(store\?\.social_links\)/);
+  assert.doesNotMatch(footerSrc, /Array\.isArray\(store\?\.social_links\)/);
+  assert.match(footerSrc, /footerSection\.brandDescription\s*\|\|\s*store\?\.footer_description/);
 
   assert.equal(
     resolveVeluneRenderSection({ type: "social_grid", enabled: true }, {

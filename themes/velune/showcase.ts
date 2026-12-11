@@ -20,6 +20,11 @@ export const showcase: ThemeShowcase = {
       enabled: true,
       text: "Free delivery on qualifying orders",
     },
+    hero: {
+      eyebrow: "The Texture Edit",
+      heading: "Hair with presence.",
+      subheading: "A glossy S-wave with movement from root to tip.",
+    },
     service_features: {
       enabled: true,
       items: [
@@ -27,6 +32,11 @@ export const showcase: ThemeShowcase = {
         { title: "Easy returns", subtitle: "" },
         { title: "Shop the collection", subtitle: "" },
       ],
+    },
+    brand_statement: {
+      enabled: true,
+      heading: "Texture, your way",
+      body: "Human hair bundles and edits chosen for movement, shine and wear.",
     },
   },
 };

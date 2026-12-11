@@ -7,6 +7,8 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import GlowingHeader from "./Header";
 import GlowingFooter from "./Footer";
+import { applyLiveSections, applyLiveSettings } from "./liveStandard";
+import { GLOWING_SAMPLE } from "./sample";
 
 export function resolveGlowingActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -42,11 +44,15 @@ export default function GlowingThemeLayout(props: ThemeLayoutProps) {
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
-  const activeSections = resolveGlowingActiveSections(props);
+  const isPreview = Boolean(props.isPreview);
+  // Live stores drop the demo's sample claims; the demo and editor preview keep them.
+  const activeSections = applyLiveSections(resolveGlowingActiveSections(props), GLOWING_SAMPLE, isPreview);
+  const settings = applyLiveSettings(props.settings, isPreview, GLOWING_SAMPLE);
 
   return (
     <ThemeFrame
       {...props}
+      settings={settings}
       themeCode="glowing"
       sections={activeSections}
       header={GlowingHeader}

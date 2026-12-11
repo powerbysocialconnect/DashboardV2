@@ -15,4 +15,18 @@ export const showcase: ThemeShowcase = {
     { name: "Straight", image: `${IMG}/card-1.webp` },
     { name: "Wave", image: `${IMG}/card-2.webp` },
   ],
+  sections: {
+    announcement_bar: {
+      enabled: true,
+      text: "Free delivery on qualifying orders",
+    },
+    service_features: {
+      enabled: true,
+      items: [
+        { title: "UK delivery", subtitle: "" },
+        { title: "Easy returns", subtitle: "" },
+        { title: "Shop the collection", subtitle: "" },
+      ],
+    },
+  },
 };

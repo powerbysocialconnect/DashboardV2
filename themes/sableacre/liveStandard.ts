@@ -5,29 +5,30 @@ export interface FooterLink {
   href: string;
 }
 
-const BUILTIN_STORE_PREFIXES = [
-  "/",
+const COMMERCE_PREFIXES = [
   "/collections",
   "/product",
   "/products",
   "/cart",
   "/wishlist",
-  "/search",
+  "/orders",
   "/checkout",
 ];
 
-function isBuiltinRoute(pathname: string): boolean {
+function isBuiltinRoute(pathname: string, isSiteMode: boolean): boolean {
   if (pathname === "/") return true;
-  return BUILTIN_STORE_PREFIXES.some(
-    (prefix) => prefix !== "/" && (pathname === prefix || pathname.startsWith(`${prefix}/`))
+  if (isSiteMode) return false;
+  return COMMERCE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
-/** Resolves a footer link for live stores; returns null if it points to a missing store page. */
+/** Resolves a footer link for live stores; returns null if it points to a missing store page or commerce route in site mode. */
 export function resolveLiveFooterHref(
   link: FooterLink,
   isPreview: boolean,
-  storePages: { title: string; slug: string }[]
+  storePages: { title: string; slug: string }[],
+  isSiteMode = false
 ): string | null {
   const raw = (link.href || "").trim();
   if (!raw) return null;
@@ -37,7 +38,7 @@ export function resolveLiveFooterHref(
 
   const [pathPart] = raw.split("#");
   const normalizedPath = pathPart.startsWith("/") ? pathPart : `/${pathPart}`;
-  if (isBuiltinRoute(normalizedPath)) return raw;
+  if (isBuiltinRoute(normalizedPath, isSiteMode)) return raw;
 
   const slug = normalizedPath.replace(/^\/+/, "");
   const exact = storePages.find((p) => p.slug === slug);
@@ -56,9 +57,6 @@ export function resolveSableAcreRenderSection(
   const { isPreview, isSiteMode, categories } = opts;
 
   if (!isPreview && !isSiteMode) {
-    if (section.type === "newsletter" && !String(section.actionUrl || "").trim()) {
-      return null;
-    }
     if (section.type === "social_grid" || section.type === "social_gallery") {
       const hasImages = [1, 2, 3, 4, 5, 6].some((i) => Boolean(String(section[`image${i}`] || "").trim()));
       if (!hasImages) return null;

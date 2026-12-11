@@ -22,7 +22,7 @@ function parseLinkLines(raw: unknown): FooterLink[] {
 }
 
 export default function SableAcreFooter() {
-  const { store, headerPages = [], footerPages = [], sections, showPlatformBadge, currency, isPreview } = useStorefront();
+  const { store, headerPages = [], footerPages = [], sections, showPlatformBadge, currency, isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const storePages = [...headerPages, ...footerPages];
 
@@ -37,7 +37,7 @@ export default function SableAcreFooter() {
         .map((col: any) => {
           const parsed = parseLinkLines(col?.links)
             .map((l) => {
-              const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages);
+              const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
               return resolved ? { label: l.label, href: resolved } : null;
             })
             .filter((l): l is FooterLink => Boolean(l));

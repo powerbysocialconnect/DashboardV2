@@ -40,21 +40,21 @@ test("sableacre: fresh store defaults contain no fake delivery, return, or socia
 test("sableacre: live store hides fake newsletter, empty social/testimonials, and un-imaged circles", () => {
   const { sections } = mergeThemeConfigWithDefaults(sableacreTheme, null);
 
-  // Newsletter without actionUrl is hidden on live stores, shown in preview.
+  // Newsletter renders on live stores when enabled by owner (no hidden actionUrl gate).
+  assert.ok(
+    resolveSableAcreRenderSection({ type: "newsletter", ...(sections.newsletter as object), enabled: true }, {
+      isPreview: false,
+      isSiteMode: false,
+      categories: [],
+    })
+  );
   assert.equal(
-    resolveSableAcreRenderSection({ type: "newsletter", ...(sections.newsletter as object) }, {
+    resolveSableAcreRenderSection({ type: "newsletter", ...(sections.newsletter as object), enabled: false }, {
       isPreview: false,
       isSiteMode: false,
       categories: [],
     }),
     null
-  );
-  assert.ok(
-    resolveSableAcreRenderSection({ type: "newsletter", ...(sections.newsletter as object) }, {
-      isPreview: true,
-      isSiteMode: false,
-      categories: [],
-    })
   );
 
   // Empty social_gallery and testimonials are hidden on live stores even if toggled on.
@@ -96,4 +96,10 @@ test("sableacre: live store hides fake newsletter, empty social/testimonials, an
     "/contact"
   );
   assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, []), "/collections/all");
+  // In site mode, commerce routes like /collections/all are dropped while store pages remain.
+  assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, [], true), null);
+  assert.equal(
+    resolveLiveFooterHref({ label: "Contact", href: "/contact" }, false, [{ title: "Contact", slug: "contact" }], true),
+    "/contact"
+  );
 });

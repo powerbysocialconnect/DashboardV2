@@ -109,3 +109,19 @@
 }
 /* "Explore all" under related products in sentence case */
 [data-pc-theme="velune"] .max-w-7xl.mx-auto.py-12 a.uppercase { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 400 !important; }
+
+/* Store name in header: never cut off. Wraps to two lines, and long ones scale down on phones. */
+[data-pc-theme="velune"] .pc-store-name {
+  min-width: 0;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (max-width: 767px) {
+  [data-pc-theme="velune"] .pc-store-name[data-long] {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+  }
+}

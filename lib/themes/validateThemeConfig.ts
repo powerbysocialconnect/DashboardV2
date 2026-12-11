@@ -31,6 +31,7 @@ export interface ValidationResult {
 // ─── Field-level validators ──────────────────────────────────────────────────
 
 export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+export const PC_VAR_COLOR_RE = /^var\(--pc-[a-z0-9-]+\)$/i;
 const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
 const SAFE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
@@ -125,7 +126,8 @@ function validateScalarField(
         errors.push({ path, message: `"${field.label}" must be a color string` });
         return undefined;
       }
-      if (value.length > 0 && !HEX_COLOR_RE.test(value)) {
+      // Hex, or an automatic theme colour such as var(--pc-accent).
+      if (value.length > 0 && !HEX_COLOR_RE.test(value) && !PC_VAR_COLOR_RE.test(value)) {
         errors.push({ path, message: `"${field.label}" is not a valid hex color` });
       }
       return value;

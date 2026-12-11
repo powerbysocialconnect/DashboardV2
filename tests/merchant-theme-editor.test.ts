@@ -393,3 +393,28 @@ test("validateClientImageFile accepts normal phone photos up to 25 MB before res
   });
   assert.match(validateClientImageFile(tooHuge) ?? "", /25 MB/i);
 });
+
+test("every theme's default settings pass the save validator (Save never fails on untouched defaults)", async () => {
+  const { getAllThemes } = await import("@/lib/themes/registry");
+  const { buildDefaultThemeConfig } = await import("@/lib/themes/resolveThemeConfig");
+  const themes = getAllThemes();
+  assert.ok(themes.length >= 8);
+  for (const def of themes) {
+    const defaults = buildDefaultThemeConfig(def);
+    const result = validateThemeConfig(def, { tokens: defaults.tokens, sections: defaults.sections });
+    assert.deepEqual(result.errors, [], `${def.code} defaults fail validation`);
+    assert.equal(result.valid, true, def.code);
+  }
+});
+
+test("section colour fields accept hex, empty and automatic theme colours only", () => {
+  const def = getThemeByCode("beauty-klub")!;
+  const check = (textColor: string) =>
+    validateThemeConfig(def, { sections: { hero_wordmark: { textColor } } }).valid;
+  assert.equal(check("var(--pc-accent)"), true);
+  assert.equal(check("#F27BA8"), true);
+  assert.equal(check(""), true);
+  assert.equal(check("var(--evil)"), false);
+  assert.equal(check("red; background:url(x)"), false);
+  assert.equal(check("var(--pc-accent)) ; x"), false);
+});

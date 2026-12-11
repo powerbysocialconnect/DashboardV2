@@ -1,4 +1,4 @@
-import { PLANS, type PlanSlug } from "../billing/plans";
+import { PLANS, UNIQUE_PLANS, type PlanSlug } from "../billing/plans";
 
 const emoji = new RegExp("[\\p{Extended_Pictographic}\\uFE0F\\u200D]", "gu");
 
@@ -6,13 +6,16 @@ function cleanPlanName(name: string) {
   return name.replace(emoji, "").replace(/\(free plan\)/gi, "").replace(/\s+/g, " ").trim();
 }
 
-const plans = Object.keys(PLANS) as PlanSlug[];
+// PLANS also holds alias keys ("launch-store" for "launch"); every key and name resolves to the plan's own name.
 const knownNames = new Map(
-  plans.flatMap((slug) => [
-    [slug, slug] as const,
-    [cleanPlanName(PLANS[slug].displayName).toLowerCase(), slug] as const,
+  Object.entries(PLANS).flatMap(([key, plan]) => [
+    [key, plan.name as PlanSlug] as const,
+    [cleanPlanName(plan.displayName).toLowerCase(), plan.name as PlanSlug] as const,
   ])
 );
+
+/** One filter entry per plan, with the same slugs normalizePlanName returns. */
+export const PLAN_FILTER_OPTIONS = UNIQUE_PLANS.map((plan) => ({ value: plan.name, label: plan.displayName }));
 
 export function normalizePlanName(raw: string | null): { slug: PlanSlug | null; label: string } {
   const cleaned = cleanPlanName(raw ?? "");

@@ -2,8 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import { PLANS } from "@/lib/billing/plans";
-import { normalizePlanName } from "@/lib/plans/normalizePlanName";
+import { normalizePlanName, PLAN_FILTER_OPTIONS } from "@/lib/plans/normalizePlanName";
 import { createClient } from "@/lib/supabase/client";
 import type { VisionForm, VisionFormStatus } from "@/types/database";
 import { Input } from "@/components/ui/input";
@@ -39,7 +38,7 @@ const STATUS_OPTIONS: { value: VisionFormStatus | "all"; label: string }[] = [
 
 const PLAN_OPTIONS = [
   { value: "all", label: "All Plans" },
-  ...Object.entries(PLANS).map(([value, plan]) => ({ value, label: plan.displayName })),
+  ...PLAN_FILTER_OPTIONS,
 ];
 
 const statusVariant: Record<VisionFormStatus, "default" | "secondary" | "destructive" | "outline"> = {

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
+import { appendUnlinkedFooterPages, hasSaleProduct, liveFooterColumns } from "./liveStandard";
 
 export default function GlowingFooter() {
-  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
+  const { store, products, categories, headerPages, footerPages, sections, showPlatformBadge, isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -44,24 +45,41 @@ export default function GlowingFooter() {
     );
   }
 
-  const linkColumns: { title?: string; links?: string }[] = Array.isArray(footerSection.linkColumns)
-    ? footerSection.linkColumns
-    : [];
+  const parseLinks = (raw?: string) =>
+    (raw || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [label, href] = line.split("|").map((p) => p.trim());
+        return { label: label || href || "", href: href || "/" };
+      })
+      .filter((l) => l.label);
+  // Live stores only keep links that open something real (see liveStandard.ts), and every
+  // published footer page appears even when no sample label matches it.
+  const linkColumns = appendUnlinkedFooterPages(
+    liveFooterColumns<{ title?: string; links: { label: string; href: string }[] }>(
+      (Array.isArray(footerSection.linkColumns) ? footerSection.linkColumns : []).map(
+        (col: { title?: string; links?: string }) => ({ title: col.title, links: parseLinks(col.links) })
+      ),
+      [...(footerPages ?? []), ...(headerPages ?? [])],
+      Boolean(isPreview),
+      {
+        isSiteMode: Boolean(isSiteMode),
+        categorySlugs: (categories ?? []).map((c: any) => String(c?.slug ?? "")).filter(Boolean),
+        hasSale: hasSaleProduct(products),
+      }
+    ),
+    footerPages
+  );
+  const colCount = Math.min(linkColumns.length + 1, 4);
+  const gridCols = colCount >= 4 ? "md:grid-cols-4" : colCount === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
 
   if (footerStyle === "columns" && linkColumns.length > 0) {
-    const parseLinks = (raw?: string) =>
-      (raw || "")
-        .split(String.fromCharCode(10))
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const [label, href] = line.split("|").map((p) => p.trim());
-          return { label, href: href || "/" };
-        });
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-8">
+          <div className={`grid grid-cols-2 ${gridCols} gap-8 pb-8`}>
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="pc-heading text-base tracking-[0.18em] uppercase text-[var(--pc-text)] inline-block">
                 {storeName}
@@ -74,7 +92,7 @@ export default function GlowingFooter() {
               <div key={i} className="space-y-3">
                 {col.title && <p className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
                 <ul className="flex flex-col gap-3">
-                  {parseLinks(col.links).map((l, j) => (
+                  {col.links.map((l, j) => (
                     <li key={j}>
                       <Link
                         href={l.href.startsWith("http") ? l.href : getStoreLink(l.href)}
@@ -111,7 +129,7 @@ export default function GlowingFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-16">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-[var(--pc-border)]">
+          <div className={`grid grid-cols-1 ${footerPages.length > 0 ? "md:grid-cols-3" : "md:grid-cols-2"} gap-10 pb-10 border-b border-[var(--pc-border)]`}>
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-lg tracking-[0.2em] uppercase text-[var(--pc-text)]">
                 {storeName}
@@ -120,7 +138,7 @@ export default function GlowingFooter() {
                 <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
-            <div className="space-y-3">
+            <div className={footerPages.length > 0 ? "space-y-3" : "hidden"}>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
               <div className="flex flex-col gap-1">
                 {footerPages.map((page) => (

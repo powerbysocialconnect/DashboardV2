@@ -599,6 +599,13 @@ COMMIT;\n`;
     }
   }
 
+  // The copy wipes auth.users; re-create the local super user (TEST only,
+  // after COMMIT so the leak scan above only ever sees copied data).
+  execFileSync(process.execPath, ["--experimental-strip-types", path.join(dashboardDir, "scripts", "preview-super-user.ts")], {
+    stdio: "inherit",
+    cwd: dashboardDir,
+  });
+
   console.log("[preview:copy-live] Complete: 0 leaks, all checks passed.");
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

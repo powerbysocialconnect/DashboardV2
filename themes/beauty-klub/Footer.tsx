@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
-import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkMenuHref, useBkSection, useBrand } from "./shared";
+import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkLink, useBkSection, useBrand } from "./shared";
+
+/** The demo's sample city list; the picker changes nothing in the shop, so it stays demo-only. */
+const SAMPLE_CITIES = "London,Manchester,Edinburgh";
 
 /**
  * F4: newsletter. Posts the address to the merchant's own sign-up form URL
@@ -65,36 +68,52 @@ export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
   const { store, isPreview } = useStorefront();
-  // Sample "/#footer" links open the store's page of the same name once it exists;
-  // "/#brands" opens the catalog while the brand strip is off.
-  const href = useBkMenuHref();
-  const newsletterOn = s.showNewsletter === true;
-  const appOn = s.showApp === true && Boolean(str(s.appText).trim());
+  const live = !isPreview;
+  // Sample "/#footer" links open the store's page of the same name once it exists. On a
+  // live store a link that leads nowhere is left out (null); the demo keeps every sample.
+  const link = useBkLink();
+  const pickLinks = (value: unknown) =>
+    list(value)
+      .filter((l) => str(l.label))
+      .map((l) => ({ label: str(l.label), url: link(l) }))
+      .filter((l): l is { label: string; url: string } => Boolean(l.url));
+  // Without a sign-up form URL the live newsletter would collect nothing, so it is hidden there.
+  const newsletterOn = s.showNewsletter === true && (!live || Boolean(str(s.newsletterAction).trim()));
   const appUrl = str(s.appUrl).trim();
+  const appHref = appUrl ? link({ url: appUrl }) : null;
+  // Live store: the app card only shows with a real link (the demo keeps the sample card).
+  const appOn = s.showApp === true && Boolean(str(s.appText).trim()) && (!live || Boolean(appHref));
   // Store social links (Theme & Design > social) first. The section's links add to them;
-  // its sample links (still on "/#footer") only show while the store has none of its own.
+  // its sample links (still on "/#footer") only show in the demo while the store has none of its own.
   const storeSocial = listSocialLinks(store?.social_links).map((l) => ({ label: l.label, url: l.href, external: true }));
   const socials = [
     ...storeSocial,
     ...list(s.socialLinks)
       .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).toLowerCase()))
       .filter((l) => storeSocial.length === 0 || !isSamplePlaceholder(l.url))
-      .map((l) => ({ label: str(l.label), url: href(l), external: false })),
+      .map((l) => ({ label: str(l.label), url: link(l), external: false }))
+      .filter((l): l is { label: string; url: string; external: boolean } => Boolean(l.url)),
   ];
   const style = str(s.style, "full");
+  // A column whose links all lead nowhere is dropped on a live store; the grid reflows.
   const menus = [
-    { title: s.menu1Title, links: s.menu1Links },
-    { title: s.menu2Title, links: s.menu2Links },
-    { title: s.menu3Title, links: s.menu3Links },
-  ].filter((m) => str(m.title) || list(m.links).length > 0);
+    { title: s.menu1Title, links: pickLinks(s.menu1Links) },
+    { title: s.menu2Title, links: pickLinks(s.menu2Links) },
+    { title: s.menu3Title, links: pickLinks(s.menu3Links) },
+  ].filter((m) => (live ? m.links.length > 0 : str(m.title) || m.links.length > 0));
   const lines = str(s.brandDescription).split("\n").filter(Boolean);
-  const cities = csv(s.cityOptions);
+  // The city picker changes nothing in the shop, so the sample list stays demo-only.
+  const cities = live && csv(s.cityOptions).join(",") === SAMPLE_CITIES ? [] : csv(s.cityOptions);
   const brand = useBrand();
   const brandName = str(s.brandName) || brand.name;
   const [m1, m2] = brand.initials(header.monogramFirst, header.monogramSecond);
   const giantMark = brand.wordmark(s.wordmarkText);
   const newsletterHeading = str(s.newsletterHeading) || (brand.name ? `Get ${brand.name} news` : "Get our news");
-  const legal = list(s.legalLinks).filter((l) => str(l.label));
+  const legal = pickLinks(s.legalLinks);
+  const newsCol = newsletterOn || appOn;
+  // Desktop columns follow what is left: menus, then the wider newsletter column.
+  const colCount = menus.length + (newsCol ? 1 : 0);
+  const gridCols = [...menus.map((_, i) => (i === 2 ? "1.2fr" : "1fr")), ...(newsCol ? ["1.7fr"] : [])].join(" ");
   const cityOn = s.showCity !== false && cities.length > 0;
   const copyright = str(s.copyrightText) || (brand.name ? `© ${brand.name}` : "");
 
@@ -127,19 +146,23 @@ export default function BeautyKlubFooter() {
           </div>
         ) : null}
 
-        {style !== "minimal" ? (
-          <div className="bk-footer-grid">
+        {style !== "minimal" && colCount > 0 ? (
+          <div
+            className="bk-footer-grid"
+            data-cols={colCount}
+            style={cssVars({ "--bk-foot-cols": gridCols, "--bk-foot-n": colCount })}
+          >
             {menus.map((m, i) => (
               <section key={i}>
                 {m.title ? <h3>{str(m.title)}</h3> : null}
-                {list(m.links).map((l, j) => (
-                  <a key={`${l.label}-${j}`} href={href(l)}>
-                    {str(l.label)}
+                {m.links.map((l, j) => (
+                  <a key={`${l.label}-${j}`} href={l.url}>
+                    {l.label}
                   </a>
                 ))}
               </section>
             ))}
-            {newsletterOn || appOn ? (
+            {newsCol ? (
               <section className="bk-newsletter">
                 {newsletterOn ? (
                   <>
@@ -149,8 +172,8 @@ export default function BeautyKlubFooter() {
                   </>
                 ) : null}
                 {appOn ? (
-                  appUrl ? (
-                    <a className="bk-app-card" href={href({ url: appUrl })}>
+                  appHref ? (
+                    <a className="bk-app-card" href={appHref}>
                       <Monogram first={m1} second={m2} />
                       <span>{str(s.appText)}</span>
                     </a>
@@ -170,8 +193,8 @@ export default function BeautyKlubFooter() {
         <div className="bk-footer-line">
           <div>
             {legal.map((l, i) => (
-              <a key={`${l.label}-${i}`} href={href(l)}>
-                {str(l.label)}
+              <a key={`${l.label}-${i}`} href={l.url}>
+                {l.label}
               </a>
             ))}
           </div>

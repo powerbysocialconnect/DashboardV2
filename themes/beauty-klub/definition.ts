@@ -267,13 +267,14 @@ export const beautyKlubTheme: ThemeDefinition = {
       id: "category_nav",
       type: "bk_category_nav",
       label: "Category Menu",
-      description: "Menu row under the logo; the last item can be highlighted",
+      description: "Menu row under the logo; the last item can be highlighted. Links that lead nowhere are hidden on your live store",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        // Sample menu like the demo (labels only, no offer claims). "/#footer" opens the
-        // store's own page of the same name once it exists; "/#brands" opens the catalog
-        // while the brand strip is off.
+        // Sample menu like the demo. On a live store each tab only shows when it leads
+        // somewhere: "/#footer" opens the store page of the same name, "/#new" / "/#brands"
+        // need their home section on, the sample "Sale" tab opens the sale page only while a
+        // product is discounted, and the sample "Promotions" / "Customer Days" tabs stay demo-only.
         links("items", "Menu items", [
           { label: "Brands", url: "/#brands" },
           { label: "New Arrivals", url: "/#new" },
@@ -667,9 +668,9 @@ export const beautyKlubTheme: ThemeDefinition = {
         color("bgColor", "Background colour", "var(--pc-accent)"),
         color("textColor", "Text colour", "#26131D"),
         text("menu1Title", "Menu 1 title", "Shop"),
-        // Sample menus like the demo, so a new store looks finished. A "/#footer" link
-        // opens the store's own page with the same name (Delivery, Contacts, ...) once
-        // that page exists; edit or clear any of them.
+        // Sample menus like the demo. A "/#footer" link opens the store's own page with the
+        // same name (Delivery, Contacts, ...) once that page exists; on a live store links that
+        // lead nowhere are hidden, and a column left empty is dropped.
         links("menu1Links", "Menu 1 links", [
           { label: "Brands", url: "/#brands" },
           { label: "New Arrivals", url: "/#new" },
@@ -685,7 +686,7 @@ export const beautyKlubTheme: ThemeDefinition = {
           "newsletterAction",
           "Newsletter sign-up form URL",
           "",
-          "Add your sign-up form URL to collect emails."
+          "Add your sign-up form URL to collect emails. Empty = the newsletter is hidden on your live store."
         ),
         text(
           "newsletterFieldName",
@@ -703,11 +704,11 @@ export const beautyKlubTheme: ThemeDefinition = {
         text("newsletterClosedText", "Message without a sign-up URL", "Sign-ups open soon."),
         bool("showApp", "Show app card", true),
         text("appText", "App card text", "Download our app to keep up with the latest news"),
-        url("appUrl", "App card link", "", "Empty = the card shows without a link."),
+        url("appUrl", "App card link", "", "Empty = the card is hidden on your live store."),
         links("legalLinks", "Legal links", footerLinks(["Privacy Policy", "Public Offer", "User Agreement", "Site Map"]), 6),
         bool("showCity", "Show city selector", true),
         text("cityLabel", "City label", "Your city"),
-        text("cityOptions", "Cities (comma separated)", "London, Manchester, Edinburgh"),
+        text("cityOptions", "Cities (comma separated)", "London, Manchester, Edinburgh", "The sample list shows in the demo only; add your own cities to show the picker on your store."),
         // The store's social links (Theme & Design) replace these sample links when set.
         links("socialLinks", "Social links (used when the store has none)", footerLinks(["Instagram", "Facebook", "YouTube", "TikTok"]), 6),
         bool("showWordmark", "Show giant wordmark", true),

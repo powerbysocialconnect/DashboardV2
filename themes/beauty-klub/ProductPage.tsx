@@ -20,7 +20,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SaveButton, useCardSettings } from "./ProductCard";
 import { ProductShelf } from "./sections";
-import { Icon, bkMoney, categoryName, cssVars, isOn, list, str, useBkHref, useBkSection } from "./shared";
+import { Icon, bkMoney, categoryName, cssVars, isOn, list, str, useBkLink, useBkSection } from "./shared";
 
 function plain(value: unknown): string {
   const v = str(value);
@@ -32,11 +32,14 @@ function Breadcrumb({ product }: { product: any }) {
   const s = useBkSection("bk_breadcrumb");
   const { categories } = useStorefront();
   const getStoreLink = useStoreLink();
-  const href = useBkHref();
+  const link = useBkLink();
   if (!isOn(s)) return null;
   const crumbs: Array<{ label: string; url?: string }> = [
     { label: str(s.homeLabel), url: getStoreLink("/") },
-    ...list(s.items).map((l) => ({ label: str(l.label), url: href(l.url) })),
+    // A middle link that leads nowhere on a live store is left out of the trail.
+    ...list(s.items)
+      .map((l) => ({ label: str(l.label), url: link(l) ?? "" }))
+      .filter((c) => c.url),
   ];
   const cat = s.showCategory !== false ? categoryName(product, categories) : "";
   if (cat) crumbs.push({ label: cat });
@@ -113,7 +116,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
   const router = useRouter();
   const { store, currency, cartDrawerConfig } = useStorefront();
   const getStoreLink = useStoreLink();
-  const href = useBkHref();
+  const link = useBkLink();
   const { addItem } = useCart();
   const { openCart } = useUI();
   const card = useCardSettings();
@@ -254,6 +257,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
     .map((a): Record<string, any> => ({ ...a, text: a.source === "description" ? description || str(a.body) : str(a.body) }))
     .filter((a) => str(a.title) && a.text);
   const sizeChip = firstValue || str(m.sizeChip);
+  const availabilityHref = m.availabilityLabel ? link({ label: m.availabilityLabel, url: m.availabilityUrl }) : null;
 
   return (
     <div className={`bk-product-view${stickyOn ? " bk-has-sticky" : ""}`}>
@@ -374,8 +378,8 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
 
           <div className="bk-desktop-only bk-buy-copy">
-            {m.availabilityLabel ? (
-              <a href={href(m.availabilityUrl)}>
+            {availabilityHref ? (
+              <a href={availabilityHref}>
                 {str(m.availabilityLabel)} <Icon name="right" />
               </a>
             ) : null}

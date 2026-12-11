@@ -17,6 +17,9 @@ interface CollectionPageProps {
 }
 
 const ITEMS_PER_PAGE = 12;
+/** Built-in sale page slug, used when the store has no category with that slug. */
+const SALE_SLUG = "sale";
+const SALE_SCAN_LIMIT = 500;
 
 export async function generateMetadata(props: CollectionPageProps): Promise<Metadata> {
   const params = await props.params;
@@ -56,6 +59,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
     .order("created_at", { ascending: false });
 
   let collectionTitle = "Shop All";
+  let saleOnly = false;
   if (params.collection !== "all") {
     const { data: category } = await supabase
       .from("categories")
@@ -67,6 +71,19 @@ export default async function CollectionPage(props: CollectionPageProps) {
     if (category) {
       collectionTitle = category.name;
       query = query.eq("product_categories.category_id", category.id);
+    } else if (params.collection.toLowerCase() === SALE_SLUG) {
+      // Built-in sale page (a store category with the slug "sale" wins): every live product
+      // whose compare-at price is above its price.
+      saleOnly = true;
+      collectionTitle = "Sale";
+      query = supabase
+        .from("products")
+        .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+        .eq("store_id", store.id)
+        .eq("active", true)
+        .eq("visibility", "visible")
+        .not("compare_at_price", "is", null)
+        .order("created_at", { ascending: false });
     } else {
       // If collection slug doesn't exist as a category, return empty or notFound
       return notFound();
@@ -84,7 +101,21 @@ export default async function CollectionPage(props: CollectionPageProps) {
       .order("created_at", { ascending: false });
   }
 
-  const { data: products, count } = await query.range(offset, offset + ITEMS_PER_PAGE - 1);
+  let products: Product[] | null;
+  let count: number | null;
+  if (saleOnly) {
+    // The price comparison runs here (the query API cannot compare two columns).
+    const { data } = await query.limit(SALE_SCAN_LIMIT);
+    const onSale = ((data || []) as Product[]).filter(
+      (p: any) => Number(p.compare_at_price) > Number(p.price)
+    );
+    count = onSale.length;
+    products = onSale.slice(offset, offset + ITEMS_PER_PAGE);
+  } else {
+    const res = await query.range(offset, offset + ITEMS_PER_PAGE - 1);
+    products = res.data as Product[] | null;
+    count = res.count;
+  }
 
   const totalProducts = count || 0;
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
@@ -117,7 +148,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
             products.map((product: Product) => (
-              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} />
+              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} showCompare={saleOnly} />
             ))
           ) : (
             <div className="col-span-full py-40 text-center border-t border-black/[0.05]">
@@ -188,7 +219,9 @@ export default async function CollectionPage(props: CollectionPageProps) {
 /**
  * Local ProductItem component to match the Core theme aesthetic perfectly.
  */
-function ProductItem({ product, currency, subdomain }: { product: Product; currency: string; subdomain: string }) {
+function ProductItem({ product, currency, subdomain, showCompare = false }: { product: Product; currency: string; subdomain: string; showCompare?: boolean }) {
+  const compareAt = Number((product as any).compare_at_price);
+  const struck = showCompare && compareAt > Number(product.price);
   const images = (product.image_urls as string[]) || [];
   const mainImage = images[0] || "/placeholder-product.png";
   const hoverImage = images[1] || mainImage;
@@ -229,6 +262,9 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
         </h3>
         <p className="text-[12px] text-gray-500 font-medium">
           {formatCurrency(product.price, currency)}
+          {struck ? (
+            <s className="ml-2 text-gray-400">{formatCurrency(compareAt, currency)}</s>
+          ) : null}
         </p>
       </div>
     </Link>

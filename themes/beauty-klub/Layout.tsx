@@ -11,7 +11,7 @@ import BeautyKlubFooter from "./Footer";
 import BeautyKlubCartDrawer from "./CartDrawer";
 import BeautyKlubProductPage from "./ProductPage";
 import { renderBkSection } from "./sections";
-import { BkProvider } from "./shared";
+import { BkProvider, isOnSale, renderedAnchors, useBkCatalog } from "./shared";
 import { beautyKlubTheme } from "./definition";
 
 /** Default layout when a store has no saved sections: the definition's own defaults. */
@@ -50,6 +50,16 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   ) as React.ReactElement<any> | undefined;
   const productChild = productElement ? productElement.props.product : null;
   const page: "home" | "product" | "other" = productChild ? "product" : childList.length > 0 ? "other" : "home";
+  // Live-store link rules need the store's products: home and product pages pass them,
+  // other pages read them once per visit. Site-mode stores have no shop (shelves empty, no sale).
+  const known = useMemo(
+    () => (isSiteMode ? [] : page === "home" || products.length > 0 ? products : null),
+    [isSiteMode, page, products]
+  );
+  const catalog = useBkCatalog(String(store?.id ?? ""), known, Boolean(props.isPreview) || isSiteMode);
+  // Home sections that really render: on a live store "/#anchor" links to hidden or empty ones are hidden.
+  const anchors = useMemo(() => (catalog ? renderedAnchors(sections, catalog) : null), [sections, catalog]);
+  const hasSale = catalog ? catalog.some(isOnSale) : null;
   const header = sections.find((s: any) => s?.type === "header") || {};
   // Secondary accent for the whole page (header, footer, bag); only colour-safe characters pass.
   const strong = /^[#\w\s(),.%-]+$/.test(String(header.highlightColor ?? "")) ? String(header.highlightColor) : "";
@@ -80,7 +90,7 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   }
 
   return (
-    <BkProvider value={{ sections, page }}>
+    <BkProvider value={{ sections, page, anchors, hasSale }}>
       <ThemeFrame
         {...props}
         themeCode="beauty-klub"

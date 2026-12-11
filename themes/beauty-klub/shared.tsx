@@ -1,15 +1,26 @@
 "use client";
 
-import React, { createContext, useCallback, useContext } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { formatPrice } from "@/lib/currency";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
+import { createClient } from "@/lib/supabase/client";
 import { resolveSampleLink } from "@/lib/themes/samplePageLinks";
+import { liveLinkTarget } from "./homeAnchors";
+
+export { BK_SALE_PATH, isOnSale, liveLinkTarget, pickProducts, renderedAnchors } from "./homeAnchors";
 
 /* ─── page context (which page, every section incl. the announcement bar) ─── */
 
 export interface BkContextValue {
   sections: any[];
   page: "home" | "product" | "other";
+  /**
+   * Anchor ids the home page really renders (sections that are on and not empty).
+   * On a live store a "/#anchor" link to anything else is hidden. Missing = not known, links stay.
+   */
+  anchors?: ReadonlySet<string> | null;
+  /** The store has at least one discounted product; null/missing = not known yet. */
+  hasSale?: boolean | null;
 }
 
 const BkContext = createContext<BkContextValue>({ sections: [], page: "home" });
@@ -81,24 +92,81 @@ export function useBkHref(): (value: unknown) => string {
 }
 
 /**
- * Menu links (category menu, footer): a sample "/#footer" link opens the store's own
- * page of the same name when it exists, and "/#brands" opens the catalog while the
- * brand strip is off, so no default link jumps to nothing.
+ * Every merchant link (menus, footer, buttons, cards). A sample "/#footer" link opens the
+ * store's own page of the same name when it exists. On a live store a link that would
+ * lead nowhere returns null and the caller hides it (see liveLinkTarget); the demo and the
+ * editor preview keep every sample link so the theme still shows as designed.
  */
-export function useBkMenuHref(): (link: { label?: unknown; url?: unknown }) => string {
+export function useBkLink(): (link: { label?: unknown; url?: unknown }) => string | null {
   const href = useBkHref();
-  const { headerPages, footerPages } = useStorefront();
-  const strip = useBkSection("bk_brand_strip");
-  const brandsOn = strip.type === "bk_brand_strip" && strip.enabled !== false && list(strip.items).length > 0;
+  const { headerPages, footerPages, isPreview } = useStorefront();
+  const { anchors, hasSale } = useBk();
   return useCallback(
     (link) => {
       const pages = [...(footerPages ?? []), ...(headerPages ?? [])];
-      let url = resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages);
-      if (!brandsOn && url.trim() === "/#brands") url = "/collections/all";
-      return href(url);
+      if (isPreview) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
+      const target = liveLinkTarget(link, { anchors: anchors ?? null, pages, hasSale: hasSale ?? null });
+      return target === null ? null : href(target);
     },
-    [href, headerPages, footerPages, brandsOn]
+    [href, headerPages, footerPages, isPreview, anchors, hasSale]
   );
+}
+
+/**
+ * The store's live products (price facts only) for the link rules on pages that pass no
+ * product list (collection, cart, policy pages). Home and product pages already pass it;
+ * it is kept for the visit so other pages do not ask again.
+ */
+const CATALOG_SELECT = "id, price, compare_at_price, category_id, product_categories(category_id)";
+
+export function useBkCatalog(storeId: string, known: any[] | null, skip: boolean): any[] | null {
+  const [fetched, setFetched] = useState<any[] | null>(null);
+  useEffect(() => {
+    if (skip || !storeId) return;
+    const key = `bk-catalog:${storeId}`;
+    if (known) {
+      try {
+        sessionStorage.setItem(
+          key,
+          JSON.stringify(known.map((p) => ({ id: p.id, price: p.price, compare_at_price: p.compare_at_price, category_id: p.category_id, product_categories: p.product_categories })))
+        );
+      } catch {
+        /* storage full or blocked */
+      }
+      return;
+    }
+    try {
+      const cached = sessionStorage.getItem(key);
+      if (cached) {
+        setFetched(JSON.parse(cached));
+        return;
+      }
+    } catch {
+      /* storage blocked */
+    }
+    let live = true;
+    createClient()
+      .from("products")
+      .select(CATALOG_SELECT)
+      .eq("store_id", storeId)
+      .eq("active", true)
+      .eq("visibility", "visible")
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data, error }) => {
+        if (!live || error || !data) return;
+        setFetched(data);
+        try {
+          sessionStorage.setItem(key, JSON.stringify(data));
+        } catch {
+          /* storage full or blocked */
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [storeId, known, skip]);
+  return known ?? fetched;
 }
 
 /* ─── money ─── */
@@ -214,36 +282,6 @@ export function Icon({ name }: { name: BkIconName }) {
 }
 
 /* ─── product helpers ─── */
-
-/** Products for a shelf: latest (with offset), a collection, or hand-picked. */
-export function pickProducts(
-  products: any[],
-  opts: { source?: unknown; categoryId?: unknown; productIds?: unknown; offset?: unknown; limit?: unknown }
-): any[] {
-  const all = Array.isArray(products) ? products : [];
-  const limit = Math.max(1, Number(opts.limit) || 4);
-  const source = str(opts.source, "latest");
-  const ids = list<string>(opts.productIds).filter((id) => typeof id === "string");
-  if (source === "manual" && ids.length > 0) {
-    const byId = new Map(all.map((p) => [p.id, p]));
-    return ids.map((id) => byId.get(id)).filter(Boolean).slice(0, limit);
-  }
-  const categoryId = str(opts.categoryId);
-  if (source === "category" && categoryId) {
-    return all
-      .filter(
-        (p) =>
-          p.category_id === categoryId ||
-          (Array.isArray(p.product_categories) &&
-            p.product_categories.some((pc: any) => pc?.category_id === categoryId))
-      )
-      .slice(0, limit);
-  }
-  const offset = Math.max(0, Number(opts.offset) || 0);
-  const slice = all.slice(offset, offset + limit);
-  // Small catalogues: fall back to the first products rather than an empty shelf.
-  return slice.length > 0 ? slice : all.slice(0, limit);
-}
 
 export function categoryName(product: any, categories: any[]): string {
   if (!product) return "";

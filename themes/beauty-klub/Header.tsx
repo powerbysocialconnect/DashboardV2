@@ -6,23 +6,24 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { SearchPanel } from "./SearchPanel";
-import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkHref, useBkMenuHref, useBkSection, useBrand } from "./shared";
+import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkLink, useBkSection, useBrand } from "./shared";
 
 /** G4: announcement strip, drawn under the category menu. */
 function AnnouncementBar() {
   const s = useBkSection("announcement_bar");
   const { page } = useBk();
-  const href = useBkHref();
+  const link = useBkLink();
   const showOn = str(s.showOn, "all");
   if (!isOn(s) || !str(s.text).trim()) return null;
   if (showOn !== "all" && showOn !== page) return null;
+  const target = s.linkLabel ? link({ label: s.linkLabel, url: s.linkUrl }) : null;
   return (
     <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
       {str(s.text)}
-      {s.linkLabel ? (
+      {target ? (
         <>
           {" "}
-          <a href={href(s.linkUrl)}>{str(s.linkLabel)}</a>
+          <a href={target}>{str(s.linkLabel)}</a>
         </>
       ) : null}
     </div>
@@ -32,17 +33,23 @@ function AnnouncementBar() {
 /** G1: utility links above the logo (desktop). */
 function UtilityBar() {
   const s = useBkSection("bk_utility_bar");
-  const href = useBkHref();
+  const link = useBkLink();
   if (!isOn(s)) return null;
+  const links = list(s.links)
+    .filter((l) => str(l.label))
+    .map((l) => ({ label: str(l.label), url: link(l) }))
+    .filter((l): l is { label: string; url: string } => Boolean(l.url));
+  const right = s.rightLabel ? link({ label: s.rightLabel, url: s.rightUrl }) : null;
+  if (links.length === 0 && !right) return null;
   return (
     <div className="bk-utility">
-      {list(s.links).map((l, i) => (
-        <a key={`${l.label}-${i}`} href={href(l.url)}>
-          {str(l.label)}
+      {links.map((l, i) => (
+        <a key={`${l.label}-${i}`} href={l.url}>
+          {l.label}
         </a>
       ))}
-      {s.rightLabel ? (
-        <a className="bk-utility-right" href={href(s.rightUrl)}>
+      {right ? (
+        <a className="bk-utility-right" href={right}>
           {str(s.rightLabel)}
         </a>
       ) : null}
@@ -53,18 +60,23 @@ function UtilityBar() {
 /** G3: category menu; on mobile it opens from the menu button. */
 function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode }) {
   const s = useBkSection("bk_category_nav");
-  const href = useBkMenuHref();
-  const items = isOn(s) ? list(s.items) : [];
+  const link = useBkLink();
+  const all = isOn(s) ? list(s.items).filter((l) => str(l.label)) : [];
+  // Links that lead nowhere on a live store are left out; the highlight stays on the last
+  // item the owner set, so a hidden "Sale" never passes its colour to another tab.
+  const items = all
+    .map((l, i) => ({ label: str(l.label), url: link(l), last: i === all.length - 1 }))
+    .filter((l): l is { label: string; url: string; last: boolean } => Boolean(l.url));
   if (items.length === 0 && !extras) return null;
   return (
     <nav
       id="bk-main-nav"
-      className={`bk-main-nav${s.highlightLast !== false ? " bk-highlight-last" : ""}${open ? " bk-nav-open" : ""}`}
+      className={`bk-main-nav${open ? " bk-nav-open" : ""}`}
       aria-label={str(s.ariaLabel) || undefined}
     >
       {items.map((l, i) => (
-        <a key={`${l.label}-${i}`} href={href(l)}>
-          {str(l.label)}
+        <a key={`${l.label}-${i}`} href={l.url} className={l.last && s.highlightLast !== false ? "bk-nav-highlight" : undefined}>
+          {l.label}
         </a>
       ))}
       {extras}

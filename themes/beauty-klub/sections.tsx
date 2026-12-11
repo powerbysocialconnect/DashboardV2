@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
 import { ProductCard, type CardStyle } from "./ProductCard";
-import { Icon, Wordmark, cssVars, list, pickProducts, str, useBkHref, useBrand } from "./shared";
+import { Icon, Wordmark, cssVars, list, pickProducts, str, useBk, useBkLink, useBrand } from "./shared";
 
 type S = Record<string, any>;
 
@@ -32,15 +32,20 @@ function HeroWordmark({ s }: { s: S }) {
 
 /* H2 */
 function CategoryCircles({ s }: { s: S }) {
-  const href = useBkHref();
+  const link = useBkLink();
+  // On a live store a circle whose link leads nowhere is left out; the row reflows.
+  const items = list(s.items)
+    .map((item) => ({ item, url: link({ url: item.url }) }))
+    .filter((c): c is { item: S; url: string } => Boolean(c.url));
+  if (items.length === 0) return null;
   return (
     <section
       className="bk-container bk-category-strip"
       aria-label={str(s.ariaLabel) || undefined}
-      style={cssVars({ "--bk-cat-cols": Math.max(1, list(s.items).length) || undefined })}
+      style={cssVars({ "--bk-cat-cols": items.length })}
     >
-      {list(s.items).map((item, i) => (
-        <a key={`${item.label}-${i}`} href={href(item.url)}>
+      {items.map(({ item, url }, i) => (
+        <a key={`${item.label}-${i}`} href={url}>
           {item.image ? <img src={str(item.image)} alt="" /> : <span className="bk-circle-empty" />}
           <span>{str(item.label)}</span>
         </a>
@@ -57,7 +62,7 @@ function fontFamily(value: unknown): string {
 
 /* H3 */
 function BrandStrip({ s }: { s: S }) {
-  const href = useBkHref();
+  const link = useBkLink();
   const columns = Math.min(8, Math.max(2, Math.round(Number(s.columns)) || 6));
   const fonts = [s.displayFont, s.serifFont, s.spacedFont].map((f) => str(f).trim()).filter(Boolean);
   // The shared frame only loads the heading/body fonts; load the strip's own picks here.
@@ -78,11 +83,21 @@ function BrandStrip({ s }: { s: S }) {
       {fontHrefs.map((h) => (
         <link key={h} rel="stylesheet" href={h} />
       ))}
-      {list(s.items).map((item, i) => (
-        <a key={`${item.text}-${i}`} className={`bk-brand-${str(item.style, "display")}`} href={href(item.url)}>
-          {item.logo ? <img src={str(item.logo)} alt={str(item.text)} /> : str(item.text)}
-        </a>
-      ))}
+      {list(s.items).map((item, i) => {
+        const url = link({ url: item.url });
+        const body = item.logo ? <img src={str(item.logo)} alt={str(item.text)} /> : str(item.text);
+        const cls = `bk-brand-${str(item.style, "display")}`;
+        // A brand whose link leads nowhere still shows, as plain text.
+        return url ? (
+          <a key={`${item.text}-${i}`} className={cls} href={url}>
+            {body}
+          </a>
+        ) : (
+          <span key={`${item.text}-${i}`} className={cls}>
+            {body}
+          </span>
+        );
+      })}
     </section>
   );
 }
@@ -90,7 +105,7 @@ function BrandStrip({ s }: { s: S }) {
 /* H4/H5/H7/H9 and P5: product shelf */
 export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
   const { products } = useStorefront();
-  const href = useBkHref();
+  const link = useBkLink();
   const items = useMemo(() => {
     const pool = exclude ? products.filter((p: any) => p.id !== exclude) : products;
     const offset = exclude && products.findIndex((p: any) => p.id === exclude) < Number(s.offset) ? Number(s.offset) - 1 : s.offset;
@@ -104,13 +119,16 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
   }, [products, exclude, s.source, s.categoryId, s.productIds, s.offset, s.limit]);
   if (items.length === 0) return null;
   const style = (["dots", "sizes", "plain"].includes(s.cardStyle) ? s.cardStyle : "plain") as CardStyle;
+  const viewAll = str(s.viewAllUrl).trim() ? link({ url: s.viewAllUrl }) : null;
   return (
     <section id={str(s.anchorId).replace(/^#/, "") || undefined} className={`bk-shelf bk-container${s.large ? " bk-shelf-large" : ""}`}>
       <div className="bk-section-head">
         <h2>{str(s.title)}</h2>
-        <a className="bk-icon-button" href={href(s.viewAllUrl)} aria-label={str(s.viewAllLabel) || undefined}>
-          <Icon name="right" />
-        </a>
+        {viewAll ? (
+          <a className="bk-icon-button" href={viewAll} aria-label={str(s.viewAllLabel) || undefined}>
+            <Icon name="right" />
+          </a>
+        ) : null}
       </div>
       <div className="bk-product-grid">
         {items.map((p: any) => (
@@ -135,18 +153,25 @@ function hms(t: number): string {
 }
 
 function CountdownBanners({ s }: { s: S }) {
-  const href = useBkHref();
+  const link = useBkLink();
+  const { isPreview } = useStorefront();
+  const { hasSale } = useBk();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+  // The sample row label says "Sale"; a live store without a discounted product never announces one.
+  const label = str(s.ariaLabel);
+  const ariaLabel = !isPreview && hasSale !== true && /^sale$/i.test(label.trim()) ? "Featured" : label;
   return (
-    <section id={str(s.anchorId).replace(/^#/, "") || undefined} className="bk-container bk-sale" aria-label={str(s.ariaLabel) || undefined}>
+    <section id={str(s.anchorId).replace(/^#/, "") || undefined} className="bk-container bk-sale" aria-label={ariaLabel || undefined}>
       {list(s.items).map((item, i) => {
         const left = secondsLeft(item, now);
+        const url = str(item.url).trim() ? link({ url: item.url }) : null;
+        const Card = (url ? "a" : "div") as "a";
         return (
-          <a key={i} className="bk-sale-card" href={href(item.url)}>
+          <Card key={i} className="bk-sale-card" href={url ?? undefined}>
             <figure>
               {item.image ? <img src={str(item.image)} alt={str(item.imageAlt)} /> : null}
               {left > 0 ? (
@@ -161,7 +186,7 @@ function CountdownBanners({ s }: { s: S }) {
                 </figcaption>
               ) : null}
             </figure>
-          </a>
+          </Card>
         );
       })}
     </section>
@@ -184,9 +209,11 @@ function WordmarkDivider({ s }: { s: S }) {
 
 /* H10 */
 function ButtonCta({ s }: { s: S }) {
-  const href = useBkHref();
+  const link = useBkLink();
+  const url = link({ label: s.label, url: s.url });
+  if (!url) return null;
   return (
-    <a className="bk-catalog" data-style={str(s.style, "outline-pill")} href={href(s.url)}>
+    <a className="bk-catalog" data-style={str(s.style, "outline-pill")} href={url}>
       {str(s.label)} <Icon name="right" />
     </a>
   );

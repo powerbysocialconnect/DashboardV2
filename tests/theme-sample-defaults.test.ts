@@ -106,6 +106,62 @@ test("beauty-klub: the rest of a fresh store looks like the demo without fake of
   assert.ok(!demoAcc.some((a) => /reviews will appear/i.test(String(a.body))));
 });
 
+test("beauty-klub: only home sections that really render count as link targets", async () => {
+  const { renderedAnchors } = await import("@/themes/beauty-klub/homeAnchors");
+  const sections = mergeThemeConfigWithDefaults(beautyKlubTheme, null).sections as Record<string, any>;
+  const list = Object.entries(sections).map(([id, s]) => ({
+    id,
+    type: beautyKlubTheme.editableSections.find((d) => d.id === id)?.type,
+    enabled: beautyKlubTheme.editableSections.find((d) => d.id === id)?.defaultEnabled !== false,
+    ...(s as object),
+  }));
+  const products = Array.from({ length: 16 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, created_at: new Date(2026, 0, 16 - i).toISOString() }));
+
+  // Fresh store with products: shelves, sale and footer are targets; the brand strip is off.
+  const fresh = renderedAnchors(list, products);
+  for (const id of ["new", "serums", "sale", "hair", "body", "footer"]) assert.ok(fresh.has(id), id);
+  assert.ok(!fresh.has("brands"), "brand strip off");
+  assert.ok(!fresh.has("pairings"), "product page only");
+
+  // Sale banners off and a store without products: those links are hidden on a live store.
+  const off = list.map((s) => (s.id === "countdown_banners" ? { ...s, enabled: false } : s));
+  const empty = renderedAnchors(off, []);
+  for (const id of ["sale", "new", "serums", "hair", "body"]) assert.ok(!empty.has(id), id);
+  assert.ok(empty.has("footer"), "the footer is always drawn");
+
+  // Product list unknown (page without products): shelves keep their links.
+  assert.ok(renderedAnchors(list, null).has("new"));
+});
+
+test("beauty-klub live store: sample offer tabs, dead anchors and placeholder links are hidden", async () => {
+  const { liveLinkTarget, isOnSale, BK_SALE_PATH } = await import("@/themes/beauty-klub/homeAnchors");
+  const nav = (beautyKlubTheme.editableSections.find((d) => d.id === "category_nav")!.fields.find((f) => f.key === "items")!
+    .defaultValue as Array<{ label: string; url: string }>);
+  const visible = (ctx: any) => nav.map((l) => [l.label, liveLinkTarget(l, ctx)]).filter(([, u]) => u).map(([l]) => l);
+  const anchors = new Set(["new", "serums", "sale", "hair", "body", "footer"]);
+
+  // Live store, no sale, no pages: only tabs that lead somewhere stay.
+  assert.deepEqual(visible({ anchors, pages: [], hasSale: false }), ["New Arrivals"]);
+  // Sale not known yet (page still reading the catalogue): the Sale tab waits.
+  assert.deepEqual(visible({ anchors, pages: [], hasSale: null }), ["New Arrivals"]);
+  // One discounted product: "Sale" appears and opens the sale page; Promotions / Customer Days stay hidden.
+  assert.deepEqual(visible({ anchors, pages: [], hasSale: true }), ["New Arrivals", "Sale"]);
+  assert.equal(liveLinkTarget({ label: "Sale", url: "/#sale" }, { anchors, pages: [], hasSale: true }), BK_SALE_PATH);
+  // A matching store page turns a sample "/#footer" link into a real one.
+  assert.equal(liveLinkTarget({ label: "Stores", url: "/#footer" }, { anchors, pages: [{ title: "Our stores", slug: "stores" }], hasSale: false }), "/stores");
+  // An empty store: "/#new" has no shelf to jump to.
+  assert.equal(liveLinkTarget({ label: "New Arrivals", url: "/#new" }, { anchors: new Set(["footer"]), pages: [], hasSale: false }), null);
+  // Owner-saved links are kept unless they jump to a missing section.
+  assert.equal(liveLinkTarget({ label: "Promotions", url: "/collections/winter" }, { anchors, pages: [], hasSale: false }), "/collections/winter");
+  assert.equal(liveLinkTarget({ label: "Instagram", url: "https://instagram.com/x" }, { anchors, pages: [], hasSale: false }), "https://instagram.com/x");
+  assert.equal(liveLinkTarget({ label: "Lookbook", url: "/#lookbook" }, { anchors, pages: [], hasSale: false }), null);
+  assert.equal(liveLinkTarget({ label: "Offers", url: BK_SALE_PATH }, { anchors, pages: [], hasSale: false }), null);
+
+  assert.ok(isOnSale({ price: 16, compare_at_price: 20 }));
+  assert.ok(!isOnSale({ price: 16, compare_at_price: 16 }));
+  assert.ok(!isOnSale({ price: 16, compare_at_price: null }));
+});
+
 test("sample footer links open the store's own page of the same name when it exists", () => {
   const pages = [
     { title: "Shipping", slug: "shipping" },

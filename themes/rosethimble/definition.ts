@@ -201,7 +201,7 @@ export const rosethimbleTheme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultText: "Free delivery on qualifying orders" }),
+    createAnnouncementBarSection({ defaultText: "Welcome to the ritual" }),
 
     withDefaults(
       createHeaderSection({ wishlist: true, defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
@@ -235,7 +235,7 @@ export const rosethimbleTheme: ThemeDefinition = {
           defaults: [
             { title: "Cleanse", subtitle: "" },
             { title: "Hydrate", subtitle: "" },
-            { title: "Free delivery", subtitle: "" },
+            { title: "Gentle", subtitle: "" },
             { title: "Moisturise", subtitle: "" },
           ],
         }),

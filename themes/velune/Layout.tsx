@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import VeluneHeader from "./Header";
 import VeluneFooter from "./Footer";
+import VeluneSearchPanel from "./SearchPanel";
 import { resolveVeluneRenderSection } from "./liveStandard";
 
 /**
@@ -62,6 +63,7 @@ export default function VeluneThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={VeluneHeader}
       footer={VeluneFooter}
+      searchPanel={VeluneSearchPanel}
     >
       <style dangerouslySetInnerHTML={{ __html: VELUNE_CSS }} />
       {children ??

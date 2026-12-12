@@ -172,6 +172,10 @@ const veluneThemeBase: ThemeDefinition = {
     ),
   ],
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+  },
+
   productPage: {
     showBreadcrumbs: true,
     galleryLayout: "thumbs-left",

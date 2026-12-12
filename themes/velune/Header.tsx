@@ -99,6 +99,14 @@ export default function VeluneHeader() {
                 >
                   {searchLabel}
                 </button>
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={searchLabel}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60 md:hidden"
+                >
+                  <Search className="h-5 w-5" aria-hidden />
+                </button>
                 <WishlistLink display="text" className="hidden md:inline-flex" />
                 <WishlistLink display="icon" className="md:hidden" />
                 <button

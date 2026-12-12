@@ -27,22 +27,22 @@ const DARKNESS = [36, 38, 68] as const;
  */
 const BANNER_DEFAULTS: Record<
   string,
-  { image: string; live: { heading: string; subheading: string; cta: string }; demo: { heading: string; subheading: string; cta: string } }
+  { image: string; live: { eyebrow: string; heading: string; cta: string }; demo: { eyebrow: string; heading: string; cta: string } }
 > = {
   hero: {
     image: "/themes/northform/legacy-campaign.webp",
-    live: { heading: "The new collection", subheading: "", cta: "Shop all" },
-    demo: { heading: "The Legacy Capsule", subheading: "The new collection", cta: "Shop all" },
+    live: { eyebrow: "", heading: "The new collection", cta: "Shop all" },
+    demo: { eyebrow: "The new collection", heading: "The Legacy Capsule", cta: "Shop all" },
   },
   campaign_banner_2: {
     image: "/themes/northform/lookbook-campaign.webp",
-    live: { heading: "Explore the collection", subheading: "", cta: "Shop all" },
-    demo: { heading: "Field notes", subheading: "The lookbook", cta: "Explore the edit" },
+    live: { eyebrow: "", heading: "Explore the collection", cta: "Shop all" },
+    demo: { eyebrow: "The lookbook", heading: "Field notes", cta: "Explore the edit" },
   },
   campaign_banner_3: {
     image: "/themes/northform/creator-campaign.webp",
-    live: { heading: "New season", subheading: "", cta: "Shop all" },
-    demo: { heading: "Creator's Club Vol. 3", subheading: "Independent spirit, always", cta: "Discover the collection" },
+    live: { eyebrow: "", heading: "New season", cta: "Shop all" },
+    demo: { eyebrow: "Independent spirit, always", heading: "Creator's Club Vol. 3", cta: "Discover the collection" },
   },
 };
 /**
@@ -64,11 +64,13 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
   const demo = banner ? { ...(isPreview ? banner.demo : banner.live), image: banner.image } : undefined;
   const isUnset = (value: unknown) => !value || NEUTRAL_DEFAULTS.includes(String(value));
   const rawHeading = settings.overlayHeading ?? settings.heading ?? "";
+  const rawEyebrow = settings.eyebrow ?? "";
   const rawSub = settings.overlaySubheading ?? settings.subheading ?? "";
   const rawCta = settings.ctaLabel ?? settings.button_text ?? "";
   const rawImage = settings.desktopImage ?? settings.background_image_url;
   const heading = demo && isUnset(rawHeading) ? demo.heading : rawHeading;
-  const subheading = demo && isUnset(rawSub) ? demo.subheading : rawSub;
+  const eyebrow = demo && isUnset(rawEyebrow) ? demo.eyebrow : rawEyebrow;
+  const subheading = rawSub;
   const ctaLabel = demo && isUnset(rawCta) ? demo.cta : rawCta;
   const ctaLink = settings.ctaLink ?? settings.button_url ?? "/collections/all";
   const desktopImage = demo && !rawImage ? demo.image : rawImage;
@@ -135,21 +137,32 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
           hasImage ? "text-[var(--pc-bg)]" : "text-[var(--pc-text)]"
         )}
       >
-        {subheading && (
+        {eyebrow && (
           <p
             className={cn(
               "text-[10px] md:text-[11px] uppercase tracking-[0.18em] mb-4",
               hasImage ? "opacity-100 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]" : "text-[var(--pc-muted)]"
             )}
           >
-            {subheading}
+            {eyebrow}
           </p>
         )}
 
         {heading && (
-          <h1 className="pc-heading text-5xl sm:text-6xl md:text-8xl font-normal tracking-[-0.04em] leading-[0.94] mb-8">
+          <h1 className={cn("pc-heading text-5xl sm:text-6xl md:text-8xl font-normal tracking-[-0.04em] leading-[0.94]", subheading ? "mb-5" : "mb-8")}>
             {heading}
           </h1>
+        )}
+
+        {subheading && (
+          <p
+            className={cn(
+              "max-w-xl mx-auto text-sm md:text-base leading-relaxed mb-8",
+              hasImage ? "[text-shadow:0_1px_8px_rgba(0,0,0,0.45)]" : "text-[var(--pc-muted)]"
+            )}
+          >
+            {subheading}
+          </p>
         )}
 
         {ctaLabel && (

@@ -136,7 +136,7 @@ export const SHARED_FIELD_META: Record<string, Record<string, FieldMeta>> = {
   featured_products: {
     variant: { label: "Layout", level: A, group: "layout" },
     heading: { label: "Heading", level: S },
-    sourceType: { label: "Which products to show", level: S },
+    sourceType: { label: "Which products to show", hint: "Your newest products, one category, or products you pick yourself.", level: S },
     categoryId: {
       label: "Category",
       hint: "Leave empty to show all products.",
@@ -145,6 +145,7 @@ export const SHARED_FIELD_META: Record<string, Record<string, FieldMeta>> = {
     },
     productIds: {
       label: "Products I pick",
+      hint: "Choose the products to show, in the order you like.",
       level: S,
       visibleWhen: { field: "sourceType", equals: "manual" },
     },
@@ -248,6 +249,28 @@ export const SHARED_SECTION_META: Record<string, { label?: string; hint?: string
   image_text: { label: "Picture with text", hint: "A picture beside a heading, some text and a button." },
 };
 
+/**
+ * Plain replacements for the builders' default section descriptions (the line the editor
+ * shows under a section name). Only an exact match is replaced, so a theme's own
+ * description is never overwritten.
+ */
+const PLAIN_DESCRIPTIONS: Record<string, string> = {
+  "Top-of-page promotional strip": "A thin strip of news above your header.",
+  "Logo, navigation links, and cart icon": "Your logo, menu links and cart button.",
+  "Full-width hero image with optional overlay text": "A big picture across the page, with text on top.",
+  "Centered quote or tagline section": "A short line or quote in the middle of the page.",
+  "Icon grid highlighting key selling points": "Short points such as free delivery, each with a small picture.",
+  "Row of publication or brand logos": "A row of press or brand names and logos.",
+  "Side-by-side promotional image cards": "Picture cards side by side that open a category or page.",
+  "Product grid with heading and archive link": "A heading and your products, with a link to see them all.",
+  "Grid of store categories": "Pictures of your categories that open each one.",
+  "Email signup section": "A box where visitors join your email list.",
+  "Instagram-style image grid with follow link": "A grid of pictures with a link to your Instagram.",
+  "Bottom section with brand info, links, and legal": "The bottom of every page: about, links and small print.",
+  "Panel with heading, text, button and image": "A heading, some text, a button and a picture.",
+  "Customer quotes typed by the merchant (no star ratings)": "Quotes from customers that you type in yourself, not star ratings.",
+};
+
 /** Theme colour and font settings: plain labels only (they are already grouped by the editor). */
 export const SHARED_TOKEN_LABELS: Record<string, string> = {
   background: "Page colour",
@@ -298,6 +321,9 @@ export function withSectionMetadata(
   });
   return {
     ...section,
+    ...(section.description && PLAIN_DESCRIPTIONS[section.description]
+      ? { description: PLAIN_DESCRIPTIONS[section.description] }
+      : {}),
     ...(sm?.label ? { label: sm.label } : {}),
     ...(sm?.hint && !section.hint ? { hint: sm.hint } : {}),
     ...(sm?.zone && !section.zone ? { zone: sm.zone } : {}),

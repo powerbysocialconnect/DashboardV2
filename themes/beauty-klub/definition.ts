@@ -302,7 +302,7 @@ const beautyKlubBase: ThemeDefinition = {
       id: "hero_wordmark",
       type: "bk_hero_wordmark",
       label: "Hero Wordmark",
-      description: "Giant wordmark with a tilted product photo",
+      description: "Your store name in giant letters, with a tilted product photo",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
@@ -455,7 +455,7 @@ const beautyKlubBase: ThemeDefinition = {
       id: "wordmark_divider",
       type: "bk_wordmark_divider",
       label: "Wordmark Divider",
-      description: "Pink band with the wordmark",
+      description: "A coloured band with your store name",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [

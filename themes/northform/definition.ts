@@ -92,7 +92,7 @@ const northformThemeBase: ThemeDefinition = {
 
     named(
       createHeroSection({
-        defaultHeading: "The new collection",
+        defaultHeading: "",
         defaultSubheading: "",
         defaultCtaLabel: "Shop all",
         defaultCtaLink: "/collections/all",
@@ -120,8 +120,7 @@ const northformThemeBase: ThemeDefinition = {
 
     named(
       createHeroSection({
-        description: "A second full-width banner.",
-        defaultHeading: "Explore the collection",
+        defaultHeading: "",
         defaultSubheading: "",
         defaultCtaLabel: "Shop all",
         defaultCtaLink: "/collections/all",
@@ -149,8 +148,7 @@ const northformThemeBase: ThemeDefinition = {
 
     named(
       createHeroSection({
-        description: "A closing full-width banner.",
-        defaultHeading: "New season",
+        defaultHeading: "",
         defaultSubheading: "",
         defaultCtaLabel: "Shop all",
         defaultCtaLink: "/collections/all",
@@ -216,6 +214,111 @@ const northformThemeBase: ThemeDefinition = {
   },
 };
 
-export const theme = withEditorMetadata(northformThemeBase);
+/**
+ * Northform's own words, laid over the shared plain metadata. They run AFTER
+ * withEditorMetadata so they win, and they follow what Northform really draws:
+ * the first-page order, which line each field changes, and no field that Northform's
+ * own banner, product row, header or footer ignores.
+ */
+const BANNER_COPY: Record<string, { label: string; hint: string; description: string; sample: string }> = {
+  hero: {
+    label: "Main banner",
+    hint: "The first big picture people see.",
+    description: "A big picture across the page, with text on top.",
+    sample: "The new collection",
+  },
+  campaign_banner_2: {
+    label: "Second banner",
+    hint: "A second big picture further down the page.",
+    description: "A big picture across the page, with text on top.",
+    sample: "Explore the collection",
+  },
+  campaign_banner_3: {
+    label: "Closing banner",
+    hint: "A last big picture near the bottom of the page.",
+    description: "A big picture across the page, with text on top.",
+    sample: "New season",
+  },
+};
+
+const PRODUCT_COPY: Record<string, { label: string; hint: string }> = {
+  featured_products: { label: "Products", hint: "A row of your products under the main banner." },
+  featured_products_2: {
+    label: "More products",
+    hint: "A second row of products. It only shows when you have enough products to fill it.",
+  },
+};
+
+/** Fields the Northform editorial banner and product row do not draw (other layouts do). */
+const BANNER_OTHER_LAYOUT_ONLY = ["insetImage", "imageShape", "panelColor", "imageSide", "splitRatio", "cardPosition", "cardColor", "overlayPosition"];
+const PRODUCTS_OTHER_LAYOUT_ONLY = ["columns", "cardLayout", "showQuickAdd", "quickAddLabel", "showSaleBadge", "carousel", "showArrows"];
+/** The header and footer here do not draw these. */
+const HEADER_UNUSED = ["iconStyle", "showWishlist", "searchLabel", "bagLabel"];
+
+/** Put the listed fields first, in preview order; the rest keep their order after them. */
+function inPreviewOrder(section: ThemeSectionDefinition, keys: string[]): ThemeSectionDefinition {
+  const rank = (k: string) => {
+    const i = keys.indexOf(k);
+    return i === -1 ? keys.length : i;
+  };
+  return { ...section, fields: section.fields.map((f, i) => ({ f, i })).sort((a, b) => rank(a.f.key) - rank(b.f.key) || a.i - b.i).map((x) => x.f) };
+}
+
+function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition {
+  const banner = BANNER_COPY[section.id];
+  if (section.type === "hero" && banner) {
+    const fields = section.fields
+      .map((f) => {
+        if (f.key === "eyebrow") {
+          return { ...f, label: "Small line above the headline", level: "simple" as const, placeholder: "Optional" };
+        }
+        if (f.key === "overlayHeading") {
+          return {
+            ...f,
+            label: "Big headline",
+            hint: "The large words on the picture. Leave empty to use a plain sample until you write your own.",
+            placeholder: banner.sample,
+          };
+        }
+        if (f.key === "overlaySubheading") {
+          return { ...f, label: "Text under the headline", placeholder: "Optional" };
+        }
+        if (f.key === "mobileImage") return { ...f, level: "advanced" as const };
+        if (BANNER_OTHER_LAYOUT_ONLY.includes(f.key)) {
+          return { ...f, visibleWhen: { field: "variant", notEquals: "editorial" } };
+        }
+        return f;
+      });
+    return inPreviewOrder(
+      { ...section, label: banner.label, hint: banner.hint, description: banner.description, fields },
+      ["variant", "desktopImage", "mobileImage", "eyebrow", "overlayHeading", "overlaySubheading", "ctaLabel", "ctaLink", "focusPoint"]
+    );
+  }
+
+  const products = PRODUCT_COPY[section.id];
+  if (section.type === "featured_products" && products) {
+    const fields = section.fields.map((f) =>
+      PRODUCTS_OTHER_LAYOUT_ONLY.includes(f.key)
+        ? { ...f, visibleWhen: { field: "variant", notEquals: "editorial" } }
+        : f
+    );
+    return inPreviewOrder(
+      { ...section, label: products.label, hint: products.hint, fields },
+      ["variant", "heading", "sourceType", "categoryId", "productIds", "limit", "sortBy", "ctaLabel", "ctaLink"]
+    );
+  }
+
+  if (section.type === "header") {
+    return { ...section, fields: section.fields.filter((f) => !HEADER_UNUSED.includes(f.key)) };
+  }
+  return section;
+}
+
+const withNorthformCopy = (t: ThemeDefinition): ThemeDefinition => ({
+  ...t,
+  editableSections: t.editableSections.map(northformCopy),
+});
+
+export const theme = withNorthformCopy(withEditorMetadata(northformThemeBase));
 
 export default theme;

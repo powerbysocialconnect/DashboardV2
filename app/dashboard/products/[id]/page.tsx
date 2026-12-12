@@ -429,8 +429,8 @@ export default function EditProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-3 backdrop-blur">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 -mx-4 px-4 py-3 sm:sticky sm:top-0 sm:z-20 sm:bg-background/95 sm:backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+        <div className="flex min-w-0 basis-full flex-1 items-center gap-4 sm:basis-0">
           <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link href="/dashboard/products">
               <ArrowLeft className="h-4 w-4" />
@@ -441,7 +441,7 @@ export default function EditProductPage() {
             <p className="break-words text-sm text-muted-foreground">{product?.name}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button type="button" variant="outline" onClick={() => router.push("/dashboard/products")}>
             Cancel
           </Button>
@@ -449,7 +449,6 @@ export default function EditProductPage() {
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save Changes
           </Button>
-        </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="sm">
@@ -477,6 +476,7 @@ export default function EditProductPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        </div>
       </div>
 
       {error && (

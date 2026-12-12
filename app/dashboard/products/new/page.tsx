@@ -374,7 +374,7 @@ export default function CreateProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-5 sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-3 backdrop-blur">
+      <header className="flex flex-wrap items-start justify-between gap-5 -mx-4 px-4 py-3 sm:sticky sm:top-0 sm:z-20 sm:bg-background/95 sm:backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
         <div className="flex items-start gap-3">
           <Link
             href="/dashboard/products"

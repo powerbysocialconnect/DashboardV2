@@ -30,7 +30,6 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
-import { filterSectionFields, type EditorMode } from "@/lib/themes/fieldFiltering";
 
 /**
  * Renders a single field based on its schema definition.

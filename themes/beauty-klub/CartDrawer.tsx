@@ -8,7 +8,8 @@ import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
@@ -39,6 +40,7 @@ export default function BeautyKlubCartDrawer() {
     removeItem,
     addItem,
   } = useCart();
+  usePriceCheckOnOpen(isCartOpen);
   const card = useCardSettings();
   const closeRef = useRef<HTMLButtonElement>(null);
   const money = (n: number) => bkMoney(n, currency, card.hideZeroDecimals);
@@ -340,6 +342,7 @@ export default function BeautyKlubCartDrawer() {
         </div>
 
         <div className="bk-drawer-bottom">
+          <PriceCheckNotice currency={currency} />
           <div className="bk-subtotal">
             <strong>{str(s.subtotalLabel)}</strong>
             <strong>{money(subtotal)}</strong>

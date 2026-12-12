@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
@@ -23,7 +24,8 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  */
 function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus } = useCart();
+  usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
@@ -52,7 +54,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     items,
     country: form.country,
     postcode: form.zip,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
   });
   const shippingMethods = quote.options.map((o) => ({
     id: o.rateId,
@@ -89,8 +91,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   };
 
   const handleProcessOrder = async () => {
-    if (items.length === 0 || !store) return;
+    if (items.length === 0 || !store || !pricesConfirmed) return;
     setIsCheckoutLoading(true);
+    const sentItems = items;
 
     try {
       const response = await fetch(`/api/headless/stores/${store.id}/checkout`, {
@@ -99,7 +102,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         body: JSON.stringify({
           items: items.map((item) => toCheckoutItem(item as any)),
           order_note: orderNoteOn ? orderNote || null : null,
-          discount_code: discount?.code || null,
+          discount_code: discountApplies ? discount?.code || null : null,
+          expected_subtotal: subtotal,
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
           customer_details: form,
@@ -109,6 +113,12 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       });
 
       const data = await response.json();
+      if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
+        // The server priced the bag differently: show the new total and wait for another press.
+        applyServerPrices(sentItems, data.error);
+        setIsCheckoutLoading(false);
+        return;
+      }
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -157,6 +167,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
           {/* Main Content Area */}
           <div className="space-y-16">
+            <PriceCheckNotice currency={store.currency || "GBP"} />
 
             {/* STEP 1: SHIPPING FORM */}
             {step === 'shipping' && (
@@ -274,6 +285,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     }
                     if (!selectedShippingId && !quote.nothingToShip) {
                       toast.error("Please select a delivery method");
+                      return;
+                    }
+                    if (!pricesConfirmed) {
+                      toast.error(priceStatus === "error" ? "We could not check the latest prices. Use Try again at the top of the page." : "Prices are still being checked. Try again in a moment.");
+                      document.querySelector('[data-testid="price-check-notice"]')?.scrollIntoView({ block: "center", behavior: "smooth" });
                       return;
                     }
                     setStep('payment');
@@ -437,11 +453,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     {selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
                   </span>
                 </div>
-                {discount && (
+                {discount && discountApplies && subtotal - total > 0 && (
                   <div className="flex justify-between items-center text-[13px] text-green-600">
                     <span className="font-medium uppercase tracking-widest text-[10px]">Discount</span>
                     <span className="font-bold tabular-nums">
-                      -{discount.type === 'percentage' ? `${discount.value}%` : formatPrice(discount.value, store.currency || 'GBP')}
+                      -{formatPrice(subtotal - total, store.currency || 'GBP')}
                     </span>
                   </div>
                 )}
@@ -464,7 +480,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <div className="pt-4">
                   <button
                     onClick={handleProcessOrder}
-                    disabled={isCheckoutLoading || items.length === 0}
+                    disabled={isCheckoutLoading || items.length === 0 || !pricesConfirmed}
                     className="w-full bg-black text-white py-5 text-[11px] font-black uppercase tracking-[0.3em] transition-all hover:bg-black/90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

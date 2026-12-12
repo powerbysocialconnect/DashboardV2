@@ -10,7 +10,8 @@ import { getCardPrice, quickAddLine, resolveImage } from "@/lib/commerce/product
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
@@ -47,6 +48,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     applyDiscount,
     removeDiscount,
   } = useCart();
+  usePriceCheckOnOpen(isCartOpen);
 
   const [couponInput, setCouponInput] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -397,6 +399,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
           {items.length > 0 && (
             <div className="shrink-0 p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+              {isCartOpen && <PriceCheckNotice currency={currency} />}
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">

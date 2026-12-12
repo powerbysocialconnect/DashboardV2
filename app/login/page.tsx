@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { devLoginErrorMessage } from "@/lib/dev-login/routing";
+import { devLoginErrorMessage, isLocalLoginView } from "@/lib/dev-login/routing";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -43,8 +43,9 @@ export default function LoginPage() {
   const [localError, setLocalError] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setLocalMode(params.get("local") === "1" || params.has("error"));
-    setLocalError(devLoginErrorMessage(params.get("error")));
+    const localView = isLocalLoginView(window.location.hostname, params);
+    setLocalMode(localView);
+    setLocalError(localView ? devLoginErrorMessage(params.get("error")) : null);
   }, []);
 
   useEffect(() => {

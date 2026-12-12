@@ -47,3 +47,14 @@ test("dev routing: each error code shows a plain line, and an unknown code still
   assert.equal(devLoginErrorMessage("weird"), "Local sign-in did not work. Try again.");
   assert.equal(devLoginErrorMessage(null), null);
 });
+
+import { isLocalLoginView } from "../lib/dev-login/routing";
+
+test("login page: the local view needs a local host, so a live /login?error=auth keeps the normal form", () => {
+  assert.equal(isLocalLoginView("pixeocommerce.com", new URLSearchParams("error=auth")), false);
+  assert.equal(isLocalLoginView("shop.pixeocommerce.com", new URLSearchParams("local=1")), false);
+  assert.equal(isLocalLoginView("localhost", new URLSearchParams("error=auth")), true);
+  assert.equal(isLocalLoginView("127.0.0.1", new URLSearchParams("local=1")), true);
+  assert.equal(isLocalLoginView("admin.localhost", new URLSearchParams("error=store")), true);
+  assert.equal(isLocalLoginView("localhost", new URLSearchParams("")), false);
+});

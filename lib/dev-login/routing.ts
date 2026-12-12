@@ -1,3 +1,4 @@
+import { isLocalHostHeader } from "@/lib/dev-login/locks";
 /**
  * Routing for the local dev sign-in, kept pure so it can be unit-tested.
  * Used by the middleware only when every dev-login lock passes.
@@ -57,4 +58,14 @@ export function decideDevRoute(input: DevRouteInput): DevRouteDecision | null {
   }
 
   return null;
+}
+
+/**
+ * Client-side check for the login page: only a local host may show the local
+ * sign-in view. A live /login?error=auth (for example from the auth callback)
+ * keeps the normal sign-in form.
+ */
+export function isLocalLoginView(hostname: string, searchParams: URLSearchParams): boolean {
+  const localHost = isLocalHostHeader(hostname);
+  return localHost && (searchParams.get("local") === "1" || searchParams.has("error"));
 }

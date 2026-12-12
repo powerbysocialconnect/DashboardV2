@@ -33,6 +33,8 @@ export interface ImageUploadFieldProps {
   disabled?: boolean;
   /** Compact layout for repeater items */
   compact?: boolean;
+  /** True when the value is the theme's built-in sample picture, not an upload */
+  isSample?: boolean;
 }
 
 export function ImageUploadField({
@@ -46,6 +48,7 @@ export function ImageUploadField({
   placeholder = "https://… or /uploads/…",
   disabled = false,
   compact = false,
+  isSample = false,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -212,7 +215,9 @@ export function ImageUploadField({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-3 py-2">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate max-w-[60%]">
               <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{value.split("/").pop() || "Uploaded image"}</span>
+              <span className="truncate">
+                {isSample ? "Sample picture" : value.split("/").pop() || "Uploaded image"}
+              </span>
             </span>
             <div className="flex items-center gap-1.5">
               <Button

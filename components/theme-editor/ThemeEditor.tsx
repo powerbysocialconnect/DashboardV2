@@ -1064,14 +1064,6 @@ export function ThemeEditor({
                       <p className="mt-1 text-xs text-muted-foreground">{activeSection.description}</p>
                     )}
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 text-xs"
-                    onClick={() => handleResetSection(activeSection.id)}
-                  >
-                    Reset part
-                  </Button>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <div
@@ -1103,9 +1095,28 @@ export function ThemeEditor({
                   uploadEndpoint={uploadEndpoint}
                   tokenValues={tokenValuesWithDefaults}
                   mode={editorMode}
-                  onReset={() => handleResetSection(activeSection.id)}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
+                <div className="border-t pt-3">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Reset "${activeSection.label}" to the theme's default? Your changes to this part will be lost.`
+                        )
+                      ) {
+                        handleResetSection(activeSection.id);
+                      }
+                    }}
+                  >
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                    Reset part
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className="space-y-6">

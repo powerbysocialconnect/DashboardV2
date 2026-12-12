@@ -153,6 +153,7 @@ function FieldInput({
           label={field.label}
           placeholder={placeholder || "https://… or /uploads/…"}
           compact={compact}
+          isSample={Boolean(field.defaultValue) && String(value ?? "") === String(field.defaultValue)}
         />
       );
 
@@ -516,30 +517,10 @@ export function SectionFieldGroup({
 
   return (
     <div className="space-y-4">
-      {(section.description || onReset) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            {section.description || "Customise this section's content and layout."}
-          </p>
-          {onReset && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
-              onClick={onReset}
-            >
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              Reset section to default
-            </Button>
-          )}
-        </div>
-      )}
-
       {showToggle && (
         <>
           <div className="flex items-center justify-between">
-            <Label className="text-sm font-medium">Enable Section</Label>
+            <Label className="text-sm font-medium">Show this part</Label>
             <Switch
               checked={isEnabled}
               onCheckedChange={(checked) => onChange("enabled", checked)}

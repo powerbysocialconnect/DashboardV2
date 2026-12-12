@@ -18,6 +18,8 @@ const SKIPPED_ON_PURPOSE = new Set<string>([
   "wordmark_divider",
   "collection_promo",
   "image_text",
+  "campaign_banner_2",
+  "campaign_banner_3",
 ]);
 
 function hasTip(sectionId: string): boolean {

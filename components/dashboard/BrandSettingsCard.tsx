@@ -114,6 +114,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
 
   const dirty = useMemo(() => (saved && values ? !sameValues(saved, values) : false), [saved, values]);
   useUnsavedChangesWarning(dirty);
+  const floatSaveBar = dirty || saving || message?.type === "error";
 
   const nameTrimmed = values?.name.trim() ?? "";
   const nameValid = nameTrimmed.length >= STORE_NAME_MIN && nameTrimmed.length <= STORE_NAME_MAX;
@@ -256,8 +257,8 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
           title="Browser icon"
           hint="The small square picture in the browser tab. Use a simple square image, at least 64 × 64 px. We resize it for you. If you leave it empty, we use your logo."
         />
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#B8AEA7] bg-[#FAFAFA]">
               {iconPreview && !broken.has(iconPreview) ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -290,7 +291,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className={`${ui.button} cursor-pointer`}>
+            <label className={`${ui.button} cursor-pointer whitespace-nowrap`}>
               {uploading === "favicon" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
@@ -310,7 +311,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
               />
             </label>
             {values.faviconUrl && (
-              <button type="button" className={ui.button} onClick={() => patch({ faviconUrl: "" })}>
+              <button type="button" className={`${ui.button} whitespace-nowrap`} onClick={() => patch({ faviconUrl: "" })}>
                 <X className="h-4 w-4" aria-hidden="true" />
                 Remove
               </button>
@@ -451,8 +452,15 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         </span>
       </p>
 
-      {/* Save bar */}
-      <div className="sticky bottom-20 z-30 -mx-1 rounded-xl border border-[#E5E0DA] bg-white/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/85">
+      {/* Save bar: floats only while something needs attention (unsaved changes, saving, or a
+          failed save); otherwise it sits in the page flow and never covers a field. */}
+      <div
+        data-testid="brand-save-bar"
+        data-floating={floatSaveBar ? "true" : "false"}
+        className={`-mx-1 rounded-xl border border-[#E5E0DA] bg-white/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/85 ${
+          floatSaveBar ? "sticky bottom-20 z-30" : "relative"
+        }`}
+      >
         <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-h-6 text-sm" role={message?.type === "error" ? "alert" : "status"} aria-live="polite">
             {message ? (

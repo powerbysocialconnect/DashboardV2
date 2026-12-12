@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Sparkles, Infinity as InfinityIcon } from "lucide-react";
+import { AlertTriangle, Infinity as InfinityIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,8 +75,7 @@ export function ProductQuotaBanner({ entitlements }: ProductQuotaBannerProps) {
         {(isAtLimit || isNearLimit) && (
           <Button asChild size="sm" variant={isAtLimit ? "default" : "outline"}>
             <Link href="/dashboard/billing">
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              Upgrade Plan
+              Upgrade plan
             </Link>
           </Button>
         )}

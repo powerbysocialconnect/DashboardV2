@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  STORE_PLAN_OFFERS,
+  formatGbp,
+  highlightedOfferKey,
+  offerAction,
+  planChangeUrl,
+  resolveCurrentStorePlan,
+} from "../lib/billing/storePlanOffers";
+
+const offer = (key: string) => STORE_PLAN_OFFERS.find((o) => o.key === key)!;
+
+test("no plan is shown as no plan, never as Starter", () => {
+  for (const value of [null, undefined, "", "  "]) {
+    const current = resolveCurrentStorePlan(value);
+    assert.equal(current.label, null);
+    assert.equal(offerAction(current, offer("starter")), "choose");
+  }
+});
+
+test("stored plan names map to the right card", () => {
+  assert.equal(resolveCurrentStorePlan("starter-store").key, "starter");
+  assert.equal(resolveCurrentStorePlan("Premium Store").key, "premium");
+  assert.equal(resolveCurrentStorePlan("premium-store").key, "premium");
+  assert.equal(resolveCurrentStorePlan("Pro Store").key, "pro");
+  assert.equal(resolveCurrentStorePlan("custom-store").key, "custom");
+  assert.equal(resolveCurrentStorePlan("maintain-store").label, "Store Maintenance");
+  assert.equal(resolveCurrentStorePlan("launch-store").label, "Launch");
+});
+
+test("higher plans upgrade, lower plans switch, own plan is current", () => {
+  const starter = resolveCurrentStorePlan("starter-store");
+  assert.equal(offerAction(starter, offer("starter")), "current");
+  assert.equal(offerAction(starter, offer("premium")), "upgrade");
+  const pro = resolveCurrentStorePlan("pro-store");
+  assert.equal(offerAction(pro, offer("premium")), "switch");
+  assert.equal(offerAction(pro, offer("custom")), "upgrade");
+  const growth = resolveCurrentStorePlan("growth-store");
+  assert.equal(offerAction(growth, offer("starter")), "switch");
+  assert.equal(offerAction(growth, offer("premium")), "upgrade");
+  const launch = resolveCurrentStorePlan("launch-store");
+  assert.equal(offerAction(launch, offer("starter")), "upgrade");
+  const maintenance = resolveCurrentStorePlan("maintain-store");
+  assert.equal(offerAction(maintenance, offer("premium")), "switch");
+});
+
+test("upgrade links open pixeocommerce.com Change plan with that plan", () => {
+  assert.equal(
+    planChangeUrl("premium-store"),
+    "https://www.pixeocommerce.com/dashboard?tab=billing&change=premium-store"
+  );
+  for (const o of STORE_PLAN_OFFERS) assert.match(o.checkoutSlug, /-store$/);
+});
+
+test("theme lock hand-off highlights a plan that can be bought", () => {
+  assert.equal(highlightedOfferKey("premium"), "premium");
+  assert.equal(highlightedOfferKey("growth"), "premium");
+  assert.equal(highlightedOfferKey("pro-store"), "pro");
+  assert.equal(highlightedOfferKey("nonsense"), null);
+  assert.equal(highlightedOfferKey(null), null);
+});
+
+test("prices read like money", () => {
+  assert.equal(formatGbp(10), "£10");
+  assert.equal(formatGbp(14.99), "£14.99");
+  assert.equal(formatGbp(2000), "£2,000");
+});

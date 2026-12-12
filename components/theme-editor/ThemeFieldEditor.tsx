@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
   ThemeTokenDefinition,
@@ -31,6 +31,223 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
+
+/**
+ * A list field (repeater) shown as closed rows. Only one row is open at a time.
+ * The main item fields (first four) show when a row opens; the rest sit behind "More options".
+ */
+function RepeaterField({
+  field,
+  items,
+  onChange,
+  categories,
+  products,
+  currency,
+  productsEndpoint,
+  uploadEndpoint,
+  sectionId,
+}: {
+  field: ThemeFieldDefinition;
+  items: Record<string, unknown>[];
+  onChange: (val: unknown) => void;
+  categories: { id: string; name: string }[];
+  products: PickerProduct[];
+  currency: string;
+  productsEndpoint?: string;
+  uploadEndpoint?: string;
+  sectionId: string;
+}) {
+  const itemFields = field.itemFields ?? [];
+  const maxItems = field.maxItems ?? 20;
+  const [openIndex, setOpenIndex] = React.useState<number | null>(null);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const addedRef = React.useRef(false);
+
+  // A newly added row opens by itself.
+  React.useEffect(() => {
+    if (addedRef.current) {
+      addedRef.current = false;
+      setOpenIndex(items.length - 1);
+      setMoreOpen(false);
+    }
+  }, [items.length]);
+
+  const mainFields = itemFields.slice(0, 4);
+  const extraFields = itemFields.slice(4);
+
+  const updateItem = (index: number, key: string, val: unknown) => {
+    const updated = [...items];
+    updated[index] = { ...updated[index], [key]: val };
+    onChange(updated);
+  };
+
+  const addItem = () => {
+    const emptyItem: Record<string, unknown> = {};
+    for (const sub of itemFields) {
+      emptyItem[sub.key] = sub.defaultValue ?? "";
+    }
+    addedRef.current = true;
+    onChange([...items, emptyItem]);
+  };
+
+  const removeItem = (index: number) => {
+    onChange(items.filter((_, i) => i !== index));
+    setOpenIndex(null);
+    setMoreOpen(false);
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= items.length) return;
+    const updated = [...items];
+    [updated[index], updated[target]] = [updated[target], updated[index]];
+    onChange(updated);
+    setOpenIndex(target);
+  };
+
+  const titleOf = (item: Record<string, unknown>, idx: number) => {
+    const text = itemFields.find(
+      (sub) => (sub.type === "text" || sub.type === "textarea") && String(item[sub.key] ?? "").trim()
+    );
+    return text ? String(item[text.key]).trim() : `Item ${idx + 1}`;
+  };
+
+  const picOf = (item: Record<string, unknown>) => {
+    const img = itemFields.find((sub) => sub.type === "image" && String(item[sub.key] ?? "").trim());
+    return img ? String(item[img.key]) : null;
+  };
+
+  const renderSub = (sub: ThemeFieldDefinition | ThemeTokenDefinition, item: Record<string, unknown>, idx: number) =>
+    sub.type === "boolean" ? (
+      <div key={sub.key} className="flex items-center justify-between gap-4">
+        <Label htmlFor={`sw-${sectionId}_${field.key}_${idx}_${sub.key}`} className="min-w-0 flex-1 text-xs">{sub.label}</Label>
+        <Switch
+          id={`sw-${sectionId}_${field.key}_${idx}_${sub.key}`}
+          aria-label={sub.label}
+          className="shrink-0"
+          checked={Boolean(item[sub.key] ?? sub.defaultValue)}
+          onCheckedChange={(checked) => updateItem(idx, sub.key, checked)}
+        />
+      </div>
+    ) : (
+      <div key={sub.key} className="space-y-1">
+        <Label className="text-xs">{sub.label}</Label>
+        <FieldInput
+          field={sub}
+          value={item[sub.key]}
+          categories={categories}
+          products={products}
+          currency={currency}
+          productsEndpoint={productsEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          sectionId={`${sectionId}_${field.key}_${idx}`}
+          compact={true}
+          onChange={(v) => updateItem(idx, sub.key, v)}
+        />
+      </div>
+    );
+
+  return (
+    <div className="space-y-2">
+      {items.map((item, idx) => {
+        const isOpen = openIndex === idx;
+        const pic = picOf(item);
+        const bodyId = `rep-${sectionId}-${field.key}-${idx}`;
+        return (
+          <div key={idx} className="rounded-lg border bg-background">
+            <div className="flex items-center gap-2 p-2">
+              <button
+                type="button"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-1 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-expanded={isOpen}
+                aria-controls={bodyId}
+                onClick={() => {
+                  setOpenIndex(isOpen ? null : idx);
+                  setMoreOpen(false);
+                }}
+              >
+                {pic ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={pic} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
+                ) : (
+                  <span className="h-8 w-8 shrink-0 rounded bg-muted" aria-hidden="true" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{titleOf(item, idx)}</span>
+                {isOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+              </button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 sm:h-8 sm:w-8"
+                onClick={() => move(idx, -1)}
+                disabled={idx === 0}
+                aria-label={`Move ${titleOf(item, idx)} up`}
+              >
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 sm:h-8 sm:w-8"
+                onClick={() => move(idx, 1)}
+                disabled={idx === items.length - 1}
+                aria-label={`Move ${titleOf(item, idx)} down`}
+              >
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 sm:h-8 sm:w-8"
+                onClick={() => removeItem(idx)}
+                aria-label={`Remove ${titleOf(item, idx)}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+            {isOpen && (
+              <div id={bodyId} className="space-y-2.5 border-t p-3">
+                {mainFields.map((sub) => renderSub(sub, item, idx))}
+                {extraFields.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className="flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-expanded={moreOpen}
+                      onClick={() => setMoreOpen((v) => !v)}
+                    >
+                      {moreOpen ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                      More options
+                    </button>
+                    {moreOpen && extraFields.map((sub) => renderSub(sub, item, idx))}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {items.length < maxItems && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={addItem}
+          className="h-11 w-full sm:h-9"
+        >
+          <Plus className="mr-2 h-3 w-3" /> Add item
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /**
  * Renders a single field based on its schema definition.
@@ -328,93 +545,18 @@ function FieldInput({
     case "repeater": {
       const f = field as ThemeFieldDefinition;
       const items = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
-      const itemFields = f.itemFields ?? [];
-      const maxItems = f.maxItems ?? 20;
-
-      const updateItem = (index: number, key: string, val: unknown) => {
-        const updated = [...items];
-        updated[index] = { ...updated[index], [key]: val };
-        onChange(updated);
-      };
-
-      const addItem = () => {
-        const emptyItem: Record<string, unknown> = {};
-        for (const sub of itemFields) {
-          emptyItem[sub.key] = sub.defaultValue ?? "";
-        }
-        onChange([...items, emptyItem]);
-      };
-
-      const removeItem = (index: number) => {
-        onChange(items.filter((_, i) => i !== index));
-      };
-
       return (
-        <div className="space-y-3">
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              className="rounded-lg border bg-muted/30 p-3 space-y-2.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Item {idx + 1}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6"
-                  onClick={() => removeItem(idx)}
-                  aria-label={`Remove item ${idx + 1}`}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
-              {itemFields.map((sub) =>
-                sub.type === "boolean" ? (
-                  <div key={sub.key} className="flex items-center justify-between gap-4">
-                    <Label htmlFor={`sw-${sectionId}_${f.key}_${idx}_${sub.key}`} className="min-w-0 flex-1 text-xs">{sub.label}</Label>
-                    <Switch
-                      id={`sw-${sectionId}_${f.key}_${idx}_${sub.key}`}
-                      aria-label={sub.label}
-                      className="shrink-0"
-                      checked={Boolean(item[sub.key] ?? sub.defaultValue)}
-                      onCheckedChange={(checked) => updateItem(idx, sub.key, checked)}
-                    />
-                  </div>
-                ) : (
-                <div key={sub.key} className="space-y-1">
-                  <Label className="text-xs">{sub.label}</Label>
-                  <FieldInput
-                    field={sub}
-                    value={item[sub.key]}
-                    categories={categories}
-                    products={products}
-                    currency={currency}
-                    productsEndpoint={productsEndpoint}
-                    uploadEndpoint={uploadEndpoint}
-                    sectionId={`${sectionId}_${f.key}_${idx}`}
-                    compact={true}
-                    onChange={(v) => updateItem(idx, sub.key, v)}
-                  />
-                </div>
-                )
-              )}
-            </div>
-          ))}
-          {items.length < maxItems && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addItem}
-              className="w-full"
-            >
-              <Plus className="mr-2 h-3 w-3" /> Add Item
-            </Button>
-          )}
-        </div>
+        <RepeaterField
+          field={f}
+          items={items}
+          onChange={onChange}
+          categories={categories}
+          products={products}
+          currency={currency}
+          productsEndpoint={productsEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          sectionId={sectionId}
+        />
       );
     }
 

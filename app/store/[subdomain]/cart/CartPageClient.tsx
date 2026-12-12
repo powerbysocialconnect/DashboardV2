@@ -143,22 +143,22 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                 <table className="w-full text-left">
                   <thead>
                     <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                      <th className="pb-6 pr-4 w-12 font-medium">№</th>
-                      <th className="pb-6 px-4 font-medium">Product</th>
-                      <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
-                      <th className="pb-6 px-4 font-medium hidden md:table-cell">Size</th>
-                      <th className="pb-6 px-4 font-medium text-center">Quantity</th>
-                      <th className="pb-6 pl-4 text-right font-medium">Price</th>
-                      <th className="pb-6 pl-4 w-8"></th>
+                      <th className="pb-6 pr-2 md:pr-4 w-12 font-medium">№</th>
+                      <th className="pb-6 px-2 md:px-4 font-medium">Product</th>
+                      <th className="pb-6 px-2 md:px-4 font-medium hidden md:table-cell">Colour</th>
+                      <th className="pb-6 px-2 md:px-4 font-medium hidden md:table-cell">Size</th>
+                      <th className="pb-6 px-2 md:px-4 font-medium text-center">Quantity</th>
+                      <th className="pb-6 pl-2 md:pl-4 text-right font-medium">Price</th>
+                      <th className="pb-6 pl-2 md:pl-4 w-8"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/[0.05]">
                     {items.map((item, idx) => (
                       <tr key={item.id} className="group">
-                        <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 pr-2 md:pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
                           {String(idx + 1).padStart(2, '0')}
                         </td>
-                        <td className="py-10 px-4">
+                        <td className="py-10 px-2 md:px-4">
                           <div className="flex flex-col md:flex-row gap-6">
                             <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                               {item.image ? (
@@ -189,7 +189,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                             </div>
                           </div>
                         </td>
-                        <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 px-2 md:px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                           <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium capitalize">
                             {(item as any).variant_selections?.Colour ||
                               (item as any).variant_selections?.colour ||
@@ -198,14 +198,14 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               "—"}
                           </span>
                         </td>
-                        <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 px-2 md:px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                            <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase">
                             {(item as any).variant_selections?.Size ||
                               (item as any).variant_selections?.size ||
                               "—"}
                           </span>
                         </td>
-                        <td className="py-10 px-4" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 px-2 md:px-4" style={{ verticalAlign: 'top' }}>
                           <div className="flex items-center justify-center gap-4 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">
                             <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="hover:text-[var(--pc-text)] transition-colors">
                               <Minus className="w-4 h-4" />
@@ -216,12 +216,12 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                             </button>
                           </div>
                         </td>
-                        <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
                           <span className="text-[15px] font-bold text-[var(--pc-text)] tabular-nums">
                             {formatPrice(item.price * item.quantity, store.currency || 'GBP')}
                           </span>
                         </td>
-                        <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
                           <button onClick={() => removeItem(item.id)} className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors">
                             <X className="w-5 h-5" />
                           </button>

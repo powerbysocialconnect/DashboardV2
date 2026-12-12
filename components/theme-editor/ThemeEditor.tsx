@@ -255,6 +255,13 @@ export function ThemeEditor({
   // Same-origin only. The storefront side that sends these events is not built yet.
   useEffect(() => {
     if (layout !== "studio") return;
+    let mobileSelectTimer: number | null = null;
+    const clearMobileTimer = () => {
+      if (mobileSelectTimer !== null) {
+        window.clearTimeout(mobileSelectTimer);
+        mobileSelectTimer = null;
+      }
+    };
     function onMessage(event: MessageEvent) {
       if (event.source !== studioPreviewRef.current?.contentWindow) return;
       if (event.origin !== window.location.origin) return;
@@ -271,9 +278,29 @@ export function ThemeEditor({
       } | null;
       if (!data) return;
 
+      if (data.type === "pixeo:editor:editing") {
+        clearMobileTimer();
+        return;
+      }
+
       if (data.type === "pixeo:editor:select") {
         const id = data.payload?.sectionId;
-        if (typeof id === "string" && id.length > 0) setSelectedSectionId(id);
+        if (typeof id === "string" && id.length > 0) {
+          setSelectedSectionId(id);
+          clearMobileTimer();
+          if (typeof window !== "undefined" && window.innerWidth < 1024) {
+            // If the user clicked a plain text field, wait briefly so a double-click
+            // can start inline editing before switching mobile pane to Settings.
+            if (typeof data.payload?.fieldKey === "string" && data.payload.fieldKey.length > 0) {
+              mobileSelectTimer = window.setTimeout(() => {
+                mobileSelectTimer = null;
+                setMobilePane("settings");
+              }, 280);
+            } else {
+              setMobilePane("settings");
+            }
+          }
+        }
         return;
       }
 
@@ -317,7 +344,10 @@ export function ThemeEditor({
       }
     }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      clearMobileTimer();
+      window.removeEventListener("message", onMessage);
+    };
   }, [layout, themeDef]);
 
   // Tell the preview which part is open, so it can outline it (sent on selection change and iframe load).

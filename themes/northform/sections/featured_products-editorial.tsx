@@ -187,7 +187,10 @@ export default function FeaturedProductsEditorial({
       {(heading || hasMore) && (
         <div className="relative flex flex-col items-center text-center mb-8">
           {heading && (
-            <h2 className="text-base md:text-xl font-semibold uppercase tracking-[0.04em] text-[var(--pc-text)]">
+            <h2
+              data-editor-field={ctx.isPreview ? "heading" : undefined}
+              className="text-base md:text-xl font-semibold uppercase tracking-[0.04em] text-[var(--pc-text)]"
+            >
               {heading}
             </h2>
           )}
@@ -253,7 +256,7 @@ export default function FeaturedProductsEditorial({
             href={ctaLink}
             className="inline-block text-[11px] uppercase tracking-[0.14em] text-[var(--pc-text)] underline underline-offset-4 hover:opacity-60 transition-opacity"
           >
-            {ctaLabel}
+            <span data-editor-field={ctx.isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
           </Link>
         </div>
       )}

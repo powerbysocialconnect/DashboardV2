@@ -146,6 +146,14 @@ export function EditorPreviewBridge({
       e.preventDefault();
       e.stopPropagation();
 
+      window.parent.postMessage(
+        {
+          type: "pixeo:editor:editing",
+          payload: { sectionId: info.sectionId, fieldKey: info.fieldKey },
+        },
+        origin
+      );
+
       if (editingElRef.current && editingElRef.current !== fieldEl) {
         editingElRef.current.blur();
       }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import NorthformHeader from "./Header";
 import NorthformFooter from "./Footer";
@@ -44,17 +45,32 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
           const key = section.id || `${section.type}-${idx}`;
 
           if (section.type === "hero" && section.variant === "editorial") {
-            return <HeroEditorial key={key} settings={section} />;
+            return (
+              <EditorSectionMarker
+                key={key}
+                sectionId={String(section.id || section.type)}
+                label={typeof section.label === "string" ? section.label : undefined}
+                isPreview={Boolean(props.isPreview)}
+              >
+                <HeroEditorial settings={section} />
+              </EditorSectionMarker>
+            );
           }
 
           if (section.type === "featured_products" && section.variant === "editorial") {
             return (
-              <FeaturedProductsEditorial
+              <EditorSectionMarker
                 key={key}
-                settings={section}
-                products={products}
-                currency={currency}
-              />
+                sectionId={String(section.id || section.type)}
+                label={typeof section.label === "string" ? section.label : undefined}
+                isPreview={Boolean(props.isPreview)}
+              >
+                <FeaturedProductsEditorial
+                  settings={section}
+                  products={products}
+                  currency={currency}
+                />
+              </EditorSectionMarker>
             );
           }
 

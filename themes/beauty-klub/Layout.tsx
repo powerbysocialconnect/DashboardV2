@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
@@ -77,15 +78,15 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
         const key = section.id || `${section.type}-${idx}`;
         if (own !== undefined) {
           if (own === null) return null;
-          if (!props.isPreview) return <React.Fragment key={key}>{own}</React.Fragment>;
           return (
-            <div
+            <EditorSectionMarker
               key={key}
-              data-editor-section={String(section.id || section.type)}
-              style={{ display: "contents" }}
+              sectionId={String(section.id || section.type)}
+              label={typeof section.label === "string" ? section.label : undefined}
+              isPreview={Boolean(props.isPreview)}
             >
               {own}
-            </div>
+            </EditorSectionMarker>
           );
         }
         return (

@@ -139,6 +139,7 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
       >
         {eyebrow && (
           <p
+            data-editor-field={isPreview ? "eyebrow" : undefined}
             className={cn(
               "text-[10px] md:text-[11px] uppercase tracking-[0.18em] mb-4",
               hasImage ? "opacity-100 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]" : "text-[var(--pc-muted)]"
@@ -149,13 +150,17 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
         )}
 
         {heading && (
-          <h1 className={cn("pc-heading text-5xl sm:text-6xl md:text-8xl font-normal tracking-[-0.04em] leading-[0.94]", subheading ? "mb-5" : "mb-8")}>
+          <h1
+            data-editor-field={isPreview ? "overlayHeading" : undefined}
+            className={cn("pc-heading text-5xl sm:text-6xl md:text-8xl font-normal tracking-[-0.04em] leading-[0.94]", subheading ? "mb-5" : "mb-8")}
+          >
             {heading}
           </h1>
         )}
 
         {subheading && (
           <p
+            data-editor-field={isPreview ? "overlaySubheading" : undefined}
             className={cn(
               "max-w-xl mx-auto text-sm md:text-base leading-relaxed mb-8",
               hasImage ? "[text-shadow:0_1px_8px_rgba(0,0,0,0.45)]" : "text-[var(--pc-muted)]"
@@ -175,7 +180,7 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
                 : "bg-[var(--pc-accent)] text-[var(--pc-accent-text)] hover:opacity-85"
             )}
           >
-            <span>{ctaLabel}</span>
+            <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
             <ArrowUpRight className="w-4 h-4 stroke-[1.75]" />
           </Link>
         )}

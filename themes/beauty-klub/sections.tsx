@@ -11,12 +11,13 @@ type S = Record<string, any>;
 
 /* H1 */
 function HeroWordmark({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const tilt = Number(s.tilt) || 0;
   const offsetY = Number(s.offsetY) || 0;
   const brand = useBrand();
   return (
     <section className="bk-hero" style={cssVars({ "--bk-wordmark": s.textColor })}>
-      <h1>
+      <h1 data-editor-field={isPreview ? "text" : undefined}>
         <Wordmark text={brand.wordmark(s.text)} />
       </h1>
       {s.image ? (
@@ -128,7 +129,7 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
   return (
     <section id={str(s.anchorId).replace(/^#/, "") || undefined} className={`bk-shelf bk-container${s.large ? " bk-shelf-large" : ""}`}>
       <div className="bk-section-head">
-        <h2>{str(s.title)}</h2>
+        <h2 data-editor-field={isPreview ? "title" : undefined}>{str(s.title)}</h2>
         {viewAll ? (
           <a className="bk-icon-button" href={viewAll} aria-label={str(s.viewAllLabel) || undefined}>
             <Icon name="right" />
@@ -187,7 +188,7 @@ function CountdownBanners({ s }: { s: S }) {
                   <span className="bk-timer" suppressHydrationWarning>
                     {hms(left)}
                   </span>
-                  <span>{str(s.caption)}</span>
+                  <span data-editor-field={isPreview ? "caption" : undefined}>{str(s.caption)}</span>
                 </figcaption>
               ) : null}
             </figure>
@@ -200,6 +201,7 @@ function CountdownBanners({ s }: { s: S }) {
 
 /* H8 */
 function WordmarkDivider({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const brand = useBrand();
   return (
     <div
@@ -207,19 +209,22 @@ function WordmarkDivider({ s }: { s: S }) {
       aria-hidden="true"
       style={cssVars({ "--bk-division-bg": s.bgColor, "--bk-wordmark": s.textColor })}
     >
-      <Wordmark text={brand.wordmark(s.text)} />
+      <span data-editor-field={isPreview ? "text" : undefined}>
+        <Wordmark text={brand.wordmark(s.text)} />
+      </span>
     </div>
   );
 }
 
 /* H10 */
 function ButtonCta({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const link = useBkLink();
   const url = link({ label: s.label, url: s.url });
   if (!url) return null;
   return (
     <a className="bk-catalog" data-style={str(s.style, "outline-pill")} href={url}>
-      {str(s.label)} <Icon name="right" />
+      <span data-editor-field={isPreview ? "label" : undefined}>{str(s.label)}</span> <Icon name="right" />
     </a>
   );
 }

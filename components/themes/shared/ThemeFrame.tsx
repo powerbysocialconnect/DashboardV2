@@ -20,6 +20,7 @@ import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
 import { EditorPreviewBridge } from "./EditorPreviewBridge";
+import { EditorSectionMarker } from "./EditorSectionMarker";
 import { AnnouncementBarSection } from "../sections/page_blocks/index";
 import "./editorial.css";
 
@@ -262,25 +263,18 @@ export function ThemeFrame({
           >
             {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
-              isPreview ? (
-                <div
-                  data-editor-section={announcementBarSection.id || "announcement_bar"}
-                  style={{ display: "contents" }}
-                >
-                  <AnnouncementBarSection section={announcementBarSection} />
-                </div>
-              ) : (
+              <EditorSectionMarker
+                sectionId={announcementBarSection.id || "announcement_bar"}
+                label={typeof announcementBarSection.label === "string" ? announcementBarSection.label : undefined}
+                isPreview={isPreview}
+              >
                 <AnnouncementBarSection section={announcementBarSection} />
-              )
+              </EditorSectionMarker>
             ) : null}
             {HeaderComponent ? (
-              isPreview ? (
-                <div data-editor-section="header" style={{ display: "contents" }}>
-                  <HeaderComponent />
-                </div>
-              ) : (
+              <EditorSectionMarker sectionId="header" isPreview={isPreview}>
                 <HeaderComponent />
-              )
+              </EditorSectionMarker>
             ) : null}
             {!isSiteMode &&
               cartDrawerConfig.cartType !== "page" &&
@@ -289,13 +283,9 @@ export function ThemeFrame({
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? (
-              isPreview ? (
-                <div data-editor-section="footer" style={{ display: "contents" }}>
-                  <FooterComponent />
-                </div>
-              ) : (
+              <EditorSectionMarker sectionId="footer" isPreview={isPreview}>
                 <FooterComponent />
-              )
+              </EditorSectionMarker>
             ) : null}
             {isPreview ? <EditorPreviewBridge isPreview={true} themeDef={themeDef} /> : null}
           </div>

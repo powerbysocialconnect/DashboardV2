@@ -72,8 +72,8 @@ export function NewsletterSection({
                 </button>
               )}
             </form>
-            {isPreview && <p role="status" className="mt-3 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
-            {form.closed && <p role="status" className="mt-3 text-xs opacity-70">{closedNote}</p>}
+            {isPreview && <p role="status" className="mt-3 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
+            {form.closed && <p role="status" className="mt-3 text-xs font-medium">{closedNote}</p>}
           </div>
         </div>
       </section>
@@ -123,8 +123,8 @@ export function NewsletterSection({
             </button>
           )}
         </form>
-        {isPreview && <p role="status" className="mt-6 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
-        {form.closed && <p role="status" className="mt-6 text-xs opacity-70">{closedNote}</p>}
+        {isPreview && <p role="status" className="mt-6 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
+        {form.closed && <p role="status" className="mt-6 text-xs font-medium">{closedNote}</p>}
       </div>
     </section>
   );

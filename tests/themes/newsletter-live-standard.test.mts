@@ -28,6 +28,14 @@ test("live newsletters without a valid signup URL stay visible and say sign-ups 
   assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups open soon.");
 });
 
+test("newsletter status notes use the section's full text colour (no fading, no fixed colours)", () => {
+  const notes = newsletterComponent.split("\n").filter((l) => l.includes('role="status"'));
+  assert.equal(notes.length, 4);
+  for (const line of notes) {
+    assert.doesNotMatch(line, /opacity-|text-\[#|text-(gray|zinc|neutral|slate|stone)-/, line);
+  }
+});
+
 test("newsletter preview is visible but never submits to a configured endpoint", () => {
   assert.deepEqual(
     resolveNewsletterFormConfig({ newsletterAction: "https://signup.example.test/subscribe" }, true),

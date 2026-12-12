@@ -58,7 +58,10 @@ export const CLAIM_PRODUCT_PAGE_FIELDS: ReadonlySet<string> = new Set(["trustRow
 // Wording that promises delivery, returns, money off, a sale, a test or a rating,
 // wherever it appears (e.g. a newsletter subheading offering "10% off").
 const CLAIM_TEXT_PATTERN =
-  /(deliver|shipping|dispatch|\breturns?\b|refund|\d\s?%|\boff your\b|discount|\bsale\b|\bfree\b|complimentary|[£$€]|tested|cruelty|certified|small-batch|ingredients|guarantee|award|\breviews?\b|\brated\b)/i;
+  /(deliver|shipping|dispatch|\breturns?\b|refund|\d\s?%|\boff your\b|discount|\bsale\b|\bfree\b|complimentary|[£$€]|tested|cruelty|certified|small-batch|ingredients|guarantee|award|\breviews?\b|\brated\b|\bcapsule\b|\bclub\b|\bvol\.\s?\d|human hair|\blinen\b|\bserum\b|\bmatte\b|high-rise|\blasting\b)/i;
+// capsule / club / vol. N: names a collection or programme the shop may not have.
+// human hair, linen, serum, matte, high-rise, lasting: describe a product's material
+// or finish that the owner has not described.
 
 /**
  * True when (sectionType, fieldKey) is a claim field, or when its current text

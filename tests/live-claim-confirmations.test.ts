@@ -115,6 +115,18 @@ test("Claim fields are recognised by section/field and by claim wording", () => 
     isClaimSampleField("newsletter", "subheading", "Early access and 10% off your first order."),
     true
   );
+  // Named collections/programmes and product material or finish claims (Sage review)
+  for (const claim of [
+    "The Legacy Capsule",
+    "Creator's Club Vol. 3",
+    "Human hair bundles and edits chosen for movement, shine and wear.",
+    "Linen layers in clay, sage and stone.",
+    "A milky serum for a dewy finish.",
+    "A high-rise training layer with a soft matte finish.",
+    "Golden skincare for a luminous, lasting finish.",
+  ]) {
+    assert.equal(isClaimSampleField("hero", "overlayHeading", claim), true, claim);
+  }
   // Normal headings and buttons are not claims
   assert.equal(isClaimSampleField("hero", "overlayHeading", "A quieter kind of care."), false);
   assert.equal(isClaimSampleField("featured_products", "heading", "Cabinet Essentials"), false);

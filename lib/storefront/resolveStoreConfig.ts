@@ -5,7 +5,8 @@ import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
-import { applyLiveMenuLinks, beautyKlubProductList } from "@/lib/storefront/liveMenus";
+import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
+import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
 
 /**
  * Theme shell only: config, header and footer pages. Reads no catalog products, so cart and

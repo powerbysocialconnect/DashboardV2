@@ -81,8 +81,8 @@ test("shell hides dead and Sale menu links through the same helper as the full s
   assert.match(helper, /markDeadLinks\(/);
   assert.match(helper, /storeHasSale\(/);
   // The only product read in the helper is the same newest-200 list the full storefront uses.
-  assert.match(helper, /beautyKlubProductList/);
-  assert.match(helper, /\.limit\(200\)/);
+  assert.match(resolver, /beautyKlubProductList/);
+  assert.match(readFileSync(new URL("../lib/storefront/beautyKlubProductList.ts", import.meta.url), "utf8"), /\.limit\(200\)/);
 });
 
 test("cart and checkout use theme surface tokens, not light or black fills", () => {

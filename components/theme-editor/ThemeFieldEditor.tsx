@@ -30,6 +30,7 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
+import { filterSectionFields, type EditorMode } from "@/lib/themes/fieldFiltering";
 
 /**
  * Renders a single field based on its schema definition.
@@ -470,6 +471,7 @@ export function SectionFieldGroup({
   currency = "GBP",
   productsEndpoint,
   editorMode = "advanced",
+  mode,
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -485,7 +487,10 @@ export function SectionFieldGroup({
   /** Owner product search endpoint for the picker. */
   productsEndpoint?: string;
   editorMode?: EditorMode;
+  /** Alias for editorMode ("simple" hides advanced fields). */
+  mode?: EditorMode;
 }) {
+  const activeMode = mode ?? editorMode;
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
     values.enabled !== undefined
@@ -507,7 +512,7 @@ export function SectionFieldGroup({
   const filtered = filterSectionFields(
     section.fields.filter((field) => shouldRenderField(field.key)),
     values,
-    editorMode
+    activeMode
   );
 
   return (

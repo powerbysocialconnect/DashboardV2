@@ -96,7 +96,7 @@ function resolveHelpTipKey(sectionId: string): string | null {
   }
   return null;
 }
-import { inferSectionZone } from "@/lib/themes/fieldFiltering";
+import { inferSectionZone, type EditorMode } from "@/lib/themes/fieldFiltering";
 
 type EditorSwitchPage = "home" | "product" | "cart";
 
@@ -239,6 +239,8 @@ export function ThemeEditor({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   // Page switcher: which storefront page the preview shows and which parts are listed.
   const [editorPage, setEditorPage] = useState<EditorSwitchPage>("home");
+  // Simple shows the main fields only; Advanced shows the rest (contract 1.3).
+  const [editorMode, setEditorMode] = useState<EditorMode>("simple");
   // Undo / redo / discard. Pure reducer from lib/themes/useEditorHistory (contract 5.3).
   const [historyState, dispatchHistory] = useReducer(
     editorHistoryReducer,
@@ -1017,6 +1019,28 @@ export function ThemeEditor({
                     Reset part
                   </Button>
                 </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    role="group"
+                    aria-label="Settings detail"
+                    className="inline-flex rounded-md border p-0.5"
+                    data-testid="theme-editor-mode-toggle"
+                  >
+                    {(["simple", "advanced"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={editorMode === m}
+                        onClick={() => setEditorMode(m)}
+                        className={`rounded px-2.5 py-1 text-xs ${
+                          editorMode === m ? "bg-secondary font-semibold" : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {m === "simple" ? "Simple" : "Advanced"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <SectionFieldGroup
                   section={activeSection}
                   values={sections[activeSection.id] || {}}
@@ -1024,6 +1048,7 @@ export function ThemeEditor({
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   tokenValues={tokenValuesWithDefaults}
+                  mode={editorMode}
                   onReset={() => handleResetSection(activeSection.id)}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />

@@ -5,7 +5,15 @@ import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { themeHasFooter } from "@/lib/themes/merchantBrandingSchema";
-import { planBrandUpdate, readBrowserIcon, readPricesIncludeVat, readSocialLinks } from "@/lib/stores/brandSettings";
+import {
+  CHECKOUT_PAGE_PLAN_NEEDED,
+  planAllowsCheckoutPage,
+  planBrandUpdate,
+  readBrowserIcon,
+  readPricesIncludeVat,
+  readSocialLinks,
+  readUseCheckoutPage,
+} from "@/lib/stores/brandSettings";
 
 /**
  * Brand and logo: store name, logo, browser icon and social links.
@@ -18,7 +26,7 @@ async function loadBrand(admin: SupabaseClient, storeId: string) {
   const [{ data: store }, { data: themeConfig }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, logo_url, branding, social_links")
+      .select("id, name, subdomain, logo_url, branding, social_links, current_plan_name")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("store_theme_configs").select("theme_code").eq("store_id", storeId).maybeSingle(),
@@ -43,6 +51,10 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       logoUrl: store.logo_url || "",
       faviconUrl: readBrowserIcon(store.branding),
       pricesIncludeVat: readPricesIncludeVat(store.branding),
+      checkoutPageAvailable: planAllowsCheckoutPage(store.current_plan_name),
+      checkoutPagePlanNeeded: CHECKOUT_PAGE_PLAN_NEEDED,
+      // What is saved. The storefront only uses it while the plan still includes the option.
+      useCheckoutPage: readUseCheckoutPage(store.branding) && planAllowsCheckoutPage(store.current_plan_name),
       socialLinks: readSocialLinks(store.social_links),
       hasFooter: themeDef ? themeHasFooter(themeDef) : true,
       themeCode,
@@ -72,7 +84,7 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     if (!store) return NextResponse.json({ error: "Store not found" }, { status: 404 });
 
     const plan = planBrandUpdate(store, body);
-    if (!plan.ok) return NextResponse.json({ error: plan.error }, { status: 400 });
+    if (!plan.ok) return NextResponse.json({ error: plan.error }, { status: plan.status ?? 400 });
     if (plan.fields.length === 0) {
       return NextResponse.json({ error: "Nothing to save." }, { status: 400 });
     }

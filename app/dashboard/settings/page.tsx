@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { OrderNotesCard } from "@/components/dashboard/settings/OrderNotesCard";
 import { PricesIncludeVatCard } from "@/components/dashboard/settings/PricesIncludeVatCard";
+import { UseCheckoutPageCard } from "@/components/dashboard/settings/UseCheckoutPageCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
   publishStoreStatusChange,
@@ -534,6 +535,7 @@ export default function SettingsPage() {
       {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
 
       {store && !isSiteModeStore(store) && <PricesIncludeVatCard storeId={store.id} />}
+      {store && !isSiteModeStore(store) && <UseCheckoutPageCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard

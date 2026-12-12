@@ -124,7 +124,10 @@ test("both drawers and the cart page pay through the shared hook and never go to
     assert.match(src, /<DeliveryPicker/, f);
     assert.doesNotMatch(src, /["'`]\/checkout["'`]/, f);
   }
-  assert.doesNotMatch(read("app/store/[subdomain]/product/[id]/ProductActions.tsx"), /["'`]\/checkout["'`]/);
+  // Buy now only goes to /checkout when the Pro/Custom checkout page is on; otherwise it pays straight away.
+  const actions = read("app/store/[subdomain]/product/[id]/ProductActions.tsx");
+  assert.match(actions, /checkoutPageActive/);
+  assert.doesNotMatch(actions, /fetch\([^)]*checkout/);
 });
 
 test("pay is guarded: one press, preview, paused, no price check, no settled quote, no postcode", () => {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
 import { startCheckout } from "./startCheckout";
@@ -34,14 +36,20 @@ export function useDrawerCheckout(opts: {
   // With one shipping country there is no country picker; once a postcode is typed, the quote must still
   // carry that country (the one the first quote answered with) or the postcode would be dropped.
   const [knownCountry, setKnownCountry] = useState("");
-  const quote = useShippingQuote({
+  const router = useRouter();
+  // Pro and Custom stores whose owner turned on the checkout page: the bag opens /checkout instead of
+  // paying here. The server decides this (plan AND setting); a plan downgrade switches it off by itself.
+  const checkoutPageMode = Boolean(useStorefrontOptional()?.checkoutPageActive) && !opts.isPreview;
+  const rawQuote = useShippingQuote({
     storeId,
     items,
     country: shipCountry || (postcode.trim() ? knownCountry : "") || null,
     postcode: postcode.trim() || null,
     discountCode: discountApplies ? discount?.code || null : null,
-    enabled: opts.open && items.length > 0,
+    enabled: opts.open && items.length > 0 && !checkoutPageMode,
   });
+  // On the checkout page the delivery choice is made there, so the bag shows no delivery rows.
+  const quote = checkoutPageMode ? { ...rawQuote, options: [], settled: true, nothingToShip: true, error: null } : rawQuote;
 
   useEffect(() => {
     if (!shipCountry && quote.destCountry) setKnownCountry(quote.destCountry);
@@ -72,6 +80,10 @@ export function useDrawerCheckout(opts: {
 
   const pay = useCallback(async () => {
     if (blocked || payingRef.current || !storeId) return;
+    if (checkoutPageMode) {
+      router.push(`/store/${opts.subdomain}/checkout`);
+      return;
+    }
     payingRef.current = true;
     setPaying(true);
     setError(null);
@@ -104,7 +116,7 @@ export function useDrawerCheckout(opts: {
     }
     payingRef.current = false;
     setPaying(false);
-  }, [blocked, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
+  }, [blocked, checkoutPageMode, router, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
 
   return {
     quote,
@@ -124,6 +136,7 @@ export function useDrawerCheckout(opts: {
     error: error ?? (paused ? PAUSED_MESSAGE : null),
     canPay: !blocked && !paying,
     pay,
+    checkoutPageMode,
   };
 }
 export type DrawerCheckout = ReturnType<typeof useDrawerCheckout>;

@@ -144,6 +144,12 @@ export default function ProductActions({
   useEffect(() => {
     if (!buyNowLine || !items.some((i) => i.id === buyNowLine)) return;
     setBuyNowLine(null);
+    // Pro and Custom stores that use the checkout page: Buy now opens it, as the bag does.
+    if (ctx?.checkoutPageActive) {
+      setIsAdding(false);
+      router.push(getStoreLink("/checkout"));
+      return;
+    }
     const storeId = ctx?.store?.id;
     if (!storeId) {
       setIsAdding(false);

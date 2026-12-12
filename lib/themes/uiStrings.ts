@@ -18,6 +18,8 @@ export interface UIStrings {
 
   // Search overlay
   searchProducts: string;
+  /** Word on the close button of a theme's search panel. */
+  close: string;
   searchPlaceholder: string;
   noProductsFoundPrefix: string;
   searchLoading: string;
@@ -69,6 +71,7 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   offSuffix: "OFF",
 
   searchProducts: "Search Products",
+  close: "Close",
   searchPlaceholder: "TYPE TO SEARCH...",
   noProductsFoundPrefix: "No products found for",
   searchLoading: "Searching...",

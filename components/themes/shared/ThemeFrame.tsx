@@ -46,6 +46,8 @@ export interface ThemeFrameProps extends ThemeLayoutProps {
   footer?: React.ComponentType<any>;
   /** Optional theme-owned bag drawer; replaces the shared CartDrawer when set. */
   cartDrawer?: React.ComponentType<any>;
+  /** Optional theme-owned search panel; replaces the shared SearchOverlay when set. Only one is ever rendered. */
+  searchPanel?: React.ComponentType<any>;
   home?: React.ReactNode;
 }
 
@@ -136,6 +138,7 @@ export function ThemeFrame({
   header: HeaderComponent,
   footer: FooterComponent,
   cartDrawer: CartDrawerComponent,
+  searchPanel: SearchPanelComponent,
   home,
   children,
 }: ThemeFrameProps) {
@@ -279,7 +282,7 @@ export function ThemeFrame({
             {!isSiteMode &&
               cartDrawerConfig.cartType !== "page" &&
               (CartDrawerComponent ? <CartDrawerComponent /> : <CartDrawer />)}
-            {!isSiteMode && <SearchOverlay />}
+            {!isSiteMode && (SearchPanelComponent ? <SearchPanelComponent /> : <SearchOverlay />)}
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? (

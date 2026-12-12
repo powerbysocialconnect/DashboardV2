@@ -24,9 +24,9 @@ import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
   filterOnboardingTasks,
   getSitePlanLabel,
-  isSiteModeStore,
   STORE_PLANS_URL,
 } from "@/lib/themes/siteMode";
+import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import {
   Card,
@@ -208,6 +208,7 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const siteMode = useDashboardSiteMode();
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -478,7 +479,6 @@ export default function DashboardPage() {
       "Current promotions",
     ],
   ];
-  const siteMode = isSiteModeStore(store);
   const quickSetupItems = siteMode
     ? ([
         ["Theme & Design", "/dashboard/theme", "theme"],

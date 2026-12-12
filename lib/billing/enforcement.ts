@@ -1,6 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan, isTrialActive } from "./plans";
-import { resolveStorePlan } from "./resolveStorePlan";
+import { normalizePlanSlug, resolveStorePlan } from "./resolveStorePlan";
 import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
@@ -25,6 +25,28 @@ export interface StoreEntitlements {
   isAtLimit: boolean;
   isNearLimit: boolean;
   recommendedUpgrade: string | null;
+}
+
+/** The owner's active admin override, if this client may read it and it names a known plan. */
+async function getAdminOverrideSlug(
+  supabase: SupabaseClient,
+  storeId: string
+): Promise<string | null> {
+  try {
+    const { data: store } = await supabase
+      .from("stores")
+      .select("owner_id")
+      .eq("id", storeId)
+      .maybeSingle();
+    if (!store?.owner_id) return null;
+    const { data } = await supabase.rpc("get_active_admin_plan_override", {
+      p_user_id: store.owner_id,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    return normalizePlanSlug(row?.plan_slug);
+  } catch {
+    return null;
+  }
 }
 
 export async function getStoreEntitlements(
@@ -70,8 +92,10 @@ export async function getStoreEntitlements(
     };
   }
 
-  // 2. Fallback to JS plan registry if RPC isn't deployed yet
-  const resolved = resolveStorePlan({ current_plan_name: fallbackPlanName });
+  // 2. Fallback to JS plan registry if RPC isn't deployed yet.
+  // Same order as get_store_entitlements: active admin override, then the store's plan.
+  const override = await getAdminOverrideSlug(supabase, storeId);
+  const resolved = resolveStorePlan({ current_plan_name: override ?? fallbackPlanName });
   const plan = resolved.plan;
   const maxProducts = !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
   const { count } = await supabase

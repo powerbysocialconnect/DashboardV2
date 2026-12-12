@@ -205,5 +205,6 @@ test("filterOnboardingTasks excludes commerce tasks and updates progress in site
   });
 
   const settingsSrc = fs.readFileSync(path.join(repoRoot, "app/dashboard/settings/page.tsx"), "utf8");
-  assert.match(settingsSrc, /!isSiteModeStore\(store\)/);
+  assert.match(settingsSrc, /useDashboardSiteMode\(\)/);
+  assert.match(settingsSrc, /!siteMode/);
 });

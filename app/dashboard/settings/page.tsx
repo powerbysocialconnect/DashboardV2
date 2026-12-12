@@ -43,7 +43,7 @@ import {
   type MerchantStoreStatusPatch,
 } from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { getContentSchema } from "@/lib/custom-storefront/registry";
 import { getPlan } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
@@ -74,6 +74,7 @@ const CURRENCIES = [
 type SettingsStore = Store & StoreAccessSettings & { current_plan_name?: string | null };
 
 export default function SettingsPage() {
+  const siteMode = useDashboardSiteMode();
   const supabase = createClient();
   const [store, setStore] = useState<SettingsStore | null>(null);
   const [loading, setLoading] = useState(true);
@@ -274,7 +275,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Stripe Connection */}
-      {!isSiteModeStore(store) && (
+      {!siteMode && (
         <Card id="payments" className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -531,10 +532,10 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
+      {store && !siteMode && <OrderNotesCard storeId={store.id} />}
 
-      {store && !isSiteModeStore(store) && <PricesIncludeVatCard storeId={store.id} />}
-      {store && !isSiteModeStore(store) && <UseCheckoutPageCard storeId={store.id} />}
+      {store && !siteMode && <PricesIncludeVatCard storeId={store.id} />}
+      {store && !siteMode && <UseCheckoutPageCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard

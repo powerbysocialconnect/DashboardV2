@@ -47,12 +47,19 @@ export function isSiteModeStore(
 
 export function shouldRedirectSiteModeCommercePage(
   store?: SiteModeStoreLike | null,
-  entitlements?: { maxProducts?: number | null } | null
+  entitlements?: { planSlug?: string | null; maxProducts?: number | null } | null
 ): boolean {
-  if (entitlements && typeof entitlements.maxProducts === "number" && entitlements.maxProducts === 0) {
-    return true;
-  }
-  return isSiteModeStore(store);
+  // The effective plan (admin override first). Only a real plan may send an owner away.
+  const plan = entitlements?.planSlug ?? store?.current_plan_name;
+  if (!isRecognizedPlanName(plan)) return false;
+  return entitlements?.maxProducts === 0 || isSitePlanName(plan);
+}
+
+/** No plan at all: the owner stays on the products pages and is told why they can't add one. */
+export function hasNoProductPlan(
+  entitlements?: { planSlug?: string | null; maxProducts?: number | null } | null
+): boolean {
+  return Boolean(entitlements) && !entitlements!.planSlug && entitlements!.maxProducts === 0;
 }
 
 export function isSiteModeSkippedSection(sectionType: string | null | undefined): boolean {

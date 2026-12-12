@@ -67,6 +67,7 @@ import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { NoProductPlanNotice } from "@/components/dashboard/NoProductPlanNotice";
 import {
   HANDLE_TAKEN_MESSAGE,
   PRODUCT_FIELDS_FORM_DEFAULTS,
@@ -82,7 +83,7 @@ import {
 import { toProductColumns } from "@/lib/products/productFields";
 import { saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
-import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
+import { hasNoProductPlan, shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const productSchema = z.object({
   name: z.string().min(1, "Product name is required").max(200),
@@ -355,6 +356,20 @@ export default function CreateProductPage() {
   };
 
   if (loading) return <FormSkeleton />;
+
+  if (hasNoProductPlan(entitlements)) {
+    return (
+      <div className="space-y-6">
+        <header className="flex items-start gap-3">
+          <Link href="/dashboard/products" aria-label="Back to products" className={`${ui.button} mt-1 px-3`}>
+            <Icon name="back" />
+          </Link>
+          <h1 className={`${ui.heading} mt-1`}>Add Product</h1>
+        </header>
+        <NoProductPlanNotice />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

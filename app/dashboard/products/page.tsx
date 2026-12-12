@@ -43,12 +43,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive, Upload, ShoppingBag } from "lucide-react";
 import { ui } from "@/components/dashboard/dashboard-shell";
+import { NoProductPlanNotice } from "@/components/dashboard/NoProductPlanNotice";
 import { toast } from "sonner";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
-import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
+import { hasNoProductPlan, shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const PAGE_SIZE = 10;
 
@@ -289,6 +290,8 @@ export default function ProductsPage() {
     );
   }
 
+  const noPlan = hasNoProductPlan(entitlements);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -300,16 +303,18 @@ export default function ProductsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" className="min-h-11">
-            <Link href="/dashboard/import">
-              <Upload className="mr-2 h-4 w-4" />
-              Import products
-            </Link>
-          </Button>
+          {!noPlan && (
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/dashboard/import">
+                <Upload className="mr-2 h-4 w-4" />
+                Import products
+              </Link>
+            </Button>
+          )}
           <Button asChild variant="outline" className="min-h-11">
             <Link href="/dashboard/products/attributes">Attributes</Link>
           </Button>
-          {entitlements?.isAtLimit ? (
+          {noPlan ? null : entitlements?.isAtLimit ? (
             <Button asChild variant="destructive" className="min-h-11">
               <Link href="/dashboard/billing">
                 Upgrade to Add More
@@ -326,7 +331,7 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <ProductQuotaBanner entitlements={entitlements} />
+      {noPlan ? <NoProductPlanNotice /> : <ProductQuotaBanner entitlements={entitlements} />}
 
       {/* Filters */}
       <Card>
@@ -422,9 +427,9 @@ export default function ProductsPage() {
               <p className="text-sm text-muted-foreground">
                 {search || categoryFilter !== "all" || statusFilter !== "all"
                   ? statusFilter === "archived" && !search && categoryFilter === "all" ? "No archived products." : "No products match your filters."
-                  : "No products yet. Add your first product to get started."}
+                  : noPlan ? "No products yet." : "No products yet. Add your first product to get started."}
               </p>
-              {!search && categoryFilter === "all" && statusFilter === "all" && (
+              {!noPlan && !search && categoryFilter === "all" && statusFilter === "all" && (
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <Button asChild>
                     <Link href="/dashboard/products/new">

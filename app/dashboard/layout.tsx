@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isSitePlanName } from "@/lib/themes/siteMode";
+import { SiteModeContext } from "@/components/dashboard/SiteModeContext";
 import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
@@ -24,6 +25,8 @@ export default function DashboardLayout({
 }) {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
+  // Effective plan (admin override first); undefined until known, "" for no plan.
+  const [effectivePlan, setEffectivePlan] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
   const [hasVisionForm, setHasVisionForm] = useState(false);
@@ -76,6 +79,13 @@ export default function DashboardLayout({
         return;
       }
 
+      try {
+        const res = await fetch(`/api/dashboard/stores/${stores[0].id}/entitlements`);
+        if (res.ok) setEffectivePlan((await res.json()).planSlug);
+      } catch {
+        // Falls back to the store's own plan below.
+      }
+
       setStore(stores[0] as Store);
       setLoading(false);
     }
@@ -95,7 +105,7 @@ export default function DashboardLayout({
     };
   }, [supabase, router, pathname]);
 
-  const siteMode = isSiteModeStore(store);
+  const siteMode = isSitePlanName(effectivePlan ?? store?.current_plan_name);
   const [currentHost, setCurrentHost] = useState<string | null>(null);
   useEffect(() => setCurrentHost(window.location.host), []);
   const storeUrl = store ? getPublicStoreUrl(store, currentHost) : undefined;
@@ -198,7 +208,9 @@ export default function DashboardLayout({
           </a>
         </div>
       )}
-      {isHiddenSiteRoute ? null : children}
+      <SiteModeContext.Provider value={siteMode}>
+        {isHiddenSiteRoute ? null : children}
+      </SiteModeContext.Provider>
       {isMessagesPage || isThemeEditorPage ? null : (
         <ProjectChatWidget
           storeId={store?.id}

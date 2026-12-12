@@ -9,7 +9,7 @@ import { ui } from "@/components/dashboard/dashboard-shell";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
 import { getPlan } from "@/lib/billing/plans";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { fetchMenus, pageUsage, type MenuLite } from "@/lib/dashboard/menusClient";
 import { STARTER_PAGE_IDEAS } from "@/lib/pages/starterPageIdeas";
 import type { Store } from "@/types/database";
@@ -26,6 +26,7 @@ interface OwnerPageRow {
 }
 
 export default function OwnerPagesPage() {
+  const siteMode = useDashboardSiteMode();
   const supabase = createClient();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,7 +105,6 @@ export default function OwnerPagesPage() {
     await load(store.id);
   }
 
-  const siteMode = store ? isSiteModeStore(store) : false;
   const addButton = canCreate ? (
     <Link href="/dashboard/pages/new" className={ui.primary}>
       <Plus className="h-4 w-4" /> Add page

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { useStorefront } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
 import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkLink, useBkSection, useBrand } from "./shared";
@@ -67,7 +68,8 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
 export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
-  const { store, isPreview } = useStorefront();
+  const { store, isPreview, footerPages = [] } = useStorefront();
+  const getStoreLink = useStoreLink();
   const live = !isPreview;
   // Sample "/#footer" links open the store's page of the same name once it exists. On a
   // live store a link that leads nowhere is left out (null); the demo keeps every sample.
@@ -96,11 +98,24 @@ export default function BeautyKlubFooter() {
   ];
   const style = str(s.style, "full");
   // A column whose links all lead nowhere is dropped on a live store; the grid reflows.
-  const menus = [
+  const sectionMenus: Array<{ title: unknown; links: Array<{ label: string; url: string; openInNewTab?: boolean }> }> = [
     { title: s.menu1Title, links: pickLinks(s.menu1Links) },
     { title: s.menu2Title, links: pickLinks(s.menu2Links) },
     { title: s.menu3Title, links: pickLinks(s.menu3Links) },
   ].filter((m) => (live ? m.links.length > 0 : str(m.title) || m.links.length > 0));
+
+  const ownerFooterLinks =
+    live && footerPages.length > 0
+      ? footerPages.map((p) => {
+          const resolved = resolveNavPageLink(p, getStoreLink);
+          return { label: p.title, url: resolved.href, openInNewTab: resolved.openInNewTab };
+        })
+      : [];
+
+  const menus =
+    ownerFooterLinks.length > 0
+      ? [{ title: str(s.menu1Title) || "Links", links: ownerFooterLinks }, ...sectionMenus.slice(1)]
+      : sectionMenus;
   const lines = str(s.brandDescription).split("\n").filter(Boolean);
   // The city picker changes nothing in the shop, so the sample list stays demo-only.
   const cities = live && csv(s.cityOptions).join(",") === SAMPLE_CITIES ? [] : csv(s.cityOptions);
@@ -156,7 +171,12 @@ export default function BeautyKlubFooter() {
               <section key={i}>
                 {m.title ? <h3>{str(m.title)}</h3> : null}
                 {m.links.map((l, j) => (
-                  <a key={`${l.label}-${j}`} href={l.url}>
+                  <a
+                    key={`${l.label}-${j}`}
+                    href={l.url}
+                    target={l.openInNewTab ? "_blank" : undefined}
+                    rel={l.openInNewTab ? "noopener noreferrer" : undefined}
+                  >
                     {l.label}
                   </a>
                 ))}

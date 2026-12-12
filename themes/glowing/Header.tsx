@@ -11,6 +11,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import GlowingStyles from "./GlowingStyles";
 
 export default function GlowingHeader() {
@@ -56,15 +57,13 @@ export default function GlowingHeader() {
             <Menu className="w-5 h-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-2 md:flex lg:gap-4">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="inline-flex min-h-[44px] items-center min-w-0 truncate text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>

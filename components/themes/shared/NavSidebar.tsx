@@ -6,13 +6,11 @@ import { X } from "lucide-react";
 import { SocialLinks } from "./SocialLinks";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
 
-export interface NavPage {
-  title: string;
-  slug: string;
-}
+export type { NavPage };
 
 export interface NavSidebarProps {
   storeName?: string;
@@ -42,10 +40,36 @@ export function NavSidebar(props: NavSidebarProps = {}) {
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
 
-  const navLinks = [
-    { name: t.home, href: getStoreLink("/") },
-    ...(!isSiteMode ? [{ name: t.shopAll, href: getStoreLink("/collections/all") }] : []),
-    ...headerPages.map((p) => ({ name: p.title, href: getStoreLink(`/${p.slug}`) })),
+  const navLinks: Array<{
+    key: string;
+    name: string;
+    href: string;
+    external?: boolean;
+    openInNewTab?: boolean;
+    children?: Array<{ key: string; name: string; href: string; external?: boolean; openInNewTab?: boolean }>;
+  }> = [
+    { key: "home", name: t.home, href: getStoreLink("/") },
+    ...(!isSiteMode ? [{ key: "shop-all", name: t.shopAll, href: getStoreLink("/collections/all") }] : []),
+    ...headerPages.map((p, idx) => {
+      const resolved = resolveNavPageLink(p, getStoreLink);
+      return {
+        key: p.id || `${p.slug}-${idx}`,
+        name: p.title,
+        href: resolved.href,
+        external: resolved.external,
+        openInNewTab: resolved.openInNewTab,
+        children: p.children?.map((c, cIdx) => {
+          const childRes = resolveNavPageLink(c, getStoreLink);
+          return {
+            key: c.id || `${c.slug}-${cIdx}`,
+            name: c.title,
+            href: childRes.href,
+            external: childRes.external,
+            openInNewTab: childRes.openInNewTab,
+          };
+        }),
+      };
+    }),
   ];
 
   return (
@@ -73,16 +97,56 @@ export function NavSidebar(props: NavSidebarProps = {}) {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-6">
+          <nav className="flex-1 space-y-6 overflow-y-auto">
             {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={closeSidebar}
-                className="min-h-[44px] flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase hover:translate-x-2 transition-transform duration-300"
-              >
-                {link.name}
-              </Link>
+              <div key={link.key}>
+                {link.external || link.openInNewTab ? (
+                  <a
+                    href={link.href}
+                    target={link.openInNewTab ? "_blank" : undefined}
+                    rel={link.openInNewTab ? "noopener noreferrer" : undefined}
+                    onClick={closeSidebar}
+                    className="min-h-[44px] flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase hover:translate-x-2 transition-transform duration-300"
+                  >
+                    {link.name}
+                  </a>
+                ) : (
+                  <Link
+                    href={link.href}
+                    onClick={closeSidebar}
+                    className="min-h-[44px] flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase hover:translate-x-2 transition-transform duration-300"
+                  >
+                    {link.name}
+                  </Link>
+                )}
+                {link.children && link.children.length > 0 && (
+                  <div className="mt-2 ml-4 space-y-2 border-l border-[var(--pc-border)] pl-4">
+                    {link.children.map((child) =>
+                      child.external || child.openInNewTab ? (
+                        <a
+                          key={child.key}
+                          href={child.href}
+                          target={child.openInNewTab ? "_blank" : undefined}
+                          rel={child.openInNewTab ? "noopener noreferrer" : undefined}
+                          onClick={closeSidebar}
+                          className="min-h-[36px] flex items-center text-base font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                        >
+                          {child.name}
+                        </a>
+                      ) : (
+                        <Link
+                          key={child.key}
+                          href={child.href}
+                          onClick={closeSidebar}
+                          className="min-h-[36px] flex items-center text-base font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                        >
+                          {child.name}
+                        </Link>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
             {!isSiteMode && (
               <button

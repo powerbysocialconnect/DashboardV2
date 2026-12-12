@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { appendUnlinkedFooterPages, hasSaleProduct, liveFooterColumns, liveText } from "./liveStandard";
 import { MORROWFEN_FOOTER_TAGLINES } from "./sample";
@@ -85,14 +86,12 @@ export default function MorrowFenFooter() {
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex min-h-11 items-center text-sm text-[var(--pc-text)] hover:opacity-70"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             <span className="text-xs text-[var(--pc-muted)]">{copyrightText}</span>
             {badge}
@@ -141,14 +140,12 @@ export default function MorrowFenFooter() {
             : footerPages.length > 0 && (
                 <div className="space-y-3">
                   <ul className="space-y-1">
-                    {footerPages.map((page) => (
-                      <li key={page.slug}>
-                        <Link
-                          href={getStoreLink(`/${page.slug}`)}
+                    {footerPages.map((page, idx) => (
+                      <li key={page.id || `${page.slug}-${idx}`}>
+                        <StorefrontNavLink
+                          page={page}
                           className="inline-flex min-h-11 items-center text-sm text-[var(--pc-text)] hover:opacity-70 md:min-h-0 md:py-1"
-                        >
-                          {page.title}
-                        </Link>
+                        />
                       </li>
                     ))}
                   </ul>

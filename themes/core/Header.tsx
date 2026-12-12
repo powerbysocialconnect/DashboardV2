@@ -10,6 +10,7 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function CoreHeader() {
   const router = useRouter();
@@ -45,17 +46,15 @@ export default function CoreHeader() {
           <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
-          {isSiteMode && headerPages.length > 0 && (
+          {headerPages.length > 0 && (
             <nav className="hidden md:flex items-center gap-4 min-w-0">
-              {headerPages.slice(0, 4).map((page) => (
-                <Link
-                  key={page.slug}
-                  href={getStoreLink(`/${page.slug}`)}
-                  title={page.title}
+              {headerPages.slice(0, 4).map((page, idx) => (
+                <StorefrontNavLink
+                  key={page.id || `${page.slug}-${idx}`}
+                  page={page}
+                  allowDropdown
                   className="inline-flex min-h-[44px] items-center min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-                >
-                  {page.title}
-                </Link>
+                />
               ))}
             </nav>
           )}

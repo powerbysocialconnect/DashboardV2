@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function MotionFooter() {
@@ -26,14 +27,12 @@ export default function MotionFooter() {
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-x-5">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             {footerSection.copyrightText ? (
               <span className="text-[12px] text-[var(--pc-muted)]">{copyrightText}</span>
@@ -60,14 +59,12 @@ export default function MotionFooter() {
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
               <div className="flex flex-col gap-2">
-                {footerPages.map((page) => (
-                  <Link
-                    key={page.slug}
-                    href={getStoreLink(`/${page.slug}`)}
+                {footerPages.map((page, idx) => (
+                  <StorefrontNavLink
+                    key={page.id || `${page.slug}-${idx}`}
+                    page={page}
                     className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-                  >
-                    {page.title}
-                  </Link>
+                  />
                 ))}
               </div>
             </div>
@@ -117,14 +114,12 @@ export default function MotionFooter() {
         {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </div>
         )}

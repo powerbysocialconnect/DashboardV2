@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
@@ -80,14 +81,12 @@ export default function VeluneFooter() {
                   {item.label}
                 </Link>
               ))}
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             {hasSocials && <SocialLinks links={store?.social_links} className="flex flex-wrap items-center justify-center gap-2" iconClassName="w-4 h-4" />}
             <span className="text-[12px] text-[var(--pc-muted)]">{copyrightText}</span>
@@ -162,14 +161,12 @@ export default function VeluneFooter() {
                   <div className="space-y-3">
                     <h3 className="pc-heading text-base text-[var(--pc-text)]">Links</h3>
                     <ul className="space-y-1">
-                      {footerPages.map((page) => (
-                        <li key={page.slug}>
-                          <Link
-                            href={getStoreLink(`/${page.slug}`)}
+                      {footerPages.map((page, idx) => (
+                        <li key={page.id || `${page.slug}-${idx}`}>
+                          <StorefrontNavLink
+                            page={page}
                             className="inline-flex min-h-[44px] md:min-h-0 md:py-1 items-center text-sm text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-                          >
-                            {page.title}
-                          </Link>
+                          />
                         </li>
                       ))}
                     </ul>
@@ -220,14 +217,12 @@ export default function VeluneFooter() {
         {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </div>
         )}

@@ -10,6 +10,7 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 
 /** Morrow Fen header: page links left, serif wordmark centre, text actions right. */
@@ -59,15 +60,13 @@ export default function MorrowFenHeader() {
             <Menu className="h-5 w-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-6 md:flex">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="inline-flex min-h-11 min-w-0 items-center truncate text-[15px] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>

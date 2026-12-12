@@ -11,6 +11,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 /**
  * Motion header — nav left, wordmark centred, text actions right.
@@ -59,15 +60,13 @@ export default function MotionHeader() {
             <Menu className="h-5 w-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-[22px] md:flex">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="min-w-0 truncate text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>

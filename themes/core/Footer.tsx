@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { resolveOptionalCopy } from "./footerCopy";
 
@@ -29,14 +30,12 @@ export default function CoreFooter() {
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="min-h-[44px] inline-flex items-center px-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             {copyrightText && <span className="text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.2em]">
               {copyrightText}
@@ -63,14 +62,12 @@ export default function CoreFooter() {
             {footerPages.length > 0 && <div className="space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
               <div className="flex flex-col gap-1">
-                {footerPages.map((page) => (
-                  <Link
-                    key={page.slug}
-                    href={getStoreLink(`/${page.slug}`)}
+                {footerPages.map((page, idx) => (
+                  <StorefrontNavLink
+                    key={page.id || `${page.slug}-${idx}`}
+                    page={page}
                     className="min-h-[44px] inline-flex items-center text-xs text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-                  >
-                    {page.title}
-                  </Link>
+                  />
                 ))}
               </div>
             </div>}
@@ -140,14 +137,12 @@ export default function CoreFooter() {
 
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 mb-12">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="min-h-[44px] inline-flex items-center px-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </div>
         )}

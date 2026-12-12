@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SearchPanel } from "./SearchPanel";
 import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkLink, useBkSection, useBrand } from "./shared";
 
@@ -59,8 +60,31 @@ function UtilityBar() {
 
 /** G3: category menu; on mobile it opens from the menu button. */
 function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode }) {
+  const { headerPages, isPreview } = useStorefront();
   const s = useBkSection("bk_category_nav");
   const link = useBkLink();
+  const hasOwnerMenu = Array.isArray(headerPages) && headerPages.length > 0 && !isPreview;
+
+  if (hasOwnerMenu) {
+    return (
+      <nav
+        id="bk-main-nav"
+        className={`bk-main-nav${open ? " bk-nav-open" : ""}`}
+        aria-label={str(s.ariaLabel) || "Main navigation"}
+      >
+        {headerPages.map((p, i) => (
+          <StorefrontNavLink
+            key={p.id || `${p.slug}-${i}`}
+            page={p}
+            allowDropdown
+            className={i === headerPages.length - 1 && s.highlightLast !== false ? "bk-nav-highlight" : undefined}
+          />
+        ))}
+        {extras}
+      </nav>
+    );
+  }
+
   const all = isOn(s) ? list(s.items).filter((l) => str(l.label)) : [];
   // Links that lead nowhere on a live store are left out; the highlight stays on the last
   // item the owner set, so a hidden "Sale" never passes its colour to another tab.

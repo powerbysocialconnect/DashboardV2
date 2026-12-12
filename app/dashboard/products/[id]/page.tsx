@@ -428,27 +428,27 @@ export default function EditProductPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 -mx-4 px-4 py-3 sm:sticky sm:top-0 sm:z-20 sm:bg-background/95 sm:backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
-        <div className="flex min-w-0 basis-full flex-1 items-center gap-4 sm:basis-0">
-          <Button variant="ghost" size="icon" className="shrink-0" asChild>
-            <Link href="/dashboard/products">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight">Edit Product</h1>
-            <p className="break-words text-sm text-muted-foreground">{product?.name}</p>
-          </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <Button type="button" variant="outline" onClick={() => router.push("/dashboard/products")}>
+      {/* Header: slim sticky bar on phones; product name and Delete sit below it */}
+      <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-background/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" asChild>
+          <Link href="/dashboard/products" aria-label="Back to products">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-3xl">Edit Product</h1>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Button type="button" variant="outline" className="h-11 px-3 sm:px-4" onClick={() => router.push("/dashboard/products")}>
             Cancel
           </Button>
-          <Button type="submit" form="product-edit-form" disabled={submitting}>
-            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save Changes
+          <Button type="submit" form="product-edit-form" disabled={submitting} className="h-11 px-4 sm:px-5">
+            {submitting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+            <span className="sm:hidden">Save</span>
+            <span className="hidden sm:inline">Save Changes</span>
           </Button>
+        </div>
+      </header>
+      <div className="-mt-4 flex flex-wrap items-center justify-between gap-3 pl-14">
+        <p className="min-w-0 break-words text-sm text-muted-foreground">{product?.name}</p>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="sm">
@@ -476,7 +476,6 @@ export default function EditProductPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        </div>
       </div>
 
       {error && (

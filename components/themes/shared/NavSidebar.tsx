@@ -84,8 +84,8 @@ export function NavSidebar(props: NavSidebarProps = {}) {
       />
       <aside
         className={cn(
-          "fixed top-0 left-0 h-full w-full md:w-[400px] bg-[var(--pc-surface)] z-[90] shadow-2xl transition-transform duration-500 ease-out",
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          "fixed top-0 left-0 h-full w-full md:w-[400px] bg-[var(--pc-surface)] z-[90] transition-transform duration-500 ease-out",
+          isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         )}
       >
         <div className="flex flex-col h-full p-8 md:p-12">

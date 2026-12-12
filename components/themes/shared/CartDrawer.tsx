@@ -142,8 +142,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
       <aside
         className={cn(
-          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] shadow-2xl transition-transform duration-500 ease-out",
-          isCartOpen ? "translate-x-0" : "translate-x-full"
+          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] transition-transform duration-500 ease-out",
+          isCartOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
         )}
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">

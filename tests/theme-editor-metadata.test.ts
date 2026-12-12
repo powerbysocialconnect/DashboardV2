@@ -10,6 +10,7 @@ async function load(code: string): Promise<any> {
 }
 
 // Words an owner should never read in the editor.
+// Words inside straight quotes are sample words the store really shows, not editor wording.
 const JARGON = /\banchor\b|\bslug\b|\burl\b|\bcollection\b|\boverlay\b|\balt text\b|\bmarquee\b|\bcta\b|\bsku\b|\bsource\b/i;
 
 for (const code of CODES) {
@@ -35,7 +36,7 @@ for (const code of CODES) {
     const def = await load(code);
     const bad: string[] = [];
     const check = (where: string, text: unknown) => {
-      if (typeof text === "string" && JARGON.test(text)) bad.push(`${where}: "${text}"`);
+      if (typeof text === "string" && JARGON.test(text.replace(/"[^"]*"/g, ""))) bad.push(`${where}: "${text}"`);
     };
     for (const t of def.editableTokens ?? []) check(`${code} token ${t.key}`, t.label);
     for (const s of def.editableSections) {

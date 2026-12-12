@@ -220,12 +220,14 @@ const northformThemeBase: ThemeDefinition = {
  * the first-page order, which line each field changes, and no field that Northform's
  * own banner, product row, header or footer ignores.
  */
-const BANNER_COPY: Record<string, { label: string; hint: string; description: string; sample: string; image: string }> = {
+const BANNER_COPY: Record<string, { label: string; hint: string; description: string; sample: string; demoEyebrow: string; demoHeading: string; image: string }> = {
   hero: {
     label: "Main banner",
     hint: "The first big picture people see.",
     description: "A big picture across the page, with text on top.",
     sample: "The new collection",
+    demoEyebrow: "The new collection",
+    demoHeading: "The Legacy Capsule",
     image: "/themes/northform/legacy-campaign.webp",
   },
   campaign_banner_2: {
@@ -233,6 +235,8 @@ const BANNER_COPY: Record<string, { label: string; hint: string; description: st
     hint: "A second big picture further down the page.",
     description: "A big picture across the page, with text on top.",
     sample: "Explore the collection",
+    demoEyebrow: "The lookbook",
+    demoHeading: "Field notes",
     image: "/themes/northform/lookbook-campaign.webp",
   },
   campaign_banner_3: {
@@ -240,6 +244,8 @@ const BANNER_COPY: Record<string, { label: string; hint: string; description: st
     hint: "A last big picture near the bottom of the page.",
     description: "A big picture across the page, with text on top.",
     sample: "New season",
+    demoEyebrow: "Independent spirit, always",
+    demoHeading: "Creator's Club Vol. 3",
     image: "/themes/northform/creator-campaign.webp",
   },
 };
@@ -275,18 +281,29 @@ function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition 
         // The demo photo is the schema default, so the editor can show it as the sample picture.
         if (f.key === "desktopImage") return { ...f, defaultValue: banner.image };
         if (f.key === "eyebrow") {
-          return { ...f, label: "Small line above the headline", level: "simple" as const, placeholder: "Optional" };
+          return {
+            ...f,
+            label: "Small line above the headline",
+            level: "simple" as const,
+            hint: "Sample words. Until you write your own, your live store shows no small line.",
+            placeholder: banner.demoEyebrow,
+          };
         }
         if (f.key === "overlayHeading") {
           return {
             ...f,
             label: "Big headline",
-            hint: "The large words on the picture. Leave empty to use a plain sample until you write your own.",
-            placeholder: banner.sample,
+            hint: `Sample words. Until you write your own, your live store shows "${banner.sample}".`,
+            placeholder: banner.demoHeading,
           };
         }
         if (f.key === "overlaySubheading") {
-          return { ...f, label: "Text under the headline", placeholder: "Optional" };
+          return {
+            ...f,
+            label: "Text under the headline",
+            hint: "Empty by default. Your live store shows nothing here until you write something.",
+            placeholder: "Optional",
+          };
         }
         if (f.key === "mobileImage") return { ...f, level: "advanced" as const };
         if (BANNER_OTHER_LAYOUT_ONLY.includes(f.key)) {

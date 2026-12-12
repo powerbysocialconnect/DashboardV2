@@ -45,6 +45,9 @@ import {
   Check,
   Eye,
   EyeOff,
+  House,
+  Package,
+  ShoppingCart,
   GripVertical,
   Image as ImageIcon,
   ListTree,
@@ -74,6 +77,15 @@ import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
+import { inferSectionZone } from "@/lib/themes/fieldFiltering";
+
+type EditorSwitchPage = "home" | "product" | "cart";
+
+const EDITOR_SWITCH_PAGES: { key: EditorSwitchPage; label: string; Icon: typeof House }[] = [
+  { key: "home", label: "Home", Icon: House },
+  { key: "product", label: "Product", Icon: Package },
+  { key: "cart", label: "Cart", Icon: ShoppingCart },
+];
 
 export interface ThemeEditorProps {
   storeId: string;
@@ -206,6 +218,8 @@ export function ThemeEditor({
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   // Studio layout: which part of the page is open on the right. null = Theme settings.
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  // Page switcher: which storefront page the preview shows and which parts are listed.
+  const [editorPage, setEditorPage] = useState<EditorSwitchPage>("home");
   const studioPreviewRef = useRef<HTMLIFrameElement | null>(null);
 
   // Preview bridge (EDITOR_CONTRACTS.md 2.2): a click in the preview selects the part on the right.
@@ -306,6 +320,17 @@ export function ThemeEditor({
     return orderThemeSections(themeDef, sectionOrder);
   }, [themeDef, sectionOrder]);
 
+  // Header and footer parts show on every page; page parts show on the pages they list.
+  const visibleSections = useMemo(
+    () =>
+      orderedSections.filter(
+        (s) =>
+          (s.zone ?? inferSectionZone(s)) !== "page" ||
+          (s.pages ?? ["home"]).includes(editorPage)
+      ),
+    [orderedSections, editorPage]
+  );
+
   const reorderableIds = useMemo(
     () => orderedSections.filter(isSectionReorderable).map((s) => s.id),
     [orderedSections]
@@ -337,6 +362,7 @@ export function ThemeEditor({
       if (subdomain) {
         params.set("store", subdomain);
       }
+      if (editorPage !== "home") params.set("page", editorPage);
       const qs = params.toString();
       return qs
         ? `/theme-preview/${encodeURIComponent(themeCode)}?${qs}`
@@ -344,7 +370,7 @@ export function ThemeEditor({
     } catch {
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
-  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl, subdomain]);
+  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl, subdomain, editorPage]);
 
   const [previewUrl, setPreviewUrl] = useState(computedPreviewUrl);
   useEffect(() => {
@@ -623,6 +649,33 @@ export function ThemeEditor({
               mobilePane === "parts" ? "block" : "hidden"
             }`}
           >
+            <div
+              role="tablist"
+              aria-label="Page to edit"
+              className="mb-3 grid grid-cols-3 gap-1 rounded-md border p-1"
+              data-testid="theme-editor-page-switcher"
+            >
+              {EDITOR_SWITCH_PAGES.map(({ key, label, Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={editorPage === key}
+                  onClick={() => {
+                    setEditorPage(key);
+                    setSelectedSectionId(null);
+                  }}
+                  className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[11px] ${
+                    editorPage === key
+                      ? "bg-secondary font-semibold text-foreground"
+                      : "text-muted-foreground hover:bg-muted/60"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
             <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Parts of the page
             </p>
@@ -646,7 +699,7 @@ export function ThemeEditor({
               />
             </div>
             <ul className="space-y-1">
-              {orderedSections.map((section) => {
+              {visibleSections.map((section) => {
                 const sectionValues = sections[section.id] || {};
                 const isEnabled =
                   sectionValues.enabled !== undefined

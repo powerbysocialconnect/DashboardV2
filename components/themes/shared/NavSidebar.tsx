@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { SocialLinks } from "./SocialLinks";
+import { listSocialLinks } from "@/lib/social/links";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
@@ -163,12 +164,14 @@ export function NavSidebar(props: NavSidebarProps = {}) {
           </nav>
 
           <div className="pt-12 border-t border-[var(--pc-border)] space-y-6">
-            <div className="space-y-2">
-              <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--pc-muted)]">
-                {t.social}
-              </span>
-              <SocialLinks links={socialLinks} className="flex flex-wrap gap-6 items-center" />
-            </div>
+            {listSocialLinks(socialLinks).length > 0 && (
+              <div className="space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--pc-muted)]">
+                  {t.social}
+                </span>
+                <SocialLinks links={socialLinks} className="flex flex-wrap gap-6 items-center" />
+              </div>
+            )}
             <div className="pt-4">
               <p className="text-[10px] text-[var(--pc-muted)] leading-relaxed uppercase tracking-widest">
                 &copy; {new Date().getFullYear()} {storeName}

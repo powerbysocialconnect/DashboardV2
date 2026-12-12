@@ -23,9 +23,21 @@ export default function MotionFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-bg)] py-2">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <Link href={getStoreLink("/")} className="pc-footer-wordmark inline-flex items-center min-h-[44px] min-w-[44px] pc-heading text-lg md:text-xl text-[var(--pc-text)]">
-            {storeName}
-          </Link>
+          <div className="flex w-full sm:w-auto min-w-0 items-center justify-between sm:justify-start gap-x-5">
+            <Link href={getStoreLink("/")} className="pc-footer-wordmark inline-flex items-center min-h-[44px] min-w-[44px] pc-heading text-lg md:text-xl text-[var(--pc-text)] min-w-0 break-words">
+              {storeName}
+            </Link>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] leading-none underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity shrink-0 whitespace-nowrap"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-x-5">
             {footerPages.map((page, idx) => (
               <StorefrontNavLink
@@ -133,7 +145,7 @@ export default function MotionFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>

@@ -58,7 +58,7 @@ export default function SableAcreFooter() {
       href="https://www.pixeocommerce.com"
       target="_blank"
       rel="noopener noreferrer"
-      className="underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+      className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
     >
       Built with PixeoCommerce
     </a>

@@ -7,7 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function NorthformFooter() {
-  const { store, footerPages, sections, currency, isPreview } = useStorefront();
+  const { store, footerPages, sections, currency, isPreview, showPlatformBadge } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -15,6 +15,7 @@ export default function NorthformFooter() {
   const description = footerSection.brandDescription || store?.footer_description || "";
   const footerStyle = footerSection.style || "full";
   const showPageLinks = footerStyle !== "minimal";
+  const hideBadge = showPlatformBadge === false;
   const copyrightText =
     footerSection.copyrightText ||
     `© ${new Date().getFullYear()} ${storeName}`.trim();
@@ -83,7 +84,19 @@ export default function NorthformFooter() {
         </div>
 
         <div className="border-t border-[var(--pc-border)] pt-5 flex flex-wrap items-center justify-between gap-4 text-[10px] text-[var(--pc-muted)] uppercase tracking-[0.12em]">
-          <span>{copyrightText}</span>
+          <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>{copyrightText}</span>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] normal-case tracking-normal leading-none underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </span>
           <span>{currency}</span>
         </div>
       </div>

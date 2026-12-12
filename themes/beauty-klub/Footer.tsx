@@ -68,7 +68,9 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
 export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
-  const { store, isPreview, footerPages = [] } = useStorefront();
+  const { store, isPreview, footerPages = [], showPlatformBadge } = useStorefront();
+  // Same rule as every theme: shown unless the plan allows removal and the owner hid it.
+  const hideBadge = showPlatformBadge === false;
   const getStoreLink = useStoreLink();
   const live = !isPreview;
   // Sample "/#footer" links open the store's page of the same name once it exists. On a
@@ -234,9 +236,21 @@ export default function BeautyKlubFooter() {
           ) : null}
         </div>
         ) : null}
-        {copyright || socials.length ? (
+        {copyright || socials.length || !hideBadge ? (
         <div className="bk-footer-line bk-bottom">
-          <span>{copyright}</span>
+          <span className="bk-copy">
+            {copyright ? <span>{copyright}</span> : null}
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bk-built-with"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </span>
           <div>
             {socials.map((l, i) => (
               <a

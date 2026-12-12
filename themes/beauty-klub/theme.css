@@ -182,6 +182,11 @@
 .bk-app-card .bk-monogram { width: 33px; height: 31px; font-size: 25px; flex: none; }
 .bk-footer-line { border-top: 1px solid color-mix(in srgb, var(--bk-footer-text, var(--pc-text)) 30%, transparent); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; padding-block: 10px; }
 .bk-footer-line > div { display: flex; gap: 12px; flex-wrap: wrap; }
+/* Built with PixeoCommerce: footer text colour, 12px, underlined; invisible 44px tap area keeps the row height. */
+.bk-footer-line .bk-copy { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.bk-footer-line .bk-built-with { position: relative; font-size: 12px; line-height: 1; margin-block: -2px; color: inherit; text-decoration: underline; text-underline-offset: 2px; transition: opacity .15s; }
+.bk-footer-line .bk-built-with:hover { opacity: .7; }
+.bk-footer-line .bk-built-with::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 .bk-footer-line select { background: transparent; border: 0; font-size: 11px; font-weight: 700; }
 .bk-footer-mark { text-align: center; overflow: hidden; margin-top: 7px; padding-bottom: clamp(12px, 2vw, 32px); }
 .bk-footer-mark .bk-wordmark { color: var(--bk-footer-mark, var(--pc-bg)); font-size: calc(clamp(80px, 18.7vw, 268px) * var(--bk-wm-fit, 1)); padding: .02em .085em .2em 0; }

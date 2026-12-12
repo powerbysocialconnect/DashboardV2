@@ -26,9 +26,21 @@ export default function CoreFooter() {
     return (
       <footer className="py-10 border-t border-[var(--pc-border)] bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-sm font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
-            {storeName}
-          </Link>
+          <div className="flex flex-col sm:flex-row items-center gap-y-4 gap-x-5">
+            <Link href={getStoreLink("/")} className="min-h-[44px] inline-flex items-center pc-heading text-sm font-bold uppercase tracking-[0.2em] text-[var(--pc-text)]">
+              {storeName}
+            </Link>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] leading-none underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity whitespace-nowrap"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-6">
             {footerPages.map((page, idx) => (
               <StorefrontNavLink

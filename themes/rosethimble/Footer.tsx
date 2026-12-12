@@ -26,9 +26,21 @@ export default function RosethimbleFooter() {
     return (
       <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
-            {storeName}
-          </Link>
+          <div className="flex flex-col sm:flex-row items-center gap-y-4 gap-x-5">
+            <Link href={getStoreLink("/")} className="pc-heading text-sm tracking-[0.2em] uppercase text-[var(--pc-text)]">
+              {storeName}
+            </Link>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] leading-none underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity whitespace-nowrap"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-6">
             {footerPages.map((page, idx) => (
               <StorefrontNavLink
@@ -101,7 +113,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -146,7 +158,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -202,7 +214,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>

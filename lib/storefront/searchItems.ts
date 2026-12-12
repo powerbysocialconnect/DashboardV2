@@ -1,5 +1,5 @@
 import { productPath } from "@/lib/products/handle";
-import { resolveImage, resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
+import { resolveImage, getCardPrice } from "@/lib/commerce/productUtils";
 
 export interface SearchPanelItem {
   id: string;
@@ -17,10 +17,11 @@ export interface SearchCategoryLink {
   href: string;
 }
 
-/** One search result as the panels show it. The price is the same one the card and checkout use. */
+/** One search result as the panels show it. The price is the one the product card shows: the variant the product page opens on, with any sale. */
 export function toSearchItem(p: any, link: (path: string) => string, now: Date = new Date()): SearchPanelItem {
-  const price = resolvePrice(p, undefined, now);
-  const was = resolveCompareAtPrice(p, undefined, now);
+  const card = getCardPrice(p, now);
+  const price = card.price;
+  const was = card.wasPrice;
   return {
     id: String(p.id),
     name: String(p.name || ""),

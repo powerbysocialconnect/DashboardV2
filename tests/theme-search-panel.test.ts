@@ -134,7 +134,7 @@ test("Esc and the Tab trap listen on the document, so they work when focus is on
 
 // ---- price, categories and dead ends ----------------------------------------------------------
 import { toSearchItem, searchCategoryLinks } from "../lib/storefront/searchItems";
-import { resolvePrice, resolveCompareAtPrice } from "../lib/commerce/productUtils";
+import { getCardPrice } from "../lib/commerce/productUtils";
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
 import { SearchStates } from "../components/themes/shared/SearchParts";
 import { DEFAULT_UI_STRINGS as UI } from "../lib/themes/uiStrings";
@@ -145,11 +145,34 @@ const link = (p: string) => p;
 test("a product on sale: search price = card price = checkout price, with the old price struck", () => {
   const now = new Date();
   const item = toSearchItem(saleProduct, link, now);
-  assert.equal(item.price, resolvePrice(saleProduct, undefined, now));
-  assert.equal(item.compareAt, resolveCompareAtPrice(saleProduct, undefined, now));
+  assert.equal(item.price, getCardPrice(saleProduct, now).price);
+  assert.equal(item.compareAt, getCardPrice(saleProduct, now).wasPrice);
   assert.equal(item.price, 21);
   assert.equal(item.compareAt, 30);
   const res: any = buildCheckoutLines([{ productId: "p1", quantity: 1 }], new Map([["p1", saleProduct]]), now);
+  assert.equal(res.ok, true);
+  assert.equal(res.lines[0].unitAmount, item.price);
+});
+
+test("a product with options: search shows the price of the variant the card shows, not the product price", () => {
+  const now = new Date();
+  const withVariants = {
+    ...saleProduct,
+    id: "p2",
+    price: 20,
+    compare_at_price: null,
+    sale_price: null,
+    product_variants: [
+      { id: "a", active: true, is_default: false, stock: 5, price: 30, compare_at_price: null, sale_price: null },
+      { id: "b", active: true, is_default: true, stock: 5, price: 25, compare_at_price: 40, sale_price: 19 },
+    ],
+  };
+  const item = toSearchItem(withVariants, link, now);
+  const card = getCardPrice(withVariants, now);
+  assert.equal(item.price, card.price);
+  assert.equal(item.compareAt, card.wasPrice);
+  assert.notEqual(item.price, 20);
+  const res: any = buildCheckoutLines([{ productId: "p2", variantId: "b", quantity: 1 }], new Map([["p2", withVariants]]), now);
   assert.equal(res.ok, true);
   assert.equal(res.lines[0].unitAmount, item.price);
 });
@@ -160,7 +183,7 @@ test("every panel prints the effective price, never the base price", () => {
     assert.equal(/basePrice|product\.price|item\.base/.test(src), false, `${code} must not use the base price`);
   }
   const card = fs.readFileSync("themes/northform/sections/featured_products-editorial.tsx", "utf8");
-  assert.match(card, /resolvePrice\(/);
+  assert.match(card, /getCardPrice\(/);
 });
 
 test("opening view lists up to 6 real categories that have products", () => {

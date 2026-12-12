@@ -485,13 +485,12 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   );
 }
 
-export default function CheckoutPage() {
+export default function CheckoutPage({ themeCode = "core" }: { themeCode?: string }) {
   const params = useParams<{ subdomain: string }>();
   const subdomain = params.subdomain;
   const supabase = createClient();
 
   const [store, setStore] = useState<any>(null);
-  const [themeCode, setThemeCode] = useState<string>("core");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -504,21 +503,6 @@ export default function CheckoutPage() {
 
       if (storeData) {
         setStore(storeData);
-        if (storeData.public_status === "paused_checkout") {
-          setLoading(false);
-          return;
-        }
-        const [{ data: themeConfig }] = await Promise.all([
-          supabase
-            .from("store_theme_configs")
-            .select("theme_code")
-            .eq("store_id", storeData.id)
-            .maybeSingle(),
-        ]);
-
-        if (themeConfig?.theme_code) {
-          setThemeCode(themeConfig.theme_code);
-        }
       }
       setLoading(false);
     }

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { createAdminClient } from "@/lib/supabase/server";
+import { readStoreThemeConfig } from "@/lib/stores/readStoreThemeConfig";
 import CartPageClient from "./CartPageClient";
 
 export default async function CartPage({ params }: { params: Promise<{ subdomain: string }> }) {
@@ -13,5 +15,6 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
     notFound();
   }
 
-  return <CartPageClient />;
+  const themeConfig = await readStoreThemeConfig(createAdminClient(), access.store.id);
+  return <CartPageClient themeCode={themeConfig?.theme_code || "core"} />;
 }

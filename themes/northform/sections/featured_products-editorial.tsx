@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Plus, ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
+import { resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -99,8 +100,14 @@ function EditorialProductCard({
           >
             {product.name}
           </Link>
-          <span className="text-[var(--pc-text)] font-semibold whitespace-nowrap tabular-nums">
-            {formatPrice(product.price, currency)}
+          <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
+            <span className="text-[var(--pc-text)] font-semibold">{formatPrice(resolvePrice(product), currency)}</span>
+            {(() => {
+              const was = resolveCompareAtPrice(product);
+              return was && was > resolvePrice(product) ? (
+                <span className="text-[10px] text-[var(--pc-muted)] line-through">{formatPrice(was, currency)}</span>
+              ) : null;
+            })()}
           </span>
         </div>
 

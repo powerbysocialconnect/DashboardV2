@@ -49,11 +49,13 @@ import {
   Image as ImageIcon,
   ListTree,
   Loader2,
+  LayoutList,
   Lock,
   Monitor,
   Palette,
   Save,
   Smartphone,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -197,6 +199,8 @@ export function ThemeEditor({
   // Owner product search and id lookup, next to the config endpoint (dashboard or admin).
   const productsEndpoint = `${configEndpoint}/products`;
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
+  // Phone (under lg) shows one pane at a time; desktop shows all three.
+  const [mobilePane, setMobilePane] = useState<"parts" | "preview" | "settings">("parts");
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   // Studio layout: which part of the page is open on the right. null = Theme settings.
@@ -597,13 +601,20 @@ export function ThemeEditor({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           {/* Left: parts of the page */}
-          <aside className="w-full shrink-0 overflow-y-auto border-b p-3 lg:w-64 lg:border-b-0 lg:border-r">
+          <aside
+            className={`w-full shrink-0 overflow-y-auto border-b p-3 lg:block lg:w-[300px] lg:border-b-0 lg:border-r ${
+              mobilePane === "parts" ? "block" : "hidden"
+            }`}
+          >
             <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Parts of the page
             </p>
             <button
               type="button"
-              onClick={() => setSelectedSectionId(null)}
+              onClick={() => {
+                setSelectedSectionId(null);
+                setMobilePane("settings");
+              }}
               className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${
                 selectedSectionId === null ? "bg-muted font-semibold" : "hover:bg-muted/60"
               }`}
@@ -636,17 +647,22 @@ export function ThemeEditor({
                   >
                     <button
                       type="button"
-                      onClick={() => setSelectedSectionId(section.id)}
+                      onClick={() => {
+                        setSelectedSectionId(section.id);
+                        setMobilePane("settings");
+                      }}
+                      title={section.label}
                       className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-sm ${
                         isSelected ? "font-semibold" : ""
                       } ${isEnabled ? "" : "text-muted-foreground"}`}
                     >
-                      <span className="truncate">{section.label}</span>
+                      <span className="min-w-0 flex-1 break-words leading-snug">{section.label}</span>
                       {!isEnabled && (
                         <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
                       )}
                     </button>
-                    {canReorder && reorderableIds.length > 1 && (
+                    {/* Three fixed control slots, so every row lines up. */}
+                    {canReorder && reorderableIds.length > 1 ? (
                       <>
                         <Button
                           type="button"
@@ -673,8 +689,13 @@ export function ThemeEditor({
                           <ArrowDown className="h-3.5 w-3.5" />
                         </Button>
                       </>
+                    ) : (
+                      <>
+                        <span aria-hidden="true" className="h-7 w-7 shrink-0" />
+                        <span aria-hidden="true" className="h-7 w-7 shrink-0" />
+                      </>
                     )}
-                    {showToggle && (
+                    {showToggle ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -686,6 +707,8 @@ export function ThemeEditor({
                       >
                         {isEnabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                       </Button>
+                    ) : (
+                      <span aria-hidden="true" className="h-7 w-7 shrink-0" />
                     )}
                   </li>
                 );
@@ -694,7 +717,11 @@ export function ThemeEditor({
           </aside>
 
           {/* Middle: live preview */}
-          <section className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-muted/30">
+          <section
+            className={`min-h-[420px] min-w-0 flex-1 flex-col bg-muted/30 ${
+              mobilePane === "preview" ? "flex" : "hidden"
+            } lg:flex`}
+          >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-background px-3 py-2">
               <p className="text-xs text-muted-foreground">Click a part of the page on the left to change it.</p>
               <div className="flex items-center gap-1 rounded-md border p-1">
@@ -740,7 +767,11 @@ export function ThemeEditor({
           </section>
 
           {/* Right: settings for the one part you picked */}
-          <aside className="w-full shrink-0 overflow-y-auto border-t p-4 lg:w-[360px] lg:border-l lg:border-t-0">
+          <aside
+            className={`w-full shrink-0 overflow-y-auto border-t p-4 lg:block lg:w-[380px] lg:border-l lg:border-t-0 ${
+              mobilePane === "settings" ? "block" : "hidden"
+            }`}
+          >
             {activeSection ? (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-2">
@@ -804,6 +835,34 @@ export function ThemeEditor({
             )}
           </aside>
         </div>
+
+        {/* Phone: one pane at a time, switched from this bar. */}
+        <nav
+          aria-label="Editor panes"
+          className="grid shrink-0 grid-cols-3 border-t bg-background lg:hidden"
+          data-testid="theme-editor-mobile-nav"
+        >
+          {(
+            [
+              { key: "parts", label: "Parts", Icon: LayoutList },
+              { key: "preview", label: "Preview", Icon: Smartphone },
+              { key: "settings", label: "Settings", Icon: SlidersHorizontal },
+            ] as const
+          ).map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMobilePane(key)}
+              aria-pressed={mobilePane === key}
+              className={`flex flex-col items-center gap-0.5 py-2 text-xs ${
+                mobilePane === key ? "font-semibold text-foreground" : "text-muted-foreground"
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </button>
+          ))}
+        </nav>
         <FirstVisitTour />
       </div>
     );

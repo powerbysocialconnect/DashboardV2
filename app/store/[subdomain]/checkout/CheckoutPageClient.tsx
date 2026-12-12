@@ -386,7 +386,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           <div className="flex-1">
                             <p className="text-[12px] font-black uppercase tracking-widest mb-1">PROMO APPLIED: {discount.code}</p>
                             <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">
-                              {discount.type === 'percentage' ? `${discount.value}% OFF` : `${formatPrice(discount.value, store.currency || 'GBP')} OFF`}
+                              {Number(discount.value) <= 0 ? 'FREE DELIVERY' : discount.type === 'percentage' ? `${discount.value}% OFF` : `${formatPrice(discount.value, store.currency || 'GBP')} OFF`}
                             </p>
                           </div>
                           <button

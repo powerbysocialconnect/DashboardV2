@@ -15,6 +15,8 @@ export interface UIStrings {
   goToCheckout: string;
   defaultVariant: string;
   offSuffix: string;
+  /** Shown for a code that only gives free delivery. */
+  freeDelivery: string;
 
   // Search overlay
   searchProducts: string;
@@ -72,6 +74,7 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   goToCheckout: "Go to Checkout",
   defaultVariant: "One Size / Default",
   offSuffix: "OFF",
+  freeDelivery: "Free delivery",
 
   searchProducts: "Search Products",
   close: "Close",

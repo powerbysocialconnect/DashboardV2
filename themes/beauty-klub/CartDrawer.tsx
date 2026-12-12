@@ -288,7 +288,9 @@ export default function BeautyKlubCartDrawer() {
                 <div className="bk-discount-applied">
                   <span>
                     <b>{discount.code}</b>{" "}
-                    {discount.type === "percentage"
+                    {Number(discount.value) <= 0
+                      ? "Free delivery"
+                      : discount.type === "percentage"
                       ? `${discount.value}% ${str(s.discountOffSuffix)}`
                       : `${formatPrice(discount.value, currency)} ${str(s.discountOffSuffix)}`}
                   </span>
@@ -353,7 +355,7 @@ export default function BeautyKlubCartDrawer() {
             <strong>{str(s.subtotalLabel)}</strong>
             <strong>{money(subtotal)}</strong>
           </div>
-          {discount && grandTotal !== subtotal ? (
+          {discount && Number(discount.value) > 0 && grandTotal !== subtotal ? (
             <div className="bk-subtotal bk-discount-line">
               <span>
                 {str(s.discountLineLabel)} ({discount.code})

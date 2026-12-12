@@ -1,5 +1,6 @@
 "use client";
 
+import { deliveryDisplayFromEvents } from "@/lib/commerce/deliveryChoice";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -100,6 +101,7 @@ function formatEventLabel(eventType: string): string {
   const labels: Record<string, string> = {
     "order.created": "Order placed",
     "order.delivery_check": "Check the delivery charge",
+    "order.delivery_chosen": "Delivery chosen",
     "payment.succeeded": "Payment succeeded",
     "payment.failed": "Payment failed",
     "order.shipped": "Marked as shipped",
@@ -281,6 +283,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
     }
   }
 
+  const delivery = deliveryDisplayFromEvents(events);
   const addr = order.address as Record<string, string | undefined> | null;
   const addressLines = addr
     ? [addr.name, addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country, addr.phone].filter(
@@ -431,7 +434,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                   <span>{formatCurrency(Number(order.subtotal ?? order.total), currency)}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Shipping</span>
+                  <span data-delivery-label>{delivery ? delivery.costLabel : "Shipping"}</span>
                   <span>{formatCurrency(Number(order.shipping_cost ?? 0), currency)}</span>
                 </div>
                 {Number(order.discount_amount ?? 0) > 0 && (
@@ -495,6 +498,11 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                             ? ` · Refunded: ${formatCurrency(Number(ev.payload.refunded_amount), currency)}`
                             : ""}
                           {ev.payload?.reason ? ` · Reason: ${String(ev.payload.reason)}` : ""}
+                          {ev.event_type === "order.delivery_chosen" && typeof ev.payload?.method === "string"
+                            ? ` · ${ev.payload.method}${ev.payload.kind === "pickup" ? " (collection)" : ""}${
+                                ev.payload.estimate ? `, ${String(ev.payload.estimate)}` : ""
+                              }`
+                            : ""}
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
@@ -534,13 +542,23 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Shipping Address</CardTitle>
+              <CardTitle className="text-base">{delivery?.isPickup ? "Collect in store" : "Shipping Address"}</CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
+              {delivery?.isPickup && (
+                <div className="mb-3 space-y-0.5 border-b pb-3" data-collection>
+                  <p className="font-medium text-foreground">The customer will collect this order. Do not post it.</p>
+                  {delivery.pickupPlace && <p>{delivery.pickupPlace}</p>}
+                  {delivery.estimate && <p>{delivery.estimate}</p>}
+                </div>
+              )}
+              {delivery?.isPickup && addressLines.length > 0 && (
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide">Billing address</p>
+              )}
               {addressLines.length > 0 ? (
                 addressLines.map((line, i) => <div key={i}>{line}</div>)
               ) : (
-                <p>No shipping address recorded.</p>
+                <p>{delivery?.isPickup ? "No billing address recorded." : "No shipping address recorded."}</p>
               )}
             </CardContent>
           </Card>

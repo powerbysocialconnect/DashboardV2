@@ -326,7 +326,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
                           {discountApplies ? (
                             <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] uppercase font-bold">
-                              {discount.type === "percentage"
+                              {Number(discount.value) <= 0
+                                ? t.freeDelivery
+                                : discount.type === "percentage"
                                 ? `${discount.value}% ${t.offSuffix}`
                                 : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
                             </p>
@@ -420,7 +422,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   )}
                 </div>
-                {discount && discountApplies && (
+                {discount && discountApplies && Number(discount.value) > 0 && (
                   <div className="flex justify-between items-center text-xs">
                     <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                       {t.discount} ({discount.code})

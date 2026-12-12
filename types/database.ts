@@ -48,6 +48,7 @@ export type StoreEventType =
   | "order.paid"
   | "order.items_partial_failure"
   | "order.delivery_check"
+  | "order.delivery_chosen"
   | "order.refunded"
   | "order.fulfillment_updated"
   | "order.shipped"

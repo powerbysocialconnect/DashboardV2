@@ -1,3 +1,4 @@
+import { recordDeliveryChoice } from "@/lib/commerce/deliveryChoice";
 import crypto from "node:crypto";
 import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
@@ -520,6 +521,12 @@ async function handleCheckoutCompleted(
     event_status: "success",
     payload: { order_id: order.id },
   });
+
+  try {
+    await recordDeliveryChoice(supabase, { storeId: resolved.storeId, orderId: order.id, customerId, metadata });
+  } catch (err) {
+    console.error("[stripe-webhook] saving the chosen delivery failed (order kept):", err);
+  }
 
   // Stripe locks the country but not the postcode: flag the order (never block it) when the postcode
   // entered at payment is in a different delivery zone than the one quoted.

@@ -337,7 +337,7 @@ const beautyKlubBase: ThemeDefinition = {
           ),
           level: "simple",
           group: "content",
-          hint: "Add pictures to your categories in Products > Categories to fill these circles.",
+          hint: "Add pictures to your categories to fill these circles.",
         },
         {
           key: "items",

@@ -68,12 +68,13 @@ export function stripNewsletterLink<T extends Json>(value: T): T {
   if (value && typeof value === "object") {
     const source = value as Record<string, Json>;
     const hasLink = Object.prototype.hasOwnProperty.call(source, "newsletterAction");
+    const hasSwitch = Object.prototype.hasOwnProperty.call(source, "showNewsletter");
     const copy: Record<string, Json> = {};
     for (const [key, child] of Object.entries(source)) {
       if (key === "newsletterAction") continue;
       copy[key] = stripNewsletterLink(child);
     }
-    if (hasLink) copy.showNewsletter = false;
+    if (hasLink || hasSwitch) copy.showNewsletter = false;
     return copy as T;
   }
   return value;
@@ -101,7 +102,7 @@ export function applyNewsletterLock<C extends LockableStorefrontConfig>(config: 
   if (allowed) return config;
   return {
     ...config,
-    effectiveHomepageLayout: withoutNewsletterSections(config.effectiveHomepageLayout),
+    effectiveHomepageLayout: stripNewsletterLink(withoutNewsletterSections(config.effectiveHomepageLayout)),
     effectiveThemeSettings: stripNewsletterLink(config.effectiveThemeSettings),
     themeConfig: stripNewsletterLink(config.themeConfig),
     sectionOverrides: stripNewsletterLink(config.sectionOverrides),

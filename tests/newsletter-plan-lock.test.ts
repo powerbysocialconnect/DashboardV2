@@ -176,3 +176,26 @@ test("newsletter lock + honest words: locked hidden, allowed with link posts, al
   });
   assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups open soon.");
 });
+
+test("newsletter lock: beauty klub footer in effectiveHomepageLayout is locked with or without newsletterAction", () => {
+  const bkConfig = {
+    effectiveHomepageLayout: [
+      { type: "header", settings: {} },
+      { type: "footer", settings: { showNewsletter: true, newsletterAction: LINK } },
+    ],
+    effectiveThemeSettings: {},
+  };
+  const lockedWithLink = applyNewsletterLock(bkConfig, false);
+  const footerWithLink = lockedWithLink.effectiveHomepageLayout[1].settings as Record<string, unknown>;
+  assert.equal(footerWithLink.showNewsletter, false);
+  assert.equal("newsletterAction" in footerWithLink, false);
+  assert.equal(JSON.stringify(lockedWithLink).includes(LINK), false);
+
+  const bkNoLink = {
+    effectiveHomepageLayout: [{ type: "footer", settings: { showNewsletter: true } }],
+    effectiveThemeSettings: {},
+  };
+  const lockedNoLink = applyNewsletterLock(bkNoLink, false);
+  const footerNoLink = lockedNoLink.effectiveHomepageLayout[0].settings as Record<string, unknown>;
+  assert.equal(footerNoLink.showNewsletter, false);
+});

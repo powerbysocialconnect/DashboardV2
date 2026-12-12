@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import MorrowFenHeader from "./Header";
 import MorrowFenFooter from "./Footer";
+import MorrowfenSearchPanel from "./SearchPanel";
 import { applyLiveSections, applyLiveSettings, liveReadyCategories } from "./liveStandard";
 import { MORROWFEN_SAMPLE } from "./sample";
 
@@ -53,6 +54,7 @@ export default function MorrowFenThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={MorrowFenHeader}
       footer={MorrowFenFooter}
+      searchPanel={MorrowfenSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => (

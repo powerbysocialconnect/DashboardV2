@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { devLoginErrorMessage } from "@/lib/dev-login/routing";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -39,8 +40,11 @@ export default function LoginPage() {
   const supabase = createClient();
   // Local dev only: set by the middleware after a manual sign-out (see /dev-login).
   const [localMode, setLocalMode] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   useEffect(() => {
-    setLocalMode(new URLSearchParams(window.location.search).get("local") === "1");
+    const params = new URLSearchParams(window.location.search);
+    setLocalMode(params.get("local") === "1" || params.has("error"));
+    setLocalError(devLoginErrorMessage(params.get("error")));
   }, []);
 
   useEffect(() => {
@@ -108,6 +112,11 @@ export default function LoginPage() {
 
             {localMode ? (
               <div className="space-y-4">
+                {localError && (
+                  <p role="alert" className={`text-sm ${ui.muted}`}>
+                    {localError}
+                  </p>
+                )}
                 <a
                   href="/dev-login?manual=1"
                   className={`${ui.primary} flex w-full`}

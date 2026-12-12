@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDevLoginEnabled } from "@/lib/dev-login/locks";
 import { DEV_SIGNED_OUT_COOKIE } from "@/lib/dev-login/constants";
+import { decideDevRoute } from "@/lib/dev-login/routing";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -51,36 +52,19 @@ export async function updateSession(request: NextRequest) {
   // Local dev only: when every dev-login lock passes, a signed-out visit goes
   // straight to the local sign-in instead of a password form.
   if (!user && isDevLoginEnabled(request.headers)) {
-    const signedOutBefore =
-      request.cookies.get(DEV_SIGNED_OUT_COOKIE)?.value === "1";
-    const isLogin = pathname === "/login";
-    const wantsForm = request.nextUrl.searchParams.get("form") === "1";
-    const isProtected =
-      pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
-
-    if (isLogin && !wantsForm) {
-      if (signedOutBefore) {
-        if (request.nextUrl.searchParams.get("local") === "1") {
-          return NextResponse.next();
-        }
-        const url = request.nextUrl.clone();
-        url.search = "?local=1";
-        return NextResponse.redirect(url);
-      }
-      const url = request.nextUrl.clone();
-      url.pathname = "/dev-login";
-      url.search = "";
-      return NextResponse.redirect(url);
+    const decision = decideDevRoute({
+      pathname,
+      searchParams: request.nextUrl.searchParams,
+      signedOutBefore:
+        request.cookies.get(DEV_SIGNED_OUT_COOKIE)?.value === "1",
+    });
+    if (decision?.kind === "pass") {
+      return NextResponse.next();
     }
-    if (isProtected) {
+    if (decision?.kind === "redirect") {
       const url = request.nextUrl.clone();
-      if (signedOutBefore) {
-        url.pathname = "/login";
-        url.search = "?local=1";
-      } else {
-        url.pathname = "/dev-login";
-        url.search = `?to=${encodeURIComponent(pathname)}`;
-      }
+      url.pathname = decision.pathname;
+      url.search = decision.search;
       return NextResponse.redirect(url);
     }
   }

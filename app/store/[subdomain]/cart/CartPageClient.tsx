@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
@@ -23,7 +24,8 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  */
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, lineProblems } = useCart();
+  usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
@@ -36,7 +38,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   // Estimate for the store's default destination; checkout charges the same engine's price.
   // Shoppers pick where to ship before paying, so Stripe is locked to a country we quoted.
   const [shipCountry, setShipCountry] = useState<string>("");
-  const quote = useShippingQuote({ storeId: store?.id, items, country: shipCountry || null, discountCode: discount?.code || null });
+  const quote = useShippingQuote({ storeId: store?.id, items, country: shipCountry || null, discountCode: discountApplies ? discount?.code || null : null });
   const quotedCountry = shipCountry || quote.destCountry || "";
   const cheapestShipping = quote.options[0]?.amount || 0;
   const finalTotal = total + cheapestShipping;
@@ -55,8 +57,9 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   };
 
   const handleProcessOrder = async () => {
-    if (items.length === 0 || !store) return;
+    if (items.length === 0 || !store || !pricesConfirmed || !quote.settled) return;
     setIsCheckoutLoading(true);
+    const sentItems = items;
 
     try {
       const response = await fetch(`/api/headless/stores/${store.id}/checkout`, {
@@ -65,7 +68,9 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
         body: JSON.stringify({
           items: items.map((item) => toCheckoutItem(item as any)),
           order_note: orderNoteOn ? orderNote || null : null,
-          discount_code: discount?.code || null,
+          discount_code: discountApplies ? discount?.code || null : null,
+          expected_subtotal: subtotal,
+          expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
           ...(quotedCountry ? { shipping_address: { country: quotedCountry, postcode: null } } : {}),
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/cart`,
@@ -73,6 +78,16 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
       });
 
       const data = await response.json();
+      if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
+        // The server priced the bag differently: show the new total and wait for another press.
+        applyServerPrices(sentItems, data.error, {
+          silentMessage: "Your total has been updated. Check it, then pay again.",
+        });
+        setIsCheckoutLoading(false);
+        // Phone: the notice sits at the top of the page, so bring it into view and focus it.
+        setTimeout(focusPriceCheckNotice, 60);
+        return;
+      }
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -114,6 +129,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">
               &mdash; your bag
             </h1>
+            <PriceCheckNotice currency={store.currency || "GBP"} />
 
             {items.length === 0 ? (
               <div className="py-20">
@@ -165,6 +181,11 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
+                              {lineProblems[item.id] ? (
+                                <p className="text-[11px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
+                                  {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
                         </td>
@@ -270,17 +291,17 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       <div className="flex justify-between items-center text-[14px]">
                         <span className="text-gray-400 font-medium">Estimated delivery costs</span>
                         <span className="text-[var(--pc-text)] font-bold tabular-nums">
-                          {quote.error ? "—" : cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE"}
+                          {!quote.settled ? "Calculating..." : quote.error ? "—" : quote.options.length > 0 ? (cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE") : quote.nothingToShip ? "FREE" : "—"}
                         </span>
                       </div>
                       {quote.error && (
                         <p role="alert" className="text-[13px] font-semibold text-red-600">{quote.error}</p>
                       )}
-                      {discount && (
+                      {discount && discountApplies && subtotal - total > 0 && (
                         <div className="flex justify-between items-center text-[14px] text-green-600">
                            <span className="font-medium">Discount ({discount.code})</span>
                            <span className="font-bold tabular-nums">
-                             -{discount.type === 'percentage' ? `${discount.value}%` : formatPrice(discount.value, store.currency || 'GBP')}
+                             -{formatPrice(subtotal - total, store.currency || 'GBP')}
                            </span>
                         </div>
                       )}
@@ -288,8 +309,8 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     <div className="pt-6 border-t border-[var(--pc-border)] flex justify-between items-baseline">
                       <span className="text-[18px] font-bold uppercase tracking-tighter">Total</span>
                       <div className="text-right">
-                        <span className="text-4xl font-bold tabular-nums tracking-tighter">
-                          {formatPrice(finalTotal, store.currency || 'GBP')}
+                        <span className="flex items-center justify-end h-10 text-4xl font-bold tabular-nums tracking-tighter" data-testid="cart-total">
+                          {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-gray-400">Calculating...</span>}
                         </span>
                         <p className="text-[10px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Including VAT</p>
                       </div>
@@ -300,7 +321,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     )}
                     <button
                       onClick={handleProcessOrder}
-                      disabled={isCheckoutLoading}
+                      disabled={isCheckoutLoading || !pricesConfirmed || !quote.settled}
                       className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
                     >
                       {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

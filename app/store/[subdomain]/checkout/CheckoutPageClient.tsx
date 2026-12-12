@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
@@ -23,7 +24,8 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  */
 function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus, lineProblems } = useCart();
+  usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
@@ -52,7 +54,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     items,
     country: form.country,
     postcode: form.zip,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
   });
   const shippingMethods = quote.options.map((o) => ({
     id: o.rateId,
@@ -73,7 +75,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const selectedShipping = shippingMethods.find(m => m.id === selectedShippingId);
   const shippingCost = selectedShipping?.rate || 0;
 
-  const finalTotal = (total || subtotal) + shippingCost;
+  const finalTotal = total + shippingCost;
+  // No delivery figure (and no total that leaves it out) until the quote matches the bag on screen.
+  const shippingPending = !quote.settled || (shippingMethods.length > 0 && !selectedShipping);
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim() || !store) return;
@@ -89,8 +93,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   };
 
   const handleProcessOrder = async () => {
-    if (items.length === 0 || !store) return;
+    if (items.length === 0 || !store || !pricesConfirmed || shippingPending) return;
     setIsCheckoutLoading(true);
+    const sentItems = items;
 
     try {
       const response = await fetch(`/api/headless/stores/${store.id}/checkout`, {
@@ -99,7 +104,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         body: JSON.stringify({
           items: items.map((item) => toCheckoutItem(item as any)),
           order_note: orderNoteOn ? orderNote || null : null,
-          discount_code: discount?.code || null,
+          discount_code: discountApplies ? discount?.code || null : null,
+          expected_subtotal: subtotal,
+          expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
           customer_details: form,
@@ -109,6 +116,16 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       });
 
       const data = await response.json();
+      if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
+        // The server priced the bag differently: show the new total and wait for another press.
+        applyServerPrices(sentItems, data.error, {
+          silentMessage: "Your total has been updated. Check it, then pay again.",
+        });
+        setIsCheckoutLoading(false);
+        // Phone: the notice sits at the top of the page, so bring it into view and focus it.
+        setTimeout(focusPriceCheckNotice, 60);
+        return;
+      }
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -157,6 +174,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
           {/* Main Content Area */}
           <div className="space-y-16">
+            <PriceCheckNotice currency={store.currency || "GBP"} />
 
             {/* STEP 1: SHIPPING FORM */}
             {step === 'shipping' && (
@@ -274,6 +292,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     }
                     if (!selectedShippingId && !quote.nothingToShip) {
                       toast.error("Please select a delivery method");
+                      return;
+                    }
+                    if (!pricesConfirmed) {
+                      toast.error(priceStatus === "error" ? "We could not check the latest prices. Use Try again at the top of the page." : priceStatus === "problem" ? "An item in your bag needs attention. See the notice at the top of the page." : "Prices are still being checked. Try again in a moment.");
+                      document.querySelector('[data-testid="price-check-notice"]')?.scrollIntoView({ block: "center", behavior: "smooth" });
                       return;
                     }
                     setStep('payment');
@@ -415,17 +438,22 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="w-16 h-20 bg-[var(--pc-surface)] flex-shrink-0 overflow-hidden border border-[var(--pc-border)]">
-                      {item.image ? (
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-200">
-                          <ShoppingBag className="w-5 h-5" />
-                        </div>
-                      )}
+                       {item.image ? (
+                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                       ) : (
+                         <div className="w-full h-full flex items-center justify-center text-gray-200" role="img" aria-label={item.name}>
+                           <ShoppingBag className="w-5 h-5" />
+                         </div>
+                       )}
                     </div>
                     <div className="flex-1 space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-tight line-clamp-1">{item.name}</p>
                       <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">Qty: {item.quantity}</p>
+                      {lineProblems[item.id] ? (
+                        <p className="text-[10px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
+                          {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
+                        </p>
+                      ) : null}
                       <p className="text-[12px] font-bold tabular-nums">{formatPrice(item.price * item.quantity, store.currency || 'GBP')}</p>
                     </div>
                   </div>
@@ -440,14 +468,14 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Shipping</span>
                   <span className="text-[var(--pc-text)] font-bold tabular-nums">
-                    {selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
+                    {shippingPending ? 'Calculating...' : selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
                   </span>
                 </div>
-                {discount && (
+                {discount && discountApplies && subtotal - total > 0 && (
                   <div className="flex justify-between items-center text-[13px] text-green-600">
                     <span className="font-medium uppercase tracking-widest text-[10px]">Discount</span>
                     <span className="font-bold tabular-nums">
-                      -{discount.type === 'percentage' ? `${discount.value}%` : formatPrice(discount.value, store.currency || 'GBP')}
+                      -{formatPrice(subtotal - total, store.currency || 'GBP')}
                     </span>
                   </div>
                 )}
@@ -456,8 +484,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               <div className="pt-6 border-t border-[var(--pc-text)] flex justify-between items-baseline">
                 <span className="text-[16px] font-black uppercase tracking-tighter text-[var(--pc-text)]">Total</span>
                 <div className="text-right">
-                  <span className="text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]">
-                    {formatPrice(finalTotal, store.currency || 'GBP')}
+                  <span className="flex items-center justify-end h-9 text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]" data-testid="checkout-total">
+                    {shippingPending ? <span className="text-sm tracking-normal text-gray-400">Calculating...</span> : formatPrice(finalTotal, store.currency || 'GBP')}
                   </span>
                   <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Inc. VAT</p>
                 </div>
@@ -470,7 +498,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <div className="pt-4">
                   <button
                     onClick={handleProcessOrder}
-                    disabled={isCheckoutLoading || items.length === 0}
+                    disabled={isCheckoutLoading || items.length === 0 || !pricesConfirmed || shippingPending}
                     className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[11px] font-black uppercase tracking-[0.3em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

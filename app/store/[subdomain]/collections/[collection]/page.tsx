@@ -5,7 +5,7 @@ import { listSaleProducts } from "@/lib/menus/saleCheck";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { formatCurrency } from "@/lib/utils";
-import { getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
+import { getCardPrice, getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
 import { productPath } from "@/lib/products/handle";
@@ -52,7 +52,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   // Fetch paginated products
   let query = supabase
     .from("products")
-    .select("*, product_categories!inner(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
+    .select("*, product_categories!inner(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)", { count: "exact" })
     .eq("store_id", store.id)
     .eq("active", true)
     .eq("visibility", "visible")
@@ -78,7 +78,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       collectionTitle = "Sale";
       query = supabase
         .from("products")
-        .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+        .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
         .eq("store_id", store.id)
         .eq("active", true)
         .eq("visibility", "visible")
@@ -93,7 +93,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
     // we use a simpler select if collection is "all"
     query = supabase
       .from("products")
-      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
+      .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)", { count: "exact" })
       .eq("store_id", store.id)
       .eq("active", true)
       .eq("visibility", "visible")
@@ -117,7 +117,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
     } else {
       const res = await supabase
         .from("products")
-        .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+        .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
         .in("id", pageRefs.map((r) => r.id));
       const byId = new Map(((res.data || []) as Product[]).map((p) => [p.id, p]));
       products = pageRefs.map((r) => byId.get(r.id)).filter((p): p is Product => Boolean(p));
@@ -159,7 +159,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
             products.map((product: Product) => (
-              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} showCompare={saleOnly} />
+              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} />
             ))
           ) : (
             <div className="col-span-full py-40 text-center border-t border-black/[0.05]">
@@ -230,9 +230,10 @@ export default async function CollectionPage(props: CollectionPageProps) {
 /**
  * Local ProductItem component to match the Core theme aesthetic perfectly.
  */
-function ProductItem({ product, currency, subdomain, showCompare = false }: { product: Product; currency: string; subdomain: string; showCompare?: boolean }) {
-  const compareAt = Number((product as any).compare_at_price);
-  const struck = showCompare && compareAt > Number(product.price);
+function ProductItem({ product, currency, subdomain }: { product: Product; currency: string; subdomain: string }) {
+  // The same price the product page and the checkout use (sale price while a sale runs, the
+  // default variant's own price), with the old price struck through.
+  const { price, wasPrice } = getCardPrice(product);
   const images = (product.image_urls as string[]) || [];
   const mainImage = getProductCardImageSrc(images);
   const hoverImage = images[1] || mainImage;
@@ -272,9 +273,9 @@ function ProductItem({ product, currency, subdomain, showCompare = false }: { pr
           {product.name}
         </h3>
         <p className="text-[12px] text-gray-500 font-medium">
-          {formatCurrency(product.price, currency)}
-          {struck ? (
-            <s className="ml-2 text-gray-400">{formatCurrency(compareAt, currency)}</s>
+          {formatCurrency(price, currency)}
+          {wasPrice !== null ? (
+            <s className="ml-2 text-gray-400">{formatCurrency(wasPrice, currency)}</s>
           ) : null}
         </p>
       </div>

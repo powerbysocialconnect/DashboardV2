@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
-import { resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -70,7 +70,7 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
   const card = useCardSettings();
   const href = getStoreLink(productPath(product));
   const image = resolveImage(product);
-  const price = resolvePrice(product);
+  const { price, wasPrice } = getCardPrice(product);
   const kind = card.showKind ? categoryName(product, categories) : "";
   const saveLabel = [card.saveLabel, product.name].filter(Boolean).join(" ");
   const ownSizes = productOptionValues(product);
@@ -111,7 +111,10 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
       {kind ? <p className="bk-kind">{kind}</p> : <p className="bk-kind bk-kind-empty" aria-hidden="true" />}
       <div className="bk-card-details">
         <Link href={href}>{product.name}</Link>
-        <b>{bkMoney(price, currency, card.hideZeroDecimals)}</b>
+        <b>
+          {bkMoney(price, currency, card.hideZeroDecimals)}
+          {wasPrice !== null ? <s className="bk-was">{bkMoney(wasPrice, currency, card.hideZeroDecimals)}</s> : null}
+        </b>
       </div>
     </article>
   );

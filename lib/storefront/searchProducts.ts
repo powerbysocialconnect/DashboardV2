@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nameFilter, searchWords, wordFilter } from "@/lib/storefront/searchText";
 
 export const SEARCH_SELECT =
-  "id, name, handle, brand, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, image_url, image_urls, category_id, product_categories(category_id), product_variants(price, stock, active, compare_at_price, sale_price)";
+  "id, name, handle, brand, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, image_url, image_urls, category_id, product_categories(category_id), product_variants(id, price, stock, active, is_default, compare_at_price, sale_price)";
 
 export const SEARCH_MAX_LIMIT = 24;
 const MAX_OFFSET = 5000;

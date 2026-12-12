@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { Icon, bkMoney, categoryName, str, useBkSection } from "./shared";
@@ -172,7 +172,12 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
                           <b>{product.name}</b>
                           {kind ? <small>{kind}</small> : null}
                         </span>
-                        <strong>{bkMoney(resolvePrice(product), currency, card.hideZeroDecimals)}</strong>
+                        <strong>
+                          {bkMoney(getCardPrice(product).price, currency, card.hideZeroDecimals)}
+                          {getCardPrice(product).wasPrice !== null ? (
+                            <s className="bk-was">{bkMoney(getCardPrice(product).wasPrice as number, currency, card.hideZeroDecimals)}</s>
+                          ) : null}
+                        </strong>
                       </Link>
                     </li>
                   );

@@ -6,11 +6,12 @@ import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
-import { resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
@@ -46,7 +47,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     removeItem,
     applyDiscount,
     removeDiscount,
+    discountApplies,
   } = useCart();
+  usePriceCheckOnOpen(isCartOpen);
 
   const [couponInput, setCouponInput] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -107,7 +110,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const shippingQuote = useShippingQuote({
     storeId: ctx?.isPreview ? null : ctx?.store?.id,
     items,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
     enabled: freeBarWanted && isCartOpen && items.length > 0,
   });
   const checkoutHref = getStoreLink("/checkout");
@@ -268,6 +271,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     <div className="space-y-3">
                       {upsellProducts.map((upsell: any) => {
                         const img = resolveImage(upsell);
+                        const upsellPrice = getCardPrice(upsell);
                         return (
                           <div
                             key={upsell.id}
@@ -287,21 +291,15 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                                 {upsell.name}
                               </Link>
                               <p className="text-[11px] text-[var(--pc-muted)] tabular-nums">
-                                {formatPrice(upsell.price, currency)}
+                                {formatPrice(upsellPrice.price, currency)}
+                                {upsellPrice.wasPrice !== null ? (
+                                  <s className="ml-1.5 opacity-60">{formatPrice(upsellPrice.wasPrice, currency)}</s>
+                                ) : null}
                               </p>
                             </div>
                             <button
                               type="button"
-                              onClick={() =>
-                                addItem({
-                                  id: upsell.id,
-                                  product_id: upsell.id,
-                                  name: upsell.name,
-                                  price: upsell.price,
-                                  image: img || "",
-                                  quantity: 1,
-                                })
-                              }
+                              onClick={() => addItem(quickAddLine(upsell, img || ""))}
                               className="min-w-[44px] min-h-[44px] px-4 inline-flex items-center justify-center border border-[var(--pc-text)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors shrink-0"
                             >
                               Add
@@ -326,11 +324,13 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         </div>
                         <div className="min-w-0">
                           <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
-                          <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
-                            {discount.type === "percentage"
-                              ? `${discount.value}% ${t.offSuffix}`
-                              : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
-                          </p>
+                          {discountApplies ? (
+                            <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
+                              {discount.type === "percentage"
+                                ? `${discount.value}% ${t.offSuffix}`
+                                : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
                       <button
@@ -402,6 +402,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
           {items.length > 0 && (
             <div className="shrink-0 p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+              {isCartOpen && <PriceCheckNotice currency={currency} />}
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">
@@ -418,7 +419,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   )}
                 </div>
-                {discount && (
+                {discount && discountApplies && (
                   <div className="flex justify-between items-center text-xs">
                     <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                       {t.discount} ({discount.code})

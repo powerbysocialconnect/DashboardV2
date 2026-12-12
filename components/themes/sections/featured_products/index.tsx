@@ -10,45 +10,17 @@ import { formatPrice } from "@/lib/currency";
 import {
   hasVariants,
   isProductSoldOut,
+  pickDefaultVariant,
   resolveCompareAtPrice,
   resolveImage,
   resolvePrice,
+  variantLabel,
 } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
-
-function pickDefaultVariant(product: any) {
-  if (!hasVariants(product)) return null;
-  const activeVariants = (product.product_variants || []).filter(
-    (v: any) => v && v.active !== false
-  );
-  if (activeVariants.length === 0) return null;
-  return (
-    activeVariants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => v.is_default) ||
-    activeVariants[0]
-  );
-}
-
-function formatVariantLabel(variant: any): string | null {
-  if (!variant) return null;
-  const opts = Array.isArray(variant.product_variant_options)
-    ? variant.product_variant_options
-    : [];
-  const parts = opts
-    .map((vo: any) => {
-      const ov = Array.isArray(vo?.product_option_values)
-        ? vo.product_option_values[0]
-        : vo?.product_option_values;
-      return ov?.value;
-    })
-    .filter(Boolean);
-  return parts.length > 0 ? parts.join(" / ") : variant.sku || null;
-}
 
 export function ProductCard({
   product,
@@ -97,7 +69,7 @@ export function ProductCard({
       id: defaultVariant?.id || product.id,
       product_id: product.id,
       name: product.name,
-      variant_name: formatVariantLabel(defaultVariant),
+      variant_name: variantLabel(defaultVariant),
       price: currentPrice,
       image: mainImage,
       quantity: 1,

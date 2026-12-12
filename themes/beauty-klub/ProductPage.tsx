@@ -7,6 +7,7 @@ import {
   findMatchingVariant,
   hasVariants,
   isSoldOut,
+  pickDefaultVariant,
   resolveImage,
   resolveInventory,
   resolvePrice,
@@ -161,11 +162,8 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
   const productHasVariants = hasVariants(product);
   const initialSelection = useMemo(() => {
     if (!productHasVariants) return {};
-    const def =
-      variants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-      variants.find((v: any) => v.is_default) ||
-      variants.find((v: any) => (v.stock ?? 0) > 0) ||
-      variants[0];
+    const picked = pickDefaultVariant(product);
+    const def = variants.find((v: any) => v.id === picked?.id) || variants[0];
     if (def) return def.optionValues;
     const initial: Record<string, string> = {};
     optionGroups.forEach((og: any) => {

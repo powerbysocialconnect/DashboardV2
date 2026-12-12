@@ -2,13 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { hasVariants, resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, hasVariants, resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
@@ -35,10 +36,12 @@ export default function BeautyKlubCartDrawer() {
     setOrderNote,
     applyDiscount,
     removeDiscount,
+    discountApplies,
     updateQuantity,
     removeItem,
     addItem,
   } = useCart();
+  usePriceCheckOnOpen(isCartOpen);
   const card = useCardSettings();
   const closeRef = useRef<HTMLButtonElement>(null);
   const money = (n: number) => bkMoney(n, currency, card.hideZeroDecimals);
@@ -60,7 +63,7 @@ export default function BeautyKlubCartDrawer() {
   const shippingQuote = useShippingQuote({
     storeId: isPreview ? null : store?.id,
     items,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
     enabled: freeBarWanted && isCartOpen && items.length > 0,
   });
 
@@ -131,7 +134,7 @@ export default function BeautyKlubCartDrawer() {
       product_id: pair.id,
       name: pair.name,
       variant_name: null,
-      price: resolvePrice(pair),
+      price: getCardPrice(pair).price,
       image: resolveImage(pair),
       quantity: 1,
       variant_id: null,
@@ -326,7 +329,10 @@ export default function BeautyKlubCartDrawer() {
                 {resolveImage(pair) ? <img src={resolveImage(pair)} alt={pair.name} /> : <span />}
                 <p>
                   <b>{pair.name}</b>
-                  <small>{money(resolvePrice(pair))}</small>
+                  <small>
+                    {money(getCardPrice(pair).price)}
+                    {getCardPrice(pair).wasPrice !== null ? <s className="bk-was">{money(getCardPrice(pair).wasPrice as number)}</s> : null}
+                  </small>
                 </p>
                 <button type="button" className="bk-quick-add" onClick={addPair}>
                   {str(s.pairingAddLabel)} <Icon name="plus" />
@@ -337,6 +343,7 @@ export default function BeautyKlubCartDrawer() {
         </div>
 
         <div className="bk-drawer-bottom">
+          <PriceCheckNotice currency={currency} />
           <div className="bk-subtotal">
             <strong>{str(s.subtotalLabel)}</strong>
             <strong>{money(subtotal)}</strong>

@@ -252,7 +252,7 @@ export function ThemeFrame({
 
   return (
     <StorefrontContext.Provider value={value}>
-      <CartProvider subdomain={cartSubdomain}>
+      <CartProvider subdomain={cartSubdomain} storeId={isPreview ? null : store?.id ?? null}>
         <UIProvider>
           <div
             data-pc-theme={code}

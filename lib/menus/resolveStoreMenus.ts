@@ -274,30 +274,41 @@ export async function loadResolvedStoreMenus(
   return { header: legacy.header, footer: legacy.footer, source: "pages_fallback" };
 }
 
+export interface LegacyFlaggedPage {
+  id: string;
+  title: string;
+  slug: string;
+  show_in_header: boolean;
+  show_in_footer: boolean;
+  nav_order: number;
+  footer_order: number;
+}
+
+/** The pages the store shows today in the header or footer from the old flags: published only, in their saved order. */
+export function pickLegacyPages(pages: LegacyFlaggedPage[], location: "header" | "footer"): LegacyFlaggedPage[] {
+  const flag = location === "header" ? "show_in_header" : "show_in_footer";
+  const order = location === "header" ? "nav_order" : "footer_order";
+  return pages.filter((p) => p[flag]).sort((a, b) => (a[order] ?? 0) - (b[order] ?? 0));
+}
+
+/** Published pages with their old flags. */
+export async function loadLegacyFlaggedPages(client: SupabaseClient, storeId: string): Promise<LegacyFlaggedPage[]> {
+  const { data } = await client
+    .from("store_pages")
+    .select("id, title, slug, show_in_header, show_in_footer, nav_order, footer_order")
+    .eq("store_id", storeId)
+    .eq("is_published", true);
+  return (data ?? []) as LegacyFlaggedPage[];
+}
+
 /** What the store shows from the old page flags (show_in_header / show_in_footer), published pages only. */
 async function loadLegacyPageMenus(
   client: SupabaseClient,
   storeId: string
 ): Promise<{ header: StoreMenuItem[]; footer: StoreMenu[] }> {
-  const { data: pages } = await client
-    .from("store_pages")
-    .select("id, title, slug, show_in_header, show_in_footer, nav_order, footer_order")
-    .eq("store_id", storeId)
-    .eq("is_published", true);
+  const safePages = await loadLegacyFlaggedPages(client, storeId);
 
-  const safePages = (pages ?? []) as Array<{
-    id: string;
-    title: string;
-    slug: string;
-    show_in_header: boolean;
-    show_in_footer: boolean;
-    nav_order: number;
-    footer_order: number;
-  }>;
-
-  const header: StoreMenuItem[] = safePages
-    .filter((p) => p.show_in_header)
-    .sort((a, b) => (a.nav_order ?? 0) - (b.nav_order ?? 0))
+  const header: StoreMenuItem[] = pickLegacyPages(safePages, "header")
     .map((p, idx) => ({
       id: `page-header-${p.id}`,
       menuId: "fallback-header",
@@ -311,9 +322,7 @@ async function loadLegacyPageMenus(
       position: idx,
     }));
 
-  const footerItems: StoreMenuItem[] = safePages
-    .filter((p) => p.show_in_footer)
-    .sort((a, b) => (a.footer_order ?? 0) - (b.footer_order ?? 0))
+  const footerItems: StoreMenuItem[] = pickLegacyPages(safePages, "footer")
     .map((p, idx) => ({
       id: `page-footer-${p.id}`,
       menuId: "fallback-footer",

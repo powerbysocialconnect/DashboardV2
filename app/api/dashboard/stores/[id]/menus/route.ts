@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { loadDashboardStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { createStoreMenu, validateMenuLocation } from "@/lib/menus/menuService";
+import { seedMenuFromPageFlags } from "@/lib/menus/seedFromPageFlags";
 
 /**
  * GET /api/dashboard/stores/[id]/menus
@@ -63,6 +64,9 @@ export async function POST(
     if (!res.ok) {
       return NextResponse.json({ error: res.error }, { status: res.status });
     }
+
+    // Start a new Header/Footer menu with what the store already shows there.
+    await seedMenuFromPageFlags(access.admin, { storeId, menuId: res.menu.id, location: res.menu.location }).catch(() => 0);
 
     return NextResponse.json({ success: true, menu: res.menu }, { status: 201 });
   } catch (err: unknown) {

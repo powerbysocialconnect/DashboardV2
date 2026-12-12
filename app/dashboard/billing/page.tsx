@@ -84,7 +84,10 @@ export default function BillingPage() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
 
       const { data: storeData } = await supabase
         .from("stores")

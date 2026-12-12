@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
@@ -36,10 +36,11 @@ export function useDrawerCheckout(opts: {
   // With one shipping country there is no country picker; once a postcode is typed, the quote must still
   // carry that country (the one the first quote answered with) or the postcode would be dropped.
   const [knownCountry, setKnownCountry] = useState("");
-  const router = useRouter();
+  const router = useContext(AppRouterContext);
+  const storefront = useStorefrontOptional();
   // Pro and Custom stores whose owner turned on the checkout page: the bag opens /checkout instead of
   // paying here. The server decides this (plan AND setting); a plan downgrade switches it off by itself.
-  const checkoutPageMode = Boolean(useStorefrontOptional()?.checkoutPageActive) && !opts.isPreview;
+  const checkoutPageMode = Boolean(storefront?.checkoutPageActive) && !opts.isPreview;
   const rawQuote = useShippingQuote({
     storeId,
     items,
@@ -102,7 +103,9 @@ export function useDrawerCheckout(opts: {
   const pay = useCallback(async () => {
     if (blocked || payingRef.current || !storeId) return;
     if (checkoutPageMode) {
-      router.push(`/store/${opts.subdomain}/checkout`);
+      const checkoutHref = `/store/${opts.subdomain}/checkout`;
+      if (router) router.push(checkoutHref);
+      else window.location.assign(checkoutHref);
       return;
     }
     payingRef.current = true;

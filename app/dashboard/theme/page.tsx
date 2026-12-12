@@ -259,6 +259,17 @@ export default function ThemePage() {
         </Card>
       )}
 
+      <p className="text-sm text-muted-foreground">
+        Looking for your logo and colours? They are now in{" "}
+        <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
+          Settings, Brand and logo
+        </Link>
+        . Page text is in{" "}
+        <Link href="/dashboard/pages" className="font-medium text-foreground underline underline-offset-4">
+          Pages
+        </Link>
+        .
+      </p>
       {/* Theme grid: 5 per page */}
       <div>
         <h2 className="mb-4 text-lg font-semibold">Available Themes</h2>

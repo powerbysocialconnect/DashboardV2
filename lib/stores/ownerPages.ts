@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan } from "@/lib/billing/plans";
-import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText";
+import type { PageSection } from "@/types/database";
+import { pagePlainText, partsFromPlainText } from "@/lib/pages/ownerPageContent";
 
 const RESERVED_SLUGS = new Set([
   "cart",
@@ -142,7 +143,7 @@ export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
   const { data, error } = await admin
     .from("store_pages")
     .select(
-      "id, store_id, title, slug, content_json, is_published, show_in_header, show_in_footer, nav_order, updated_at, created_at"
+      "id, store_id, title, slug, content_json, seo_title, seo_description, is_published, show_in_header, show_in_footer, nav_order, updated_at, created_at"
     )
     .eq("store_id", storeId)
     .order("nav_order", { ascending: true })
@@ -155,6 +156,9 @@ export async function listOwnerPages(admin: SupabaseClient, storeId: string) {
     title: row.title || "",
     slug: row.slug || "",
     content: ownerPageContent(row.content_json),
+    sections: (row.content_json as PageSection[]) || [],
+    seo_title: row.seo_title || "",
+    seo_description: row.seo_description || "",
     is_published: Boolean(row.is_published),
     show_in_header: Boolean(row.show_in_header),
     show_in_footer: Boolean(row.show_in_footer),
@@ -170,6 +174,8 @@ export async function createOwnerPage(
     title: string;
     slug: string;
     content: string;
+    /** Rich parts of the page. When given, they win over `content`. */
+    sections?: PageSection[];
     showInHeader?: boolean;
     showInFooter?: boolean;
     isPublished?: boolean;
@@ -235,7 +241,7 @@ export async function createOwnerPage(
       is_published: opts.isPublished !== false,
       show_in_header: opts.showInHeader !== false,
       show_in_footer: Boolean(opts.showInFooter),
-      content_json: withOwnerPageContent([], title.slice(0, 100), opts.content || ""),
+      content_json: opts.sections ?? withOwnerPageContent([], title.slice(0, 100), opts.content || ""),
     })
     .select("id, title, slug, is_published, show_in_header, show_in_footer, updated_at")
     .single();
@@ -249,6 +255,7 @@ export async function createOwnerPage(
     page: {
       ...created,
       content: opts.content || "",
+      sections: opts.sections ?? partsFromPlainText(opts.content || ""),
     },
   };
 }

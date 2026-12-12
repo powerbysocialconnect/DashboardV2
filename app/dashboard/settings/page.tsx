@@ -284,9 +284,9 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Store Settings</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Store details</h1>
           <p className="text-muted-foreground">
-            Manage your store configuration and preferences
+            Your store name, contact details and how customers pay you
           </p>
         </div>
         <Button
@@ -315,7 +315,7 @@ export default function SettingsPage() {
 
       {/* Stripe Connection */}
       {!isSiteModeStore(store) && (
-        <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
+        <Card id="payments" className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CreditCard className="h-5 w-5" />

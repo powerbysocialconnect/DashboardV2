@@ -5,6 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import {
+  activeChildHref,
+  flattenNav,
+  getNavTree,
+  isGroupOpen,
+  isPathActive,
+} from "@/lib/dashboard/navigation";
 
 /** Shared presentation tokens from OpenDesign handoff. */
 export const ui = {
@@ -169,19 +176,6 @@ export function Brand({ logo }: { logo?: ReactNode }) {
   );
 }
 
-export const navigation = [
-  { label: "Home", href: "/dashboard", icon: "home" as IconName },
-  { label: "Products", href: "/dashboard/products", icon: "box" as IconName },
-  { label: "Categories", href: "/dashboard/categories", icon: "grid" as IconName },
-  { label: "Orders", href: "/dashboard/orders", icon: "orders" as IconName },
-  { label: "Shipping", href: "/dashboard/shipping", icon: "truck" as IconName },
-  { label: "Customers", href: "/dashboard/customers", icon: "users" as IconName },
-  { label: "Discounts", href: "/dashboard/discounts", icon: "discount" as IconName },
-  { label: "Pages", href: "/dashboard/pages", icon: "orders" as IconName },
-  { label: "Theme & Design", href: "/dashboard/theme", icon: "theme" as IconName },
-  { label: "Messages", href: "/dashboard/messages", icon: "message" as IconName },
-  { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
-] as const;
 
 export const SITE_MODE_HIDDEN_HREFS = new Set<string>([
   "/dashboard/products",
@@ -202,10 +196,24 @@ export function isSiteModeHiddenDashboardPath(pathname: string): boolean {
   return false;
 }
 
+/** Every reachable sidebar link (top level and sub-links), see lib/dashboard/navigation.ts. */
 export function getDashboardNavigation(isSiteMode = false) {
-  return isSiteMode
-    ? navigation.filter((item) => !SITE_MODE_HIDDEN_HREFS.has(item.href))
-    : navigation.filter((item) => item.href !== "/dashboard/pages");
+  return flattenNav(isSiteMode);
+}
+
+function ViewStoreButton({ storeUrl }: { storeUrl: string }) {
+  return (
+    <a
+      href={storeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${ui.button} min-h-10 py-1.5`}
+    >
+      View your store
+      <Icon name="external" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
 }
 
 export type ShellProps = {
@@ -216,6 +224,8 @@ export type ShellProps = {
   isAdmin?: boolean;
   isSiteMode?: boolean;
   unreadMessagesCount?: number;
+  /** Public address of the store, for the always-visible "View your store" button. */
+  storeUrl?: string;
 };
 
 export default function DashboardShell({
@@ -226,8 +236,9 @@ export default function DashboardShell({
   isAdmin = false,
   isSiteMode = false,
   unreadMessagesCount = 0,
+  storeUrl,
 }: ShellProps) {
-  const visibleNavigation = getDashboardNavigation(isSiteMode);
+  const navTree = getNavTree(isSiteMode);
   const pathname = usePathname();
   const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -235,8 +246,6 @@ export default function DashboardShell({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const close = () => drawer.current?.close();
 
-  const isNavActive = (href: string) =>
-    pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
 
   const content = (mobile: boolean) => (
     <div className="flex min-h-full flex-col p-4">
@@ -255,28 +264,58 @@ export default function DashboardShell({
       </div>
       <div className="mx-3 mb-4 border-t border-[#2A2725]" />
       <nav aria-label="Main navigation" className="space-y-1">
-        {visibleNavigation.map(({ label, href, icon }) => {
-          const active = isNavActive(href);
+        {navTree.map(({ label, href, icon, children }) => {
+          const hasChildren = Boolean(children && children.length > 0);
+          const open = hasChildren && isGroupOpen(pathname, { label, href, icon, children });
+          const activeChild = hasChildren ? activeChildHref(pathname, children!) : null;
+          // With sub-links, the open sub-link carries the highlight; otherwise the top-level link does.
+          const parentActive = hasChildren ? activeChild === null && isPathActive(pathname, href) : isPathActive(pathname, href);
           return (
-            <Link
-              key={href}
-              href={href}
-              onClick={mobile ? close : undefined}
-              aria-current={active ? "page" : undefined}
-              className={`flex min-h-12 items-center gap-3 rounded-lg px-4 py-3 font-medium tracking-[0.02em] ${ui.focus} ${
-                active
-                  ? "bg-white text-[#141312]"
-                  : "text-[#A8A29E] hover:bg-[#2A2725] hover:text-white"
-              }`}
-            >
-              <Icon name={icon} />
-              <span className="flex-1">{label}</span>
-              {href === "/dashboard/messages" && unreadMessagesCount > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
-                  {unreadMessagesCount}
-                </span>
+            <div key={label}>
+              <Link
+                href={href}
+                onClick={mobile ? close : undefined}
+                aria-current={parentActive ? "page" : undefined}
+                className={`flex min-h-12 items-center gap-3 rounded-lg px-4 py-3 font-medium tracking-[0.02em] ${ui.focus} ${
+                  parentActive
+                    ? "bg-white text-[#141312]"
+                    : open
+                      ? "text-white hover:bg-[#2A2725]"
+                      : "text-[#A8A29E] hover:bg-[#2A2725] hover:text-white"
+                }`}
+              >
+                <Icon name={icon} />
+                <span className="flex-1">{label}</span>
+                {href === "/dashboard/messages" && unreadMessagesCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
+                    {unreadMessagesCount}
+                  </span>
+                )}
+              </Link>
+              {open && (
+                <ul className="mb-1 ml-[26px] mt-1 space-y-0.5 border-l border-[#2A2725] pl-3">
+                  {children!.map((child) => {
+                    const childActive = activeChild === child.href;
+                    return (
+                      <li key={child.href + child.label}>
+                        <Link
+                          href={child.href}
+                          onClick={mobile ? close : undefined}
+                          aria-current={childActive ? "page" : undefined}
+                          className={`flex min-h-10 items-center rounded-md px-3 text-[15px] ${ui.focus} ${
+                            childActive
+                              ? "bg-[#2A2725] font-semibold text-white"
+                              : "text-[#A8A29E] hover:bg-[#2A2725] hover:text-white"
+                          }`}
+                        >
+                          {child.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-            </Link>
+            </div>
           );
         })}
       </nav>
@@ -332,6 +371,11 @@ export default function DashboardShell({
         {content(false)}
       </aside>
       <div className="min-w-0">
+        {storeUrl && (
+          <div className="hidden items-center justify-end gap-3 border-b border-[#E5E0DA] bg-white px-8 py-3 lg:flex">
+            <ViewStoreButton storeUrl={storeUrl} />
+          </div>
+        )}
         <header className="flex min-h-20 items-center justify-between gap-4 border-b border-[#E5E0DA] bg-white px-4 lg:hidden">
           <Brand logo={logo} />
           <button
@@ -345,6 +389,11 @@ export default function DashboardShell({
             <Icon name="menu" />
           </button>
         </header>
+        {storeUrl && (
+          <div className="flex justify-end border-b border-[#E5E0DA] bg-white px-4 py-2 lg:hidden">
+            <ViewStoreButton storeUrl={storeUrl} />
+          </div>
+        )}
         <main
           id="main-content"
           className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8 xl:p-10"

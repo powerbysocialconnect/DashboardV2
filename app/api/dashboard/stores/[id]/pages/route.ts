@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
 import { checkPageLimit, createOwnerPage, listOwnerPages } from "@/lib/stores/ownerPages";
 
 async function assertStoreAccess(storeId: string) {
@@ -89,12 +90,20 @@ export async function POST(
       resolveStorePlan(store).slug
     );
 
+    let sections;
+    if (Array.isArray(body?.sections)) {
+      const checked = validateOwnerParts(body.sections);
+      if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
+      sections = checked.parts;
+    }
+
     const result = await createOwnerPage(admin, {
       storeId,
       planSlug: entitlements.planSlug,
       title: String(body?.title || ""),
       slug: String(body?.slug || ""),
       content: String(body?.content || ""),
+      sections,
       showInHeader: body?.show_in_header !== false,
       showInFooter: Boolean(body?.show_in_footer),
       isPublished: body?.is_published !== false,

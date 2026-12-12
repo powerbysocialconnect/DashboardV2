@@ -14,6 +14,7 @@ import { ArrowRight, Store as StoreIcon } from "lucide-react";
 import type { Store } from "@/types/database";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { getNoStoreState } from "@/lib/dashboard/no-store-state";
+import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
 
 export default function DashboardLayout({
   children,
@@ -94,6 +95,9 @@ export default function DashboardLayout({
   }, [supabase, router, pathname]);
 
   const siteMode = isSiteModeStore(store);
+  const [currentHost, setCurrentHost] = useState<string | null>(null);
+  useEffect(() => setCurrentHost(window.location.host), []);
+  const storeUrl = store ? getPublicStoreUrl(store, currentHost) : undefined;
   const isHiddenSiteRoute = siteMode && isSiteModeHiddenDashboardPath(pathname);
 
   useEffect(() => {
@@ -172,6 +176,7 @@ export default function DashboardLayout({
       isAdmin={isAdmin}
       isSiteMode={siteMode}
       unreadMessagesCount={unreadMessages}
+      storeUrl={storeUrl}
       onSignOut={handleSignOut}
     >
       <StoreStatusBanner

@@ -217,6 +217,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
 
   return (
     <div className="space-y-6 pb-28">
+      <div className="grid gap-6 lg:grid-cols-2">
       {/* Store name */}
       <section className={`${ui.panel} space-y-4 p-5 sm:p-6`} aria-labelledby="brand-name-heading">
         <SectionHeading
@@ -244,80 +245,6 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
               Use {STORE_NAME_MIN} to {STORE_NAME_MAX} characters.
             </p>
           )}
-        </div>
-      </section>
-
-      {/* Logo */}
-      <section className={`${ui.panel} space-y-4 p-5 sm:p-6`} aria-labelledby="brand-logo-heading">
-        <SectionHeading
-          id="brand-logo-heading"
-          icon={<ImageIcon className="h-5 w-5" aria-hidden="true" />}
-          title="Logo"
-          hint="Shown in your store header and footer. PNG, JPEG or WebP, up to 5 MB. A wide picture around 500 × 200 px works best."
-        />
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed border-[#B8AEA7] bg-[#FAFAFA] p-3 sm:w-64">
-            {values.logoUrl && !broken.has(values.logoUrl) ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={values.logoUrl}
-                alt="Your logo"
-                className="max-h-full max-w-full object-contain"
-                onError={() => markBroken(values.logoUrl)}
-              />
-            ) : (
-              <span className={`flex items-center gap-2 text-sm ${ui.muted}`}>
-                <ImageIcon className="h-5 w-5" aria-hidden="true" />
-                {values.logoUrl ? "Picture not available" : "No logo yet"}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className={`${ui.button} cursor-pointer`}>
-              {uploading === "logo" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Upload className="h-4 w-4" aria-hidden="true" />
-              )}
-              {values.logoUrl ? "Replace logo" : "Upload logo"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                disabled={uploading !== null}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void upload(file, "logo");
-                }}
-              />
-            </label>
-            {values.logoUrl && (
-              <button type="button" className={ui.button} onClick={() => patch({ logoUrl: "" })}>
-                <X className="h-4 w-4" aria-hidden="true" />
-                Remove
-              </button>
-            )}
-          </div>
-        </div>
-        {values.logoUrl && broken.has(values.logoUrl) && (
-          <p role="alert" className="flex items-center gap-2 text-sm text-[#A32929]" data-testid="logo-broken">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            We could not load this logo. Check the address, or upload the picture again.
-          </p>
-        )}
-        <div>
-          <label htmlFor="brand-logo-url" className={ui.label}>
-            Or paste an image address
-          </label>
-          <input
-            id="brand-logo-url"
-            className={ui.input}
-            value={values.logoUrl}
-            onChange={(e) => patch({ logoUrl: e.target.value })}
-            placeholder="https://example.com/logo.png"
-            inputMode="url"
-          />
         </div>
       </section>
 
@@ -404,16 +331,92 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         )}
       </section>
 
+      {/* Logo */}
+      <section className={`${ui.panel} space-y-4 p-5 sm:p-6 lg:col-span-2`} aria-labelledby="brand-logo-heading">
+        <SectionHeading
+          id="brand-logo-heading"
+          icon={<ImageIcon className="h-5 w-5" aria-hidden="true" />}
+          title="Logo"
+          hint="Shown in your store header and footer. PNG, JPEG or WebP, up to 5 MB. A wide picture around 500 × 200 px works best."
+        />
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-center">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed border-[#B8AEA7] bg-[#FAFAFA] p-3 sm:w-64 lg:w-44">
+            {values.logoUrl && !broken.has(values.logoUrl) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={values.logoUrl}
+                alt="Your logo"
+                className="max-h-full max-w-full object-contain"
+                onError={() => markBroken(values.logoUrl)}
+              />
+            ) : (
+              <span className={`flex items-center gap-2 text-sm ${ui.muted}`}>
+                <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                {values.logoUrl ? "Picture not available" : "No logo yet"}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className={`${ui.button} cursor-pointer`}>
+              {uploading === "logo" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
+              {values.logoUrl ? "Replace logo" : "Upload logo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={uploading !== null}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void upload(file, "logo");
+                }}
+              />
+            </label>
+            {values.logoUrl && (
+              <button type="button" className={ui.button} onClick={() => patch({ logoUrl: "" })}>
+                <X className="h-4 w-4" aria-hidden="true" />
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="brand-logo-url" className={ui.label}>
+            Or paste an image address
+          </label>
+          <input
+            id="brand-logo-url"
+            className={ui.input}
+            value={values.logoUrl}
+            onChange={(e) => patch({ logoUrl: e.target.value })}
+            placeholder="https://example.com/logo.png"
+            inputMode="url"
+          />
+        </div>
+        </div>
+        {values.logoUrl && broken.has(values.logoUrl) && (
+          <p role="alert" className="flex items-center gap-2 text-sm text-[#A32929]" data-testid="logo-broken">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            We could not load this logo. Check the address, or upload the picture again.
+          </p>
+        )}
+      </section>
+
       {/* Social links */}
       {saved.hasFooter && (
-        <section className={`${ui.panel} space-y-4 p-5 sm:p-6`} aria-labelledby="brand-social-heading">
+        <section className={`${ui.panel} space-y-4 p-5 sm:p-6 lg:col-span-2`} aria-labelledby="brand-social-heading">
           <SectionHeading
           id="brand-social-heading"
             icon={<Globe className="h-5 w-5" aria-hidden="true" />}
             title="Social links"
             hint="Paste a full link or an @username. The icons show in your store footer. Leave a box empty to remove it."
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SOCIAL_PLATFORMS.map((platform) => (
               <div key={platform}>
                 <label htmlFor={`brand-social-${platform}`} className={ui.label}>
@@ -433,6 +436,8 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
           </div>
         </section>
       )}
+
+      </div>
 
       {/* Where the rest lives */}
       <p className={`flex items-start gap-2 text-sm ${ui.muted}`}>

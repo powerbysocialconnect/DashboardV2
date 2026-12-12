@@ -31,7 +31,7 @@ export default function NorthformHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="max-w-[1440px] mx-auto h-16 md:h-[72px] px-4 md:px-10 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className="max-w-[1440px] mx-auto h-16 md:h-[72px] px-4 md:px-10 grid grid-cols-[2.25rem_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 md:gap-4">
         <div className="flex items-center gap-6 min-w-0">
           <button
             type="button"
@@ -64,12 +64,12 @@ export default function NorthformHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="min-w-0 flex items-center justify-center"
+          className="min-w-0 flex items-center justify-center md:max-w-[40vw]"
         >
           {store?.logo_url ? (
-            <img src={store.logo_url} alt={storeName} className={STOREFRONT_LOGO_HEADER_CLASSES} />
+            <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span className="text-base md:text-lg font-extrabold tracking-[0.16em] uppercase text-[var(--pc-text)] whitespace-nowrap truncate">
+            <span title={storeName} className="block min-w-0 max-w-full text-sm sm:text-base md:text-lg font-extrabold tracking-[0.12em] md:tracking-[0.16em] uppercase text-[var(--pc-text)] whitespace-nowrap truncate">
               {storeName}
             </span>
           )}

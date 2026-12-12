@@ -511,7 +511,7 @@ export function StoreImportWizard({
               </div>
               {duplicateMode === "update" && (
                 <p className="text-xs text-muted-foreground">
-                  Updates name, description, price, and stock only. Existing photos, options, and live visibility stay untouched.
+                  Updates name, description, price, and stock only. Existing photos, categories, options, and live visibility stay untouched.
                 </p>
               )}
             </div>

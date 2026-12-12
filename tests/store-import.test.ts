@@ -18,6 +18,7 @@ import {
   runStoreImportStep,
   undoStoreImport,
 } from "../lib/imports/importRunner";
+import { isSafeStoreRedirectTarget, lookupStoreRedirect } from "../lib/imports/resolveStoreRedirect";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const FIXTURES_DIR = path.join(process.cwd(), "tests", "fixtures", "imports");
@@ -184,11 +185,12 @@ test("buildImportProductUpdateFields never touches status, active, visibility, i
     variants: [{ options: { Size: "S" }, price: 19.99, stock: 5 }],
   };
 
-  const upd = buildImportProductUpdateFields(sample, ["cat-1"]) as Record<string, unknown>;
+  const upd = buildImportProductUpdateFields(sample) as Record<string, unknown>;
   assert.equal(upd.name, "Updated Name");
   assert.equal("status" in upd, false);
   assert.equal("active" in upd, false);
   assert.equal("visibility" in upd, false);
+  assert.equal("category_id" in upd, false);
   assert.equal("image_url" in upd, false);
   assert.equal("image_urls" in upd, false);
   assert.equal("variants" in upd, false);
@@ -431,4 +433,35 @@ test("runStoreImportStep returns 409 when another tab holds the running lock", a
     assert.equal(res.status, 409);
     assert.match(res.error, /already running/);
   }
+});
+
+test("lookupStoreRedirect rejects protocol-relative, external, and backslash open-redirect targets", async () => {
+  assert.equal(isSafeStoreRedirectTarget("/product/rose-serum"), true);
+  assert.equal(isSafeStoreRedirectTarget("//evil.com/phish"), false);
+  assert.equal(isSafeStoreRedirectTarget("https://evil.com/phish"), false);
+  assert.equal(isSafeStoreRedirectTarget("/\\evil.com"), false);
+  assert.equal(isSafeStoreRedirectTarget("javascript:alert(1)"), false);
+
+  const makeClient = (toPath: string) =>
+    ({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { to_path: toPath }, error: null }),
+            }),
+          }),
+        }),
+      }),
+    }) as unknown as SupabaseClient;
+
+  assert.equal(await lookupStoreRedirect(makeClient("//evil.com"), "s1", "/products/old"), null);
+  assert.equal(
+    await lookupStoreRedirect(makeClient("https://evil.com"), "s1", "/products/old"),
+    null
+  );
+  assert.equal(
+    await lookupStoreRedirect(makeClient("/product/new-slug"), "s1", "/products/old"),
+    "/product/new-slug"
+  );
 });

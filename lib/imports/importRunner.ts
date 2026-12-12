@@ -16,14 +16,12 @@ const RUNNING_LOCK_STALE_MS = 60_000;
 
 /**
  * Pure helper for building the safe update payload when duplicateMode === "update".
- * Intentionally omits status, active, visibility, image_url, image_urls, and variants
- * so updating an existing product never unpublishes a live product, never points it at
- * import-owned storage files that Undo might delete, and never wipes variants tied to orders.
+ * Intentionally omits status, active, visibility, category_id, image_url, image_urls,
+ * and variants so updating an existing product never unpublishes a live product, never
+ * points it at import-owned categories/storage files that Undo might delete, and never
+ * wipes variants tied to orders.
  */
-export function buildImportProductUpdateFields(
-  prod: NormalizedImportProduct,
-  categoryIds: string[]
-) {
+export function buildImportProductUpdateFields(prod: NormalizedImportProduct) {
   return {
     name: prod.name,
     description: prod.description || null,
@@ -39,7 +37,6 @@ export function buildImportProductUpdateFields(
     track_inventory: prod.trackInventory,
     meta_title: prod.metaTitle ?? null,
     meta_description: prod.metaDescription ?? null,
-    ...(categoryIds[0] ? { category_id: categoryIds[0] } : {}),
   };
 }
 
@@ -554,18 +551,21 @@ export async function runStoreImportStep(
         break;
       }
 
-      // Resolve / create categories
+      // Resolve / create categories only for NEW products (skip on update so Undo can never
+      // remove categories that an existing owner product was pointed at).
       const categoryIds: string[] = [];
-      for (const catPath of prod.categories) {
-        const catId = await ensureCategoryPath(
-          admin,
-          opts.storeId,
-          opts.importId,
-          catPath,
-          categoryCache
-        );
-        if (catId && !categoryIds.includes(catId)) {
-          categoryIds.push(catId);
+      if (!isUpdatingExisting) {
+        for (const catPath of prod.categories) {
+          const catId = await ensureCategoryPath(
+            admin,
+            opts.storeId,
+            opts.importId,
+            catPath,
+            categoryCache
+          );
+          if (catId && !categoryIds.includes(catId)) {
+            categoryIds.push(catId);
+          }
         }
       }
 
@@ -573,7 +573,7 @@ export async function runStoreImportStep(
       let finalHandle: string | null = prod.handle ?? null;
 
       if (isUpdatingExisting && existingId) {
-        const updateFields = buildImportProductUpdateFields(prod, categoryIds);
+        const updateFields = buildImportProductUpdateFields(prod);
         const { data: updated, error: updErr } = await admin
           .from("products")
           .update(updateFields)
@@ -610,8 +610,8 @@ export async function runStoreImportStep(
         createdDelta += 1;
       }
 
-      // Sync product_categories
-      if (categoryIds.length > 0) {
+      // Sync product_categories only for newly created products
+      if (!isUpdatingExisting && categoryIds.length > 0) {
         await admin.from("product_categories").delete().eq("product_id", productId);
         await admin.from("product_categories").insert(
           categoryIds.map((catId) => ({ product_id: productId, category_id: catId }))

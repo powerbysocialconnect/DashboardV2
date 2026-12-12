@@ -48,3 +48,55 @@ export async function storeHasSale(admin: SupabaseClient, storeId: string): Prom
     return null;
   }
 }
+
+export interface SaleProductRef {
+  id: string;
+  created_at: string | null;
+}
+
+/**
+ * Every discounted product of the store (newest first), as light id + date pairs, found by the
+ * database across the whole catalogue: only rows that carry a compare-at price are read, and the
+ * caller then loads just one page of full products by id. Null when a read failed.
+ */
+export async function listSaleProducts(admin: SupabaseClient, storeId: string): Promise<SaleProductRef[] | null> {
+  try {
+    const found = new Map<string, SaleProductRef>();
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await admin
+        .from("products")
+        .select("id, created_at, price, compare_at_price")
+        .eq("store_id", storeId)
+        .eq("active", true)
+        .eq("visibility", "visible")
+        .not("compare_at_price", "is", null)
+        .range(from, from + PAGE - 1);
+      if (error) return null;
+      const rows = (data ?? []) as any[];
+      for (const p of rows) if (isOnSale(p)) found.set(p.id, { id: p.id, created_at: p.created_at ?? null });
+      if (rows.length < PAGE) break;
+    }
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await admin
+        .from("product_variants")
+        .select("price, compare_at_price, active, products!inner(id, created_at, price, active, visibility, store_id)")
+        .eq("products.store_id", storeId)
+        .eq("products.active", true)
+        .eq("products.visibility", "visible")
+        .not("compare_at_price", "is", null)
+        .range(from, from + PAGE - 1);
+      if (error) return null;
+      const rows = (data ?? []) as any[];
+      for (const v of rows) {
+        const p = Array.isArray(v.products) ? v.products[0] : v.products;
+        if (p && isOnSale({ price: p.price, product_variants: [{ price: v.price, compare_at_price: v.compare_at_price, active: v.active }] })) {
+          found.set(p.id, { id: p.id, created_at: p.created_at ?? null });
+        }
+      }
+      if (rows.length < PAGE) break;
+    }
+    return [...found.values()].sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  } catch {
+    return null;
+  }
+}

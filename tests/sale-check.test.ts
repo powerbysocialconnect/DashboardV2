@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { storeHasSale } from "@/lib/menus/saleCheck";
+import { listSaleProducts, storeHasSale } from "@/lib/menus/saleCheck";
 import { buildLiveLinkContext, markDeadLinks, linksToSalePage } from "@/lib/menus/deadLinks";
 
 type Row = Record<string, any>;
@@ -80,4 +80,21 @@ test("the full-store answer wins over the newest-200 list", () => {
   assert.equal(dead[0].targetMissing, true);
   const live = markDeadLinks([link], buildLiveLinkContext({ themeCode: "beauty-klub", sections: [], products: newest200, hasSale: true }));
   assert.equal(live[0].targetMissing, undefined);
+});
+
+const dated = (n: number): Row[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, store_id: "s1", active: true, visibility: "visible", price: 10, compare_at_price: null, created_at: new Date(Date.UTC(2025, 0, 1) + i * 86400000).toISOString() }));
+
+test("sale page list: a discounted product beyond the newest 500 is found, newest first", async () => {
+  const products = dated(600);
+  products[0] = { ...products[0], id: "oldest", price: 5, compare_at_price: 9 };
+  products[3] = { ...products[3], id: "older", price: 5, compare_at_price: 9 };
+  const variantSale = [{ price: 4, compare_at_price: 8, active: true, products: { id: "p300", created_at: products[300].created_at, price: 10, active: true, visibility: "visible", store_id: "s1" } }];
+  const refs = await listSaleProducts(fakeAdmin({ products, product_variants: variantSale }), "s1");
+  assert.deepEqual(refs?.map((r) => r.id), ["p300", "older", "oldest"]);
+});
+
+test("sale page list: no sale is an empty list, a failed read is unknown (not 'no sale')", async () => {
+  assert.deepEqual(await listSaleProducts(fakeAdmin({ products: dated(600), product_variants: [] }), "s1"), []);
+  assert.equal(await listSaleProducts(fakeAdmin({ products: dated(3) }, "product_variants"), "s1"), null);
 });

@@ -97,3 +97,20 @@ export function nameFilter(word: string): string {
     .map((pattern) => `name.ilike.${likeValue(pattern)}`)
     .join(",");
 }
+
+/**
+ * Order of a matched product list: products whose name holds every typed word come first, then the
+ * rest (matched by brand, category or tag); newest first inside each group, id as the last tie-break
+ * so the order is the same for every page. Accents and capitals do not matter.
+ */
+export function rankMatches<T extends { id: string; name: string; created_at: string }>(rows: T[], words: string[]): T[] {
+  const needles = words.map((w) => stripAccents(w).toLowerCase());
+  const tier = (r: T) => {
+    const name = stripAccents(r.name || "").toLowerCase();
+    return needles.every((n) => name.includes(n)) ? 0 : 1;
+  };
+  return rows
+    .map((r) => ({ r, t: tier(r) }))
+    .sort((a, b) => a.t - b.t || (a.r.created_at === b.r.created_at ? (a.r.id < b.r.id ? -1 : 1) : a.r.created_at < b.r.created_at ? 1 : -1))
+    .map((x) => x.r);
+}

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nameFilter, searchWords, wordFilter } from "@/lib/storefront/searchText";
+import { nameFilter, rankMatches, searchWords, wordFilter } from "@/lib/storefront/searchText";
 
 export const SEARCH_SELECT =
   "id, name, handle, brand, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, image_url, image_urls, category_id, product_categories(category_id), product_variants(price, stock, active, compare_at_price, sale_price)";
@@ -14,6 +14,9 @@ export interface SearchPage {
 
 /** Most ids kept per typed word when a word also names a category (see searchWithCategories). */
 const ID_CAP = 1000;
+
+type MatchRow = { id: string; name: string; created_at: string };
+const toRow = (r: any): MatchRow => ({ id: String(r.id), name: String(r.name ?? ""), created_at: String(r.created_at) });
 
 const scope = (q: any, storeId: string) => q.eq("store_id", storeId).eq("active", true).eq("visibility", "visible");
 
@@ -36,16 +39,6 @@ export async function searchStoreProducts(
   try {
     const categoryIds = await categoryIdsPerWord(client, storeId, words);
     if (!categoryIds) return null;
-    if (categoryIds.every((ids) => ids.length === 0)) {
-      let query = scope(client.from("products").select(SEARCH_SELECT, { count: "exact" }), storeId);
-      for (const word of words) query = query.or(wordFilter(word));
-      const { data, error, count } = await query
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(offset, offset + limit - 1);
-      if (error) return null;
-      return { products: (data ?? []) as any[], total: count ?? (data ?? []).length };
-    }
     return await searchWithCategories(client, storeId, words, categoryIds, limit, offset);
   } catch {
     return null;
@@ -69,10 +62,11 @@ async function categoryIdsPerWord(client: SupabaseClient, storeId: string, words
 }
 
 /**
- * A word that names a category also matches products linked to it through product_categories,
- * which the database cannot OR with the name filter in one query. So each word's matching ids are
- * read (newest first, at most ID_CAP per word), the words are ANDed here, and only the page
- * that is shown is loaded in full.
+ * Every word's matching ids are read (newest first, at most ID_CAP per word), the words are ANDed
+ * here and ranked (name matches first, see rankMatches), and only the page that is shown is loaded
+ * in full. A word that names a category also matches products linked to it through product_categories,
+ * which the database cannot OR with the name filter in one query. The same order is used for every
+ * page, so "Show more results" never repeats or skips a product.
  */
 async function searchWithCategories(
   client: SupabaseClient,
@@ -82,31 +76,31 @@ async function searchWithCategories(
   limit: number,
   offset: number
 ): Promise<SearchPage | null> {
-  let matched: Map<string, string> | undefined;
+  let matched: Map<string, MatchRow> | undefined;
   for (let i = 0; i < words.length; i++) {
     const ids = categoryIds[i];
-    const own = await scope(client.from("products").select("id, created_at"), storeId)
+    const own = await scope(client.from("products").select("id, name, created_at"), storeId)
       .or(wordFilter(words[i], { categoryIds: ids }))
       .order("created_at", { ascending: false })
       .order("id")
       .limit(ID_CAP);
     if (own.error) return null;
-    const found = new Map<string, string>((own.data ?? []).map((r: any) => [String(r.id), String(r.created_at)]));
+    const found = new Map<string, MatchRow>((own.data ?? []).map((r: any) => [String(r.id), toRow(r)]));
     if (ids.length) {
-      const linked = await scope(client.from("products").select("id, created_at, product_categories!inner(category_id)"), storeId)
+      const linked = await scope(client.from("products").select("id, name, created_at, product_categories!inner(category_id)"), storeId)
         .in("product_categories.category_id", ids)
         .order("created_at", { ascending: false })
         .order("id")
         .limit(ID_CAP);
       if (linked.error) return null;
-      for (const r of linked.data ?? []) found.set(String((r as any).id), String((r as any).created_at));
+      for (const r of linked.data ?? []) found.set(String((r as any).id), toRow(r));
     }
-    const prev: Map<string, string> | undefined = matched;
+    const prev: Map<string, MatchRow> | undefined = matched;
     matched = prev ? new Map([...prev].filter(([id]) => found.has(id))) : found;
   }
-  const sorted = [...(matched ?? new Map<string, string>())].sort((a, b) => (a[1] === b[1] ? (a[0] < b[0] ? -1 : 1) : a[1] < b[1] ? 1 : -1));
+  const sorted = rankMatches([...(matched ?? new Map<string, MatchRow>()).values()], words);
   const total = sorted.length;
-  const pageIds = sorted.slice(offset, offset + limit).map(([id]) => id);
+  const pageIds = sorted.slice(offset, offset + limit).map((r) => r.id);
   if (pageIds.length === 0) return { products: [], total };
   const { data, error } = await scope(client.from("products").select(SEARCH_SELECT), storeId).in("id", pageIds);
   if (error) return null;

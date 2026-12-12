@@ -212,3 +212,52 @@ test("limit and offset are clamped, a short query finds nothing, a failed read i
   assert.equal(await searchStoreProducts(fakeClient({ products: rows, categories: [] }, "products"), "s1", "candle"), null);
   assert.equal(await searchStoreProducts(fakeClient({ products: rows, categories: [] }, "categories"), "s1", "candle"), null);
 });
+
+test("name matches come first, then brand, category and tag matches, each group newest first", async () => {
+  const rows = [
+    row(10, { name: "Satin Lip Tint", category: "Cleanser" }),
+    row(11, { name: "Eye Cream", tags: ["cleanser"] }),
+    row(12, { name: "Gentle Cream Cleanser" }),
+    row(13, { name: "Foaming CLEANSER Wash" }),
+    row(14, { name: "Plain Soap", brand: "Cleanser Co" }),
+  ];
+  const out = await searchStoreProducts(db(rows), "s1", "cleanser");
+  assert.equal(out?.total, 5);
+  assert.deepEqual(out?.products.map((p: any) => p.id), ["p13", "p12", "p14", "p11", "p10"]);
+});
+
+test("with two words, only a name holding both words ranks first", async () => {
+  const rows = [
+    row(20, { name: "Eye Serum Light", tags: ["Rose"] }),
+    row(21, { name: "Rose Eye Serum" }),
+    row(22, { name: "Rose Water", category: "Eye Serum" }),
+  ];
+  const out = await searchStoreProducts(db(rows), "s1", "rose serum");
+  assert.deepEqual(out?.products.map((p: any) => p.id), ["p21", "p22", "p20"]);
+});
+
+test("Show more keeps the same order: no repeats and no gaps across pages", async () => {
+  const rows = Array.from({ length: 30 }, (_, i) =>
+    row(i, i % 3 === 0 ? { name: `Mug ${i}` } : { name: `Candle ${i}`, category: "Mug" })
+  );
+  const seen: string[] = [];
+  for (let offset = 0; offset < 30; offset += 8) {
+    const page = await searchStoreProducts(db(rows), "s1", "mug", { limit: 8, offset });
+    assert.equal(page?.total, 30);
+    seen.push(...(page?.products ?? []).map((p: any) => p.id));
+  }
+  assert.equal(seen.length, 30);
+  assert.equal(new Set(seen).size, 30);
+  const nameHits = new Set(rows.filter((r) => /^Mug/.test(r.name)).map((r) => r.id));
+  assert.ok(seen.slice(0, nameHits.size).every((id) => nameHits.has(id)), "all name matches come before any other match");
+});
+
+test("name ranking ignores accents and capitals; category-linked products come after name matches", async () => {
+  const rows = [
+    row(30, { name: "Crème Riche" }),
+    row(31, { name: "Soap", category_id: "c1" }),
+    row(32, { name: "CREME Sample" }),
+  ];
+  const out = await searchStoreProducts(db(rows, [{ id: "c1", store_id: "s1", name: "Creme" }]), "s1", "creme");
+  assert.deepEqual(out?.products.map((p: any) => p.id), ["p32", "p30", "p31"]);
+});

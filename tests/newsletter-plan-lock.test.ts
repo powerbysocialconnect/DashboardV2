@@ -8,6 +8,7 @@ import {
   stripNewsletterLink,
   withoutNewsletterSections,
 } from "../lib/themes/newsletterPlanLock";
+import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "../lib/themes/newsletterTarget";
 
 const LINK = "https://forms.example.test/signup/abc123";
 
@@ -138,4 +139,40 @@ test("newsletter lock: section filter removes only newsletter sections", () => {
   const out = withoutNewsletterSections([{ type: "hero" }, { type: "newsletter" }, { type: "grid" }]);
   assert.deepEqual(out.map((s) => s.type), ["hero", "grid"]);
   assert.deepEqual(withoutNewsletterSections(null), []);
+});
+
+test("newsletter lock + honest words: locked hidden, allowed with link posts, allowed without link shows honest note (including Beauty Klub footer)", () => {
+  const baseConfig = {
+    effectiveHomepageLayout: [{ type: "newsletter", settings: { newsletterAction: LINK } }],
+    effectiveThemeSettings: { showNewsletter: true, newsletterAction: LINK },
+  };
+  // 1. Locked store: section removed and link stripped; Beauty Klub footer showNewsletter becomes false.
+  const locked = applyNewsletterLock(baseConfig, false);
+  assert.equal(locked.effectiveHomepageLayout.length, 0);
+  assert.equal((locked.effectiveThemeSettings as { showNewsletter: boolean }).showNewsletter, false);
+  assert.equal(JSON.stringify(locked).includes(LINK), false);
+
+  // 2. Allowed store with valid https link: section kept and form posts to link.
+  const allowedWithLink = applyNewsletterLock(baseConfig, true);
+  assert.equal(allowedWithLink.effectiveHomepageLayout.length, 1);
+  assert.deepEqual(
+    resolveNewsletterFormConfig(allowedWithLink.effectiveHomepageLayout[0].settings as Record<string, unknown>, false),
+    { visible: true, closed: false, action: LINK, fieldName: "email" }
+  );
+
+  // 3. Allowed store without link: section kept, Beauty Klub showNewsletter kept, form visible with closed=true ("Sign-ups open soon.").
+  const noLinkConfig = {
+    effectiveHomepageLayout: [{ type: "newsletter", settings: {} }],
+    effectiveThemeSettings: { showNewsletter: true },
+  };
+  const allowedNoLink = applyNewsletterLock(noLinkConfig, true);
+  assert.equal(allowedNoLink.effectiveHomepageLayout.length, 1);
+  assert.equal((allowedNoLink.effectiveThemeSettings as { showNewsletter: boolean }).showNewsletter, true);
+  assert.deepEqual(resolveNewsletterFormConfig({}, false), {
+    visible: true,
+    closed: true,
+    action: undefined,
+    fieldName: "email",
+  });
+  assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups open soon.");
 });

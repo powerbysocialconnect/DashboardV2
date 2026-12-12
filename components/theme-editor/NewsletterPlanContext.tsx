@@ -54,7 +54,7 @@ export function NewsletterAwareSectionFieldGroup(props: ComponentProps<typeof Se
   return (
     <div className="space-y-4">
       <NewsletterLockedNotice />
-      <fieldset disabled className="opacity-60 [&_*]:cursor-not-allowed">
+      <fieldset disabled inert className="pointer-events-none opacity-60 [&_*]:cursor-not-allowed">
         <SectionFieldGroup {...props} />
       </fieldset>
     </div>

@@ -7,12 +7,19 @@ import { deriveSearchView, nextFocusIndex, fillCount } from "../lib/storefront/s
 import { ThemeFrame } from "../components/themes/shared/ThemeFrame";
 import NorthformSearchPanel from "../themes/northform/SearchPanel";
 import VeluneSearchPanel from "../themes/velune/SearchPanel";
+import GlowingPanel from "../themes/glowing/SearchPanel";
+import MorrowfenPanel from "../themes/morrowfen/SearchPanel";
+import RosethimblePanel from "../themes/rosethimble/SearchPanel";
+import SableAcrePanel from "../themes/sableacre/SearchPanel";
+import CorePanel from "../themes/core/SearchPanel";
+import MotionPanel from "../themes/motion/SearchPanel";
 import NorthformLayout from "../themes/northform/Layout";
 import VeluneThemeLayout from "../themes/velune/Layout";
 import { DEFAULT_UI_STRINGS } from "../lib/themes/uiStrings";
 
 const store = { name: "Shop", subdomain: "shop", currency: "GBP" } as any;
-const SEARCH_THEMES = ["northform", "velune"];
+const SEARCH_THEMES = ["core", "glowing", "morrowfen", "motion", "northform", "rosethimble", "sableacre", "velune"];
+const PANELS = [GlowingPanel, MorrowfenPanel, RosethimblePanel, SableAcrePanel, CorePanel, MotionPanel];
 const ALL_THEMES = ["beauty-klub", "core", "glowing", "morrowfen", "motion", "northform", "rosethimble", "sableacre", "velune"];
 
 function Stub() {
@@ -31,6 +38,21 @@ test("without a theme panel the frame keeps the shared overlay, so other themes 
   assert.equal(html.includes("data-search-panel"), false);
 });
 
+test("every theme except Beauty Klub has its own panel file, each a different component", async () => {
+  const seen = new Set<unknown>();
+  for (const code of SEARCH_THEMES) {
+    const src = fs.readFileSync(`themes/${code}/SearchPanel.tsx`, "utf8");
+    assert.match(src, /data-search-panel="/, `${code} panel marks itself`);
+    assert.match(src, /role="dialog"/, `${code} panel is a dialog`);
+    const mod = await import(`../themes/${code}/SearchPanel`);
+    assert.equal(typeof mod.default, "function", `${code} exports a panel`);
+    assert.equal(seen.has(mod.default), false, `${code} panel is not shared`);
+    seen.add(mod.default);
+  }
+  assert.equal(seen.size, 8);
+  assert.equal(fs.existsSync("themes/beauty-klub/SearchPanel.tsx"), true);
+});
+
 test("Northform and Velune hand the frame their own panel", () => {
   const nf: any = NorthformLayout({ store, themeCode: "northform" });
   const vl: any = VeluneThemeLayout({ store, themeCode: "velune" });
@@ -39,7 +61,7 @@ test("Northform and Velune hand the frame their own panel", () => {
   assert.notEqual(nf.props.searchPanel, vl.props.searchPanel);
 });
 
-test("only Northform and Velune supply a search panel; the other themes keep the shared one", () => {
+test("every theme except Beauty Klub (which draws its own in its header) passes a panel to the frame", () => {
   for (const code of ALL_THEMES) {
     const src = fs.readFileSync(`themes/${code}/Layout.tsx`, "utf8");
     assert.equal(/searchPanel=/.test(src), SEARCH_THEMES.includes(code), `${code} search panel wiring`);
@@ -47,7 +69,7 @@ test("only Northform and Velune supply a search panel; the other themes keep the
 });
 
 test("a closed panel renders nothing (no hidden second search box, no shared overlay)", () => {
-  for (const Panel of [NorthformSearchPanel, VeluneSearchPanel]) {
+  for (const Panel of [NorthformSearchPanel, VeluneSearchPanel, ...PANELS]) {
     const html = renderToStaticMarkup(React.createElement(ThemeFrame, { themeCode: "core", store, searchPanel: Panel }));
     assert.equal(html.includes("data-search-panel"), false);
     assert.equal(html.includes("Close search"), false);

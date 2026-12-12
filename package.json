@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "predev": "npm run theme:registry",
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "dev:stack": "node --experimental-strip-types scripts/dev-stack.ts",
     "preview": "node --experimental-strip-types scripts/preview.ts",
     "preview:login": "node --experimental-strip-types --import ./scripts/ts-test-register.mjs scripts/preview-login.ts",

@@ -15,6 +15,7 @@ import type { Store } from "@/types/database";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
+import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 export default function DashboardLayout({
   children,
@@ -115,6 +116,7 @@ export default function DashboardLayout({
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    markLocalManualSignOut();
   }
 
   if (loading) {

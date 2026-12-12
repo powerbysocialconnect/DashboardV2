@@ -78,10 +78,10 @@ async function main() {
   if (codes.length === 0) throw new Error(only ? `no showcase for theme "${only}"` : "no showcase.ts files found");
 
   let server: ChildProcess | null = null;
-  const base = baseArg ?? `http://localhost:${PORT}`;
+  const base = baseArg ?? `http://127.0.0.1:${PORT}`;
   if (!baseArg) {
     console.log(`[theme:previews] starting next dev on ${base} ...`);
-    server = spawn("npx", ["next", "dev", "-p", String(PORT)], {
+    server = spawn("npx", ["next", "dev", "-H", "127.0.0.1", "-p", String(PORT)], {
       cwd: ROOT,
       shell: process.platform === "win32",
       stdio: "ignore",

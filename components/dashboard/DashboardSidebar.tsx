@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 const navItems = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -63,6 +64,7 @@ export function DashboardSidebar({ storeName }: DashboardSidebarProps) {
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    markLocalManualSignOut();
   }
 
   return (

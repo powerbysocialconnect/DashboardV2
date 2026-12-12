@@ -127,7 +127,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         <div className="text-center space-y-8">
            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; your bag</h1>
            <p className="text-gray-400 text-lg">Your bag is currently empty.</p>
-           <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-black pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
+           <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
              Continue shopping &mdash;
            </Link>
         </div>
@@ -145,11 +145,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           <div className="hidden lg:block space-y-4 pt-2">
             <div className="flex flex-col gap-6">
               <div className={`flex items-center gap-3 transition-opacity duration-300 ${step !== 'shipping' ? 'opacity-20' : 'opacity-100'}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">01. Shipping</span>
               </div>
               <div className={`flex items-center gap-3 transition-opacity duration-300 ${step !== 'payment' ? 'opacity-20' : 'opacity-100'}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">02. Payment</span>
               </div>
             </div>
@@ -164,7 +164,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Shipping</h1>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-                  <div className="space-y-1 border-b border-black/10 pb-2">
+                  <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">First Name</label>
                     <input
                       type="text"
@@ -174,7 +174,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="Jane"
                     />
                   </div>
-                  <div className="space-y-1 border-b border-black/10 pb-2">
+                  <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Last Name</label>
                     <input
                       type="text"
@@ -184,7 +184,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="Doe"
                     />
                   </div>
-                  <div className="col-span-full space-y-1 border-b border-black/10 pb-2">
+                  <div className="col-span-full space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Email Address</label>
                     <input
                       type="email"
@@ -194,7 +194,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="jane@example.com"
                     />
                   </div>
-                  <div className="col-span-full space-y-1 border-b border-black/10 pb-2">
+                  <div className="col-span-full space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Delivery Address</label>
                     <input
                       type="text"
@@ -204,7 +204,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="Street name and number"
                     />
                   </div>
-                  <div className="space-y-1 border-b border-black/10 pb-2">
+                  <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">City</label>
                     <input
                       type="text"
@@ -214,7 +214,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="London"
                     />
                   </div>
-                  <div className="space-y-1 border-b border-black/10 pb-2">
+                  <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Zip / Postal Code</label>
                     <input
                       type="text"
@@ -224,7 +224,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       placeholder="Postcode / ZIP"
                     />
                   </div>
-                  <div className="space-y-2 border-b border-black/10 pb-2 relative">
+                  <div className="space-y-2 border-b border-[var(--pc-border)] pb-2 relative">
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Country</label>
                     <ShipToCountrySelect
                       label="Country"
@@ -249,11 +249,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       <button
                         key={method.id}
                         onClick={() => setSelectedShippingId(method.id)}
-                        className={`w-full flex items-center justify-between p-6 border transition-all duration-300 ${selectedShippingId === method.id ? 'border-black bg-gray-50' : 'border-black/10 hover:border-black/30'}`}
+                        className={`w-full flex items-center justify-between p-6 border transition-all duration-300 ${selectedShippingId === method.id ? 'border-[var(--pc-text)] bg-[var(--pc-surface)]' : 'border-[var(--pc-border)] hover:border-[var(--pc-border)]'}`}
                       >
                         <div className="flex items-center gap-4 text-left">
-                          <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedShippingId === method.id ? 'border-black' : 'border-black/20'}`}>
-                            {selectedShippingId === method.id && <div className="w-2 h-2 rounded-full bg-black"></div>}
+                          <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedShippingId === method.id ? 'border-[var(--pc-text)]' : 'border-[var(--pc-border)]'}`}>
+                            {selectedShippingId === method.id && <div className="w-2 h-2 rounded-full bg-[var(--pc-text)]"></div>}
                           </div>
                           <div>
                             <p className="text-[13px] font-bold uppercase tracking-tight">{method.name}</p>
@@ -279,7 +279,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     setStep('payment');
                     window.scrollTo(0, 0);
                   }}
-                  className="w-full md:w-auto px-12 py-5 bg-black text-white text-[11px] font-black uppercase tracking-[0.25em] hover:bg-black/90 transition-all active:scale-[0.98]"
+                  className="w-full md:w-auto px-12 py-5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[11px] font-black uppercase tracking-[0.25em] hover:opacity-90 transition-all active:scale-[0.98]"
                 >
                   Continue to Payment
                 </button>
@@ -291,13 +291,13 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                    <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Payment</h1>
-                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-black pb-0.5">Edit shipping</button>
+                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-[var(--pc-text)] pb-0.5">Edit shipping</button>
                 </div>
 
                 <div className="overflow-x-auto pt-4">
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="border-b border-black/[0.05] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
+                      <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
                         <th className="pb-6 pr-4 w-12 font-medium">№</th>
                         <th className="pb-6 px-4 font-medium">Product</th>
                         <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
@@ -314,7 +314,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </td>
                           <td className="py-10 px-4">
                             <div className="flex flex-col md:flex-row gap-6">
-                              <div className="w-24 h-32 flex-shrink-0 bg-gray-50 overflow-hidden">
+                              <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                                 {item.image ? (
                                   <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                                 ) : (
@@ -352,7 +352,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                    {/* Promo logic */}
                    <div className="space-y-6">
                     {discount ? (
-                        <div className="flex items-center gap-6 bg-gray-50 border border-black/[0.05] p-6 max-w-[400px]">
+                        <div className="flex items-center gap-6 bg-[var(--pc-surface)] border border-[var(--pc-border)] p-6 max-w-[400px]">
                           <div className="flex-1">
                             <p className="text-[12px] font-black uppercase tracking-widest mb-1">PROMO APPLIED: {discount.code}</p>
                             <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
@@ -361,7 +361,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </div>
                           <button
                             onClick={removeDiscount}
-                            className="text-[11px] font-black uppercase tracking-widest border-b border-black pb-0.5 hover:opacity-100 opacity-60 transition-opacity"
+                            className="text-[11px] font-black uppercase tracking-widest border-b border-[var(--pc-text)] pb-0.5 hover:opacity-100 opacity-60 transition-opacity"
                           >
                             REMOVE
                           </button>
@@ -380,7 +380,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </div>
 
                           {showPromoInput && (
-                            <div className="flex items-center border-b border-black pb-1 max-w-[250px]">
+                            <div className="flex items-center border-b border-[var(--pc-text)] pb-1 max-w-[250px]">
                               <input
                                 type="text"
                                 placeholder="ENTER CODE"
@@ -408,13 +408,13 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
           {/* RIGHT SIDEBAR: Order Summary (Always Visible) */}
           <div className="w-full space-y-12">
-            <div className="bg-gray-50/50 p-8 space-y-8 border border-black/[0.02]">
+            <div className="bg-[var(--pc-surface)] p-8 space-y-8 border border-[var(--pc-border)]">
               <h2 className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">Your Order</h2>
 
               <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2 scrollbar-hide">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4">
-                    <div className="w-16 h-20 bg-white flex-shrink-0 overflow-hidden border border-black/[0.05]">
+                    <div className="w-16 h-20 bg-[var(--pc-surface)] flex-shrink-0 overflow-hidden border border-[var(--pc-border)]">
                       {item.image ? (
                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       ) : (
@@ -432,7 +432,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 ))}
               </div>
 
-              <div className="space-y-4 pt-8 border-t border-black/10">
+              <div className="space-y-4 pt-8 border-t border-[var(--pc-border)]">
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Subtotal</span>
                   <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
@@ -453,7 +453,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 )}
               </div>
 
-              <div className="pt-6 border-t border-black flex justify-between items-baseline">
+              <div className="pt-6 border-t border-[var(--pc-text)] flex justify-between items-baseline">
                 <span className="text-[16px] font-black uppercase tracking-tighter text-[var(--pc-text)]">Total</span>
                 <div className="text-right">
                   <span className="text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]">
@@ -471,7 +471,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                   <button
                     onClick={handleProcessOrder}
                     disabled={isCheckoutLoading || items.length === 0}
-                    className="w-full bg-black text-white py-5 text-[11px] font-black uppercase tracking-[0.3em] transition-all hover:bg-black/90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[11px] font-black uppercase tracking-[0.3em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                     Pay with Card
@@ -480,7 +480,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               )}
             </div>
 
-            <div className="px-4 py-8 border-l-2 border-black/5 space-y-4">
+            <div className="px-4 py-8 border-l-2 border-[var(--pc-border)] space-y-4">
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--pc-text)]">Secure Checkout</p>
                 <p className="text-[11px] text-gray-400 leading-relaxed font-medium">All transactions are processed securely via Stripe. Your data is protected under industry standards.</p>
             </div>
@@ -517,7 +517,7 @@ export default function CheckoutPage({ shell = {} }: { shell?: Record<string, un
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pc-bg)]">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--pc-text)]" />
       </div>
     );

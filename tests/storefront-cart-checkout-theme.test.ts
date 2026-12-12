@@ -67,8 +67,29 @@ for (const [name, page] of [["cart", cartPage], ["checkout", checkoutPage]] as c
 
 test("cart and checkout take text colour from the theme, not hard-coded black", () => {
   for (const client of [cartClient, checkoutClient]) {
-    assert.doesNotMatch(client, /\\btext-black\\b/);
-    assert.doesNotMatch(client, /\\btext-gray-900\\b/);
+    assert.doesNotMatch(client, /\btext-black\b/);
+    assert.doesNotMatch(client, /\btext-gray-900\b/);
+  }
+});
+
+test("shell hides dead and Sale menu links through the same helper as the full storefront", () => {
+  const resolver = readFileSync(new URL("../lib/storefront/resolveStoreConfig.ts", import.meta.url), "utf8");
+  const helper = readFileSync(new URL("../lib/storefront/liveMenus.ts", import.meta.url), "utf8");
+  const shell = resolver.slice(resolver.indexOf("export async function resolveStorefrontShell"), resolver.indexOf("export async function resolveStorefront("));
+  assert.match(shell, /applyLiveMenuLinks\(/);
+  assert.match(resolver, /applyLiveMenuLinks\(/);
+  assert.match(helper, /markDeadLinks\(/);
+  assert.match(helper, /storeHasSale\(/);
+  assert.doesNotMatch(helper, /from\("products"\)/);
+});
+
+test("cart and checkout use theme surface tokens, not light or black fills", () => {
+  for (const client of [cartClient, checkoutClient]) {
+    assert.doesNotMatch(client, /\bbg-gray-50/);
+    assert.doesNotMatch(client, /\bbg-white\b/);
+    assert.doesNotMatch(client, /\bbg-black\b/);
+    assert.doesNotMatch(client, /\bborder-black\b/);
+    assert.doesNotMatch(client, /\btext-white\b/);
   }
 });
 

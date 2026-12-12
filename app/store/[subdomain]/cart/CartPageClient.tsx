@@ -95,15 +95,15 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
           <div className="hidden lg:block space-y-4 pt-2">
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Cart</span>
               </div>
               <div className="flex items-center gap-3 opacity-20">
-                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Shipping</span>
               </div>
               <div className="flex items-center gap-3 opacity-20">
-                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Payment</span>
               </div>
             </div>
@@ -118,7 +118,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
             {items.length === 0 ? (
               <div className="py-20">
                 <p className="text-gray-400 text-lg mb-8">Your bag is currently empty.</p>
-                <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-black pb-1 font-bold text-sm tracking-widest uppercase">
+                <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase">
                   Continue shopping &mdash;
                 </Link>
               </div>
@@ -126,7 +126,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-black/[0.05] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
+                    <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
                       <th className="pb-6 pr-4 w-12 font-medium">№</th>
                       <th className="pb-6 px-4 font-medium">Product</th>
                       <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
@@ -144,7 +144,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         </td>
                         <td className="py-10 px-4">
                           <div className="flex flex-col md:flex-row gap-6">
-                            <div className="w-24 h-32 flex-shrink-0 bg-gray-50 overflow-hidden">
+                            <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                               {item.image ? (
                                 <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                               ) : (
@@ -224,7 +224,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     </div>
 
                     {showPromoInput && (
-                      <div className="flex items-center border-b border-black pb-1 max-w-[250px]">
+                      <div className="flex items-center border-b border-[var(--pc-text)] pb-1 max-w-[250px]">
                         <input
                           type="text"
                           placeholder="ENTER CODE"
@@ -243,7 +243,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     )}
 
                     <div className="pt-8">
-                      <Link href={`/store/${subdomain}`} className="inline-block border-b border-black pb-1 font-bold text-[12px] tracking-widest uppercase">
+                      <Link href={`/store/${subdomain}`} className="inline-block border-b border-[var(--pc-text)] pb-1 font-bold text-[12px] tracking-widest uppercase">
                         Continue shopping &mdash;
                       </Link>
                     </div>
@@ -285,7 +285,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         </div>
                       )}
                     </div>
-                    <div className="pt-6 border-t border-black/[0.05] flex justify-between items-baseline">
+                    <div className="pt-6 border-t border-[var(--pc-border)] flex justify-between items-baseline">
                       <span className="text-[18px] font-bold uppercase tracking-tighter">Total</span>
                       <div className="text-right">
                         <span className="text-4xl font-bold tabular-nums tracking-tighter">
@@ -301,7 +301,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     <button
                       onClick={handleProcessOrder}
                       disabled={isCheckoutLoading}
-                      className="w-full bg-black text-white py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:bg-black/90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
+                      className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
                     >
                       {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                       {isCheckoutLoading ? 'Directing to secure payment...' : 'Process order'}
@@ -345,7 +345,7 @@ export default function CartPage({ shell = {} }: { shell?: Record<string, unknow
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pc-bg)]">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--pc-text)]" />
       </div>
     );

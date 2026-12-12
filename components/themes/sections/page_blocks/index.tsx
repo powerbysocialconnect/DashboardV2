@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Award, ChevronDown, MessageSquareQuote } from "lucide-react";
+import { Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -810,6 +810,17 @@ export function LogoCloudSection({ section }: { section: Record<string, any> }) 
   );
 }
 
+/** Owner preview only: a tile with no photo shows a short hint. Live stores never reach this. */
+function PromoTileHint({ isPreview }: { isPreview: boolean }) {
+  if (!isPreview) return null;
+  return (
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-[var(--pc-muted)]">
+      <ImagePlus className="h-5 w-5" aria-hidden="true" />
+      Add a photo to show this tile on your live store
+    </span>
+  );
+}
+
 export function PromoTilesSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
   const isPreview = Boolean(ctx?.isPreview);
@@ -832,7 +843,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
             const href = rawLink.startsWith("http") ? rawLink : getStoreLink(rawLink);
             const body = (
               <>
-                <div className="aspect-[318/172] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+                <div className="relative aspect-[318/172] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">{!tile.image && <PromoTileHint isPreview={isPreview} />}
                   {tile.image && (
                     <img src={tile.image} alt={tile.title || ""} className="w-full h-full object-cover" />
                   )}
@@ -866,7 +877,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 {tile.image ? (
                   <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
                 ) : (
-                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]"><PromoTileHint isPreview={isPreview} /></div>
                 )}
                 <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
                   {tile.eyebrow && (
@@ -906,7 +917,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
               {tile.image ? (
                 <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
               ) : (
-                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]"><PromoTileHint isPreview={isPreview} /></div>
               )}
               <div className="relative z-10 space-y-3">
                 {tile.title && (

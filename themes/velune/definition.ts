@@ -129,7 +129,13 @@ const veluneThemeBase: ThemeDefinition = {
       defaultHeading: "Our story",
       defaultBody: "Thoughtfully chosen essentials designed for everyday use.",
     }),
-    createPromoTilesSection({ defaultEnabled: false }),
+    createPromoTilesSection({
+      defaultEnabled: false,
+      defaultTiles: [
+        { image: "/themes/velune/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+        { image: "/themes/velune/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      ],
+    }),
     createNewsletterSection({
       defaultEnabled: false,
       defaultHeading: "Join the Velune list",

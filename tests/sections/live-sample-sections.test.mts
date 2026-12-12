@@ -20,16 +20,17 @@ const themeSample = [
   { image: "https://cdn.example.test/owner.jpg", title: "Owner" },
 ];
 
-test("live promo tiles keep only tiles with an image, and none means hidden", () => {
+test("live promo tiles keep a tile with a photo or an owner title, and none means hidden", () => {
   assert.deepEqual(liveCollectionTiles(sample, false), []);
-  assert.deepEqual(liveCollectionTiles(real, false), [real[0]]);
+  assert.deepEqual(liveCollectionTiles(real, false), [real[0], real[1]]);
 });
-test("live promo tiles keep every tile with an image, demo or owner, and drop empty ones", () => {
+test("live promo tiles keep demo photos and owner titles, and drop tiles with neither", () => {
   const demo = [
     { image: "/themes/motion/card-1.webp", title: "New arrivals" },
     { image: "", title: "Sample" },
+    { image: "", title: "Collection 2" },
   ];
-  assert.deepEqual(liveCollectionTiles(demo, false), [demo[0]]);
+  assert.deepEqual(liveCollectionTiles(demo, false), [demo[0], demo[1]]);
 });
 
 test("live social grid keeps demo photos and owner photos, in order", () => {

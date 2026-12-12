@@ -16,13 +16,13 @@ import MotionSearchPanel from "./SearchPanel";
  */
 const MOTION_CSS = `
 [data-pc-theme="motion"] .pc-heading{font-weight:500;text-transform:none;letter-spacing:.01em}
-[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:27px;font-size:27px;letter-spacing:.03em;font-weight:500}
+[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:27px;--pc-name-avail:40vw;font-size:27px;letter-spacing:.03em;font-weight:500}
 [data-pc-theme="motion"] main h1.pc-heading{font-size:clamp(40px,4.9vw,70px);line-height:1.09;font-weight:500}
 [data-pc-theme="motion"] main h2.pc-heading{font-size:clamp(29px,3.35vw,48px);line-height:1.1}
 [data-pc-theme="motion"] main h3.pc-heading{font-family:var(--pc-font-body);font-size:16px;font-weight:400;text-transform:none;letter-spacing:0}
 [data-pc-theme="motion"][data-pc-button="pill"] :is(a,button)[class*="bg-[var(--pc-accent)]"]{border-radius:999px}
-@media (max-width:767px){[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:20px;font-size:20px}}
-@media (min-width:768px){[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:38px;font-size:38px}}
+@media (max-width:767px){[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:20px;--pc-name-avail:calc(100vw - 15rem);font-size:20px}}
+@media (min-width:768px){[data-pc-theme="motion"] .pc-wordmark{--pc-wordmark-max:38px;--pc-name-avail:40vw;font-size:38px}}
 `;
 
 export function resolveMotionActiveSections(

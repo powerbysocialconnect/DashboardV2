@@ -25,7 +25,7 @@ function singleWordNameStyle(name: string): React.CSSProperties | undefined {
   const word = name.trim();
   if (!word || /\s/.test(word)) return undefined;
   return {
-    fontSize: `max(12px, min(var(--pc-wordmark-max), calc(100cqi / (${word.length} * 0.62))))`,
+    fontSize: `max(12px, min(var(--pc-wordmark-max), calc(var(--pc-name-avail) / (${word.length} * 0.62))))`,
     whiteSpace: "nowrap",
     overflowWrap: "normal",
   };
@@ -87,7 +87,7 @@ export default function MotionHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw] [container-type:inline-size]"
+          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />

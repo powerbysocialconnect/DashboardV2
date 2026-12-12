@@ -9,6 +9,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 export default function NorthformHeader() {
   const { store, headerPages, footerPages, sections } = useStorefront();
@@ -23,6 +24,7 @@ export default function NorthformHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
   const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "16px", desktop: "18px", letter: [0.76, 0.88] });
 
   return (
     <header
@@ -64,12 +66,12 @@ export default function NorthformHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="min-w-0 flex items-center justify-center md:max-w-[40vw]"
+          className={cn("min-w-0 flex items-center justify-center md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span title={storeName} className="block min-w-0 max-w-full text-sm sm:text-base md:text-lg font-extrabold tracking-[0.12em] md:tracking-[0.16em] uppercase text-[var(--pc-text)] whitespace-nowrap truncate">
+            <span title={storeName} className={cn("block min-w-0 max-w-full text-sm sm:text-base md:text-lg font-extrabold tracking-[0.12em] md:tracking-[0.16em] uppercase text-[var(--pc-text)] whitespace-nowrap truncate", nameFit && "pc-store-name tracking-[0.04em]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}

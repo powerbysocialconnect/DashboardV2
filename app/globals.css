@@ -130,3 +130,27 @@
     letter-spacing: 0.06em;
   }
 }
+
+/* A single long word stays on one line and shrinks to fit (see components/themes/shared/storeNameFit.ts). */
+header .pc-store-name.pc-name-fit.pc-name-fit {
+  --pc-name-room: 36vw;
+  --pc-name-max: var(--pc-name-desktop);
+  --pc-name-width: var(--pc-name-width-desktop);
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-wrap: nowrap;
+  overflow-wrap: normal;
+  line-height: 1.3;
+  font-size: max(10px, min(var(--pc-name-max), calc(var(--pc-name-room) / var(--pc-name-width)))) !important;
+}
+
+@media (max-width: 767px) {
+  header .pc-store-name.pc-name-fit.pc-name-fit {
+    --pc-name-room: 100cqi;
+    --pc-name-max: var(--pc-name-phone);
+    --pc-name-width: var(--pc-name-width-phone);
+  }
+}

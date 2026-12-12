@@ -216,12 +216,22 @@ const sableacreThemeBase: ThemeDefinition = {
       defaultVariant: "quotes",
     }),
 
-    createSocialGallerySection({
-      defaultEnabled: false,
-      defaultHeading: "Follow along",
-      defaultHandle: "",
-      imageCount: 6,
-    }),
+    withFieldDefaults(
+      createSocialGallerySection({
+        defaultEnabled: true,
+        defaultHeading: "Follow along",
+        defaultHandle: "",
+        imageCount: 6,
+      }),
+      {
+        image1: "/themes/sableacre/hero.webp",
+        image2: "/themes/sableacre/card-1.webp",
+        image3: "/themes/sableacre/card-2.webp",
+        image4: "/themes/sableacre/category-4.webp",
+        image5: "/themes/sableacre/card-4.webp",
+        image6: "/themes/sableacre/card-3.webp",
+      }
+    ),
 
     createNewsletterSection({
       defaultHeading: "Get collection updates",

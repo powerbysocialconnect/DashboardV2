@@ -12,6 +12,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 /**
  * Velune header — nav left, wordmark centred, text actions right.
@@ -32,6 +33,7 @@ export default function VeluneHeader() {
   const searchLabel = headerSection.searchLabel || t.search;
   const bagLabel = headerSection.bagLabel || t.shoppingCart;
   const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "27px", desktop: "38px", letter: [0.56, 0.58] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -73,15 +75,16 @@ export default function VeluneHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
+          className={cn("flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
             <span
               title={storeName}
-              data-long={storeName.length > 18 || undefined}
-              className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)] max-md:line-clamp-2"
+              data-long={(!nameFit && storeName.length > 18) || undefined}
+              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit ? nameFit.className : "max-md:line-clamp-2")}
+              style={nameFit?.style}
             >
               {storeName}
             </span>

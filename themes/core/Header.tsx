@@ -11,6 +11,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 export default function CoreHeader() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function CoreHeader() {
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "16px", desktop: "24px", letter: [0.78, 1.06] });
   const logoUrl = store?.logo_url;
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
@@ -41,7 +43,7 @@ export default function CoreHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="max-w-[1600px] mx-auto min-h-16 md:min-h-20 grid grid-cols-[minmax(0,1fr)_minmax(0,calc(100%_-_200px))_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-2 md:gap-4 md:px-8 lg:px-12">
+      <div className={cn("max-w-[1600px] mx-auto min-h-16 md:min-h-20 grid grid-cols-[minmax(0,1fr)_minmax(0,calc(100%_-_200px))_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-2 md:gap-4 md:px-8 lg:px-12", nameFit && "max-md:grid-cols-[2.75rem_minmax(0,1fr)_auto]")}>
         <div className="flex items-center gap-4 min-w-0">
           <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
@@ -60,7 +62,7 @@ export default function CoreHeader() {
           )}
         </div>
         {/* Reserve room for two action buttons on each side so the wordmark stays centered. */}
-        <div className="flex min-w-0 justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]">
+        <div className={cn("flex min-w-0 justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]", nameFit && STORE_NAME_FIT_BOX)}>
           <Link
             href={getStoreLink("/")}
             className="flex min-h-[44px] min-w-0 max-w-full items-center justify-center transition-transform active:scale-95"
@@ -70,9 +72,10 @@ export default function CoreHeader() {
             ) : (
               <span
                 title={storeName}
-                data-long={storeName.length > 18 || undefined}
-                className="pc-heading pc-store-name block text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]"
+                data-long={(!nameFit && storeName.length > 18) || undefined}
+                className={cn("pc-heading pc-store-name block text-base font-black uppercase tracking-[0.12em] sm:text-lg sm:tracking-[0.2em] md:text-2xl md:tracking-[0.3em]", nameFit && "tracking-[0.04em]", nameFit?.className)}
                 style={{
+                  ...nameFit?.style,
                   WebkitTextStroke: "1px var(--pc-text)",
                   WebkitTextFillColor: "transparent",
                   color: "transparent",

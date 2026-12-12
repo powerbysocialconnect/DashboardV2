@@ -12,6 +12,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 import GlowingStyles from "./GlowingStyles";
 
 export default function GlowingHeader() {
@@ -27,6 +28,7 @@ export default function GlowingHeader() {
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "16px", desktop: "24px", letter: [0.74, 0.88] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -68,11 +70,11 @@ export default function GlowingHeader() {
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className={cn("flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]", nameFit && STORE_NAME_FIT_BOX)}>
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} data-long={(!nameFit && storeName.length > 18) || undefined} className={cn("pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]", nameFit && "tracking-[0.04em]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}

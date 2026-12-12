@@ -52,7 +52,7 @@ const LIVE_EXPECTED: Record<string, { promo: string[]; galleryHeading: string | 
   velune: { promo: [], galleryHeading: null, galleryPhotos: 0 },
   glowing: { promo: ["New arrivals", "Shop now", "Shop all"], galleryHeading: "Follow us", galleryPhotos: 6 },
   rosethimble: { promo: ["New arrivals →", "Shop now →", "Shop now →", "Shop all →"], galleryHeading: "Follow Us", galleryPhotos: 6 },
-  sableacre: { promo: [], galleryHeading: null, galleryPhotos: 0 },
+  sableacre: { promo: [], galleryHeading: "Follow along", galleryPhotos: 6 },
 };
 
 function liveSectionsFor(code: string) {

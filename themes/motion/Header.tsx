@@ -12,25 +12,12 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 /**
  * Motion header — nav left, wordmark centred, text actions right.
  * Every label comes from the header section or the theme's UI strings.
  */
-/**
- * A single long word (no spaces) must not break mid-word. It shrinks to fit the
- * header on one line, never below 12px. Names with spaces keep their normal wrapping.
- */
-function singleWordNameStyle(name: string): React.CSSProperties | undefined {
-  const word = name.trim();
-  if (!word || /\s/.test(word)) return undefined;
-  return {
-    fontSize: `max(12px, min(var(--pc-wordmark-max), calc(var(--pc-name-avail) / (${word.length} * 0.62))))`,
-    whiteSpace: "nowrap",
-    overflowWrap: "normal",
-  };
-}
-
 export default function MotionHeader() {
   const router = useRouter();
   const { store, headerPages, sections, cartDrawerConfig, isSiteMode: ctxSiteMode } = useStorefront();
@@ -46,6 +33,7 @@ export default function MotionHeader() {
   const searchLabel = headerSection.searchLabel || t.search;
   const bagLabel = headerSection.bagLabel || t.shoppingCart;
   const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "20px", desktop: "38px", letter: [0.6, 0.6] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -87,16 +75,16 @@ export default function MotionHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
+          className={cn("flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
             <span
               title={storeName}
-              data-long={storeName.length > 18 || undefined}
-              className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]"
-              style={singleWordNameStyle(storeName)}
+              data-long={(!nameFit && storeName.length > 18) || undefined}
+              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit?.className)}
+              style={nameFit?.style}
             >
               {storeName}
             </span>

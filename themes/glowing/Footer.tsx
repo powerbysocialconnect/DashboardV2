@@ -95,7 +95,7 @@ export default function GlowingFooter() {
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-2 ${gridCols} gap-8 pb-8`}>
-            <div className="space-y-3">
+            <div className="col-span-2 space-y-3 md:col-span-1">
               <Link href={getStoreLink("/")} className="pc-heading text-base tracking-[0.18em] uppercase text-[var(--pc-text)] inline-block">
                 {storeName}
               </Link>

@@ -224,7 +224,7 @@ export default function ThemePage() {
             <Button asChild data-testid="customize-sections-cta">
               <Link href="/dashboard/theme/editor">
                 <SlidersHorizontal className="mr-2 h-4 w-4" />
-                Customise sections
+                Customise
               </Link>
             </Button>
           )}
@@ -263,7 +263,11 @@ export default function ThemePage() {
         <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
           Settings, Brand and logo
         </Link>
-        . Colours, fonts and homepage sections are in Customise below. Page text is in{" "}
+        . Colours, fonts and homepage sections are in{" "}
+        <Link href="/dashboard/theme/editor" className="font-medium text-foreground underline underline-offset-4">
+          Customise
+        </Link>
+        . Page text is in{" "}
         <Link href="/dashboard/pages" className="font-medium text-foreground underline underline-offset-4">
           Pages
         </Link>

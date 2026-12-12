@@ -34,7 +34,7 @@ export default function MorrowFenFooter() {
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description: string =
     liveText(footerSection.brandDescription, MORROWFEN_FOOTER_TAGLINES, Boolean(isPreview)) || store?.footer_description || "";
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;

@@ -120,7 +120,7 @@ export default function BeautyKlubFooter() {
   // The city picker changes nothing in the shop, so the sample list stays demo-only.
   const cities = live && csv(s.cityOptions).join(",") === SAMPLE_CITIES ? [] : csv(s.cityOptions);
   const brand = useBrand();
-  const brandName = str(s.brandName) || brand.name;
+  const brandName = brand.name || str(s.brandName);
   const [m1, m2] = brand.initials(header.monogramFirst, header.monogramSecond);
   const giantMark = brand.wordmark(s.wordmarkText);
   const newsletterHeading = str(s.newsletterHeading) || (brand.name ? `Get ${brand.name} news` : "Get our news");

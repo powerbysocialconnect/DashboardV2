@@ -26,7 +26,7 @@ export default function SableAcreHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky === true;
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {

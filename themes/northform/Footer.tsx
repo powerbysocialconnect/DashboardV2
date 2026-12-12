@@ -11,7 +11,7 @@ export default function NorthformFooter() {
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description = footerSection.brandDescription || store?.footer_description || "";
   const footerStyle = footerSection.style || "full";
   const showPageLinks = footerStyle !== "minimal";

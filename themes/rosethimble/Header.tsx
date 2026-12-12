@@ -26,7 +26,7 @@ export default function RosethimbleHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {

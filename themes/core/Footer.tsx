@@ -13,7 +13,7 @@ export default function CoreFooter() {
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const headline = store?.footer_headline || "";
   const description = resolveOptionalCopy(footerSection.brandDescription, store?.footer_description);
   const showSocial = footerSection.showSocialLinks !== false;

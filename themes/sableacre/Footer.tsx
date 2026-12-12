@@ -28,7 +28,7 @@ export default function SableAcreFooter() {
   const storePages = [...headerPages, ...footerPages];
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description = String(footerSection.brandDescription || store?.footer_description || "");
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;

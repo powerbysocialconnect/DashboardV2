@@ -31,7 +31,7 @@ export default function MotionHeader() {
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
   const searchLabel = headerSection.searchLabel || t.search;
   const bagLabel = headerSection.bagLabel || t.shoppingCart;
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {

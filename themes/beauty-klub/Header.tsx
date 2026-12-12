@@ -137,7 +137,7 @@ export default function BeautyKlubHeader() {
   const textActions = h.iconStyle === "text";
   const count = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const brand = useBrand();
-  const homeLabel = str(h.homeLabel) || str(h.logoText) || brand.name;
+  const homeLabel = str(h.homeLabel) || brand.name || str(h.logoText);
   const [m1, m2] = brand.initials(h.monogramFirst, h.monogramSecond);
   const monogram = <Monogram first={m1} second={m2} />;
   const wordmark = (

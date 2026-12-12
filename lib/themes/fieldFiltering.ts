@@ -10,6 +10,17 @@ export type EditorMode = "simple" | "advanced";
 
 export const MAX_SIMPLE_FIELDS_PER_SECTION = 6;
 
+/**
+ * Settings the owner must not edit inside the theme editor because they have one
+ * home elsewhere. The store name lives in Settings, Brand and logo; the old header
+ * "store name" text is kept in saved data but no longer shown or used by live stores.
+ */
+export const OWNER_HIDDEN_FIELD_KEYS: readonly string[] = ["logoText", "brandName"];
+
+export function isOwnerHiddenField(field: Pick<ThemeFieldDefinition, "key">): boolean {
+  return OWNER_HIDDEN_FIELD_KEYS.includes(field.key);
+}
+
 const ADVANCED_KEY_RE =
   /anchor|aria|offset|css|class|padding|margin|radius|aspect|columns|cardstyle|overlay|opacity|font/i;
 const STYLE_KEY_RE = /color|bg|background|font|style|radius|overlay|opacity/i;

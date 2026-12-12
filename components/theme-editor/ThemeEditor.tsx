@@ -80,6 +80,7 @@ import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
 import type { PickerProduct } from "./ProductPicker";
 import { StoreLogoLink } from "./StoreLogoLink";
+import { ColorSetPicker } from "./ColorSetPicker";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
@@ -664,6 +665,13 @@ export function ThemeEditor({
     setValidationErrors([]);
   }
 
+  function applyColorSet(next: Record<string, string>) {
+    setTokens((prev) => ({ ...prev, ...next }));
+    setSaved(false);
+    setDirty(true);
+    setValidationErrors([]);
+  }
+
   function updateSectionField(sectionId: string, key: string, value: unknown) {
     setSections((prev) => ({
       ...prev,
@@ -1227,6 +1235,14 @@ export function ThemeEditor({
                   <StoreLogoLink logoUrl={logoUrl} />
                 </div>
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
+                  <ColorSetPicker
+                    presets={themeDef.brandingSpec?.colorPresets}
+                    tokens={themeDef.editableTokens}
+                    values={tokenValuesWithDefaults}
+                    onApply={applyColorSet}
+                  />
+                )}
+                {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <TokenFieldGroup
                     tokens={themeDef.editableTokens}
                     values={tokens}
@@ -1458,7 +1474,13 @@ export function ThemeEditor({
                   Global colours, typography, and site-wide variables
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-6">
+                <ColorSetPicker
+                  presets={themeDef.brandingSpec?.colorPresets}
+                  tokens={themeDef.editableTokens}
+                  values={tokenValuesWithDefaults}
+                  onApply={applyColorSet}
+                />
                 <TokenFieldGroup
                   tokens={themeDef.editableTokens}
                   values={tokens}

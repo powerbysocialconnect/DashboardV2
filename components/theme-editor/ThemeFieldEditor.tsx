@@ -25,7 +25,7 @@ import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
 import { SAMPLE_CIRCLES_NOTICE, showSampleCirclesNotice } from "@/lib/theme-editor/sampleCirclesNotice";
-import { filterSectionFields, type EditorMode } from "@/lib/themes/fieldFiltering";
+import { filterSectionFields, isOwnerHiddenField, type EditorMode } from "@/lib/themes/fieldFiltering";
 import {
   BUTTON_STYLE_OPTIONS,
   getFontOptionsForValue,
@@ -527,8 +527,9 @@ export function SectionFieldGroup({
     return isSectionFieldVisible(section.fields, values, fieldKey);
   }
 
+  const hasStoreNameField = section.fields.some(isOwnerHiddenField);
   const filtered = filterSectionFields(
-    section.fields.filter((field) => shouldRenderField(field.key)),
+    section.fields.filter((field) => shouldRenderField(field.key) && !isOwnerHiddenField(field)),
     values,
     activeMode
   );
@@ -550,6 +551,15 @@ export function SectionFieldGroup({
       )}
 
       <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
+        {hasStoreNameField && (
+          <p className="mb-4 text-[11px] text-muted-foreground" data-testid="editor-store-name-link">
+            Your store name is set in{" "}
+            <a href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
+              Brand and logo
+            </a>
+            .
+          </p>
+        )}
         {filtered.visible.map((field) => {
           const hint = field.hint || field.helpText;
           if (field.type === "boolean") {

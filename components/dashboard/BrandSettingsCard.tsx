@@ -118,6 +118,12 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
   const nameTrimmed = values?.name.trim() ?? "";
   const nameValid = nameTrimmed.length >= STORE_NAME_MIN && nameTrimmed.length <= STORE_NAME_MAX;
 
+  // Pictures whose address would not load: show the neutral placeholder, never a broken image.
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  const markBroken = useCallback((src: string) => {
+    setBroken((prev) => (prev.has(src) ? prev : new Set(prev).add(src)));
+  }, []);
+
   function patch(next: Partial<BrandValues>) {
     setValues((prev) => (prev ? { ...prev, ...next } : prev));
     setMessage(null);
@@ -251,11 +257,19 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed border-[#B8AEA7] bg-[#FAFAFA] p-3 sm:w-64">
-            {values.logoUrl ? (
+            {values.logoUrl && !broken.has(values.logoUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={values.logoUrl} alt="Your logo" className="max-h-full max-w-full object-contain" />
+              <img
+                src={values.logoUrl}
+                alt="Your logo"
+                className="max-h-full max-w-full object-contain"
+                onError={() => markBroken(values.logoUrl)}
+              />
             ) : (
-              <span className={`text-sm ${ui.muted}`}>No logo yet</span>
+              <span className={`flex items-center gap-2 text-sm ${ui.muted}`}>
+                <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                {values.logoUrl ? "Picture not available" : "No logo yet"}
+              </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -286,6 +300,12 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
             )}
           </div>
         </div>
+        {values.logoUrl && broken.has(values.logoUrl) && (
+          <p role="alert" className="flex items-center gap-2 text-sm text-[#A32929]" data-testid="logo-broken">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            We could not load this logo. Check the address, or upload the picture again.
+          </p>
+        )}
         <div>
           <label htmlFor="brand-logo-url" className={ui.label}>
             Or paste an image address
@@ -312,9 +332,14 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#B8AEA7] bg-[#FAFAFA]">
-              {iconPreview ? (
+              {iconPreview && !broken.has(iconPreview) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={iconPreview} alt="Browser icon preview" className="h-full w-full object-contain p-1" />
+                <img
+                  src={iconPreview}
+                  alt="Browser icon preview"
+                  className="h-full w-full object-contain p-1"
+                  onError={() => markBroken(iconPreview)}
+                />
               ) : (
                 <Globe className="h-6 w-6 text-[#756D67]" aria-hidden="true" />
               )}
@@ -323,9 +348,14 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
               className="flex h-10 min-w-0 max-w-[15rem] items-center gap-2 rounded-t-lg border border-b-0 border-[#E5E0DA] bg-white px-3 shadow-sm"
               aria-label="How the tab looks"
             >
-              {iconPreview ? (
+              {iconPreview && !broken.has(iconPreview) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={iconPreview} alt="" className="h-4 w-4 shrink-0 object-contain" />
+                <img
+                  src={iconPreview}
+                  alt=""
+                  className="h-4 w-4 shrink-0 object-contain"
+                  onError={() => markBroken(iconPreview)}
+                />
               ) : (
                 <Globe className="h-4 w-4 shrink-0 text-[#756D67]" aria-hidden="true" />
               )}
@@ -360,6 +390,12 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
             )}
           </div>
         </div>
+        {iconPreview && broken.has(iconPreview) && (
+          <p role="alert" className="flex items-center gap-2 text-sm text-[#A32929]" data-testid="icon-broken">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            We could not load this picture. Upload it again, or remove it to use your logo.
+          </p>
+        )}
         {iconIsFallback && (
           <p className={`text-sm ${ui.muted}`}>No icon yet, so browser tabs will show your logo.</p>
         )}

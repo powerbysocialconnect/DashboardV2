@@ -99,7 +99,7 @@ export default function ${pascal}Header() {
 
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
 
   return (
     <header

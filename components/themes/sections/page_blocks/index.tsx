@@ -16,7 +16,7 @@ export function TextSection({ section }: { section: PageSection & Record<string,
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {heading && (
-        <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
+        <h2 data-editor-field="heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
           {heading}
         </h2>
       )}
@@ -49,18 +49,18 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
           </div>
           <div className="px-5 py-7 md:px-11 md:pt-9 md:pb-8 md:[direction:ltr]">
             {section.heading && (
-              <h2 className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
+              <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
                 {section.heading}
               </h2>
             )}
-            {body && <p className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
+            {body && <p data-editor-field="body" className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
             {ctaLabel && (
               <Link
                 href={String(ctaLink).startsWith("http") ? ctaLink : getStoreLink(ctaLink)}
                 data-pc-button
                 className="inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
               >
-                {ctaLabel}
+                <span data-editor-field="ctaLabel">{ctaLabel}</span>
               </Link>
             )}
           </div>
@@ -93,7 +93,7 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
 
         <div className="md:[direction:ltr]">
           {section.heading && (
-            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            <h2 data-editor-field="heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
               {section.heading}
             </h2>
           )}
@@ -112,29 +112,29 @@ export function FAQSection({ section }: { section: PageSection & Record<string, 
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {section.heading && (
-        <h2 className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+        <h2 data-editor-field="heading" className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
           {section.heading}
         </h2>
       )}
-      <div className="space-y-0 divide-y divide-[var(--pc-border)]">
+      <div data-editor-repeater="items" className="space-y-0 divide-y divide-[var(--pc-border)]">
         {(section.items || []).map((item: any, index: number) => (
-          <FAQItem key={index} question={item.question} answer={item.answer} />
+          <FAQItem key={index} index={index} question={item.question} answer={item.answer} />
         ))}
       </div>
     </section>
   );
 }
 
-function FAQItem({ question, answer }: { question: string; answer: string }) {
+function FAQItem({ index, question, answer }: { index: number; question: string; answer: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="py-6">
+    <div data-editor-block={String(index)} className="py-6">
       <button
         onClick={() => setOpen(!open)}
         className="flex w-full items-center justify-between text-left group"
       >
-        <span className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
+        <span data-editor-field="question" className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
           {question}
         </span>
         <ChevronDown
@@ -150,7 +150,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
           open ? "mt-4 max-h-96 opacity-100" : "max-h-0 opacity-0"
         )}
       >
-        <p className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
+        <p data-editor-field="answer" className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
       </div>
     </div>
   );
@@ -344,12 +344,12 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
     >
       <div className="mx-auto max-w-2xl">
         {section.cta_heading && (
-          <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
+          <h2 data-editor-field="cta_heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
             {section.cta_heading}
           </h2>
         )}
         {section.cta_description && (
-          <p className="mt-4 text-[14px] leading-relaxed opacity-80">
+          <p data-editor-field="cta_description" className="mt-4 text-[14px] leading-relaxed opacity-80">
             {section.cta_description}
           </p>
         )}
@@ -358,7 +358,7 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
             href={href}
             className="mt-8 inline-flex min-h-[44px] items-center border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
           >
-            {section.cta_button_text}
+            <span data-editor-field="cta_button_text">{section.cta_button_text}</span>
           </Link>
         )}
       </div>
@@ -367,6 +367,7 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
 }
 
 export function TestimonialsSection({ section }: { section: PageSection & Record<string, any> }) {
+  const repeaterKey = Array.isArray(section.testimonials) ? "testimonials" : "items";
   const list = section.testimonials || section.items || [];
   if (list.length === 0) return null;
 
@@ -375,17 +376,17 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
       <section className="px-4 md:px-8 lg:px-12 py-14 md:py-20 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
           {section.heading && (
-            <h2 className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
+            <h2 data-editor-field="heading" className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
           )}
-          <div className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
+          <div data-editor-repeater={repeaterKey} className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
             {list.map((t: any, index: number) => (
-              <figure key={index}>
-                <blockquote className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
+              <figure key={index} data-editor-block={String(index)}>
+                <blockquote data-editor-field="quote" className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
                 <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pc-muted)]">
-                  {t.name}
-                  {t.role ? ` · ${t.role}` : ""}
+                  <span data-editor-field="name">{t.name}</span>
+                  {t.role ? <> · <span data-editor-field="role">{t.role}</span></> : ""}
                 </figcaption>
               </figure>
             ))}
@@ -399,17 +400,18 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
     <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-5xl">
         {section.heading && (
-          <h2 className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+          <h2 data-editor-field="heading" className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
             {section.heading}
           </h2>
         )}
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div data-editor-repeater={repeaterKey} className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {list.map((t: any, index: number) => (
             <div
               key={index}
+              data-editor-block={String(index)}
               className="rounded-[var(--pc-radius)] bg-[var(--pc-bg)] border border-[var(--pc-border)] p-8 shadow-sm transition-shadow hover:shadow-md"
             >
-              <p className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
+              <p data-editor-field="quote" className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
                 &ldquo;{t.quote}&rdquo;
               </p>
               <div className="mt-6 flex items-center gap-3">
@@ -429,8 +431,8 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
                   </div>
                 )}
                 <div>
-                  <p className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
-                  {t.role && <p className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
+                  <p data-editor-field="name" className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
+                  {t.role && <p data-editor-field="role" className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
                 </div>
               </div>
             </div>
@@ -502,11 +504,11 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 
   const inner = (
     <span className="inline-block max-w-full whitespace-normal break-words leading-snug align-bottom">
-      {text}
+      <span data-editor-field="text">{text}</span>
       {linkLabel ? (
         <>
           <span className="mx-1.5 opacity-60">·</span>
-          <span className="underline underline-offset-2">{linkLabel}</span>
+          <span data-editor-field="linkLabel" className="underline underline-offset-2">{linkLabel}</span>
         </>
       ) : null}
     </span>
@@ -569,11 +571,11 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
           ...(section.stripTextColor ? { color: section.stripTextColor } : {}),
         }}
       >
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
+        <div data-editor-repeater="items" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
           {items.map((item: any, idx: number) => (
             <React.Fragment key={idx}>
               {idx > 0 && <span className="opacity-45">{sep}</span>}
-              <span>{item.title}</span>
+              <span data-editor-block={String(idx)} data-editor-field="title">{item.title}</span>
             </React.Fragment>
           ))}
         </div>
@@ -584,11 +586,11 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
   if (section.style === "columns") {
     return (
       <section className="w-full bg-[var(--pc-bg)] px-4 md:px-8 lg:px-12">
-        <div className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
+        <div data-editor-repeater="items" className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
           {items.map((item: any, idx: number) => (
-            <div key={idx} className="md:px-8 space-y-1">
-              <h3 className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
-              {item.subtitle && <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
+            <div key={idx} data-editor-block={String(idx)} className="md:px-8 space-y-1">
+              <h3 data-editor-field="title" className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
+              {item.subtitle && <p data-editor-field="subtitle" className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
             </div>
           ))}
         </div>
@@ -598,17 +600,17 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
 
   return (
     <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div data-editor-repeater="items" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
         {items.map((item: any, idx: number) => (
-          <div key={idx} className="space-y-2">
+          <div key={idx} data-editor-block={String(idx)} className="space-y-2">
             {item.icon && (
               <img src={item.icon} alt="" className="w-6 h-6 mx-auto object-contain" />
             )}
-            <h3 className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
+            <h3 data-editor-field="title" className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
               {item.title}
             </h3>
             {item.subtitle && (
-              <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
+              <p data-editor-field="subtitle" className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
             )}
           </div>
         ))}
@@ -749,9 +751,9 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
       <section className="w-full py-6 md:py-8 bg-[var(--pc-bg)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-[54px]">
           {section.heading && (
-            <h2 className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
+            <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
           )}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          <div data-editor-repeater="tiles" className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
@@ -764,14 +766,14 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                   )}
                 </div>
                 {tile.title && (
-                  <span className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
+                  <span data-editor-field="title" className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
                 )}
               </>
             );
             return linkable ? (
-              <Link key={idx} href={href} className="block">{body}</Link>
+              <Link key={idx} data-editor-block={String(idx)} href={href} className="block">{body}</Link>
             ) : (
-              <div key={idx}>{body}</div>
+              <div key={idx} data-editor-block={String(idx)}>{body}</div>
             );
           })}
           </div>
@@ -782,7 +784,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   if (section.variant === "caption-card") {
     return (
       <section className="w-full py-8 md:py-12 bg-[var(--pc-bg)]">
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div data-editor-repeater="tiles" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
@@ -796,20 +798,20 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 )}
                 <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
                   {tile.eyebrow && (
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
+                    <p data-editor-field="eyebrow" className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
                   )}
-                  {tile.title && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
+                  {tile.title && <h3 data-editor-field="title" className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
                   {tile.buttonLabel && (
-                    <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
+                    <p data-editor-field="buttonLabel" className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
                   )}
                 </div>
               </>
             );
             const cls = "relative aspect-[4/3] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end";
             return linkable ? (
-              <Link key={idx} href={href} className={cls}>{body}</Link>
+              <Link key={idx} data-editor-block={String(idx)} href={href} className={cls}>{body}</Link>
             ) : (
-              <div key={idx} className={cls}>{body}</div>
+              <div key={idx} data-editor-block={String(idx)} className={cls}>{body}</div>
             );
           })}
         </div>
@@ -818,7 +820,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   }
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div data-editor-repeater="tiles" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
         {tiles.map((tile: any, idx: number) => {
           const rawLink = tile.buttonLink || "/collections/all";
           const showButton =
@@ -826,6 +828,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
           return (
             <div
               key={idx}
+              data-editor-block={String(idx)}
               className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
             >
               {tile.image ? (

@@ -279,7 +279,7 @@ export function FeaturedProductsSection({
       {(heading || ctaLabel) && (
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-14 gap-4">
           {heading ? (
-            <h2 className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
+            <h2 data-editor-field="heading" className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
               {heading}
             </h2>
           ) : (
@@ -291,7 +291,7 @@ export function FeaturedProductsSection({
                 href={ctaLink}
                 className="min-h-[44px] inline-flex items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
-                {ctaLabel}
+                <span data-editor-field="ctaLabel">{ctaLabel}</span>
               </Link>
             )}
             {carousel && settings.showArrows !== false && (

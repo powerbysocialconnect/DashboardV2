@@ -38,14 +38,16 @@ export function SectionRenderer({
 }) {
   if (!section || section.enabled === false) return null;
 
+  let content: React.ReactNode = null;
   switch (section.type) {
     case "announcement_bar":
       // Rendered above Header by ThemeFrame on every page
       return null;
     case "hero":
-      return <HeroSection settings={section} subdomain={subdomain} />;
+      content = <HeroSection settings={section} subdomain={subdomain} />;
+      break;
     case "featured_products":
-      return (
+      content = (
         <FeaturedProductsSection
           settings={section}
           products={products}
@@ -53,41 +55,57 @@ export function SectionRenderer({
           subdomain={subdomain}
         />
       );
+      break;
     case "category_grid":
-      return <CategoryGridSection settings={section} categories={categories} />;
+      content = <CategoryGridSection settings={section} categories={categories} />;
+      break;
     case "brand_statement":
-      return <BrandStatementSection settings={section} />;
+      content = <BrandStatementSection settings={section} />;
+      break;
     case "service_features":
-      return <ServiceFeaturesSection section={section} />;
+      content = <ServiceFeaturesSection section={section} />;
+      break;
     case "logo_cloud":
-      return <LogoCloudSection section={section} />;
+      content = <LogoCloudSection section={section} />;
+      break;
     case "collection_promo":
     case "promo_tiles":
-      return <PromoTilesSection section={section} />;
+      content = <PromoTilesSection section={section} />;
+      break;
     case "promotional_banner":
-      return <PromotionalBannerSection section={section} />;
+      content = <PromotionalBannerSection section={section} />;
+      break;
     case "newsletter":
-      return <NewsletterSection settings={section} />;
+      content = <NewsletterSection settings={section} />;
+      break;
     case "social_grid":
     case "social_gallery":
-      return <SocialGridSection section={section} />;
+      content = <SocialGridSection section={section} />;
+      break;
     case "text":
     case "rich_text":
-      return <TextSection section={section as PageSection} />;
+      content = <TextSection section={section as PageSection} />;
+      break;
     case "image_text":
     case "image_with_text":
-      return <ImageTextSection section={section as PageSection} />;
+      content = <ImageTextSection section={section as PageSection} />;
+      break;
     case "faq_accordion":
     case "faq":
-      return <FAQSection section={section as PageSection} />;
+      content = <FAQSection section={section as PageSection} />;
+      break;
     case "contact_form":
-      return <ContactSection section={section as PageSection} />;
+      content = <ContactSection section={section as PageSection} />;
+      break;
     case "cta_banner":
-      return <CTABannerSection section={section as PageSection} />;
+      content = <CTABannerSection section={section as PageSection} />;
+      break;
     case "testimonials":
-      return <TestimonialsSection section={section as PageSection} />;
+      content = <TestimonialsSection section={section as PageSection} />;
+      break;
     case "spacer":
-      return <SpacerSection section={section as PageSection} />;
+      content = <SpacerSection section={section as PageSection} />;
+      break;
     case "header":
     case "footer":
       // Header and Footer are rendered by ThemeFrame
@@ -95,6 +113,18 @@ export function SectionRenderer({
     default:
       return null;
   }
+
+  const sectionId = String(section.id || section.type || "").trim();
+  if (!sectionId) return <>{content}</>;
+
+  return (
+    <div
+      data-editor-section={sectionId}
+      data-editor-label={typeof section.label === "string" ? section.label : undefined}
+    >
+      {content}
+    </div>
+  );
 }
 
 export function ThemeSectionRenderer(props: {

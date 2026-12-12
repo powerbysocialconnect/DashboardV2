@@ -52,7 +52,7 @@ export function CategoryGridSection({
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
+            <h2 data-editor-field="heading" className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
               {heading}
             </h2>
           )}
@@ -77,7 +77,7 @@ export function CategoryGridSection({
       <section className="w-full pt-10 pb-6 md:pt-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
+            <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
               {heading}
             </h2>
           )}

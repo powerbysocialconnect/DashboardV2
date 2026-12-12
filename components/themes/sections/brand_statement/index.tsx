@@ -19,12 +19,18 @@ export function BrandStatementSection({ settings = {} }: { settings?: Record<str
         )}
       >
         {heading && (
-          <h2 className="pc-heading text-2xl md:text-4xl font-black uppercase tracking-tighter leading-tight mb-6 text-[var(--pc-text)]">
+          <h2
+            data-editor-field="heading"
+            className="pc-heading text-2xl md:text-4xl font-black uppercase tracking-tighter leading-tight mb-6 text-[var(--pc-text)]"
+          >
             {heading}
           </h2>
         )}
         {body && (
-          <p className="text-[16px] md:text-[18px] text-[var(--pc-muted)] leading-relaxed font-normal">
+          <p
+            data-editor-field="body"
+            className="text-[16px] md:text-[18px] text-[var(--pc-muted)] leading-relaxed font-normal"
+          >
             {body}
           </p>
         )}

@@ -1,0 +1,156 @@
+import type { ThemeDefinition } from "./types";
+
+export const EDITOR_MESSAGE_TYPES = {
+  SELECT: "pixeo:editor:select",
+  INLINE_EDIT: "pixeo:editor:inline-edit",
+  HIGHLIGHT: "pixeo:editor:highlight",
+} as const;
+
+export interface EditorTarget {
+  sectionId: string;
+  label?: string | null;
+  fieldKey?: string | null;
+  repeaterKey?: string | null;
+  blockIndex?: number | null;
+  blockId?: string | null;
+}
+
+export interface EditorSelectMessage {
+  type: typeof EDITOR_MESSAGE_TYPES.SELECT;
+  payload: {
+    sectionId: string;
+    blockId?: string | null;
+    repeaterKey?: string | null;
+    blockIndex?: number | null;
+    fieldKey?: string | null;
+  };
+}
+
+export interface EditorInlineEditMessage {
+  type: typeof EDITOR_MESSAGE_TYPES.INLINE_EDIT;
+  payload: {
+    sectionId: string;
+    fieldKey: string;
+    value: string;
+    blockId?: string;
+    repeaterKey?: string;
+    blockIndex?: number;
+  };
+}
+
+/**
+ * Returns true ONLY when the storefront is rendered inside a same-origin editor preview
+ * iframe. Never returns true on a live store or a standalone top-level browser tab.
+ */
+export function isEditorPreviewContext(
+  isPreview: boolean,
+  win?: { self?: unknown; top?: unknown; location?: { search?: string } } | null
+): boolean {
+  const w = win ?? (typeof window !== "undefined" ? window : null);
+  if (!w) return false;
+  if (w.self === w.top) return false;
+  if (isPreview) return true;
+  const search = w.location?.search || "";
+  if (!search) return false;
+  const params = new URLSearchParams(search);
+  return params.get("editor") === "1" || params.get("previewDraft") === "1";
+}
+
+/**
+ * Resolves a plain-English label for a section ID using the theme definition first,
+ * falling back to an explicit DOM label or a title-cased section ID.
+ */
+export function formatEditorPartLabel(
+  sectionId: string,
+  themeDef?: Pick<ThemeDefinition, "editableSections"> | null,
+  explicitLabel?: string | null
+): string {
+  const fromDef = themeDef?.editableSections?.find((s) => s.id === sectionId)?.label;
+  if (fromDef && fromDef.trim()) return fromDef.trim();
+  if (explicitLabel && explicitLabel.trim()) return explicitLabel.trim();
+  return sectionId
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}
+
+export function buildEditorSelectMessage(target: EditorTarget): EditorSelectMessage {
+  const payload: EditorSelectMessage["payload"] = {
+    sectionId: target.sectionId,
+  };
+  if (target.blockId !== undefined && target.blockId !== null) {
+    payload.blockId = target.blockId;
+  }
+  if (target.repeaterKey) {
+    payload.repeaterKey = target.repeaterKey;
+  }
+  if (typeof target.blockIndex === "number" && Number.isInteger(target.blockIndex)) {
+    payload.blockIndex = target.blockIndex;
+  }
+  if (target.fieldKey) {
+    payload.fieldKey = target.fieldKey;
+  }
+  return { type: EDITOR_MESSAGE_TYPES.SELECT, payload };
+}
+
+export function buildEditorInlineEditMessage(
+  target: EditorTarget,
+  value: string
+): EditorInlineEditMessage | null {
+  if (!target.sectionId || !target.fieldKey) return null;
+  const payload: EditorInlineEditMessage["payload"] = {
+    sectionId: target.sectionId,
+    fieldKey: target.fieldKey,
+    value,
+  };
+  if (
+    target.repeaterKey &&
+    typeof target.blockIndex === "number" &&
+    Number.isInteger(target.blockIndex) &&
+    target.blockIndex >= 0
+  ) {
+    payload.repeaterKey = target.repeaterKey;
+    payload.blockIndex = target.blockIndex;
+    payload.blockId = target.blockId ?? String(target.blockIndex);
+  }
+  return { type: EDITOR_MESSAGE_TYPES.INLINE_EDIT, payload };
+}
+
+/**
+ * Extracts editor section/block/field metadata from a DOM element inside the preview.
+ */
+export function extractEditorTarget(el: Element | null): EditorTarget | null {
+  if (!el) return null;
+  const sectionEl = el.closest("[data-editor-section]");
+  if (!sectionEl) return null;
+
+  const sectionId = sectionEl.getAttribute("data-editor-section")?.trim();
+  if (!sectionId) return null;
+
+  const label = sectionEl.getAttribute("data-editor-label");
+  const fieldEl = el.closest("[data-editor-field]");
+  const fieldKey =
+    fieldEl && sectionEl.contains(fieldEl)
+      ? fieldEl.getAttribute("data-editor-field")?.trim() || null
+      : null;
+
+  const blockEl = el.closest("[data-editor-block]");
+  let blockIndex: number | null = null;
+  let blockId: string | null = null;
+  let repeaterKey: string | null = null;
+
+  if (blockEl && sectionEl.contains(blockEl)) {
+    const rawIdx = blockEl.getAttribute("data-editor-block")?.trim() || "";
+    const parsedIdx = Number.parseInt(rawIdx, 10);
+    if (Number.isInteger(parsedIdx) && parsedIdx >= 0) {
+      blockIndex = parsedIdx;
+      blockId = rawIdx;
+    }
+    const repEl = blockEl.closest("[data-editor-repeater]");
+    if (repEl && sectionEl.contains(repEl)) {
+      repeaterKey = repEl.getAttribute("data-editor-repeater")?.trim() || null;
+    }
+  }
+
+  return { sectionId, label, fieldKey, repeaterKey, blockIndex, blockId };
+}

@@ -114,17 +114,17 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
         )}
       >
         {eyebrow && (
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-85 mb-4">
+          <p data-editor-field="eyebrow" className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-85 mb-4">
             {eyebrow}
           </p>
         )}
         {heading && (
-          <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
+          <h1 data-editor-field="overlayHeading" className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
             {heading}
           </h1>
         )}
         {subheading && (
-          <p className="text-base md:text-lg opacity-85 leading-relaxed mb-8 max-w-lg">
+          <p data-editor-field="overlaySubheading" className="text-base md:text-lg opacity-85 leading-relaxed mb-8 max-w-lg">
             {subheading}
           </p>
         )}
@@ -133,7 +133,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             href={resolvedLink}
             className="inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
           >
-            {ctaLabel}
+            <span data-editor-field="ctaLabel">{ctaLabel}</span>
           </Link>
         )}
       </div>
@@ -167,22 +167,22 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           </div>
           <div className="text-center md:order-2 order-1 py-6 md:py-0">
             {eyebrow && (
-              <p className="text-[13px] mb-6 text-[var(--pc-text)] opacity-85">{eyebrow}</p>
+              <p data-editor-field="eyebrow" className="text-[13px] mb-6 text-[var(--pc-text)] opacity-85">{eyebrow}</p>
             )}
             {heading && (
-              <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl leading-[1.02] mb-6 text-[var(--pc-text)]">
+              <h1 data-editor-field="overlayHeading" className="pc-heading pc-hero-title text-4xl md:text-6xl leading-[1.02] mb-6 text-[var(--pc-text)]">
                 {heading}
               </h1>
             )}
             {subheading && (
-              <p className="text-base md:text-[15px] text-[var(--pc-text)] mb-8">{subheading}</p>
+              <p data-editor-field="overlaySubheading" className="text-base md:text-[15px] text-[var(--pc-text)] mb-8">{subheading}</p>
             )}
             {showCta && (
               <Link
                 href={resolvedLink}
                 className="inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold transition-opacity hover:opacity-85"
               >
-                {ctaLabel}
+                <span data-editor-field="ctaLabel">{ctaLabel}</span>
               </Link>
             )}
           </div>
@@ -215,17 +215,17 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             style={panelColor ? { backgroundColor: panelColor } : undefined}
           >
             {eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
+              <p data-editor-field="eyebrow" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
                 {eyebrow}
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
+              <h1 data-editor-field="overlayHeading" className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}
               </h1>
             )}
             {subheading && (
-              <p className="text-base md:text-lg text-[var(--pc-muted)] leading-relaxed mb-8 max-w-lg">
+              <p data-editor-field="overlaySubheading" className="text-base md:text-lg text-[var(--pc-muted)] leading-relaxed mb-8 max-w-lg">
                 {subheading}
               </p>
             )}
@@ -235,7 +235,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
                   href={resolvedLink}
                   className="inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
                 >
-                  {ctaLabel}
+                  <span data-editor-field="ctaLabel">{ctaLabel}</span>
                 </Link>
               </div>
             )}
@@ -268,17 +268,17 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             style={{ backgroundColor: cardColor || "var(--pc-bg)" }}
           >
             {eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-3">
+              <p data-editor-field="eyebrow" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-3">
                 {eyebrow}
               </p>
             )}
             {heading && (
-              <h1 className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
+              <h1 data-editor-field="overlayHeading" className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
                 {heading}
               </h1>
             )}
             {subheading && (
-              <p className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed mb-6">
+              <p data-editor-field="overlaySubheading" className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed mb-6">
                 {subheading}
               </p>
             )}
@@ -287,7 +287,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
                 href={resolvedLink}
                 className="inline-flex min-h-[44px] items-center px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
               >
-                {ctaLabel}
+                <span data-editor-field="ctaLabel">{ctaLabel}</span>
               </Link>
             )}
           </div>
@@ -304,18 +304,18 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           className="relative z-10 m-3 md:mt-[119px] md:ml-[54px] md:mb-0 w-[calc(100%-1.5rem)] md:w-[403px] px-6 py-8 md:px-5 md:pt-11 md:pb-9 text-center text-[var(--pc-text)] rounded-[36px] md:rounded-[115px_125px_110px_105px/135px_140px_150px_140px]"
           style={{ backgroundColor: panelColor || "var(--pc-bg)" }}
         >
-          {eyebrow && <p className="text-base md:text-[17px] mb-3">{eyebrow}</p>}
+          {eyebrow && <p data-editor-field="eyebrow" className="text-base md:text-[17px] mb-3">{eyebrow}</p>}
           {heading && (
-            <h1 className="pc-heading text-5xl md:text-[57px] leading-none mb-4">{heading}</h1>
+            <h1 data-editor-field="overlayHeading" className="pc-heading text-5xl md:text-[57px] leading-none mb-4">{heading}</h1>
           )}
-          {subheading && <p className="text-[15px] mb-5">{subheading}</p>}
+          {subheading && <p data-editor-field="overlaySubheading" className="text-[15px] mb-5">{subheading}</p>}
           {showCta && (
             <Link
               href={resolvedLink}
               data-pc-button
               className="inline-flex items-center justify-center min-h-[44px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-85"
             >
-              {ctaLabel}
+              <span data-editor-field="ctaLabel">{ctaLabel}</span>
             </Link>
           )}
         </div>
@@ -328,17 +328,17 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
       <section className="w-full bg-[var(--pc-bg)] py-20 md:py-28 border-b border-[var(--pc-border)]">
         <div className="max-w-4xl mx-auto px-6 text-center">
           {eyebrow && (
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
+            <p data-editor-field="eyebrow" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--pc-muted)] mb-4">
               {eyebrow}
             </p>
           )}
           {heading && (
-            <h1 className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
+            <h1 data-editor-field="overlayHeading" className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
               {heading}
             </h1>
           )}
           {subheading && (
-            <p className="text-base md:text-lg text-[var(--pc-muted)] max-w-2xl mx-auto mb-8">
+            <p data-editor-field="overlaySubheading" className="text-base md:text-lg text-[var(--pc-muted)] max-w-2xl mx-auto mb-8">
               {subheading}
             </p>
           )}
@@ -347,7 +347,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               href={resolvedLink}
               className="inline-flex min-h-[44px] items-center px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
             >
-              {ctaLabel}
+              <span data-editor-field="ctaLabel">{ctaLabel}</span>
             </Link>
           )}
         </div>
@@ -392,6 +392,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
         <div className="max-w-3xl">
           {eyebrow && (
             <p
+              data-editor-field="eyebrow"
               className={cn(
                 "text-[11px] font-bold uppercase tracking-[0.22em] mb-4",
                 desktopImage ? "text-[var(--pc-bg)] opacity-85" : "text-[var(--pc-muted)]"
@@ -402,6 +403,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           )}
           {heading && (
             <h1
+              data-editor-field="overlayHeading"
               className={cn(
                 "pc-heading text-5xl md:text-8xl font-black uppercase tracking-tighter leading-[0.85] mb-8",
                 desktopImage ? "text-[var(--pc-bg)]" : "text-[var(--pc-text)]"
@@ -412,6 +414,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           )}
           {subheading && (
             <p
+              data-editor-field="overlaySubheading"
               className={cn(
                 "text-base md:text-lg mb-8 max-w-xl",
                 position === "center" && "mx-auto",
@@ -426,7 +429,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               href={resolvedLink}
               className="inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85"
             >
-              {ctaLabel}
+              <span data-editor-field="ctaLabel">{ctaLabel}</span>
             </Link>
           )}
         </div>

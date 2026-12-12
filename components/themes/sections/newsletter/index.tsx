@@ -35,12 +35,12 @@ export function NewsletterSection({
       <section style={{ backgroundColor: bg, color: fg }} className="pt-12 md:pt-14">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-8 md:gap-14 items-start">
           <div>
-            {quote && <p className="pc-heading text-2xl md:text-3xl leading-snug">{quote}</p>}
-            {quoteCaption && <p className="mt-2 text-xs font-semibold">{quoteCaption}</p>}
+            {quote && <p data-editor-field="quote" className="pc-heading text-2xl md:text-3xl leading-snug">{quote}</p>}
+            {quoteCaption && <p data-editor-field="quoteCaption" className="mt-2 text-xs font-semibold">{quoteCaption}</p>}
           </div>
           <div>
-            {heading && <h2 className="pc-heading text-xl md:text-2xl mb-3">{heading}</h2>}
-            {subheading && <p className="mb-3 text-sm opacity-80">{subheading}</p>}
+            {heading && <h2 data-editor-field="heading" className="pc-heading text-xl md:text-2xl mb-3">{heading}</h2>}
+            {subheading && <p data-editor-field="subheading" className="mb-3 text-sm opacity-80">{subheading}</p>}
             <form
               method="post"
               action={form.action}
@@ -61,7 +61,7 @@ export function NewsletterSection({
                   type="submit"
                   className="pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
                 >
-                  {buttonLabel}
+                  <span data-editor-field="buttonLabel">{buttonLabel}</span>
                 </button>
               )}
             </form>
@@ -82,12 +82,12 @@ export function NewsletterSection({
     >
       <div className="max-w-2xl mx-auto px-6 text-center">
         {heading && (
-          <h2 className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6">
+          <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6">
             {heading}
           </h2>
         )}
         {subheading && (
-          <p className="opacity-70 mb-10 text-[14px] uppercase font-bold tracking-widest">
+          <p data-editor-field="subheading" className="opacity-70 mb-10 text-[14px] uppercase font-bold tracking-widest">
             {subheading}
           </p>
         )}
@@ -111,7 +111,7 @@ export function NewsletterSection({
               type="submit"
               className="min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
             >
-              {buttonLabel}
+              <span data-editor-field="buttonLabel">{buttonLabel}</span>
             </button>
           )}
         </form>

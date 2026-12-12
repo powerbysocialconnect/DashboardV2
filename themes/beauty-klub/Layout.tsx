@@ -75,7 +75,13 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
       .map((section: any, idx: number) => {
         const own = renderBkSection(section);
         const key = section.id || `${section.type}-${idx}`;
-        if (own !== undefined) return <React.Fragment key={key}>{own}</React.Fragment>;
+        if (own !== undefined) {
+          return own === null ? null : (
+            <div key={key} data-editor-section={String(section.id || section.type)}>
+              {own}
+            </div>
+          );
+        }
         return (
           <SectionRenderer
             key={key}

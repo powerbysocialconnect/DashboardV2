@@ -160,19 +160,25 @@ export function filterSectionFields(
 
 ### 2.2 Preview <-> Editor `postMessage` Contract (Same-Origin Only)
 
-Storefront preview runs inside an iframe at `/store/<subdomain>?previewDraft=1` (or `/theme-preview/<code>?editor=1`). Both sides MUST verify `event.origin === window.location.origin`.
+Storefront preview runs inside an iframe at `/theme-preview/<code>?...` (or `/store/<subdomain>?previewDraft=1`). Both sides MUST verify `event.origin === window.location.origin` (and the editor verifies `event.source === iframe.contentWindow`). The storefront bridge ONLY activates inside a same-origin editor iframe (`isPreview` or `?editor=1`/`?previewDraft=1` with `window.self !== window.top`); it never runs on a live store.
 
 | Direction | `type` | Payload |
 |---|---|---|
-| Preview -> Editor | `pixeo:editor:select` | `{ sectionId: string; blockId?: string; fieldKey?: string }` |
-| Preview -> Editor | `pixeo:editor:inline-edit` | `{ sectionId: string; blockId?: string; fieldKey: string; value: string }` |
+| Preview -> Editor | `pixeo:editor:select` | `{ sectionId: string; blockId?: string | null; repeaterKey?: string | null; blockIndex?: number | null; fieldKey?: string | null }` |
+| Preview -> Editor | `pixeo:editor:inline-edit` | Top-level field: `{ sectionId: string; fieldKey: string; value: string }`<br>Repeater block field: `{ sectionId: string; repeaterKey: string; blockIndex: number; blockId: string; fieldKey: string; value: string }` |
 | Editor -> Preview | `pixeo:editor:highlight` | `{ sectionId: string | null; blockId?: string | null }` |
 | Editor -> Preview | `pixeo:editor:draft-update` | `{ themeCode: string; tokens: Record<string, unknown>; sections: Record<string, unknown>; sectionOrder: string[] }` |
 
-Storefront section wrappers annotate clickable elements with:
-- `data-editor-section="<sectionId>"`
-- `data-editor-block="<blockId>"` (for repeater items)
-- `data-editor-field="<fieldKey>"` (for inline-editable text or image elements)
+#### DOM Annotation Attributes (Shared Storefront Helpers)
+- Section wrapper: `data-editor-section="<sectionId>"` (optional `data-editor-label="<Human Part Name>"`)
+- Editable text field: `data-editor-field="<fieldKey>"`
+- Repeater block item wrapper: `data-editor-repeater="<repeaterKey>"` and `data-editor-block="<index>"` (0-based integer index as string, e.g. `"0"`)
+
+#### Repeater Block Storage Shape
+Repeater fields are stored as an array of plain objects at `sections[sectionId][repeaterKey][blockIndex][fieldKey]` (for example `sections.promo_tiles.tiles[0].title` or `sections.faq_accordion.items[1].question`).
+When applying a repeater `pixeo:editor:inline-edit` message in `ThemeEditor.tsx`:
+1. Validate `sectionId` exists in `themeDef.editableSections`, `repeaterKey` matches a `type: "repeater"` field on that section, and `fieldKey` exists in `repeaterField.itemFields`.
+2. Start from `sections[sectionId]?.[repeaterKey]` (or `repeaterField.defaultValue` if not yet overridden), verify `0 <= blockIndex < list.length`, clone the array, update `list[blockIndex] = { ...list[blockIndex], [fieldKey]: value }`, and mark the draft dirty.
 
 ---
 

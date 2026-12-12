@@ -19,6 +19,7 @@ import { buildGoogleFontsUrl, resolveTokens, tokenStyle, type ResolvedTokens } f
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
+import { EditorPreviewBridge } from "./EditorPreviewBridge";
 import { AnnouncementBarSection } from "../sections/page_blocks/index";
 import "./editorial.css";
 
@@ -261,16 +262,27 @@ export function ThemeFrame({
           >
             {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
-              <AnnouncementBarSection section={announcementBarSection} />
+              <div data-editor-section={announcementBarSection.id || "announcement_bar"}>
+                <AnnouncementBarSection section={announcementBarSection} />
+              </div>
             ) : null}
-            {HeaderComponent ? <HeaderComponent /> : null}
+            {HeaderComponent ? (
+              <div data-editor-section="header">
+                <HeaderComponent />
+              </div>
+            ) : null}
             {!isSiteMode &&
               cartDrawerConfig.cartType !== "page" &&
               (CartDrawerComponent ? <CartDrawerComponent /> : <CartDrawer />)}
             {!isSiteMode && <SearchOverlay />}
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
-            {FooterComponent ? <FooterComponent /> : null}
+            {FooterComponent ? (
+              <div data-editor-section="footer">
+                <FooterComponent />
+              </div>
+            ) : null}
+            <EditorPreviewBridge isPreview={Boolean(isPreview)} themeDef={themeDef} />
           </div>
         </UIProvider>
       </CartProvider>

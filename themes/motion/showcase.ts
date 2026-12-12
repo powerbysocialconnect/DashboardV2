@@ -7,12 +7,12 @@ export const showcase: ThemeShowcase = {
   storeName: "Form Hour",
   products: [
     { name: "Arc Contour Legging", price: 58, image: `${IMG}/product-1.webp` },
-    { name: "Frame Rib Tank", price: 42, image: `${IMG}/card-1.webp` },
-    { name: "Tempo Short", price: 36, image: `${IMG}/card-2.webp` },
+    { name: "Frame Rib Tank", price: 42, image: `${IMG}/card-2.webp` },
+    { name: "Tempo Short", price: 36, image: `${IMG}/card-3.webp` },
   ],
   categories: [
     { name: "Leggings", image: `${IMG}/product-1.webp` },
-    { name: "Tops", image: `${IMG}/card-1.webp` },
-    { name: "Shorts", image: `${IMG}/card-2.webp` },
+    { name: "Tops", image: `${IMG}/card-2.webp` },
+    { name: "Shorts", image: `${IMG}/card-3.webp` },
   ],
 };

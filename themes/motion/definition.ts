@@ -131,7 +131,7 @@ const motionThemeBase: ThemeDefinition = {
       defaultEnabled: true,
       defaultTiles: [
         { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
-        { image: "/themes/motion/card-2.webp", title: "Best sellers", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+        { image: "/themes/motion/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
       ],
     }),
     createNewsletterSection({
@@ -143,16 +143,16 @@ const motionThemeBase: ThemeDefinition = {
     withFieldDefaults(
       createSocialGallerySection({
         defaultEnabled: true,
-        defaultHeading: "In the studio",
+        defaultHeading: "Follow us",
         defaultHandle: "",
         imageCount: 6,
       }),
       {
         image1: "/themes/motion/product-1.webp",
-        image2: "/themes/motion/card-1.webp",
-        image3: "/themes/motion/card-2.webp",
+        image2: "/themes/motion/card-2.webp",
+        image3: "/themes/motion/hero.webp",
         image4: "/themes/motion/card-3.webp",
-        image5: "/themes/motion/hero.webp",
+        image5: "/themes/motion/card-1.webp",
         image6: "/themes/motion/hero-mobile.webp",
       }
     ),

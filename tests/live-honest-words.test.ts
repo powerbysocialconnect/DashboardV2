@@ -567,44 +567,49 @@ test("Idempotency: applying the live filter twice equals once for every theme ru
   }
 });
 
-test("Motion promo: an edited tile is kept while the untouched demo tile is removed on live", () => {
+test("Motion promo: untouched demo tiles stay on live with neutral titles and photos", () => {
   const sections = [{
     id: "collection_promo", type: "collection_promo", enabled: true,
     tiles: [
       { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
-      { image: "/shop/my-own-photo.jpg", title: "Summer edit", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
-    ],
-  }];
-  const live = applyLiveHonestWords({ themeCode: "motion", sections })
-    .sections[0];
-  assert.equal(live.enabled, true);
-  assert.equal(live.tiles.length, 1);
-  assert.equal(live.tiles[0].title, "Summer edit");
-});
-
-test("Motion promo: all untouched demo tiles disable the section on live", () => {
-  const sections = [{
-    id: "collection_promo", type: "collection_promo", enabled: true,
-    tiles: [
-      { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
-      { image: "/themes/motion/card-2.webp", title: "Best sellers", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      { image: "/themes/motion/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
     ],
   }];
   const live = applyLiveHonestWords({ themeCode: "motion", sections }).sections[0];
-  assert.equal(live.enabled, false);
-  assert.deepEqual(live.tiles, []);
+  assert.equal(live.enabled, true);
+  assert.equal(live.tiles.length, 2);
+  assert.equal(live.tiles[0].image, "/themes/motion/card-1.webp");
+  assert.equal(live.tiles[0].title, "New arrivals");
+  assert.equal(live.tiles[1].image, "/themes/motion/card-2.webp");
+  assert.equal(live.tiles[1].title, "Shop all");
 });
 
-test("Gallery: photo only in a late slot keeps it enabled; an empty gallery is hidden", () => {
-  const withLate = applyLiveHonestWords({
-    themeCode: "glowing",
-    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Our studio", image12: "/shop/late.jpg" }],
+test("Motion promo: an edited tile stays as the merchant wrote it", () => {
+  const sections = [{
+    id: "collection_promo", type: "collection_promo", enabled: true,
+    tiles: [
+      { image: "/shop/my-own-photo.jpg", title: "Summer edit", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      { image: "/themes/motion/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+    ],
+  }];
+  const live = applyLiveHonestWords({ themeCode: "motion", sections }).sections[0];
+  assert.equal(live.tiles[0].title, "Summer edit");
+  assert.equal(live.tiles[0].image, "/shop/my-own-photo.jpg");
+  assert.equal(live.tiles[1].title, "Shop all");
+});
+
+test("Gallery: untouched Motion demo photos and the Follow us heading stay on live; a gallery with no photos is hidden", () => {
+  const demo = applyLiveHonestWords({
+    themeCode: "motion",
+    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Follow us", image1: "/themes/motion/product-1.webp", image3: "/themes/motion/hero.webp" }],
   }).sections[0];
-  assert.equal(withLate.enabled, true);
-  assert.equal(withLate.image12, "/shop/late.jpg");
+  assert.equal(demo.enabled, true);
+  assert.equal(demo.image1, "/themes/motion/product-1.webp");
+  assert.equal(demo.image3, "/themes/motion/hero.webp");
+  assert.equal(demo.heading, "Follow us");
   const empty = applyLiveHonestWords({
-    themeCode: "glowing",
-    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Our studio" }],
+    themeCode: "motion",
+    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Follow us" }],
   }).sections[0];
   assert.equal(empty.enabled, false);
 });

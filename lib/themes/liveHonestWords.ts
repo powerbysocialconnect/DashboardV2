@@ -425,11 +425,6 @@ export const THEME_SERVICE_FEATURE_SAMPLES: Record<string, SampleServiceFeatureI
   ],
 };
 
-/** Demo gallery photos from the theme defaults; untouched copies are dropped on a live store. */
-const SAMPLE_GALLERY_IMAGES: Record<string, string[]> = {
-  motion: ["/themes/motion/product-1.webp", "/themes/motion/card-1.webp", "/themes/motion/card-2.webp", "/themes/motion/card-3.webp", "/themes/motion/hero.webp", "/themes/motion/hero-mobile.webp"],
-};
-
 interface SamplePromoTileRule {
   match: {
     title: string;
@@ -442,8 +437,6 @@ interface SamplePromoTileRule {
     title: string;
     eyebrow?: string;
   };
-  /** true: the untouched demo tile is removed on a live store (no invented collections). */
-  hide?: boolean;
 }
 
 export const THEME_PROMO_TILE_RULES: Record<string, SamplePromoTileRule[]> = {
@@ -480,16 +473,6 @@ export const THEME_PROMO_TILE_RULES: Record<string, SamplePromoTileRule[]> = {
     },
   ],
   motion: [
-    {
-      match: { title: "new arrivals", buttonLabel: "shop now", buttonLink: "/collections/all", image: "/themes/motion/card-1.webp" },
-      replace: { title: "" },
-      hide: true,
-    },
-    {
-      match: { title: "best sellers", buttonLabel: "shop now", buttonLink: "/collections/all", image: "/themes/motion/card-2.webp" },
-      replace: { title: "" },
-      hide: true,
-    },
     {
       match: { title: "collection 1", buttonLabel: "shop now", buttonLink: "/collections/all", image: "" },
       replace: { title: "New arrivals" },
@@ -737,6 +720,9 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "delivery and discounts calculated at checkout.",
   // Drawer note defaults (cart): the current one and the retired "Shipping & taxes" wording
   "delivery calculated at checkout.",
+  "new arrivals",
+  "shop all",
+  "follow us",
   "shipping & taxes calculated at checkout.",
   "checkout",
   "preview only",
@@ -1135,15 +1121,9 @@ function sanitizeSectionForLive(
 
     case "collection_promo": {
       if (!isConfirmationHonoured(sectionType, section, "tiles") && Array.isArray(next.tiles)) {
-        // Drop untouched demo tiles marked hide; keep any tile the merchant edited.
-        const kept = next.tiles.filter((tile: any) => !matchSamplePromoTile(code, tile)?.hide);
-        if (kept.length === 0 && next.tiles.length > 0) {
-          next = { ...next, tiles: [], enabled: false };
-          break;
-        }
         next = {
           ...next,
-          tiles: kept.map((tile: any) => {
+          tiles: next.tiles.map((tile: any) => {
             const matched = matchSamplePromoTile(code, tile);
             if (!matched) return tile;
             return {
@@ -1158,13 +1138,8 @@ function sanitizeSectionForLive(
     }
 
     case "social_gallery": {
-      // Untouched demo photos are dropped on a live store; a gallery with no photos is hidden so its heading never shows alone.
-      const samples = SAMPLE_GALLERY_IMAGES[normalizeThemeCode(code)] ?? [];
-      for (let i = 1; i <= 12; i++) {
-        const key = `image${i}`;
-        if (samples.includes(String(next[key] ?? "").trim().toLowerCase())) next = { ...next, [key]: "" };
-      }
-      const hasImage = Array.from({ length: 12 }, (_, i) => i + 1).some((i) => Boolean(next[`image${i}`]));
+      // A gallery with no photos is hidden so its heading never shows alone. Demo photos stay.
+      const hasImage = Array.from({ length: 12 }, (_, k) => k + 1).some((k) => Boolean(next[`image${k}`]));
       if (!hasImage) next = { ...next, enabled: false };
       break;
     }

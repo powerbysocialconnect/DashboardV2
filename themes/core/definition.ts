@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -11,7 +12,7 @@ import {
  * Fully schema-driven: 11 shared tokens and section fields with defaults
  * matching the original Core storefront rendering.
  */
-export const coreTheme: ThemeDefinition = {
+const coreThemeBase: ThemeDefinition = {
   code: "core",
   name: "Core",
   version: 3,
@@ -90,6 +91,9 @@ export const coreTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const coreTheme: ThemeDefinition = withEditorMetadata(coreThemeBase);
 
 export const theme = coreTheme;
 export default coreTheme;

@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -30,7 +31,7 @@ function withFieldDefaults(
  * overlay-card hero, sage text strip, three-up product grid, square buttons.
  * Defaults come from the signed-off Stage 1 demo (themes-demo/motion/data.js).
  */
-export const motionTheme: ThemeDefinition = {
+const motionThemeBase: ThemeDefinition = {
   code: "motion",
   name: "Motion",
   version: 1,
@@ -219,6 +220,9 @@ export const motionTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const motionTheme: ThemeDefinition = withEditorMetadata(motionThemeBase);
 
 export const theme = motionTheme;
 export default motionTheme;

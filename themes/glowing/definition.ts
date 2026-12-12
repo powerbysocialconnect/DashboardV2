@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -79,7 +80,7 @@ function withEyebrow(section: ThemeSectionDefinition): ThemeSectionDefinition {
  * Fully token-driven with currency-neutral defaults. Defaults come from the
  * signed-off Aurelle demo (demo-data.json); all copy, images and links are editable.
  */
-export const glowingTheme: ThemeDefinition = {
+const glowingThemeBase: ThemeDefinition = {
   code: "glowing",
   name: "Glowing",
   version: 4,
@@ -329,6 +330,9 @@ export const glowingTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const glowingTheme: ThemeDefinition = withEditorMetadata(glowingThemeBase);
 
 export const theme = glowingTheme;
 export default glowingTheme;

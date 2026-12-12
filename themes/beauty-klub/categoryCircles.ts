@@ -50,7 +50,9 @@ export function circleItems(
     url: text(i?.url),
     initial: initialOf(text(i?.label)),
   }));
-  if (source === "custom") return own.slice(0, CIRCLE_MAX);
+  // A circle with neither a name nor a picture would draw an empty disc: leave it out.
+  const named = own.filter((i) => i.label || i.image);
+  if (source === "custom") return named.slice(0, CIRCLE_MAX);
   const mine = (Array.isArray(categories) ? categories : [])
     .filter((c) => text(c?.name) && text(c?.slug))
     .map((c) => ({
@@ -60,5 +62,5 @@ export function circleItems(
       url: `/collections/${text(c.slug)}`,
       fromCategory: true,
     }));
-  return (mine.length > 0 ? mine : own).slice(0, CIRCLE_MAX);
+  return (mine.length > 0 ? mine : named).slice(0, CIRCLE_MAX);
 }

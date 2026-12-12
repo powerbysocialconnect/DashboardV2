@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -130,7 +131,7 @@ function withFieldDefaults<T extends { fields: any[] }>(section: T, defaults: Re
   };
 }
 
-export const rosethimbleTheme: ThemeDefinition = {
+const rosethimbleThemeBase: ThemeDefinition = {
   code: "rosethimble",
   name: "Rosethimble",
   version: 1,
@@ -365,6 +366,9 @@ export const rosethimbleTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const rosethimbleTheme: ThemeDefinition = withEditorMetadata(rosethimbleThemeBase);
 
 export const theme = rosethimbleTheme;
 export default rosethimbleTheme;

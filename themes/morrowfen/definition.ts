@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -18,7 +19,7 @@ import {
  * Terracotta framed hero with an inset image, sage panels, serif headings and
  * square buttons. Defaults come from the signed-off Stage 1 demo.
  */
-export const morrowfenTheme: ThemeDefinition = {
+const morrowfenThemeBase: ThemeDefinition = {
   code: "morrowfen",
   name: "Morrow Fen",
   version: 1,
@@ -271,6 +272,9 @@ export const morrowfenTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const morrowfenTheme: ThemeDefinition = withEditorMetadata(morrowfenThemeBase);
 
 export const theme = morrowfenTheme;
 export default morrowfenTheme;

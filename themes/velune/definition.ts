@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -30,7 +31,7 @@ function withFieldDefaults(
  * split hero, lilac text strip, three-up product grid, pill buttons, serif headings.
  * Defaults come from the signed-off Stage 1 demo (themes-demo/velune/data.js).
  */
-export const veluneTheme: ThemeDefinition = {
+const veluneThemeBase: ThemeDefinition = {
   code: "velune",
   name: "Velune",
   version: 1,
@@ -236,6 +237,9 @@ export const veluneTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const veluneTheme: ThemeDefinition = withEditorMetadata(veluneThemeBase);
 
 export const theme = veluneTheme;
 export default veluneTheme;

@@ -1,3 +1,4 @@
+import { withBeautyKlubEditorMetadata } from "./editorMeta";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -137,12 +138,12 @@ function shelf(opts: {
         "Products to show",
         [
           ["latest", "Latest products"],
-          ["category", "A collection"],
+          ["category", "One of my categories"],
           ["manual", "Hand-picked products"],
         ],
         "latest"
       ),
-      { key: "categoryId", label: "Only show products from", type: "category", helpText: "Optional. Used when 'A collection' is chosen." },
+      { key: "categoryId", label: "Category", type: "category", hint: "Pick the category whose products you want to show." },
       { key: "productIds", label: "Hand-picked products", type: "product_multi", defaultValue: [] },
       num("offset", "Skip the first N products", opts.offset, 0, 200),
       num("limit", "Number of products", 4, 1, 12),
@@ -152,7 +153,7 @@ function shelf(opts: {
   };
 }
 
-export const beautyKlubTheme: ThemeDefinition = {
+const beautyKlubBase: ThemeDefinition = {
   code: "beauty-klub",
   name: "Beauty Klub",
   version: 1,
@@ -788,6 +789,9 @@ export const beautyKlubTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, Simple/Advanced levels and hints (themes/beauty-klub/editorMeta.ts). */
+export const beautyKlubTheme: ThemeDefinition = withBeautyKlubEditorMetadata(beautyKlubBase);
 
 export const theme = beautyKlubTheme;
 export default beautyKlubTheme;

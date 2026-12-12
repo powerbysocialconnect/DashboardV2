@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -19,7 +20,7 @@ import {
  * Ivory page, Didone serif headings, sand panels, flanked hero, ritual circles,
  * product carousel, scrolling announcement and pill buttons. Defaults come from the signed-off Stage 1 demo.
  */
-export const sableacreTheme: ThemeDefinition = {
+const sableacreThemeBase: ThemeDefinition = {
   code: "sableacre",
   name: "Sable Acre",
   version: 1,
@@ -290,6 +291,9 @@ export const sableacreTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const sableacreTheme: ThemeDefinition = withEditorMetadata(sableacreThemeBase);
 
 export const theme = sableacreTheme;
 export default sableacreTheme;

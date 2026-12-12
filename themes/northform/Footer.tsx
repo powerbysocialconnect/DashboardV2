@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function NorthformFooter() {
   const { store, footerPages, sections, currency } = useStorefront();
@@ -65,14 +66,12 @@ export default function NorthformFooter() {
           </div>
 
           <div className="md:col-span-7 flex flex-wrap gap-x-10 gap-y-4 md:justify-end items-start">
-            {(showPageLinks ? footerPages : []).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {(showPageLinks ? footerPages : []).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="text-[11px] uppercase tracking-[0.12em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             <Link
               href={getStoreLink("/collections/all")}

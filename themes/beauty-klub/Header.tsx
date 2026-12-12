@@ -77,7 +77,6 @@ function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode
             key={p.id || `${p.slug}-${i}`}
             page={p}
             allowDropdown
-            className={i === headerPages.length - 1 && s.highlightLast !== false ? "bk-nav-highlight" : undefined}
           />
         ))}
         {extras}

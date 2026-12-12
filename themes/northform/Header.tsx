@@ -8,6 +8,7 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function NorthformHeader() {
   const { store, headerPages, footerPages, sections } = useStorefront();
@@ -42,14 +43,13 @@ export default function NorthformHeader() {
           </button>
 
           <nav className="hidden md:flex items-center gap-6 min-w-0" aria-label={t.menu}>
-            {navPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {navPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)] hover:opacity-60 transition-opacity whitespace-nowrap"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             {navPages.length === 0 && (
               <Link

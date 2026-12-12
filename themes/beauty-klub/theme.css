@@ -307,6 +307,7 @@
 .bk-search-spin { animation: bk-search-spin 0.9s linear infinite; }
 @keyframes bk-search-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bk-search-spin { animation: none; } }
+.bk-search-results[data-refreshing="true"] { opacity: .45; transition: opacity .15s; pointer-events: none; }
 .bk-search-more { display: flex; justify-content: center; margin: 14px 0 4px; }
 .bk-search-more button { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 24px; border: 1px solid var(--pc-text); border-radius: var(--bk-btn-radius); background: transparent; color: var(--pc-text); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
 .bk-search-more button:hover:not(:disabled) { background: var(--pc-text); color: var(--pc-bg); }

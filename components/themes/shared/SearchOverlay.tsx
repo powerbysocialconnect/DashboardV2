@@ -3,7 +3,7 @@
 import { productPath } from "@/lib/products/handle";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, X } from "lucide-react";
+import { Loader2, ShoppingBag, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
@@ -46,6 +46,8 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
     : query.length > 1
       ? products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).slice(0, 6)
       : [];
+  // a new search is on its way: the earlier matches stay but are dimmed, and no count is shown for them
+  const refreshing = live && search.status === "loading" && filteredProducts.length > 0;
 
   const productHref = (product: { id: string; handle?: string | null }) => getStoreLink(productPath(product));
 
@@ -76,11 +78,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                 type="text"
                 placeholder={t.searchPlaceholder}
                 className="w-full bg-transparent border-none text-3xl md:text-8xl font-black tracking-tighter uppercase placeholder:text-[color-mix(in_srgb,var(--pc-text)_20%,transparent)] focus:outline-none focus:ring-0 py-8 pr-12"
-                style={{
-                  WebkitTextStroke: "1px var(--pc-text)",
-                  WebkitTextFillColor: "transparent",
-                  color: "transparent",
-                }}
+                style={{ color: "var(--pc-text)" }}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -120,14 +118,17 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                 </div>
               ) : query.length > 1 && filteredProducts.length > 0 ? (
                 <div>
-                {live && search.total > 0 ? (
+                {live && search.status === "ready" && search.total > 0 ? (
                   <p role="status" aria-live="polite" className="mb-8 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)]">
                     {search.total === 1 ? t.searchResultsCountOne : t.searchResultsCount.replace("{count}", String(search.total))}
                   </p>
                 ) : null}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                <div
+                  aria-busy={refreshing}
+                  className={cn("grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8 transition-opacity", refreshing && "opacity-40 pointer-events-none")}
+                >
                   {filteredProducts.map((product) => {
-                    const thumb = product.image_urls?.[0] || product.images?.[0];
+                    const thumb = product.image_urls?.[0] || product.image_url || product.images?.[0];
                     return (
                       <Link
                         key={product.id}
@@ -142,7 +143,11 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                               alt={product.name}
                               className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
                             />
-                          ) : null}
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_30%,transparent)]" aria-hidden="true">
+                              <ShoppingBag className="w-5 h-5" />
+                            </div>
+                          )}
                         </div>
                         <div className="flex flex-col">
                           <h4 className="text-[14px] md:text-[16px] font-bold text-[var(--pc-text)] uppercase tracking-tight leading-tight">

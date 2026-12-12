@@ -69,6 +69,8 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
   const total = live ? search.total : localHits.length;
   const shown = live ? serverHits : localHits.slice(0, max);
   const busy = live && search.status === "loading" && shown.length === 0;
+  // a new search is on its way: the earlier matches stay but are dimmed, and no count is shown for them
+  const refreshing = live && search.status === "loading" && shown.length > 0;
   const failed = live && search.status === "error";
 
   useEffect(() => {
@@ -125,21 +127,21 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
             </button>
           </form>
           <p className="bk-search-status" role="status" aria-live="polite">
-            {trimmed && !failed && total > 0 ? fill(str(total === 1 ? h.searchResultsTextOne || h.searchResultsText : h.searchResultsText), { count: total, query: trimmed }) : ""}
+            {trimmed && !failed && !refreshing && !busy && total > 0 ? fill(str(total === 1 ? h.searchResultsTextOne || h.searchResultsText : h.searchResultsText), { count: total, query: trimmed }) : ""}
           </p>
-          <div className="bk-search-results" id={resultsId}>
+          <div className="bk-search-results" id={resultsId} data-refreshing={refreshing ? "true" : undefined} aria-busy={refreshing || busy}>
             {busy ? (
               <p className="bk-search-state" role="status">
                 <Loader2 className="bk-search-spin" aria-hidden="true" />
-                Searching...
+                {str(h.searchLoadingText)}
               </p>
             ) : null}
             {failed ? (
               <div className="bk-search-empty" role="alert">
-                <p>Search is not working right now.</p>
+                <p>{str(h.searchErrorText)}</p>
                 <div className="bk-search-more">
                   <button type="button" onClick={search.retry}>
-                    Try again
+                    {str(h.searchRetryText)}
                   </button>
                 </div>
               </div>
@@ -181,7 +183,7 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
               <div className="bk-search-more">
                 <button type="button" onClick={search.loadMore} disabled={search.loadingMore}>
                   {search.loadingMore ? <Loader2 className="bk-search-spin" aria-hidden="true" /> : null}
-                  {search.moreFailed ? "Try again" : "Show more results"}
+                  {search.moreFailed ? str(h.searchRetryText) : str(h.searchMoreText)}
                 </button>
               </div>
             ) : null}

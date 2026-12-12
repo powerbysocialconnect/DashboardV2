@@ -13,7 +13,7 @@ const MAX_WORD_CHARS = 40;
 export function searchWords(raw: unknown): string[] {
   const text = String(raw ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/[*%_\\"(),]/g, " ")
+    .replace(/[*%_\\"(),{}]/g, " ")
     .slice(0, SEARCH_MAX_CHARS * 2)
     .replace(/\s+/g, " ")
     .trim()
@@ -23,16 +23,77 @@ export function searchWords(raw: unknown): string[] {
   return text.split(" ").filter(Boolean).slice(0, MAX_WORDS).map((w) => w.slice(0, MAX_WORD_CHARS));
 }
 
-/** One word as a "contains" pattern for the database, quoted for a PostgREST or-filter. */
-export function containsFilterValue(word: string): string {
-  // Words are already free of %, _, backslash and quotes; escape them anyway so this stays safe on its own.
-  const escaped = word.replace(/[\\%_]/g, (c) => `\\${c}`);
-  const quoted = `%${escaped}%`.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  return `"${quoted}"`;
+const WILD = "\u0001";
+const ACCENT_CAPABLE = /[aeioucnszy]/;
+const MAX_WILD_VARIANTS = 6;
+
+/** "Crème" -> "Creme" (also works on already plain text). */
+export function stripAccents(text: string): string {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
-/** The or-filter that matches a word in the product name or brand. */
-export function wordFilter(word: string): string {
-  const value = containsFilterValue(word);
-  return `name.ilike.${value},brand.ilike.${value}`;
+/** Quotes a ready pattern (wildcards already placed) for a PostgREST or-filter. */
+function quoteLike(escapedPattern: string): string {
+  return `"${escapedPattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** One word as a "contains" pattern for the database, quoted for a PostgREST or-filter. */
+export function containsFilterValue(word: string): string {
+  return quoteLike(`%${escapeLike(word)}%`);
+}
+
+/**
+ * The ways one typed word may appear in the text: as typed, without accents, and (for words of 4+
+ * letters) with one accent-capable letter replaced by a single-character wildcard, so "creme" also
+ * finds "Crème" without a database extension. Plain TypeScript, no schema or index needed.
+ */
+export function wordPatterns(word: string): string[] {
+  const plain = stripAccents(word);
+  const out = new Set<string>([word, plain]);
+  if (plain.length >= 4) {
+    const lower = plain.toLowerCase();
+    let added = 0;
+    for (let i = 0; i < lower.length && added < MAX_WILD_VARIANTS; i++) {
+      if (!ACCENT_CAPABLE.test(lower[i])) continue;
+      out.add(lower.slice(0, i) + WILD + lower.slice(i + 1));
+      added++;
+    }
+  }
+  return [...out];
+}
+
+function likeValue(pattern: string): string {
+  const escaped = pattern
+    .split(WILD)
+    .map(escapeLike)
+    .join(WILD)
+    .replace(new RegExp(WILD, "g"), "_");
+  return quoteLike(`%${escaped}%`);
+}
+
+/**
+ * The or-filter that matches a word in the product name, brand, category name (the text column) or
+ * tags (an exact tag), plus products placed directly in one of `categoryIds`.
+ */
+export function wordFilter(word: string, opts: { categoryIds?: string[] } = {}): string {
+  const parts: string[] = [];
+  for (const pattern of wordPatterns(word)) {
+    const value = likeValue(pattern);
+    parts.push(`name.ilike.${value}`, `brand.ilike.${value}`, `category.ilike.${value}`);
+  }
+  const tags = new Set([word, stripAccents(word), word.toLowerCase(), word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()]);
+  for (const tag of tags) parts.push(`tags.cs.{${quoteLike(tag)}}`);
+  if (opts.categoryIds?.length) parts.push(`category_id.in.(${opts.categoryIds.join(",")})`);
+  return parts.join(",");
+}
+
+/** Only used by the category lookup: the name of a category contains the word. */
+export function nameFilter(word: string): string {
+  return wordPatterns(word)
+    .map((pattern) => `name.ilike.${likeValue(pattern)}`)
+    .join(",");
 }

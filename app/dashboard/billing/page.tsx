@@ -27,7 +27,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   Check,
   X,
   MessageSquare,
@@ -177,8 +176,9 @@ export default function BillingPage() {
   }
 
   const daysLeft = trialDaysRemaining();
-  const rawPlan = (billing?.plan_name || "🌱 Starter Store").toLowerCase();
-  const currentPlan = rawPlan.includes("launch") ? "launch" : rawPlan.includes("premium") ? "premium" : rawPlan.includes("maintenance") ? "maintenance" : "starter";
+  const rawPlan = (billing?.plan_name || "").toLowerCase();
+  // No plan assigned: say so plainly instead of implying Starter.
+  const currentPlan = !rawPlan ? null : rawPlan.includes("launch") ? "launch" : rawPlan.includes("premium") ? "premium" : rawPlan.includes("maintenance") ? "maintenance" : "starter";
   const billingStatus = billing?.billing_status || null;
 
   if (loading) {
@@ -215,11 +215,11 @@ export default function BillingPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Current Plan</p>
-                <p className="mt-1 text-2xl font-bold capitalize">
-                  {currentPlan}
+                <p className={`mt-1 text-2xl font-bold${currentPlan ? " capitalize" : ""}`}>
+                  {currentPlan ?? "No plan yet"}
                 </p>
               </div>
-              <Sparkles className="h-5 w-5 text-primary" />
+              <CreditCard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
@@ -294,7 +294,7 @@ export default function BillingPage() {
                   <TableHead className="w-[200px]">Feature</TableHead>
                   <TableHead className="text-center">
                     <div className="flex flex-col items-center">
-                      <span>🚀 Launch</span>
+                      <span>Launch</span>
                       {currentPlan === "launch" && (
                         <Badge variant="secondary" className="mt-1 text-[10px]">
                           Current
@@ -304,7 +304,7 @@ export default function BillingPage() {
                   </TableHead>
                   <TableHead className="text-center">
                     <div className="flex flex-col items-center">
-                      <span>🌱 Starter</span>
+                      <span>Starter</span>
                       {currentPlan === "starter" && (
                         <Badge variant="secondary" className="mt-1 text-[10px]">
                           Current
@@ -314,7 +314,7 @@ export default function BillingPage() {
                   </TableHead>
                   <TableHead className="text-center">
                     <div className="flex flex-col items-center">
-                      <span>💎 Premium</span>
+                      <span>Premium</span>
                       {currentPlan === "premium" && (
                         <Badge variant="secondary" className="mt-1 text-[10px]">
                           Current
@@ -324,7 +324,7 @@ export default function BillingPage() {
                   </TableHead>
                   <TableHead className="text-center">
                     <div className="flex flex-col items-center">
-                      <span>🔧 Maintenance</span>
+                      <span>Maintenance</span>
                       {currentPlan === "maintenance" && (
                         <Badge variant="secondary" className="mt-1 text-[10px]">
                           Current

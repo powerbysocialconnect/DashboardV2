@@ -19,7 +19,6 @@ import {
   ChevronRight,
   ExternalLink,
   Loader2,
-  Sparkles,
   AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
@@ -302,17 +301,6 @@ export default function ThemePage() {
                     alt={`${theme.name} theme preview`}
                     className="h-full w-full object-cover object-top"
                   />
-                  {isLocked && (
-                    <div className="absolute top-2 left-2 flex items-center gap-1">
-                      <Badge
-                        variant="outline"
-                        className="border-amber-300 bg-amber-50/95 text-amber-800 backdrop-blur-sm"
-                      >
-                        <Lock className="mr-1 h-3 w-3" />
-                        Upgrade
-                      </Badge>
-                    </div>
-                  )}
                 </div>
 
                 <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
@@ -328,7 +316,7 @@ export default function ThemePage() {
 
                   <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
                     {theme.code !== "core" && (
-                      <Button asChild variant="outline" size="sm" className="shrink-0">
+                      <Button asChild variant="outline" size="sm" className="shrink-0 max-sm:w-full">
                         <a
                           href={`/theme-preview/${theme.code}?showcase=1`}
                           target="_blank"
@@ -342,9 +330,12 @@ export default function ThemePage() {
 
                     {isLocked ? (
                       <Button asChild size="sm" className="flex-1 whitespace-nowrap">
-                        <Link href="/dashboard/billing">
-                          <Sparkles className="mr-2 h-4 w-4" />
-                          Upgrade
+                        <Link
+                          href="/dashboard/billing"
+                          aria-label={`Get the ${tierLabel} plan to use ${theme.name}`}
+                        >
+                          <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Get {tierLabel}
                         </Link>
                       </Button>
                     ) : (

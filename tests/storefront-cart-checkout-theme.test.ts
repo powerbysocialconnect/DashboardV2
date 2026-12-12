@@ -65,6 +65,13 @@ for (const [name, page] of [["cart", cartPage], ["checkout", checkoutPage]] as c
   });
 }
 
+test("cart and checkout take text colour from the theme, not hard-coded black", () => {
+  for (const client of [cartClient, checkoutClient]) {
+    assert.doesNotMatch(client, /\\btext-black\\b/);
+    assert.doesNotMatch(client, /\\btext-gray-900\\b/);
+  }
+});
+
 test("checkout empty bag and product image use the same placeholder and page background as cart", () => {
   assert.doesNotMatch(checkoutClient, /bg-white min-h-screen/);
   assert.match(checkoutClient, /<ShoppingBag className="w-5 h-5" \/>/);

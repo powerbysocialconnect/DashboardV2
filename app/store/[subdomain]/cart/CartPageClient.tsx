@@ -111,7 +111,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
 
           {/* Main Content */}
           <div className="space-y-16">
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">
               &mdash; your bag
             </h1>
 
@@ -139,7 +139,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                   <tbody className="divide-y divide-black/[0.05]">
                     {items.map((item, idx) => (
                       <tr key={item.id} className="group">
-                        <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-black" style={{ verticalAlign: 'top' }}>
+                        <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
                           {String(idx + 1).padStart(2, '0')}
                         </td>
                         <td className="py-10 px-4">
@@ -154,7 +154,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               )}
                             </div>
                             <div className="space-y-1">
-                              <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-black hover:opacity-60 transition-opacity uppercase tracking-tight">
+                              <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                 {item.name}
                               </Link>
                               {(item as any).variant_name && (
@@ -186,22 +186,22 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         </td>
                         <td className="py-10 px-4" style={{ verticalAlign: 'top' }}>
                           <div className="flex items-center justify-center gap-4 text-gray-400 font-medium">
-                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="hover:text-black transition-colors">
+                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="hover:text-[var(--pc-text)] transition-colors">
                               <Minus className="w-4 h-4" />
                             </button>
-                            <span className="text-black font-bold tabular-nums">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="hover:text-black transition-colors">
+                            <span className="text-[var(--pc-text)] font-bold tabular-nums">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="hover:text-[var(--pc-text)] transition-colors">
                               <Plus className="w-4 h-4" />
                             </button>
                           </div>
                         </td>
                         <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
-                          <span className="text-[15px] font-bold text-black tabular-nums">
+                          <span className="text-[15px] font-bold text-[var(--pc-text)] tabular-nums">
                             {formatPrice(item.price * item.quantity, store.currency || 'GBP')}
                           </span>
                         </td>
                         <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
-                          <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-black transition-colors">
+                          <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-[var(--pc-text)] transition-colors">
                             <X className="w-5 h-5" />
                           </button>
                         </td>
@@ -220,7 +220,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         checked={showPromoInput}
                         onChange={(e) => setShowPromoInput(e.target.checked)}
                       />
-                      <label htmlFor="promo-toggle" className="text-[13px] font-bold text-black cursor-pointer select-none">I have a promocode</label>
+                      <label htmlFor="promo-toggle" className="text-[13px] font-bold text-[var(--pc-text)] cursor-pointer select-none">I have a promocode</label>
                     </div>
 
                     {showPromoInput && (
@@ -253,7 +253,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     <div className="space-y-4">
                       <div className="flex justify-between items-center text-[14px]">
                         <span className="text-gray-400 font-medium">Subtotal</span>
-                        <span className="text-black font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
+                        <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                       </div>
                       {quote.countries.length > 0 && !quote.nothingToShip && (
                         <div className="flex justify-between items-center gap-4 text-[14px]">
@@ -263,13 +263,13 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                             countries={quote.countries}
                             value={quotedCountry}
                             onChange={setShipCountry}
-                            className="min-h-[44px] max-w-[60%] bg-transparent text-right font-bold text-black outline-none cursor-pointer"
+                            className="min-h-[44px] max-w-[60%] bg-transparent text-right font-bold text-[var(--pc-text)] outline-none cursor-pointer"
                           />
                         </div>
                       )}
                       <div className="flex justify-between items-center text-[14px]">
                         <span className="text-gray-400 font-medium">Estimated delivery costs</span>
-                        <span className="text-black font-bold tabular-nums">
+                        <span className="text-[var(--pc-text)] font-bold tabular-nums">
                           {quote.error ? "—" : cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE"}
                         </span>
                       </div>
@@ -346,7 +346,7 @@ export default function CartPage({ shell = {} }: { shell?: Record<string, unknow
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <Loader2 className="h-8 w-8 animate-spin text-black" />
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pc-text)]" />
       </div>
     );
   }

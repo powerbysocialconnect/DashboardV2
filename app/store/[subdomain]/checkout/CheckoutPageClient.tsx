@@ -125,9 +125,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-8">
-           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">&mdash; your bag</h1>
+           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; your bag</h1>
            <p className="text-gray-400 text-lg">Your bag is currently empty.</p>
-           <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-black pb-1 font-bold text-sm tracking-widest uppercase text-black">
+           <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-black pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
              Continue shopping &mdash;
            </Link>
         </div>
@@ -161,7 +161,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
             {/* STEP 1: SHIPPING FORM */}
             {step === 'shipping' && (
               <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">&mdash; Shipping</h1>
+                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Shipping</h1>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                   <div className="space-y-1 border-b border-black/10 pb-2">
@@ -290,8 +290,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
             {step === 'payment' && (
               <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                   <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">&mdash; Payment</h1>
-                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-black transition-colors border-b border-transparent hover:border-black pb-0.5">Edit shipping</button>
+                   <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Payment</h1>
+                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-black pb-0.5">Edit shipping</button>
                 </div>
 
                 <div className="overflow-x-auto pt-4">
@@ -309,7 +309,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     <tbody className="divide-y divide-black/[0.05]">
                       {items.map((item, idx) => (
                         <tr key={item.id} className="group">
-                          <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-black" style={{ verticalAlign: 'top' }}>
+                          <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
                             {String(idx + 1).padStart(2, '0')}
                           </td>
                           <td className="py-10 px-4">
@@ -324,7 +324,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 )}
                               </div>
                               <div className="space-y-1">
-                                <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-black hover:opacity-60 transition-opacity uppercase tracking-tight">
+                                <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                   {item.name}
                                 </Link>
                                 <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">Ref: {item.product_id.split('-')[0].toUpperCase()}</p>
@@ -337,10 +337,10 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                             </span>
                           </td>
                           <td className="py-10 px-4 text-center" style={{ verticalAlign: 'top' }}>
-                            <span className="text-black font-bold tabular-nums text-[14px]">{item.quantity}</span>
+                            <span className="text-[var(--pc-text)] font-bold tabular-nums text-[14px]">{item.quantity}</span>
                           </td>
                           <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
-                            <span className="text-[15px] font-bold text-black tabular-nums">{formatPrice(item.price * item.quantity, store.currency || 'GBP')}</span>
+                            <span className="text-[15px] font-bold text-[var(--pc-text)] tabular-nums">{formatPrice(item.price * item.quantity, store.currency || 'GBP')}</span>
                           </td>
                         </tr>
                       ))}
@@ -376,7 +376,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                               checked={showPromoInput}
                               onChange={(e) => setShowPromoInput(e.target.checked)}
                             />
-                            <label htmlFor="promo-toggle" className="text-[13px] font-bold text-black cursor-pointer select-none">I have a promocode</label>
+                            <label htmlFor="promo-toggle" className="text-[13px] font-bold text-[var(--pc-text)] cursor-pointer select-none">I have a promocode</label>
                           </div>
 
                           {showPromoInput && (
@@ -435,11 +435,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               <div className="space-y-4 pt-8 border-t border-black/10">
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Subtotal</span>
-                  <span className="text-black font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
+                  <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Shipping</span>
-                  <span className="text-black font-bold tabular-nums">
+                  <span className="text-[var(--pc-text)] font-bold tabular-nums">
                     {selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
                   </span>
                 </div>
@@ -454,9 +454,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               </div>
 
               <div className="pt-6 border-t border-black flex justify-between items-baseline">
-                <span className="text-[16px] font-black uppercase tracking-tighter text-black">Total</span>
+                <span className="text-[16px] font-black uppercase tracking-tighter text-[var(--pc-text)]">Total</span>
                 <div className="text-right">
-                  <span className="text-3xl font-black tabular-nums tracking-tighter text-black">
+                  <span className="text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]">
                     {formatPrice(finalTotal, store.currency || 'GBP')}
                   </span>
                   <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Inc. VAT</p>
@@ -481,7 +481,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
             </div>
 
             <div className="px-4 py-8 border-l-2 border-black/5 space-y-4">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-black">Secure Checkout</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--pc-text)]">Secure Checkout</p>
                 <p className="text-[11px] text-gray-400 leading-relaxed font-medium">All transactions are processed securely via Stripe. Your data is protected under industry standards.</p>
             </div>
           </div>
@@ -518,7 +518,7 @@ export default function CheckoutPage({ shell = {} }: { shell?: Record<string, un
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <Loader2 className="h-8 w-8 animate-spin text-black" />
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pc-text)]" />
       </div>
     );
   }

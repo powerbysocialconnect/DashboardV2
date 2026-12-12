@@ -60,8 +60,8 @@ export function buildResolvedMenuItems(
       }
     } else if (row.link_type === "category") {
       const cat = row.target_id ? lookup.categories.get(row.target_id) : undefined;
-      if (cat && cat.active) {
-        resolvedHref = `/collections/${cat.slug || row.target_id}`;
+      if (cat && cat.active && cat.slug) {
+        resolvedHref = `/collections/${cat.slug}`;
       } else {
         targetMissing = true;
         missingReason = "Category missing";
@@ -186,9 +186,9 @@ async function loadTargetLookup(
       ])
     ),
     categories: new Map(
-      (categories ?? []).map((c: { id: string; slug?: string | null; active: boolean }) => [
+      (categories ?? []).map((c: { id: string; slug?: string | null; active?: boolean | null }) => [
         c.id,
-        { slug: c.slug ?? null, active: Boolean(c.active) },
+        { slug: c.slug?.trim() || null, active: c.active !== false },
       ])
     ),
     products: new Map(

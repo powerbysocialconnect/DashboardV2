@@ -106,7 +106,7 @@ export function filterSectionFields(
     }
 
     const level = inferFieldLevel(field);
-    if (mode === "simple" && level === "advanced") {
+    if (mode === "simple" && level === "advanced" && !field.required) {
       hiddenAdvancedCount += 1;
       continue;
     }

@@ -23,6 +23,8 @@ import type {
 import { ImageUploadField } from "./ImageUploadField";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
+import { LinkPicker } from "./LinkPicker";
+import { filterSectionFields, type EditorMode } from "@/lib/themes/fieldFiltering";
 import {
   BUTTON_STYLE_OPTIONS,
   getFontOptionsForValue,
@@ -41,6 +43,7 @@ function FieldInput({
   contextValues = {},
   tokenValues,
   uploadEndpoint,
+  storeId,
   sectionId = "theme",
   compact = false,
   currency = "GBP",
@@ -56,6 +59,7 @@ function FieldInput({
   /** Current theme colours, so an automatic section colour shows its real swatch. */
   tokenValues?: Record<string, unknown>;
   uploadEndpoint?: string;
+  storeId?: string;
   sectionId?: string;
   compact?: boolean;
   /** Store currency for product prices in the picker. */
@@ -153,6 +157,17 @@ function FieldInput({
       );
 
     case "url":
+      if (storeId) {
+        return (
+          <LinkPicker
+            storeId={storeId}
+            value={String(value ?? "")}
+            onChange={(next) => onChange(typeof next === "string" ? next : next.url)}
+            valueMode="url"
+            placeholder={placeholder || "Choose a page, category, product, or web address"}
+          />
+        );
+      }
       return (
         <Input
           type="url"
@@ -450,9 +465,11 @@ export function SectionFieldGroup({
   categories = [],
   products = [],
   uploadEndpoint,
+  storeId,
   tokenValues,
   currency = "GBP",
   productsEndpoint,
+  editorMode = "advanced",
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -461,11 +478,13 @@ export function SectionFieldGroup({
   categories?: { id: string; name: string }[];
   products?: PickerProduct[];
   uploadEndpoint?: string;
+  storeId?: string;
   tokenValues?: Record<string, unknown>;
   /** Store currency, shown on product prices in the picker. */
   currency?: string;
   /** Owner product search endpoint for the picker. */
   productsEndpoint?: string;
+  editorMode?: EditorMode;
 }) {
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
@@ -484,6 +503,12 @@ export function SectionFieldGroup({
   function shouldRenderField(fieldKey: string): boolean {
     return isSectionFieldVisible(section.fields, values, fieldKey);
   }
+
+  const filtered = filterSectionFields(
+    section.fields.filter((field) => shouldRenderField(field.key)),
+    values,
+    editorMode
+  );
 
   return (
     <div className="space-y-4">
@@ -521,14 +546,12 @@ export function SectionFieldGroup({
       )}
 
       <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
-        {section.fields
-          .filter((field) => shouldRenderField(field.key))
-          .map((field) => (
+        {filtered.visible.map((field) => {
+          const hint = field.hint || field.helpText;
+          return (
             <div key={field.key} className="space-y-1.5 mb-4">
               <Label className="text-sm font-medium">{field.label}</Label>
-              {field.helpText && (
-                <p className="text-[11px] text-muted-foreground">{field.helpText}</p>
-              )}
+              {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
               <FieldInput
                 field={field}
                 value={values[field.key] ?? field.defaultValue}
@@ -537,6 +560,7 @@ export function SectionFieldGroup({
                 contextValues={values}
                 tokenValues={tokenValues}
                 uploadEndpoint={uploadEndpoint}
+                storeId={storeId}
                 sectionId={section.id}
                 currency={currency}
                 productsEndpoint={productsEndpoint}
@@ -544,7 +568,8 @@ export function SectionFieldGroup({
                 onChange={(v) => onChange(field.key, v)}
               />
             </div>
-          ))}
+          );
+        })}
       </div>
     </div>
   );

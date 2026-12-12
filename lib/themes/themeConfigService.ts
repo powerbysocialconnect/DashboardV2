@@ -129,6 +129,41 @@ export async function loadStoreThemeEditorPayload(
     themeConfig?.homepage_layout
   );
 
+  // Resolve draft state if present (never leaks to live storefront)
+  const rawDraftSettings = (themeConfig?.draft_theme_settings ?? null) as
+    | (ThemeConfigData & { logoUrl?: string | null })
+    | null;
+  const rawDraftThemeCode =
+    typeof themeConfig?.draft_theme_code === "string" && themeConfig.draft_theme_code.trim()
+      ? themeConfig.draft_theme_code.trim()
+      : null;
+  const hasDraft = Boolean(rawDraftSettings || rawDraftThemeCode);
+  const draftThemeCode = hasDraft ? rawDraftThemeCode || themeCode : null;
+  const draftThemeDef = draftThemeCode ? getThemeByCode(draftThemeCode) || themeDef : null;
+  const draftSanitized =
+    hasDraft && draftThemeDef && rawDraftSettings
+      ? sanitizeStoredConfig(draftThemeDef, {
+          tokens: rawDraftSettings.tokens,
+          sections: rawDraftSettings.sections,
+        })
+      : null;
+  const draftResolvedConfig =
+    hasDraft && draftThemeDef
+      ? mergeThemeConfigWithDefaults(draftThemeDef, draftSanitized)
+      : null;
+  const draftSectionOrder =
+    hasDraft && draftThemeDef
+      ? extractStoredSectionOrder(
+          draftThemeDef,
+          rawDraftSettings,
+          themeConfig?.draft_homepage_layout
+        )
+      : null;
+  const draftLogoUrl =
+    hasDraft && rawDraftSettings && typeof rawDraftSettings.logoUrl === "string"
+      ? rawDraftSettings.logoUrl
+      : null;
+
   return {
     storeId: store.id,
     storeName: store.name,
@@ -145,6 +180,13 @@ export async function loadStoreThemeEditorPayload(
     categories: categories || [],
     products: products || [],
     currency: store.currency || "GBP",
+    hasDraft,
+    draftUpdatedAt: (themeConfig?.draft_updated_at as string | null) ?? null,
+    publishedAt: (themeConfig?.published_at as string | null) ?? null,
+    draftThemeCode,
+    draftResolvedConfig,
+    draftSectionOrder,
+    draftLogoUrl,
   };
 }
 
@@ -326,6 +368,8 @@ export async function saveStoreThemeEditorPayload(
     (configPayload.sections as Record<string, unknown>).site_content = existingSiteContent;
   }
 
+  const nowIso = new Date().toISOString();
+
   if (existing) {
     const { error } = await admin
       .from("store_theme_configs")
@@ -333,7 +377,12 @@ export async function saveStoreThemeEditorPayload(
         theme_code: themeDef.code,
         theme_settings: configPayload,
         homepage_layout: orderedHomepageLayout,
-        updated_at: new Date().toISOString(),
+        draft_theme_code: null,
+        draft_theme_settings: null,
+        draft_homepage_layout: null,
+        draft_updated_at: null,
+        published_at: nowIso,
+        updated_at: nowIso,
       })
       .eq("store_id", storeId);
 
@@ -344,6 +393,7 @@ export async function saveStoreThemeEditorPayload(
       theme_code: themeDef.code,
       theme_settings: configPayload,
       homepage_layout: orderedHomepageLayout,
+      published_at: nowIso,
     });
 
     if (error) throw error;
@@ -387,4 +437,301 @@ export async function saveStoreThemeEditorPayload(
   }
 
   return { ok: true, themeCode: themeDef.code, sectionOrder: normalizedOrder };
+}
+
+export type SaveThemeDraftResult =
+  | { ok: true; hasDraft: true; draftUpdatedAt: string; themeCode: string; sectionOrder: string[] }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      details?: ValidationError[];
+      requiresUpgrade?: boolean;
+      requiredPlan?: string;
+    };
+
+/**
+ * Saves theme edits strictly to draft_* columns on store_theme_configs.
+ * Never mutates published theme columns or stores.logo_url (logoUrl is kept in
+ * draft_theme_settings.logoUrl until publish).
+ */
+export async function saveStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  opts: {
+    storeId: string;
+    actorUserId: string;
+    isAdmin: boolean;
+    themeCode: unknown;
+    tokens?: Record<string, unknown>;
+    sections?: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+    logoUrl?: unknown;
+  }
+): Promise<SaveThemeDraftResult> {
+  const { storeId, isAdmin } = opts;
+
+  if (!opts.themeCode || typeof opts.themeCode !== "string") {
+    return { ok: false, status: 400, error: "themeCode is required" };
+  }
+
+  const normalizedThemeCode = opts.themeCode.toLowerCase().trim();
+  const themeDef = getThemeByCode(normalizedThemeCode);
+  if (!themeDef) {
+    return { ok: false, status: 400, error: `Unknown theme: ${opts.themeCode}` };
+  }
+
+  const { data: store } = await admin
+    .from("stores")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status")
+    .eq("id", storeId)
+    .maybeSingle();
+
+  if (!store) {
+    return { ok: false, status: 404, error: "Store not found" };
+  }
+
+  if (!isAdmin) {
+    const entitlements = await getStoreEntitlements(
+      admin,
+      storeId,
+      resolveStorePlan(store).slug
+    );
+    const requirements = await readThemePlanRequirements(admin, getAllThemes());
+    const access = getThemeAccess(
+      entitlements.planSlug,
+      themeDef.code,
+      requirements[themeDef.code]
+    );
+    if (!access.allowed) {
+      const requiredPlan = access.requiredPlan || "a higher plan";
+      return {
+        ok: false,
+        status: 403,
+        error: access.requiredPlan
+          ? `The ${themeDef.name} theme requires ${access.requiredPlan} or higher.`
+          : `The ${themeDef.name} theme is not included in your plan.`,
+        requiresUpgrade: true,
+        requiredPlan,
+      };
+    }
+  }
+
+  let nextLogoUrl: string | undefined;
+  if (opts.logoUrl !== undefined) {
+    if (opts.logoUrl === null || opts.logoUrl === "") {
+      nextLogoUrl = "";
+    } else if (typeof opts.logoUrl === "string") {
+      const trimmed = opts.logoUrl.trim();
+      if (trimmed.length > 0 && !SAFE_LOGO_URL_RE.test(trimmed)) {
+        return {
+          ok: false,
+          status: 422,
+          error: "Validation failed",
+          details: [
+            {
+              path: "logoUrl",
+              message: "Store Logo is not a valid URL (must start with / or http)",
+            },
+          ],
+        };
+      }
+      nextLogoUrl = trimmed;
+    } else {
+      return {
+        ok: false,
+        status: 422,
+        error: "Validation failed",
+        details: [{ path: "logoUrl", message: "Store Logo must be a string URL" }],
+      };
+    }
+  }
+
+  const validation = validateThemeConfig(themeDef, {
+    tokens: opts.tokens || {},
+    sections: opts.sections || {},
+  });
+
+  if (!validation.valid) {
+    return {
+      ok: false,
+      status: 422,
+      error: "Validation failed",
+      details: validation.errors,
+    };
+  }
+
+  const normalizedOrder = normalizeSectionOrder(themeDef, opts.sectionOrder);
+  const orderedDefs = orderThemeSections(themeDef, normalizedOrder);
+  const orderedHomepageLayout = orderedDefs.map((def) => ({
+    id: def.id,
+    type: def.type,
+    ...(validation.sanitized.sections[def.id] || {}),
+  }));
+
+  const { data: existing } = await admin
+    .from("store_theme_configs")
+    .select("id, theme_code, theme_settings")
+    .eq("store_id", storeId)
+    .maybeSingle();
+
+  const draftPayload: ThemeConfigData & { logoUrl?: string } = {
+    themeCode: themeDef.code,
+    version: themeDef.version,
+    tokens: validation.sanitized.tokens,
+    sections: validation.sanitized.sections,
+    sectionOrder: normalizedOrder,
+    ...(nextLogoUrl !== undefined ? { logoUrl: nextLogoUrl } : {}),
+  };
+
+  const nowIso = new Date().toISOString();
+
+  if (existing) {
+    const { error } = await admin
+      .from("store_theme_configs")
+      .update({
+        draft_theme_code: themeDef.code,
+        draft_theme_settings: draftPayload,
+        draft_homepage_layout: orderedHomepageLayout,
+        draft_updated_at: nowIso,
+      })
+      .eq("store_id", storeId);
+
+    if (error) throw error;
+  } else {
+    const { error } = await admin.from("store_theme_configs").insert({
+      store_id: storeId,
+      theme_code: "core",
+      theme_settings: {},
+      homepage_layout: [],
+      draft_theme_code: themeDef.code,
+      draft_theme_settings: draftPayload,
+      draft_homepage_layout: orderedHomepageLayout,
+      draft_updated_at: nowIso,
+    });
+
+    if (error) throw error;
+  }
+
+  return {
+    ok: true,
+    hasDraft: true,
+    draftUpdatedAt: nowIso,
+    themeCode: themeDef.code,
+    sectionOrder: normalizedOrder,
+  };
+}
+
+/**
+ * Publishes either an explicit validated body payload or the stored draft_* columns
+ * to the live published columns and syncs stores.logo_url. Always runs full schema
+ * validation and plan entitlement checks.
+ */
+export async function publishStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  opts: {
+    storeId: string;
+    actorUserId: string;
+    isAdmin: boolean;
+    body?: {
+      themeCode?: unknown;
+      tokens?: Record<string, unknown>;
+      sections?: Record<string, Record<string, unknown>>;
+      sectionOrder?: unknown;
+      logoUrl?: unknown;
+    } | null;
+  }
+): Promise<
+  | { ok: true; themeCode: string; sectionOrder: string[]; publishedAt: string }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      details?: ValidationError[];
+      requiresUpgrade?: boolean;
+      requiredPlan?: string;
+    }
+> {
+  const hasExplicitPayload = Boolean(
+    opts.body && typeof opts.body.themeCode === "string" && opts.body.themeCode.trim()
+  );
+
+  let payloadToPublish: {
+    themeCode: unknown;
+    tokens?: Record<string, unknown>;
+    sections?: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+    logoUrl?: unknown;
+  };
+
+  if (hasExplicitPayload && opts.body) {
+    payloadToPublish = {
+      themeCode: opts.body.themeCode,
+      tokens: opts.body.tokens,
+      sections: opts.body.sections,
+      sectionOrder: opts.body.sectionOrder,
+      logoUrl: opts.body.logoUrl,
+    };
+  } else {
+    const { data: existing } = await admin
+      .from("store_theme_configs")
+      .select("draft_theme_code, draft_theme_settings, draft_homepage_layout")
+      .eq("store_id", opts.storeId)
+      .maybeSingle();
+
+    const draftSettings = (existing?.draft_theme_settings ?? null) as
+      | (ThemeConfigData & { logoUrl?: string })
+      | null;
+    const draftCode = existing?.draft_theme_code || draftSettings?.themeCode;
+
+    if (!draftCode || !draftSettings) {
+      return { ok: false, status: 400, error: "No draft changes to publish." };
+    }
+
+    payloadToPublish = {
+      themeCode: draftCode,
+      tokens: draftSettings.tokens,
+      sections: draftSettings.sections as Record<string, Record<string, unknown>>,
+      sectionOrder: draftSettings.sectionOrder,
+      ...(draftSettings.logoUrl !== undefined ? { logoUrl: draftSettings.logoUrl } : {}),
+    };
+  }
+
+  const saved = await saveStoreThemeEditorPayload(admin, {
+    storeId: opts.storeId,
+    actorUserId: opts.actorUserId,
+    isAdmin: opts.isAdmin,
+    ...payloadToPublish,
+  });
+
+  if (!saved.ok) {
+    return saved;
+  }
+
+  return {
+    ok: true,
+    themeCode: saved.themeCode,
+    sectionOrder: saved.sectionOrder,
+    publishedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Discards unpublished draft_* columns without touching the live store.
+ */
+export async function discardStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  storeId: string
+): Promise<{ ok: true; hasDraft: false }> {
+  const { error } = await admin
+    .from("store_theme_configs")
+    .update({
+      draft_theme_code: null,
+      draft_theme_settings: null,
+      draft_homepage_layout: null,
+      draft_updated_at: null,
+    })
+    .eq("store_id", storeId);
+
+  if (error) throw error;
+  return { ok: true, hasDraft: false };
 }

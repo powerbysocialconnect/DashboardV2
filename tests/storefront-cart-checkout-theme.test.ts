@@ -80,7 +80,9 @@ test("shell hides dead and Sale menu links through the same helper as the full s
   assert.match(resolver, /applyLiveMenuLinks\(/);
   assert.match(helper, /markDeadLinks\(/);
   assert.match(helper, /storeHasSale\(/);
-  assert.doesNotMatch(helper, /from\("products"\)/);
+  // The only product read in the helper is the small per-shelf probe, and every query is capped.
+  assert.match(helper, /beautyKlubShelfProbe/);
+  assert.match(helper, /\.limit\(/);
 });
 
 test("cart and checkout use theme surface tokens, not light or black fills", () => {

@@ -5,7 +5,7 @@ import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
-import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
+import { applyLiveMenuLinks, beautyKlubShelfProbe } from "@/lib/storefront/liveMenus";
 
 /**
  * Theme shell only: config, header and footer pages. Reads no catalog products, so cart and
@@ -17,11 +17,15 @@ export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: 
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
 
+  const isBeautyKlub = (config.themeConfig?.theme_code as string | undefined) === "beauty-klub";
+  const probe = isBeautyKlub
+    ? await beautyKlubShelfProbe(supabase, config.store.id, (config.effectiveHomepageLayout as unknown as any[]) ?? [])
+    : null;
   const resolvedMenus = await applyLiveMenuLinks(
     supabase,
     config,
     await loadResolvedStoreMenus(supabase, config.store.id),
-    null
+    probe
   );
   return {
     config,

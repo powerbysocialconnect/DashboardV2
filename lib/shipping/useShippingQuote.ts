@@ -23,9 +23,11 @@ export interface ShippingQuoteState {
   error: string | null;
   /** Nothing in the bag needs delivery (digital only). */
   nothingToShip: boolean;
+  /** True only when the quote on screen was made for the bag as it is right now. Pay waits for it. */
+  settled: boolean;
 }
 
-const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: null, countries: [], destCountry: null, error: null, nothingToShip: false };
+const EMPTY: ShippingQuoteState = { loading: false, options: [], freeShipping: null, countries: [], destCountry: null, error: null, nothingToShip: false, settled: false };
 
 /**
  * Live shipping quote from /api/headless/stores/:id/shipping-quote — the same
@@ -40,6 +42,7 @@ export function useShippingQuote(input: {
   enabled?: boolean;
 }): ShippingQuoteState {
   const [state, setState] = useState<ShippingQuoteState>(EMPTY);
+  const [doneFor, setDoneFor] = useState<string | null>(null);
   const body = useMemo(
     () =>
       JSON.stringify({
@@ -49,6 +52,10 @@ export function useShippingQuote(input: {
       }),
     [input.items, input.country, input.postcode, input.discountCode]
   );
+
+  // The request carries no prices, but a repriced bag can change the delivery fee (free-over limits),
+  // so a price change must count as a new bag and ask for a fresh quote.
+  const key = useMemo(() => body + "|" + input.items.map((i) => i.price ?? "").join(","), [body, input.items]);
 
   useEffect(() => {
     if (!input.storeId || input.enabled === false) return;
@@ -64,7 +71,7 @@ export function useShippingQuote(input: {
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (data?.ok) {
-          setState({ loading: false, options: data.options || [], freeShipping: data.freeShipping ?? null, countries: data.countries || [], destCountry: data.dest?.country || null, error: null, nothingToShip: false });
+          setState({ loading: false, options: data.options || [], freeShipping: data.freeShipping ?? null, countries: data.countries || [], destCountry: data.dest?.country || null, error: null, nothingToShip: false, settled: false });
         } else {
           setState({
             loading: false,
@@ -74,17 +81,22 @@ export function useShippingQuote(input: {
             destCountry: data?.dest?.country || null,
             error: data?.reason === "nothing_to_ship" ? null : data?.message || data?.error?.message || "Could not calculate delivery.",
             nothingToShip: data?.reason === "nothing_to_ship",
+            settled: false,
           });
         }
+        setDoneFor(key);
       } catch {
-        if (!cancelled) setState({ ...EMPTY, error: "Could not calculate delivery." });
+        if (!cancelled) {
+          setState({ ...EMPTY, error: "Could not calculate delivery." });
+          setDoneFor(key);
+        }
       }
     }, 300);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [input.storeId, input.enabled, body]);
+  }, [input.storeId, input.enabled, body, key]);
 
-  return state;
+  return { ...state, settled: doneFor === key && !state.loading };
 }

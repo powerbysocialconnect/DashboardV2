@@ -6,6 +6,7 @@ import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMar
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import NorthformHeader from "./Header";
 import NorthformFooter from "./Footer";
+import NorthformSearchPanel from "./SearchPanel";
 import HeroEditorial from "./sections/hero-editorial";
 import FeaturedProductsEditorial from "./sections/featured_products-editorial";
 
@@ -38,6 +39,7 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={NorthformHeader}
       footer={NorthformFooter}
+      searchPanel={NorthformSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => {

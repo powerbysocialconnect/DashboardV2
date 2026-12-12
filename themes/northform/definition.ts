@@ -190,6 +190,7 @@ const northformThemeBase: ThemeDefinition = {
 
   uiStrings: {
     goToCheckout: "Proceed to Checkout",
+    searchPlaceholder: "Search products",
   },
 
   brandingSpec: {

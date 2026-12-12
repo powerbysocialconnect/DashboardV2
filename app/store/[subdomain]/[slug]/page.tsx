@@ -6,6 +6,11 @@ import { PageSectionsRenderer } from "@/components/themes/sections/SectionRender
 import type { StorePage } from "@/types/database";
 import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import {
+  resolveNewsletterAllowed,
+  stripNewsletterLink,
+  withoutNewsletterSections,
+} from "@/lib/themes/newsletterPlanLock";
 
 interface PageProps {
   params: Promise<{ subdomain: string; slug: string }>;
@@ -88,6 +93,12 @@ export default async function StorePageRoute(props: PageProps) {
 
   const page = pageData as StorePage;
 
+  // Newsletter in saved page content follows the same plan lock as the homepage.
+  const newsletterAllowed = await resolveNewsletterAllowed(store);
+  const pageSectionsForPlan = newsletterAllowed
+    ? page.content_json || []
+    : stripNewsletterLink(withoutNewsletterSections(page.content_json || []));
+
   return (
     <ThemeShell
       themeCode={config.themeConfig?.theme_code || "core"}
@@ -111,7 +122,7 @@ export default async function StorePageRoute(props: PageProps) {
       )}
 
       {/* Page Sections */}
-      <PageSectionsRenderer sections={page.content_json || []} />
+      <PageSectionsRenderer sections={pageSectionsForPlan} />
     </ThemeShell>
   );
 }

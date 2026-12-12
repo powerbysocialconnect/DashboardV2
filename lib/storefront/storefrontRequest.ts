@@ -9,6 +9,7 @@ import { resolveStorefront } from "./resolveStoreConfig";
 import { getStorefrontSessionRole } from "./storefrontSession";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { recordStorefrontPageView } from "@/lib/billing/usage";
+import { applyNewsletterLock, resolveNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
 
 const getSessionRole = cache(async (ownerId: string | null) =>
   getStorefrontSessionRole(
@@ -59,6 +60,11 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
   if (!access?.client) return null;
 
   const resolved = await resolveStorefront(access.client, access.store.id);
+  if (resolved) {
+    // Newsletter is decided on the server from the plan. A locked store never gets the section or the form link.
+    const allowed = await resolveNewsletterAllowed(access.store);
+    resolved.config = applyNewsletterLock(resolved.config, allowed);
+  }
   if (resolved && !access.ownerPreview) {
     const admin = createAdminClient();
     void recordStorefrontPageView(

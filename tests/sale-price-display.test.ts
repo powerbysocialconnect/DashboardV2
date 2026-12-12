@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getCardPrice, pickDefaultVariant, resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, pickDefaultVariant, quickAddLine, resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
 import { getEffectivePrice } from "@/lib/commerce/pricing";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -47,10 +47,13 @@ test("variant products price the same variant the product page opens on, includi
   assert.equal(resolveCompareAtPrice(product, pickDefaultVariant(product), NOW), card.wasPrice);
 });
 
-test("default variant rule matches the product page: default in stock, default, any in stock, first", () => {
+test("default variant rule: default in stock, any in stock, default, first", () => {
   const v = (id: string, extra: object) => ({ id, active: true, stock: 0, price: 1, ...extra });
-  assert.equal(pickDefaultVariant({ product_variants: [v("a", { stock: 3 }), v("b", { is_default: true })] }).id, "b");
+  assert.equal(pickDefaultVariant({ product_variants: [v("a", { stock: 3 }), v("b", { is_default: true, stock: 1 })] }).id, "b");
   assert.equal(pickDefaultVariant({ product_variants: [v("a", {}), v("b", { stock: 2 })] }).id, "b");
+  // a sold-out default never hides an option that is in stock
+  assert.equal(pickDefaultVariant({ product_variants: [v("a", { is_default: true }), v("b", { stock: 2 })] }).id, "b");
+  assert.equal(pickDefaultVariant({ product_variants: [v("a", { is_default: true }), v("b", {})] }).id, "a");
   assert.equal(pickDefaultVariant({ product_variants: [v("a", {}), v("b", {})] }).id, "a");
   assert.equal(pickDefaultVariant({ product_variants: [] }), null);
 });
@@ -74,5 +77,40 @@ test("every product list shows the effective price, not the raw one", () => {
   // the catalogue reads carry the variant sale price and default flag the rule needs
   for (const f of ["app/store/[subdomain]/collections/[collection]/page.tsx", "lib/storefront/resolveStoreConfig.ts"]) {
     assert.ok(/product_variants\(id, stock, active, is_default, price, compare_at_price, sale_price\)/.test(read(f)), f);
+  }
+});
+
+test("quick add and the cart upsell send the variant the card shows, with its effective price", () => {
+  const product = {
+    id: "p1",
+    name: "Serum",
+    price: 20,
+    sale_starts_at: running.sale_starts_at,
+    sale_ends_at: running.sale_ends_at,
+    product_variants: [
+      { id: "v-small", sku: "S", active: true, is_default: true, stock: 5, price: 25, sale_price: 19 },
+      { id: "v-large", sku: "L", active: true, stock: 5, price: 30 },
+    ],
+  };
+  const line = quickAddLine(product, "img.png", NOW);
+  assert.equal(line.variant_id, "v-small");
+  assert.equal(line.id, "v-small");
+  assert.equal(line.product_id, "p1");
+  assert.equal(line.variant_name, "S");
+  assert.equal(line.price, 19);
+  // a product with no variants adds the product itself
+  const plain = quickAddLine({ id: "p2", name: "Soap", price: 12 }, "", NOW);
+  assert.deepEqual({ id: plain.id, v: plain.variant_id, price: plain.price }, { id: "p2", v: null, price: 12 });
+  // every quick add goes through the helper; none builds a variant-less line by hand
+  for (const f of ["themes/northform/sections/featured_products-editorial.tsx", "components/themes/shared/CartDrawer.tsx"]) {
+    assert.ok(read(f).includes("quickAddLine("), f);
+  }
+  assert.ok(/getCardPrice\(pair\)/.test(read("themes/beauty-klub/CartDrawer.tsx")));
+});
+
+test("live search reads the variant id and default flag so it prices the same variant", () => {
+  assert.ok(/product_variants\(id, price, stock, active, is_default, compare_at_price, sale_price\)/.test(read("lib/storefront/searchProducts.ts")));
+  for (const f of ["app/store/[subdomain]/product/[id]/ProductDetailView.tsx", "themes/beauty-klub/ProductPage.tsx"]) {
+    assert.ok(read(f).includes("pickDefaultVariant(product)"), `${f} opens on the shared pick`);
   }
 });

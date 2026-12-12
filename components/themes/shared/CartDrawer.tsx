@@ -6,7 +6,7 @@ import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
-import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
@@ -296,16 +296,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                             </div>
                             <button
                               type="button"
-                              onClick={() =>
-                                addItem({
-                                  id: upsell.id,
-                                  product_id: upsell.id,
-                                  name: upsell.name,
-                                  price: upsellPrice.price,
-                                  image: img || "",
-                                  quantity: 1,
-                                })
-                              }
+                              onClick={() => addItem(quickAddLine(upsell, img || ""))}
                               className="min-w-[44px] min-h-[44px] px-4 inline-flex items-center justify-center border border-[var(--pc-text)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] hover:border-[var(--pc-accent)] transition-colors shrink-0"
                             >
                               Add

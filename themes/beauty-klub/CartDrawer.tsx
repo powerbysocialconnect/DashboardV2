@@ -36,6 +36,7 @@ export default function BeautyKlubCartDrawer() {
     setOrderNote,
     applyDiscount,
     removeDiscount,
+    discountApplies,
     updateQuantity,
     removeItem,
     addItem,
@@ -62,7 +63,7 @@ export default function BeautyKlubCartDrawer() {
   const shippingQuote = useShippingQuote({
     storeId: isPreview ? null : store?.id,
     items,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
     enabled: freeBarWanted && isCartOpen && items.length > 0,
   });
 

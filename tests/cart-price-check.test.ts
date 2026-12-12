@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
-import { evaluateCartDiscount, subtotalChanged, toCartPriceLines } from "../lib/commerce/cartPrices";
+import { evaluateCartDiscount, priceBag, subtotalChanged, toCartPriceLines } from "../lib/commerce/cartPrices";
 
 const PID = "11111111-1111-4111-8111-111111111111";
 const VID_S = "22222222-2222-4222-8222-222222222221";
@@ -105,7 +105,7 @@ test("checkout route: stale expected_subtotal answers 409 before any payment", (
 
 test("cart-prices route: server pricing only, no page-view record", () => {
   const src = read("app/api/headless/stores/[id]/cart-prices/route.ts");
-  assert.match(src, /buildCheckoutLines/);
+  assert.match(src, /priceBag/);
   assert.match(src, /evaluateCartDiscount/);
   assert.doesNotMatch(src, /page_views|pageview|track|insert\(/i);
   assert.doesNotMatch(src, /z\.object\(\{[^}]*\bprice\b/);
@@ -147,4 +147,104 @@ test("notice is a polite live region with a retry button", () => {
   assert.match(src, /aria-live="polite"/);
   assert.match(src, /Try again/);
   assert.match(src, /changed from/);
+});
+
+const PID2 = "33333333-3333-4333-8333-333333333333";
+const MISSING = "44444444-4444-4444-8444-444444444444";
+
+test("bag: a deleted product is named as a problem and the other line is still priced", () => {
+  const p = product({ sale_price: null, price: 12 });
+  const r = priceBag(
+    [{ productId: MISSING, quantity: 1 }, { productId: PID, quantity: 2 }] as any,
+    new Map([[p.id, p]]),
+    NOW
+  );
+  assert.equal(r.problems, 1);
+  assert.deepEqual([r.lines[0].unitAmount, r.lines[0].problem?.code], [null, "UNAVAILABLE"]);
+  assert.equal(r.lines[1].unitAmount, 12);
+  assert.equal(r.subtotal, 24);
+});
+
+test("bag: a removed variant and an unavailable product are both 'no longer available'", () => {
+  const p = product({ sale_price: null, product_variants: [{ id: VID_S, price: 25, sale_price: null, compare_at_price: null, stock: 5, active: true, product_variant_options: [] }] });
+  const hidden = product({ id: PID2, status: "draft", active: false });
+  const r = priceBag(
+    [{ productId: PID, variantId: VID_L, quantity: 1 }, { productId: PID2, quantity: 1 }] as any,
+    new Map([[p.id, p], [hidden.id, hidden]]),
+    NOW
+  );
+  assert.deepEqual(r.lines.map((l) => l.problem?.code), ["UNAVAILABLE", "UNAVAILABLE"]);
+});
+
+test("bag: not enough stock names the count left", () => {
+  const p = product({ sale_price: null, stock: 3 });
+  const r = priceBag([{ productId: PID, quantity: 5 }] as any, new Map([[p.id, p]]), NOW);
+  assert.equal(r.lines[0].problem?.code, "OUT_OF_STOCK");
+  assert.equal(r.lines[0].problem?.available, 3);
+});
+
+test("bag: the same item in two lines that together exceed stock flags the last line", () => {
+  const p = product({ sale_price: null, stock: 4 });
+  const r = priceBag([{ productId: PID, quantity: 3 }, { productId: PID, quantity: 3 }] as any, new Map([[p.id, p]]), NOW);
+  assert.equal(r.problems, 1);
+  assert.equal(r.lines[1].problem?.code, "OUT_OF_STOCK");
+  assert.equal(r.lines[0].unitAmount, 10);
+});
+
+test("discount: lowering 10% to 5% changes the amount the server expects", async () => {
+  const seen = await evaluateCartDiscount(adminWith(DISC), "s", "SAVE10", 24);
+  const lowered = await evaluateCartDiscount(adminWith({ ...DISC, value: 5, percentage: 5 }), "s", "SAVE10", 24);
+  assert.equal(seen.amount, 2.4);
+  assert.equal(lowered.amount, 1.2);
+  assert.equal(subtotalChanged(seen.amount, lowered.amount), true);
+  assert.deepEqual([lowered.type, lowered.value], ["percentage", 5]);
+});
+
+test("checkout route: a changed discount amount answers 409 with the new numbers", () => {
+  const src = read("app/api/headless/stores/[id]/checkout/route.ts");
+  assert.match(src, /expected_discount: z\.number\(\)[^\n]*optional\(\)/);
+  assert.match(src, /subtotalChanged\(expected_discount/);
+  assert.match(src, /PRICE_CHANGED[\s\S]{0,500}discount,/);
+  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
+    assert.match(read(f), /expected_discount:/);
+  }
+});
+
+test("price request: ten second limit ends in the error state with Try again", () => {
+  const src = read("packages/pixeo-theme-sdk/src/hooks/useCart.ts");
+  assert.match(src, /PRICE_CHECK_TIMEOUT_MS = 10000/);
+  assert.match(src, /new AbortController\(\)/);
+  assert.match(src, /signal: controller\.signal/);
+  assert.match(src, /clearTimeout\(timer\)/);
+  assert.match(src, /controller\.signal\.aborted \? PRICE_CHECK_SLOW/);
+});
+
+test("after a line problem the bag is rechecked once when it changes, not on network errors", () => {
+  const src = read("packages/pixeo-theme-sdk/src/hooks/useCart.ts");
+  assert.match(src, /priceStatus === 'problem'/);
+  assert.doesNotMatch(src, /priceStatus === 'error'[^\n]*refreshPrices\(\)/);
+});
+
+test("notice names the product, offers Remove, and never shows a raw id message", () => {
+  const src = read("components/themes/shared/PriceCheckNotice.tsx");
+  assert.match(src, /is no longer available\. Remove it to continue/);
+  assert.match(src, /data-testid="line-problem"/);
+  assert.match(src, /removeItem\(i\.id\)/);
+  assert.match(src, /export function focusPriceCheckNotice/);
+  assert.doesNotMatch(src, /was not found/);
+});
+
+test("after a 409 the notice is scrolled into view and focused; no-photo lines get the bag placeholder", () => {
+  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
+    assert.match(read(f), /applyServerPrices\(sentItems, data\.error\);[\s\S]{0,200}focusPriceCheckNotice/);
+  }
+  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.equal((co.match(/<img src=\{item\.image\}/g) || []).length, 2);
+  assert.equal((co.match(/\{item\.image \? \(/g) || []).length, 2);
+});
+
+test("bag size and a rejected code: quantity capped at 99, drawer follows discountApplies", () => {
+  assert.match(read("packages/pixeo-theme-sdk/src/hooks/useCart.ts"), /MAX_LINE_QUANTITY = 99/);
+  assert.match(read("components/themes/shared/CartDrawer.tsx"), /discount && discountApplies/);
+  assert.match(read("components/themes/shared/CartDrawer.tsx"), /discountApplies \? discount\?\.code/);
 });

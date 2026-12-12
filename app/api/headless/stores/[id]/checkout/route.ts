@@ -77,6 +77,8 @@ const CheckoutBodySchema = z.object({
    * server's own subtotal, so a price that changed meanwhile stops the payment (409 PRICE_CHANGED).
    */
   expected_subtotal: z.number().min(0).max(100000000).optional().nullable(),
+  /** Amount off the shopper was shown (0 when no code). Compared the same way, never used to charge. */
+  expected_discount: z.number().min(0).max(100000000).optional().nullable(),
 });
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note, expected_subtotal } =
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note, expected_subtotal, expected_discount } =
       parsed.data;
 
     // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
@@ -204,8 +206,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
     // The shopper pays what they were shown: if a price moved since, nothing starts and the
     // page gets the current prices to show before they press pay again.
-    if (expected_subtotal != null && subtotalChanged(expected_subtotal, built.subtotal)) {
-      const discount = discount_code ? await evaluateCartDiscount(supabase, storeId, discount_code, built.subtotal) : null;
+    // The amount off is compared too: the owner may change a code's rate while the page is open.
+    const currentDiscount = discount_code ? await evaluateCartDiscount(supabase, storeId, discount_code, built.subtotal) : null;
+    if (
+      expected_subtotal != null &&
+      (subtotalChanged(expected_subtotal, built.subtotal) ||
+        (expected_discount != null && subtotalChanged(expected_discount, currentDiscount?.valid ? currentDiscount.amount : 0)))
+    ) {
+      const discount = currentDiscount;
       return headlessJson(
         {
           error: {

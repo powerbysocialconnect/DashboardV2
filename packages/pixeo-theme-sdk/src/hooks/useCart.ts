@@ -34,16 +34,28 @@ export interface DiscountIssue {
   message: string | null;
 }
 
-export type PriceStatus = 'idle' | 'checking' | 'ok' | 'error';
+/** A line the server cannot sell right now (shown by name, with a way to remove it). */
+export interface LineProblem {
+  code: 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'OTHER';
+  available?: number | null;
+}
+
+/** 'problem' = the check worked but one or more lines cannot be bought; 'error' = the check itself failed. */
+export type PriceStatus = 'idle' | 'checking' | 'ok' | 'problem' | 'error';
 
 /** Shape returned by /cart-prices and by the checkout route's PRICE_CHANGED error. */
 export interface ServerPrices {
-  lines: { productId: string; variantId: string | null; unitAmount: number }[];
+  lines: { productId: string; variantId: string | null; unitAmount: number | null; problem?: LineProblem }[];
   subtotal?: number;
-  discount?: { code: string; valid: boolean; amount: number; minOrderAmount: number | null; message: string | null } | null;
+  discount?: { code: string; valid: boolean; amount: number; minOrderAmount: number | null; message: string | null; type?: string | null; value?: number | null } | null;
 }
 
+/** The server accepts at most 99 of one line; keep the bag inside that so a check never fails on the number. */
+export const MAX_LINE_QUANTITY = 99;
 const PRICE_CHECK_FAILED = 'We could not check the latest prices. Your bag is kept. Try again.';
+const PRICE_CHECK_SLOW = 'The price check is taking too long. Your bag is kept. Try again.';
+/** A price check that has not answered by now counts as failed, so Try again appears. */
+export const PRICE_CHECK_TIMEOUT_MS = 10000;
 
 const toCheckoutItem = (i: any) => ({
   productId: i.product_id,
@@ -76,6 +88,11 @@ interface CartContextType {
   pricesConfirmed: boolean;
   priceError: string | null;
   priceNotices: PriceNotice[];
+  /** Lines the server cannot sell right now, by line id. */
+  lineProblems: Record<string, LineProblem>;
+  /** Set when the owner changed the code's rate since the page was opened. */
+  discountNotice: string | null;
+  dismissDiscountNotice: () => void;
   dismissPriceNotice: (id: string) => void;
   /** Ask the server for current prices (one request); safe to call again for Try again. */
   refreshPrices: () => Promise<void>;
@@ -97,6 +114,8 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
   const [priceStatus, setPriceStatus] = useState<PriceStatus>('idle');
   const [priceError, setPriceError] = useState<string | null>(null);
   const [priceNotices, setPriceNotices] = useState<PriceNotice[]>([]);
+  const [lineProblems, setLineProblems] = useState<Record<string, LineProblem>>({});
+  const [discountNotice, setDiscountNotice] = useState<string | null>(null);
   const [serverDiscount, setServerDiscount] = useState<ServerPrices['discount']>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const itemsRef = useRef<CartItem[]>([]);
@@ -179,7 +198,7 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
       const existing = prev.find(i => i.id === item.id);
       const qtyToAdd = item.quantity || 1;
       if (existing) {
-        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + qtyToAdd } : i);
+        return prev.map(i => i.id === item.id ? { ...i, quantity: Math.min(MAX_LINE_QUANTITY, i.quantity + qtyToAdd) } : i);
       }
       return [...prev, { ...item, quantity: qtyToAdd }];
     });
@@ -194,7 +213,8 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
       removeItem(id);
       return;
     }
-    setItems(prev => prev.map(i => i.id === id ? { ...i, quantity } : i));
+    const capped = Math.min(MAX_LINE_QUANTITY, Math.floor(quantity) || 1);
+    setItems(prev => prev.map(i => i.id === id ? { ...i, quantity: capped } : i));
   }, [removeItem]);
 
   const applyDiscount = useCallback(async (code: string, storeId: string) => {
@@ -222,8 +242,12 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
     setDiscount(null);
     setOrderNote('');
     setPriceNotices([]);
+    setLineProblems({});
+    setDiscountNotice(null);
     setPriceStatus('idle');
   }, []);
+
+  const dismissDiscountNotice = useCallback(() => setDiscountNotice(null), []);
 
   const dismissPriceNotice = useCallback((id: string) => {
     setPriceNotices(prev => prev.filter(n => n.id !== id));
@@ -233,9 +257,12 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
   // so lines edited or added meanwhile are left alone.
   const applyServerPrices = useCallback((sent: CartItem[], data: ServerPrices) => {
     const byId = new Map<string, number>();
+    const problems: Record<string, LineProblem> = {};
     sent.forEach((s, idx) => {
       const line = data.lines?.[idx];
-      if (line && Number.isFinite(line.unitAmount)) byId.set(s.id, line.unitAmount);
+      if (!line) return;
+      if (line.problem) problems[s.id] = line.problem;
+      else if (typeof line.unitAmount === 'number' && Number.isFinite(line.unitAmount)) byId.set(s.id, line.unitAmount);
     });
     const notices: PriceNotice[] = [];
     for (const item of itemsRef.current) {
@@ -257,8 +284,17 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
       return next;
     });
     setServerDiscount(data.discount ?? null);
+    // The owner may have changed the code's rate; keep the current one so the total matches the server.
+    const sd = data.discount;
+    const stored = discountRef.current;
+    if (sd && stored && sd.code.toUpperCase() === String(stored.code || '').toUpperCase() && sd.type && typeof sd.value === 'number'
+        && (stored.type !== sd.type || Number(stored.value) !== sd.value)) {
+      setDiscount({ ...stored, type: sd.type, value: sd.value });
+      setDiscountNotice(`The code ${stored.code} now takes ${sd.type === 'percentage' ? `${sd.value}%` : 'a different amount'} off.`);
+    }
+    setLineProblems(problems);
     setPriceError(null);
-    setPriceStatus('ok');
+    setPriceStatus(Object.keys(problems).length > 0 ? 'problem' : 'ok');
   }, []);
 
   const refreshPrices = useCallback(async () => {
@@ -272,24 +308,27 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
     setPriceStatus('checking');
     setPriceError(null);
     setCheckedIds(new Set());
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PRICE_CHECK_TIMEOUT_MS);
     try {
       const res = await fetch(`/api/headless/stores/${storeId}/cart-prices`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: sent.map(toCheckoutItem), discount_code: discountRef.current?.code || null }),
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok && Array.isArray(data.lines)) {
         applyServerPrices(sent, data);
       } else {
-        const msg = res.status >= 500 ? null : data?.error?.message;
-        setPriceError(typeof msg === 'string' && msg.trim() ? msg : PRICE_CHECK_FAILED);
+        setPriceError(PRICE_CHECK_FAILED);
         setPriceStatus('error');
       }
     } catch {
-      setPriceError(PRICE_CHECK_FAILED);
+      setPriceError(controller.signal.aborted ? PRICE_CHECK_SLOW : PRICE_CHECK_FAILED);
       setPriceStatus('error');
     } finally {
+      clearTimeout(timer);
       inFlight.current = false;
     }
   }, [storeId, applyServerPrices]);
@@ -314,13 +353,16 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
     pricesConfirmed,
     priceError,
     priceNotices,
+    lineProblems,
+    discountNotice,
+    dismissDiscountNotice,
     dismissPriceNotice,
     refreshPrices,
     applyServerPrices,
     discountApplies,
     discountIssue,
     isHydrated,
-  }), [items, subtotal, discount, total, itemCount, orderNote, addItem, removeItem, updateQuantity, clearCart, applyDiscount, removeDiscount, priceStatus, pricesConfirmed, priceError, priceNotices, dismissPriceNotice, refreshPrices, applyServerPrices, discountApplies, discountIssue, isHydrated]);
+  }), [items, subtotal, discount, total, itemCount, orderNote, addItem, removeItem, updateQuantity, clearCart, applyDiscount, removeDiscount, priceStatus, pricesConfirmed, priceError, priceNotices, lineProblems, discountNotice, dismissDiscountNotice, dismissPriceNotice, refreshPrices, applyServerPrices, discountApplies, discountIssue, isHydrated]);
 
   return React.createElement(CartContext.Provider, { value }, children);
 }
@@ -336,12 +378,16 @@ export function useCart() {
 /**
  * Checks the bag's prices with the server once each time the bag, cart page or checkout opens
  * (pass `open` for a drawer; a page passes nothing). A line added while it is open is checked
- * too. A failed check stays failed until the shopper presses Try again.
+ * too. A failed check stays failed until the shopper presses Try again. After a line problem
+ * (deleted product, not enough stock) the bag is checked once more when the shopper changes it,
+ * so removing the line clears the message; a network failure never retries by itself.
  */
 export function usePriceCheckOnOpen(open: boolean = true) {
   const { refreshPrices, isHydrated, items, pricesConfirmed, priceStatus } = useCart();
   const openedRef = useRef(false);
+  const checkedSig = useRef('');
   const count = items.length;
+  const sig = items.map(i => `${i.id}:${i.quantity}`).join('|');
   useEffect(() => {
     if (!open) {
       openedRef.current = false;
@@ -350,9 +396,18 @@ export function usePriceCheckOnOpen(open: boolean = true) {
     if (!isHydrated || count === 0) return;
     if (!openedRef.current) {
       openedRef.current = true;
+      checkedSig.current = sig;
       void refreshPrices();
       return;
     }
-    if (priceStatus === 'ok' && !pricesConfirmed) void refreshPrices();
-  }, [open, isHydrated, count, pricesConfirmed, priceStatus, refreshPrices]);
+    if (priceStatus === 'ok' && !pricesConfirmed) {
+      checkedSig.current = sig;
+      void refreshPrices();
+      return;
+    }
+    if (priceStatus === 'problem' && sig !== checkedSig.current) {
+      checkedSig.current = sig;
+      void refreshPrices();
+    }
+  }, [open, isHydrated, count, sig, pricesConfirmed, priceStatus, refreshPrices]);
 }

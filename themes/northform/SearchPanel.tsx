@@ -29,7 +29,6 @@ export default function NorthformSearchPanel() {
       aria-modal="true"
       aria-label={t.searchProducts}
       data-search-panel="northform"
-      onKeyDown={s.onKeyDown}
       className="fixed inset-0 z-[100]"
     >
       <div
@@ -154,7 +153,12 @@ export default function NorthformSearchPanel() {
                         </span>
                         <span className="flex items-start justify-between gap-2 pt-3 text-[11px] leading-snug text-[var(--pc-text)]">
                           <span className="line-clamp-2 min-w-0 group-hover:opacity-70">{item.name}</span>
-                          <span className="whitespace-nowrap font-semibold tabular-nums">{formatPrice(item.basePrice, s.currency)}</span>
+                          <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
+                            <span className="font-semibold">{formatPrice(item.price, s.currency)}</span>
+                            {item.compareAt !== null ? (
+                              <span className="text-[10px] font-normal text-[var(--pc-muted)] line-through">{formatPrice(item.compareAt, s.currency)}</span>
+                            ) : null}
+                          </span>
                         </span>
                       </Link>
                     </li>

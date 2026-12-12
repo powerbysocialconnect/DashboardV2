@@ -31,7 +31,6 @@ export default function VeluneSearchPanel() {
       aria-modal="true"
       aria-labelledby={titleId}
       data-search-panel="velune"
-      onKeyDown={s.onKeyDown}
       className={cn(
         "fixed inset-0 z-[100] flex h-[100dvh] flex-col bg-[var(--pc-bg)] transition-opacity duration-300 motion-reduce:transition-none md:flex-row",
         s.entered ? "opacity-100" : "opacity-0"

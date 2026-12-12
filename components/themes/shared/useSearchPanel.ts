@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { productPath } from "@/lib/products/handle";
 import { resolveImage, resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
 import { deriveSearchView, nextFocusIndex, fillCount } from "@/lib/storefront/searchPanelState";
@@ -17,9 +17,8 @@ export interface SearchPanelItem {
   name: string;
   href: string;
   image: string;
+  /** What the shopper pays now (sale price when a sale is running). */
   price: number;
-  /** The product's own price, as the product cards of some themes show it. */
-  basePrice: number;
   compareAt: number | null;
 }
 
@@ -65,7 +64,6 @@ export function useSearchPanel() {
           href: getStoreLink(productPath(p)),
           image: resolveImage(p),
           price,
-          basePrice: Number(p.price) || 0,
           compareAt: was && was > price ? was : null,
         };
       }),
@@ -96,8 +94,11 @@ export function useSearchPanel() {
     };
   }, [open]);
 
-  const onKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLElement>) => {
+  // Esc and the Tab trap listen on the document while the panel is open, so they still work when
+  // focus has fallen to the page (a click on blank space, or a button that was just disabled).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
         close();
@@ -105,21 +106,20 @@ export function useSearchPanel() {
       }
       if (e.key !== "Tab") return;
       const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((n) => n.offsetParent !== null);
-      const current = nodes.indexOf(document.activeElement as HTMLElement);
+      const active = document.activeElement;
+      const current = nodes.indexOf(active as HTMLElement);
       const next = nextFocusIndex(nodes.length, current, e.shiftKey);
       if (next < 0) return;
       // Tab moves on its own inside the panel; only the ends (or focus outside the panel) wrap.
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      const active = document.activeElement;
       const outside = current < 0;
-      if (outside || (e.shiftKey && active === first) || (!e.shiftKey && active === last)) {
+      if (outside || (e.shiftKey && active === nodes[0]) || (!e.shiftKey && active === nodes[nodes.length - 1])) {
         e.preventDefault();
         nodes[next]?.focus();
       }
-    },
-    [close]
-  );
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, close]);
 
   const countText = view.showCount ? fillCount(total === 1 ? t.searchResultsCountOne : t.searchResultsCount, total) : "";
 
@@ -143,6 +143,5 @@ export function useSearchPanel() {
     retry: search.retry,
     panelRef,
     inputRef,
-    onKeyDown,
   };
 }

@@ -102,3 +102,10 @@ test("focus stays inside the panel: Tab and Shift+Tab wrap", () => {
 test("the count line fills in the number", () => {
   assert.equal(fillCount("{count} results", 12), "12 results");
 });
+
+test("Esc and the Tab trap listen on the document, so they work when focus is on the page", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync("components/themes/shared/useSearchPanel.ts", "utf8");
+  assert.match(src, /document\.addEventListener\("keydown"/);
+  assert.match(src, /document\.removeEventListener\("keydown"/);
+});

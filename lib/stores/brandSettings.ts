@@ -16,6 +16,12 @@ export const STORE_NAME_MAX = 80;
 /** Key inside stores.branding (JSON) that holds the browser icon address. */
 export const BROWSER_ICON_KEY = "faviconUrl";
 
+/**
+ * Key inside stores.branding (JSON): true only when the owner said "My prices include VAT".
+ * Missing or anything else means off, so no VAT wording shows to shoppers.
+ */
+export const PRICES_INCLUDE_VAT_KEY = "pricesIncludeVat";
+
 const SAFE_IMAGE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 const MAX_IMAGE_URL_LENGTH = 2048;
 
@@ -64,6 +70,20 @@ export function cleanImageUrl(
   return { ok: true, value };
 }
 
+/** True only for an explicit `true`; a missing key, null or any other value is off. */
+export function readPricesIncludeVat(branding: unknown): boolean {
+  return asRecord(branding)[PRICES_INCLUDE_VAT_KEY] === true;
+}
+
+/**
+ * The VAT words under a shopper's total: null (nothing at all) unless the owner turned the
+ * setting on. Wording only; it never changes a price or total.
+ */
+export function vatNote(branding: unknown, page: "cart" | "checkout"): string | null {
+  if (!readPricesIncludeVat(branding)) return null;
+  return page === "cart" ? "Including VAT" : "Inc. VAT";
+}
+
 /** Browser icon saved for the store, if any. */
 export function readBrowserIcon(branding: unknown): string {
   const value = asRecord(branding)[BROWSER_ICON_KEY];
@@ -107,6 +127,8 @@ export function planBrandUpdate(current: BrandStoreRow, body: unknown): BrandUpd
   const input = asRecord(body);
   const update: Record<string, unknown> = {};
   const fields: string[] = [];
+  // Both branding keys share one object, so build it once and keep every other key as it is.
+  const nextBranding = { ...asRecord(current.branding) };
 
   if (Object.hasOwn(input, "name")) {
     const name = cleanStoreName(input.name);
@@ -125,11 +147,20 @@ export function planBrandUpdate(current: BrandStoreRow, body: unknown): BrandUpd
   if (Object.hasOwn(input, "faviconUrl")) {
     const icon = cleanImageUrl(input.faviconUrl, "Browser icon");
     if (!icon.ok) return icon;
-    const nextBranding = { ...asRecord(current.branding) };
     if (icon.value) nextBranding[BROWSER_ICON_KEY] = icon.value;
     else delete nextBranding[BROWSER_ICON_KEY];
     update.branding = nextBranding;
     fields.push("browserIcon");
+  }
+
+  if (Object.hasOwn(input, "pricesIncludeVat")) {
+    if (typeof input.pricesIncludeVat !== "boolean") {
+      return { ok: false, error: "Prices include VAT must be on or off." };
+    }
+    if (input.pricesIncludeVat) nextBranding[PRICES_INCLUDE_VAT_KEY] = true;
+    else delete nextBranding[PRICES_INCLUDE_VAT_KEY];
+    update.branding = nextBranding;
+    fields.push("pricesIncludeVat");
   }
 
   if (Object.hasOwn(input, "socialLinks")) {

@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { CountrySelect } from "@/components/dashboard/shipping/CountrySelect";
+import { readPricesIncludeVat } from "@/lib/stores/brandSettings";
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
 import {
   INVENTORY_POLICIES,
@@ -241,6 +242,19 @@ export function ProductFieldsCards({
   const barcode = useWatch({ control, name: "barcode" }) as string | undefined;
   const trackInventory = useWatch({ control, name: "track_inventory" }) as boolean | undefined;
   const [brands, setBrands] = useState<string[]>([]);
+  // Off until the owner turns on "My prices include VAT" in Settings; a failed read stays off.
+  const [pricesIncludeVat, setPricesIncludeVat] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from("stores").select("branding").eq("id", storeId).maybeSingle();
+      if (!cancelled) setPricesIncludeVat(readPricesIncludeVat(data?.branding));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, storeId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -487,7 +501,7 @@ export function ProductFieldsCards({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className={`text-xs ${ui.muted}`}>Stored for your records. Prices are shown including VAT.</p>
+                <p className={`text-xs ${ui.muted}`}>Stored for your records.{pricesIncludeVat ? " Prices are shown including VAT." : ""}</p>
                 <FormMessage />
               </FormItem>
             )}

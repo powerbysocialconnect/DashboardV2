@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { vatNote } from "@/lib/stores/brandSettings";
 import { readErrorMessage } from "@/lib/apiErrorMessage";
 
 /**
@@ -312,7 +313,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         <span className="flex items-center justify-end h-10 text-4xl font-bold tabular-nums tracking-tighter" data-testid="cart-total">
                           {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Calculating...</span>}
                         </span>
-                        <p className="text-[10px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Including VAT</p>
+                        {vatNote(store?.branding, "cart") && <p className="text-[10px] text-gray-400 mt-1 uppercase tracking-widest font-bold" data-testid="cart-vat-note">{vatNote(store?.branding, "cart")}</p>}
                       </div>
                     </div>
 

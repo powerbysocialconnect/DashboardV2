@@ -5,7 +5,7 @@ import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { themeHasFooter } from "@/lib/themes/merchantBrandingSchema";
-import { planBrandUpdate, readBrowserIcon, readSocialLinks } from "@/lib/stores/brandSettings";
+import { planBrandUpdate, readBrowserIcon, readPricesIncludeVat, readSocialLinks } from "@/lib/stores/brandSettings";
 
 /**
  * Brand and logo: store name, logo, browser icon and social links.
@@ -42,6 +42,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       name: store.name || "",
       logoUrl: store.logo_url || "",
       faviconUrl: readBrowserIcon(store.branding),
+      pricesIncludeVat: readPricesIncludeVat(store.branding),
       socialLinks: readSocialLinks(store.social_links),
       hasFooter: themeDef ? themeHasFooter(themeDef) : true,
       themeCode,

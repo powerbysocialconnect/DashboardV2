@@ -35,6 +35,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { OrderNotesCard } from "@/components/dashboard/settings/OrderNotesCard";
+import { PricesIncludeVatCard } from "@/components/dashboard/settings/PricesIncludeVatCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
   publishStoreStatusChange,
@@ -531,6 +532,8 @@ export default function SettingsPage() {
       </Card>
 
       {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
+
+      {store && !isSiteModeStore(store) && <PricesIncludeVatCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard

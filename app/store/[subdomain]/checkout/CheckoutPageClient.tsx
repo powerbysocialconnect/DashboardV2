@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { vatNote } from "@/lib/stores/brandSettings";
 import { readErrorMessage } from "@/lib/apiErrorMessage";
 
 /**
@@ -492,7 +493,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                   <span className="flex items-center justify-end h-9 text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]" data-testid="checkout-total">
                     {shippingPending ? <span className="text-sm tracking-normal text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Calculating...</span> : formatPrice(finalTotal, store.currency || 'GBP')}
                   </span>
-                  <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Inc. VAT</p>
+                  {vatNote(store?.branding, "checkout") && <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold" data-testid="checkout-vat-note">{vatNote(store?.branding, "checkout")}</p>}
                 </div>
               </div>
 

@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { planBrandUpdate, readPricesIncludeVat, vatNote } from "@/lib/stores/brandSettings";
+
+const read = (p: string) => readFileSync(p, "utf8");
+const store = { name: "Kai", branding: { accentColor: "#111111", faviconUrl: "/i.png" } };
+
+test("VAT wording is off when the value is missing or not exactly true", () => {
+  for (const branding of [undefined, null, {}, { pricesIncludeVat: false }, { pricesIncludeVat: "true" }, { pricesIncludeVat: 1 }, []]) {
+    assert.equal(readPricesIncludeVat(branding), false);
+    assert.equal(vatNote(branding, "cart"), null);
+    assert.equal(vatNote(branding, "checkout"), null);
+  }
+});
+
+test("VAT wording is on only for an explicit true", () => {
+  assert.equal(vatNote({ pricesIncludeVat: true }, "cart"), "Including VAT");
+  assert.equal(vatNote({ pricesIncludeVat: true }, "checkout"), "Inc. VAT");
+});
+
+test("saving the setting keeps every other branding key", () => {
+  const on = planBrandUpdate(store, { pricesIncludeVat: true });
+  assert.ok(on.ok);
+  assert.deepEqual(on.update.branding, { accentColor: "#111111", faviconUrl: "/i.png", pricesIncludeVat: true });
+  const off = planBrandUpdate({ ...store, branding: on.update.branding }, { pricesIncludeVat: false });
+  assert.ok(off.ok);
+  assert.deepEqual(off.update.branding, { accentColor: "#111111", faviconUrl: "/i.png" });
+});
+
+test("saving the setting with a new browser icon keeps both", () => {
+  const r = planBrandUpdate(store, { pricesIncludeVat: true, faviconUrl: "/new.png" });
+  assert.ok(r.ok);
+  assert.deepEqual(r.update.branding, { accentColor: "#111111", faviconUrl: "/new.png", pricesIncludeVat: true });
+});
+
+test("only on or off is accepted", () => {
+  for (const bad of ["true", 1, null, "yes"]) assert.equal(planBrandUpdate(store, { pricesIncludeVat: bad }).ok, false);
+});
+
+test("saving only the setting never touches other columns", () => {
+  const r = planBrandUpdate({ ...store, branding: null }, { pricesIncludeVat: true });
+  assert.ok(r.ok);
+  assert.deepEqual(Object.keys(r.update), ["branding"]);
+  assert.deepEqual(r.fields, ["pricesIncludeVat"]);
+});
+
+test("the server checks store ownership before saving", () => {
+  const route = read("app/api/dashboard/stores/[id]/brand/route.ts");
+  const put = route.slice(route.indexOf("export async function PUT"));
+  assert.ok(put.indexOf("assertStoreOwnerOrAdmin") > -1 && put.indexOf("assertStoreOwnerOrAdmin") < put.indexOf(".update("));
+});
+
+test("cart, checkout and the product hint have no hard-coded VAT words", () => {
+  const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
+  const checkout = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.ok(!/>\s*(Including VAT|Inc\. VAT)\s*</.test(cart + checkout));
+  assert.ok(cart.includes('vatNote(store?.branding, "cart")'));
+  assert.ok(checkout.includes('vatNote(store?.branding, "checkout")'));
+  const fields = read("components/dashboard/products/ProductFieldsCards.tsx");
+  assert.ok(fields.includes("pricesIncludeVat ?"));
+  assert.ok(!/Stored for your records\. Prices are shown including VAT\./.test(fields));
+});
+
+test("the store page reads branding so the setting reaches the cart and checkout", () => {
+  assert.ok(/\bbranding\b/.test(read("lib/stores/publicStoreFields.ts")));
+});

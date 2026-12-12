@@ -77,7 +77,7 @@ import {
 import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
-import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
+import { TokenFieldGroup, SectionFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
 import type { PickerProduct } from "./ProductPicker";
 import { StoreLogoLink } from "./StoreLogoLink";
 import { ColorSetPicker } from "./ColorSetPicker";
@@ -1471,12 +1471,23 @@ export function ThemeEditor({
                   onApply={applyColorSet}
                 />
                 <TokenFieldGroup
-                  tokens={themeDef.editableTokens}
+                  tokens={themeDef.editableTokens.filter((t) => t.type !== "color")}
                   values={tokens}
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   onChange={updateToken}
                 />
+                {themeDef.editableTokens.some((t) => t.type === "color") && (
+                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color").length}>
+                    <TokenFieldGroup
+                      tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      values={tokens}
+                      products={products}
+                      uploadEndpoint={uploadEndpoint}
+                      onChange={updateToken}
+                    />
+                  </SingleColoursDisclosure>
+                )}
               </CardContent>
             </Card>
           )}

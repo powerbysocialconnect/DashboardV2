@@ -32,6 +32,8 @@ import {
   isOwnerHiddenField,
   splitPartFields,
   splitRowFields,
+  isPairableField,
+  TWO_COLUMN_MIN_PANEL_WIDTH,
   type EditorMode,
 } from "@/lib/themes/fieldFiltering";
 import {
@@ -621,6 +623,35 @@ function FieldInput({
 /**
  * Renders a group of token fields (global design variables).
  */
+/** A closed disclosure for the single colours under the colour sets in Theme settings. */
+export function SingleColoursDisclosure({ count, children }: { count: number; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="border-t pt-3">
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-1 text-left text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-expanded={open}
+        aria-controls="single-colours"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Change single colours
+        <span className="ml-auto text-xs font-normal">{count} colours</span>
+        {open ? (
+          <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+      </button>
+      {open && (
+        <div id="single-colours" className="pt-4">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TokenFieldGroup({
   tokens,
   values,
@@ -660,14 +691,6 @@ export function TokenFieldGroup({
   );
 }
 
-/** Short fields that can sit side by side: colours, choices, numbers, button text and links. */
-function isPairableField(field: ThemeFieldDefinition): boolean {
-  if (field.type === "color" || field.type === "select" || field.type === "number" || field.type === "url") {
-    return true;
-  }
-  return field.type === "text" && /button|btn|label|cta/i.test(field.key);
-}
-
 /** Groups fields into rows: consecutive pairable fields share one row, everything else takes a full row. */
 function toFieldRows(fields: ThemeFieldDefinition[]): ThemeFieldDefinition[][] {
   const rows: ThemeFieldDefinition[][] = [];
@@ -684,17 +707,25 @@ function toFieldRows(fields: ThemeFieldDefinition[]): ThemeFieldDefinition[][] {
   return rows;
 }
 
-/** Tracks whether the element is wide enough for two columns. Uses the panel's own width, not the window's. */
-function useTwoColumnFit(minWidth = 440) {
+/** Tracks whether this panel is wide enough for two columns. Desktop side panel only (lg and up); phones stay one column. */
+function useTwoColumnFit() {
   const ref = React.useRef<HTMLDivElement>(null);
   const [wide, setWide] = React.useState(false);
   React.useEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= minWidth));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [minWidth]);
+    if (!el || typeof window === "undefined") return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const update = () =>
+      setWide(desktop.matches && el.getBoundingClientRect().width >= TWO_COLUMN_MIN_PANEL_WIDTH);
+    update();
+    desktop.addEventListener("change", update);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(el);
+    return () => {
+      desktop.removeEventListener("change", update);
+      observer?.disconnect();
+    };
+  }, []);
   return { ref, wide };
 }
 

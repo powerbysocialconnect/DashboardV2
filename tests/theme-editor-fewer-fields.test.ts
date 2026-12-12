@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   isFieldVisibleByCondition,
+  isPairableField,
+  TWO_COLUMN_MIN_PANEL_WIDTH,
   MAX_VISIBLE_PART_CONTROLS,
   MAX_VISIBLE_ROW_FIELDS,
   splitPartFields,
@@ -93,4 +95,24 @@ test("splitPartFields: never more than the capacity on the main side, unless a f
   const { main, more } = splitPartFields(fields as any, 6);
   assert.equal(main.length, 6);
   assert.equal(more.length, 4);
+});
+
+// The desktop side panel is 380px wide with 16px padding on each side and a 1px border: 347px of content.
+const DESKTOP_PANEL_CONTENT_WIDTH = 380 - 2 * 16 - 1;
+
+test("two columns: the limit fits the desktop side panel", () => {
+  assert.equal(TWO_COLUMN_MIN_PANEL_WIDTH, 320);
+  assert.ok(TWO_COLUMN_MIN_PANEL_WIDTH <= DESKTOP_PANEL_CONTENT_WIDTH, "pairs must fit the 347px panel content");
+});
+
+test("two columns: colours, numbers, short choices and button text pair; links and long choices do not", () => {
+  const f = (over: Record<string, unknown>) => ({ key: "x", type: "text", label: "x", ...over });
+  assert.equal(isPairableField(f({ type: "color" }) as any), true);
+  assert.equal(isPairableField(f({ type: "number" }) as any), true);
+  assert.equal(isPairableField(f({ type: "select", options: [{ label: "Left", value: "l" }, { label: "Right", value: "r" }] }) as any), true);
+  assert.equal(isPairableField(f({ type: "select", options: [{ label: "A very long choice name", value: "a" }] }) as any), false);
+  assert.equal(isPairableField(f({ key: "buttonText" }) as any), true);
+  assert.equal(isPairableField(f({ key: "buttonLink", type: "url" }) as any), false);
+  assert.equal(isPairableField(f({ key: "title" }) as any), false);
+  assert.equal(isPairableField(f({ key: "body", type: "textarea" }) as any), false);
 });

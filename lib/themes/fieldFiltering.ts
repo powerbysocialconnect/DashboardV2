@@ -185,3 +185,16 @@ export function splitPartFields(
   const more = visible.filter((f) => !main.includes(f) && (advanced.includes(f) || simple.includes(f)));
   return { main, more };
 }
+
+/** Short fields that can sit side by side. Long links and long choice names stay in one column so nothing is cut. */
+export const MAX_PAIR_OPTION_LENGTH = 14;
+export function isPairableField(field: ThemeFieldDefinition): boolean {
+  if (field.type === "color" || field.type === "number") return true;
+  if (field.type === "select") {
+    return (field.options ?? []).every((o) => o.label.length <= MAX_PAIR_OPTION_LENGTH);
+  }
+  return field.type === "text" && /button|btn|label|cta/i.test(field.key);
+}
+
+/** Two columns only on the desktop side panel (lg and up) and only when the panel itself is wide enough. Phones stay one column. */
+export const TWO_COLUMN_MIN_PANEL_WIDTH = 320;

@@ -539,6 +539,22 @@ export function ThemeEditor({
   }
 
   if (layout === "studio" && !embedded && themeDef) {
+    // Parts that share a name get a muted second line: their own headline,
+    // or "Name N" when they have no text, so a beginner can tell them apart.
+    const labelTotals = new Map<string, number>();
+    for (const s of orderedSections) labelTotals.set(s.label, (labelTotals.get(s.label) ?? 0) + 1);
+    const labelSeen = new Map<string, number>();
+    const partSubtitles: Record<string, string> = {};
+    for (const s of orderedSections) {
+      if ((labelTotals.get(s.label) ?? 0) < 2) continue;
+      const n = (labelSeen.get(s.label) ?? 0) + 1;
+      labelSeen.set(s.label, n);
+      const values = sections[s.id] || {};
+      const text = ["heading", "title", "eyebrow"]
+        .map((k) => values[k])
+        .find((v): v is string => typeof v === "string" && v.trim() !== "");
+      partSubtitles[s.id] = text ? text.trim() : `${s.label} ${n}`;
+    }
     const activeSection =
       selectedSectionId === null
         ? null
@@ -663,7 +679,14 @@ export function ThemeEditor({
                         isSelected ? "font-semibold" : ""
                       } ${isEnabled ? "" : "text-muted-foreground"}`}
                     >
-                      <span className="min-w-0 flex-1 break-words leading-snug">{section.label}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words leading-snug">{section.label}</span>
+                        {partSubtitles[section.id] && (
+                          <span className="block truncate text-xs font-normal text-muted-foreground">
+                            {partSubtitles[section.id]}
+                          </span>
+                        )}
+                      </span>
                       {!isEnabled && (
                         <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
                       )}

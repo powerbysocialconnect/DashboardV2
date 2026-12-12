@@ -10,37 +10,20 @@ type StoreConfig = NonNullable<Awaited<ReturnType<typeof getStoreConfig>>>;
 type ResolvedMenus = Awaited<ReturnType<typeof loadResolvedStoreMenus>>;
 
 /**
- * Beauty Klub home-section jumps only render when their product shelf has products. The shell
- * does not load the catalog, so this asks for at most one product per shelf (or per manual pick)
- * and returns those rows as a small list for the same shelf check the full storefront uses.
+ * Beauty Klub home-section jumps only render when their product shelf has products, and shelves
+ * with an offset page through the same list the full storefront uses. The shell therefore loads
+ * the same newest-200 list (same filters, same order) for Beauty Klub only, and passes it on.
  */
-export async function beautyKlubShelfProbe(
-  supabase: SupabaseClient,
-  storeId: string,
-  sections: any[]
-): Promise<any[]> {
-  const probe: any[] = [];
-  const base = () =>
-    supabase.from("products").select("id, category_id, product_categories(category_id)").eq("store_id", storeId).eq("active", true).eq("visibility", "visible");
-  for (const s of Array.isArray(sections) ? sections : []) {
-    if (!s || s.type !== "bk_product_shelf" || s.enabled === false) continue;
-    if (s.source === "manual" && Array.isArray(s.productIds) && s.productIds.length > 0) {
-      const { data } = await base().in("id", s.productIds.filter((id: unknown) => typeof id === "string")).limit(s.productIds.length);
-      probe.push(...(data || []));
-    } else if (s.source === "category" && s.categoryId) {
-      const { data } = await supabase
-        .from("products")
-        .select("id, category_id, product_categories!inner(category_id)")
-        .eq("store_id", storeId).eq("active", true).eq("visibility", "visible")
-        .eq("product_categories.category_id", s.categoryId)
-        .limit(1);
-      probe.push(...(data || []));
-    } else {
-      const { data } = await base().order("created_at", { ascending: false }).limit(1);
-      probe.push(...(data || []));
-    }
-  }
-  return probe;
+export async function beautyKlubProductList(supabase: SupabaseClient, storeId: string): Promise<any[]> {
+  const { data } = await supabase
+    .from("products")
+    .select("id, category_id, product_categories(category_id)")
+    .eq("store_id", storeId)
+    .eq("active", true)
+    .eq("visibility", "visible")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  return data || [];
 }
 
 /**

@@ -5,6 +5,12 @@ import { fetchShopifyStoreByLink, fetchWooStoreByLink } from "@/lib/imports/link
 import { stageStoreImportCheck } from "@/lib/imports/importRunner";
 import type { GenericCsvColumnMapping, ImportSource } from "@/lib/imports/types";
 
+// Link imports can fetch up to 10 pages; give serverless execution headroom within Hobby limits.
+export const maxDuration = 60;
+
+// Keep CSV request payloads safely under Vercel's 4.5 MB serverless body limit.
+const MAX_UPLOAD_CSV_BYTES = 4 * 1024 * 1024;
+
 /**
  * POST /api/dashboard/stores/[id]/imports/check
  * Validates ownership permission, parses CSV or fetches public store link,
@@ -75,6 +81,12 @@ export async function POST(
     const csvText = typeof body.csvText === "string" ? body.csvText : "";
     if (!csvText.trim()) {
       return NextResponse.json({ error: "Upload an export file (.csv) first." }, { status: 400 });
+    }
+    if (Buffer.byteLength(csvText, "utf8") > MAX_UPLOAD_CSV_BYTES) {
+      return NextResponse.json(
+        { error: "This export file is larger than 4 MB. Split it into smaller files and try again." },
+        { status: 413 }
+      );
     }
 
     const bundle = parseStoreImportCsv(csvText, {

@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { isUuid, productPath } from "@/lib/products/handle";
 import { STORE_TABS_SELECT, TAB_OVERRIDES_SELECT } from "@/lib/products/resolveTabs";
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
+import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -108,7 +109,14 @@ export default async function ProductPage(props: PageProps) {
     .neq("visibility", "hidden")
     .maybeSingle();
 
-  if (!product) notFound();
+  if (!product) {
+    const redirectTo = await lookupStoreRedirect(supabase, store.id, `/product/${params.id}`);
+    if (redirectTo) {
+      const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+      permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${redirectTo}`);
+    }
+    notFound();
+  }
 
   // Old /product/<uuid> links (carts, emails, bookmarks) move to the readable URL.
   if (isUuid(params.id) && product.handle) {

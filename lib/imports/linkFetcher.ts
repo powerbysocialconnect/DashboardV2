@@ -13,8 +13,54 @@ const USER_AGENT = "PixeoCommerce-StoreImport/1.0 (+https://pixeocommerce.com)";
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
 const MAX_PAGES = 10; // up to 2,500 Shopify products or 1,000 Woo products per link import
+const MAX_JSON_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB cap per JSON page
 
-function isPrivateOrReservedIp(ip: string): boolean {
+/**
+ * Streams a fetch Response body up to `maxBytes` and aborts immediately if exceeded
+ * (even when Content-Length is missing or spoofed).
+ */
+export async function readResponseBufferWithLimit(
+  res: Response,
+  maxBytes: number
+): Promise<Buffer> {
+  const contentLength = Number.parseInt(res.headers.get("content-length") || "", 10);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new Error(`Response exceeded maximum allowed size (${Math.round(maxBytes / (1024 * 1024))} MB).`);
+  }
+
+  if (!res.body) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength > maxBytes) {
+      throw new Error(`Response exceeded maximum allowed size (${Math.round(maxBytes / (1024 * 1024))} MB).`);
+    }
+    return buf;
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new Error(`Response exceeded maximum allowed size (${Math.round(maxBytes / (1024 * 1024))} MB).`);
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
+export function isPrivateOrReservedIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
     const parts = ip.split(".").map(Number);
     if (parts[0] === 10) return true;
@@ -23,7 +69,10 @@ function isPrivateOrReservedIp(ip: string): boolean {
     if (parts[0] === 169 && parts[1] === 254) return true; // cloud metadata / link-local
     if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
     if (parts[0] === 192 && parts[1] === 168) return true;
-    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
+    if (parts[0] === 192 && parts[1] === 0 && parts[2] === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+    if (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)) return true; // 198.18.0.0/15 benchmarking
+    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true; // CGNAT
+    if (parts[0] >= 224) return true; // 224.0.0.0+ multicast & reserved
     return false;
   }
   if (net.isIPv6(ip)) {
@@ -55,6 +104,10 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
 
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error("Only https:// or http:// store web addresses are supported.");
+  }
+
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    throw new Error("Custom port numbers are not supported for store imports.");
   }
 
   const host = parsed.hostname.toLowerCase();
@@ -290,7 +343,13 @@ export async function fetchShopifyStoreByLink(storeUrl: string): Promise<ParsedI
     if (!res.ok) {
       throw new Error(`Could not read products from ${base.hostname} (status ${res.status}). Upload your export file instead.`);
     }
-    const data = (await res.json().catch(() => null)) as { products?: ShopifyJsonProduct[] } | null;
+    const rawBuf = await readResponseBufferWithLimit(res, MAX_JSON_RESPONSE_BYTES);
+    let data: { products?: ShopifyJsonProduct[] } | null = null;
+    try {
+      data = JSON.parse(rawBuf.toString("utf8")) as { products?: ShopifyJsonProduct[] };
+    } catch {
+      data = null;
+    }
     const batch = Array.isArray(data?.products) ? data.products : [];
     if (batch.length === 0) break;
     allProducts.push(...batch);
@@ -416,7 +475,13 @@ export async function fetchWooStoreByLink(storeUrl: string): Promise<ParsedImpor
     if (!res.ok) {
       throw new Error(`Could not read products from ${base.hostname} (status ${res.status}). Upload your export file instead.`);
     }
-    const batch = (await res.json().catch(() => null)) as WooStoreApiProduct[] | null;
+    const rawBuf = await readResponseBufferWithLimit(res, MAX_JSON_RESPONSE_BYTES);
+    let batch: WooStoreApiProduct[] | null = null;
+    try {
+      batch = JSON.parse(rawBuf.toString("utf8")) as WooStoreApiProduct[];
+    } catch {
+      batch = null;
+    }
     if (!Array.isArray(batch) || batch.length === 0) break;
     allProducts.push(...batch);
     if (batch.length < 100) break;

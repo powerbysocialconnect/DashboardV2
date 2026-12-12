@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
 import { detectImageMagicBytes, THEME_ASSET_BUCKET } from "@/lib/themes/themeAssetUpload";
-import { safePublicFetch } from "./linkFetcher";
+import { readResponseBufferWithLimit, safePublicFetch } from "./linkFetcher";
 
 const MAX_IMPORT_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB download cap per image
 
@@ -64,18 +64,14 @@ export async function rehostImportImage(
     return { ok: false, reason: `Image could not be downloaded (status ${res.status}).` };
   }
 
-  const contentLength = Number.parseInt(res.headers.get("content-length") || "", 10);
-  if (Number.isFinite(contentLength) && contentLength > MAX_IMPORT_IMAGE_BYTES) {
+  let buffer: Buffer;
+  try {
+    buffer = await readResponseBufferWithLimit(res, MAX_IMPORT_IMAGE_BYTES);
+  } catch {
     return { ok: false, reason: "Image is larger than 10 MB and was skipped." };
   }
-
-  const arrayBuf = await res.arrayBuffer();
-  const buffer = Buffer.from(arrayBuf);
   if (buffer.byteLength === 0) {
     return { ok: false, reason: "Downloaded image file was empty." };
-  }
-  if (buffer.byteLength > MAX_IMPORT_IMAGE_BYTES) {
-    return { ok: false, reason: "Image is larger than 10 MB and was skipped." };
   }
 
   const detectedMime = detectImageMagicBytes(buffer);

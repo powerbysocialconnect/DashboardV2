@@ -1,8 +1,10 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
 import type { StorePage } from "@/types/database";
+import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 
 interface PageProps {
@@ -76,6 +78,11 @@ export default async function StorePageRoute(props: PageProps) {
   const { data: pageData } = await query.maybeSingle();
 
   if (!pageData) {
+    const redirectTo = await lookupStoreRedirect(supabase, store.id, `/${params.slug}`);
+    if (redirectTo) {
+      const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+      permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${redirectTo}`);
+    }
     notFound();
   }
 

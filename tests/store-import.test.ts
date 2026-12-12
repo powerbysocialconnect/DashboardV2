@@ -6,10 +6,18 @@ import { parseStoreImportCsv, resolveWixImageUrl } from "../lib/imports/parsers"
 import { sanitizeImportHtml, stripCsvFormulaInjection } from "../lib/imports/csv";
 import {
   assertSafePublicUrl,
+  isPrivateOrReservedIp,
   normalizeShopifyProductsJson,
   normalizeWooStoreApiProducts,
+  readResponseBufferWithLimit,
 } from "../lib/imports/linkFetcher";
-import { buildPlanCapCheck, undoStoreImport } from "../lib/imports/importRunner";
+import {
+  buildImportProductInsertFields,
+  buildImportProductUpdateFields,
+  buildPlanCapCheck,
+  runStoreImportStep,
+  undoStoreImport,
+} from "../lib/imports/importRunner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const FIXTURES_DIR = path.join(process.cwd(), "tests", "fixtures", "imports");
@@ -132,12 +140,63 @@ test("Link normalizers handle Shopify products.json and WooCommerce minor-unit p
   assert.equal(woo.sourceCurrency, "GBP");
 });
 
-test("SSRF guard blocks localhost, loopback, private RFC1918, and cloud metadata IPs", async () => {
+test("SSRF guard blocks localhost, private ranges, benchmarking/multicast IPs, and custom ports", async () => {
   await assert.rejects(() => assertSafePublicUrl("http://localhost:3000"));
   await assert.rejects(() => assertSafePublicUrl("http://127.0.0.1/products.json"));
   await assert.rejects(() => assertSafePublicUrl("http://169.254.169.254/latest/meta-data"));
   await assert.rejects(() => assertSafePublicUrl("http://192.168.1.10/"));
   await assert.rejects(() => assertSafePublicUrl("http://10.0.0.5/"));
+  await assert.rejects(() => assertSafePublicUrl("http://198.18.0.1/"));
+  await assert.rejects(() => assertSafePublicUrl("http://192.0.0.1/"));
+  await assert.rejects(() => assertSafePublicUrl("http://224.0.0.1/"));
+  await assert.rejects(() => assertSafePublicUrl("https://example.com:8443/products.json"));
+  assert.equal(isPrivateOrReservedIp("198.19.255.1"), true);
+  assert.equal(isPrivateOrReservedIp("240.0.0.1"), true);
+  assert.equal(isPrivateOrReservedIp("93.184.216.34"), false);
+});
+
+test("readResponseBufferWithLimit aborts oversized streams even without Content-Length", async () => {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(60));
+      controller.enqueue(new Uint8Array(60));
+      controller.close();
+    },
+  });
+  const res = new Response(stream);
+  await assert.rejects(() => readResponseBufferWithLimit(res, 100), /exceeded maximum allowed size/);
+});
+
+test("buildImportProductUpdateFields never touches status, active, visibility, images, or variants", () => {
+  const sample = {
+    externalKey: "k1",
+    name: "Updated Name",
+    description: "<p>Desc</p>",
+    handle: "updated-name",
+    price: 19.99,
+    stock: 5,
+    tags: ["sale"],
+    trackInventory: true,
+    imageUrls: ["https://cdn.example.com/a.jpg"],
+    categories: ["Home"],
+    oldPaths: ["/products/old"],
+    options: [{ name: "Size", values: ["S"] }],
+    variants: [{ options: { Size: "S" }, price: 19.99, stock: 5 }],
+  };
+
+  const upd = buildImportProductUpdateFields(sample, ["cat-1"]) as Record<string, unknown>;
+  assert.equal(upd.name, "Updated Name");
+  assert.equal("status" in upd, false);
+  assert.equal("active" in upd, false);
+  assert.equal("visibility" in upd, false);
+  assert.equal("image_url" in upd, false);
+  assert.equal("image_urls" in upd, false);
+  assert.equal("variants" in upd, false);
+
+  const ins = buildImportProductInsertFields(sample, ["cat-1"], ["https://img/1.jpg"], false);
+  assert.equal(ins.status, "draft");
+  assert.equal(ins.active, false);
+  assert.deepEqual(ins.image_urls, ["https://img/1.jpg"]);
 });
 
 test("Check step plan cap reports remaining slots clearly", () => {
@@ -183,6 +242,25 @@ test("undoStoreImport deletes only import_id-tagged entities and uploaded storag
           }),
         };
       }
+      if (table === "products" || table === "categories") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: async () => ({ data: [{ id: `${table}-1` }], error: null }),
+            }),
+          }),
+          delete: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: async () => {
+                  deletedTables.push(table);
+                  return { error: null };
+                },
+              }),
+            }),
+          }),
+        };
+      }
       return {
         delete: () => ({
           eq: () => ({
@@ -210,7 +288,9 @@ test("undoStoreImport deletes only import_id-tagged entities and uploaded storag
   const res = await undoStoreImport(mockAdmin, { storeId: "store-1", importId: "imp-1" });
   assert.equal(res.ok, true);
   if (res.ok) {
+    assert.equal(res.fullyUndone, true);
     assert.equal(res.removedProducts, 1);
+    assert.equal(res.keptProductsWithOrders, 0);
     assert.equal(res.removedCategories, 1);
     assert.equal(res.removedRedirects, 1);
     assert.equal(res.removedImages, 1);
@@ -218,4 +298,137 @@ test("undoStoreImport deletes only import_id-tagged entities and uploaded storag
   assert.deepEqual(deletedTables, ["products", "categories", "store_redirects"]);
   assert.deepEqual(removedStoragePaths, ["stores/store-1/imports/imp-1/abc.jpg"]);
   assert.equal(updatedStatus, "undone");
+});
+
+test("undoStoreImport keeps products with orders (FK 23503), preserves their images, and does not mark undone", async () => {
+  let updatedStatus = "";
+  let storageListCalled = false;
+
+  const mockAdmin = {
+    from: (table: string) => {
+      if (table === "store_imports") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { id: "imp-2", status: "completed" }, error: null }),
+              }),
+            }),
+          }),
+          update: (patch: { status: string }) => ({
+            eq: async () => {
+              updatedStatus = patch.status;
+              return { error: null };
+            },
+          }),
+        };
+      }
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: async () => ({
+                data: [{ id: "p-free" }, { id: "p-ord-1" }, { id: "p-ord-2" }],
+                error: null,
+              }),
+            }),
+          }),
+          delete: () => ({
+            eq: (_col: string, id: string) => ({
+              eq: () => ({
+                eq: async () => {
+                  if (id.startsWith("p-ord")) {
+                    return { error: { code: "23503", message: "violates foreign key constraint" } };
+                  }
+                  return { error: null };
+                },
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "categories") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: async () => ({ data: [], error: null }),
+            }),
+          }),
+        };
+      }
+      return {
+        delete: () => ({
+          eq: () => ({
+            eq: () => ({
+              select: async () => ({ data: [], error: null }),
+            }),
+          }),
+        }),
+      };
+    },
+    storage: {
+      from: () => ({
+        list: async () => {
+          storageListCalled = true;
+          return { data: [], error: null };
+        },
+      }),
+    },
+  } as unknown as SupabaseClient;
+
+  const res = await undoStoreImport(mockAdmin, { storeId: "store-1", importId: "imp-2" });
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.fullyUndone, false);
+    assert.equal(res.removedProducts, 1);
+    assert.equal(res.keptProductsWithOrders, 2);
+    assert.match(res.message, /2 products have orders and were kept/);
+  }
+  assert.equal(storageListCalled, false);
+  assert.equal(updatedStatus, "");
+});
+
+test("runStoreImportStep returns 409 when another tab holds the running lock", async () => {
+  const mockAdmin = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                id: "imp-lock",
+                status: "running",
+                duplicate_mode: "skip",
+                publish_immediately: false,
+                started_at: new Date().toISOString(),
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      update: () => ({
+        eq: () => ({
+          eq: () => ({
+            or: () => ({
+              select: () => ({
+                maybeSingle: async () => ({ data: null, error: null }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }),
+  } as unknown as SupabaseClient;
+
+  const res = await runStoreImportStep(mockAdmin, {
+    storeId: "store-1",
+    importId: "imp-lock",
+    isAdmin: false,
+  });
+  assert.equal(res.ok, false);
+  if (!res.ok) {
+    assert.equal(res.status, 409);
+    assert.match(res.error, /already running/);
+  }
 });

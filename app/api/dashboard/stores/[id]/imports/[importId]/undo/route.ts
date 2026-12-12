@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { undoStoreImport } from "@/lib/imports/importRunner";
 
+export const maxDuration = 60;
+
 /**
  * POST /api/dashboard/stores/[id]/imports/[importId]/undo
  * Removes every product, category, redirect, and uploaded image created by this import.

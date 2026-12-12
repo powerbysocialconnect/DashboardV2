@@ -12,6 +12,71 @@ import type {
 } from "./types";
 
 const STEP_BATCH_SIZE = 10;
+const RUNNING_LOCK_STALE_MS = 60_000;
+
+/**
+ * Pure helper for building the safe update payload when duplicateMode === "update".
+ * Intentionally omits status, active, visibility, image_url, image_urls, and variants
+ * so updating an existing product never unpublishes a live product, never points it at
+ * import-owned storage files that Undo might delete, and never wipes variants tied to orders.
+ */
+export function buildImportProductUpdateFields(
+  prod: NormalizedImportProduct,
+  categoryIds: string[]
+) {
+  return {
+    name: prod.name,
+    description: prod.description || null,
+    price: prod.price,
+    compare_at_price: prod.compareAtPrice ?? null,
+    sale_price: prod.salePrice ?? null,
+    stock: prod.stock,
+    sku: prod.sku ?? null,
+    barcode: prod.barcode ?? null,
+    brand: prod.brand ?? null,
+    tags: prod.tags,
+    weight: prod.weight ?? null,
+    track_inventory: prod.trackInventory,
+    meta_title: prod.metaTitle ?? null,
+    meta_description: prod.metaDescription ?? null,
+    ...(categoryIds[0] ? { category_id: categoryIds[0] } : {}),
+  };
+}
+
+/**
+ * Pure helper for building the insert payload for a newly imported product.
+ */
+export function buildImportProductInsertFields(
+  prod: NormalizedImportProduct,
+  categoryIds: string[],
+  rehostedImages: string[],
+  publishImmediately: boolean
+) {
+  return {
+    name: prod.name,
+    description: prod.description || null,
+    price: prod.price,
+    compare_at_price: prod.compareAtPrice ?? null,
+    sale_price: prod.salePrice ?? null,
+    stock: prod.stock,
+    sku: prod.sku ?? null,
+    barcode: prod.barcode ?? null,
+    brand: prod.brand ?? null,
+    product_type: "physical" as const,
+    tags: prod.tags,
+    weight: prod.weight ?? null,
+    track_inventory: prod.trackInventory,
+    status: publishImmediately ? "active" : "draft",
+    active: publishImmediately,
+    visibility: "visible",
+    meta_title: prod.metaTitle ?? null,
+    meta_description: prod.metaDescription ?? null,
+    category_id: categoryIds[0] ?? null,
+    image_url: rehostedImages[0] ?? null,
+    image_urls: rehostedImages,
+    variants: null,
+  };
+}
 
 export function buildPlanCapCheck(opts: {
   maxProducts: number | null;
@@ -308,16 +373,29 @@ export async function runStoreImportStep(
   const publishImmediately =
     opts.publishImmediately !== undefined ? opts.publishImmediately : Boolean(imp.publish_immediately);
 
-  if (imp.status === "ready" || imp.status === "paused") {
-    await admin
-      .from("store_imports")
-      .update({
-        status: "running",
-        duplicate_mode: duplicateMode,
-        publish_immediately: publishImmediately,
-        started_at: imp.started_at ?? new Date().toISOString(),
-      })
-      .eq("id", opts.importId);
+  // Atomic step lock: prevent two tabs from running the same import chunk concurrently.
+  // Allows taking over if a previous tab crashed and left status='running' for > 60s.
+  const staleCutoff = new Date(Date.now() - RUNNING_LOCK_STALE_MS).toISOString();
+  const { data: claimed, error: lockErr } = await admin
+    .from("store_imports")
+    .update({
+      status: "running",
+      duplicate_mode: duplicateMode,
+      publish_immediately: publishImmediately,
+      started_at: imp.started_at ?? new Date().toISOString(),
+    })
+    .eq("id", opts.importId)
+    .eq("store_id", opts.storeId)
+    .or(`status.neq.running,updated_at.lt.${staleCutoff}`)
+    .select("id")
+    .maybeSingle();
+
+  if (lockErr || !claimed) {
+    return {
+      ok: false as const,
+      status: 409,
+      error: "This import is already running in another tab. Wait a moment and try again.",
+    };
   }
 
   const { data: store } = await admin
@@ -443,23 +521,28 @@ export async function runStoreImportStep(
         continue;
       }
 
-      // Re-host images into store-images bucket (never hot-link old store)
+      const isUpdatingExisting = Boolean(existingId && duplicateMode === "update");
+
+      // Re-host images into store-images bucket only for NEW products.
+      // Existing products keep their own images so Undo can never break them.
       const rehostedImages: string[] = [];
-      for (const srcUrl of prod.imageUrls.slice(0, 10)) {
-        const res = await rehostImportImage(admin, {
-          storeId: opts.storeId,
-          importId: opts.importId,
-          sourceUrl: srcUrl,
-          planSlug: entitlements.planSlug,
-          enforceStorageQuota: !opts.isAdmin,
-          uploadedCache: imageCache,
-        });
-        if (res.ok) {
-          rehostedImages.push(res.url);
-          if (!res.deduped) imagesDelta += 1;
-        } else if (res.quotaExceeded) {
-          quotaPaused = true;
-          break;
+      if (!isUpdatingExisting) {
+        for (const srcUrl of prod.imageUrls.slice(0, 10)) {
+          const res = await rehostImportImage(admin, {
+            storeId: opts.storeId,
+            importId: opts.importId,
+            sourceUrl: srcUrl,
+            planSlug: entitlements.planSlug,
+            enforceStorageQuota: !opts.isAdmin,
+            uploadedCache: imageCache,
+          });
+          if (res.ok) {
+            rehostedImages.push(res.url);
+            if (!res.deduped) imagesDelta += 1;
+          } else if (res.quotaExceeded) {
+            quotaPaused = true;
+            break;
+          }
         }
       }
 
@@ -486,38 +569,14 @@ export async function runStoreImportStep(
         }
       }
 
-      const productFields = {
-        name: prod.name,
-        description: prod.description || null,
-        price: prod.price,
-        compare_at_price: prod.compareAtPrice ?? null,
-        sale_price: prod.salePrice ?? null,
-        stock: prod.stock,
-        sku: prod.sku ?? null,
-        barcode: prod.barcode ?? null,
-        brand: prod.brand ?? null,
-        product_type: "physical" as const,
-        tags: prod.tags,
-        weight: prod.weight ?? null,
-        track_inventory: prod.trackInventory,
-        status: publishImmediately ? "active" : "draft",
-        active: publishImmediately,
-        visibility: "visible",
-        meta_title: prod.metaTitle ?? null,
-        meta_description: prod.metaDescription ?? null,
-        category_id: categoryIds[0] ?? null,
-        image_url: rehostedImages[0] ?? null,
-        image_urls: rehostedImages,
-        variants: null,
-      };
-
       let productId: string;
       let finalHandle: string | null = prod.handle ?? null;
 
-      if (existingId && duplicateMode === "update") {
+      if (isUpdatingExisting && existingId) {
+        const updateFields = buildImportProductUpdateFields(prod, categoryIds);
         const { data: updated, error: updErr } = await admin
           .from("products")
-          .update(productFields)
+          .update(updateFields)
           .eq("id", existingId)
           .eq("store_id", opts.storeId)
           .select("id, handle")
@@ -527,13 +586,19 @@ export async function runStoreImportStep(
         finalHandle = updated.handle ?? finalHandle;
         updatedDelta += 1;
       } else {
+        const insertFields = buildImportProductInsertFields(
+          prod,
+          categoryIds,
+          rehostedImages,
+          publishImmediately
+        );
         const { data: created, error: insErr } = await admin
           .from("products")
           .insert({
             store_id: opts.storeId,
             handle: prod.handle ?? null,
             import_id: opts.importId,
-            ...productFields,
+            ...insertFields,
           })
           .select("id, handle")
           .single();
@@ -554,7 +619,8 @@ export async function runStoreImportStep(
       }
 
       // Save relational options + variants atomically via existing save_product_variants RPC
-      if (prod.options.length > 0 && prod.variants.length > 0) {
+      // Skip on update so existing products that may have orders never lose their variants.
+      if (!isUpdatingExisting && prod.options.length > 0 && prod.variants.length > 0) {
         const pGroups = prod.options.map((o) => ({
           name: o.name,
           attribute_id: null,
@@ -631,7 +697,9 @@ export async function runStoreImportStep(
     .eq("status", "pending");
 
   const done = !quotaPaused && (remainingCount ?? 0) === 0;
-  const nextStatus = quotaPaused ? "paused" : done ? "completed" : "running";
+  // Release the running lock to "paused" between chunks so the next step call can claim it
+  // and so PausedImportBanner detects an unfinished import if the owner closes the tab.
+  const nextStatus = done ? "completed" : "paused";
 
   await admin
     .from("store_imports")
@@ -681,60 +749,137 @@ export async function runStoreImportStep(
 /**
  * Undoes an import: removes ONLY products, categories, redirects, and storage images
  * created by this import_id (never touches the owner's own items).
+ * Checks every delete error; products tied to orders (FK 23503) are skipped and reported
+ * clearly, and the import is marked "undone" only when every imported item was removed.
  */
 export async function undoStoreImport(
   admin: SupabaseClient,
   opts: { storeId: string; importId: string }
 ) {
-  const { data: imp } = await admin
+  const { data: imp, error: impErr } = await admin
     .from("store_imports")
     .select("id, status")
     .eq("id", opts.importId)
     .eq("store_id", opts.storeId)
     .maybeSingle();
 
-  if (!imp) {
+  if (impErr || !imp) {
     return { ok: false as const, status: 404, error: "Import not found." };
   }
 
-  // Delete products created by this import (cascades variants, options, product_categories)
-  const { data: deletedProds } = await admin
+  // Fetch products created by this import so we can delete each safely and report FK-protected ones
+  const { data: importedProducts, error: prodFetchErr } = await admin
     .from("products")
-    .delete()
+    .select("id")
     .eq("store_id", opts.storeId)
-    .eq("import_id", opts.importId)
-    .select("id");
+    .eq("import_id", opts.importId);
 
-  // Delete categories created by this import
-  const { data: deletedCats } = await admin
+  if (prodFetchErr) {
+    return { ok: false as const, status: 500, error: "Could not read imported products to undo." };
+  }
+
+  let removedProducts = 0;
+  let keptProductsWithOrders = 0;
+  let unexpectedProductErrors = 0;
+
+  for (const row of importedProducts ?? []) {
+    const { error: delErr } = await admin
+      .from("products")
+      .delete()
+      .eq("id", row.id)
+      .eq("store_id", opts.storeId)
+      .eq("import_id", opts.importId);
+
+    if (!delErr) {
+      removedProducts += 1;
+    } else if (delErr.code === "23503") {
+      // Product is referenced by an order (foreign key constraint) — keep it
+      keptProductsWithOrders += 1;
+    } else {
+      unexpectedProductErrors += 1;
+    }
+  }
+
+  // Delete categories created by this import (skip any still referenced by kept products)
+  const { data: importedCats, error: catFetchErr } = await admin
     .from("categories")
-    .delete()
+    .select("id")
     .eq("store_id", opts.storeId)
-    .eq("import_id", opts.importId)
-    .select("id");
+    .eq("import_id", opts.importId);
+
+  if (catFetchErr) {
+    return { ok: false as const, status: 500, error: "Could not read imported categories to undo." };
+  }
+
+  let removedCategories = 0;
+  let unexpectedCategoryErrors = 0;
+  for (const cat of importedCats ?? []) {
+    const { error: catDelErr } = await admin
+      .from("categories")
+      .delete()
+      .eq("id", cat.id)
+      .eq("store_id", opts.storeId)
+      .eq("import_id", opts.importId);
+
+    if (!catDelErr) {
+      removedCategories += 1;
+    } else if (catDelErr.code !== "23503") {
+      unexpectedCategoryErrors += 1;
+    }
+  }
 
   // Delete redirects created by this import
-  const { data: deletedRedirects } = await admin
+  const { data: deletedRedirects, error: redDelErr } = await admin
     .from("store_redirects")
     .delete()
     .eq("store_id", opts.storeId)
     .eq("import_id", opts.importId)
     .select("id");
 
-  // Reclaim storage images uploaded by this import
-  const removedImages = await deleteImportedImages(admin, opts.storeId, opts.importId);
+  if (redDelErr) {
+    return { ok: false as const, status: 500, error: "Could not remove imported redirects." };
+  }
 
-  await admin
-    .from("store_imports")
-    .update({ status: "undone", undone_at: new Date().toISOString() })
-    .eq("id", opts.importId);
+  // Only reclaim storage images when no imported products remain (otherwise kept products
+  // with orders would lose their photos).
+  const canDeleteImages = keptProductsWithOrders === 0 && unexpectedProductErrors === 0;
+  const removedImages = canDeleteImages
+    ? await deleteImportedImages(admin, opts.storeId, opts.importId)
+    : 0;
+
+  if (unexpectedProductErrors > 0 || unexpectedCategoryErrors > 0) {
+    return {
+      ok: false as const,
+      status: 500,
+      error: "Some imported items could not be removed. Please try Undo again.",
+    };
+  }
+
+  const fullyUndone = keptProductsWithOrders === 0;
+  if (fullyUndone) {
+    const { error: markErr } = await admin
+      .from("store_imports")
+      .update({ status: "undone", undone_at: new Date().toISOString() })
+      .eq("id", opts.importId);
+    if (markErr) {
+      return { ok: false as const, status: 500, error: "Items were removed, but import status could not be updated." };
+    }
+  }
+
+  const message =
+    keptProductsWithOrders > 0
+      ? `Removed ${removedProducts} products, ${removedCategories} categories, and ${deletedRedirects?.length ?? 0} links. ${keptProductsWithOrders} ${keptProductsWithOrders === 1 ? "product has" : "products have"} orders and ${keptProductsWithOrders === 1 ? "was" : "were"} kept.`
+      : `Import undone. Removed ${removedProducts} products, ${removedCategories} categories, and ${removedImages} images.`;
 
   return {
     ok: true as const,
-    removedProducts: deletedProds?.length ?? 0,
-    removedCategories: deletedCats?.length ?? 0,
+    fullyUndone,
+    removedProducts,
+    keptProductsWithOrders,
+    removedCategories,
     removedRedirects: deletedRedirects?.length ?? 0,
     removedImages,
+    message,
   };
 }
 

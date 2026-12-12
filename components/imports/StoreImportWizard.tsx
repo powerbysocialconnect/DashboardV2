@@ -138,8 +138,8 @@ export function StoreImportWizard({
     const file = e.target.files?.[0];
     setError(null);
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      setError("This export file is larger than 20 MB. Split it into smaller files and try again.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("This export file is larger than 4 MB. Split it into smaller files and try again.");
       return;
     }
     const text = await file.text();
@@ -224,7 +224,8 @@ export function StoreImportWizard({
         return;
       }
       setUndoneMessage(
-        `Import undone. Removed ${data.removedProducts} products, ${data.removedCategories} categories, and ${data.removedImages} images.`
+        data.message ||
+          `Import undone. Removed ${data.removedProducts} products, ${data.removedCategories} categories, and ${data.removedImages} images.`
       );
     } finally {
       setUndoing(false);
@@ -369,7 +370,7 @@ export function StoreImportWizard({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="import-csv-file">Export file (.csv, up to 20 MB)</Label>
+                <Label htmlFor="import-csv-file">Export file (.csv, up to 4 MB)</Label>
                 <label
                   htmlFor="import-csv-file"
                   className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-primary/60 hover:bg-muted/30"
@@ -508,6 +509,11 @@ export function StoreImportWizard({
                   Update them
                 </Button>
               </div>
+              {duplicateMode === "update" && (
+                <p className="text-xs text-muted-foreground">
+                  Updates name, description, price, and stock only. Existing photos, options, and live visibility stay untouched.
+                </p>
+              )}
             </div>
           )}
 

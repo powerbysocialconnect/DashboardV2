@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,8 +56,11 @@ import {
   Lock,
   Monitor,
   Palette,
+  Redo2,
+  RotateCcw,
   Save,
   Smartphone,
+  Undo2,
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -77,6 +80,12 @@ import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
+import {
+  createInitialEditorHistoryState,
+  editorHistoryReducer,
+  serializeSnapshot,
+  type EditorSnapshot,
+} from "@/lib/themes/useEditorHistory";
 import { getThemeEditorHelp } from "@/lib/theme-editor/helpContent";
 
 /** Help key for a part: its own id, then the id without a trailing _N (repeats). */
@@ -230,6 +239,14 @@ export function ThemeEditor({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   // Page switcher: which storefront page the preview shows and which parts are listed.
   const [editorPage, setEditorPage] = useState<EditorSwitchPage>("home");
+  // Undo / redo / discard. Pure reducer from lib/themes/useEditorHistory (contract 5.3).
+  const [historyState, dispatchHistory] = useReducer(
+    editorHistoryReducer,
+    { themeCode: "", tokens: {}, sections: {}, sectionOrder: [], logoUrl: "" } as EditorSnapshot,
+    createInitialEditorHistoryState
+  );
+  // Last loaded or saved state per theme, so Discard can go back to it.
+  const savedByThemeRef = useRef<Record<string, EditorSnapshot>>({});
   const studioPreviewRef = useRef<HTMLIFrameElement | null>(null);
 
   // Preview bridge (EDITOR_CONTRACTS.md 2.2): a click in the preview selects the part on the right.
@@ -305,6 +322,13 @@ export function ThemeEditor({
 
       const loadedOrder = def ? normalizeSectionOrder(def, data.sectionOrder) : [];
       setSectionOrder(loadedOrder);
+      savedByThemeRef.current[code] = {
+        themeCode: code,
+        tokens: loadedTokens,
+        sections: loadedSections,
+        sectionOrder: loadedOrder,
+        logoUrl: typeof data.logoUrl === "string" ? data.logoUrl : "",
+      };
       draftsByThemeRef.current = {
         [code]: cloneDraftSnapshot({
           tokens: loadedTokens,
@@ -381,6 +405,65 @@ export function ThemeEditor({
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
   }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl, subdomain, editorPage]);
+
+  const currentSnapshot = (): EditorSnapshot => ({ themeCode, tokens, sections, sectionOrder, logoUrl });
+
+  // Record a history step once edits settle for 400 ms. A new theme starts a fresh history.
+  useEffect(() => {
+    if (loading || !themeDef) return;
+    const snap = currentSnapshot();
+    if (historyState.present.themeCode !== themeCode) {
+      dispatchHistory({ type: "replaceAll", snapshot: snap });
+      return;
+    }
+    const timer = window.setTimeout(() => dispatchHistory({ type: "push", snapshot: snap }), 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, themeDef, themeCode, tokens, sections, sectionOrder, logoUrl]);
+
+  function applyHistorySnapshot(snap: EditorSnapshot) {
+    setTokens(snap.tokens);
+    setSections(snap.sections);
+    setSectionOrder(snap.sectionOrder);
+    setLogoUrl(snap.logoUrl);
+    const saved = savedByThemeRef.current[snap.themeCode];
+    setDirty(!saved || serializeSnapshot(snap) !== serializeSnapshot(saved));
+    setSaved(false);
+  }
+
+  function stepHistory(kind: "undo" | "redo") {
+    // Fold in any edit still waiting for its 400 ms step, then move one step.
+    const pending = editorHistoryReducer(historyState, { type: "push", snapshot: currentSnapshot() });
+    const next = editorHistoryReducer(pending, { type: kind });
+    if (next.present === pending.present) return;
+    dispatchHistory({ type: "push", snapshot: currentSnapshot() });
+    dispatchHistory({ type: kind });
+    applyHistorySnapshot(next.present);
+  }
+
+  function handleDiscard() {
+    const saved = savedByThemeRef.current[themeCode];
+    if (!saved) return;
+    if (!window.confirm("Discard your unsaved changes and go back to the last saved version?")) return;
+    applyHistorySnapshot(saved);
+    dispatchHistory({ type: "replaceAll", snapshot: saved });
+    setValidationErrors([]);
+  }
+
+  // Ctrl+Z / Ctrl+Shift+Z in the studio, except inside text fields (they keep their own undo).
+  useEffect(() => {
+    if (layout !== "studio") return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      e.preventDefault();
+      stepHistory(e.shiftKey ? "redo" : "undo");
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, historyState, tokens, sections, sectionOrder, logoUrl]);
 
   const [previewUrl, setPreviewUrl] = useState(computedPreviewUrl);
   useEffect(() => {
@@ -547,6 +630,9 @@ export function ThemeEditor({
       }
 
       setSavedThemeCode(themeCode);
+      const savedSnap: EditorSnapshot = { themeCode, tokens, sections, sectionOrder, logoUrl };
+      savedByThemeRef.current[themeCode] = savedSnap;
+      dispatchHistory({ type: "markSaved", snapshot: savedSnap });
       draftsByThemeRef.current[themeCode] = cloneDraftSnapshot({
         tokens,
         sections,
@@ -623,6 +709,38 @@ export function ThemeEditor({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => stepHistory("undo")}
+              disabled={historyState.past.length === 0}
+              aria-label="Undo"
+              title="Undo (Ctrl+Z)"
+              data-testid="theme-editor-undo"
+            >
+              <Undo2 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => stepHistory("redo")}
+              disabled={historyState.future.length === 0}
+              aria-label="Redo"
+              title="Redo (Ctrl+Shift+Z)"
+              data-testid="theme-editor-redo"
+            >
+              <Redo2 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleDiscard}
+              disabled={!dirty || !savedByThemeRef.current[themeCode] || saving}
+              title="Go back to the last saved version"
+              data-testid="theme-editor-discard"
+            >
+              <RotateCcw className="h-4 w-4 sm:mr-2" />
+              <span className="sr-only sm:not-sr-only">Discard</span>
+            </Button>
             {dirty && !saving && (
               <Badge variant="outline" className="hidden text-[11px] sm:inline-flex">
                 Unsaved changes

@@ -53,7 +53,10 @@ export function NewsletterSection({
 
   if (variant === "split") {
     return (
-      <section style={{ backgroundColor: bg, color: fg }} className="pt-12 md:pt-14">
+      <section
+        style={{ backgroundColor: bg, color: fg }}
+        className={cn("pt-12 md:pt-14", storefront?.themeCode === "glowing" && "pb-12 md:pb-14")}
+      >
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-8 md:gap-14 items-start">
           <div>
             {quote && <p data-editor-field={isPreview ? "quote" : undefined} className="pc-heading text-2xl md:text-3xl leading-snug">{quote}</p>}

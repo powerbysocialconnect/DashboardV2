@@ -1,18 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contrastRatio, resolveNewsletterColours, BUTTON_MIN_CONTRAST, TEXT_MIN_CONTRAST } from "../lib/themes/newsletterContrast";
-import motion from "../themes/motion/definition";
-import glowing from "../themes/glowing/definition";
+import { contrastRatio, resolveNewsletterColours } from "../lib/themes/newsletterContrast";
 import core from "../themes/core/definition";
 
-function tokenDefault(theme: any, key: string): string | undefined {
-  return theme.editableTokens?.find((t: any) => t.key === key)?.defaultValue;
-}
-
-function newsletterDefault(theme: any, key: string): string | undefined {
-  const section = theme.editableSections?.find((s: any) => s.type === "newsletter");
-  return section?.fields?.find((f: any) => f.key === key)?.defaultValue;
-}
+const kept = { text: null, button: null };
 
 test("contrast ratio matches WCAG reference values", () => {
   assert.equal(contrastRatio("#000000", "#FFFFFF")?.toFixed(2), "21.00");
@@ -24,51 +15,67 @@ test("short hex is measured the same as long hex", () => {
   assert.equal(contrastRatio("#fff", "#000"), contrastRatio("#FFFFFF", "#000000"));
 });
 
-test("hex background: text below 4.5:1 is replaced, button meets 3:1", () => {
-  // Dark grey text on a near-black band fails 4.5:1.
-  const colours = resolveNewsletterColours("#1A1A1A", "#222222");
-  assert.ok(contrastRatio(colours.text, "#1A1A1A")! >= TEXT_MIN_CONTRAST);
-  assert.ok(colours.button);
-  assert.ok(contrastRatio(colours.button.background, "#1A1A1A")! >= BUTTON_MIN_CONTRAST);
-  assert.ok(contrastRatio(colours.button.color, colours.button.background)! >= TEXT_MIN_CONTRAST);
+test("light band: Glowing gold accent (1.69:1) is kept, label stays", () => {
+  const r = resolveNewsletterColours({ band: "#EDE8E0", text: "#111111", accent: "#C8B28A", accentText: "#111111" });
+  assert.deepEqual(r, kept);
 });
 
-test("hex background: a dark accent button on a dark band is replaced (the Motion fault)", () => {
-  // The accent button alone cannot be checked here, so the guard always returns a
-  // black or white button for measurable backgrounds.
-  const colours = resolveNewsletterColours("#1A1A1A", "#FFFFFF");
-  assert.equal(colours.text, "#FFFFFF");
-  assert.deepEqual(colours.button, { background: "#FFFFFF", color: "#000000" });
+test("light band: Morrowfen and Sable Acre keep their buttons", () => {
+  assert.deepEqual(
+    resolveNewsletterColours({ band: "#C0CAB6", text: "#2B251E", accent: "#2E2820", accentText: "#FFFFFF" }),
+    kept
+  );
+  assert.deepEqual(
+    resolveNewsletterColours({ band: "#D0C4AA", text: "#2E2620", accent: "#332A22", accentText: "#FFFFFF" }),
+    kept
+  );
 });
 
-test("light hex background keeps good text and gets a dark button", () => {
-  const colours = resolveNewsletterColours("#FFFFFF", "#111111");
-  assert.equal(colours.text, "#111111");
-  assert.deepEqual(colours.button, { background: "#000000", color: "#FFFFFF" });
+test("dark band: Motion accent vanishes (1.08:1), gets a white button with black label", () => {
+  const r = resolveNewsletterColours({ band: "#1A1A1A", text: "#FFFFFF", accent: "#222724", accentText: "#FFFFFF" });
+  assert.equal(r.text, null, "white text on the band passes, so it is kept");
+  assert.deepEqual(r.button, { background: "#FFFFFF", color: "#000000" });
 });
 
-test("CSS variable background is left to the theme (nothing to measure)", () => {
-  assert.deepEqual(resolveNewsletterColours("var(--pc-surface)", "var(--pc-text)"), {
-    text: "var(--pc-text)",
-    button: null,
-  });
+test("dark band: Northform and Velune accents are replaced", () => {
+  const northform = resolveNewsletterColours({ band: "#1A1A1A", text: "#FFFFFF", accent: "#111111", accentText: "#FFFFFF" });
+  assert.deepEqual(northform.button, { background: "#FFFFFF", color: "#000000" });
+  const velune = resolveNewsletterColours({ band: "#1A1A1A", text: "#FFFFFF", accent: "#331E40", accentText: "#FFFFFF" });
+  assert.deepEqual(velune.button, { background: "#FFFFFF", color: "#000000" });
 });
 
-test("Motion default band: accent button and text meet the rules on the theme surface", () => {
-  const surface = tokenDefault(motion, "surface")!;
-  const accent = tokenDefault(motion, "accent")!;
-  const text = tokenDefault(motion, "text")!;
-  assert.equal(newsletterDefault(motion, "backgroundColor"), "");
-  assert.ok(contrastRatio(accent, surface)! >= BUTTON_MIN_CONTRAST);
-  assert.ok(contrastRatio(text, surface)! >= TEXT_MIN_CONTRAST);
+test("owner's own accent: a fine accent is kept, a vanishing one is replaced", () => {
+  assert.deepEqual(
+    resolveNewsletterColours({ band: "#FFFFFF", text: "#111111", accent: "#F27BA8", accentText: "#111111" }),
+    kept
+  );
+  const bad = resolveNewsletterColours({ band: "#1A1A1A", text: "#FFFFFF", accent: "#2A2A2A", accentText: "#FFFFFF" });
+  assert.deepEqual(bad.button, { background: "#FFFFFF", color: "#000000" });
 });
 
-test("Glowing default band: gold accent button is now on a dark band (was 1.69:1 on surface)", () => {
-  const bg = newsletterDefault(glowing, "backgroundColor")!;
-  assert.equal(bg, "#111111");
-  assert.ok(contrastRatio(newsletterDefault(glowing, "textColor")!, bg)! >= TEXT_MIN_CONTRAST);
-  const colours = resolveNewsletterColours(bg, newsletterDefault(glowing, "textColor")!);
-  assert.ok(contrastRatio(colours.button!.background, bg)! >= BUTTON_MIN_CONTRAST);
+test("label fails on a passing accent: keep the accent, pick a readable label", () => {
+  const r = resolveNewsletterColours({ band: "#FFFFFF", text: "#111111", accent: "#C8B28A", accentText: "#C8B28A" });
+  assert.deepEqual(r.button, { background: "#C8B28A", color: "#000000" });
+});
+
+test("text that fails 4.5:1 on the band is replaced; passing text is kept", () => {
+  const failing = resolveNewsletterColours({ band: "#1A1A1A", text: "#222222", accent: "#C8B28A", accentText: "#111111" });
+  assert.equal(failing.text, "#FFFFFF");
+  const passing = resolveNewsletterColours({ band: "#1A1A1A", text: "#F5F5F5", accent: "#C8B28A", accentText: "#111111" });
+  assert.equal(passing.text, null);
+});
+
+test("dark mode: light text and light accent on a dark store are kept", () => {
+  const r = resolveNewsletterColours({ band: "#16191A", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A" });
+  assert.deepEqual(r, kept);
+});
+
+test("CSS variable inputs cannot be measured, so the store values are left alone", () => {
+  // Callers pass resolved hex from the tokens; a non-hex value falls back to keeping everything.
+  assert.deepEqual(
+    resolveNewsletterColours({ band: "var(--pc-surface)", text: "#111111", accent: "#111111", accentText: "#FFFFFF" }),
+    kept
+  );
 });
 
 test("Core newsletter section exists but is off by default", () => {

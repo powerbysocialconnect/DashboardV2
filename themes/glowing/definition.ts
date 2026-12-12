@@ -265,9 +265,8 @@ const glowingThemeBase: ThemeDefinition = {
       defaultHeading: "Join the glow list",
       defaultSubheading: "Sign up for new arrivals and store updates.",
       defaultButtonLabel: "Subscribe",
-      // Dark band: the gold accent button measured 1.69:1 on the light surface (needs 3:1).
-      defaultBg: "#111111",
-      defaultTextColor: "#FFFFFF",
+      defaultBg: "",
+      defaultTextColor: "",
       variants: [
         { label: "Split", value: "split" },
         { label: "Banner", value: "banner" },

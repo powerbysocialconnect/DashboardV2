@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
-import { resolveNewsletterColours } from "@/lib/themes/newsletterContrast";
+import { resolveNewsletterColours, parseHex } from "@/lib/themes/newsletterContrast";
+import { CORE_DEFAULT_TOKENS } from "@/components/themes/shared/tokens";
 
 export function NewsletterSection({
   settings = {},
@@ -25,9 +26,16 @@ export function NewsletterSection({
   const buttonLabel = settings.buttonLabel ?? "";
   const placeholder = settings.placeholder ?? "you@example.com";
   const bg = settings.backgroundColor || "var(--pc-surface)";
-  // Keeps text and the button readable when the owner picks a hex background (WCAG 4.5:1 and 3:1).
-  const colours = resolveNewsletterColours(bg, settings.textColor || "var(--pc-text)");
-  const fg = colours.text;
+  // Measure with the store's resolved colours (owner's colours and dark mode included).
+  // Only a colour that fails is replaced; the rest stay as the store set them.
+  const tokens = storefront?.tokens ?? CORE_DEFAULT_TOKENS;
+  const colours = resolveNewsletterColours({
+    band: parseHex(settings.backgroundColor ?? "") ? settings.backgroundColor : tokens.surface,
+    text: parseHex(settings.textColor ?? "") ? settings.textColor : tokens.text,
+    accent: tokens.accent,
+    accentText: tokens.accentText,
+  });
+  const fg = colours.text ?? (settings.textColor || "var(--pc-text)");
   const buttonStyle = colours.button
     ? { backgroundColor: colours.button.background, color: colours.button.color }
     : undefined;

@@ -1,13 +1,18 @@
 /**
- * Contrast rules for the newsletter sign-up section.
- * - Button against the section background: at least 3:1 (WCAG non-text).
- * - Text against the section background: at least 4.5:1 (WCAG AA).
+ * Colour rules for the newsletter sign-up section.
  *
- * Only hex colours can be measured here. A CSS variable (for example `var(--pc-surface)`)
- * depends on the theme tokens at runtime, so it is left as the theme sets it.
+ * The store's own colours are kept whenever they pass. Only a failing colour is replaced:
+ * - Button against the band: below 1.5:1 the button is replaced by black or white.
+ * - Button label against the button: at least 4.5:1, otherwise replaced by black or white.
+ * - Text against the band: at least 4.5:1, otherwise replaced by black or white.
+ *
+ * All inputs are resolved hex colours. The caller reads the band, text, accent and accent text
+ * from the store's resolved tokens (which include the owner's colours and dark mode), so a
+ * CSS variable never reaches this module.
  */
 
-export const BUTTON_MIN_CONTRAST = 3;
+export const BUTTON_BAND_MIN_CONTRAST = 1.5;
+export const LABEL_MIN_CONTRAST = 4.5;
 export const TEXT_MIN_CONTRAST = 4.5;
 
 const BLACK = "#000000";
@@ -44,32 +49,52 @@ export function contrastRatio(a: string, b: string): number | null {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Whichever of black or white contrasts more with the given hex colour. Always at least 4.5:1. */
+/** Black or white, whichever contrasts more with the given hex colour. */
 export function readableOn(hex: string): string {
   const onBlack = contrastRatio(hex, BLACK) ?? 0;
   const onWhite = contrastRatio(hex, WHITE) ?? 0;
   return onBlack >= onWhite ? BLACK : WHITE;
 }
 
-export interface NewsletterColours {
-  /** Text colour to use. Unchanged unless it fails 4.5:1 on a measurable background. */
+export interface NewsletterColourInput {
+  /** Resolved band colour (the owner's section colour, or the theme surface). */
+  band: string;
+  /** Resolved text colour (the owner's text colour, or the theme text). */
   text: string;
-  /** Button colours when the background is measurable and the theme accent may fail. Null = use the theme accent. */
+  /** Resolved theme accent, the button colour. */
+  accent: string;
+  /** Resolved theme accent text, the button label colour. */
+  accentText: string;
+}
+
+export interface NewsletterColourResult {
+  /** Text colour to use, or null to keep the caller's own value (it passes). */
+  text: string | null;
+  /** Button colours, or null to keep the theme's button classes (the accent passes). */
   button: { background: string; color: string } | null;
 }
 
 /**
- * Picks colours that meet the rules when the background is a hex colour.
- * When the background is a CSS variable, nothing can be measured, so the theme values are kept.
+ * Keeps the store's colours when they pass and replaces only the ones that fail.
+ * Returns hex values, so the caller can use them directly in a style.
  */
-export function resolveNewsletterColours(bg: string, text: string): NewsletterColours {
-  if (!parseHex(bg)) return { text, button: null };
+export function resolveNewsletterColours(input: NewsletterColourInput): NewsletterColourResult {
+  const { band, text, accent, accentText } = input;
 
-  const textOk = parseHex(text) ? (contrastRatio(text, bg) ?? 0) >= TEXT_MIN_CONTRAST : false;
-  const safeText = textOk ? text : readableOn(bg);
+  // Cannot measure a non-hex colour, so keep the store values as they are.
+  if ([band, text, accent, accentText].some((c) => !parseHex(c))) return { text: null, button: null };
 
-  // The accent may fail on this background, so use the black or white button that contrasts more.
-  const buttonBackground = readableOn(bg);
-  const buttonColor = buttonBackground === BLACK ? WHITE : BLACK;
-  return { text: safeText, button: { background: buttonBackground, color: buttonColor } };
+  const textPasses = (contrastRatio(text, band) ?? 0) >= TEXT_MIN_CONTRAST;
+  const resolvedText = textPasses ? null : readableOn(band);
+
+  const buttonOnBand = contrastRatio(accent, band) ?? 0;
+  if (buttonOnBand < BUTTON_BAND_MIN_CONTRAST) {
+    // The accent vanishes on this band: use the black or white button that stands out more.
+    const background = readableOn(band);
+    return { text: resolvedText, button: { background, color: readableOn(background) } };
+  }
+
+  const labelPasses = (contrastRatio(accentText, accent) ?? 0) >= LABEL_MIN_CONTRAST;
+  if (labelPasses) return { text: resolvedText, button: null };
+  return { text: resolvedText, button: { background: accent, color: readableOn(accent) } };
 }

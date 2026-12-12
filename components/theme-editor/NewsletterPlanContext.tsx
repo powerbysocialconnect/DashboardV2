@@ -60,3 +60,15 @@ export function NewsletterAwareSectionFieldGroup(props: ComponentProps<typeof Se
     </div>
   );
 }
+
+/** Small label in the editor preview header, shown while the newsletter section is selected on a locked plan. */
+export function NewsletterPreviewLockBadge({ show }: { show: boolean }) {
+  const locked = useNewsletterLocked();
+  if (!(locked && show)) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs font-medium">
+      <Lock aria-hidden="true" className="h-3 w-3" />
+      Locked on your plan
+    </span>
+  );
+}

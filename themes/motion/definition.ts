@@ -133,9 +133,6 @@ const motionThemeBase: ThemeDefinition = {
       defaultHeading: "Join the studio list",
       defaultSubheading: "New drops and studio notes, straight to your inbox.",
       defaultButtonLabel: "Sign up",
-      // Theme surface, not the builder's #1A1A1A: the dark accent button vanished on it.
-      defaultBg: "",
-      defaultTextColor: "",
     }),
     createSocialGallerySection({
       defaultEnabled: true,

@@ -79,7 +79,7 @@ import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
-import { NewsletterAwareSectionFieldGroup } from "./NewsletterPlanContext";
+import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
 import { StoreLogoLink } from "./StoreLogoLink";
 import { ColorSetPicker } from "./ColorSetPicker";
@@ -1101,6 +1101,9 @@ export function ThemeEditor({
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-background px-3 py-2">
               <p className="text-xs text-muted-foreground">Pick a part from the list or click it in the preview.</p>
+              <NewsletterPreviewLockBadge
+                show={orderedSections.find((s) => s.id === selectedSectionId)?.type === "newsletter"}
+              />
               <div className="flex items-center gap-1 rounded-md border p-1">
                 <Button
                   type="button"

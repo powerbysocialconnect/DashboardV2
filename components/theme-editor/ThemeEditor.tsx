@@ -576,7 +576,8 @@ export function ThemeEditor({
       const n = (labelSeen.get(s.label) ?? 0) + 1;
       labelSeen.set(s.label, n);
       const values = sections[s.id] || {};
-      const text = ["heading", "title", "eyebrow"]
+      // Keys the theme schemas use for a part's headline text.
+      const text = ["heading", "overlayHeading", "title", "eyebrow"]
         .map((k) => values[k])
         .find((v): v is string => typeof v === "string" && v.trim() !== "");
       partSubtitles[s.id] = text ? text.trim() : `${s.label} ${n}`;

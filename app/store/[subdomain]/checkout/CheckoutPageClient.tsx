@@ -485,7 +485,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   );
 }
 
-export default function CheckoutPage({ themeCode = "core" }: { themeCode?: string }) {
+export default function CheckoutPage({ shell = {} }: { shell?: Record<string, unknown> }) {
   const params = useParams<{ subdomain: string }>();
   const subdomain = params.subdomain;
   const supabase = createClient();
@@ -528,7 +528,7 @@ export default function CheckoutPage({ themeCode = "core" }: { themeCode?: strin
   }
 
   return (
-    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
       <CheckoutContent store={store} subdomain={subdomain} />
     </ThemeShell>
   );

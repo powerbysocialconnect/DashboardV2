@@ -319,7 +319,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   );
 }
 
-export default function CartPage({ themeCode = "core" }: { themeCode?: string }) {
+export default function CartPage({ shell = {} }: { shell?: Record<string, unknown> }) {
   const params = useParams<{ subdomain: string }>();
   const subdomain = params.subdomain;
   const supabase = createClient();
@@ -354,7 +354,7 @@ export default function CartPage({ themeCode = "core" }: { themeCode?: string })
   if (!store) return <div>Store not found</div>;
 
   return (
-    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
       <CartContent store={store} subdomain={subdomain} />
     </ThemeShell>
   );

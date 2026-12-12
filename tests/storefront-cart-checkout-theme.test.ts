@@ -18,13 +18,19 @@ for (const [name, page, client] of [
   ["cart", cartPage, cartClient],
   ["checkout", checkoutPage, checkoutClient],
 ] as const) {
-  test(`${name} page reads the theme on the server and passes it down`, () => {
-    assert.match(page, /readStoreThemeConfig\(createAdminClient\(\), access\.store\.id\)/);
-    assert.match(page, /themeCode=\{themeConfig\?\.theme_code \|\| "core"\}/);
+  test(`${name} page reads the full storefront catalog on the server and passes the shell down`, () => {
+    assert.match(page, /getStorefrontCatalog\(subdomain\)/);
+    assert.doesNotMatch(page, /readStoreThemeConfig/);
+    assert.match(page, /themeCode: config\?\.themeConfig\?\.theme_code \|\| "core"/);
+    assert.match(page, /settings: config\?\.effectiveThemeSettings/);
+    assert.match(page, /sections: config\?\.effectiveHomepageLayout/);
+    assert.match(page, /headerPages: storefront\?\.headerPages/);
+    assert.match(page, /footerPages: storefront\?\.footerPages/);
   });
 
-  test(`${name} client takes themeCode as a prop and does not query the theme table`, () => {
-    assert.match(client, /themeCode\s*=\s*"core"\s*\}: \{ themeCode\?: string \}/);
+  test(`${name} client takes the shell as a prop and does not query the theme table`, () => {
+    assert.match(client, /shell = \{\}\s*\}: \{ shell\?: Record<string, unknown> \}/);
+    assert.match(client, /<ThemeShell \{\.\.\.shell\}/);
     assert.doesNotMatch(client, /store_theme_configs/);
     assert.doesNotMatch(client, /setThemeCode/);
   });

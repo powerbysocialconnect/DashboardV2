@@ -1,10 +1,13 @@
 import crypto from "node:crypto";
+import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
+import { recheckDeliveryZone } from "@/lib/shipping/deliveryRecheck";
 import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
@@ -288,7 +291,7 @@ async function handleCheckoutCompleted(
   });
 
   // 5. Extract Best Available Address
-  const addressObj = fullSession.shipping_details?.address || fullSession.customer_details?.address || null;
+  const addressObj = orderAddressFromSession(fullSession as any);
 
   // 6. Resolve or Create Customer if missing
   let customerId = metadata.customer_id || null;
@@ -517,6 +520,41 @@ async function handleCheckoutCompleted(
     event_status: "success",
     payload: { order_id: order.id },
   });
+
+  // Stripe locks the country but not the postcode: flag the order (never block it) when the postcode
+  // entered at payment is in a different delivery zone than the one quoted.
+  try {
+    if (metadata.quoted_country) {
+      const sd = (fullSession as any).shipping_details?.address ?? (fullSession as any).customer_details?.address ?? null;
+      const actual = { country: String(sd?.country || "").toUpperCase(), postcode: sd?.postal_code ?? null };
+      const quoted = { country: String(metadata.quoted_country).toUpperCase(), postcode: metadata.quoted_postcode || null };
+      if (actual.country) {
+        const { profiles } = await loadShippingSetup(supabase, resolved.storeId);
+        const check = recheckDeliveryZone({ profiles, quoted, actual });
+        if (check.status === "changed") {
+          await logStoreEvent(supabase, {
+            store_id: resolved.storeId,
+            order_id: order.id,
+            customer_id: customerId,
+            source: "system",
+            event_type: "order.delivery_check",
+            event_status: "needs_review",
+            payload: {
+              reason: check.reason,
+              quoted_country: quoted.country,
+              quoted_postcode: quoted.postcode,
+              paid_country: actual.country,
+              paid_postcode: actual.postcode,
+              quoted_zone: check.quotedZone,
+              paid_zone: check.actualZone,
+            },
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[stripe-webhook] delivery check failed (order kept):", err);
+  }
 
   if (paid) {
     // Sent after the response, so a slow or failing email never delays the order or webhook.

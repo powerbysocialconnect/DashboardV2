@@ -384,9 +384,8 @@ export function ThemeEditor({
     try {
       const res = await fetch(configEndpoint);
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
+        // Owners see only the plain error panel; the raw server text stays out of the UI.
         setLoadFailed(true);
-        toast.error(errData.error || "Failed to load theme configuration.", TOAST_OPTS);
         return;
       }
       const data = await res.json();
@@ -449,7 +448,6 @@ export function ThemeEditor({
     } catch (err) {
       console.error(err);
       setLoadFailed(true);
-      toast.error("Error loading theme configuration.", TOAST_OPTS);
     } finally {
       setLoading(false);
     }
@@ -602,7 +600,7 @@ export function ThemeEditor({
         >
           <AlertTriangle className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
-            We couldn&apos;t load your store preview. Check your connection, then try again.
+            We couldn&apos;t load your store. Please try again.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={retryLoad}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -738,6 +736,8 @@ export function ThemeEditor({
   }
 
   function handleSaveClick() {
+    // After a failed load the draft is only the default theme, so saving could overwrite the store.
+    if (loadFailed || loading) return;
     if (savedThemeCode && themeCode !== savedThemeCode) {
       setConfirmThemeSwitchOpen(true);
       return;
@@ -753,6 +753,7 @@ export function ThemeEditor({
   };
 
   async function persistSave() {
+    if (loadFailed || loading) return;
     setConfirmThemeSwitchOpen(false);
     setSaving(true);
     setValidationErrors([]);
@@ -808,9 +809,46 @@ export function ThemeEditor({
   if (loading) {
     return (
       <div className={embedded ? "space-y-6" : "max-w-5xl mx-auto p-4 sm:p-6 space-y-6"}>
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Loading your store preview…
+        </p>
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-44 w-full" />
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  // Failed load: show only the top bar, the plain error and Try again.
+  // No theme picker, logo upload, or Save, so nothing can overwrite the store.
+  if (loadFailed) {
+    return (
+      <div
+        className={
+          embedded
+            ? "flex min-h-[240px] items-center justify-center p-6"
+            : "fixed inset-0 z-50 flex flex-col bg-background"
+        }
+        data-testid="shared-theme-editor"
+        data-editor-mode={mode}
+        data-store-id={storeId}
+      >
+        {!embedded && (
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
+            {backHref && (
+              <Button variant="ghost" size="icon" asChild className="shrink-0">
+                <Link href={backHref} aria-label={backLabel || "Back"}>
+                  <ArrowLeft className="h-5 w-5" />
+                </Link>
+              </Button>
+            )}
+            <p className="truncate text-sm font-semibold">Customise your theme</p>
+          </header>
+        )}
+        <div className={embedded ? "w-full" : "flex flex-1 items-center justify-center p-6"}>
+          {renderPreviewPlaceholder("min-h-[200px] rounded-md border bg-white")}
+        </div>
       </div>
     );
   }
@@ -1460,13 +1498,17 @@ export function ThemeEditor({
       </div>
 
       {!themeDef ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-sm text-muted-foreground">
-              No schema definition found for theme <strong>{themeCode}</strong>.
-            </p>
-          </CardContent>
-        </Card>
+        loadFailed ? (
+          renderPreviewPlaceholder("min-h-[200px] rounded-md border bg-white")
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <p className="text-sm text-muted-foreground">
+                No schema definition found for theme <strong>{themeCode}</strong>.
+              </p>
+            </CardContent>
+          </Card>
+        )
       ) : (
         <>
           {/* Design Tokens */}

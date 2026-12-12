@@ -205,3 +205,21 @@ export function defaultShippingCountry(profiles: ShippingProfile[], storeCountry
     zones.find((z) => explicit(z).length > 0);
   return zone ? explicit(zone)[0] : own || null;
 }
+
+/**
+ * Countries where the price depends on the postcode (some zone there is limited by postcode patterns).
+ * The delivery picker asks for a postcode only for these.
+ */
+export function postcodeCountries(profiles: ShippingProfile[]): string[] {
+  const set = new Set<string>();
+  for (const p of profiles)
+    for (const z of p.zones || []) {
+      if ((z.postcode_patterns || []).length === 0) continue;
+      for (const c of z.countries || []) {
+        const code = c.toUpperCase();
+        if (code === REST_OF_WORLD) continue;
+        set.add(code);
+      }
+    }
+  return Array.from(set).sort();
+}

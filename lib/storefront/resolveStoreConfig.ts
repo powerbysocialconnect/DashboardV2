@@ -5,8 +5,37 @@ import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
-import { storeHasSale } from "@/lib/menus/saleCheck";
-import { buildLiveLinkContext, linksToSalePage, markDeadLinks } from "@/lib/menus/deadLinks";
+import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
+import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
+
+/**
+ * Theme shell only: config, header and footer pages. Reads no catalog products, so cart and
+ * checkout pages can use it without counting as a storefront page view or loading the catalog.
+ * Dead and Sale links are hidden the same way as on the full storefront (no product list, so
+ * home-section jumps stay as saved).
+ */
+export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: string) {
+  const config = await getStoreConfig(supabase, storeId);
+  if (!config) return null;
+
+  const isBeautyKlub = (config.themeConfig?.theme_code as string | undefined) === "beauty-klub";
+  const probe = isBeautyKlub
+    ? await beautyKlubProductList(supabase, config.store.id)
+    : null;
+  const resolvedMenus = await applyLiveMenuLinks(
+    supabase,
+    config,
+    await loadResolvedStoreMenus(supabase, config.store.id),
+    probe
+  );
+  return {
+    config,
+    headerPages: menuItemsToNavPages(resolvedMenus.header) as NavPage[],
+    footerPages: menuItemsToNavPages(
+      resolvedMenus.footer.flatMap((menu) => menu.items)
+    ) as NavPage[],
+  };
+}
 
 export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
   const config = await getStoreConfig(supabase, storeId);
@@ -33,25 +62,16 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
     return null;
   }
 
-  // A saved Sale link or home-section jump that now leads nowhere is hidden here (the Menus page says why).
-  // The sale answer comes from a query over ALL products (the list above is only the newest 200),
-  // and is only asked when a saved link actually points at the sale page.
-  const hasSale = [resolvedMenus.header, ...resolvedMenus.footer.map((m) => m.items)].some(linksToSalePage)
-    ? await storeHasSale(supabase, config.store.id)
-    : undefined;
-  const liveCtx = buildLiveLinkContext({
-    themeCode: config.themeConfig?.theme_code ?? null,
-    sections: (config.effectiveHomepageLayout as unknown as any[]) ?? [],
-    products: (productsRes.data || []) as any[],
-    hasSale,
-  });
-  const live = (items: typeof resolvedMenus.header) => markDeadLinks(items, liveCtx, { promote: true });
-  resolvedMenus.header = live(resolvedMenus.header);
-  resolvedMenus.footer = resolvedMenus.footer.map((m) => ({ ...m, items: live(m.items) }));
+  const liveMenus = await applyLiveMenuLinks(
+    supabase,
+    config,
+    resolvedMenus,
+    (productsRes.data || []) as any[]
+  );
 
-  const headerPages: NavPage[] = menuItemsToNavPages(resolvedMenus.header);
+  const headerPages: NavPage[] = menuItemsToNavPages(liveMenus.header);
   const footerPages: NavPage[] = menuItemsToNavPages(
-    resolvedMenus.footer.flatMap((menu) => menu.items)
+    liveMenus.footer.flatMap((menu) => menu.items)
   );
 
   return {
@@ -60,6 +80,6 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
     categories: categoriesRes.data || [],
     headerPages,
     footerPages,
-    menus: resolvedMenus,
+    menus: liveMenus,
   };
 }

@@ -132,7 +132,8 @@ export function buildV2EffectiveThemeSettings(opts: {
   storedSections?: Record<string, Record<string, unknown>> | null;
   rawThemeSettings?: Record<string, unknown> | null;
   showPlatformBadge: boolean;
-}): ThemeSettings & V2StorefrontOverrides & { showPlatformBadge?: boolean } {
+  checkoutPageActive?: boolean;
+}): ThemeSettings & V2StorefrontOverrides & { showPlatformBadge?: boolean; checkoutPageActive?: boolean } {
   const overrides = extractV2StorefrontOverrides({
     rawThemeSettings: opts.rawThemeSettings,
     resolvedSections: opts.resolvedSections,
@@ -144,5 +145,6 @@ export function buildV2EffectiveThemeSettings(opts: {
     ...mapTokensToLegacyThemeSettings(opts.resolvedTokens),
     ...overrides,
     showPlatformBadge: opts.showPlatformBadge,
+    checkoutPageActive: opts.checkoutPageActive === true,
   };
 }

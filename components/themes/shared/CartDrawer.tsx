@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
+import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
@@ -13,7 +13,9 @@ import OrderNoteField from "./OrderNoteField";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
-import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
+import DeliveryPicker from "./DeliveryPicker";
+import { vatNote } from "@/lib/stores/brandSettings";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
 
 export interface CartDrawerProps {
@@ -104,21 +106,22 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
   const itemHref = (id: string) => getStoreLink(`/product/${id}`);
 
-  // Free-shipping bar reads the store's real free_over rate (same engine as checkout).
-  const freeBarWanted =
-    Boolean(cartConfig.freeDeliveryEnabled) && (cartConfig.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
-  const shippingQuote = useShippingQuote({
-    storeId: ctx?.isPreview ? null : ctx?.store?.id,
-    items,
-    discountCode: discountApplies ? discount?.code || null : null,
-    enabled: freeBarWanted && isCartOpen && items.length > 0,
+  // One quote serves the free-delivery bar, the delivery choice and the total, and the pay button
+  // asks Stripe for the same delivery option, so the total shown is the total charged.
+  const checkout = useDrawerCheckout({
+    store: ctx?.store,
+    subdomain,
+    isPreview: ctx?.isPreview,
+    open: isCartOpen,
+    orderNoteOn: cartConfig.orderNoteEnabled,
   });
-  const checkoutHref = getStoreLink("/checkout");
+  const shippingQuote = checkout.quote;
 
   if (ctx?.isSiteMode || isSiteModeStore(ctx?.store) || cartConfig.cartType === "page") {
     return null;
   }
 
+  const vatLine = vatNote(ctx?.store?.branding, "cart");
   const drawerTitle = cartConfig.title?.trim() || t.shoppingCart;
   const freeBar = resolveFreeBar({
     config: cartConfig,
@@ -126,10 +129,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     subtotal: typeof total === "number" ? total : subtotal,
     format: (n) => formatPrice(n, currency),
   });
-  const threshold = freeBar.threshold;
   const showFreeDelivery = freeBar.show;
-  const remaining = freeBar.remaining;
-  const deliveryUnlocked = freeBar.unlocked;
   const progressPercent = freeBar.percent;
   const deliveryStatusText = freeBar.message;
 
@@ -145,8 +145,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
       <aside
         className={cn(
-          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] transition-transform duration-500 ease-out",
-          isCartOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
+          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] shadow-2xl transition-transform duration-500 ease-out",
+          isCartOpen ? "translate-x-0" : "translate-x-full"
         )}
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">
@@ -155,7 +155,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
               <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
                 {drawerTitle}
               </h2>
-              <span className="text-[11px] text-[var(--pc-muted)]">
+              <span className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                 {itemCount} {itemCount === 1 ? "item" : "items"}
               </span>
             </div>
@@ -195,7 +195,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                       <div>
                         <div className="flex justify-between items-start gap-2">
                           <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="min-h-[44px] inline-flex items-center group min-w-0">
-                            <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[var(--pc-muted)] transition-colors">
+                            <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] transition-colors">
                               {item.name}
                             </h4>
                           </Link>
@@ -203,7 +203,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                             {formatPrice(item.price * item.quantity, currency)}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--pc-muted)] mt-1">
+                        <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] mt-1">
                           {item.variant_name || t.defaultVariant}
                         </p>
                       </div>
@@ -230,7 +230,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[11px] font-medium text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[11px] font-medium text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors"
                         >
                           {t.remove}
                         </button>
@@ -290,10 +290,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                               >
                                 {upsell.name}
                               </Link>
-                              <p className="text-[11px] text-[var(--pc-muted)] tabular-nums">
+                              <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] tabular-nums">
                                 {formatPrice(upsellPrice.price, currency)}
                                 {upsellPrice.wasPrice !== null ? (
-                                  <s className="ml-1.5 opacity-60">{formatPrice(upsellPrice.wasPrice, currency)}</s>
+                                  <s className="ml-1.5">{formatPrice(upsellPrice.wasPrice, currency)}</s>
                                 ) : null}
                               </p>
                             </div>
@@ -325,7 +325,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         <div className="min-w-0">
                           <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
                           {discountApplies ? (
-                            <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
+                            <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] uppercase font-bold">
                               {discount.type === "percentage"
                                 ? `${discount.value}% ${t.offSuffix}`
                                 : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
@@ -336,7 +336,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                       <button
                         type="button"
                         onClick={removeDiscount}
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors shrink-0"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[10px] font-bold uppercase tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors shrink-0"
                       >
                         {t.remove}
                       </button>
@@ -348,7 +348,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           type="text"
                           placeholder={t.discountCodePlaceholder}
                           className={cn(
-                            "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
+                            "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
                             couponError
                               ? "border-[var(--pc-accent)]"
                               : "border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] focus:border-[var(--pc-text)]"
@@ -364,7 +364,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           type="button"
                           onClick={handleApplyCoupon}
                           disabled={isApplying || !couponInput.trim()}
-                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] disabled:cursor-not-allowed"
                         >
                           {isApplying ? t.applying : t.apply}
                         </button>
@@ -381,12 +381,12 @@ export function CartDrawer(props: CartDrawerProps = {}) {
             ) : (
               <div className="h-full flex flex-col items-center justify-center py-20 text-center">
                 <div className="w-16 h-16 bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-full flex items-center justify-center mb-6">
-                  <ShoppingBag className="w-6 h-6 text-[var(--pc-muted)] stroke-[1.25]" />
+                  <ShoppingBag className="w-6 h-6 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] stroke-[1.25]" />
                 </div>
                 <h3 className="text-[14px] font-bold uppercase tracking-[0.2em] text-[var(--pc-text)] mb-2">
                   {t.cartEmptyTitle}
                 </h3>
-                <p className="text-[12px] text-[var(--pc-muted)] max-w-[240px] leading-relaxed mb-8">
+                <p className="text-[12px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] max-w-[240px] leading-relaxed mb-8">
                   {t.cartEmptyDescription}
                 </p>
                 <button
@@ -401,15 +401,16 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {items.length > 0 && (
-            <div className="shrink-0 p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+            <div className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               {isCartOpen && <PriceCheckNotice currency={currency} />}
+              {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">
+                  <span className="uppercase font-bold tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                     {t.subtotal}
                   </span>
                   {subtotal !== total && (
-                    <span className="font-bold text-[var(--pc-muted)] tabular-nums line-through decoration-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] decoration-2">
+                    <span className="font-bold text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] tabular-nums line-through decoration-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] decoration-2">
                       {formatPrice(subtotal, currency)}
                     </span>
                   )}
@@ -431,37 +432,50 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 )}
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
-                    {t.total}
+                    {checkout.totalBeforeDelivery ? "Total before delivery" : t.total}
                   </span>
-                  <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg">
-                    {formatPrice(total, currency)}
+                  <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg" data-testid="drawer-total">
+                    {!shippingQuote.settled && !ctx?.isPreview
+                      ? "Calculating..."
+                      : formatPrice(checkout.selected || shippingQuote.nothingToShip ? checkout.grandTotal : total, currency)}
                   </span>
                 </div>
-                {cartConfig.deliveryNoteText && (
-                  <p className="text-[11px] text-[var(--pc-muted)] pt-1">
+                {vatLine && (
+                  <p
+                    data-testid="drawer-vat-note"
+                    className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] pt-1"
+                  >
+                    {vatLine}
+                  </p>
+                )}
+                {cartConfig.deliveryNoteText && checkout.options.length === 0 && !shippingQuote.nothingToShip && (
+                  <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] pt-1">
                     {cartConfig.deliveryNoteText}
                   </p>
                 )}
               </div>
+              {checkout.error && (
+                <p role="alert" data-testid="drawer-checkout-error" className="text-[12px] font-medium text-[var(--pc-text)]">
+                  {checkout.error}
+                </p>
+              )}
               <button
                 type="button"
-                disabled={Boolean(ctx?.isPreview)}
+                disabled={Boolean(ctx?.isPreview) || !checkout.canPay}
+                aria-busy={checkout.paying}
                 className={cn(
                   "w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90",
-                  ctx?.isPreview && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
+                  (ctx?.isPreview || !checkout.canPay) && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
                 )}
-                onClick={() => {
-                  if (!ctx?.isPreview) {
-                    window.location.href = checkoutHref;
-                  }
-                }}
+                onClick={() => void checkout.pay()}
               >
-                {ctx?.isPreview ? "Preview only" : t.goToCheckout}
+                {checkout.paying && <Loader2 className="inline w-4 h-4 mr-2 animate-spin" aria-hidden />}
+                {ctx?.isPreview ? "Preview only" : checkout.paying ? "Going to payment..." : t.goToCheckout}
               </button>
               <button
                 type="button"
                 onClick={closeCart}
-                className="w-full min-h-[44px] inline-flex items-center justify-center text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors text-center"
+                className="w-full min-h-[44px] inline-flex items-center justify-center text-[11px] font-bold uppercase tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors text-center"
               >
                 {t.continueShopping}
               </button>

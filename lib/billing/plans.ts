@@ -20,6 +20,8 @@ export interface PlanDefinition {
     multipleImages: boolean;
     sectionEditing: boolean;
     removeBranding: boolean;
+    /** Owner may switch on the PixeoCommerce checkout page before Stripe (Pro and Custom only). */
+    checkoutPage: boolean;
     contactEmailNotify: boolean;
     blogSupport?: boolean;
     customDesign?: boolean;
@@ -58,6 +60,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: false,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 1, // One-time £1 represented here
@@ -91,6 +94,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 10,
@@ -123,6 +127,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 15,
@@ -155,6 +160,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 20,
@@ -187,6 +193,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 35,
@@ -219,6 +226,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: true,
       contactEmailNotify: true,
       blogSupport: true,
     },
@@ -252,6 +260,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: true,
       contactEmailNotify: true,
       blogSupport: true,
       customDesign: true,
@@ -286,6 +295,7 @@ const planDefinitions = {
       multipleImages: true,
       sectionEditing: true,
       removeBranding: false,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 1,
@@ -319,6 +329,7 @@ const planDefinitions = {
       multipleImages: false,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 10,
@@ -351,6 +362,7 @@ const planDefinitions = {
       multipleImages: false,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 15,
@@ -383,6 +395,7 @@ const planDefinitions = {
       multipleImages: false,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
     },
     priceMonthly: 20,
@@ -415,6 +428,7 @@ const planDefinitions = {
       multipleImages: false,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
     },
@@ -448,6 +462,7 @@ const planDefinitions = {
       multipleImages: false,
       sectionEditing: true,
       removeBranding: true,
+      checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
       customDesign: true,

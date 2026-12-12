@@ -79,6 +79,8 @@ export interface StorefrontContextValue {
   isPreview?: boolean;
   isSiteMode?: boolean;
   showPlatformBadge?: boolean;
+  /** Pro or Custom store whose owner turned on the checkout page: the bag goes to /checkout, not straight to Stripe. */
+  checkoutPageActive?: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -241,6 +243,7 @@ export function ThemeFrame({
         typeof (settings as Record<string, unknown> | undefined)?.showPlatformBadge === "boolean"
           ? Boolean((settings as Record<string, unknown>).showPlatformBadge)
           : true,
+      checkoutPageActive: (settings as Record<string, unknown> | undefined)?.checkoutPageActive === true,
     }),
     [
       store,

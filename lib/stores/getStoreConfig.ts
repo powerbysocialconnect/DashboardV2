@@ -1,3 +1,4 @@
+import { checkoutPageActive } from "@/lib/stores/brandSettings";
 import { SupabaseClient } from "@supabase/supabase-js";
 import type {
   Store,
@@ -134,6 +135,8 @@ export async function getStoreConfig(
   });
   const showPlatformBadge =
     !plan.features.removeBranding || !Boolean(storeBranding.hidePlatformBadge);
+  // Plan AND owner setting, decided here on the server so the browser never sees the plan itself.
+  const checkoutPageOn = checkoutPageActive(adminStoreMeta?.current_plan_name, storeBranding);
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
@@ -171,6 +174,7 @@ export async function getStoreConfig(
           storedSections: sanitized.sections as Record<string, Record<string, unknown>>,
           rawThemeSettings: rawThemeSettings as unknown as Record<string, unknown>,
           showPlatformBadge,
+          checkoutPageActive: checkoutPageOn,
         });
 
         const sectionOrder = extractStoredSectionOrder(
@@ -228,6 +232,7 @@ export async function getStoreConfig(
         ...fallback.settings,
         ...(rawThemeSettings as ThemeSettings),
         showPlatformBadge,
+        checkoutPageActive: checkoutPageOn,
       } as ThemeSettings,
       effectiveHomepageLayout,
       sectionOverrides,
@@ -238,13 +243,14 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
     accentColor:
       (branding.accentColor as string) || fallback.settings.accentColor,
     showPlatformBadge,
+    checkoutPageActive: checkoutPageOn,
   };
 
   return {

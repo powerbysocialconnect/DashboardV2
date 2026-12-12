@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,6 +34,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { OrderNotesCard } from "@/components/dashboard/settings/OrderNotesCard";
+import { PricesIncludeVatCard } from "@/components/dashboard/settings/PricesIncludeVatCard";
+import { UseCheckoutPageCard } from "@/components/dashboard/settings/UseCheckoutPageCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
   publishStoreStatusChange,
@@ -531,6 +532,9 @@ export default function SettingsPage() {
       </Card>
 
       {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
+
+      {store && !isSiteModeStore(store) && <PricesIncludeVatCard storeId={store.id} />}
+      {store && !isSiteModeStore(store) && <UseCheckoutPageCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard

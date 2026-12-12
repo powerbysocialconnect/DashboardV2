@@ -169,7 +169,7 @@ export default function NavigationPage() {
             You have no menus yet
           </h2>
           <p className={`mx-auto mt-2 max-w-[52ch] ${ui.muted}`}>
-            The Header menu sits at the top of every page. The Footer menu sits at the bottom. Create the ones you want, then add links.
+            The Header menu sits at the top of every page. The Footer menu sits at the bottom. A new menu starts with the pages your store already shows there. Then add more links.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <button type="button" className={`${ui.primary} justify-center`} disabled={creating !== null} onClick={() => void createMenu("header")}>

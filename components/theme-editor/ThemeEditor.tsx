@@ -1232,12 +1232,23 @@ export function ThemeEditor({
                 )}
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <TokenFieldGroup
-                    tokens={themeDef.editableTokens}
+                    tokens={themeDef.editableTokens.filter((t) => t.type !== "color")}
                     values={tokens}
                     products={products}
                     uploadEndpoint={uploadEndpoint}
                     onChange={updateToken}
                   />
+                )}
+                {themeDef.editableTokens && themeDef.editableTokens.some((t) => t.type === "color") && (
+                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color").length}>
+                    <TokenFieldGroup
+                      tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      values={tokens}
+                      products={products}
+                      uploadEndpoint={uploadEndpoint}
+                      onChange={updateToken}
+                    />
+                  </SingleColoursDisclosure>
                 )}
               </div>
             )}

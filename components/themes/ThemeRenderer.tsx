@@ -2,6 +2,7 @@
 
 import React from "react";
 import { THEME_LAYOUTS } from "./layouts.generated";
+import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
 
 function resolveLayout(themeCode?: string): React.ComponentType<any> {
   const code = String(themeCode || "core").toLowerCase();
@@ -30,6 +31,12 @@ export function ThemeShell({
   children,
 }: any) {
   const Layout = resolveLayout(themeCode);
+  const honest = applyLiveHonestWords({
+    themeCode,
+    sections,
+    settings,
+    isPreview: Boolean(isPreview),
+  });
 
   return (
     <Layout
@@ -39,8 +46,8 @@ export function ThemeShell({
       categories={categories}
       headerPages={headerPages}
       footerPages={footerPages}
-      settings={settings}
-      sections={sections}
+      settings={honest.settings}
+      sections={honest.sections}
       sectionOverrides={sectionOverrides}
       isPreview={isPreview}
       isSiteMode={isSiteMode}
@@ -52,5 +59,11 @@ export function ThemeShell({
 
 export default function ThemeRenderer(props: any) {
   const Layout = resolveLayout(props?.themeCode);
-  return <Layout {...props} />;
+  const honest = applyLiveHonestWords({
+    themeCode: props?.themeCode,
+    sections: props?.sections,
+    settings: props?.settings,
+    isPreview: Boolean(props?.isPreview),
+  });
+  return <Layout {...props} sections={honest.sections} settings={honest.settings} />;
 }

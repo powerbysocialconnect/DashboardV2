@@ -14,6 +14,7 @@ import BeautyKlubProductPage from "./ProductPage";
 import { renderBkSection } from "./sections";
 import { BkProvider, isOnSale, renderedAnchors, useBkCatalog, useBkHasSale } from "./shared";
 import { beautyKlubTheme } from "./definition";
+import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
 
 /** Default layout when a store has no saved sections: the definition's own defaults. */
 function defaultSections(): any[] {
@@ -37,7 +38,16 @@ function resolveSections(props: ThemeLayoutProps): any[] {
 export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
-  const sections = useMemo(() => resolveSections(props), [props]);
+  const sections = useMemo(
+    () =>
+      applyLiveHonestWords({
+        themeCode: "beauty-klub",
+        sections: resolveSections(props),
+        settings: props.settings,
+        isPreview: Boolean(props.isPreview),
+      }).sections,
+    [props]
+  );
   // The theme header draws the announcement under the menu, so the frame must not add it on top.
   const frameSections = useMemo(
     () => sections.filter((s: any) => s && s.type !== "announcement_bar" && s.id !== "announcement_bar"),

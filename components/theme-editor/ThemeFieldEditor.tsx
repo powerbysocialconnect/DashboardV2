@@ -41,6 +41,7 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
+import { getLiveSampleFieldHint } from "@/lib/themes/liveHonestWords";
 
 /** Path segments of a validation error, e.g. "sections.hero.cards[2].title" -> ["sections","hero","cards","2","title"]. */
 function pathSegments(path: string): string[] {
@@ -811,7 +812,19 @@ export function SectionFieldGroup({
   }, [errorKey, focusHere?.nonce]);
 
   function renderField(field: ThemeFieldDefinition) {
-    const hint = field.hint || field.helpText;
+    const currentVal = values[field.key] ?? field.defaultValue;
+    const liveSampleHint =
+      field.type === "text" || field.type === "textarea" || field.type === "richtext"
+        ? getLiveSampleFieldHint(section.type, section.id, field.key, currentVal)
+        : null;
+    const staticHint = field.hint || field.helpText;
+    // If the owner typed non-sample text, suppress a static "Sample words." hint.
+    const suppressStaticSampleHint =
+      !liveSampleHint &&
+      Boolean(String(currentVal ?? "").trim()) &&
+      typeof staticHint === "string" &&
+      staticHint.startsWith("Sample words.");
+    const hint = liveSampleHint || (suppressStaticSampleHint ? undefined : staticHint);
     if (field.type === "boolean") {
       return (
         <div key={field.key} className="flex items-start justify-between gap-4 mb-4">

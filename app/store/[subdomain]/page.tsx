@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import ThemeRenderer from "@/components/themes/ThemeRenderer";
+import { sanitizeLiveMetadataDescription } from "@/lib/themes/liveHonestWords";
 
 interface PageProps {
   params: Promise<{ subdomain: string }>;
@@ -13,12 +14,14 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
   const store = access.store;
 
+  const metaDescription = sanitizeLiveMetadataDescription(store.description, store.name);
+
   return {
     title: `${store.name}`,
-    description: store.description || `Shop at ${store.name}`,
+    description: metaDescription,
     openGraph: {
       title: store.name,
-      description: store.description || `Shop at ${store.name}`,
+      description: metaDescription,
       type: "website",
     },
   };

@@ -14,6 +14,11 @@ import {
   type CartDrawerConfig,
   type ProductPageConfig,
 } from "@/lib/themes/storefrontConfig";
+import {
+  applyLiveHonestCartConfig,
+  applyLiveHonestProductPageConfig,
+  applyLiveHonestWords,
+} from "@/lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { buildGoogleFontsUrl, resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
@@ -169,22 +174,43 @@ export function ThemeFrame({
   const currency = store?.currency || "GBP";
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
 
+  const honestProps = useMemo(
+    () =>
+      applyLiveHonestWords({
+        themeCode: code,
+        sections,
+        settings,
+        isPreview: Boolean(isPreview),
+      }),
+    [code, sections, settings, isPreview]
+  );
+  const liveSections = honestProps.sections;
+  const liveSettings = honestProps.settings;
+
   const cartDrawerConfig = useMemo(
-    () => resolveCartDrawerConfig(themeDef, settings, store, isPreview),
-    [themeDef, settings, store, isPreview]
+    () =>
+      applyLiveHonestCartConfig(
+        resolveCartDrawerConfig(themeDef, liveSettings, store, isPreview),
+        Boolean(isPreview)
+      ),
+    [themeDef, liveSettings, store, isPreview]
   );
   const productPageConfig = useMemo(
-    () => resolveProductPageConfig(themeDef, settings),
-    [themeDef, settings]
+    () =>
+      applyLiveHonestProductPageConfig(
+        resolveProductPageConfig(themeDef, liveSettings),
+        Boolean(isPreview)
+      ),
+    [themeDef, liveSettings, isPreview]
   );
   const reviewsEnabled = useMemo(
-    () => resolveReviewsEnabled(themeDef, settings, store),
-    [themeDef, settings, store]
+    () => resolveReviewsEnabled(themeDef, liveSettings, store),
+    [themeDef, liveSettings, store]
   );
 
   const wishlistEnabled = useMemo(
-    () => isWishlistEnabled(themeDef, sections, isSiteMode),
-    [isSiteMode, themeDef, sections]
+    () => isWishlistEnabled(themeDef, liveSections, isSiteMode),
+    [isSiteMode, themeDef, liveSections]
   );
 
   const value = useMemo<StorefrontContextValue>(
@@ -199,8 +225,8 @@ export function ThemeFrame({
       themeCode: code,
       themeDef,
       tokens,
-      settings,
-      sections,
+      settings: liveSettings,
+      sections: liveSections,
       sectionOverrides,
       uiStrings,
       cartDrawerConfig,
@@ -225,8 +251,8 @@ export function ThemeFrame({
       code,
       themeDef,
       tokens,
-      settings,
-      sections,
+      liveSettings,
+      liveSections,
       sectionOverrides,
       uiStrings,
       cartDrawerConfig,
@@ -247,10 +273,10 @@ export function ThemeFrame({
 
   const announcementBarSection = useMemo(
     () =>
-      sections.find(
+      liveSections.find(
         (s) => s && (s.type === "announcement_bar" || s.id === "announcement_bar")
       ),
-    [sections]
+    [liveSections]
   );
 
   return (

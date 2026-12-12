@@ -1236,6 +1236,7 @@ export function ThemeEditor({
                 </div>
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <ColorSetPicker
+                    key={themeCode}
                     presets={themeDef.brandingSpec?.colorPresets}
                     tokens={themeDef.editableTokens}
                     values={tokenValuesWithDefaults}
@@ -1476,6 +1477,7 @@ export function ThemeEditor({
               </CardHeader>
               <CardContent className="space-y-6">
                 <ColorSetPicker
+                    key={themeCode}
                   presets={themeDef.brandingSpec?.colorPresets}
                   tokens={themeDef.editableTokens}
                   values={tokenValuesWithDefaults}

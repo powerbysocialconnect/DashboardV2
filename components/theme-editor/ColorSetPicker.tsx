@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Undo2 } from "lucide-react";
 import type { ThemeColorPreset, ThemeTokenDefinition } from "@/lib/themes/types";
-import { colorSetValues, isColorSetSelected, usableColorSets } from "@/lib/themes/colorSets";
+import { canUndoColorSet, colorSetValues, isColorSetSelected, usableColorSets } from "@/lib/themes/colorSets";
 
 /**
  * One-click colour sets from the theme. Picking one only changes the colour settings
@@ -22,7 +22,7 @@ export function ColorSetPicker({
   onApply: (next: Record<string, string>) => void;
 }) {
   const sets = usableColorSets(presets);
-  const [undo, setUndo] = useState<{ name: string; previous: Record<string, string> } | null>(null);
+  const [undo, setUndo] = useState<{ name: string; previous: Record<string, string>; applied: Record<string, string> } | null>(null);
   if (sets.length === 0) return null;
 
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
@@ -33,7 +33,7 @@ export function ColorSetPicker({
     for (const key of Object.keys(next)) {
       previous[key] = String(values[key] ?? defaults.get(key) ?? "");
     }
-    setUndo({ name: preset.name, previous });
+    setUndo({ name: preset.name, previous, applied: next });
     onApply(next);
   }
 
@@ -73,7 +73,7 @@ export function ColorSetPicker({
           );
         })}
       </div>
-      {undo && (
+      {undo && canUndoColorSet(undo.applied, tokens, values) && (
         <button
           type="button"
           onClick={() => {

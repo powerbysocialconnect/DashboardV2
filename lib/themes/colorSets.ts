@@ -49,3 +49,18 @@ export function isColorSetSelected(
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
   return keys.every((key) => norm(values[key] ?? defaults.get(key)) === norm(wanted[key]));
 }
+
+/**
+ * Undo is only safe while the colours still equal the set that was just applied: after a
+ * hand change, a theme switch or a discard, "undo" would overwrite newer work.
+ */
+export function canUndoColorSet(
+  applied: Record<string, string>,
+  tokens: ThemeTokenDefinition[],
+  values: Record<string, unknown>
+): boolean {
+  const keys = Object.keys(applied);
+  if (keys.length === 0) return false;
+  const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
+  return keys.every((key) => norm(values[key] ?? defaults.get(key)) === norm(applied[key]));
+}

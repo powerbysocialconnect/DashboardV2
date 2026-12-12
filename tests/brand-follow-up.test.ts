@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { colorSetValues, isColorSetSelected, usableColorSets } from "@/lib/themes/colorSets";
+import { canUndoColorSet, colorSetValues, isColorSetSelected, usableColorSets } from "@/lib/themes/colorSets";
 import { isOwnerHiddenField, OWNER_HIDDEN_FIELD_KEYS } from "@/lib/themes/fieldFiltering";
 import { getThemeByCode } from "@/lib/themes/registry";
 
@@ -97,4 +97,19 @@ test("Themes page: one Your theme card, no duplicate buttons, no jargon box, gal
   assert.ok(page.includes("Other themes"));
   assert.ok(page.includes("allThemes.filter((t) => t.code !== activeThemeCode)"));
   assert.ok(page.includes("getPageCount(otherThemes.length"));
+});
+
+test("colour-set Undo is offered only while the colours still equal the applied set, and resets per theme", () => {
+  const def = getThemeByCode("northform")!;
+  const tokens = def.editableTokens!;
+  const noir = usableColorSets(def.brandingSpec?.colorPresets).find((s) => s.name === "Noir")!;
+  const applied = colorSetValues(noir, tokens);
+  assert.equal(canUndoColorSet(applied, tokens, { ...applied }), true);
+  // a hand change afterwards, a discard or another theme's values: no Undo
+  assert.equal(canUndoColorSet(applied, tokens, { ...applied, accent: "#ff0000" }), false);
+  assert.equal(canUndoColorSet(applied, tokens, {}), false);
+  assert.equal(canUndoColorSet({}, tokens, {}), false);
+  const editor = read("components/theme-editor/ThemeEditor.tsx");
+  assert.equal((editor.match(/<ColorSetPicker\s+key=\{themeCode\}/g) || []).length, 2, "both pickers restart on theme change");
+  assert.ok(/canUndoColorSet\(undo\.applied/.test(read("components/theme-editor/ColorSetPicker.tsx")));
 });

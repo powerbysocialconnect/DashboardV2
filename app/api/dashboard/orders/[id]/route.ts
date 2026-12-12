@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 
+import { ORDER_ITEM_IMAGE_SELECT } from "@/lib/commerce/orderItemImage";
+
 export async function GET(
   _request: NextRequest,
   props: { params: Promise<{ id: string }> }
@@ -34,7 +36,7 @@ export async function GET(
     const [{ data: items }, { data: events }] = await Promise.all([
       admin
         .from("order_items")
-        .select("*, products(name, image_urls)")
+        .select(ORDER_ITEM_IMAGE_SELECT)
         .eq("order_id", id),
       admin
         .from("store_events")

@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { FulfillmentBadge } from "@/components/commerce/FulfillmentBadge";
 import { FulfillmentPanel } from "@/components/commerce/FulfillmentPanel";
+import { OrderItemThumb } from "@/components/commerce/OrderItemThumb";
+import { pickOrderItemImage } from "@/lib/commerce/orderItemImage";
 import { RefundBadge } from "@/components/commerce/RefundBadge";
 import { canCancelOrder, derivePaymentStatus } from "@/lib/commerce/orderTransitions";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
@@ -45,7 +47,8 @@ interface OrderDetailItem {
   price: number;
   unit_price?: number | null;
   total_price?: number | null;
-  products?: { name?: string | null; image_urls?: string[] | null } | null;
+  products?: { name?: string | null; image_url?: string | null; image_urls?: string[] | null } | null;
+  product_variants?: { image_url?: string | null } | null;
   modifiers?: OrderItemModifier[] | null;
 }
 
@@ -176,7 +179,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           productId: it.product_id,
           variantId: it.variant_id,
           name: it.products?.name || "Item",
-          image: it.products?.image_urls?.[0] || null,
+          image: pickOrderItemImage(it),
           quantity: it.quantity,
           price: Number(it.total_price ?? it.price * it.quantity),
           modifiers: it.modifiers,
@@ -382,18 +385,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                     className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="h-11 w-11 rounded border object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 items-center justify-center rounded border bg-muted shrink-0">
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
+                      <OrderItemThumb src={item.image} alt={item.name} />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{item.name}</p>
                         {modifierLines(item.modifiers, currency).map((line, i) => (

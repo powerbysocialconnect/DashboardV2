@@ -41,6 +41,14 @@ export type ThemeEditorHelpKey =
   | "section.contact"
   | "section.breadcrumb"
   | "section.category_nav"
+  | "section.shelf_new"
+  | "section.shelf_serums"
+  | "section.shelf_hair"
+  | "section.shelf_body"
+  | "section.wordmark_divider"
+  | "section.collection_promo"
+  | "section.image_text"
+  | "section.campaign_banner"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -48,7 +56,32 @@ export interface ThemeEditorHelpContent {
   text: string;
 }
 
+const productRowHelp: ThemeEditorHelpContent = {
+  title: "Row of products",
+  text: "Show your newest products, pick a category, or choose products yourself. Give the row a name that matches what shoppers will see.",
+};
+
 export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpContent> = {
+  "section.shelf_new": productRowHelp,
+  "section.shelf_serums": productRowHelp,
+  "section.shelf_hair": productRowHelp,
+  "section.shelf_body": productRowHelp,
+  "section.wordmark_divider": {
+    title: "Store name between product rows",
+    text: "Leave the text blank to show your store name, or write a short line of your own. Choose colours that keep the words easy to read.",
+  },
+  "section.collection_promo": {
+    title: "Pictures that link to categories",
+    text: "Use pictures to help shoppers find categories in your store. Check that each picture opens the category it shows.",
+  },
+  "section.image_text": {
+    title: "Picture with a short message",
+    text: "Add a photo and a short message about what it shows. If you add a button, link it to a page that fits the message.",
+  },
+  "section.campaign_banner": {
+    title: "Main banner",
+    text: "Add a large picture, a short headline and a button. Use the button to lead shoppers to a category or a current offer.",
+  },
   "section.announcement_bar": {
     title: "Announcement bar",
     text: "Share a short store update, such as a delivery notice. Leave it off when you have nothing current to announce.",

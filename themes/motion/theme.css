@@ -97,6 +97,11 @@
 [data-pc-theme="motion"] .max-w-7xl.mx-auto.py-12 h1 { font-size: clamp(30px, 2.9vw, 42px) !important; line-height: 1.1 !important; }
 [data-pc-theme="motion"] nav[aria-label="Breadcrumb"] { margin-bottom: 0.5rem !important; }
 [data-pc-theme="motion"] .max-w-7xl.mx-auto.py-12 .grid [class*="aspect-[4/5]"] { aspect-ratio: 432 / 254 !important; }
+/* Main product photo: the mockup shape on every screen, and never taller than the window on computers */
+[data-pc-theme="motion"] .max-w-7xl.mx-auto.py-12 .flex-1[class*="aspect-[4/5]"] { aspect-ratio: 680 / 574 !important; }
+@media (min-width: 1024px) {
+  [data-pc-theme="motion"] .max-w-7xl.mx-auto.py-12 .flex-1[class*="aspect-[4/5]"] { max-height: max(440px, calc(100svh - 14rem)); }
+}
 
 /* Phones: strip on one line, footer left-aligned */
 @media (max-width: 767px) {

@@ -1,0 +1,95 @@
+"use client";
+
+import React from "react";
+import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import NorthformHeader from "./Header";
+import NorthformFooter from "./Footer";
+import HeroEditorial from "./sections/hero-editorial";
+import FeaturedProductsEditorial from "./sections/featured_products-editorial";
+
+/** Demo words for the demo and editor preview only. */
+const DEMO_BRAND_STATEMENT = {
+  heading: "A game of our own.",
+  body: "Considered pieces for wherever the day takes you. Designed for daily uniform and lasting wear.",
+};
+const NEUTRAL_BRAND = { heading: "About our store", body: "Browse everything we have in one place." };
+
+export default function NorthformLayout(props: ThemeLayoutProps) {
+  const { products = [], categories = [], store, sections = [], children } = props;
+  const currency = store?.currency;
+  const subdomain = store?.subdomain || "";
+  const activeSections =
+    Array.isArray(sections) && sections.length > 0
+      ? sections
+      : [
+          { id: "hero", type: "hero", enabled: true, variant: "editorial" },
+          { id: "featured_products", type: "featured_products", enabled: true, variant: "editorial", limit: 4, columns: "4" },
+          { id: "campaign_banner_2", type: "hero", enabled: true, variant: "editorial" },
+          { id: "featured_products_2", type: "featured_products", enabled: true, variant: "editorial", limit: 4, columns: "4" },
+          { id: "campaign_banner_3", type: "hero", enabled: true, variant: "editorial" },
+        ];
+
+  return (
+    <ThemeFrame
+      {...props}
+      themeCode="northform"
+      sections={activeSections}
+      header={NorthformHeader}
+      footer={NorthformFooter}
+    >
+      {children ??
+        activeSections.map((section: any, idx: number) => {
+          if (!section || section.enabled === false) return null;
+          const key = section.id || `${section.type}-${idx}`;
+
+          if (section.type === "hero" && section.variant === "editorial") {
+            return <HeroEditorial key={key} settings={section} />;
+          }
+
+          if (section.type === "featured_products" && section.variant === "editorial") {
+            return (
+              <FeaturedProductsEditorial
+                key={key}
+                settings={section}
+                products={products}
+                currency={currency}
+              />
+            );
+          }
+
+          if (section.type === "brand_statement") {
+            const isDefault =
+              (!section.heading && !section.body) ||
+              (section.heading === NEUTRAL_BRAND.heading && section.body === NEUTRAL_BRAND.body);
+            if (isDefault) {
+              const text = props.isPreview
+                ? DEMO_BRAND_STATEMENT
+                : { heading: store?.name ? `About ${store.name}` : NEUTRAL_BRAND.heading, body: store?.footer_description || NEUTRAL_BRAND.body };
+              return (
+                <SectionRenderer
+                  key={key}
+                  section={{ ...section, ...text }}
+                  products={products}
+                  categories={categories}
+                  currency={currency}
+                  subdomain={subdomain}
+                />
+              );
+            }
+          }
+
+          return (
+            <SectionRenderer
+              key={key}
+              section={section}
+              products={products}
+              categories={categories}
+              currency={currency}
+              subdomain={subdomain}
+            />
+          );
+        })}
+    </ThemeFrame>
+  );
+}

@@ -554,6 +554,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   velune: 0,
   morrowfen: 1,
   glowing: 1,
+  northform: 1,
   rosethimble: 2,
   sableacre: 2,
   "beauty-klub": 2,

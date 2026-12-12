@@ -6,6 +6,12 @@ import { cn } from "@/lib/utils";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 
+const FOCUS_POSITIONS: Record<string, string> = {
+  left: "22% center",
+  center: "50% center",
+  right: "78% center",
+};
+
 export interface HeroSectionProps {
   settings?: Record<string, any>;
   subdomain?: string;
@@ -30,6 +36,10 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
   const cardPosition = settings.cardPosition === "right" ? "right" : "left";
   const cardColor = settings.cardColor || "";
   const insetImage = settings.insetImage || "";
+  // Optional "Focus point": which part of the picture stays in view when a phone crops the sides.
+  const focusStyle = FOCUS_POSITIONS[String(settings.focusPoint)]
+    ? { objectPosition: FOCUS_POSITIONS[String(settings.focusPoint)] }
+    : undefined;
   const imageShape = settings.imageShape === "portrait" ? "portrait" : "landscape";
 
   const rawLink = ctaLink || "/collections/all";
@@ -50,12 +60,14 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             "w-full h-full object-cover hidden md:block",
             !mobileImage && "block"
           )}
+          style={focusStyle}
         />
         {mobileImage && (
           <img
             src={mobileImage}
             alt={heading || ""}
             className="w-full h-full object-cover md:hidden"
+            style={focusStyle}
           />
         )}
       </>
@@ -355,9 +367,10 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
                 "w-full h-full object-cover hidden md:block transition-transform duration-[10s] hover:scale-105",
                 !mobileImage && "block"
               )}
+              style={focusStyle}
             />
             {mobileImage && (
-              <img src={mobileImage} alt="" className="w-full h-full object-cover md:hidden" />
+              <img src={mobileImage} alt="" className="w-full h-full object-cover md:hidden" style={focusStyle} />
             )}
             <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_35%,transparent)]" />
           </>

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inferFieldLevel, MAX_SIMPLE_FIELDS_PER_SECTION } from "../lib/themes/fieldFiltering";
 
-const CODES = ["beauty-klub", "core", "glowing", "morrowfen", "motion", "rosethimble", "sableacre", "velune"];
+const CODES = ["beauty-klub", "core", "glowing", "morrowfen", "motion", "northform", "rosethimble", "sableacre", "velune"];
 
 async function load(code: string): Promise<any> {
   const mod: any = await import(`../themes/${code}/definition.ts`);

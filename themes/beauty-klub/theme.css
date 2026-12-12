@@ -88,6 +88,11 @@
 .bk-category-strip a { display: grid; justify-items: center; gap: 10px; font-size: 13px; }
 /* Shrinks with the column, so 9+ circles never overlap on narrow desktops. */
 .bk-root .bk-category-strip img, .bk-circle-empty { width: min(85px, 100%); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; background: var(--bk-card); display: block; }
+/* No picture: the theme's soft pink disc with the first letter, never a blank grey circle. */
+.bk-category-strip .bk-circle-empty { display: grid; place-items: center; background: color-mix(in srgb, var(--pc-accent) 16%, var(--pc-bg)); color: var(--bk-strong); font: 650 clamp(22px, 3vw, 30px)/1 var(--pc-font-heading), Arial, sans-serif; text-transform: uppercase; }
+/* One or two circles sit in the middle at a natural width instead of stretching across the row. */
+.bk-category-strip.bk-category-few { display: flex; justify-content: center; gap: 28px; }
+.bk-category-strip.bk-category-few a { flex: 0 0 110px; }
 /* category circles: lift, pink ring and pink label on hover / keyboard focus */
 .bk-category-strip a { transition: color .2s ease; }
 .bk-root .bk-category-strip img, .bk-category-strip .bk-circle-empty { transition: transform .25s ease, box-shadow .25s ease; }
@@ -329,6 +334,9 @@
   .bk-category-strip { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 8px 18px 18px; width: 100%; margin: 0; max-width: none; }
   .bk-category-strip a { font-size: 11px; gap: 7px; flex: 0 0 59px; }
   .bk-root .bk-category-strip img, .bk-circle-empty { width: 55px; height: 55px; }
+  .bk-category-strip .bk-circle-empty { font-size: 20px; }
+  .bk-category-strip.bk-category-few { justify-content: center; overflow: visible; }
+  .bk-category-strip.bk-category-few a { flex: 0 0 72px; }
   .bk-brand-strip { display: flex; width: 100%; gap: 8px; overflow: auto; padding: 0 18px; scrollbar-width: none; margin: 0 0 30px; }
   .bk-brand-strip a { font-size: 15px; min-width: 83px; min-height: 42px; border-radius: 8px; }
   .bk-brand-strip a.bk-brand-spaced { font-size: 10px; }

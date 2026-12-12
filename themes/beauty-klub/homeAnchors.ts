@@ -73,7 +73,7 @@ export function liveLinkTarget(link: { label?: unknown; url?: unknown }, ctx: Bk
 /** Products for a shelf: latest (with offset), a collection, or hand-picked. */
 export function pickProducts(
   products: any[],
-  opts: { source?: unknown; categoryId?: unknown; productIds?: unknown; offset?: unknown; limit?: unknown }
+  opts: { source?: unknown; categoryId?: unknown; productIds?: unknown; offset?: unknown; limit?: unknown; repeatWhenShort?: boolean }
 ): any[] {
   const all = Array.isArray(products) ? products : [];
   const limit = Math.max(1, Number(opts.limit) || 4);
@@ -97,7 +97,8 @@ export function pickProducts(
   const offset = Math.max(0, Number(opts.offset) || 0);
   const slice = all.slice(offset, offset + limit);
   // Small catalogues: fall back to the first products rather than an empty shelf.
-  return slice.length > 0 ? slice : all.slice(0, limit);
+  if (slice.length > 0) return slice;
+  return opts.repeatWhenShort === false ? [] : all.slice(0, limit);
 }
 
 /**
@@ -119,7 +120,7 @@ export function renderedAnchors(sections: any[], products: any[] | null): Set<st
     if (s.enabled === false) continue;
     if (s.type === "bk_pairings") continue; // product page only
     if ((s.type === "bk_brand_strip" || s.type === "bk_countdown_banners") && list(s.items).length === 0) continue;
-    if (s.type === "bk_product_shelf" && products && pickProducts(products, s).length === 0) continue;
+    if (s.type === "bk_product_shelf" && products && pickProducts(products, { ...s, repeatWhenShort: false }).length === 0) continue;
     out.add(id);
   }
   return out;

@@ -319,27 +319,37 @@ export const beautyKlubTheme: ThemeDefinition = {
       id: "category_circles",
       type: "bk_category_circles",
       label: "Category Circles",
+      hint: "A row of round pictures that open your categories.",
       description: "Round category images with labels",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        select(
-          "source",
-          "Which circles to show",
-          [
-            ["categories", "Use my categories"],
-            ["custom", "My own list"],
-          ],
-          "categories"
-        ),
-        text("ariaLabel", "Row label (screen readers)", "Skincare categories"),
+        {
+          ...select(
+            "source",
+            "Which circles to show",
+            [
+              ["categories", "Use my categories"],
+              ["custom", "My own list"],
+            ],
+            "categories"
+          ),
+          level: "simple",
+          group: "content",
+          hint: "Add pictures to your categories in Products > Categories to fill these circles.",
+        },
         {
           key: "items",
-          label: "My own list",
-          helpText: "Used when you pick 'My own list', or while you have no categories yet. Sample circles: replace with your own.",
+          label: "My circles",
+          hint: "Each circle has a name, a picture and a link. Sample circles: replace them with your own.",
           type: "repeater",
+          level: "simple",
+          group: "content",
+          visibleWhen: { field: "source", equals: "custom" },
+          isSample: true,
+          sampleAction: "use_my_categories",
           maxItems: 10,
-          itemFields: [text("label", "Label"), img("image", "Image"), url("url", "Link")],
+          itemFields: [text("label", "Name"), img("image", "Picture"), url("url", "Opens")],
           defaultValue: [
             { label: "Cleansers", image: `${IMG}/category-1.webp`, url: "/#new" },
             { label: "Serums", image: `${IMG}/category-2.webp`, url: "/#serums" },
@@ -350,6 +360,7 @@ export const beautyKlubTheme: ThemeDefinition = {
             { label: "Body Care", image: `${IMG}/category-7.webp`, url: "/#body" },
           ],
         },
+        { ...text("ariaLabel", "Row label (screen readers)", "Skincare categories"), level: "advanced" },
       ],
     },
 

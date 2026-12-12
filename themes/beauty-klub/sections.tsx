@@ -34,22 +34,22 @@ function HeroWordmark({ s }: { s: S }) {
 /* H2 */
 function CategoryCircles({ s }: { s: S }) {
   const link = useBkLink();
-  const { categories } = useStorefront();
+  const { categories, products } = useStorefront();
   // "Use my categories" (default) or the owner's own list; a store without categories shows the list.
   // On a live store a circle whose link leads nowhere is left out; the row reflows.
-  const items = circleItems(s.source, list(s.items), categories)
+  const items = circleItems(s.source, list(s.items), categories, products)
     .map((item) => ({ item, url: link({ label: item.label, url: item.url }) }))
     .filter((c): c is { item: CircleItem; url: string } => Boolean(c.url));
   if (items.length === 0) return null;
   return (
     <section
-      className="bk-container bk-category-strip"
+      className={`bk-container bk-category-strip${items.length < 3 ? " bk-category-few" : ""}`}
       aria-label={str(s.ariaLabel) || undefined}
       style={cssVars({ "--bk-cat-cols": items.length })}
     >
       {items.map(({ item, url }, i) => (
         <a key={`${item.label}-${i}`} href={url}>
-          {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" />}
+          {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" aria-hidden="true">{item.initial}</span>}
           <span>{item.label}</span>
         </a>
       ))}
@@ -107,7 +107,7 @@ function BrandStrip({ s }: { s: S }) {
 
 /* H4/H5/H7/H9 and P5: product shelf */
 export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
-  const { products } = useStorefront();
+  const { products, isPreview } = useStorefront();
   const link = useBkLink();
   const items = useMemo(() => {
     const pool = exclude ? products.filter((p: any) => p.id !== exclude) : products;
@@ -118,8 +118,10 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
       productIds: s.productIds,
       offset,
       limit: s.limit,
+      // A real store never repeats the first products under a different title; the demo may.
+      repeatWhenShort: Boolean(isPreview),
     });
-  }, [products, exclude, s.source, s.categoryId, s.productIds, s.offset, s.limit]);
+  }, [products, isPreview, exclude, s.source, s.categoryId, s.productIds, s.offset, s.limit]);
   if (items.length === 0) return null;
   const style = (["dots", "sizes", "plain"].includes(s.cardStyle) ? s.cardStyle : "plain") as CardStyle;
   const viewAll = str(s.viewAllUrl).trim() ? link({ url: s.viewAllUrl }) : null;

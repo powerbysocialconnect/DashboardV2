@@ -3,13 +3,36 @@
  * from Categories, each circle opens that category) or the owner's own list. A store with no
  * categories yet shows the list, so the row is never empty by surprise.
  */
+import { resolveImage } from "@/lib/commerce/productUtils";
+
 export interface CircleItem {
   label: string;
   image: string;
   url: string;
   /** True for a circle built from a store category. */
   fromCategory?: boolean;
+  /** First letter of the name, drawn when the circle has no picture. */
+  initial: string;
 }
+
+type Cat = { id?: unknown; name?: unknown; slug?: unknown; image_url?: unknown };
+
+/** First photo of any product in the category (used when the category has no picture of its own). */
+function productPhoto(cat: Cat, products: any[] | null | undefined): string {
+  const id = text(cat.id);
+  if (!id || !Array.isArray(products)) return "";
+  for (const p of products) {
+    const inCat =
+      p?.category_id === id ||
+      (Array.isArray(p?.product_categories) && p.product_categories.some((pc: any) => pc?.category_id === id));
+    if (!inCat) continue;
+    const img = resolveImage(p);
+    if (img) return img;
+  }
+  return "";
+}
+
+const initialOf = (label: string) => (label.trim().charAt(0) || "").toUpperCase();
 
 export const CIRCLE_MAX = 10;
 
@@ -18,19 +41,22 @@ const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 export function circleItems(
   source: unknown,
   ownItems: Array<Record<string, unknown>>,
-  categories: Array<{ name?: unknown; slug?: unknown; image_url?: unknown }> | null | undefined
+  categories: Cat[] | null | undefined,
+  products?: any[] | null
 ): CircleItem[] {
   const own = (Array.isArray(ownItems) ? ownItems : []).map((i) => ({
     label: text(i?.label),
     image: text(i?.image),
     url: text(i?.url),
+    initial: initialOf(text(i?.label)),
   }));
   if (source === "custom") return own.slice(0, CIRCLE_MAX);
   const mine = (Array.isArray(categories) ? categories : [])
     .filter((c) => text(c?.name) && text(c?.slug))
     .map((c) => ({
       label: text(c.name),
-      image: text(c.image_url),
+      image: text(c.image_url) || productPhoto(c, products),
+      initial: initialOf(text(c.name)),
       url: `/collections/${text(c.slug)}`,
       fromCategory: true,
     }));

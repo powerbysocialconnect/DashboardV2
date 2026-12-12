@@ -1000,7 +1000,7 @@ export function ThemeEditor({
             } lg:flex`}
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-background px-3 py-2">
-              <p className="text-xs text-muted-foreground">Click a part of the page on the left to change it.</p>
+              <p className="text-xs text-muted-foreground">Pick a part from the list or click it in the preview.</p>
               <div className="flex items-center gap-1 rounded-md border p-1">
                 <Button
                   type="button"

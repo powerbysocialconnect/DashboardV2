@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlan } from "@/lib/billing/plans";
 import type { PageSection } from "@/types/database";
-import { pagePlainText, partsFromPlainText } from "@/lib/pages/ownerPageContent";
+import { partsFromPlainText } from "@/lib/pages/ownerPageContent";
+import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText";
 
 const RESERVED_SLUGS = new Set([
   "cart",

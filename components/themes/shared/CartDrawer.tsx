@@ -401,7 +401,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {items.length > 0 && (
-            <div className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+            <div className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:px-8 md:py-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               {isCartOpen && <PriceCheckNotice currency={currency} />}
               {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               <div className="space-y-2">
@@ -448,7 +448,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     {vatLine}
                   </p>
                 )}
-                {cartConfig.deliveryNoteText && checkout.options.length === 0 && !shippingQuote.nothingToShip && (
+                {cartConfig.deliveryNoteText && checkout.options.length === 0 && !shippingQuote.nothingToShip && !checkout.error && !shippingQuote.error && (
                   <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] pt-1">
                     {cartConfig.deliveryNoteText}
                   </p>

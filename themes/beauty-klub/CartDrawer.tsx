@@ -384,7 +384,7 @@ export default function BeautyKlubCartDrawer() {
               {checkout.error}
             </div>
           ) : null}
-          {s.note && checkout.options.length === 0 && !shippingQuote.nothingToShip ? <p>{str(s.note)}</p> : null}
+          {s.note && checkout.options.length === 0 && !shippingQuote.nothingToShip && !checkout.error && !shippingQuote.error ? <p>{str(s.note)}</p> : null}
           <button
             type="button"
             className="bk-black-button bk-checkout"

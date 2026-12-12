@@ -92,7 +92,7 @@ export const DEFAULT_CART_DRAWER_CONFIG: CartDrawerConfig = {
   upsellSource: "related",
   upsellProductIds: [],
   upsellMaxItems: 2,
-  deliveryNoteText: "Shipping & taxes calculated at checkout.",
+  deliveryNoteText: "Delivery calculated at checkout.",
 };
 
 export const DEFAULT_PRODUCT_PAGE_CONFIG: ProductPageConfig = {

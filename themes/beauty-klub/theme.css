@@ -264,7 +264,7 @@
 .bk-drawer-bottom { border-top: 1px solid var(--pc-border); padding: 15px 24px 11px; background: var(--pc-bg); }
 .bk-subtotal { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
 .bk-drawer-bottom p { font-size: 12px; color: color-mix(in srgb, var(--pc-text) 78%, transparent); margin: 5px 0 12px; }
-.bk-checkout { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bk-checkout { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; }
 .bk-checkout svg { width: 15px; height: 15px; }
 .bk-view-bag { display: block; margin: 7px auto 0; font-size: 12px; }
 .bk-cart-extra { border-bottom: 1px solid var(--pc-border); padding: 4px 0 8px; font-size: 13px; }

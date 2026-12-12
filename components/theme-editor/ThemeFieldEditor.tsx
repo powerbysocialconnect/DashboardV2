@@ -369,7 +369,17 @@ function FieldInput({
                   <Trash2 className="h-3 w-3" />
                 </Button>
               </div>
-              {itemFields.map((sub) => (
+              {itemFields.map((sub) =>
+                sub.type === "boolean" ? (
+                  <div key={sub.key} className="flex items-center justify-between gap-4">
+                    <Label className="min-w-0 flex-1 text-xs">{sub.label}</Label>
+                    <Switch
+                      className="shrink-0"
+                      checked={Boolean(item[sub.key] ?? sub.defaultValue)}
+                      onCheckedChange={(checked) => updateItem(idx, sub.key, checked)}
+                    />
+                  </div>
+                ) : (
                 <div key={sub.key} className="space-y-1">
                   <Label className="text-xs">{sub.label}</Label>
                   <FieldInput
@@ -385,7 +395,8 @@ function FieldInput({
                     onChange={(v) => updateItem(idx, sub.key, v)}
                   />
                 </div>
-              ))}
+                )
+              )}
             </div>
           ))}
           {items.length < maxItems && (
@@ -533,6 +544,21 @@ export function SectionFieldGroup({
       <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
         {filtered.visible.map((field) => {
           const hint = field.hint || field.helpText;
+          if (field.type === "boolean") {
+            return (
+              <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Label className="text-sm font-medium">{field.label}</Label>
+                  {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+                </div>
+                <Switch
+                  className="shrink-0"
+                  checked={Boolean(values[field.key] ?? field.defaultValue)}
+                  onCheckedChange={(checked) => onChange(field.key, checked)}
+                />
+              </div>
+            );
+          }
           return (
             <div key={field.key} className="space-y-1.5 mb-4">
               <Label className="text-sm font-medium">{field.label}</Label>

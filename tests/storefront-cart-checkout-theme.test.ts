@@ -32,10 +32,10 @@ for (const [name, page, client] of [["cart", cartPage, cartClient]] as const) {
   });
 }
 
-test("the old checkout address only redirects to the cart page", () => {
+test("the checkout address redirects to the cart page and the page code stays for the Pro and Custom option", () => {
   const redirectPage = read("app/store/[subdomain]/checkout/page.tsx");
   assert.match(redirectPage, /redirect\(`\/store\/\$\{subdomain\}\/cart`\)/);
-  assert.equal(existsSync(path.join(root, "app/store/[subdomain]/checkout/CheckoutPageClient.tsx")), false);
+  assert.equal(existsSync(path.join(root, "app/store/[subdomain]/checkout/CheckoutPageClient.tsx")), true);
 });
 
 test("a paused-checkout store gets a clear message in the bag instead of a payment attempt", () => {

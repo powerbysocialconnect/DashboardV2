@@ -21,6 +21,21 @@ import { vatNote } from "@/lib/stores/brandSettings";
  * CART CONTENT COMPONENT
  * This component uses useCart and is wrapped by CartProvider inside CoreLayout
  */
+function QtyControls({ item, updateQuantity }: { item: any; updateQuantity: (id: string, q: number) => void }) {
+  const btn = "inline-flex items-center justify-center min-w-11 min-h-11 hover:text-[var(--pc-text)] transition-colors";
+  return (
+    <div className="flex items-center justify-start md:justify-center gap-1 md:gap-2 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">
+      <button type="button" aria-label={`Decrease quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)} className={btn}>
+        <Minus className="w-4 h-4" />
+      </button>
+      <span className="text-[var(--pc-text)] font-bold tabular-nums min-w-[1.5ch] text-center" aria-live="polite">{item.quantity}</span>
+      <button type="button" aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)} className={btn}>
+        <Plus className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
   const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, lineProblems } = useCart();
@@ -54,30 +69,12 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
 
   return (
     <div className="min-h-screen pt-20 pb-32">
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
 
-        <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr_350px] gap-12 lg:gap-24">
-
-          {/* Sidebar Navigation */}
-          <div className="hidden lg:block space-y-4 pt-2">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3" aria-current="step">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
-                <span className="text-[13px] font-bold tracking-widest uppercase">Cart</span>
-              </div>
-              <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                <span className="w-1.5 h-1.5 rounded-full border border-current"></span>
-                <span className="text-[13px] font-bold tracking-widest uppercase">Shipping</span>
-              </div>
-              <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                <span className="w-1.5 h-1.5 rounded-full border border-current"></span>
-                <span className="text-[13px] font-bold tracking-widest uppercase">Payment</span>
-              </div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1">
 
           {/* Main Content */}
-          <div className="space-y-16">
+          <div className="space-y-10 md:space-y-16 min-w-0">
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">
               &mdash; your bag
             </h1>
@@ -91,28 +88,28 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                 </Link>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
+              <div>
+                <table className="w-full text-left table-fixed md:table-auto">
                   <thead>
                     <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                      <th className="pb-6 pr-2 md:pr-4 w-12 font-medium">№</th>
+                      <th className="pb-6 pr-2 md:pr-4 w-12 font-medium hidden md:table-cell">№</th>
                       <th className="pb-6 px-2 md:px-4 font-medium">Product</th>
                       <th className="pb-6 px-2 md:px-4 font-medium hidden md:table-cell">Colour</th>
                       <th className="pb-6 px-2 md:px-4 font-medium hidden md:table-cell">Size</th>
-                      <th className="pb-6 px-2 md:px-4 font-medium text-center">Quantity</th>
-                      <th className="pb-6 pl-2 md:pl-4 text-right font-medium">Price</th>
-                      <th className="pb-6 pl-2 md:pl-4 w-8"></th>
+                      <th className="pb-6 px-2 md:px-4 font-medium text-center hidden md:table-cell">Quantity</th>
+                      <th className="pb-6 pl-2 md:pl-4 text-right font-medium w-[84px] md:w-auto">Price</th>
+                      <th className="pb-6 pl-1 md:pl-4 w-11"><span className="sr-only">Remove</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/[0.05]">
                     {items.map((item, idx) => (
                       <tr key={item.id} className="group">
-                        <td className="py-10 pr-2 md:pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
+                        <td className="py-6 md:py-10 pr-2 md:pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)] hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                           {String(idx + 1).padStart(2, '0')}
                         </td>
-                        <td className="py-10 px-2 md:px-4">
-                          <div className="flex flex-col md:flex-row gap-6">
-                            <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
+                        <td className="py-6 md:py-10 px-0 md:px-4">
+                          <div className="flex flex-row gap-4 md:gap-6">
+                            <div className="w-16 h-24 md:w-24 md:h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                               {item.image ? (
                                 <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                               ) : (
@@ -121,7 +118,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                                 </div>
                               )}
                             </div>
-                            <div className="space-y-1">
+                            <div className="space-y-1 min-w-0">
                               <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                 {item.name}
                               </Link>
@@ -133,6 +130,9 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
+                              <div className="md:hidden pt-2">
+                                <QtyControls item={item} updateQuantity={updateQuantity} />
+                              </div>
                               {lineProblems[item.id] ? (
                                 <p className="text-[11px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
                                   {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
@@ -157,24 +157,16 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               "—"}
                           </span>
                         </td>
-                        <td className="py-10 px-2 md:px-4" style={{ verticalAlign: 'top' }}>
-                          <div className="flex items-center justify-center gap-4 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">
-                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="hover:text-[var(--pc-text)] transition-colors">
-                              <Minus className="w-4 h-4" />
-                            </button>
-                            <span className="text-[var(--pc-text)] font-bold tabular-nums">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="hover:text-[var(--pc-text)] transition-colors">
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
+                        <td className="py-10 px-2 md:px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
+                          <QtyControls item={item} updateQuantity={updateQuantity} />
                         </td>
-                        <td className="py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
+                        <td className="py-6 md:py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
                           <span className="text-[15px] font-bold text-[var(--pc-text)] tabular-nums">
                             {formatPrice(item.price * item.quantity, store.currency || 'GBP')}
                           </span>
                         </td>
-                        <td className="py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
-                          <button onClick={() => removeItem(item.id)} className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors">
+                        <td className="py-6 md:py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
+                          <button type="button" aria-label={`Remove ${item.name} from your bag`} onClick={() => removeItem(item.id)} className="inline-flex items-center justify-center min-w-11 min-h-11 -mr-2 md:mr-0 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors">
                             <X className="w-5 h-5" />
                           </button>
                         </td>
@@ -183,7 +175,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                   </tbody>
                 </table>
 
-                <div className="pt-12 flex flex-col md:flex-row justify-between items-start gap-12">
+                <div className="pt-10 md:pt-12 flex flex-col md:flex-row justify-between items-start gap-10 md:gap-12">
                   <div className="space-y-6">
                     <div className="flex items-center gap-3">
                       <input
@@ -276,7 +268,6 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
             )}
           </div>
 
-          <div className="hidden xl:block"></div>
         </div>
       </div>
     </div>

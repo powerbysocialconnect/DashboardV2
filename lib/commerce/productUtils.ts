@@ -1,4 +1,4 @@
-import { getEffectivePrice, type PriceInput } from "./pricing";
+import { getEffectivePrice, type EffectivePrice, type PriceInput } from "./pricing";
 /**
  * Shared product & variant commerce helpers used across themes, storefront pages, and tests.
  */
@@ -62,6 +62,27 @@ export function priceInputFor(product: any, selectedVariant?: any): PriceInput {
     sale_starts_at: product.sale_starts_at ?? null,
     sale_ends_at: product.sale_ends_at ?? null,
   };
+}
+
+/**
+ * The variant a product card prices and quick-adds: the same one the product page opens on
+ * (default and in stock, default, any in stock, first), so a card and its page agree.
+ */
+export function pickDefaultVariant(product: any): any | null {
+  const active = getActiveVariants(product);
+  if (active.length === 0) return null;
+  return (
+    active.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
+    active.find((v: any) => v.is_default) ||
+    active.find((v: any) => (v.stock ?? 0) > 0) ||
+    active[0]
+  );
+}
+
+/** What a product card shows: the effective price now, and the struck-through old price. */
+export function getCardPrice(product: any, now: Date = new Date()): EffectivePrice {
+  if (!product) return { price: 0, wasPrice: null, onSale: false };
+  return getEffectivePrice(priceInputFor(product, pickDefaultVariant(product)), now);
 }
 
 export function resolvePrice(product: any, selectedVariant?: any, now: Date = new Date()): number {

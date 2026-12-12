@@ -7,6 +7,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import GlowingHeader from "./Header";
 import GlowingFooter from "./Footer";
+import GlowingSearchPanel from "./SearchPanel";
 import { applyLiveSections, applyLiveSettings } from "./liveStandard";
 import { GLOWING_SAMPLE } from "./sample";
 
@@ -57,6 +58,7 @@ export default function GlowingThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={GlowingHeader}
       footer={GlowingFooter}
+      searchPanel={GlowingSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => (

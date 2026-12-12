@@ -307,6 +307,10 @@ const glowingThemeBase: ThemeDefinition = {
     ),
   ],
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+  },
+
   brandingSpec: {
     logo: {
       recommendedSize: "500 × 200 px",

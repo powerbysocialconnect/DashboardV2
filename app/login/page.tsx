@@ -37,6 +37,11 @@ export default function LoginPage() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
   const supabase = createClient();
+  // Local dev only: set by the middleware after a manual sign-out (see /dev-login).
+  const [localMode, setLocalMode] = useState(false);
+  useEffect(() => {
+    setLocalMode(new URLSearchParams(window.location.search).get("local") === "1");
+  }, []);
 
   useEffect(() => {
     async function checkSession() {
@@ -101,7 +106,27 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <WelcomeAuthCard />
+            {localMode ? (
+              <div className="space-y-4">
+                <a
+                  href="/dev-login?manual=1"
+                  className={`${ui.primary} flex w-full`}
+                >
+                  Open local dashboard
+                  <Icon name="arrow" />
+                </a>
+                <p className={`text-center text-sm ${ui.muted}`}>
+                  <a
+                    href="/login?form=1"
+                    className={`font-medium text-[#141312] underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] ${ui.focus}`}
+                  >
+                    Use the normal sign-in form
+                  </a>
+                </p>
+              </div>
+            ) : (
+              <WelcomeAuthCard />
+            )}
 
             <div className="mt-6 border-t border-[#E5E0DA] pt-6 text-center">
               <p className={`text-sm ${ui.muted}`}>

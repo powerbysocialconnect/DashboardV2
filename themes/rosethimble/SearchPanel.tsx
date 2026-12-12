@@ -4,7 +4,6 @@ import React, { useId } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { useSearchPanel } from "@/components/themes/shared/useSearchPanel";
 import { SearchMore, SearchPrice, SearchStates, SearchThumb } from "@/components/themes/shared/SearchParts";
 
@@ -18,15 +17,12 @@ const PILL =
  */
 export default function RosethimbleSearchPanel() {
   const s = useSearchPanel();
-  const { sections } = useStorefront();
   const { t, view, items } = s;
   const inputId = useId();
   const statusId = useId();
   const titleId = useId();
   if (!s.open) return null;
 
-  const hero = (sections || []).find((x: any) => x?.type === "hero");
-  const card: string = hero?.settings?.panelColor || "var(--pc-bg)";
 
   return (
     <div ref={s.panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} data-search-panel="rosethimble" className="fixed inset-0 z-[100] flex items-start justify-center overflow-hidden px-3 pb-3 pt-3 md:px-8 md:pb-8 md:pt-10">
@@ -40,7 +36,7 @@ export default function RosethimbleSearchPanel() {
           "relative flex max-h-full w-full max-w-[880px] flex-col rounded-[36px] text-[var(--pc-text)] transition-all duration-300 ease-out motion-reduce:transition-none",
           s.entered ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         )}
-        style={{ backgroundColor: card }}
+        style={{ backgroundColor: "var(--pc-bg)" }}
       >
         <button type="button" onClick={s.close} aria-label={t.close} className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-[var(--pc-surface)] md:right-5 md:top-5">
           <X className="h-5 w-5 stroke-[1.5]" aria-hidden="true" />

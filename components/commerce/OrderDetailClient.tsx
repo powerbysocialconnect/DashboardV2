@@ -1,6 +1,7 @@
 "use client";
 
 import { deliveryDisplayFromEvents } from "@/lib/commerce/deliveryChoice";
+import { formatEventLabel, formatEventReason, formatEventSource } from "@/lib/commerce/eventLabels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -96,24 +97,6 @@ const PAYMENT_BADGE_STYLE: Record<string, string> = {
   refunded: "bg-slate-100 text-slate-800 border-slate-200",
   failed: "bg-red-50 text-red-800 border-red-200",
 };
-
-function formatEventLabel(eventType: string): string {
-  const labels: Record<string, string> = {
-    "order.created": "Order placed",
-    "order.delivery_check": "Check the delivery charge",
-    "order.delivery_chosen": "Delivery chosen",
-    "payment.succeeded": "Payment succeeded",
-    "payment.failed": "Payment failed",
-    "order.shipped": "Marked as shipped",
-    "order.tracking_updated": "Tracking updated",
-    "order.delivered": "Marked as delivered",
-    "order.fulfillment_updated": "Fulfilment updated",
-    "order.refunded": "Refund issued",
-    "order.restocked": "Inventory restocked",
-    "order.cancelled": "Order cancelled",
-  };
-  return labels[eventType] || eventType;
-}
 
 export function OrderDetailClient({ initialData }: { initialData?: OrderDetailResponse | null }) {
   const params = useParams<{ id: string }>();
@@ -488,16 +471,16 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                   {events.map((ev) => (
                     <li key={ev.id} className="flex items-start justify-between gap-4 border-l-2 pl-3">
                       <div className="space-y-0.5">
-                        <p className="text-sm font-medium">{formatEventLabel(ev.event_type)}</p>
+                        <p className="text-sm font-medium">{formatEventLabel(ev.event_type, order.payment_status)}</p>
                         <p className="text-xs text-muted-foreground">
-                          Source: {ev.source}
+                          Source: {formatEventSource(ev.source)}
                           {ev.payload?.tracking_number
                             ? ` · Tracking: ${String(ev.payload.tracking_number)}`
                             : ""}
                           {ev.payload?.refunded_amount
                             ? ` · Refunded: ${formatCurrency(Number(ev.payload.refunded_amount), currency)}`
                             : ""}
-                          {ev.payload?.reason ? ` · Reason: ${String(ev.payload.reason)}` : ""}
+                          {ev.payload?.reason ? ` · Reason: ${formatEventReason(String(ev.payload.reason))}` : ""}
                           {ev.event_type === "order.delivery_chosen" && typeof ev.payload?.method === "string"
                             ? ` · ${ev.payload.method}${ev.payload.kind === "pickup" ? " (collection)" : ""}${
                                 ev.payload.estimate ? `, ${String(ev.payload.estimate)}` : ""

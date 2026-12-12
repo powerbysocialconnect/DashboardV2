@@ -6,7 +6,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
-import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { logStoreEvent, logStoreEventOnce } from "@/lib/commerce/logStoreEvent";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { recheckDeliveryZone } from "@/lib/shipping/deliveryRecheck";
 import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
@@ -498,7 +498,7 @@ async function handleCheckoutCompleted(
     }
   }
 
-  await logStoreEvent(supabase, {
+  await logStoreEventOnce(supabase, {
     store_id: resolved.storeId,
     order_id: order.id,
     customer_id: customerId,
@@ -512,7 +512,7 @@ async function handleCheckoutCompleted(
     },
   });
 
-  await logStoreEvent(supabase, {
+  await logStoreEventOnce(supabase, {
     store_id: resolved.storeId,
     order_id: order.id,
     customer_id: customerId,

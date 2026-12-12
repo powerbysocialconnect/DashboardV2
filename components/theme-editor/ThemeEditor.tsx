@@ -78,7 +78,8 @@ import {
 import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
-import { TokenFieldGroup, SectionFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
+import { TokenFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
+import { NewsletterAwareSectionFieldGroup } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
 import { StoreLogoLink } from "./StoreLogoLink";
 import { ColorSetPicker } from "./ColorSetPicker";
@@ -1172,7 +1173,7 @@ export function ThemeEditor({
                     )}
                   </div>
                 </div>
-                <SectionFieldGroup
+                <NewsletterAwareSectionFieldGroup
                   key={activeSection.id}
                   section={activeSection}
                   values={sections[activeSection.id] || {}}
@@ -1676,7 +1677,7 @@ export function ThemeEditor({
                           </div>
                         )}
 
-                        <SectionFieldGroup
+                        <NewsletterAwareSectionFieldGroup
                           section={section}
                           values={sectionValues}
                           categories={categories}

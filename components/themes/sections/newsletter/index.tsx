@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterColours } from "@/lib/themes/newsletterContrast";
 
 export function NewsletterSection({
   settings = {},
@@ -24,7 +25,12 @@ export function NewsletterSection({
   const buttonLabel = settings.buttonLabel ?? "";
   const placeholder = settings.placeholder ?? "you@example.com";
   const bg = settings.backgroundColor || "var(--pc-surface)";
-  const fg = settings.textColor || "var(--pc-text)";
+  // Keeps text and the button readable when the owner picks a hex background (WCAG 4.5:1 and 3:1).
+  const colours = resolveNewsletterColours(bg, settings.textColor || "var(--pc-text)");
+  const fg = colours.text;
+  const buttonStyle = colours.button
+    ? { backgroundColor: colours.button.background, color: colours.button.color }
+    : undefined;
   const quote = settings.quote ?? "";
   const quoteCaption = settings.quoteCaption ?? "";
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -66,6 +72,7 @@ export function NewsletterSection({
               {buttonLabel && (
                 <button
                   type="submit"
+                  style={buttonStyle}
                   className="pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
                 >
                   <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{buttonLabel}</span>
@@ -117,6 +124,7 @@ export function NewsletterSection({
           {buttonLabel && (
             <button
               type="submit"
+              style={buttonStyle}
               className="min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
             >
               <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{buttonLabel}</span>

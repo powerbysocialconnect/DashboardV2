@@ -9,12 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { ThemeEditor } from "@/components/theme-editor/ThemeEditor";
+import { NewsletterPlanProvider } from "@/components/theme-editor/NewsletterPlanContext";
+import { isNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
 
 export default function MerchantThemeEditorPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [storeName, setStoreName] = useState<string>("");
+  const [planName, setPlanName] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -29,7 +32,7 @@ export default function MerchantThemeEditorPage() {
 
       const { data: storeData } = await supabase
         .from("stores")
-        .select("id, name")
+        .select("id, name, current_plan_name")
         .eq("owner_id", user.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -38,6 +41,7 @@ export default function MerchantThemeEditorPage() {
       if (storeData) {
         setStoreId(storeData.id);
         setStoreName(storeData.name || "");
+        setPlanName(storeData.current_plan_name ?? null);
       }
       setLoading(false);
     }
@@ -72,17 +76,22 @@ export default function MerchantThemeEditorPage() {
     );
   }
 
+  // Locked unless the plan includes the newsletter (no add-on can be bought yet).
+  const newsletterLocked = !isNewsletterAllowed({ planName, hasAddon: false });
+
   return (
-    <ThemeEditor
-      storeId={storeId}
-      mode="merchant"
-      layout="studio"
-      storeName={storeName}
-      configEndpoint={`/api/dashboard/stores/${storeId}/theme-config`}
-      uploadEndpoint={`/api/dashboard/stores/${storeId}/theme-assets`}
-      backHref="/dashboard/theme"
-      backLabel="Back to Theme & Design"
-      allowThemeSwitch={true}
-    />
+    <NewsletterPlanProvider locked={newsletterLocked}>
+      <ThemeEditor
+        storeId={storeId}
+        mode="merchant"
+        layout="studio"
+        storeName={storeName}
+        configEndpoint={`/api/dashboard/stores/${storeId}/theme-config`}
+        uploadEndpoint={`/api/dashboard/stores/${storeId}/theme-assets`}
+        backHref="/dashboard/theme"
+        backLabel="Back to Theme & Design"
+        allowThemeSwitch={true}
+      />
+    </NewsletterPlanProvider>
   );
 }

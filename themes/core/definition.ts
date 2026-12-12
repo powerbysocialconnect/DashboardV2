@@ -5,6 +5,7 @@ import {
   createHeaderSection,
   createFeaturedProductsSection,
   createFooterSection,
+  createNewsletterSection,
 } from "@/lib/themes/sectionBuilders";
 
 /**
@@ -61,6 +62,21 @@ const coreThemeBase: ThemeDefinition = {
         { label: "Compact Grid", value: "compact" },
       ],
       defaultVariant: "grid",
+    }),
+
+    // Off by default so existing Core stores do not gain a visible sign-up form.
+    createNewsletterSection({
+      defaultEnabled: false,
+      defaultHeading: "Join the list",
+      defaultSubheading: "Get news and new arrivals by email.",
+      defaultButtonLabel: "Sign up",
+      defaultBg: "",
+      defaultTextColor: "",
+      variants: [
+        { label: "Split", value: "split" },
+        { label: "Banner", value: "banner" },
+      ],
+      defaultVariant: "banner",
     }),
 
     createFooterSection({

@@ -161,11 +161,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           {/* Sidebar Navigation */}
           <div className="hidden lg:block space-y-4 pt-2">
             <div className="flex flex-col gap-6">
-              <div className={`flex items-center gap-3 transition-opacity duration-300 ${step !== 'shipping' ? 'opacity-20' : 'opacity-100'}`}>
+              <div className={`flex items-center gap-3 ${step !== 'shipping' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">01. Shipping</span>
               </div>
-              <div className={`flex items-center gap-3 transition-opacity duration-300 ${step !== 'payment' ? 'opacity-20' : 'opacity-100'}`}>
+              <div className={`flex items-center gap-3 ${step !== 'payment' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">02. Payment</span>
               </div>
@@ -384,7 +384,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </div>
                           <button
                             onClick={removeDiscount}
-                            className="text-[11px] font-black uppercase tracking-widest border-b border-[var(--pc-text)] pb-0.5 hover:opacity-100 opacity-60 transition-opacity"
+                            className="text-[11px] font-black uppercase tracking-widest border-b border-[var(--pc-text)] pb-0.5 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors"
                           >
                             REMOVE
                           </button>
@@ -413,7 +413,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 onKeyDown={(e) => e.key === 'Enter' && handleApplyPromo()}
                               />
                               <button
-                                className="text-[12px] font-black tracking-widest hover:opacity-100 opacity-60 transition-opacity p-2"
+                                className="text-[12px] font-black tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors p-2"
                                 onClick={handleApplyPromo}
                                 disabled={isApplyingCode || !promoCode.trim()}
                               >

@@ -113,11 +113,11 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Cart</span>
               </div>
-              <div className="flex items-center gap-3 opacity-20">
+              <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Shipping</span>
               </div>
-              <div className="flex items-center gap-3 opacity-20">
+              <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Payment</span>
               </div>
@@ -254,7 +254,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                           onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                         />
                         <button
-                          className="text-[12px] font-black tracking-widest hover:opacity-100 opacity-60 transition-opacity p-2"
+                          className="text-[12px] font-black tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors p-2"
                           onClick={handleApplyPromo}
                           disabled={isApplyingCode}
                         >

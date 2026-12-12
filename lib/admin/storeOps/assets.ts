@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const ALLOWED_FIELDS = new Set(["logo", "hero", "hero_mobile"]);
+const ALLOWED_FIELDS = new Set(["logo", "favicon", "hero", "hero_mobile"]);
+
+/** Per-field upload size caps in bytes. The browser icon is tiny, so it gets a small cap. */
+export function maxBytesForAssetField(field: string): number {
+  if (field === "favicon") return 1024 * 1024;
+  if (field === "logo") return 5 * 1024 * 1024;
+  return 8 * 1024 * 1024;
+}
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export function validateStoreAsset(opts: {
@@ -12,7 +19,7 @@ export function validateStoreAsset(opts: {
   const { field, buffer, contentType, skipFieldAllowlist } = opts;
 
   if (!skipFieldAllowlist && !ALLOWED_FIELDS.has(field)) {
-    throw new Error("Invalid asset field (must be logo, hero, or hero_mobile)");
+    throw new Error("Invalid asset field (must be logo, favicon, hero, or hero_mobile)");
   }
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(field)) {
     throw new Error("Invalid asset field name");
@@ -21,9 +28,9 @@ export function validateStoreAsset(opts: {
     throw new Error("Only PNG, JPEG, or WebP images are allowed");
   }
 
-  const maxBytes = field === "logo" ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
+  const maxBytes = maxBytesForAssetField(field);
   if (buffer.byteLength > maxBytes) {
-    throw new Error(`File exceeds ${field === "logo" ? "5MB" : "8MB"} limit`);
+    throw new Error(`File exceeds ${Math.round(maxBytes / (1024 * 1024))}MB limit`);
   }
 
   const isPng =

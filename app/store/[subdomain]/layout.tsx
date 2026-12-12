@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { getPasswordPageStore, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { sanitizeReturnTo } from "@/lib/storefront/unlockHandler";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
+import { resolveBrowserIcon } from "@/lib/stores/brandSettings";
 import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import StorefrontPasswordPage from "@/components/storefront/StorefrontPasswordPage";
 import { notFound } from "next/navigation";
@@ -17,10 +18,18 @@ interface StorefrontLayoutProps {
 export async function generateMetadata({ params }: Pick<StorefrontLayoutProps, "params">): Promise<Metadata> {
   const { subdomain } = await params;
   const access = await getStorefrontRequest(subdomain);
-  if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  if (!access) return storefrontNoIndex;
+
+  // Browser icon: the saved icon, else the store logo, else the platform default.
+  const icon = resolveBrowserIcon(access.store);
+  const iconMetadata: Metadata = icon ? { icons: { icon, shortcut: icon, apple: icon } } : {};
+  if (!access.client || access.state === "password_locked") {
+    return { ...storefrontNoIndex, ...iconMetadata };
+  }
 
   const origin = await getPrimaryStoreOrigin(access.client, access.store);
   return {
+    ...iconMetadata,
     metadataBase: new URL(origin),
     alternates: { canonical: "./" },
     openGraph: { url: origin },

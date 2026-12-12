@@ -79,7 +79,8 @@ import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
 import type { PickerProduct } from "./ProductPicker";
-import { ImageUploadField } from "./ImageUploadField";
+import { StoreLogoLink } from "./StoreLogoLink";
+import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
 import {
@@ -208,6 +209,7 @@ export function ThemeEditor({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
+  useUnsavedChangesWarning(dirty);
 
   const [storeName, setStoreName] = useState(initialStoreName || "");
   const [subdomain, setSubdomain] = useState<string>("");
@@ -672,13 +674,6 @@ export function ThemeEditor({
     setValidationErrors([]);
   }
 
-  function handleLogoChange(nextUrl: string) {
-    setLogoUrl(nextUrl);
-    setSaved(false);
-    setDirty(true);
-    setValidationErrors([]);
-  }
-
   function handleResetSection(sectionId: string) {
     if (!themeDef) return;
     const defaults = buildDefaultThemeConfig(themeDef);
@@ -751,7 +746,6 @@ export function ThemeEditor({
           tokens,
           sections,
           sectionOrder,
-          logoUrl,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1230,16 +1224,7 @@ export function ThemeEditor({
                 </div>
                 <div className="space-y-1.5 rounded-lg border bg-background p-3">
                   <Label className="text-sm font-medium">Store logo</Label>
-                  <ImageUploadField
-                    value={logoUrl}
-                    onChange={handleLogoChange}
-                    uploadEndpoint={uploadEndpoint}
-                    fieldKey="logo"
-                    sectionId="brand"
-                    label="Store Logo"
-                    preset="logo"
-                    compact={true}
-                  />
+                  <StoreLogoLink logoUrl={logoUrl} />
                 </div>
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <TokenFieldGroup
@@ -1442,20 +1427,11 @@ export function ThemeEditor({
               Store Logo
             </CardTitle>
             <CardDescription>
-              Used in your header and footer. Synced with Store Branding.
+              Used in your header and footer. Change it in Brand and logo.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ImageUploadField
-              value={logoUrl}
-              onChange={handleLogoChange}
-              uploadEndpoint={uploadEndpoint}
-              fieldKey="logo"
-              sectionId="brand"
-              label="Store Logo"
-              preset="logo"
-              compact={true}
-            />
+            <StoreLogoLink logoUrl={logoUrl} />
           </CardContent>
         </Card>
       </div>
@@ -1659,19 +1635,7 @@ export function ThemeEditor({
                             <Label className="text-sm font-medium">
                               Header &amp; Footer Logo
                             </Label>
-                            <p className="text-[11px] text-muted-foreground">
-                              Single source of truth synced with Store Branding.
-                            </p>
-                            <ImageUploadField
-                              value={logoUrl}
-                              onChange={handleLogoChange}
-                              uploadEndpoint={uploadEndpoint}
-                              fieldKey="logo"
-                              sectionId="header"
-                              label="Header Logo"
-                              preset="logo"
-                              compact={true}
-                            />
+                            <StoreLogoLink logoUrl={logoUrl} />
                           </div>
                         )}
 

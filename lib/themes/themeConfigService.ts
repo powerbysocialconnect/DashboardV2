@@ -159,10 +159,9 @@ export async function loadStoreThemeEditorPayload(
           themeConfig?.draft_homepage_layout
         )
       : null;
-  const draftLogoUrl =
-    hasDraft && rawDraftSettings && typeof rawDraftSettings.logoUrl === "string"
-      ? rawDraftSettings.logoUrl
-      : null;
+  // The logo belongs to Brand and logo, not to theme drafts. Older drafts may still
+  // carry one; it is never shown or published.
+  const draftLogoUrl = null;
 
   return {
     storeId: store.id,
@@ -211,6 +210,7 @@ export async function saveStoreThemeEditorPayload(
     tokens?: Record<string, unknown>;
     sections?: Record<string, Record<string, unknown>>;
     sectionOrder?: unknown;
+    /** Ignored. The logo is changed only in Brand and logo. */
     logoUrl?: unknown;
   }
 ): Promise<SaveThemeConfigResult> {
@@ -258,37 +258,6 @@ export async function saveStoreThemeEditorPayload(
           : `The ${themeDef.name} theme is not included in your plan.`,
         requiresUpgrade: true,
         requiredPlan,
-      };
-    }
-  }
-
-  // Validate logoUrl if explicitly provided
-  let nextLogoUrl: string | undefined;
-  if (opts.logoUrl !== undefined) {
-    if (opts.logoUrl === null || opts.logoUrl === "") {
-      nextLogoUrl = "";
-    } else if (typeof opts.logoUrl === "string") {
-      const trimmed = opts.logoUrl.trim();
-      if (trimmed.length > 0 && !SAFE_LOGO_URL_RE.test(trimmed)) {
-        return {
-          ok: false,
-          status: 422,
-          error: "Validation failed",
-          details: [
-            {
-              path: "logoUrl",
-              message: "Store Logo is not a valid URL (must start with / or http)",
-            },
-          ],
-        };
-      }
-      nextLogoUrl = trimmed;
-    } else {
-      return {
-        ok: false,
-        status: 422,
-        error: "Validation failed",
-        details: [{ path: "logoUrl", message: "Store Logo must be a string URL" }],
       };
     }
   }
@@ -399,15 +368,6 @@ export async function saveStoreThemeEditorPayload(
     if (error) throw error;
   }
 
-  // Sync single-source-of-truth logo to stores.logo_url if provided
-  if (nextLogoUrl !== undefined) {
-    const { error: logoErr } = await admin
-      .from("stores")
-      .update({ logo_url: nextLogoUrl || null })
-      .eq("id", storeId);
-    if (logoErr) throw logoErr;
-  }
-
   await logStoreAction(admin, {
     store_id: storeId,
     action: "theme_config_updated",
@@ -415,7 +375,7 @@ export async function saveStoreThemeEditorPayload(
       actor_role: isAdmin ? "admin" : "merchant",
       theme_code: themeDef.code,
       section_order: normalizedOrder,
-      logo_url: nextLogoUrl !== undefined ? nextLogoUrl || null : store.logo_url || null,
+      logo_url: store.logo_url || null,
       before: existing
         ? { theme_code: existing.theme_code, theme_settings: existing.theme_settings }
         : null,
@@ -452,8 +412,8 @@ export type SaveThemeDraftResult =
 
 /**
  * Saves theme edits strictly to draft_* columns on store_theme_configs.
- * Never mutates published theme columns or stores.logo_url (logoUrl is kept in
- * draft_theme_settings.logoUrl until publish).
+ * Never mutates published theme columns or stores.logo_url (the logo is not part of
+ * a theme draft).
  */
 export async function saveStoreThemeDraftPayload(
   admin: SupabaseClient,
@@ -516,36 +476,6 @@ export async function saveStoreThemeDraftPayload(
     }
   }
 
-  let nextLogoUrl: string | undefined;
-  if (opts.logoUrl !== undefined) {
-    if (opts.logoUrl === null || opts.logoUrl === "") {
-      nextLogoUrl = "";
-    } else if (typeof opts.logoUrl === "string") {
-      const trimmed = opts.logoUrl.trim();
-      if (trimmed.length > 0 && !SAFE_LOGO_URL_RE.test(trimmed)) {
-        return {
-          ok: false,
-          status: 422,
-          error: "Validation failed",
-          details: [
-            {
-              path: "logoUrl",
-              message: "Store Logo is not a valid URL (must start with / or http)",
-            },
-          ],
-        };
-      }
-      nextLogoUrl = trimmed;
-    } else {
-      return {
-        ok: false,
-        status: 422,
-        error: "Validation failed",
-        details: [{ path: "logoUrl", message: "Store Logo must be a string URL" }],
-      };
-    }
-  }
-
   const validation = validateThemeConfig(themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
@@ -574,13 +504,12 @@ export async function saveStoreThemeDraftPayload(
     .eq("store_id", storeId)
     .maybeSingle();
 
-  const draftPayload: ThemeConfigData & { logoUrl?: string } = {
+  const draftPayload: ThemeConfigData = {
     themeCode: themeDef.code,
     version: themeDef.version,
     tokens: validation.sanitized.tokens,
     sections: validation.sanitized.sections,
     sectionOrder: normalizedOrder,
-    ...(nextLogoUrl !== undefined ? { logoUrl: nextLogoUrl } : {}),
   };
 
   const nowIso = new Date().toISOString();
@@ -623,7 +552,8 @@ export async function saveStoreThemeDraftPayload(
 
 /**
  * Publishes either an explicit validated body payload or the stored draft_* columns
- * to the live published columns and syncs stores.logo_url. Always runs full schema
+ * to the live published columns. The store logo is never changed here (it belongs to
+ * Brand and logo), so an older draft cannot bring back an old logo. Always runs full schema
  * validation and plan entitlement checks.
  */
 export async function publishStoreThemeDraftPayload(
@@ -669,7 +599,6 @@ export async function publishStoreThemeDraftPayload(
       tokens: opts.body.tokens,
       sections: opts.body.sections,
       sectionOrder: opts.body.sectionOrder,
-      logoUrl: opts.body.logoUrl,
     };
   } else {
     const { data: existing } = await admin
@@ -692,7 +621,6 @@ export async function publishStoreThemeDraftPayload(
       tokens: draftSettings.tokens,
       sections: draftSettings.sections as Record<string, Record<string, unknown>>,
       sectionOrder: draftSettings.sectionOrder,
-      ...(draftSettings.logoUrl !== undefined ? { logoUrl: draftSettings.logoUrl } : {}),
     };
   }
 

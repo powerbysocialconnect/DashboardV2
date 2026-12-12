@@ -37,7 +37,6 @@ import {
   pageForCode,
   pageSlice,
 } from "@/lib/themes/themePaging";
-import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
 
 function readPageFromUrl(): number | null {
@@ -260,11 +259,11 @@ export default function ThemePage() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Looking for your logo and colours? They are now in{" "}
+        Your store name, logo and browser icon are in{" "}
         <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
           Settings, Brand and logo
         </Link>
-        . Page text is in{" "}
+        . Colours, fonts and homepage sections are in Customise below. Page text is in{" "}
         <Link href="/dashboard/pages" className="font-medium text-foreground underline underline-offset-4">
           Pages
         </Link>
@@ -454,12 +453,12 @@ export default function ThemePage() {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
                     <p className="text-xs text-muted-foreground">
-                      Edit text, upload images, toggle visibility, and reorder homepage sections.
+                      Change colours and fonts, edit text and images, show or hide sections, and reorder the homepage.
                     </p>
                     <Button asChild size="sm" variant="outline">
                       <Link href="/dashboard/theme/editor">
                         <SlidersHorizontal className="mr-2 h-3.5 w-3.5" />
-                        Customise sections
+                        Customise
                       </Link>
                     </Button>
                   </div>
@@ -476,15 +475,6 @@ export default function ThemePage() {
           storeName={store.name}
           sectionEditing={getPlan(planSlug).features.sectionEditing}
           allowHero={activeThemeCode !== "core"}
-        />
-      )}
-
-      {store && (
-        <MerchantBrandingCard
-          key={activeThemeCode}
-          storeId={store.id}
-          storeName={store.name}
-          allowCustomColors={getPlan(planSlug).features.themeCustomization}
         />
       )}
 

@@ -77,13 +77,10 @@ export default function SettingsPage() {
   const [store, setStore] = useState<SettingsStore | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState("GBP");
-  const [logoUrl, setLogoUrl] = useState("");
   const [hidePlatformBadge, setHidePlatformBadge] = useState(false);
 
   useEffect(() => {
@@ -95,7 +92,7 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("id, name, description, currency, logo_url, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
+        .select("id, name, description, currency, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
         .eq("owner_id", user.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -109,10 +106,8 @@ export default function SettingsPage() {
       if (data) {
         const s = data as unknown as SettingsStore;
         setStore(s);
-        setName(s.name || "");
         setDescription(s.description || "");
         setCurrency(s.currency || "GBP");
-        setLogoUrl(s.logo_url || "");
         const b = (s.branding || {}) as Record<string, unknown>;
         setHidePlatformBadge(Boolean(b.hidePlatformBadge));
       }
@@ -122,46 +117,21 @@ export default function SettingsPage() {
     init();
   }, [supabase]);
 
-  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !store) return;
-
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("field", "logo");
-
-      const res = await fetch(`/api/dashboard/stores/${store.id}/assets`, {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to upload logo");
-
-      setLogoUrl(data.url);
-      setSaved(false);
-      toast.success("Logo uploaded — save settings to apply");
-    } catch (err) {
-      console.error("Failed to upload logo:", err);
-      toast.error("Failed to upload image. Please try again.");
-    } finally {
-      setIsUploading(false);
-    }
-  }
-
   async function handleSave() {
     if (!store) {
       toast.error("Store is not loaded. Refresh the page and try again.");
       return;
     }
-    if (!name.trim() || name.trim().length < 2) {
-      toast.error("Store name must be at least 2 characters.");
-      return;
-    }
     setSaving(true);
     try {
-      const existingBranding = (store.branding || {}) as Record<string, unknown>;
+      // Read the latest branding first, so saving here never overwrites the browser
+      // icon that Brand and logo may have saved since this page loaded.
+      const { data: fresh } = await supabase
+        .from("stores")
+        .select("branding")
+        .eq("id", store.id)
+        .maybeSingle();
+      const existingBranding = ((fresh?.branding ?? store.branding) || {}) as Record<string, unknown>;
       const canRemoveBranding = getPlan(store.current_plan_name).features.removeBranding;
       const nextBranding = {
         ...existingBranding,
@@ -171,10 +141,8 @@ export default function SettingsPage() {
       const { data: updated, error } = await supabase
         .from("stores")
         .update({
-          name,
           description: description || null,
           currency,
-          logo_url: logoUrl || null,
           branding: nextBranding,
           updated_at: new Date().toISOString(),
         })
@@ -194,10 +162,8 @@ export default function SettingsPage() {
         prev
           ? {
               ...prev,
-              name,
               description,
               currency,
-              logo_url: logoUrl || null,
               branding: nextBranding,
             }
           : null
@@ -278,26 +244,19 @@ export default function SettingsPage() {
     );
   }
 
-  const nameValid = name.trim().length >= 2;
-
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Store details</h1>
           <p className="text-muted-foreground">
-            Your store name, contact details and how customers pay you
+            Your store description, currency, contact details and how customers pay you
           </p>
         </div>
         <Button
           type="button"
           onClick={handleSave}
-          disabled={saving || !nameValid}
-          title={
-            !nameValid
-              ? "Store name must be at least 2 characters"
-              : undefined
-          }
+          disabled={saving}
         >
           {saved ? (
             <>
@@ -418,25 +377,16 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="storeName">
-              Store Name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="storeName"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setSaved(false);
-              }}
-              placeholder="My Awesome Store"
-            />
-            {!nameValid && name.length > 0 && (
-              <p className="text-xs text-destructive">
-                Store name must be at least 2 characters
-              </p>
-            )}
-          </div>
+          <p className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            <ImageIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Your store name, logo and browser icon are in{" "}
+              <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
+                Brand and logo
+              </Link>
+              .
+            </span>
+          </p>
 
           <div className="space-y-2">
             <Label htmlFor="storeDescription">Store Description</Label>
@@ -476,118 +426,38 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Logo */}
+      {/* Footer badge */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ImageIcon className="h-5 w-5" />
-            Store Logo
+            <Settings className="h-5 w-5" />
+            Footer badge
           </CardTitle>
-          <CardDescription>
-            Provide a URL to your store logo image
-          </CardDescription>
+          <CardDescription>The small PixeoCommerce credit in your store footer</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="relative group">
-              <div className="h-32 w-32 overflow-hidden rounded-xl border-2 border-dashed border-muted-foreground/20 bg-muted/30 flex items-center justify-center">
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt="Store logo preview"
-                    className="h-full w-full object-contain p-2"
-                  />
-                ) : (
-                  <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
-                )}
-                {isUploading && (
-                  <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
-                  </div>
-                )}
-              </div>
+        <CardContent>
+        <div className="rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
+              <p className="text-xs text-muted-foreground">
+                {getPlan(store?.current_plan_name).features.removeBranding
+                  ? "Turn on to remove the PixeoCommerce credit link from your site footer."
+                  : "Available on Basic Site and higher plans."}
+              </p>
             </div>
-
-            <div className="flex-1 space-y-4">
-              <div className="space-y-2">
-                <Label>Logo Image</Label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="relative cursor-pointer"
-                    disabled={isUploading}
-                    asChild
-                  >
-                    <label>
-                      {isUploading ? "Uploading..." : "Upload New Logo"}
-                      <input
-                        type="file"
-                        className="sr-only"
-                        accept="image/*"
-                        onChange={handleLogoUpload}
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </Button>
-                  {logoUrl && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/5"
-                      onClick={() => {
-                        setLogoUrl("");
-                        setSaved(false);
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
-                  PNG, JPG or SVG. Max 2MB recommended.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="logoUrl" className="text-xs">Or use Image URL</Label>
-                <Input
-                  id="logoUrl"
-                  value={logoUrl}
-                  onChange={(e) => {
-                    setLogoUrl(e.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="https://example.com/logo.png"
-                  type="url"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
-                    <p className="text-xs text-muted-foreground">
-                      {getPlan(store?.current_plan_name).features.removeBranding
-                        ? "Turn on to remove the PixeoCommerce credit link from your site footer."
-                        : "Available on Basic Site and higher plans."}
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    aria-label="Hide Built with PixeoCommerce footer badge"
-                    checked={hidePlatformBadge}
-                    disabled={!getPlan(store?.current_plan_name).features.removeBranding}
-                    onChange={(e) => {
-                      setHidePlatformBadge(e.target.checked);
-                      setSaved(false);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+            <input
+              type="checkbox"
+              aria-label="Hide Built with PixeoCommerce footer badge"
+              checked={hidePlatformBadge}
+              disabled={!getPlan(store?.current_plan_name).features.removeBranding}
+              onChange={(e) => {
+                setHidePlatformBadge(e.target.checked);
+                setSaved(false);
+              }}
+            />
           </div>
+        </div>
         </CardContent>
       </Card>
 

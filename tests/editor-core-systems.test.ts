@@ -267,9 +267,10 @@ test("draft save isolates live theme and stores.logo_url; publish promotes and c
   });
   assert.equal(draftRes.ok, true);
   assert.equal(db.store.logo_url, "https://example.com/live-logo.png");
+  // The logo is not part of a theme draft
   assert.equal(
     (db.config.draft_theme_settings as Record<string, unknown>).logoUrl,
-    "https://example.com/draft-logo.png"
+    undefined
   );
 
   // 2. Discard draft clears draft_* while keeping live store intact
@@ -278,7 +279,7 @@ test("draft save isolates live theme and stores.logo_url; publish promotes and c
   assert.equal(db.config.draft_theme_settings, null);
   assert.equal(db.store.logo_url, "https://example.com/live-logo.png");
 
-  // 3. Save draft again, then publish -> syncs stores.logo_url and clears draft_*
+  // 3. Save draft again, then publish -> clears draft_* and leaves the store logo alone
   await saveStoreThemeDraftPayload(mockAdmin, {
     storeId: "store-1",
     actorUserId: "user-1",
@@ -294,7 +295,7 @@ test("draft save isolates live theme and stores.logo_url; publish promotes and c
     isAdmin: true,
   });
   assert.equal(pubRes.ok, true);
-  assert.equal(db.store.logo_url, "https://example.com/published-logo.png");
+  assert.equal(db.store.logo_url, "https://example.com/live-logo.png");
   assert.equal(db.config.draft_theme_settings, null);
   assert.ok(db.config.published_at);
 });

@@ -222,7 +222,8 @@ test("saveStoreThemeEditorPayload enforces plan theme gate for merchants and all
     assert.equal(blocked.requiresUpgrade, true);
   }
 
-  // Merchant on starter plan saving core with logoUrl -> ok + logo synced
+  // Merchant on starter plan saving core with an old logoUrl in the body -> ok, logo NOT changed
+  // (the logo belongs to Brand and logo)
   const allowed = await saveStoreThemeEditorPayload(fakeAdmin, {
     storeId: "store-1",
     actorUserId: "user-1",
@@ -234,8 +235,8 @@ test("saveStoreThemeEditorPayload enforces plan theme gate for merchants and all
   });
   assert.equal(allowed.ok, true);
   assert.equal(
-    updates.some((u) => u.table === "stores" && u.patch.logo_url === "https://example.com/logo.webp"),
-    true
+    updates.some((u) => u.table === "stores" && "logo_url" in u.patch),
+    false
   );
 
   // Admin can save rosethimble for the same store -> ok

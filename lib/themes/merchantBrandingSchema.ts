@@ -99,7 +99,7 @@ export function isAllowedAssetFieldForTheme(
   themeDef: ThemeDefinition,
   field: string
 ): boolean {
-  if (field === "logo") return true;
+  if (field === "logo" || field === "favicon") return true;
 
   const sections = getMerchantEditableSections(themeDef);
   const heroSection = sections.find((s) => s.id === "hero" || s.type === "hero");

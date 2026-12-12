@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
-import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 
 export function NewsletterSection({
   settings = {},
@@ -15,6 +15,7 @@ export function NewsletterSection({
   const storefront = useStorefrontOptional();
   const isPreview = previewOverride ?? Boolean(storefront?.isPreview);
   const form = resolveNewsletterFormConfig(settings, isPreview);
+  const [closedStatus, setClosedStatus] = useState("");
   if (!form.visible) return null;
 
   const variant = settings.variant || "banner";
@@ -28,7 +29,13 @@ export function NewsletterSection({
   const quoteCaption = settings.quoteCaption ?? "";
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (isPreview) event.preventDefault();
+    if (form.closed) {
+      // No sign-up address yet: say so honestly instead of pretending to sign up.
+      event.preventDefault();
+      setClosedStatus(NEWSLETTER_CLOSED_TEXT);
+    }
   };
+  const closedNote = form.closed && closedStatus ? closedStatus : "";
 
   if (variant === "split") {
     return (
@@ -66,6 +73,7 @@ export function NewsletterSection({
               )}
             </form>
             {isPreview && <p role="status" className="mt-3 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
+            {form.closed && <p role="status" className="mt-3 text-xs opacity-70">{closedNote}</p>}
           </div>
         </div>
       </section>
@@ -116,6 +124,7 @@ export function NewsletterSection({
           )}
         </form>
         {isPreview && <p role="status" className="mt-6 text-xs opacity-70">Preview only: sign-ups are not sent.</p>}
+        {form.closed && <p role="status" className="mt-6 text-xs opacity-70">{closedNote}</p>}
       </div>
     </section>
   );

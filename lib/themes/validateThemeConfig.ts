@@ -5,6 +5,7 @@
  * Used in the admin PUT API route to reject bad data server-side.
  */
 
+import { sanitizeConfirmedSamples } from "./sampleClaims";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -261,7 +262,7 @@ function validateTokens(
 // ─── Section validation ──────────────────────────────────────────────────────
 
 function validateSections(
-  sectionDefs: { id: string; fields: ThemeFieldDefinition[] }[],
+  sectionDefs: { id: string; type?: string; fields: ThemeFieldDefinition[] }[],
   sections: Record<string, Record<string, unknown>>,
   errors: ValidationError[]
 ): Record<string, ThemeSectionConfigData> {
@@ -289,18 +290,16 @@ function validateSections(
       }
 
       if (key === "_confirmedSamples") {
-        if (Array.isArray(val)) {
-          const valid = Array.from(
-            new Set(
-              val.filter(
-                (item): item is string =>
-                  typeof item === "string" && item !== "enabled" && fieldKeySet.has(item)
-              )
-            )
-          );
-          if (valid.length > 0) {
-            sanitizedSection._confirmedSamples = valid;
-          }
+        // Claim fields (offers, delivery/returns, press, brands, reviews...) can never be
+        // confirmed: a saved entry for one of them is dropped here.
+        const valid = sanitizeConfirmedSamples(
+          String(sectionDef.type ?? sectionId),
+          val,
+          sectionData,
+          fieldKeySet
+        );
+        if (valid.length > 0) {
+          sanitizedSection._confirmedSamples = valid;
         }
         continue;
       }
@@ -416,6 +415,7 @@ export function sanitizeStoredConfig(
   const sectionMap = new Map(
     themeDef.editableSections.map((s) => [s.id, new Set(s.fields.map((f) => f.key))])
   );
+  const sectionTypes = new Map(themeDef.editableSections.map((s) => [s.id, String(s.type)]));
   const cleanSections: Record<string, ThemeSectionConfigData> = {};
   for (const [sectionId, sectionData] of Object.entries(stored.sections || {})) {
     const fieldKeys = sectionMap.get(sectionId);
@@ -424,9 +424,12 @@ export function sanitizeStoredConfig(
     for (const [k, v] of Object.entries(sectionData as Record<string, unknown>)) {
       if (k === "enabled" || fieldKeys.has(k)) {
         clean[k] = v;
-      } else if (k === "_confirmedSamples" && Array.isArray(v)) {
-        const valid = Array.from(
-          new Set(v.filter((item): item is string => typeof item === "string" && fieldKeys.has(item)))
+      } else if (k === "_confirmedSamples") {
+        const valid = sanitizeConfirmedSamples(
+          sectionTypes.get(sectionId) ?? sectionId,
+          v,
+          sectionData as Record<string, unknown>,
+          fieldKeys
         );
         if (valid.length > 0) clean._confirmedSamples = valid;
       }

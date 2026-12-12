@@ -107,7 +107,8 @@ export const SHARED_FIELD_META: Record<string, Record<string, FieldMeta>> = {
     placeholder: { label: "Words inside the email box", level: A },
     newsletterAction: {
       label: "Where sign-ups are sent",
-      hint: "The web address of your email tool's sign-up form. The sign-up box only shows on your live store once this is filled in.",
+      hint:
+        "The web address of your email tool's sign-up form. Until it is filled in, your live store still shows the sign-up box, and a sign-up there only says \"Sign-ups open soon.\" (nothing is sent).",
       level: A,
     },
     newsletterFieldName: {

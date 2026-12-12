@@ -565,7 +565,8 @@ export function createNewsletterSection(
           label: "Newsletter Form Action URL",
           type: "url",
           placeholder: "https://...",
-          helpText: "POST endpoint for your email marketing form. Required for the newsletter to appear on live stores.",
+          helpText:
+            "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
         },
         {
           key: "newsletterFieldName",

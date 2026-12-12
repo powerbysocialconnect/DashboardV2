@@ -79,8 +79,9 @@ export default function BeautyKlubFooter() {
       .filter((l) => str(l.label))
       .map((l) => ({ label: str(l.label), url: link(l) }))
       .filter((l): l is { label: string; url: string } => Boolean(l.url));
-  // Without a sign-up form URL the live newsletter would collect nothing, so it is hidden there.
-  const newsletterOn = s.showNewsletter === true && (!live || Boolean(str(s.newsletterAction).trim()));
+  // Without a sign-up form URL the live newsletter still shows; a submit only says
+  // sign-ups open soon (newsletterClosedText), so nothing is faked.
+  const newsletterOn = s.showNewsletter === true;
   const appUrl = str(s.appUrl).trim();
   const appHref = appUrl ? link({ url: appUrl }) : null;
   // Live store: the app card only shows with a real link (the demo keeps the sample card).

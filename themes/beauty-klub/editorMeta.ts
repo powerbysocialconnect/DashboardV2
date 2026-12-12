@@ -361,7 +361,7 @@ const SPECS: Record<string, SectionSpec> = {
       showNewsletter: { label: "Show an email sign-up" },
       newsletterAction: {
         label: "Where sign-ups are sent",
-        hint: "The web address of your email tool's sign-up form. Empty means the sign-up is hidden on your live store.",
+        hint: "The web address of your email tool's sign-up form. Until it is filled in, your live store still shows the sign-up, and a sign-up there only shows your \"no sign-up address\" message (nothing is sent).",
         when: { field: "showNewsletter", equals: true },
       },
       newsletterFieldName: { label: "Email box name", hint: "Your email tool tells you this, for example EMAIL for Mailchimp.", when: { field: "showNewsletter", equals: true } },

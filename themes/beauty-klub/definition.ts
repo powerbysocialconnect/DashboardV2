@@ -719,7 +719,7 @@ const beautyKlubBase: ThemeDefinition = {
           "newsletterAction",
           "Newsletter sign-up form URL",
           "",
-          "Add your sign-up form URL to collect emails. Empty = the newsletter is hidden on your live store."
+          "Add your sign-up form URL to collect emails. Until then the live sign-up shows your \"no sign-up address\" message and sends nothing."
         ),
         text(
           "newsletterFieldName",

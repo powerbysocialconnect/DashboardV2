@@ -10,14 +10,24 @@
  *   from another theme or field. List items must match as a whole item (title,
  *   subtitle/text, link, image/icon); if the owner edited any part, the item is
  *   kept. Paired headings (e.g. brand_statement.heading) are kept when the
- *   owner wrote their own body. Any field confirmed via "Use these words"
- *   (`section._confirmedSamples`) is always kept untouched.
+ *   owner wrote their own body. A field confirmed via "Use these words"
+ *   (`section._confirmedSamples`) is kept untouched, unless it is a claim field
+ *   (see ./sampleClaims): claims are never kept from a saved confirmation.
  */
 import { getThemeByCode } from "./registry";
 import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
+import {
+  CLAIM_HINT,
+  CONFIRMED_HINT,
+  CONFIRMED_SAMPLES_KEY,
+  isClaimSampleField,
+  isConfirmationHonoured,
+  isFieldConfirmed,
+  isSettingsConfirmationHonoured,
+} from "./sampleClaims";
 
-export const CONFIRMED_SAMPLES_KEY = "_confirmedSamples";
+export * from "./sampleClaims";
 
 export function normalizeSampleText(value: unknown): string {
   return String(value ?? "")
@@ -30,17 +40,6 @@ export function normalizeSampleText(value: unknown): string {
 
 export function normalizeThemeCode(themeCode?: string | null): string {
   return String(themeCode ?? "").trim().toLowerCase();
-}
-
-export function getConfirmedSamples(obj: unknown): string[] {
-  if (!obj || typeof obj !== "object") return [];
-  const raw = (obj as Record<string, unknown>)[CONFIRMED_SAMPLES_KEY];
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
-}
-
-export function isFieldConfirmed(obj: unknown, fieldKey: string): boolean {
-  return getConfirmedSamples(obj).includes(fieldKey);
 }
 
 // ─── Strictly theme -> section -> field scalar rules ─────────────────────────
@@ -765,7 +764,7 @@ function isBrandStatementOwnerBody(
   if (!section || section.type !== "brand_statement") return false;
   const bodyNorm = normalizeSampleText(section.body);
   if (!bodyNorm) return false;
-  if (isFieldConfirmed(section, "body")) return true;
+  if (isConfirmationHonoured("brand_statement", section, "body")) return true;
   const bodyRules = lookupScalarRuleMap(
     themeCode,
     "brand_statement",
@@ -792,7 +791,7 @@ export function resolveLiveFieldValue(
   const raw = String(value ?? "");
   const key = normalizeSampleText(raw);
   if (!key) return raw;
-  if (sectionContext && isFieldConfirmed(sectionContext, fieldKey)) return raw;
+  if (sectionContext && isConfirmationHonoured(sectionType, sectionContext, fieldKey, raw)) return raw;
 
   // Paired heading/body rule: if the owner wrote their own body in brand_statement, keep their heading
   if (sectionType === "brand_statement" && fieldKey === "heading" && isBrandStatementOwnerBody(themeCode, sectionContext)) {
@@ -863,10 +862,54 @@ function isSamplePressLogo(themeCode: string, logo: any): boolean {
   return !image && RETIRED_PRESS_LOGOS.has(name);
 }
 
+export type LiveSampleFieldState =
+  | { kind: "sample"; text: string; canConfirm: boolean }
+  | { kind: "confirmed"; text: string };
+
+function withoutConfirmations(ctx?: Record<string, any>): Record<string, any> | undefined {
+  if (!ctx || !(CONFIRMED_SAMPLES_KEY in ctx)) return ctx;
+  const { [CONFIRMED_SAMPLES_KEY]: _omit, ...rest } = ctx;
+  return rest;
+}
+
+/**
+ * Editor state for one field:
+ * - `sample`: untouched sample words that the live store replaces or hides.
+ *   `canConfirm` is false for claim fields (the owner must type their own).
+ * - `confirmed`: the owner chose "Use these words" (non-claim field only); show Undo.
+ * - null: owner text, or already neutral.
+ */
+export function getLiveSampleFieldState(
+  themeCode: string,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string,
+  currentValue: unknown,
+  sectionContext?: Record<string, any>
+): LiveSampleFieldState | null {
+  const base = computeSampleHint(
+    themeCode,
+    sectionType,
+    sectionId,
+    fieldKey,
+    currentValue,
+    withoutConfirmations(sectionContext)
+  );
+  if (!base) return null;
+  const isClaim = isClaimSampleField(sectionType, fieldKey, currentValue);
+  if (!isClaim && sectionContext && isFieldConfirmed(sectionContext, fieldKey)) {
+    return { kind: "confirmed", text: CONFIRMED_HINT };
+  }
+  return isClaim
+    ? { kind: "sample", text: CLAIM_HINT, canConfirm: false }
+    : { kind: "sample", text: base, canConfirm: true };
+}
+
 /**
  * Returns a plain-language editor hint when `currentValue` (scalar text or repeater list)
  * contains untouched sample words/items that will be replaced or hidden on the live store.
- * Returns null when the owner edited it, confirmed "Use these words", or it is already neutral.
+ * Returns null when the owner edited it, confirmed "Use these words" (non-claim only),
+ * or it is already neutral.
  */
 export function getLiveSampleFieldHint(
   themeCode: string,
@@ -876,7 +919,25 @@ export function getLiveSampleFieldHint(
   currentValue: unknown,
   sectionContext?: Record<string, any>
 ): string | null {
-  if (sectionContext && isFieldConfirmed(sectionContext, fieldKey)) return null;
+  const state = getLiveSampleFieldState(
+    themeCode,
+    sectionType,
+    sectionId,
+    fieldKey,
+    currentValue,
+    sectionContext
+  );
+  return state && state.kind === "sample" ? state.text : null;
+}
+
+function computeSampleHint(
+  themeCode: string,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string,
+  currentValue: unknown,
+  sectionContext?: Record<string, any>
+): string | null {
   const code = normalizeThemeCode(themeCode);
 
   // Repeater list hints
@@ -1003,7 +1064,7 @@ function sanitizeSectionForLive(
     }
 
     case "service_features": {
-      if (!isFieldConfirmed(section, "items")) {
+      if (!isConfirmationHonoured(sectionType, section, "items")) {
         const items = Array.isArray(next.items) ? next.items : [];
         const kept = items.filter((item: any) => {
           const title = normalizeSampleText(item?.title);
@@ -1025,7 +1086,7 @@ function sanitizeSectionForLive(
     }
 
     case "collection_promo": {
-      if (!isFieldConfirmed(section, "tiles") && Array.isArray(next.tiles)) {
+      if (!isConfirmationHonoured(sectionType, section, "tiles") && Array.isArray(next.tiles)) {
         next = {
           ...next,
           tiles: next.tiles.map((tile: any) => {
@@ -1043,7 +1104,7 @@ function sanitizeSectionForLive(
     }
 
     case "logo_cloud": {
-      if (!isFieldConfirmed(section, "logos")) {
+      if (!isConfirmationHonoured(sectionType, section, "logos")) {
         const logos = Array.isArray(next.logos) ? next.logos : [];
         const kept = logos.filter((logo: any) => {
           const name = normalizeSampleText(logo?.name);
@@ -1057,7 +1118,7 @@ function sanitizeSectionForLive(
     }
 
     case "bk_brand_strip": {
-      if (!isFieldConfirmed(section, "items")) {
+      if (!isConfirmationHonoured(sectionType, section, "items")) {
         const items = Array.isArray(next.items) ? next.items : [];
         const kept = items.filter((item: any) => {
           const text = normalizeSampleText(item?.text);
@@ -1071,7 +1132,7 @@ function sanitizeSectionForLive(
     }
 
     case "bk_category_circles": {
-      if (!isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
+      if (!isConfirmationHonoured(sectionType, section, "items") && Array.isArray(next.items)) {
         const kept = next.items.filter((item: any) => {
           const label = normalizeSampleText(item?.label);
           return Boolean(label) && !isSampleBkCategoryCircle(code, item);
@@ -1082,7 +1143,7 @@ function sanitizeSectionForLive(
     }
 
     case "bk_breadcrumb": {
-      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isConfirmationHonoured(sectionType, section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
@@ -1100,7 +1161,7 @@ function sanitizeSectionForLive(
     }
 
     case "bk_product_accordions": {
-      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isConfirmationHonoured(sectionType, section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
@@ -1116,7 +1177,7 @@ function sanitizeSectionForLive(
     }
 
     case "bk_countdown_banners": {
-      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isConfirmationHonoured(sectionType, section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
@@ -1231,7 +1292,7 @@ export function applyLiveHonestProductPageConfig(
   const ownTrust = filterSampleTrustRowItems(
     themeCode ?? "",
     items,
-    isFieldConfirmed(config, "trustRowItems")
+    isSettingsConfirmationHonoured("productPage", config, "trustRowItems")
   ) as ProductPageConfig["trustRowItems"];
 
   return {
@@ -1281,7 +1342,7 @@ export function applyLiveHonestWords(input: {
   const pdpItems = Array.isArray(rawPdp.trustRowItems)
     ? (rawPdp.trustRowItems as Array<{ label?: string; icon?: string }>)
     : (((themeDef?.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string; icon?: string }>);
-  const ownTrust = filterSampleTrustRowItems(code, pdpItems, isFieldConfirmed(rawPdp, "trustRowItems"));
+  const ownTrust = filterSampleTrustRowItems(code, pdpItems, isSettingsConfirmationHonoured("productPage", rawPdp, "trustRowItems"));
 
   const nextSettings: Record<string, unknown> = {
     ...settings,
@@ -1300,17 +1361,17 @@ export function applyLiveHonestWords(input: {
     const remainingKey = normalizeSampleText(rawCart.freeDeliveryRemainingMessage);
     nextSettings.cartDrawer = {
       ...rawCart,
-      ...(!isFieldConfirmed(rawCart, "upsellHeading") &&
+      ...(!isSettingsConfirmationHonoured("cartDrawer", rawCart, "upsellHeading") &&
       cartRules.upsellHeading &&
       upsellKey in cartRules.upsellHeading
         ? { upsellHeading: cartRules.upsellHeading[upsellKey] }
         : {}),
-      ...(!isFieldConfirmed(rawCart, "freeDeliveryUnlockedMessage") &&
+      ...(!isSettingsConfirmationHonoured("cartDrawer", rawCart, "freeDeliveryUnlockedMessage") &&
       cartRules.freeDeliveryUnlockedMessage &&
       unlockedKey in cartRules.freeDeliveryUnlockedMessage
         ? { freeDeliveryUnlockedMessage: cartRules.freeDeliveryUnlockedMessage[unlockedKey] }
         : {}),
-      ...(!isFieldConfirmed(rawCart, "freeDeliveryRemainingMessage") &&
+      ...(!isSettingsConfirmationHonoured("cartDrawer", rawCart, "freeDeliveryRemainingMessage") &&
       cartRules.freeDeliveryRemainingMessage &&
       remainingKey in cartRules.freeDeliveryRemainingMessage
         ? { freeDeliveryRemainingMessage: cartRules.freeDeliveryRemainingMessage[remainingKey] }

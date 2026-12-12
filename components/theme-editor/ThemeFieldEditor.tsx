@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
   ThemeTokenDefinition,
@@ -41,7 +41,7 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
-import { getLiveSampleFieldHint } from "@/lib/themes/liveHonestWords";
+import { getLiveSampleFieldState, toggleConfirmedSample } from "@/lib/themes/liveHonestWords";
 
 /** Path segments of a validation error, e.g. "sections.hero.cards[2].title" -> ["sections","hero","cards","2","title"]. */
 function pathSegments(path: string): string[] {
@@ -734,6 +734,13 @@ function useTwoColumnFit() {
  * Renders all fields for one part. At most MAX_VISIBLE_PART_CONTROLS controls show on open;
  * the rest sit behind one "More options" line. An error or a preview click opens the line.
  */
+/**
+ * Small hint button: 28px tall visually, with an invisible 44px-high tap area
+ * (8px above and below) so it meets touch-target size on phones without a heavy row.
+ */
+const SAMPLE_ACTION_BUTTON_CLASS =
+  "relative h-7 shrink-0 gap-1 px-2 text-[11px] font-medium after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']";
+
 export function SectionFieldGroup({
   section,
   values,
@@ -817,12 +824,12 @@ export function SectionFieldGroup({
   function renderField(field: ThemeFieldDefinition) {
     const currentVal = values[field.key] ?? field.defaultValue;
     const sectionContext = { ...values, id: section.id, type: section.type };
-    const liveSampleHint =
+    const liveSampleState =
       field.type === "text" ||
       field.type === "textarea" ||
       field.type === "richtext" ||
       field.type === "repeater"
-        ? getLiveSampleFieldHint(
+        ? getLiveSampleFieldState(
             themeCode,
             section.type,
             section.id,
@@ -831,14 +838,10 @@ export function SectionFieldGroup({
             sectionContext
           )
         : null;
-    const handleConfirmSampleWords = () => {
-      const existing = Array.isArray(values._confirmedSamples)
-        ? (values._confirmedSamples as string[])
-        : [];
-      if (!existing.includes(field.key)) {
-        onChange("_confirmedSamples", [...existing, field.key]);
-      }
-    };
+    const liveSampleHint = liveSampleState?.text ?? null;
+    // Goes through onChange, so the editor's own undo/redo history records it.
+    const setSampleWordsKept = (keep: boolean) =>
+      onChange("_confirmedSamples", toggleConfirmedSample(values, field.key, keep));
     const staticHint = field.hint || field.helpText;
     // If the owner typed non-sample text or confirmed the sample words, suppress a static "Sample words." hint.
     const isConfirmed =
@@ -850,22 +853,49 @@ export function SectionFieldGroup({
       typeof staticHint === "string" &&
       staticHint.startsWith("Sample words.");
     const hint = liveSampleHint || (suppressStaticSampleHint ? undefined : staticHint);
-    const hintBlock = liveSampleHint ? (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5">
-        <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
-          {liveSampleHint}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleConfirmSampleWords}
-          data-testid={`confirm-sample-${section.id}-${field.key}`}
-          className="h-7 shrink-0 gap-1 px-2 text-[11px] font-medium"
+    const hintBlock = liveSampleState ? (
+      <div
+        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5"
+        data-testid={`sample-hint-${section.id}-${field.key}`}
+        data-sample-state={
+          liveSampleState.kind === "confirmed"
+            ? "confirmed"
+            : liveSampleState.canConfirm
+              ? "sample"
+              : "claim"
+        }
+      >
+        <p
+          className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground"
+          aria-live="polite"
         >
-          <Check className="h-3 w-3" />
-          Use these words
-        </Button>
+          {liveSampleState.text}
+        </p>
+        {liveSampleState.kind === "confirmed" ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSampleWordsKept(false)}
+            data-testid={`undo-sample-${section.id}-${field.key}`}
+            className={SAMPLE_ACTION_BUTTON_CLASS}
+          >
+            <Undo2 className="h-3 w-3" aria-hidden="true" />
+            Undo
+          </Button>
+        ) : liveSampleState.canConfirm ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSampleWordsKept(true)}
+            data-testid={`confirm-sample-${section.id}-${field.key}`}
+            className={SAMPLE_ACTION_BUTTON_CLASS}
+          >
+            <Check className="h-3 w-3" aria-hidden="true" />
+            Use these words
+          </Button>
+        ) : null}
       </div>
     ) : (
       hint && <p className="text-[11px] text-muted-foreground">{hint}</p>

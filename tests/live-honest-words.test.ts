@@ -18,6 +18,7 @@ import {
   applyLiveHonestProductPageConfig,
   applyLiveHonestWords,
   auditThemeDefaultsCoverage,
+  CLAIM_HINT,
   CONFIRMED_SAMPLES_KEY,
   getLiveSampleFieldHint,
   resolveLiveFieldValue,
@@ -435,17 +436,18 @@ test('"Use these words" (_confirmedSamples) survives validate, sanitize, reload/
   });
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.deepEqual(validation.sanitized.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
-  assert.deepEqual(validation.sanitized.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+  // service_features.items is a claim field: the saved confirmation is dropped.
+  assert.equal(validation.sanitized.sections.service_features[CONFIRMED_SAMPLES_KEY], undefined);
 
   // 2. Sanitize stored config
   const cleaned = sanitizeStoredConfig(sable, validation.sanitized);
   assert.deepEqual(cleaned.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
-  assert.deepEqual(cleaned.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+  assert.equal(cleaned.sections.service_features[CONFIRMED_SAMPLES_KEY], undefined);
 
   // 3. Reload & merge with defaults
   const reloaded = mergeThemeConfigWithDefaults(sable, cleaned);
   assert.deepEqual(reloaded.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
-  assert.deepEqual(reloaded.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+  assert.equal(reloaded.sections.service_features[CONFIRMED_SAMPLES_KEY], undefined);
 
   // 4. Live render keeps confirmed fields, while still neutralizing unconfirmed fields
   const live = applyLiveHonestWords({
@@ -458,17 +460,18 @@ test('"Use these words" (_confirmedSamples) survives validate, sanitize, reload/
   const features = live.sections.find((s) => s.type === "service_features");
   assert.equal(hero.overlayHeading, "A quieter kind of care.");
   assert.equal(hero.eyebrow, ""); // unconfirmed -> still hidden!
-  assert.equal(features.enabled, true);
-  assert.equal(features.items.length, 3);
+  assert.equal(features.enabled, false); // claim strip stays hidden
+  assert.equal(features.items.length, 0);
 
   // 5. Editor hint disappears for confirmed fields
   assert.equal(
     getLiveSampleFieldHint("sableacre", "hero", "hero", "overlayHeading", hero.overlayHeading, hero),
     null
   );
+  const rawFeatures = sectionsFromMap(reloaded.sections, sable).find((x) => x.type === "service_features")!;
   assert.equal(
-    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", features.items, features),
-    null
+    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", rawFeatures.items, rawFeatures),
+    CLAIM_HINT
   );
 });
 
@@ -494,7 +497,7 @@ test("Editor sample-words hints cover scalar AND repeater list fields, and match
   const sable = getThemeByCode("sableacre")!;
   const sableFeatures = buildDefaultThemeConfig(sable).sections.service_features;
   assert.ok(
-    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", sableFeatures.items)?.includes("Sample items")
+    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", sableFeatures.items) === CLAIM_HINT
   );
   // Edited list item clears the hint
   assert.equal(

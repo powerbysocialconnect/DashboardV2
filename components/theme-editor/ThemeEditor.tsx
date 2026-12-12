@@ -1,5 +1,6 @@
 "use client";
 
+import { applySectionFieldEdit } from "@/lib/themes/sampleClaims";
 import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -681,9 +682,10 @@ export function ThemeEditor({
   }
 
   function updateSectionField(sectionId: string, key: string, value: unknown) {
+    // Changing words the owner had kept with "Use these words" drops that saved choice.
     setSections((prev) => ({
       ...prev,
-      [sectionId]: { ...(prev[sectionId] || {}), [key]: value },
+      [sectionId]: applySectionFieldEdit(prev[sectionId], key, value),
     }));
     setSaved(false);
     setDirty(true);

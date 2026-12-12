@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { resolveNewsletterFormConfig } from "../../lib/themes/newsletterTarget.ts";
+import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "../../lib/themes/newsletterTarget.ts";
 import { createNewsletterSection } from "../../lib/themes/sectionBuilders.ts";
 import { getSectionSchema, validateSectionOverrides } from "../../lib/themes/sectionSchemas.ts";
 
@@ -11,21 +11,27 @@ const newsletterComponent = readFileSync(
   "utf8"
 );
 
-test("live newsletters stay hidden until a valid external signup URL is configured", () => {
+test("live newsletters without a valid signup URL stay visible and say sign-ups open soon", () => {
   assert.deepEqual(resolveNewsletterFormConfig({}, false), {
-    visible: false,
+    visible: true,
+    closed: true,
     action: undefined,
     fieldName: "email",
   });
-  assert.equal(resolveNewsletterFormConfig({ newsletterAction: "/signup" }, false).visible, false);
-  assert.equal(resolveNewsletterFormConfig({ newsletterAction: "javascript:alert(1)" }, false).visible, false);
-  assert.equal(resolveNewsletterFormConfig({ newsletterAction: "http://signup.example.test/subscribe" }, false).visible, false);
+  for (const bad of ["/signup", "javascript:alert(1)", "http://signup.example.test/subscribe"]) {
+    const form = resolveNewsletterFormConfig({ newsletterAction: bad }, false);
+    assert.equal(form.visible, true, bad);
+    assert.equal(form.closed, true, bad);
+    assert.equal(form.action, undefined, bad);
+  }
+  assert.match(newsletterComponent, /if \(form\.closed\) \{\s*\/\/[^\n]*\n\s*event\.preventDefault\(\);\s*setClosedStatus\(NEWSLETTER_CLOSED_TEXT\)/);
+  assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups open soon.");
 });
 
 test("newsletter preview is visible but never submits to a configured endpoint", () => {
   assert.deepEqual(
     resolveNewsletterFormConfig({ newsletterAction: "https://signup.example.test/subscribe" }, true),
-    { visible: true, action: undefined, fieldName: "email" }
+    { visible: true, closed: false, action: undefined, fieldName: "email" }
   );
   assert.match(newsletterComponent, /Preview only: sign-ups are not sent\./);
   assert.match(newsletterComponent, /if \(isPreview\) event\.preventDefault\(\)/);
@@ -37,7 +43,7 @@ test("live newsletter posts the configured email field to the merchant endpoint"
       newsletterAction: " https://signup.example.test/subscribe ",
       newsletterFieldName: "EMAIL",
     }, false),
-    { visible: true, action: "https://signup.example.test/subscribe", fieldName: "EMAIL" }
+    { visible: true, closed: false, action: "https://signup.example.test/subscribe", fieldName: "EMAIL" }
   );
   assert.equal((newsletterComponent.match(/method="post"/g) ?? []).length, 2);
   assert.equal((newsletterComponent.match(/action={form\.action}/g) ?? []).length, 2);
@@ -67,7 +73,8 @@ test("newsletter editor exposes a hinted action URL and endpoint field name", ()
     label: "Newsletter Form Action URL",
     type: "url",
     placeholder: "https://...",
-    helpText: "POST endpoint for your email marketing form. Required for the newsletter to appear on live stores.",
+    helpText:
+      "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
   });
   assert.equal(fields.find((field) => field.key === "newsletterFieldName")?.defaultValue, "email");
 });

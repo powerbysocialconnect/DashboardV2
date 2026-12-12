@@ -11,6 +11,7 @@
  *  - Storefront rendering (safe config access)
  */
 
+import { sanitizeConfirmedSamples } from "./sampleClaims";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -106,12 +107,14 @@ export function mergeThemeConfigWithDefaults(
       }
     }
 
-    const storedConfirmed = (storedSection as Record<string, unknown>)._confirmedSamples;
-    if (Array.isArray(storedConfirmed)) {
-      const validConfirmed = storedConfirmed.filter((k): k is string => typeof k === "string" && k.length > 0);
-      if (validConfirmed.length > 0) {
-        merged._confirmedSamples = validConfirmed;
-      }
+    const validConfirmed = sanitizeConfirmedSamples(
+      String(sectionDef.type),
+      (storedSection as Record<string, unknown>)._confirmedSamples,
+      merged,
+      new Set(sectionDef.fields.map((f) => f.key))
+    );
+    if (validConfirmed.length > 0) {
+      merged._confirmedSamples = validConfirmed;
     }
 
     if (sectionDef.type === "announcement_bar") {
@@ -167,13 +170,14 @@ export function resolveSectionConfig(
         resolved[field.key] = stored[field.key];
       }
     }
-    if (Array.isArray(stored._confirmedSamples)) {
-      const validConfirmed = stored._confirmedSamples.filter(
-        (k): k is string => typeof k === "string" && k.length > 0
-      );
-      if (validConfirmed.length > 0) {
-        resolved._confirmedSamples = validConfirmed;
-      }
+    const validConfirmed = sanitizeConfirmedSamples(
+      String(sectionDef.type),
+      stored._confirmedSamples,
+      resolved,
+      new Set(sectionDef.fields.map((f) => f.key))
+    );
+    if (validConfirmed.length > 0) {
+      resolved._confirmedSamples = validConfirmed;
     }
   }
 

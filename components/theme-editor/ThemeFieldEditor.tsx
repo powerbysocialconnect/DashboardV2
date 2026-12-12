@@ -254,6 +254,7 @@ function FieldInput({
     case "boolean":
       return (
         <Switch
+          aria-label={field.label}
           checked={Boolean(value)}
           onCheckedChange={(checked) => onChange(checked)}
         />
@@ -372,8 +373,10 @@ function FieldInput({
               {itemFields.map((sub) =>
                 sub.type === "boolean" ? (
                   <div key={sub.key} className="flex items-center justify-between gap-4">
-                    <Label className="min-w-0 flex-1 text-xs">{sub.label}</Label>
+                    <Label htmlFor={`sw-${sectionId}_${f.key}_${idx}_${sub.key}`} className="min-w-0 flex-1 text-xs">{sub.label}</Label>
                     <Switch
+                      id={`sw-${sectionId}_${f.key}_${idx}_${sub.key}`}
+                      aria-label={sub.label}
                       className="shrink-0"
                       checked={Boolean(item[sub.key] ?? sub.defaultValue)}
                       onCheckedChange={(checked) => updateItem(idx, sub.key, checked)}
@@ -531,8 +534,9 @@ export function SectionFieldGroup({
       {showToggle && (
         <>
           <div className="flex items-center justify-between">
-            <Label className="text-sm font-medium">Show this part</Label>
+            <Label htmlFor={`sw-${section.id}-enabled`} className="text-sm font-medium">Show this part</Label>
             <Switch
+              id={`sw-${section.id}-enabled`}
               checked={isEnabled}
               onCheckedChange={(checked) => onChange("enabled", checked)}
             />
@@ -548,10 +552,12 @@ export function SectionFieldGroup({
             return (
               <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <Label className="text-sm font-medium">{field.label}</Label>
+                  <Label htmlFor={`sw-${section.id}-${field.key}`} className="text-sm font-medium">{field.label}</Label>
                   {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
                 </div>
                 <Switch
+                  id={`sw-${section.id}-${field.key}`}
+                  aria-label={field.label}
                   className="shrink-0"
                   checked={Boolean(values[field.key] ?? field.defaultValue)}
                   onCheckedChange={(checked) => onChange(field.key, checked)}

@@ -156,7 +156,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     <div className="min-h-screen pt-20 pb-32">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
 
-        <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr_350px] gap-12 lg:gap-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_300px] gap-12 lg:gap-8">
 
           {/* Sidebar Navigation */}
           <div className="hidden lg:block space-y-4 pt-2">
@@ -291,7 +291,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       return;
                     }
                     if (!selectedShippingId && !quote.nothingToShip) {
-                      toast.error("Please select a delivery method");
+                      toast.error("Please select a delivery method", { style: { color: "#b91c1c" } });
                       return;
                     }
                     if (!pricesConfirmed) {
@@ -312,7 +312,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
             {/* STEP 2: PAYMENT / REVIEW */}
             {step === 'payment' && (
               <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="flex flex-col items-start md:flex-row md:items-end justify-between gap-4">
                    <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Payment</h1>
                    <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-[var(--pc-text)] pb-0.5">Edit shipping</button>
                 </div>
@@ -321,21 +321,20 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                   <table className="w-full text-left">
                     <thead>
                       <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                        <th className="pb-6 pr-4 w-12 font-medium">№</th>
-                        <th className="pb-6 px-4 font-medium">Product</th>
-                        <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
-                        <th className="pb-6 px-4 font-medium hidden md:table-cell">Size</th>
-                        <th className="pb-6 px-4 font-medium text-center">Quantity</th>
-                        <th className="pb-6 pl-4 text-right font-medium">Price</th>
+                        <th className="pb-6 pr-2 md:pr-4 w-12 font-medium">№</th>
+                        <th className="pb-6 px-2 md:px-4 font-medium">Product</th>
+                        <th className="pb-6 px-2 md:px-4 font-medium hidden md:table-cell">Option</th>
+                        <th className="pb-6 px-2 md:px-4 font-medium text-center">Quantity</th>
+                        <th className="pb-6 pl-2 md:pl-4 text-right font-medium">Price</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/[0.05]">
                       {items.map((item, idx) => (
                         <tr key={item.id} className="group">
-                          <td className="py-10 pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
+                          <td className="py-10 pr-2 md:pr-4 text-[14px] font-bold tabular-nums text-[var(--pc-text)]" style={{ verticalAlign: 'top' }}>
                             {String(idx + 1).padStart(2, '0')}
                           </td>
-                          <td className="py-10 px-4">
+                          <td className="py-10 px-2 md:px-4">
                             <div className="flex flex-col md:flex-row gap-6">
                               <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                                 {item.image ? (
@@ -354,15 +353,15 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                               </div>
                             </div>
                           </td>
-                          <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
+                          <td className="py-10 px-2 md:px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
                              <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase">
                               {item.variant_name || "—"}
                             </span>
                           </td>
-                          <td className="py-10 px-4 text-center" style={{ verticalAlign: 'top' }}>
+                          <td className="py-10 px-2 md:px-4 text-center" style={{ verticalAlign: 'top' }}>
                             <span className="text-[var(--pc-text)] font-bold tabular-nums text-[14px]">{item.quantity}</span>
                           </td>
-                          <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
+                          <td className="py-10 pl-2 md:pl-4 text-right" style={{ verticalAlign: 'top' }}>
                             <span className="text-[15px] font-bold text-[var(--pc-text)] tabular-nums">{formatPrice(item.price * item.quantity, store.currency || 'GBP')}</span>
                           </td>
                         </tr>

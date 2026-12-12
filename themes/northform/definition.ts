@@ -220,24 +220,27 @@ const northformThemeBase: ThemeDefinition = {
  * the first-page order, which line each field changes, and no field that Northform's
  * own banner, product row, header or footer ignores.
  */
-const BANNER_COPY: Record<string, { label: string; hint: string; description: string; sample: string }> = {
+const BANNER_COPY: Record<string, { label: string; hint: string; description: string; sample: string; image: string }> = {
   hero: {
     label: "Main banner",
     hint: "The first big picture people see.",
     description: "A big picture across the page, with text on top.",
     sample: "The new collection",
+    image: "/themes/northform/legacy-campaign.webp",
   },
   campaign_banner_2: {
     label: "Second banner",
     hint: "A second big picture further down the page.",
     description: "A big picture across the page, with text on top.",
     sample: "Explore the collection",
+    image: "/themes/northform/lookbook-campaign.webp",
   },
   campaign_banner_3: {
     label: "Closing banner",
     hint: "A last big picture near the bottom of the page.",
     description: "A big picture across the page, with text on top.",
     sample: "New season",
+    image: "/themes/northform/creator-campaign.webp",
   },
 };
 
@@ -269,6 +272,8 @@ function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition 
   if (section.type === "hero" && banner) {
     const fields = section.fields
       .map((f) => {
+        // The demo photo is the schema default, so the editor can show it as the sample picture.
+        if (f.key === "desktopImage") return { ...f, defaultValue: banner.image };
         if (f.key === "eyebrow") {
           return { ...f, label: "Small line above the headline", level: "simple" as const, placeholder: "Optional" };
         }

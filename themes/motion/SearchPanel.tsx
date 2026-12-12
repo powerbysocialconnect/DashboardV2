@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,15 @@ export default function MotionSearchPanel() {
   const inputId = useId();
   const statusId = useId();
   const titleId = useId();
+  const [barH, setBarH] = useState<number | null>(null);
+  useEffect(() => {
+    if (!s.open) return;
+    const h = document.querySelector("header")?.getBoundingClientRect();
+    setBarH(h && h.bottom > 0 ? Math.round(h.bottom) : null);
+  }, [s.open]);
   if (!s.open) return null;
+  const bar = barH ? { height: barH } : undefined;
+  const below = barH ? { top: barH, maxHeight: `calc(100dvh - ${barH}px)` } : undefined;
 
   return (
     <div ref={s.panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} data-search-panel="motion" className="fixed inset-0 z-[100]">
@@ -36,6 +44,7 @@ export default function MotionSearchPanel() {
       <form
         role="search"
         onSubmit={(e) => e.preventDefault()}
+        style={bar}
         className="absolute inset-x-0 top-0 flex h-[60px] items-center gap-3 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] px-4 md:h-[75px] md:px-10"
       >
         <Search className="h-5 w-5 shrink-0 stroke-[1.75] text-[var(--pc-text)]" aria-hidden="true" />
@@ -62,6 +71,7 @@ export default function MotionSearchPanel() {
       </form>
 
       <div
+        style={below}
         className={cn(
           "absolute inset-x-0 top-[60px] flex max-h-[calc(100dvh-60px)] flex-col border-[var(--pc-border)] bg-[var(--pc-bg)] text-[var(--pc-text)] transition-transform duration-200 ease-out motion-reduce:transition-none md:inset-x-auto md:right-0 md:top-[75px] md:max-h-[calc(100dvh-75px)] md:w-[560px] md:border-l md:border-b",
           s.entered ? "translate-y-0" : "-translate-y-2"

@@ -96,7 +96,15 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
   );
 }
 
-export default function SuccessPageClient({ store, themeCode }: { store: Store; themeCode: string }) {
+export default function SuccessPageClient({
+  store,
+  themeCode,
+  shell = {},
+}: {
+  store: Store;
+  themeCode: string;
+  shell?: Record<string, unknown>;
+}) {
   const params = useParams<{ subdomain: string }>();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
@@ -116,7 +124,7 @@ export default function SuccessPageClient({ store, themeCode }: { store: Store; 
   }, [params.subdomain]);
 
   return (
-    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell themeCode={themeCode} {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
       <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} />
     </ThemeShell>
   );

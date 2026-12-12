@@ -9,7 +9,7 @@ import { resolveStorefront, resolveStorefrontShell } from "./resolveStoreConfig"
 import { getStorefrontSessionRole } from "./storefrontSession";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { recordStorefrontPageView } from "@/lib/billing/usage";
-import { applyNewsletterLock, resolveNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
+import { applyStorefrontAccessNewsletterLock } from "@/lib/themes/newsletterPlanLock";
 
 const getSessionRole = cache(async (ownerId: string | null) =>
   getStorefrontSessionRole(
@@ -59,12 +59,10 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
 
-  const resolved = await resolveStorefront(access.client, access.store.id);
-  if (resolved) {
-    // Newsletter is decided on the server from the plan. A locked store never gets the section or the form link.
-    const allowed = await resolveNewsletterAllowed(access.store);
-    resolved.config = applyNewsletterLock(resolved.config, allowed);
-  }
+  const resolved = await applyStorefrontAccessNewsletterLock(
+    access.store,
+    await resolveStorefront(access.client, access.store.id)
+  );
   if (resolved && !access.ownerPreview) {
     const admin = createAdminClient();
     void recordStorefrontPageView(
@@ -84,7 +82,11 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
 export const getStorefrontShell = cache(async (subdomain: string) => {
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
-  return resolveStorefrontShell(access.client, access.store.id);
+  // Decide newsletter access from access.store (which has current_plan_name), not config.store.
+  return applyStorefrontAccessNewsletterLock(
+    access.store,
+    await resolveStorefrontShell(access.client, access.store.id)
+  );
 });
 
 export const storefrontNoIndex ={ robots: { index: false, follow: false } };

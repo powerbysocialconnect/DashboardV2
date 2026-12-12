@@ -108,3 +108,21 @@ export function applyNewsletterLock<C extends LockableStorefrontConfig>(config: 
     sectionOverrides: stripNewsletterLink(config.sectionOverrides),
   };
 }
+
+/**
+ * Decides newsletter access from the admin-loaded `access.store` (which includes `current_plan_name`,
+ * unlike `config.store` loaded via `PUBLIC_STORE_SELECT`) and applies the lock to `resolved.config`.
+ */
+export async function applyStorefrontAccessNewsletterLock<
+  C extends LockableStorefrontConfig,
+  R extends { config: C },
+>(
+  accessStore: { id: string; current_plan_name?: string | null },
+  resolved: R | null,
+  addonCheck: NewsletterAddonCheck = storeOwnsNewsletterAddon
+): Promise<R | null> {
+  if (!resolved) return null;
+  const allowed = await resolveNewsletterAllowed(accessStore, addonCheck);
+  resolved.config = applyNewsletterLock(resolved.config, allowed);
+  return resolved;
+}

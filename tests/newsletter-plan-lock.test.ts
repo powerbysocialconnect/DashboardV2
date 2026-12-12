@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   applyNewsletterLock,
+  applyStorefrontAccessNewsletterLock,
   isNewsletterAllowed,
   resolveNewsletterAllowed,
   storeOwnsNewsletterAddon,
@@ -198,4 +201,63 @@ test("newsletter lock: beauty klub footer in effectiveHomepageLayout is locked w
   const lockedNoLink = applyNewsletterLock(bkNoLink, false);
   const footerNoLink = lockedNoLink.effectiveHomepageLayout[0].settings as Record<string, unknown>;
   assert.equal(footerNoLink.showNewsletter, false);
+});
+
+test("newsletter lock: getStorefrontShell uses access.store (paid store stays unlocked even when config.store lacks current_plan_name)", async () => {
+  const resolver = readFileSync(path.join(process.cwd(), "lib/storefront/resolveStoreConfig.ts"), "utf8").replace(/\r\n/g, "\n");
+  const shellResolverFn = resolver.slice(
+    resolver.indexOf("export async function resolveStorefrontShell"),
+    resolver.indexOf("export async function resolveStorefront(")
+  );
+  assert.doesNotMatch(shellResolverFn, /resolveNewsletterAllowed|applyNewsletterLock/);
+
+  const storefrontReq = readFileSync(path.join(process.cwd(), "lib/storefront/storefrontRequest.ts"), "utf8").replace(/\r\n/g, "\n");
+  const getShellFn = storefrontReq.slice(
+    storefrontReq.indexOf("export const getStorefrontShell"),
+    storefrontReq.indexOf("export const storefrontNoIndex")
+  );
+  assert.match(getShellFn, /applyStorefrontAccessNewsletterLock\(\s*access\.store/);
+
+  const successPage = readFileSync(path.join(process.cwd(), "app/store/[subdomain]/success/page.tsx"), "utf8").replace(/\r\n/g, "\n");
+  assert.match(successPage, /getStorefrontShell\(/);
+
+  const makeShellResult = () => ({
+    config: {
+      store: { id: "store-1", subdomain: "shop-1" }, // PUBLIC_STORE_SELECT omits current_plan_name
+      effectiveHomepageLayout: [
+        { type: "footer", settings: { showNewsletter: true, newsletterAction: LINK } },
+      ],
+      effectiveThemeSettings: {
+        sections: { footer: { showNewsletter: true, newsletterAction: LINK } },
+      },
+      themeConfig: {
+        theme_code: "beauty-klub",
+        theme_settings: {
+          sections: { footer: { showNewsletter: true, newsletterAction: LINK } },
+        },
+      },
+      sectionOverrides: {
+        footer: { showNewsletter: true, newsletterAction: LINK },
+      },
+    },
+    headerPages: [],
+    footerPages: [],
+  });
+
+  // 1. Paid store (pro-store): stays unlocked even though config.store has no current_plan_name
+  const proShell = await applyStorefrontAccessNewsletterLock(
+    { id: "store-1", current_plan_name: "pro-store" },
+    makeShellResult()
+  );
+  assert.ok(proShell);
+  assert.equal(JSON.stringify(proShell.config).includes(LINK), true);
+
+  // 2. Locked store (premium-store): form link never reaches page data
+  const lockedShell = await applyStorefrontAccessNewsletterLock(
+    { id: "store-1", current_plan_name: "premium-store" },
+    makeShellResult()
+  );
+  assert.ok(lockedShell);
+  assert.equal(JSON.stringify(lockedShell.config).includes(LINK), false);
+  assert.equal(JSON.stringify(lockedShell.config).includes("newsletterAction"), false);
 });

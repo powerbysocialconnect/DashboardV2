@@ -65,3 +65,14 @@ test("cart, checkout and the product hint have no hard-coded VAT words", () => {
 test("the store page reads branding so the setting reaches the cart and checkout", () => {
   assert.ok(/\bbranding\b/.test(read("lib/stores/publicStoreFields.ts")));
 });
+
+test("the VAT lines use the readable theme text mix, not a fixed grey", () => {
+  for (const [file, id] of [
+    ["app/store/[subdomain]/cart/CartPageClient.tsx", "cart-vat-note"],
+    ["app/store/[subdomain]/checkout/CheckoutPageClient.tsx", "checkout-vat-note"],
+  ]) {
+    const line = read(file).split(/\r?\n/).find((l) => l.includes(`data-testid="${id}"`)) ?? "";
+    assert.ok(line.includes("color-mix(in_srgb,var(--pc-text)_78%,transparent)"), id);
+    assert.ok(!/text-gray-\d+/.test(line), id);
+  }
+});

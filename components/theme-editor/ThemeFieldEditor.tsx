@@ -349,7 +349,7 @@ function FieldInput({
       const safeFont = currentFont && allowedFonts.has(currentFont) ? currentFont : "";
       return (
         <Select value={safeFont} onValueChange={(v) => onChange(v)}>
-          <SelectTrigger className="w-full max-w-[260px]" data-testid={`token-font-${field.key}`}>
+          <SelectTrigger className="w-full text-left" data-testid={`token-font-${field.key}`}>
             <SelectValue placeholder="Choose a font…" />
           </SelectTrigger>
           <SelectContent>
@@ -498,7 +498,7 @@ function FieldInput({
                 value={String(value ?? "")}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder="#000000"
-                className="w-full max-w-[160px] font-mono text-xs"
+                className="min-w-[96px] flex-1 max-w-[160px] font-mono text-xs"
               />
               {colorInfo.canResetToAuto && typeof field.defaultValue === "string" && (
                 <Button
@@ -670,7 +670,7 @@ export function TokenFieldGroup({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
       {tokens.map((token) => (
-        <div key={token.key} className="space-y-1.5">
+        <div key={token.key} className={`space-y-1.5 ${token.type === "font" ? "md:col-span-2" : ""}`}>
           <Label className="text-sm font-medium">{token.label}</Label>
           {token.helpText && (
             <p className="text-[11px] text-muted-foreground">{token.helpText}</p>

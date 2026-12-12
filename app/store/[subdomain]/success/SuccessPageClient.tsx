@@ -14,14 +14,14 @@ import type { Store } from "@/types/database";
  */
 function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain: string, sessionId: string | null }) {
   const router = useRouter();
-  const { clearCart } = useCart();
+  const { clearCart, isHydrated } = useCart();
   const [countdown, setCountdown] = useState(7);
 
   useEffect(() => {
-    // Clear the cart on successful checkout
-    // This now works because we are inside the CartProvider provided by CoreLayout
-    clearCart();
-  }, [clearCart]);
+    // Empty the bag after a payment, but only once the saved bag has loaded: clearing
+    // earlier is undone when the load puts the paid items back.
+    if (isHydrated && sessionId) clearCart();
+  }, [isHydrated, sessionId, clearCart]);
 
   useEffect(() => {
     const timer = setInterval(() => {

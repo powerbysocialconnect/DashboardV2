@@ -325,3 +325,9 @@ test("bag: one item on two lines flags the line that does not fit, not another p
   assert.equal(r.lines[2].unitAmount, 10);
   assert.equal(r.subtotal, 60);
 });
+
+test("checkout: the notice total includes delivery and a 100% code is not shown at full price", () => {
+  const src = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.match(src, /const finalTotal = total \+ shippingCost;/);
+  assert.match(src, /silentMessage: `The total is now \$\{formatPrice\(Math\.max\(0,[^\n]*\+ shippingCost,/);
+});

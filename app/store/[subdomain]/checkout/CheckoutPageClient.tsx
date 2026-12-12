@@ -336,7 +336,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </td>
                           <td className="py-10 px-2 md:px-4">
                             <div className="flex flex-col md:flex-row gap-6">
-                              <div className="w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
+                              <div className="w-20 md:w-24 h-32 flex-shrink-0 bg-[var(--pc-surface)] overflow-hidden">
                                 {item.image ? (
                                   <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                                 ) : (
@@ -349,6 +349,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                   {item.name}
                                 </Link>
+                                {item.variant_name ? (
+                                  <p className="md:hidden text-[12px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">{item.variant_name}</p>
+                                ) : null}
                                 <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">Ref: {item.product_id.split('-')[0].toUpperCase()}</p>
                               </div>
                             </div>
@@ -448,6 +451,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     <div className="flex-1 space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-tight line-clamp-1">{item.name}</p>
                       <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">Qty: {item.quantity}</p>
+                      {item.variant_name ? (
+                        <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">{item.variant_name}</p>
+                      ) : null}
                       {lineProblems[item.id] ? (
                         <p className="text-[10px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
                           {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}

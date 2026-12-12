@@ -1,5 +1,6 @@
 "use client";
 
+import { discountAmount } from '../../../../lib/discounts/discountAmount';
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 
 /**
@@ -97,7 +98,7 @@ interface CartContextType {
   /** Ask the server for current prices (one request); safe to call again for Try again. */
   refreshPrices: () => Promise<void>;
   /** Apply prices the server sent back (the checkout route's PRICE_CHANGED answer). */
-  applyServerPrices: (sent: CartItem[], data: ServerPrices) => void;
+  applyServerPrices: (sent: CartItem[], data: ServerPrices, opts?: { silentMessage?: string }) => void;
   /** False when the server says the code no longer applies to the bag as it is now. */
   discountApplies: boolean;
   discountIssue: DiscountIssue | null;
@@ -117,6 +118,7 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
   const [lineProblems, setLineProblems] = useState<Record<string, LineProblem>>({});
   const [discountNotice, setDiscountNotice] = useState<string | null>(null);
   const [serverDiscount, setServerDiscount] = useState<ServerPrices['discount']>(null);
+  const [serverDiscountFor, setServerDiscountFor] = useState<{ code: string; cents: number; amount: number } | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const itemsRef = useRef<CartItem[]>([]);
   const discountRef = useRef<any | null>(null);
@@ -164,8 +166,9 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
     }
   }, [items, discount, orderNote, isHydrated, storageKey, discountKey, noteKey]);
 
-  const subtotal = useMemo(() => 
-    items.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+  // Whole pennies, summed per line like the server, so 3 x 0.70 cannot drift.
+  const subtotal = useMemo(() =>
+    items.reduce((sum, item) => sum + cents(item.price) * item.quantity, 0) / 100
   , [items]);
 
   // The server decides whether the code still applies (active, dates, usage, minimum spend).
@@ -183,11 +186,12 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
 
   const total = useMemo(() => {
     if (!discount || !discountApplies) return subtotal;
-    const off = discount.type === 'percentage'
-      ? (subtotal * Math.min(Number(discount.value) || 0, 100)) / 100
-      : Number(discount.value) || 0;
-    return Math.max(0, subtotal - Math.min(subtotal, Math.round(off * 100) / 100));
-  }, [subtotal, discount, discountApplies]);
+    // The store's own amount for this exact bag wins; otherwise the same calculation the server uses.
+    const exact = sd && sd.valid && serverDiscountFor && serverDiscountFor.cents === cents(subtotal)
+      && serverDiscountFor.code === String(discount.code || '').toUpperCase() ? serverDiscountFor.amount : null;
+    const off = exact ?? discountAmount({ type: String(discount.type), value: discount.value ?? null }, subtotal);
+    return Math.max(0, cents(subtotal - off) / 100);
+  }, [subtotal, discount, discountApplies, sd, serverDiscountFor]);
 
   const itemCount = useMemo(() => 
     items.reduce((sum, item) => sum + item.quantity, 0)
@@ -255,7 +259,8 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
 
   // Take the server's prices as the bag's prices. `sent` is the bag as it was asked about,
   // so lines edited or added meanwhile are left alone.
-  const applyServerPrices = useCallback((sent: CartItem[], data: ServerPrices) => {
+  const applyServerPrices = useCallback((sent: CartItem[], data: ServerPrices, opts?: { silentMessage?: string }) => {
+    let changed = false;
     const byId = new Map<string, number>();
     const problems: Record<string, LineProblem> = {};
     sent.forEach((s, idx) => {
@@ -276,6 +281,7 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
       return to !== undefined && cents(to) !== cents(i.price) ? { ...i, price: to } : i;
     }));
     if (notices.length > 0) {
+      changed = true;
       setPriceNotices(prev => [...prev.filter(p => !notices.some(n => n.id === p.id)), ...notices]);
     }
     setCheckedIds(prev => {
@@ -284,14 +290,23 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
       return next;
     });
     setServerDiscount(data.discount ?? null);
+    setServerDiscountFor(
+      data.discount && data.discount.valid && typeof data.discount.amount === 'number' && typeof data.subtotal === 'number'
+        ? { code: data.discount.code.toUpperCase(), cents: cents(data.subtotal), amount: data.discount.amount }
+        : null
+    );
     // The owner may have changed the code's rate; keep the current one so the total matches the server.
     const sd = data.discount;
     const stored = discountRef.current;
     if (sd && stored && sd.code.toUpperCase() === String(stored.code || '').toUpperCase() && sd.type && typeof sd.value === 'number'
         && (stored.type !== sd.type || Number(stored.value) !== sd.value)) {
       setDiscount({ ...stored, type: sd.type, value: sd.value });
+      changed = true;
       setDiscountNotice(`The code ${stored.code} now takes ${sd.type === 'percentage' ? `${sd.value}%` : 'a different amount'} off.`);
     }
+    if (Object.keys(problems).length > 0) changed = true;
+    // A refused payment must never be silent: when no price or rate moved, still say the total was updated.
+    if (!changed && opts?.silentMessage) setDiscountNotice(opts.silentMessage);
     setLineProblems(problems);
     setPriceError(null);
     setPriceStatus(Object.keys(problems).length > 0 ? 'problem' : 'ok');

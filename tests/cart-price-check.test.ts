@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { discountAmount } from "../lib/discounts/discountAmount";
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
 import { evaluateCartDiscount, priceBag, subtotalChanged, toCartPriceLines } from "../lib/commerce/cartPrices";
 
@@ -129,7 +130,7 @@ test("cart page and checkout page: pay waits for a confirmed price and handles P
     assert.match(src, /<PriceCheckNotice/, f);
     assert.match(src, /!pricesConfirmed/, f);
     assert.match(src, /expected_subtotal: subtotal/, f);
-    assert.match(src, /PRICE_CHANGED[\s\S]{0,200}applyServerPrices[\s\S]{0,120}setIsCheckoutLoading\(false\)/, f);
+    assert.match(src, /PRICE_CHANGED[\s\S]{0,200}applyServerPrices[\s\S]{0,500}setIsCheckoutLoading\(false\)/, f);
   }
 });
 
@@ -236,7 +237,7 @@ test("notice names the product, offers Remove, and never shows a raw id message"
 
 test("after a 409 the notice is scrolled into view and focused; no-photo lines get the bag placeholder", () => {
   for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    assert.match(read(f), /applyServerPrices\(sentItems, data\.error\);[\s\S]{0,200}focusPriceCheckNotice/);
+    assert.match(read(f), /applyServerPrices\(sentItems, data\.error,[\s\S]{0,500}focusPriceCheckNotice/);
   }
   const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
   assert.equal((co.match(/<img src=\{item\.image\}/g) || []).length, 2);
@@ -247,4 +248,80 @@ test("bag size and a rejected code: quantity capped at 99, drawer follows discou
   assert.match(read("packages/pixeo-theme-sdk/src/hooks/useCart.ts"), /MAX_LINE_QUANTITY = 99/);
   assert.match(read("components/themes/shared/CartDrawer.tsx"), /discount && discountApplies/);
   assert.match(read("components/themes/shared/CartDrawer.tsx"), /discountApplies \? discount\?\.code/);
+});
+
+// What the page does: whole-penny line sums, the shared discountAmount, total = subtotal - off.
+function pageSide(unit: number, qty: number, pct: number) {
+  const subtotal = (Math.round(unit * 100) * qty) / 100;
+  const off = discountAmount({ type: "percentage", value: pct }, subtotal);
+  const total = Math.max(0, Math.round((subtotal - off) * 100) / 100);
+  return { subtotal, off, total, expected: Math.round((subtotal - total) * 100) / 100 };
+}
+
+test("rounding: the four half-penny examples agree between page and server", async () => {
+  const cases: [number, number, number, number][] = [[2.9, 1, 5, 0.15], [1.45, 2, 5, 0.15], [0.7, 3, 5, 0.11], [5.7, 1, 5, 0.29]];
+  for (const [unit, qty, pct, want] of cases) {
+    const page = pageSide(unit, qty, pct);
+    const row = { ...DISC, value: pct, percentage: pct };
+    const server = await evaluateCartDiscount(adminWith(row), "s", "SAVE10", page.subtotal);
+    assert.equal(server.amount, want, `server ${unit}x${qty} ${pct}%`);
+    assert.equal(page.expected, server.amount, `page ${unit}x${qty} ${pct}%`);
+    assert.equal(subtotalChanged(page.expected, server.amount), false);
+  }
+});
+
+test("rounding: page and server agree on every price, quantity and rate tried", async () => {
+  let checked = 0;
+  for (const pct of [5, 10, 15, 20, 25, 30, 50]) {
+    const row = { ...DISC, value: pct, percentage: pct };
+    const admin = adminWith(row);
+    for (let pence = 1; pence <= 20000; pence += 7) {
+      for (const qty of [1, 2, 3]) {
+        const page = pageSide(pence / 100, qty, pct);
+        const server = await evaluateCartDiscount(admin, "s", "SAVE10", page.subtotal);
+        if (subtotalChanged(page.expected, server.amount)) assert.fail(`${pence}p x${qty} at ${pct}%: page ${page.expected}, server ${server.amount}`);
+        checked += 1;
+      }
+    }
+  }
+  assert.ok(checked > 50000);
+});
+
+test("rounding: the page uses the shared calculation, not its own", () => {
+  const src = read("packages/pixeo-theme-sdk/src/hooks/useCart.ts");
+  assert.match(src, /import \{ discountAmount \} from/);
+  assert.doesNotMatch(src, /Math\.round\(off \* 100\)/);
+  assert.match(src, /cents\(item\.price\) \* item\.quantity/);
+});
+
+test("discount: an old code with a null value reports its real rate", async () => {
+  const old = { ...DISC, value: null, percentage: 5 };
+  const r = await evaluateCartDiscount(adminWith(old), "s", "SAVE10", 24);
+  assert.deepEqual([r.valid, r.amount, r.type, r.value], [true, 1.2, "percentage", 5]);
+  const fixed = { ...DISC, type: "fixed", value: null, percentage: null, amount: 4 };
+  const f = await evaluateCartDiscount(adminWith(fixed), "s", "SAVE10", 24);
+  assert.deepEqual([f.amount, f.value], [4, 4]);
+});
+
+test("a 409 is never silent and the next press uses the store's amount", () => {
+  const hook = read("packages/pixeo-theme-sdk/src/hooks/useCart.ts");
+  assert.match(hook, /!changed && opts\?\.silentMessage/);
+  assert.match(hook, /serverDiscountFor\.cents === cents\(subtotal\)/);
+  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
+    assert.match(read(f), /silentMessage: `The total is now/);
+  }
+});
+
+test("bag: one item on two lines flags the line that does not fit, not another product", () => {
+  const p = product({ sale_price: null, stock: 8 });
+  const other = product({ id: PID2, sale_price: null, stock: 50, name: "B" });
+  const r = priceBag(
+    [{ productId: PID, quantity: 5 }, { productId: PID, quantity: 5 }, { productId: PID2, quantity: 1 }] as any,
+    new Map([[p.id, p], [other.id, other]]),
+    NOW
+  );
+  assert.deepEqual(r.lines.map((l) => l.problem?.code ?? null), [null, "OUT_OF_STOCK", null]);
+  assert.equal(r.lines[1].problem?.available, 3);
+  assert.equal(r.lines[2].unitAmount, 10);
+  assert.equal(r.subtotal, 60);
 });

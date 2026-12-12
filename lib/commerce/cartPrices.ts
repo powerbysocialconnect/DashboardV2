@@ -66,28 +66,31 @@ export function priceBag(
   const whole = buildCheckoutLines(items, productsById, now, { modifiers: "lenient" });
   if (whole.ok) return { lines: toCartPriceLines(whole.lines), subtotal: whole.subtotal, problems: 0 };
 
+  // Line by line, counting what earlier lines already took: the line that does not fit is the one flagged,
+  // even when the same item sits on two lines.
   const lines: CartPriceLine[] = [];
+  const accepted: CheckoutItemInput[] = [];
   let cents = 0;
   let problems = 0;
   items.forEach((item) => {
-    const one = buildCheckoutLines([item], productsById, now, { modifiers: "lenient" });
-    if (one.ok) {
-      const l = toCartPriceLines(one.lines)[0];
+    const tried = buildCheckoutLines([...accepted, item], productsById, now, { modifiers: "lenient" });
+    if (tried.ok) {
+      const l = toCartPriceLines(tried.lines)[tried.lines.length - 1];
+      accepted.push(item);
       lines.push(l);
       cents += Math.round((l.unitAmount ?? 0) * 100) * item.quantity;
-    } else {
-      problems += 1;
-      lines.push({ productId: item.productId, variantId: item.variantId ?? null, unitAmount: null, problem: classify(one.code, one.message) });
+      return;
     }
+    problems += 1;
+    const p = classify(tried.code, tried.message);
+    if (p.code === "OUT_OF_STOCK" && typeof p.available === "number") {
+      const taken = accepted
+        .filter((x) => x.productId === item.productId && (x.variantId ?? null) === (item.variantId ?? null))
+        .reduce((n, x) => n + x.quantity, 0);
+      p.available = Math.max(0, p.available - taken);
+    }
+    lines.push({ productId: item.productId, variantId: item.variantId ?? null, unitAmount: null, problem: p });
   });
-  if (problems === 0) {
-    // Every line is fine alone but not together (the same item in several lines): the last one must shrink.
-    const last = lines.length - 1;
-    const p = classify(whole.code, whole.message);
-    cents -= Math.round((lines[last].unitAmount ?? 0) * 100) * items[last].quantity;
-    lines[last] = { ...lines[last], unitAmount: null, problem: p };
-    problems = 1;
-  }
   return { lines, subtotal: cents / 100, problems };
 }
 
@@ -104,15 +107,18 @@ export async function evaluateCartDiscount(
   }
   const min = result.discount.min_order_amount ? Number(result.discount.min_order_amount) : null;
   const type = result.discount.type;
-  const value = Number(result.discount.value) || 0;
-  if (min && subtotal < min) {
-    return { code, valid: false, amount: 0, minOrderAmount: min, message: "Minimum spend not met", type, value };
-  }
   const { data: row } = await admin
     .from("discounts")
     .select("percentage, amount")
     .eq("id", result.discount.id)
     .single();
+  // The effective rate, the same fallback discountAmount uses: an old code with a null value
+  // still carries its rate in the percentage / amount column.
+  const value =
+    Number(result.discount.value ?? (type === "fixed" ? (row as any)?.amount : (row as any)?.percentage) ?? 0) || 0;
+  if (min && subtotal < min) {
+    return { code, valid: false, amount: 0, minOrderAmount: min, message: "Minimum spend not met", type, value };
+  }
   const amount = discountAmount(
     { type, value: result.discount.value, percentage: (row as any)?.percentage, amount: (row as any)?.amount },
     subtotal

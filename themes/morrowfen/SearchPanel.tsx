@@ -28,8 +28,8 @@ export default function MorrowfenSearchPanel() {
   if (!s.open) return null;
 
   const hero = (sections || []).find((x: any) => x?.type === "hero");
-  const band: string = hero?.settings?.panelColor || "var(--pc-accent)";
-  const onBand = hero?.settings?.panelColor ? "var(--pc-bg)" : "var(--pc-accent-text)";
+  const band: string = (hero?.panelColor ?? hero?.settings?.panelColor) || "var(--pc-accent)";
+  const onBand = (hero?.panelColor ?? hero?.settings?.panelColor) ? "var(--pc-bg)" : "var(--pc-accent-text)";
   const [first, ...rest] = items;
 
   return (

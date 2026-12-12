@@ -25,12 +25,13 @@ test("owner-facing glossary replaces the editor's internal terms", () => {
 });
 
 test("help is available for all shared theme parts and theme settings", () => {
-  assert.equal(Object.keys(THEME_EDITOR_HELP).length, 15);
+  assert.equal(Object.keys(THEME_EDITOR_HELP).length, 30);
   for (const [key, content] of Object.entries(THEME_EDITOR_HELP)) {
     assert.ok(content.title, `${key} needs a title`);
     assert.ok(content.text.length > 20 && content.text.length < 180, `${key} needs a short useful tip`);
   }
   assert.equal(getThemeEditorHelp("section.hero")?.title, "Hero banner");
+  assert.equal(getThemeEditorHelp("section.category_circles")?.title, "Category circles");
   assert.equal(getThemeEditorHelp("section.unknown"), undefined);
 });
 

@@ -26,6 +26,21 @@ export type ThemeEditorHelpKey =
   | "section.footer"
   | "section.promotional_banner"
   | "section.testimonials"
+  | "section.category_circles"
+  | "section.hero_wordmark"
+  | "section.brand_strip"
+  | "section.countdown_banners"
+  | "section.utility_bar"
+  | "section.catalog_cta"
+  | "section.cart_drawer"
+  | "section.pairings"
+  | "section.product_main"
+  | "section.product_card"
+  | "section.product_accordions"
+  | "section.sticky_buy_bar"
+  | "section.contact"
+  | "section.breadcrumb"
+  | "section.category_nav"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -40,7 +55,7 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   },
   "section.header": {
     title: "Header",
-    text: "This is the top of every store page. Add your logo and choose which shopping shortcuts customers see.",
+    text: "This is the top of every store page. Add your logo and choose which menu links customers see.",
   },
   "section.hero": {
     title: "Hero banner",
@@ -69,6 +84,66 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.category_grid": {
     title: "Category circles",
     text: "These round pictures help shoppers browse your categories. Each one should open its matching category page.",
+  },
+  "section.category_circles": {
+    title: "Category circles",
+    text: "These round pictures help shoppers browse your categories. Use my categories to pull in your names and images, or add your own.",
+  },
+  "section.hero_wordmark": {
+    title: "Hero wordmark",
+    text: "Set the large brand name shoppers see near the top of the page. Keep it short and easy to read.",
+  },
+  "section.brand_strip": {
+    title: "Brand strip",
+    text: "Show brands you actually sell or work with. Hide this part if you have no logos to add.",
+  },
+  "section.countdown_banners": {
+    title: "Countdown banners",
+    text: "Use a countdown only for a real event with a clear end time. Remove expired events so shoppers are not misled.",
+  },
+  "section.utility_bar": {
+    title: "Utility bar",
+    text: "Add a few useful links above your main menu, such as delivery information or contact details.",
+  },
+  "section.catalog_cta": {
+    title: "Catalog button",
+    text: "Point shoppers to a real category or product list. Check the button after saving to make sure it opens correctly.",
+  },
+  "section.cart_drawer": {
+    title: "Shopping bag",
+    text: "Choose what shoppers can do in the side shopping bag, including notes, discount codes and useful links.",
+  },
+  "section.pairings": {
+    title: "Pairing suggestions",
+    text: "Suggest products that genuinely go well together. Choose real products and keep the list useful.",
+  },
+  "section.product_main": {
+    title: "Product details",
+    text: "Choose how each product page shows its photos, price, options and buying button.",
+  },
+  "section.product_card": {
+    title: "Product cards",
+    text: "Choose what shoppers see when products appear in a list, including photos, prices and available options.",
+  },
+  "section.product_accordions": {
+    title: "Product information",
+    text: "Add useful details such as ingredients, sizing or delivery information. Keep each answer clear and accurate.",
+  },
+  "section.sticky_buy_bar": {
+    title: "Sticky buy bar",
+    text: "Keep the buying button visible while shoppers read a product page. Turn it off if it gets in the way on small screens.",
+  },
+  "section.contact": {
+    title: "Contact details",
+    text: "Give shoppers a clear way to reach you. Only show contact details that you monitor.",
+  },
+  "section.breadcrumb": {
+    title: "Page trail",
+    text: "Show shoppers where they are in your store and let them step back to a broader category.",
+  },
+  "section.category_nav": {
+    title: "Category menu",
+    text: "Help shoppers move between your real categories. Remove links to categories you no longer use.",
   },
   "section.newsletter": {
     title: "Email sign-up",

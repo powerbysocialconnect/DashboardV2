@@ -5,6 +5,7 @@ import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
+import { buildLiveLinkContext, markDeadLinks } from "@/lib/menus/deadLinks";
 
 export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
   const config = await getStoreConfig(supabase, storeId);
@@ -30,6 +31,16 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   if ([productsRes, categoriesRes].some((result) => result.error)) {
     return null;
   }
+
+  // A saved Sale link or home-section jump that now leads nowhere is hidden here (the Menus page says why).
+  const liveCtx = buildLiveLinkContext({
+    themeCode: config.themeConfig?.theme_code ?? null,
+    sections: (config.effectiveHomepageLayout as unknown as any[]) ?? [],
+    products: (productsRes.data || []) as any[],
+  });
+  const live = (items: typeof resolvedMenus.header) => markDeadLinks(items, liveCtx, { promote: true });
+  resolvedMenus.header = live(resolvedMenus.header);
+  resolvedMenus.footer = resolvedMenus.footer.map((m) => ({ ...m, items: live(m.items) }));
 
   const headerPages: NavPage[] = menuItemsToNavPages(resolvedMenus.header);
   const footerPages: NavPage[] = menuItemsToNavPages(

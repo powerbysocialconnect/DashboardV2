@@ -3,6 +3,8 @@ import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { loadDashboardStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { createStoreMenu, validateMenuLocation } from "@/lib/menus/menuService";
 import { loadSeedItems, seedMenuFromPageFlags } from "@/lib/menus/seedFromPageFlags";
+import { loadLiveLinkContext } from "@/lib/menus/liveLinkContext";
+import { markDeadLinks } from "@/lib/menus/deadLinks";
 
 /**
  * GET /api/dashboard/stores/[id]/menus
@@ -19,7 +21,10 @@ export async function GET(
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
-    const menus = await loadDashboardStoreMenus(access.admin, storeId);
+    const rawMenus = await loadDashboardStoreMenus(access.admin, storeId);
+    // Saved links that lead nowhere right now (sale ended, home section hidden) get a plain note.
+    const liveCtx = rawMenus.length > 0 ? await loadLiveLinkContext(access.admin, storeId) : { anchors: null, hasSale: null };
+    const menus = rawMenus.map((m) => ({ ...m, items: markDeadLinks(m.items, liveCtx) }));
 
     // Places with no menu yet that already show links on the store (from page settings or the theme),
     // so the Menus page can offer to bring them in instead of saying there is nothing.

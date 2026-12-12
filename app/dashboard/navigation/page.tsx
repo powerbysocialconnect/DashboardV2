@@ -216,16 +216,28 @@ export default function NavigationPage() {
               </button>
             </div>
           )}
-          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
-            <button type="button" className={`${ui.primary} justify-center`} disabled={creating !== null} onClick={() => void createMenu("header")}>
-              {creating === "header" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-              Create Header menu
-            </button>
-            <button type="button" className={`${ui.button} justify-center`} disabled={creating !== null} onClick={() => void createMenu("footer")}>
-              {creating === "footer" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-              Create Footer menu
-            </button>
-          </div>
+          {(() => {
+            // With links to bring in, that is the one main button. Create buttons are only for a place with nothing to bring in.
+            const anyToBring = shown.header.length > 0 || shown.footer.length > 0;
+            const places = (["header", "footer"] as const).filter((loc) => shown[loc].length === 0);
+            if (places.length === 0) return null;
+            return (
+              <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row" data-testid="menus-create-missing">
+                {places.map((loc, i) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    className={`${!anyToBring && i === 0 ? ui.primary : ui.button} justify-center`}
+                    disabled={creating !== null}
+                    onClick={() => void createMenu(loc)}
+                  >
+                    {creating === loc ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                    {loc === "header" ? "Create Header menu" : "Create Footer menu"}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
         </section>
       ) : (
         <>

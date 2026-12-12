@@ -1,0 +1,27 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildLiveLinkContext, type LiveLinkContext } from "@/lib/menus/deadLinks";
+
+/** For the Menus page: what the live store has right now (sale products, home sections). Unknown on any read problem, so nothing is flagged by mistake. */
+export async function loadLiveLinkContext(admin: SupabaseClient, storeId: string): Promise<LiveLinkContext> {
+  try {
+    const { getStoreConfig } = await import("@/lib/stores/getStoreConfig");
+    const [config, productsRes] = await Promise.all([
+      getStoreConfig(admin, storeId),
+      admin
+        .from("products")
+        .select("id, price, compare_at_price, category_id, product_categories(category_id), product_variants(price, compare_at_price, active)")
+        .eq("store_id", storeId)
+        .eq("active", true)
+        .eq("visibility", "visible")
+        .limit(200),
+    ]);
+    if (!config || productsRes.error) return { anchors: null, hasSale: null };
+    return buildLiveLinkContext({
+      themeCode: config.themeConfig?.theme_code ?? null,
+      sections: (config.effectiveHomepageLayout as unknown as any[]) ?? [],
+      products: (productsRes.data ?? []) as any[],
+    });
+  } catch {
+    return { anchors: null, hasSale: null };
+  }
+}

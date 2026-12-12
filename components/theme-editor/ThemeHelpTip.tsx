@@ -119,6 +119,11 @@ function HelpVideoDialog({
   const reduceMotion = usePrefersReducedMotion();
   const [videoFailed, setVideoFailed] = useState(false);
 
+  // A transient failure on an earlier open must not stick to later opens.
+  useEffect(() => {
+    if (open) setVideoFailed(false);
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent

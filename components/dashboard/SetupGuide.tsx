@@ -49,7 +49,7 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
       {open && (
         <ol id="setup-guide-steps" className="mt-4 divide-y divide-[#E5E0DA]">
           {steps.map((step, i) => (
-            <li key={step.key} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
+            <li key={step.key} className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 py-4 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:py-3">
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
                   step.done ? "border-[#28563B] bg-[#28563B] text-white" : "border-[#CFC8C0] text-[#514A45]"
@@ -58,14 +58,23 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
               >
                 {step.done ? <Check className="h-4 w-4" /> : i + 1}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <p className={`font-medium ${step.done ? "text-[#6B625D] line-through decoration-[#CFC8C0]" : ""}`}>
                   {step.title}
                   <span className="sr-only">{step.done ? " (done)" : " (not done yet)"}</span>
                 </p>
                 <p className={`text-sm ${ui.muted}`}>{step.hint}</p>
+                {step.secondary && (
+                  <Link
+                    href={step.secondary.href}
+                    className={`mt-1 inline-flex min-h-11 items-start gap-1.5 py-2.5 text-sm underline-offset-4 hover:underline sm:min-h-0 sm:py-1 ${ui.muted} ${ui.focus}`}
+                  >
+                    {step.secondary.label}
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
-              <Link href={step.href} className={`${ui.button} shrink-0 gap-2`}>
+              <Link href={step.href} className={`${ui.button} col-start-2 w-full justify-center gap-2 sm:col-start-3 sm:w-auto sm:shrink-0`}>
                 {step.cta}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

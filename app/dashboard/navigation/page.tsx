@@ -34,6 +34,7 @@ export default function NavigationPage() {
   const [items, setItems] = useState<DraftItem[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState<"header" | "footer" | null>(null);
   const [pagesToAdd, setPagesToAdd] = useState<{ id: string; title: string }[]>([]);
 
   const active = useMemo(() => menus?.find((m) => m.id === activeId) ?? null, [menus, activeId]);
@@ -117,6 +118,23 @@ export default function NavigationPage() {
     await load(storeId, active.id);
   }
 
+  async function createMenu(location: "header" | "footer") {
+    if (!storeId || creating) return;
+    setCreating(location);
+    const res = await fetch(`/api/dashboard/stores/${storeId}/menus`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: location === "header" ? "Header menu" : "Footer menu", location }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setCreating(null);
+    if (!res.ok) {
+      toast.error(json.error || "We could not create this menu.");
+      return;
+    }
+    await load(storeId, json.menu?.id ?? null);
+  }
+
   // Everything that is in this menu already, so "add my pages" never makes doubles.
   const usedPageIds = useMemo(() => {
     const ids = new Set<string>();
@@ -141,7 +159,29 @@ export default function NavigationPage() {
 
       {menus === null ? (
         <div className={`${ui.skeleton} h-64 w-full`} />
-      ) : menus.length === 0 ? null : (
+      ) : menus.length === 0 ? (
+        <section className={`${ui.panel} p-8 text-center sm:p-12`} aria-labelledby="menus-empty">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F5F3F1]">
+            <ListPlus className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h2 id="menus-empty" className="mt-4 text-xl font-semibold">
+            You have no menus yet
+          </h2>
+          <p className={`mx-auto mt-2 max-w-[52ch] ${ui.muted}`}>
+            The Header menu sits at the top of every page. The Footer menu sits at the bottom. Create the ones you want, then add links.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+            <button type="button" className={`${ui.primary} justify-center`} disabled={creating !== null} onClick={() => void createMenu("header")}>
+              {creating === "header" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+              Create Header menu
+            </button>
+            <button type="button" className={`${ui.button} justify-center`} disabled={creating !== null} onClick={() => void createMenu("footer")}>
+              {creating === "footer" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+              Create Footer menu
+            </button>
+          </div>
+        </section>
+      ) : (
         <>
           <div role="tablist" aria-label="Menus" className="flex flex-wrap gap-2">
             {menus.map((m) => (
@@ -156,6 +196,20 @@ export default function NavigationPage() {
                 {m.location === "header" ? "Header menu" : m.location === "footer" ? "Footer menu" : m.title}
               </button>
             ))}
+            {(["header", "footer"] as const)
+              .filter((loc) => !menus.some((m) => m.location === loc))
+              .map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  disabled={creating !== null}
+                  onClick={() => void createMenu(loc)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-[#B8AEA7] px-4 text-sm font-medium text-[#514A45] hover:bg-[#F5F3F1]"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {loc === "header" ? "Header menu" : "Footer menu"}
+                </button>
+              ))}
           </div>
 
           <div className={`${ui.panel} p-4 sm:p-6`}>

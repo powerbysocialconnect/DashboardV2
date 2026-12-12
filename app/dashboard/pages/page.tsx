@@ -174,7 +174,7 @@ export default function OwnerPagesPage() {
           {pages.map((p) => {
             const used = pageUsage(menus, p);
             return (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+              <li key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <FileText className="mt-1 h-5 w-5 shrink-0 text-[#756D67]" aria-hidden="true" />
                   <div className="min-w-0">
@@ -183,25 +183,25 @@ export default function OwnerPagesPage() {
                     </Link>
                     <p className="truncate text-sm text-[#6B625D]">/{p.slug}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.is_published ? "bg-[#E4F3E7] text-[#1B5E2B]" : "bg-[#F1ECE6] text-[#6B625D]"}`}>
+                      <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.is_published ? "bg-[#E4F3E7] text-[#1B5E2B]" : "bg-[#F1ECE6] text-[#6B625D]"}`}>
                         {p.is_published ? "Live" : "Hidden"}
                       </span>
                       {used.length > 0 ? (
                         used.map((u) => (
-                          <Link key={u} href="/dashboard/navigation" className="rounded-full border border-[#E5E0DA] px-2.5 py-0.5 text-xs font-medium hover:bg-[#F5F3F1]">
-                            Used in: {u}
+                          <Link key={u} href="/dashboard/navigation" className="whitespace-nowrap rounded-full border border-[#E5E0DA] px-2.5 py-0.5 text-xs font-medium hover:bg-[#F5F3F1]">
+                            {p.is_published ? `Used in: ${u}` : `In ${u}, hidden until published`}
                           </Link>
                         ))
                       ) : (
-                        <Link href="/dashboard/navigation" className="rounded-full border border-dashed border-[#B8AEA7] px-2.5 py-0.5 text-xs text-[#6B625D] hover:bg-[#F5F3F1]">
+                        <Link href="/dashboard/navigation" className="whitespace-nowrap rounded-full border border-dashed border-[#B8AEA7] px-2.5 py-0.5 text-xs text-[#6B625D] hover:bg-[#F5F3F1]">
                           Not in a menu yet
                         </Link>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Link href={`/dashboard/pages/${p.id}`} className={`${ui.button} min-h-10`}>
+                <div className="flex items-center gap-2 sm:shrink-0">
+                  <Link href={`/dashboard/pages/${p.id}`} className={`${ui.button} min-h-10 flex-1 sm:flex-none`}>
                     <Pencil className="h-4 w-4" /> Edit
                   </Link>
                   <button type="button" className={`${ui.button} min-h-10 px-3`} onClick={() => void togglePublished(p)} disabled={busyId === p.id} aria-label={p.is_published ? `Hide ${p.title}` : `Show ${p.title}`} title={p.is_published ? "Hide from your store" : "Make live"}>

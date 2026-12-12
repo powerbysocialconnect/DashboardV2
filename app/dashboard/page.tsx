@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { completeOnboardingTask } from "@/lib/stores/onboarding";
-import { buildStorefrontUrl } from "@/lib/stores/routing";
-import { useCurrentHost } from "@/lib/stores/useCurrentHost";
 import type {
   Store,
   Profile,
@@ -20,6 +18,7 @@ import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { SetupGuide } from "@/components/dashboard/SetupGuide";
+import { PausedImportBanner } from "@/components/imports/PausedImportBanner";
 import { buildSetupSteps } from "@/lib/dashboard/setupSteps";
 import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
@@ -230,7 +229,6 @@ export default function DashboardPage() {
   const [setupFacts, setSetupFacts] = useState({ pageCount: 0, menuItemCount: 0, hasShipping: false });
   const router = useRouter();
   const supabase = createClient();
-  const currentHost = useCurrentHost();
 
   const loadDashboard = useCallback(async () => {
     const {
@@ -451,12 +449,6 @@ export default function DashboardPage() {
       currency: store.currency || "GBP",
     }).format(amount);
 
-  const storeUrl = buildStorefrontUrl({
-    subdomain: store.subdomain,
-    customDomain: store.custom_storefront_url,
-    currentHost,
-  });
-
   const todayFormatted = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -513,18 +505,6 @@ export default function DashboardPage() {
             <Icon name="calendar" />
             {todayFormatted}
           </span>
-          {storeUrl && (
-            <a
-              href={storeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={ui.button}
-            >
-              Visit my store
-              <Icon name="external" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
           <button
             type="button"
             onClick={loadDashboard}
@@ -536,6 +516,12 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {store && (
+        <div className="mb-6 empty:hidden">
+          <PausedImportBanner storeId={store.id} />
+        </div>
+      )}
 
       {!siteMode && (
         <SetupGuide

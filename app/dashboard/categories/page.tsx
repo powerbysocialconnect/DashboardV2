@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ui } from "@/components/dashboard/dashboard-shell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -265,9 +266,9 @@ export default function CategoriesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Product Categories</h1>
-          <p className="text-sm text-muted-foreground">
-            Organize products with hierarchical structures and custom sorting
+          <h1 className={ui.heading}>Categories</h1>
+          <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
+            Group your products so customers can browse them.
           </p>
         </div>
         
@@ -392,7 +393,7 @@ export default function CategoriesPage() {
         <CardHeader>
           <CardTitle className="text-lg">Existing Categories</CardTitle>
           <CardDescription>
-            Hierarchical overview of your store categories
+            Your categories, and the products inside each one.
           </CardDescription>
         </CardHeader>
         <CardContent>

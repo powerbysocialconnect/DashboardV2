@@ -5,6 +5,8 @@ export interface SetupStep {
   href: string;
   cta: string;
   done: boolean;
+  /** Optional small text link under the hint. */
+  secondary?: { label: string; href: string };
 }
 
 /** The five steps, in order. Each is ticked from real store data, never by hand. */
@@ -26,6 +28,7 @@ export function buildSetupSteps(input: {
       href: input.productCount > 0 ? "/dashboard/products" : "/dashboard/products/new",
       cta: input.productCount > 0 ? "See products" : "Add a product",
       done: input.productCount > 0,
+      secondary: { label: "Moving from another shop? Import your products", href: "/dashboard/import" },
     },
     {
       key: "brand",

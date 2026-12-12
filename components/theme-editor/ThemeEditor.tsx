@@ -706,7 +706,11 @@ export function ThemeEditor({
 
       if (res.status === 422 && Array.isArray(data.details)) {
         setValidationErrors(data.details);
-        toast.error(`Could not publish. ${data.details.length} issue(s) need fixing first.`, TOAST_OPTS);
+        const count = data.details.length;
+        toast.error(
+          `Could not publish. ${count} ${count === 1 ? "issue needs" : "issues need"} fixing first.`,
+          TOAST_OPTS
+        );
         return;
       }
 
@@ -730,7 +734,7 @@ export function ThemeEditor({
       window.setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error(err);
-      toast.error("Could not reach the server. Your changes were not published.", TOAST_OPTS);
+      toast.error("We lost the connection, so we can't tell if your changes were published. Check your store, then try again.", TOAST_OPTS);
     } finally {
       setSaving(false);
     }

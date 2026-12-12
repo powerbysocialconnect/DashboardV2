@@ -37,7 +37,7 @@ export default function BrandSettingsPage() {
       <header>
         <h1 className={ui.heading}>Brand and logo</h1>
         <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-          Your store name, logo, small browser icon and social links. These show on every page of your store.
+          Your store name, logo, small browser icon and social links. These show on every page of your store, and changes show on your store right away.
         </p>
       </header>
       {loading ? (

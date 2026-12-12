@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { readCheckoutHandoff, keepIfOffered } from "@/lib/commerce/checkoutHandoff";
 import { vatNote } from "@/lib/stores/brandSettings";
 import { readErrorMessage } from "@/lib/apiErrorMessage";
 
@@ -67,13 +68,25 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     if (!form.country && quote.destCountry) setForm((f) => (f.country ? f : { ...f, country: quote.destCountry! }));
   }, [quote.destCountry, form.country]);
   const [selectedShippingId, setSelectedShippingId] = useState<string>("");
+  // The bag's country, postcode and delivery choice, carried over once. The choice stays only if the
+  // server still offers it for that address (checked below once the quote has settled).
+  const [carriedRate, setCarriedRate] = useState("");
   useEffect(() => {
-    if (!shippingMethods.some((m) => m.id === selectedShippingId)) {
-      // One option is selected for the shopper; with several they must choose.
-      setSelectedShippingId(shippingMethods.length === 1 ? shippingMethods[0].id : "");
-    }
+    const h = readCheckoutHandoff(subdomain);
+    if (!h) return;
+    setForm((f) => ({ ...f, country: f.country || h.country, zip: f.zip || h.postcode }));
+    setCarriedRate(h.rateId);
+  }, [subdomain]);
+  useEffect(() => {
+    if (!quote.settled) return;
+    const offered = shippingMethods.map((m) => m.id);
+    if (offered.includes(selectedShippingId)) return;
+    // One option is selected for the shopper; with several they choose, a carried choice only if still offered.
+    const carried = keepIfOffered(carriedRate, offered);
+    setSelectedShippingId(offered.length === 1 ? offered[0] : carried);
+    if (carriedRate && !carried) setCarriedRate("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.options]);
+  }, [quote.options, quote.settled, carriedRate]);
   const selectedShipping = shippingMethods.find(m => m.id === selectedShippingId);
   const shippingCost = selectedShipping?.rate || 0;
 
@@ -265,6 +278,9 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                     {quote.nothingToShip && (
                       <p className="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Nothing in your bag needs delivery.</p>
                     )}
+                    {shippingMethods.length > 1 && !selectedShippingId && (
+                      <p role="status" className="text-[13px] font-medium text-[var(--pc-text)]">Choose a delivery option</p>
+                    )}
                     {shippingMethods.map((method) => (
                       <button
                         key={method.id}
@@ -293,7 +309,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       return;
                     }
                     if (!selectedShippingId && !quote.nothingToShip) {
-                      toast.error("Please select a delivery method", { style: { color: "#b91c1c" } });
+                      toast.error("Choose a delivery option", { style: { color: "#b91c1c" } });
                       return;
                     }
                     if (!pricesConfirmed) {

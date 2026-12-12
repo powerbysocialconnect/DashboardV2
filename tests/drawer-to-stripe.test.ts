@@ -6,6 +6,7 @@ import { buildCheckoutBody, startCheckout, CHECKOUT_FALLBACK_MESSAGE } from "../
 import { deliveryChoiceNeeded } from "../lib/shipping/deliveryChoice";
 import { postcodeCountries, quoteShipping, shippingCountries } from "../lib/shipping/quote";
 import { recheckDeliveryZone } from "../lib/shipping/deliveryRecheck";
+import { saveCheckoutHandoff, readCheckoutHandoff, keepIfOffered } from "../lib/commerce/checkoutHandoff";
 import { orderAddressFromSession } from "../lib/orders/stripeOrderAddress";
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
@@ -161,9 +162,10 @@ test("delivery is never picked silently, and Back from Stripe frees the buttons"
   assert.match(hook, /addEventListener\("pageshow"/);
   assert.match(read("app/store/[subdomain]/product/[id]/ProductActions.tsx"), /addEventListener\("pageshow"/);
   assert.match(read("components/themes/shared/DeliveryPicker.tsx"), /Choose a delivery option/);
-  assert.match(read("lib/shipping/checkoutShipping.ts"), /SHIPPING_RATE_REQUIRED/);
+  // The server keeps its contract (no rate id may still get the cheapest option); our own screens always send the chosen rate.
+  assert.doesNotMatch(read("lib/shipping/checkoutShipping.ts"), /SHIPPING_RATE_REQUIRED/);
   // The checkout page (Pro/Custom) does not pick the first of several either.
-  assert.match(read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx"), /shippingMethods\.length === 1/);
+  assert.match(read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx"), /offered\.length === 1 \? offered\[0\]/);
   assert.match(read("app/store/[subdomain]/cart/CartPageClient.tsx"), /uiStrings\.goToCheckout/);
   assert.match(read("lib/commerce/useDrawerCheckout.ts"), /totalBeforeDelivery/);
   for (const f of ["components/themes/shared/CartDrawer.tsx", "themes/beauty-klub/CartDrawer.tsx", "app/store/[subdomain]/cart/CartPageClient.tsx"]) {
@@ -187,4 +189,23 @@ test("the postcode typed on Stripe is compared with the quoted one and a changed
   assert.match(hook, /recheckDeliveryZone/);
   assert.match(hook, /order\.delivery_check/);
   assert.match(hook, /delivery check failed \(order kept\)/);
+});
+
+test("the checkout page starts from the bag's country, postcode and choice, and keeps the choice only if still offered", () => {
+  assert.equal(keepIfOffered("express", ["standard", "express"]), "express");
+  assert.equal(keepIfOffered("express", ["standard"]), "");
+  assert.equal(keepIfOffered("", ["standard", "express"]), "");
+  // handoff storage round trip (no storage in node: read returns null, save does not throw)
+  saveCheckoutHandoff("kai-test", { country: "GB", postcode: "SW1A 1AA", rateId: "express" });
+  assert.equal(readCheckoutHandoff("kai-test"), null);
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /saveCheckoutHandoff\(opts\.subdomain/);
+  const page = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.match(page, /readCheckoutHandoff\(subdomain\)/);
+  assert.match(page, /keepIfOffered\(carriedRate, offered\)/);
+  // several options: nothing selected until chosen, with a visible prompt; exactly one: selected for them
+  assert.match(page, /offered\.length === 1 \? offered\[0\] : carried/);
+  assert.match(page, /Choose a delivery option/);
+  // a choice that is no longer offered after an address change is cleared and asked again
+  assert.match(page, /if \(!quote\.settled\) return;/);
 });

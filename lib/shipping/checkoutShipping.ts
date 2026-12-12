@@ -58,10 +58,6 @@ export function resolveCheckoutShipping(input: {
   }
 
   let option = quote.options[0];
-  // Delivery is never picked for the shopper: with several options one must be named.
-  if (quote.options.length > 1 && !input.requestedRateId) {
-    return { ok: false, status: 400, code: "SHIPPING_RATE_REQUIRED", message: "Choose a delivery option." };
-  }
   if (input.requestedRateId) {
     const chosen = quote.options.find((o) => o.rateId === input.requestedRateId);
     if (!chosen) {

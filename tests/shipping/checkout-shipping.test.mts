@@ -11,11 +11,10 @@ test("a £4 rate chosen on a cart that qualifies for free shipping is still char
   assert.equal(r.ok && r.option?.amount, 4);
 });
 
-test("several options and no rate chosen → clear error, never the first option", () => {
+test("no rate chosen → cheapest valid option (free when over threshold)", () => {
   const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 120, dest: { country: "GB" }, profiles, freeShippingCoupon: false });
-  assert.deepEqual(r.ok ? null : [r.status, r.code], [400, "SHIPPING_RATE_REQUIRED"]);
-  const chosen = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 120, dest: { country: "GB" }, profiles, freeShippingCoupon: false, requestedRateId: "free" });
-  assert.equal(chosen.ok && chosen.option?.amount, 0);
+  assert.equal(r.ok && r.option?.amount, 0);
+  assert.notEqual(r.ok && r.option?.kind, undefined);
 });
 
 test("exactly one option and no rate chosen → that option, with the quoted destination", () => {

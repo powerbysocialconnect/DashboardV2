@@ -28,7 +28,7 @@ export default function RosethimbleHeader() {
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = store?.name || headerSection.logoText || "";
-  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "clamp(15px, 4.1vw, 20px)", desktop: "clamp(23px, 3vw, 35px)", letter: [0.57, 0.58] });
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "clamp(15px, 4.1vw, 20px)", desktop: "clamp(23px, 3vw, 35px)", letter: [0.73, 0.73] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {

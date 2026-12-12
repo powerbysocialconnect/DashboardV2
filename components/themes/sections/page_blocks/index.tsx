@@ -943,7 +943,7 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
     ],
     Boolean(ctx?.isPreview)
   );
-  // Live stores hide the whole section until the owner uploads photos.
+  // Live stores hide the whole section when no photo is left to show.
   if (!ctx?.isPreview && images.length === 0) return null;
 
   return (

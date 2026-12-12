@@ -17,6 +17,20 @@ import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink"
  * Motion header — nav left, wordmark centred, text actions right.
  * Every label comes from the header section or the theme's UI strings.
  */
+/**
+ * A single long word (no spaces) must not break mid-word. It shrinks to fit the
+ * header on one line, never below 12px. Names with spaces keep their normal wrapping.
+ */
+function singleWordNameStyle(name: string): React.CSSProperties | undefined {
+  const word = name.trim();
+  if (!word || /\s/.test(word)) return undefined;
+  return {
+    fontSize: `max(12px, min(var(--pc-wordmark-max), calc(100cqi / (${word.length} * 0.62))))`,
+    whiteSpace: "nowrap",
+    overflowWrap: "normal",
+  };
+}
+
 export default function MotionHeader() {
   const router = useRouter();
   const { store, headerPages, sections, cartDrawerConfig, isSiteMode: ctxSiteMode } = useStorefront();
@@ -73,12 +87,17 @@ export default function MotionHeader() {
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
+          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw] [container-type:inline-size]"
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]">
+            <span
+              title={storeName}
+              data-long={storeName.length > 18 || undefined}
+              className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]"
+              style={singleWordNameStyle(storeName)}
+            >
               {storeName}
             </span>
           )}

@@ -459,7 +459,7 @@ export const THEME_PROMO_TILE_RULES: Record<string, SamplePromoTileRule[]> = {
         buttonLink: "/collections/all",
         image: "/themes/glowing/social-3.jpg",
       },
-      replace: { title: "Featured", eyebrow: "" },
+      replace: { title: "Shop now", eyebrow: "" },
     },
     {
       match: {
@@ -499,11 +499,11 @@ export const THEME_PROMO_TILE_RULES: Record<string, SamplePromoTileRule[]> = {
     },
     {
       match: { title: "treat →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat2.jpg" },
-      replace: { title: "Featured →" },
+      replace: { title: "Shop now →" },
     },
     {
       match: { title: "moisturise →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat3.jpg" },
-      replace: { title: "Essentials →" },
+      replace: { title: "Shop now →" },
     },
     {
       match: { title: "find your routine →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat4.jpg" },

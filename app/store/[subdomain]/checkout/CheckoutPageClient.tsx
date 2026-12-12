@@ -75,7 +75,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const selectedShipping = shippingMethods.find(m => m.id === selectedShippingId);
   const shippingCost = selectedShipping?.rate || 0;
 
-  const finalTotal = (total || subtotal) + shippingCost;
+  const finalTotal = total + shippingCost;
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim() || !store) return;
@@ -117,7 +117,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
         // The server priced the bag differently: show the new total and wait for another press.
         applyServerPrices(sentItems, data.error, {
-          silentMessage: `The total is now ${formatPrice(Math.max(0, Number(data.error.subtotal) - (data.error.discount?.valid ? Number(data.error.discount.amount) || 0 : 0)), store.currency || "GBP")}. Check it, then pay again.`,
+          silentMessage: `The total is now ${formatPrice(Math.max(0, Number(data.error.subtotal) - (data.error.discount?.valid ? Number(data.error.discount.amount) || 0 : 0)) + shippingCost, store.currency || "GBP")}. Check it, then pay again.`,
         });
         setIsCheckoutLoading(false);
         // Phone: the notice sits at the top of the page, so bring it into view and focus it.

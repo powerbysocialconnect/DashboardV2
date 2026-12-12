@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/popover";
 import { getThemeEditorHelp } from "@/lib/theme-editor/helpContent";
 import { getThemeHelpVideo, type ThemeHelpVideo } from "@/lib/theme-editor/helpVideos";
+import { announceHelpVideoState } from "@/lib/theme-editor/helpVideoEvents";
 
 export interface ThemeHelpTipProps {
   tipKey: string;
@@ -29,6 +30,12 @@ export function ThemeHelpTip({ tipKey, className }: ThemeHelpTipProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!videoOpen) return;
+    announceHelpVideoState(true);
+    return () => announceHelpVideoState(false);
+  }, [videoOpen]);
 
   if (!content) return null;
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MousePointerClick, Save, Palette } from "lucide-react";
+import { subscribeHelpVideoState } from "@/lib/theme-editor/helpVideoEvents";
 
 const STORAGE_KEY = "pixeo-theme-editor-tour-done";
 
@@ -28,6 +29,10 @@ const STEPS = [
 export function FirstVisitTour() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
+  // Hidden while a help video is open. Step and open state are kept, so it returns where it was.
+  const [suspended, setSuspended] = useState(false);
+
+  useEffect(() => subscribeHelpVideoState(setSuspended), []);
 
   useEffect(() => {
     try {
@@ -46,7 +51,7 @@ export function FirstVisitTour() {
     setOpen(false);
   }
 
-  if (!open) return null;
+  if (!open || suspended) return null;
 
   const current = STEPS[step];
   const Icon = current.icon;

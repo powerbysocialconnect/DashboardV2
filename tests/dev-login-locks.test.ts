@@ -81,6 +81,30 @@ test("dev login lock 4: refuses a request that came through a proxy or tunnel", 
   }
 });
 
+test("dev login lock 4: a proxy header that only names this computer does not block the sign-in", () => {
+  const local = [
+    "127.0.0.1",
+    "127.0.0.1:5431",
+    "localhost:5431",
+    "::1",
+    "[::1]:5431",
+    "for=127.0.0.1;host=localhost:5431;proto=http",
+    "127.0.0.1, 127.0.0.1",
+  ];
+  for (const value of local) {
+    const proxyHeaders: Array<string | null> = [value, value, value, value];
+    assert.equal(checkDevLoginLocks(passingInput({ proxyHeaders })).ok, true, value);
+  }
+});
+
+test("dev login lock 4: a proxy header that names any other machine blocks the sign-in", () => {
+  const remote = ["203.0.113.7", "example.com", "127.0.0.1, 203.0.113.7", "for=203.0.113.7;host=example.com"];
+  for (const value of remote) {
+    const proxyHeaders: Array<string | null> = [value, null, null, null];
+    assert.equal(checkDevLoginLocks(passingInput({ proxyHeaders })).ok, false, value);
+  }
+});
+
 test("dev login lock 5: refuses unless DEV_LOCAL_LOGIN is set to 1", () => {
   for (const switchValue of [undefined, "", "0", "true", "yes"]) {
     const result = checkDevLoginLocks(passingInput({ switchValue }));

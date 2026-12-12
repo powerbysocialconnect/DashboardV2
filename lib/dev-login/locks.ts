@@ -46,6 +46,37 @@ export function isLocalHostHeader(rawHost: string | null): boolean {
   return LOCAL_HOSTNAMES.has(name) || name.endsWith(".localhost");
 }
 
+/**
+ * True when one forwarded address or host names this computer. A proxy header
+ * that names only loopback (for example x-forwarded-for: 127.0.0.1, which the
+ * dev server adds to its own requests) does not mean the request came from
+ * elsewhere. A header naming any other address or host does.
+ */
+export function isLocalForwardedEntry(rawEntry: string): boolean {
+  let value = rawEntry.trim().replace(/^"|"$/g, "");
+  if (value === "") return true;
+  if (value === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value)) return true;
+  return isLocalHostHeader(value);
+}
+
+/** Checks every entry of a proxy header value, including Forwarded "for=" and "host=" pairs. */
+export function proxyHeaderNamesRemote(value: string | null): boolean {
+  if (value === null || value.trim() === "") return false;
+  for (const item of value.split(",")) {
+    for (const part of item.split(";")) {
+      const eq = part.indexOf("=");
+      if (eq !== -1) {
+        // Forwarded header pairs: only "for" and "host" name a machine.
+        const key = part.slice(0, eq).trim().toLowerCase();
+        if (key !== "for" && key !== "host") continue;
+      }
+      const entry = eq === -1 ? part : part.slice(eq + 1);
+      if (!isLocalForwardedEntry(entry)) return true;
+    }
+  }
+  return false;
+}
+
 export function checkDevLoginLocks(input: DevLoginLockInput): DevLoginLockResult {
   const failed: string[] = [];
 
@@ -77,7 +108,7 @@ export function checkDevLoginLocks(input: DevLoginLockInput): DevLoginLockResult
     failed.push("request host is not this computer (localhost, 127.0.0.1 or *.localhost)");
   }
 
-  if (input.proxyHeaders.some((value) => value !== null && value !== "")) {
+  if (input.proxyHeaders.some((value) => proxyHeaderNamesRemote(value))) {
     failed.push("request came through a proxy or tunnel");
   }
 

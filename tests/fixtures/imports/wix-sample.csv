@@ -1,0 +1,5 @@
+handleId,fieldType,name,description,productImageUrl,collection,sku,price,visible,discountMode,discountValue,inventory,weight,productOptionName1,productOptionDescription1
+candle-01,Product,Cedarwood Candle,"<p>Hand-poured soy wax</p>","wix:image://v1/abc123~mv2.jpg/candle.jpg;def456~mv2.png",Home Fragrance;Bestsellers,WIX-CND,24.00,true,PERCENT,10,In Stock,0.4,Size,Small;Large
+candle-01,Variant,,,,,WIX-CND-S,24.00,true,,,12,0.3,,Small
+candle-01,Variant,,,,,WIX-CND-L,36.00,true,,,6,0.5,,Large
+diffuser-01,Product,Linen Reed Diffuser,"<p>Fresh linen scent</p>",https://static.wixstatic.com/media/ghi789~mv2.webp,Home Fragrance,WIX-DIF,32.00,true,AMOUNT,5,10,0.35,,

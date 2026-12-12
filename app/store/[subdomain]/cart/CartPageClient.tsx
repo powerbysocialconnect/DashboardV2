@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
-import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
@@ -49,6 +49,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const [showPromoInput, setShowPromoInput] = useState(false);
 
   // Delivery choice, total and pay button are shared with the cart drawers (same quote, same request).
+  const uiStrings = useUIStrings();
   const checkout = useDrawerCheckout({ store, subdomain, open: true, orderNoteOn });
   const quote = checkout.quote;
   const finalTotal = checkout.grandTotal;
@@ -239,7 +240,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       )}
                     </div>
                     <div className="pt-6 border-t border-[var(--pc-border)] flex justify-between items-baseline">
-                      <span className="text-[18px] font-bold uppercase tracking-tighter">Total</span>
+                      <span className="text-[18px] font-bold uppercase tracking-tighter">{checkout.totalBeforeDelivery ? 'Total before delivery' : 'Total'}</span>
                       <div className="text-right">
                         <span className="flex items-center justify-end h-10 text-4xl font-bold tabular-nums tracking-tighter" data-testid="cart-total">
                           {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Calculating...</span>}
@@ -260,7 +261,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
                     >
                       {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                      {isCheckoutLoading ? 'Directing to secure payment...' : 'Process order'}
+                      {isCheckoutLoading ? 'Going to payment...' : uiStrings.goToCheckout}
                     </button>
                   </div>
                 </div>

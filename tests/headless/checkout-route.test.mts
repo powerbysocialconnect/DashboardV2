@@ -346,10 +346,14 @@ test("(d) a US address gives 409 NO_SHIPPING_ZONE", async () => {
   assert.equal(stripeCalls.length, 0);
 });
 
-test("(e) a cart over the £100 free_over threshold with no rate chosen ships free", async () => {
+test("(e) a cart over the £100 free_over threshold ships free when the free rate is chosen; with several rates and none chosen it asks", async () => {
   resetDb({ products: [product({ id: P_EXPENSIVE, price: 120 })] });
 
-  const res = await post({ items: [item(P_EXPENSIVE)], shipping_address: { country: "GB", postcode: "M1 1AA" } });
+  const none = await post({ items: [item(P_EXPENSIVE)], shipping_address: { country: "GB", postcode: "M1 1AA" } });
+  assert.equal(none.status, 400);
+  assert.equal(stripeCalls.length, 0);
+
+  const res = await post({ items: [item(P_EXPENSIVE)], shipping_address: { country: "GB", postcode: "M1 1AA" }, shipping_rate_id: R_FREE });
 
   assert.equal(res.status, 200);
   assert.equal(selectedShipping(), 0);

@@ -5,6 +5,7 @@ import path from "node:path";
 import { buildCheckoutBody, startCheckout, CHECKOUT_FALLBACK_MESSAGE } from "../lib/commerce/startCheckout";
 import { deliveryChoiceNeeded } from "../lib/shipping/deliveryChoice";
 import { postcodeCountries, quoteShipping, shippingCountries } from "../lib/shipping/quote";
+import { recheckDeliveryZone } from "../lib/shipping/deliveryRecheck";
 import { orderAddressFromSession } from "../lib/orders/stripeOrderAddress";
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
@@ -160,6 +161,30 @@ test("delivery is never picked silently, and Back from Stripe frees the buttons"
   assert.match(hook, /addEventListener\("pageshow"/);
   assert.match(read("app/store/[subdomain]/product/[id]/ProductActions.tsx"), /addEventListener\("pageshow"/);
   assert.match(read("components/themes/shared/DeliveryPicker.tsx"), /Choose a delivery option/);
-  // The headless API keeps its contract: no rate sent still means the cheapest option.
-  assert.doesNotMatch(read("lib/shipping/checkoutShipping.ts"), /SHIPPING_RATE_REQUIRED/);
+  assert.match(read("lib/shipping/checkoutShipping.ts"), /SHIPPING_RATE_REQUIRED/);
+  // The checkout page (Pro/Custom) does not pick the first of several either.
+  assert.match(read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx"), /shippingMethods\.length === 1/);
+  assert.match(read("app/store/[subdomain]/cart/CartPageClient.tsx"), /uiStrings\.goToCheckout/);
+  assert.match(read("lib/commerce/useDrawerCheckout.ts"), /totalBeforeDelivery/);
+  for (const f of ["components/themes/shared/CartDrawer.tsx", "themes/beauty-klub/CartDrawer.tsx", "app/store/[subdomain]/cart/CartPageClient.tsx"]) {
+    assert.match(read(f), /Total before delivery/, f);
+  }
+});
+
+test("the postcode typed on Stripe is compared with the quoted one and a changed zone is flagged, never blocked", () => {
+  const zone = (id: string, name: string, patterns: string[]): any => ({ id, name, countries: ["GB"], postcode_patterns: patterns, position: id === "base" ? 1 : 0, rates: [] });
+  const profiles: any = [{ id: "p", is_default: true, zones: [zone("base", "UK", []), zone("hi", "Highlands", ["IV", "KW"])] }];
+  const same = recheckDeliveryZone({ profiles, quoted: { country: "GB", postcode: "SW1A 1AA" }, actual: { country: "GB", postcode: "M1 1AA" } });
+  assert.equal(same.status, "same");
+  const dearer = recheckDeliveryZone({ profiles, quoted: { country: "GB", postcode: "SW1A 1AA" }, actual: { country: "GB", postcode: "IV1 1AA" } });
+  assert.equal(dearer.status, "changed");
+  assert.equal(dearer.quotedZone, "UK");
+  assert.equal(dearer.actualZone, "Highlands");
+  assert.match(dearer.reason || "", /SW1A 1AA.*IV1 1AA/);
+  // Wiring: quote saved on the session, webhook flags (event only) inside its own try/catch.
+  assert.match(read("app/api/headless/stores/[id]/checkout/route.ts"), /quoted_postcode/);
+  const hook = read("app/api/webhooks/stripe/route.ts");
+  assert.match(hook, /recheckDeliveryZone/);
+  assert.match(hook, /order\.delivery_check/);
+  assert.match(hook, /delivery check failed \(order kept\)/);
 });

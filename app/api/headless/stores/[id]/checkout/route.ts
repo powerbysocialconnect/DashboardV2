@@ -338,6 +338,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           shipping_method: shipping.option.name.slice(0, 500),
           delivery_estimate: String(shipping.option.estimatedDays || "").slice(0, 500),
           shipping_rate_id: shipping.option.rateId.slice(0, 64),
+          // What the price was quoted for, so the webhook can notice a different postcode typed on Stripe.
+          ...(shipping.collectShippingAddress && shipping.quotedDest
+            ? { quoted_country: shipping.quotedDest.country, quoted_postcode: (shipping.quotedDest.postcode || "").slice(0, 20) }
+            : {}),
           ...pickupMetadata(shipping.option.name, pickupLocation),
         }
       : {};

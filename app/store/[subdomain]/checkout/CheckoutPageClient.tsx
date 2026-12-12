@@ -69,7 +69,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const [selectedShippingId, setSelectedShippingId] = useState<string>("");
   useEffect(() => {
     if (!shippingMethods.some((m) => m.id === selectedShippingId)) {
-      setSelectedShippingId(shippingMethods[0]?.id || "");
+      // One option is selected for the shopper; with several they must choose.
+      setSelectedShippingId(shippingMethods.length === 1 ? shippingMethods[0].id : "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote.options]);

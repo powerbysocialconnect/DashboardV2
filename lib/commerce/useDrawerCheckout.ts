@@ -46,10 +46,13 @@ export function useDrawerCheckout(opts: {
     country: shipCountry || (postcode.trim() ? knownCountry : "") || null,
     postcode: postcode.trim() || null,
     discountCode: discountApplies ? discount?.code || null : null,
-    enabled: opts.open && items.length > 0 && !checkoutPageMode,
+    enabled: opts.open && items.length > 0,
   });
   // On the checkout page the delivery choice is made there, so the bag shows no delivery rows.
   const quote = checkoutPageMode ? { ...rawQuote, options: [], settled: true, nothingToShip: true, error: null } : rawQuote;
+  // The bag's total leaves delivery out when the choice is still to be made (here with several options,
+  // or on the checkout page), unless nothing in the bag needs delivering.
+  const deliveryNotInTotal = items.length > 0 && !(rawQuote.settled && rawQuote.nothingToShip);
 
   useEffect(() => {
     if (!shipCountry && quote.destCountry) setKnownCountry(quote.destCountry);
@@ -61,6 +64,7 @@ export function useDrawerCheckout(opts: {
   // One option is selected for the shopper; with several, nothing is picked until they choose.
   const selected = options.length === 1 ? options[0] : options.find((o) => o.rateId === rateId) ?? null;
   const mustChoose = options.length > 1 && !selected;
+  const totalBeforeDelivery = checkoutPageMode ? deliveryNotInTotal : mustChoose;
   const shippingAmount = selected?.amount ?? 0;
   const grandTotal = Math.round((total + shippingAmount) * 100) / 100;
   // A choice that is no longer on offer (country or postcode changed) is dropped, never kept silently.
@@ -147,6 +151,7 @@ export function useDrawerCheckout(opts: {
     needsPostcode,
     postcodeMissing,
     mustChoose,
+    totalBeforeDelivery,
     shippingAmount,
     grandTotal,
     deliverySettled: quote.settled,

@@ -11,10 +11,18 @@ test("a £4 rate chosen on a cart that qualifies for free shipping is still char
   assert.equal(r.ok && r.option?.amount, 4);
 });
 
-test("no rate chosen → cheapest valid option (free when over threshold)", () => {
+test("several options and no rate chosen → clear error, never the first option", () => {
   const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 120, dest: { country: "GB" }, profiles, freeShippingCoupon: false });
-  assert.equal(r.ok && r.option?.amount, 0);
-  assert.notEqual(r.ok && r.option?.kind, undefined);
+  assert.deepEqual(r.ok ? null : [r.status, r.code], [400, "SHIPPING_RATE_REQUIRED"]);
+  const chosen = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 120, dest: { country: "GB" }, profiles, freeShippingCoupon: false, requestedRateId: "free" });
+  assert.equal(chosen.ok && chosen.option?.amount, 0);
+});
+
+test("exactly one option and no rate chosen → that option, with the quoted destination", () => {
+  const one: any = [{ id: "p", is_default: true, zones: [{ id: "z", name: "UK", countries: ["GB"], postcode_patterns: [], position: 0, rates: [{ id: "only", name: "Standard", kind: "flat", amount: 4, active: true, position: 0 }] }] }];
+  const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 20, dest: { country: "GB", postcode: "SW1A 1AA" }, profiles: one, freeShippingCoupon: false });
+  assert.equal(r.ok && r.option?.rateId, "only");
+  assert.deepEqual(r.ok ? r.quotedDest : null, { country: "GB", postcode: "SW1A 1AA" });
 });
 
 test("the free rate cannot be claimed under the threshold", () => {

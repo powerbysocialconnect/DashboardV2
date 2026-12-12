@@ -10,6 +10,8 @@ export type CheckoutShippingResult =
       /** Countries Stripe may accept for the shipping address (locked to the quoted destination). */
       allowedCountries: string[];
       collectShippingAddress: boolean;
+      /** The destination the price was quoted for (country is the default one when the shopper gave none). */
+      quotedDest?: { country: string; postcode: string | null };
     }
   | { ok: false; status: number; code: string; message: string };
 
@@ -56,6 +58,10 @@ export function resolveCheckoutShipping(input: {
   }
 
   let option = quote.options[0];
+  // Delivery is never picked for the shopper: with several options one must be named.
+  if (quote.options.length > 1 && !input.requestedRateId) {
+    return { ok: false, status: 400, code: "SHIPPING_RATE_REQUIRED", message: "Choose a delivery option." };
+  }
   if (input.requestedRateId) {
     const chosen = quote.options.find((o) => o.rateId === input.requestedRateId);
     if (!chosen) {
@@ -86,5 +92,6 @@ export function resolveCheckoutShipping(input: {
     option,
     allowedCountries,
     collectShippingAddress: option.kind !== "pickup",
+    quotedDest: { country: dest.country, postcode: dest.postcode ?? null },
   };
 }

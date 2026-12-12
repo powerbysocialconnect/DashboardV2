@@ -370,7 +370,7 @@ export default function BeautyKlubCartDrawer() {
           ) : null}
           {(discount && grandTotal !== subtotal) || checkout.selected || !isPreview ? (
             <div className="bk-subtotal">
-              <strong>{str(s.totalLabel)}</strong>
+              <strong>{checkout.totalBeforeDelivery ? "Total before delivery" : str(s.totalLabel)}</strong>
               <strong data-testid="drawer-total">
                 {!shippingQuote.settled && !isPreview
                   ? "Calculating..."

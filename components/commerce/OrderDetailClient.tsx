@@ -99,6 +99,7 @@ const PAYMENT_BADGE_STYLE: Record<string, string> = {
 function formatEventLabel(eventType: string): string {
   const labels: Record<string, string> = {
     "order.created": "Order placed",
+    "order.delivery_check": "Check the delivery charge",
     "payment.succeeded": "Payment succeeded",
     "payment.failed": "Payment failed",
     "order.shipped": "Marked as shipped",

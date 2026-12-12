@@ -6,7 +6,6 @@ import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
 import { startCheckout } from "./startCheckout";
-import { saveCheckoutHandoff } from "./checkoutHandoff";
 import { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 
 export const PAUSED_MESSAGE = "Checkout is temporarily paused for this store.";
@@ -103,7 +102,6 @@ export function useDrawerCheckout(opts: {
   const pay = useCallback(async () => {
     if (blocked || payingRef.current || !storeId) return;
     if (checkoutPageMode) {
-      saveCheckoutHandoff(opts.subdomain, { country: quotedCountry, postcode: needsPostcode ? postcode : "", rateId: selected?.rateId || "" });
       router.push(`/store/${opts.subdomain}/checkout`);
       return;
     }
@@ -139,7 +137,7 @@ export function useDrawerCheckout(opts: {
     }
     payingRef.current = false;
     setPaying(false);
-  }, [blocked, checkoutPageMode, router, storeId, selected?.rateId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
+  }, [blocked, checkoutPageMode, router, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
 
   return {
     quote,

@@ -38,7 +38,7 @@ function QtyControls({ item, updateQuantity }: { item: any; updateQuantity: (id:
 
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, lineProblems } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, discountApplies, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
@@ -222,7 +222,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                       </div>
                       <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, store.currency || 'GBP')} />
-                      {!quote.nothingToShip && (
+                      {!quote.nothingToShip && checkout.options.length === 0 && (
                         <div className="flex justify-between items-center text-[14px]">
                           <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Delivery</span>
                           <span className="text-[var(--pc-text)] font-bold tabular-nums" data-testid="cart-delivery-amount">

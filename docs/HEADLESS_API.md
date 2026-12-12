@@ -235,6 +235,8 @@ Response:
 { "url": "https://checkout.stripe.com/c/pay/..." }
 ```
 
+If `shipping_rate_id` is left out, the cheapest available option for the address is used. Send it whenever the shopper has chosen a delivery option.
+
 ---
 
 ## 5. Handling Variants on a Custom Site

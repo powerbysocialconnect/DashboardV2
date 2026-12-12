@@ -6,7 +6,6 @@ import { buildCheckoutBody, startCheckout, CHECKOUT_FALLBACK_MESSAGE } from "../
 import { deliveryChoiceNeeded } from "../lib/shipping/deliveryChoice";
 import { postcodeCountries, quoteShipping, shippingCountries } from "../lib/shipping/quote";
 import { recheckDeliveryZone } from "../lib/shipping/deliveryRecheck";
-import { saveCheckoutHandoff, readCheckoutHandoff, keepIfOffered } from "../lib/commerce/checkoutHandoff";
 import { orderAddressFromSession } from "../lib/orders/stripeOrderAddress";
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
@@ -191,21 +190,20 @@ test("the postcode typed on Stripe is compared with the quoted one and a changed
   assert.match(hook, /delivery check failed \(order kept\)/);
 });
 
-test("the checkout page starts from the bag's country, postcode and choice, and keeps the choice only if still offered", () => {
-  assert.equal(keepIfOffered("express", ["standard", "express"]), "express");
-  assert.equal(keepIfOffered("express", ["standard"]), "");
-  assert.equal(keepIfOffered("", ["standard", "express"]), "");
-  // handoff storage round trip (no storage in node: read returns null, save does not throw)
-  saveCheckoutHandoff("kai-test", { country: "GB", postcode: "SW1A 1AA", rateId: "express" });
-  assert.equal(readCheckoutHandoff("kai-test"), null);
-  const hook = read("lib/commerce/useDrawerCheckout.ts");
-  assert.match(hook, /saveCheckoutHandoff\(opts\.subdomain/);
+test("checkout page: one option is selected for the shopper, several start empty with a prompt and block payment; a vanished choice is cleared", () => {
   const page = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.match(page, /readCheckoutHandoff\(subdomain\)/);
-  assert.match(page, /keepIfOffered\(carriedRate, offered\)/);
-  // several options: nothing selected until chosen, with a visible prompt; exactly one: selected for them
-  assert.match(page, /offered\.length === 1 \? offered\[0\] : carried/);
-  assert.match(page, /Choose a delivery option/);
-  // a choice that is no longer offered after an address change is cleared and asked again
+  assert.match(page, /offered\.length === 1 \? offered\[0\] : ""/);
   assert.match(page, /if \(!quote\.settled\) return;/);
+  assert.match(page, /Choose a delivery option/);
+  assert.doesNotMatch(page, /checkoutHandoff|carriedRate/);
+});
+
+test("the 'calculated at checkout' note is hidden while delivery options are shown, and delivery is shown once", () => {
+  const drawer = read("components/themes/shared/CartDrawer.tsx");
+  assert.match(drawer, /deliveryNoteText && checkout\.options\.length === 0/);
+  const bk = read("themes/beauty-klub/CartDrawer.tsx");
+  assert.match(bk, /s\.note && checkout\.options\.length === 0/);
+  // the picker states the delivery; the drawers have no second delivery row, the cart page only while none is on offer
+  for (const f of [drawer, bk]) assert.doesNotMatch(f, /drawer-delivery-line/);
+  assert.match(read("app/store/[subdomain]/cart/CartPageClient.tsx"), /checkout\.options\.length === 0/);
 });

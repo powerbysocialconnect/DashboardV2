@@ -433,14 +433,6 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   </div>
                 )}
-                {!shippingQuote.nothingToShip && checkout.selected && shippingQuote.settled && (
-                  <div className="flex justify-between items-center text-xs" data-testid="drawer-delivery-line">
-                    <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">Delivery</span>
-                    <span className="font-bold text-[var(--pc-text)] tabular-nums">
-                      {checkout.shippingAmount > 0 ? formatPrice(checkout.shippingAmount, currency) : "Free"}
-                    </span>
-                  </div>
-                )}
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                     {checkout.totalBeforeDelivery ? "Total before delivery" : t.total}
@@ -459,7 +451,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     {vatLine}
                   </p>
                 )}
-                {cartConfig.deliveryNoteText && !checkout.selected && !shippingQuote.nothingToShip && (
+                {cartConfig.deliveryNoteText && checkout.options.length === 0 && !shippingQuote.nothingToShip && (
                   <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] pt-1">
                     {cartConfig.deliveryNoteText}
                   </p>

@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
-import { readCheckoutHandoff, keepIfOffered } from "@/lib/commerce/checkoutHandoff";
 import { vatNote } from "@/lib/stores/brandSettings";
 import { readErrorMessage } from "@/lib/apiErrorMessage";
 
@@ -68,25 +67,14 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     if (!form.country && quote.destCountry) setForm((f) => (f.country ? f : { ...f, country: quote.destCountry! }));
   }, [quote.destCountry, form.country]);
   const [selectedShippingId, setSelectedShippingId] = useState<string>("");
-  // The bag's country, postcode and delivery choice, carried over once. The choice stays only if the
-  // server still offers it for that address (checked below once the quote has settled).
-  const [carriedRate, setCarriedRate] = useState("");
-  useEffect(() => {
-    const h = readCheckoutHandoff(subdomain);
-    if (!h) return;
-    setForm((f) => ({ ...f, country: f.country || h.country, zip: f.zip || h.postcode }));
-    setCarriedRate(h.rateId);
-  }, [subdomain]);
   useEffect(() => {
     if (!quote.settled) return;
     const offered = shippingMethods.map((m) => m.id);
     if (offered.includes(selectedShippingId)) return;
-    // One option is selected for the shopper; with several they choose, a carried choice only if still offered.
-    const carried = keepIfOffered(carriedRate, offered);
-    setSelectedShippingId(offered.length === 1 ? offered[0] : carried);
-    if (carriedRate && !carried) setCarriedRate("");
+    // One option is selected for the shopper; with several they choose (a choice no longer offered is cleared).
+    setSelectedShippingId(offered.length === 1 ? offered[0] : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote.options, quote.settled, carriedRate]);
+  }, [quote.options, quote.settled]);
   const selectedShipping = shippingMethods.find(m => m.id === selectedShippingId);
   const shippingCost = selectedShipping?.rate || 0;
 

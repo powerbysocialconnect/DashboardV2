@@ -38,7 +38,6 @@ export default function BeautyKlubCartDrawer() {
     setOrderNote,
     applyDiscount,
     removeDiscount,
-    discountApplies,
     updateQuantity,
     removeItem,
     addItem,
@@ -362,12 +361,6 @@ export default function BeautyKlubCartDrawer() {
               <span>-{money(subtotal - grandTotal)}</span>
             </div>
           ) : null}
-          {!shippingQuote.nothingToShip && checkout.selected && shippingQuote.settled ? (
-            <div className="bk-subtotal bk-discount-line" data-testid="drawer-delivery-line">
-              <span>Delivery</span>
-              <span>{checkout.shippingAmount > 0 ? money(checkout.shippingAmount) : "Free"}</span>
-            </div>
-          ) : null}
           {(discount && grandTotal !== subtotal) || checkout.selected || !isPreview ? (
             <div className="bk-subtotal">
               <strong>{checkout.totalBeforeDelivery ? "Total before delivery" : str(s.totalLabel)}</strong>
@@ -391,7 +384,7 @@ export default function BeautyKlubCartDrawer() {
               {checkout.error}
             </div>
           ) : null}
-          {s.note && !(checkout.selected && !shippingQuote.nothingToShip) ? <p>{str(s.note)}</p> : null}
+          {s.note && checkout.options.length === 0 && !shippingQuote.nothingToShip ? <p>{str(s.note)}</p> : null}
           <button
             type="button"
             className="bk-black-button bk-checkout"

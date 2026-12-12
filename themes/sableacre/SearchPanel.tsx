@@ -34,7 +34,7 @@ export default function SableAcreSearchPanel() {
   };
   useEffect(() => {
     measure();
-  }, [items.length, view.kind]);
+  }, [items.length, view.kind, s.open]);
 
   if (!s.open) return null;
 
@@ -109,7 +109,7 @@ export default function SableAcreSearchPanel() {
                   <li key={item.id} className="w-[68vw] shrink-0 snap-start scroll-ml-5 md:w-[260px]">
                     <Link href={item.href} onClick={s.close} className="group block">
                       <SearchThumb src={item.image} className="aspect-[3/4] w-full" />
-                      <span style={HEADING} className="mt-3 line-clamp-2 block text-[18px] leading-snug group-hover:underline">
+                      <span style={HEADING} className="mt-3 line-clamp-2 block text-[18px] leading-snug group-hover:underline group-focus-visible:underline">
                         {item.name}
                       </span>
                       <SearchPrice s={s} item={item} className="mt-1 text-[14px]" wasClass="text-[13px]" />

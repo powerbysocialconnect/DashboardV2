@@ -77,7 +77,7 @@ export default function MorrowfenSearchPanel() {
               <div aria-busy={view.refreshing} className={cn("grid gap-8 transition-opacity md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14", view.refreshing && "pointer-events-none opacity-40")}>
                 <Link href={first.href} onClick={s.close} className="group block">
                   <SearchThumb src={first.image} className="aspect-[4/5] w-full" />
-                  <span style={HEADING} className="mt-4 block text-[24px] leading-snug group-hover:underline md:text-[30px]">
+                  <span style={HEADING} className="mt-4 block text-[24px] leading-snug group-hover:underline group-focus-visible:underline md:text-[30px]">
                     {first.name}
                   </span>
                   <SearchPrice s={s} item={first} className="mt-1 text-[15px]" wasClass="text-[14px]" />
@@ -89,7 +89,7 @@ export default function MorrowfenSearchPanel() {
                         <Link href={item.href} onClick={s.close} className="group flex items-center gap-4 py-3 md:block md:py-0">
                           <SearchThumb src={item.image} className="aspect-square w-16 shrink-0 md:aspect-[4/5] md:w-full" />
                           <span className="min-w-0 md:mt-3 md:block">
-                            <span style={HEADING} className="line-clamp-2 block text-[16px] leading-snug group-hover:underline md:text-[18px]">
+                            <span style={HEADING} className="line-clamp-2 block text-[16px] leading-snug group-hover:underline group-focus-visible:underline md:text-[18px]">
                               {item.name}
                             </span>
                             <SearchPrice s={s} item={item} className="mt-0.5 text-[14px]" wasClass="text-[13px]" />

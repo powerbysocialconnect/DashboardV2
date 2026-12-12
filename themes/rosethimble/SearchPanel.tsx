@@ -82,7 +82,7 @@ export default function RosethimbleSearchPanel() {
                   <li key={item.id}>
                     <Link href={item.href} onClick={s.close} className="group block text-center">
                       <SearchThumb src={item.image} className="mx-auto aspect-square w-full rounded-full" />
-                      <span style={HEADING} className="mt-3 line-clamp-2 block text-[16px] leading-snug group-hover:underline md:text-[18px]">
+                      <span style={HEADING} className="mt-3 line-clamp-2 block text-[16px] leading-snug group-hover:underline group-focus-visible:underline md:text-[18px]">
                         {item.name}
                       </span>
                       <SearchPrice s={s} item={item} className="mt-1 text-[14px] text-[var(--pc-muted)]" wasClass="text-[13px]" />

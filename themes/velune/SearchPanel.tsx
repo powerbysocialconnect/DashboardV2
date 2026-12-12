@@ -109,7 +109,7 @@ export default function VeluneSearchPanel() {
                           )}
                         </span>
                         <span className="mt-3 block border-t border-[var(--pc-border)] pt-3">
-                          <span style={HEADING} className="line-clamp-2 block text-[17px] font-normal leading-snug text-[var(--pc-text)] group-hover:underline group-hover:underline-offset-4">
+                          <span style={HEADING} className="line-clamp-2 block text-[17px] font-normal leading-snug text-[var(--pc-text)] group-hover:underline group-focus-visible:underline group-hover:underline-offset-4">
                             {item.name}
                           </span>
                           <span className="mt-1.5 flex items-center gap-2 text-[14px] tabular-nums text-[var(--pc-text)]">

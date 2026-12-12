@@ -331,7 +331,7 @@ export default function ThemePage() {
                     {isLocked ? (
                       <Button asChild size="sm" className="flex-1 whitespace-nowrap">
                         <Link
-                          href="/dashboard/billing"
+                          href={`/dashboard/billing?plan=${encodeURIComponent(tierLabel.toLowerCase())}`}
                           aria-label={`Get the ${tierLabel} plan to use ${theme.name}`}
                         >
                           <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />

@@ -2,123 +2,66 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent } from "@/components/ui/card";
 import type { Store, StoreBillingSettings } from "@/types/database";
 import { formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
-  CreditCard,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Check,
-  X,
-  MessageSquare,
-} from "lucide-react";
+  STORE_MAINTENANCE_OFFER,
+  STORE_PLAN_OFFERS,
+  PIXEO_ACCOUNT_BILLING_URL,
+  formatGbp,
+  highlightedOfferKey,
+  offerAction,
+  planChangeUrl,
+  resolveCurrentStorePlan,
+  type OfferAction,
+  type StorePlanKey,
+} from "@/lib/billing/storePlanOffers";
+import { Check, ExternalLink, Receipt, Wrench } from "lucide-react";
 
-const PLAN_FEATURES = [
-  {
-    feature: "Products",
-    launch: "Up to 25",
-    starter: "Up to 50",
-    premium: "Up to 100",
-    maintenance: "Unlimited",
-  },
-  {
-    feature: "Orders / month",
-    launch: "Unlimited",
-    starter: "Unlimited",
-    premium: "Unlimited",
-    maintenance: "Unlimited",
-  },
-  {
-    feature: "Storage",
-    launch: "2 GB",
-    starter: "5 GB",
-    premium: "10 GB",
-    maintenance: "50 GB",
-  },
-  {
-    feature: "Custom domain",
-    launch: false,
-    starter: false,
-    premium: true,
-    maintenance: true,
-  },
-  {
-    feature: "Grace Period",
-    launch: "90 Days",
-    starter: "14 Days",
-    premium: "14 Days",
-    maintenance: "---",
-  },
-  {
-    feature: "Theme customization",
-    launch: false,
-    starter: true,
-    premium: true,
-    maintenance: true,
-  },
-  {
-    feature: "Priority support",
-    launch: false,
-    starter: false,
-    premium: false,
-    maintenance: true,
-  },
-  {
-    feature: "Discount Codes",
-    launch: true,
-    starter: true,
-    premium: true,
-    maintenance: true,
-  },
-  {
-    feature: "Multiple Images",
-    launch: true,
-    starter: true,
-    premium: true,
-    maintenance: true,
-  },
-];
+type Tone = "ok" | "warn" | "bad" | "muted";
 
-function StatusIcon({ status }: { status: string | null }) {
+function statusInfo(status: string | null): { label: string; tone: Tone } {
   switch (status) {
     case "active":
     case "free":
-      return <CheckCircle2 className="h-5 w-5 text-green-600" />;
+      return { label: "Active", tone: "ok" };
     case "trialing":
-      return <Clock className="h-5 w-5 text-blue-600" />;
+      return { label: "Free trial", tone: "ok" };
+    case "grace":
+      return { label: "Active", tone: "ok" };
     case "past_due":
+    case "unpaid":
+      return { label: "Payment overdue", tone: "bad" };
+    case "canceled":
     case "cancelled":
-      return <AlertCircle className="h-5 w-5 text-red-600" />;
+      return { label: "Cancelled", tone: "warn" };
+    case "suspended":
+      return { label: "Suspended", tone: "bad" };
     default:
-      return <CreditCard className="h-5 w-5 text-muted-foreground" />;
+      return { label: "No subscription", tone: "muted" };
   }
 }
 
-function statusLabel(status: string | null) {
-  if (!status) return "No subscription";
-  if (status === "free") return "Active";
-  return status
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (l) => l.toUpperCase());
+const TONE_CLASS: Record<Tone, string> = {
+  ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  warn: "border-amber-200 bg-amber-50 text-amber-800",
+  bad: "border-red-200 bg-red-50 text-red-700",
+  muted: "border-border bg-muted text-muted-foreground",
+};
+
+const ACTION_LABEL: Record<Exclude<OfferAction, "current">, (name: string) => string> = {
+  upgrade: (name) => `Upgrade to ${name}`,
+  switch: (name) => `Switch to ${name}`,
+  choose: (name) => `Choose ${name}`,
+};
+
+function readRequestedPlan(): StorePlanKey | null {
+  if (typeof window === "undefined") return null;
+  return highlightedOfferKey(new URLSearchParams(window.location.search).get("plan"));
 }
 
 export default function BillingPage() {
@@ -126,6 +69,15 @@ export default function BillingPage() {
   const [store, setStore] = useState<Store | null>(null);
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [requested, setRequested] = useState<StorePlanKey | null>(null);
+  const [requestedGrowth, setRequestedGrowth] = useState(false);
+
+  useEffect(() => {
+    setRequested(readRequestedPlan());
+    setRequestedGrowth(
+      /growth/i.test(new URLSearchParams(window.location.search).get("plan") || "")
+    );
+  }, []);
 
   useEffect(() => {
     async function init() {
@@ -138,14 +90,14 @@ export default function BillingPage() {
         .from("stores")
         .select("*")
         .eq("owner_id", user.id)
+        .order("created_at", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (!storeData) {
         setLoading(false);
         return;
       }
-
       setStore(storeData as Store);
 
       const { data: billingData } = await supabase
@@ -153,233 +105,253 @@ export default function BillingPage() {
         .select("*")
         .eq("store_id", storeData.id)
         .limit(1)
-        .single();
-
-      if (billingData) {
-        setBilling(billingData as StoreBillingSettings);
-      }
+        .maybeSingle();
+      if (billingData) setBilling(billingData as StoreBillingSettings);
 
       setLoading(false);
     }
     init();
   }, [supabase]);
 
-  function trialDaysRemaining(): number | null {
-    const trialEnd = store?.trial_ends_at || billing?.trial_end;
-    if (!trialEnd) return null;
-    const end = new Date(trialEnd);
-    const now = new Date();
-    const diff = Math.ceil(
-      (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-    );
-    return diff > 0 ? diff : 0;
-  }
-
-  const daysLeft = trialDaysRemaining();
-  const rawPlan = (billing?.plan_name || "").toLowerCase();
-  // No plan assigned: say so plainly instead of implying Starter.
-  const currentPlan = !rawPlan ? null : rawPlan.includes("launch") ? "launch" : rawPlan.includes("premium") ? "premium" : rawPlan.includes("maintenance") ? "maintenance" : "starter";
-  const billingStatus = billing?.billing_status || null;
-
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-8">
         <div>
-          <Skeleton className="mb-2 h-9 w-48" />
-          <Skeleton className="h-5 w-72" />
+          <Skeleton className="mb-2 h-9 w-56" />
+          <Skeleton className="h-5 w-80" />
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-32" />
+        <Skeleton className="h-40" />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-96" />
           ))}
         </div>
-        <Skeleton className="h-64" />
       </div>
     );
+  }
+
+  // stores.current_plan_name is what the shop is entitled to (Stripe sync and admin plan changes write it).
+  const current = resolveCurrentStorePlan(store?.current_plan_name ?? billing?.plan_name);
+  const status = statusInfo(
+    current.label === null ? null : billing?.billing_status || store?.billing_status || null
+  );
+  const trialEnd = store?.trial_ends_at || billing?.trial_end || null;
+  const trialActive = trialEnd ? new Date(trialEnd).getTime() > Date.now() : false;
+  const renewsAt = billing?.subscription_current_period_end || null;
+  const frequency = billing?.subscription_frequency;
+
+  let detail: string;
+  if (current.label === null) {
+    detail = "Pick a plan below to start selling with every feature you need.";
+  } else if (trialActive && trialEnd) {
+    detail = `Free trial ends ${formatDate(trialEnd)}.`;
+  } else if (status.tone === "bad") {
+    detail = "Update your payment details to keep your shop open.";
+  } else if (renewsAt && status.tone === "ok") {
+    detail = `${frequency === "yearly" ? "Renews yearly" : frequency === "monthly" ? "Renews monthly" : "Renews"} on ${formatDate(renewsAt)}.`;
+  } else {
+    detail = "Change your plan at any time. Upgrades apply straight away.";
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Billing</h1>
-        <p className="text-muted-foreground">
-          Manage your subscription and billing details
+        <h1 className="text-3xl font-bold tracking-tight">Plan and billing</h1>
+        <p className="mt-1 text-muted-foreground">
+          Your plan, what it includes, and how to change it.
         </p>
       </div>
 
-      {/* Status Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {/* Current Plan */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Current Plan</p>
-                <p className={`mt-1 text-2xl font-bold${currentPlan ? " capitalize" : ""}`}>
-                  {currentPlan ?? "No plan yet"}
-                </p>
-              </div>
-              <CreditCard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Subscription Status */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Subscription Status
-                </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <StatusIcon status={billingStatus} />
-                  <p className="text-lg font-semibold">
-                    {statusLabel(billingStatus)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Trial Status */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Trial Status</p>
-                {daysLeft !== null ? (
-                  <div className="mt-1">
-                    <p className="text-2xl font-bold">
-                      {daysLeft}{" "}
-                      <span className="text-base font-normal text-muted-foreground">
-                        day{daysLeft !== 1 ? "s" : ""} left
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Ends{" "}
-                      {formatDate(
-                        store?.trial_ends_at || billing?.trial_end || ""
-                      )}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-1 text-lg font-semibold text-muted-foreground">
-                    No active trial
-                  </p>
+      {/* Current plan */}
+      <Card data-testid="current-plan-card">
+        <CardContent className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Current plan</p>
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <p className="text-2xl font-semibold tracking-tight">
+                {current.label ?? "No plan yet"}
+              </p>
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                  TONE_CLASS[status.tone]
                 )}
-              </div>
-              <Clock className="h-5 w-5 text-muted-foreground" />
+              >
+                {status.label}
+              </span>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Separator />
-
-      {/* Plan Comparison */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Plan Comparison</CardTitle>
-          <CardDescription>
-            Compare features across available plans
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[200px]">Feature</TableHead>
-                  <TableHead className="text-center">
-                    <div className="flex flex-col items-center">
-                      <span>Launch</span>
-                      {currentPlan === "launch" && (
-                        <Badge variant="secondary" className="mt-1 text-[10px]">
-                          Current
-                        </Badge>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center">
-                    <div className="flex flex-col items-center">
-                      <span>Starter</span>
-                      {currentPlan === "starter" && (
-                        <Badge variant="secondary" className="mt-1 text-[10px]">
-                          Current
-                        </Badge>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center">
-                    <div className="flex flex-col items-center">
-                      <span>Premium</span>
-                      {currentPlan === "premium" && (
-                        <Badge variant="secondary" className="mt-1 text-[10px]">
-                          Current
-                        </Badge>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center">
-                    <div className="flex flex-col items-center">
-                      <span>Maintenance</span>
-                      {currentPlan === "maintenance" && (
-                        <Badge variant="secondary" className="mt-1 text-[10px]">
-                          Current
-                        </Badge>
-                      )}
-                    </div>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {PLAN_FEATURES.map((row) => (
-                  <TableRow key={row.feature}>
-                    <TableCell className="font-medium">
-                      {row.feature}
-                    </TableCell>
-                    {(["launch", "starter", "premium", "maintenance"] as const).map((plan) => (
-                      <TableCell key={plan} className="text-center">
-                        {typeof row[plan] === "boolean" ? (
-                          row[plan] ? (
-                            <Check className="mx-auto h-4 w-4 text-green-600" />
-                          ) : (
-                            <X className="mx-auto h-4 w-4 text-muted-foreground/40" />
-                          )
-                        ) : (
-                          <span className="text-sm">{row[plan] || "---"}</span>
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
           </div>
+          <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
+            <a href={PIXEO_ACCOUNT_BILLING_URL} target="_blank" rel="noopener noreferrer">
+              Manage billing
+              <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
+            </a>
+          </Button>
         </CardContent>
       </Card>
 
-      {/* Payment History Placeholder */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Payment History
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed py-10 text-center">
-            <MessageSquare className="mb-3 h-10 w-10 text-muted-foreground/50" />
-            <p className="text-sm font-medium text-muted-foreground">
-              Contact support for billing details
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Email support@pixeocommerce.com for invoices, receipts, or billing
-              questions
+      {/* Plans */}
+      <section aria-labelledby="plans-heading" className="space-y-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="plans-heading" className="text-xl font-semibold tracking-tight">
+              {current.label === null ? "Choose a plan" : "Change plan"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Prices in GBP. Pay yearly and get about two months free.
             </p>
           </div>
+          {requestedGrowth && (
+            <p className="text-sm text-muted-foreground">
+              Growth themes are included in Premium.
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-testid="plan-offers">
+          {STORE_PLAN_OFFERS.map((offer) => {
+            const action = offerAction(current, offer);
+            const isCurrent = action === "current";
+            const isRequested = requested === offer.key && !isCurrent;
+            return (
+              <Card
+                key={offer.key}
+                data-testid={`plan-offer-${offer.key}`}
+                className={cn(
+                  "flex flex-col",
+                  isCurrent && "border-foreground/30 bg-muted/40",
+                  isRequested && "border-foreground ring-1 ring-foreground"
+                )}
+              >
+                <CardContent className="flex flex-1 flex-col p-6">
+                  <div className="flex min-h-6 items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold">{offer.name}</h3>
+                    {isCurrent && (
+                      <span className="rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        Your plan
+                      </span>
+                    )}
+                    {isRequested && (
+                      <span className="rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-background">
+                        Unlocks this
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm md:min-h-10 text-muted-foreground">{offer.description}</p>
+
+                  <div className="mt-5">
+                    <p className="flex items-baseline gap-1">
+                      <span className="text-3xl font-semibold tracking-tight">
+                        {formatGbp(offer.priceMonthly)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">/ month</span>
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      or {formatGbp(offer.priceYearly)} a year
+                    </p>
+                  </div>
+
+                  <ul className="mt-5 flex-1 space-y-2.5 text-sm">
+                    {offer.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-6">
+                    {isCurrent ? (
+                      <Button variant="outline" className="w-full" disabled>
+                        Current plan
+                      </Button>
+                    ) : (
+                      <Button
+                        asChild
+                        variant={action === "switch" ? "outline" : "default"}
+                        className="w-full"
+                      >
+                        <a href={planChangeUrl(offer.checkoutSlug)} target="_blank" rel="noopener noreferrer">
+                          {ACTION_LABEL[action](offer.name)}
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Payment is handled securely by Stripe on your PixeoCommerce account. Sign in with the same
+          email you use here. Your shop updates as soon as the payment goes through.
+        </p>
+      </section>
+
+      {/* Store Maintenance */}
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-muted/50">
+              <Wrench className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {STORE_MAINTENANCE_OFFER.name}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  {formatGbp(STORE_MAINTENANCE_OFFER.priceMonthly)} / month
+                </span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{STORE_MAINTENANCE_OFFER.description}</p>
+            </div>
+          </div>
+          {current.label === "Store Maintenance" ? (
+            <Button variant="outline" className="w-full shrink-0 md:w-auto" disabled>
+              Current plan
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
+              <a
+                href={planChangeUrl(STORE_MAINTENANCE_OFFER.checkoutSlug)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Get Store Maintenance
+              </a>
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Invoices */}
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-muted/50">
+              <Receipt className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold">Invoices and receipts</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your invoices are kept in your PixeoCommerce account. Questions? Email{" "}
+                <a
+                  href="mailto:support@pixeocommerce.com"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  support@pixeocommerce.com
+                </a>
+                .
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
+            <a href={PIXEO_ACCOUNT_BILLING_URL} target="_blank" rel="noopener noreferrer">
+              View invoices
+              <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
+            </a>
+          </Button>
         </CardContent>
       </Card>
     </div>

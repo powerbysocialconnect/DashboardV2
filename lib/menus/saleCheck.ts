@@ -20,6 +20,7 @@ export async function storeHasSale(admin: SupabaseClient, storeId: string): Prom
         .eq("active", true)
         .eq("visibility", "visible")
         .not("compare_at_price", "is", null)
+        .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];
@@ -34,6 +35,7 @@ export async function storeHasSale(admin: SupabaseClient, storeId: string): Prom
         .eq("products.active", true)
         .eq("products.visibility", "visible")
         .not("compare_at_price", "is", null)
+        .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];
@@ -70,6 +72,7 @@ export async function listSaleProducts(admin: SupabaseClient, storeId: string): 
         .eq("active", true)
         .eq("visibility", "visible")
         .not("compare_at_price", "is", null)
+        .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];
@@ -84,6 +87,7 @@ export async function listSaleProducts(admin: SupabaseClient, storeId: string): 
         .eq("products.active", true)
         .eq("products.visibility", "visible")
         .not("compare_at_price", "is", null)
+        .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];

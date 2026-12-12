@@ -14,6 +14,7 @@ function fakeAdmin(tables: Record<string, Row[]>, failTable?: string): any {
       let hi = Infinity;
       const q: any = {
         select: () => q,
+        order: () => q,
         eq: (col: string, val: unknown) => {
           filters.push((r) => (col.startsWith("products.") ? r.products?.[col.slice(9)] : r[col]) === val);
           return q;

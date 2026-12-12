@@ -73,6 +73,7 @@ import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
 import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
 import { FirstVisitTour } from "./FirstVisitTour";
+import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
 
 export interface ThemeEditorProps {
   storeId: string;
@@ -609,19 +610,25 @@ export function ThemeEditor({
             <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Parts of the page
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSectionId(null);
-                setMobilePane("settings");
-              }}
-              className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${
-                selectedSectionId === null ? "bg-muted font-semibold" : "hover:bg-muted/60"
-              }`}
-            >
-              <Palette className="h-4 w-4 shrink-0 text-primary" />
-              Theme settings
-            </button>
+            <div className="mb-1 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSectionId(null);
+                  setMobilePane("settings");
+                }}
+                className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${
+                  selectedSectionId === null ? "bg-muted font-semibold" : "hover:bg-muted/60"
+                }`}
+              >
+                <Palette className="h-4 w-4 shrink-0 text-primary" />
+                Theme settings
+              </button>
+              <ThemeHelpTip
+                tipKey="panel.theme_settings"
+                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+              />
+            </div>
             <ul className="space-y-1">
               {orderedSections.map((section) => {
                 const sectionValues = sections[section.id] || {};
@@ -661,6 +668,10 @@ export function ThemeEditor({
                         <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
                       )}
                     </button>
+                    <ThemeHelpTip
+                      tipKey={`section.${section.id}`}
+                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                    />
                     {/* Three fixed control slots, so every row lines up. */}
                     {canReorder && reorderableIds.length > 1 ? (
                       <>
@@ -776,7 +787,13 @@ export function ThemeEditor({
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-sm font-semibold">{activeSection.label}</h2>
+                    <div className="flex items-center gap-1">
+                      <h2 className="text-sm font-semibold">{activeSection.label}</h2>
+                      <ThemeHelpTip
+                        tipKey={`section.${activeSection.id}`}
+                        className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+                      />
+                    </div>
                     {activeSection.description && (
                       <p className="mt-1 text-xs text-muted-foreground">{activeSection.description}</p>
                     )}
@@ -804,7 +821,13 @@ export function ThemeEditor({
             ) : (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-sm font-semibold">Theme settings</h2>
+                  <div className="flex items-center gap-1">
+                    <h2 className="text-sm font-semibold">Theme settings</h2>
+                    <ThemeHelpTip
+                      tipKey="panel.theme_settings"
+                      className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+                    />
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Colours and fonts used across the whole store.
                   </p>

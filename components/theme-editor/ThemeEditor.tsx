@@ -822,10 +822,10 @@ export function ThemeEditor({
                     setEditorPage(key);
                     setSelectedSectionId(null);
                   }}
-                  className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[11px] ${
+                  className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[13px] ${
                     editorPage === key
                       ? "bg-secondary font-semibold text-foreground"
-                      : "text-muted-foreground hover:bg-muted/60"
+                      : "text-foreground/80 hover:bg-muted/60"
                   }`}
                 >
                   <Icon className="h-4 w-4" />

@@ -29,7 +29,7 @@ export default function RosethimbleSearchPanel() {
       <div
         aria-hidden="true"
         onClick={s.close}
-        className={cn("absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_38%,transparent)] transition-opacity duration-300 motion-reduce:transition-none", s.entered ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 bg-[color-mix(in_srgb,black_45%,transparent)] transition-opacity duration-300 motion-reduce:transition-none", s.entered ? "opacity-100" : "opacity-0")}
       />
       <div
         className={cn(
@@ -74,7 +74,7 @@ export default function RosethimbleSearchPanel() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 md:px-14 md:pb-12">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={PILL} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[22px]" emptyStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={PILL} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[22px]" emptyStyle={HEADING} wrapClass="text-center" categoryListClass="items-center" categoryClass="text-[24px] md:text-[28px]" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("mt-4 grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity md:grid-cols-3 md:gap-x-8", view.refreshing && "pointer-events-none opacity-40")}>

@@ -36,7 +36,7 @@ export default function MotionSearchPanel() {
       <div
         aria-hidden="true"
         onClick={s.close}
-        className={cn("absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_32%,transparent)] transition-opacity duration-200 motion-reduce:transition-none", s.entered ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 bg-[color-mix(in_srgb,black_45%,transparent)] transition-opacity duration-200 motion-reduce:transition-none", s.entered ? "opacity-100" : "opacity-0")}
       />
       <h2 id={titleId} className="sr-only">
         {t.search}
@@ -81,7 +81,7 @@ export default function MotionSearchPanel() {
           {s.countText}
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-2 md:px-6">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[15px] font-semibold underline underline-offset-4" emptyClass="text-[16px] font-semibold uppercase" />
+          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[15px] font-semibold underline underline-offset-4" emptyClass="text-[16px] font-semibold uppercase" categoryListClass="gap-0" categoryClass="text-[16px] font-semibold uppercase tracking-[0.04em]" />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("mt-2 grid grid-cols-3 gap-x-3 gap-y-5 transition-opacity", view.refreshing && "pointer-events-none opacity-40")}>

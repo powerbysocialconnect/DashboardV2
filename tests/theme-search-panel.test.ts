@@ -131,3 +131,58 @@ test("Esc and the Tab trap listen on the document, so they work when focus is on
   assert.match(src, /document\.addEventListener\("keydown"/);
   assert.match(src, /document\.removeEventListener\("keydown"/);
 });
+
+// ---- price, categories and dead ends ----------------------------------------------------------
+import { toSearchItem, searchCategoryLinks } from "../lib/storefront/searchItems";
+import { resolvePrice, resolveCompareAtPrice } from "../lib/commerce/productUtils";
+import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
+import { SearchStates } from "../components/themes/shared/SearchParts";
+import { DEFAULT_UI_STRINGS as UI } from "../lib/themes/uiStrings";
+
+const saleProduct = { id: "p1", name: "Gentle Cream", handle: "gentle-cream", price: 30, compare_at_price: 30, sale_price: 21, sale_starts_at: null, sale_ends_at: null, image_url: "/a.jpg", image_urls: ["/a.jpg"], stock: 5, status: "active", active: true, requires_shipping: true, product_modifiers: [], product_variants: [] };
+const link = (p: string) => p;
+
+test("a product on sale: search price = card price = checkout price, with the old price struck", () => {
+  const now = new Date();
+  const item = toSearchItem(saleProduct, link, now);
+  assert.equal(item.price, resolvePrice(saleProduct, undefined, now));
+  assert.equal(item.compareAt, resolveCompareAtPrice(saleProduct, undefined, now));
+  assert.equal(item.price, 21);
+  assert.equal(item.compareAt, 30);
+  const res: any = buildCheckoutLines([{ productId: "p1", quantity: 1 }], new Map([["p1", saleProduct]]), now);
+  assert.equal(res.ok, true);
+  assert.equal(res.lines[0].unitAmount, item.price);
+});
+
+test("every panel prints the effective price, never the base price", () => {
+  for (const code of ["core", "glowing", "morrowfen", "motion", "northform", "rosethimble", "sableacre", "velune"]) {
+    const src = fs.readFileSync(`themes/${code}/SearchPanel.tsx`, "utf8");
+    assert.equal(/basePrice|product\.price|item\.base/.test(src), false, `${code} must not use the base price`);
+  }
+  const card = fs.readFileSync("themes/northform/sections/featured_products-editorial.tsx", "utf8");
+  assert.match(card, /resolvePrice\(/);
+});
+
+test("opening view lists up to 6 real categories that have products", () => {
+  const cats = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, name: `Cat ${i}`, slug: `cat-${i}` }));
+  const prods = cats.map((c) => ({ id: `x${c.id}`, category_id: c.id }));
+  prods.splice(1, 1); // c1 has no product
+  const out = searchCategoryLinks(cats, prods, (p) => `/s${p}`);
+  assert.equal(out.length, 6);
+  assert.equal(out.some((c) => c.id === "c1"), false);
+  assert.equal(out[0].href, "/s/collections/cat-0");
+  assert.deepEqual(searchCategoryLinks([], prods, link), []);
+  assert.deepEqual(searchCategoryLinks(cats, [], link), []);
+});
+
+test("no results and the opening view both offer Shop all; categories only in the opening view", () => {
+  const base: any = { t: UI, shopAllHref: "/collections/all", close() {}, trimmed: "zzz", categoryLinks: [{ id: "c1", name: "Serums", href: "/collections/serums" }] };
+  const empty = renderToStaticMarkup(React.createElement(SearchStates as any, { s: { ...base, view: { kind: "empty" } }, buttonClass: "b" }));
+  assert.match(empty, /href="\/collections\/all"/);
+  assert.equal(empty.includes("Serums"), false);
+  const idle = renderToStaticMarkup(React.createElement(SearchStates as any, { s: { ...base, view: { kind: "idle" } }, buttonClass: "b" }));
+  assert.match(idle, /Serums/);
+  assert.match(idle, /href="\/collections\/all"/);
+  const idle0 = renderToStaticMarkup(React.createElement(SearchStates as any, { s: { ...base, categoryLinks: [], view: { kind: "idle" } }, buttonClass: "b" }));
+  assert.match(idle0, /href="\/collections\/all"/);
+});

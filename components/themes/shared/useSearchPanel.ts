@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { productPath } from "@/lib/products/handle";
-import { resolveImage, resolvePrice, resolveCompareAtPrice } from "@/lib/commerce/productUtils";
+import { toSearchItem, searchCategoryLinks, type SearchPanelItem } from "@/lib/storefront/searchItems";
 import { deriveSearchView, nextFocusIndex, fillCount } from "@/lib/storefront/searchPanelState";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
@@ -12,15 +11,7 @@ import { useStoreSearch } from "./useStoreSearch";
 const PANEL_FIRST_PAGE = 8;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export interface SearchPanelItem {
-  id: string;
-  name: string;
-  href: string;
-  image: string;
-  /** What the shopper pays now (sale price when a sale is running). */
-  price: number;
-  compareAt: number | null;
-}
+export type { SearchPanelItem };
 
 /**
  * Behaviour shared by theme-owned search panels: what to search, the states, and the dialog
@@ -28,7 +19,7 @@ export interface SearchPanelItem {
  * A theme panel only decides how it looks. How products are found is unchanged (useStoreSearch).
  */
 export function useSearchPanel() {
-  const { products, currency, subdomain, isPreview } = useStorefront();
+  const { products, categories, currency, subdomain, isPreview } = useStorefront();
   const t = useUIStrings();
   const getStoreLink = useStoreLink();
   const { isSearchOpen: open, closeSearch: close } = useUI();
@@ -53,22 +44,9 @@ export function useSearchPanel() {
 
   const view = deriveSearchView({ live, query, status: search.status, shown: source.length, total });
 
-  const items: SearchPanelItem[] = useMemo(
-    () =>
-      source.map((p: any) => {
-        const price = resolvePrice(p);
-        const was = resolveCompareAtPrice(p);
-        return {
-          id: String(p.id),
-          name: String(p.name || ""),
-          href: getStoreLink(productPath(p)),
-          image: resolveImage(p),
-          price,
-          compareAt: was && was > price ? was : null,
-        };
-      }),
-    [source, getStoreLink]
-  );
+  const items: SearchPanelItem[] = useMemo(() => source.map((p: any) => toSearchItem(p, getStoreLink)), [source, getStoreLink]);
+  // The store's own categories that have products, for the opening view. Already loaded: no request.
+  const categoryLinks = useMemo(() => searchCategoryLinks(categories, products, getStoreLink), [categories, products, getStoreLink]);
 
   // opening: remember the search button, lock the page, move focus into the box
   useEffect(() => {
@@ -132,6 +110,7 @@ export function useSearchPanel() {
     trimmed: query.trim(),
     view,
     items,
+    categoryLinks,
     total,
     countText,
     currency,

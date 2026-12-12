@@ -2,6 +2,7 @@
 
 import React, { useId } from "react";
 import Link from "next/link";
+import { SearchStates } from "@/components/themes/shared/SearchParts";
 import { Loader2, Search, ShoppingBag, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
@@ -35,7 +36,7 @@ export default function NorthformSearchPanel() {
         aria-hidden="true"
         onClick={s.close}
         className={cn(
-          "absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_32%,transparent)] transition-opacity duration-300 motion-reduce:transition-none",
+          "absolute inset-0 bg-[color-mix(in_srgb,black_45%,transparent)] transition-opacity duration-300 motion-reduce:transition-none",
           s.entered ? "opacity-100" : "opacity-0"
         )}
       />
@@ -90,37 +91,7 @@ export default function NorthformSearchPanel() {
               {s.countText}
             </p>
 
-            {view.kind === "idle" ? (
-              <Link
-                href={s.shopAllHref}
-                onClick={s.close}
-                className="inline-flex min-h-[44px] items-center text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)] underline underline-offset-4 transition-opacity hover:opacity-60"
-              >
-                {t.shopAll}
-              </Link>
-            ) : null}
-
-            {view.kind === "loading" ? (
-              <p role="status" className="flex items-center gap-3 py-10 text-[13px] text-[var(--pc-muted)]">
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                {t.searchLoading}
-              </p>
-            ) : null}
-
-            {view.kind === "error" ? (
-              <div role="alert" className="py-8">
-                <p className="text-[13px] text-[var(--pc-muted)]">{t.searchFailed}</p>
-                <button type="button" onClick={s.retry} className={cn(PILL, "mt-5")}>
-                  {t.searchRetry}
-                </button>
-              </div>
-            ) : null}
-
-            {view.kind === "empty" ? (
-              <p className="py-10 text-[13px] text-[var(--pc-muted)]">
-                {t.noProductsFoundPrefix} &ldquo;{s.trimmed}&rdquo;
-              </p>
-            ) : null}
+            <SearchStates s={s} textClass="text-[13px] text-[var(--pc-muted)]" buttonClass={PILL} linkClass="text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)]" emptyClass="text-[13px] text-[var(--pc-muted)]" categoryListClass="gap-0" categoryClass="text-[13px] uppercase tracking-[0.14em] text-[var(--pc-text)]" />
 
             {view.kind === "results" ? (
               <>

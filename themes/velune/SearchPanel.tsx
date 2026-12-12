@@ -2,6 +2,7 @@
 
 import React, { useId } from "react";
 import Link from "next/link";
+import { SearchStates } from "@/components/themes/shared/SearchParts";
 import { Loader2, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
@@ -79,37 +80,7 @@ export default function VeluneSearchPanel() {
       {/* Right: the results, scrolling on their own */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-10 pt-6 md:w-1/2 md:flex-none md:px-12 md:pb-12 md:pt-12">
         <div>
-            {view.kind === "idle" ? (
-              <Link
-                href={s.shopAllHref}
-                onClick={s.close}
-                className="inline-flex min-h-[44px] items-center text-[15px] text-[var(--pc-text)] underline underline-offset-4 transition-opacity hover:opacity-60"
-              >
-                {t.shopAll}
-              </Link>
-            ) : null}
-
-            {view.kind === "loading" ? (
-              <p role="status" className="flex items-center gap-3 py-8 text-[15px] text-[var(--pc-muted)]">
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                {t.searchLoading}
-              </p>
-            ) : null}
-
-            {view.kind === "error" ? (
-              <div role="alert" className="py-6">
-                <p className="text-[15px] text-[var(--pc-muted)]">{t.searchFailed}</p>
-                <button type="button" onClick={s.retry} className={cn(PLUM_PILL, "mt-5")}>
-                  {t.searchRetry}
-                </button>
-              </div>
-            ) : null}
-
-            {view.kind === "empty" ? (
-              <p style={HEADING} className="py-8 text-[20px] text-[var(--pc-text)]">
-                {t.noProductsFoundPrefix} &ldquo;{s.trimmed}&rdquo;
-              </p>
-            ) : null}
+            <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={PLUM_PILL} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[30px] md:text-[40px] leading-tight text-[var(--pc-text)] no-underline" categoryStyle={HEADING} />
 
             {view.kind === "results" ? (
               <>

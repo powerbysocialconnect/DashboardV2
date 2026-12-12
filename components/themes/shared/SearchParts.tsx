@@ -35,6 +35,10 @@ export function SearchStates({
   linkClass,
   emptyClass,
   emptyStyle,
+  categoryListClass,
+  categoryClass,
+  categoryStyle,
+  wrapClass,
 }: {
   s: PanelState;
   textClass?: string;
@@ -42,13 +46,32 @@ export function SearchStates({
   linkClass?: string;
   emptyClass?: string;
   emptyStyle?: React.CSSProperties;
+  /** Wrapper and link look for the category list in the opening view (each theme draws its own). */
+  categoryListClass?: string;
+  categoryClass?: string;
+  categoryStyle?: React.CSSProperties;
+  /** Alignment of the opening and no-results blocks (for example centred). */
+  wrapClass?: string;
 }) {
   const { view, t } = s;
   if (view.kind === "idle") {
     return (
-      <Link href={s.shopAllHref} onClick={s.close} className={cn("inline-flex min-h-[44px] items-center underline underline-offset-4 transition-opacity hover:opacity-60", linkClass)}>
+      <div className={wrapClass}>
+        {s.categoryLinks.length > 0 ? (
+          <ul className={cn("mb-4 flex flex-col", categoryListClass)}>
+            {s.categoryLinks.map((c) => (
+              <li key={c.id}>
+                <Link href={c.href} onClick={s.close} style={categoryStyle} className={cn("inline-flex min-h-[44px] items-center transition-opacity hover:opacity-60", categoryClass ?? linkClass)}>
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Link href={s.shopAllHref} onClick={s.close} className={cn("inline-flex min-h-[44px] items-center underline underline-offset-4 transition-opacity hover:opacity-60", linkClass)}>
         {t.shopAll}
       </Link>
+      </div>
     );
   }
   if (view.kind === "loading") {
@@ -71,9 +94,14 @@ export function SearchStates({
   }
   if (view.kind === "empty") {
     return (
-      <p style={emptyStyle} className={cn("py-6", emptyClass ?? textClass)}>
-        {t.noProductsFoundPrefix} &ldquo;{s.trimmed}&rdquo;
-      </p>
+      <div className={cn("py-6", wrapClass)}>
+        <p style={emptyStyle} className={cn("mb-3", emptyClass ?? textClass)}>
+          {t.noProductsFoundPrefix} &ldquo;{s.trimmed}&rdquo;
+        </p>
+        <Link href={s.shopAllHref} onClick={s.close} className={cn("inline-flex min-h-[44px] items-center underline underline-offset-4 transition-opacity hover:opacity-60", linkClass)}>
+        {t.shopAll}
+      </Link>
+      </div>
     );
   }
   return null;

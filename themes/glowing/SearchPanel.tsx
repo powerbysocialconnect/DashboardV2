@@ -30,7 +30,7 @@ export default function GlowingSearchPanel() {
         aria-hidden="true"
         onClick={s.close}
         className={cn(
-          "absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_36%,transparent)] transition-opacity duration-300 motion-reduce:transition-none",
+          "absolute inset-0 bg-[color-mix(in_srgb,black_45%,transparent)] transition-opacity duration-300 motion-reduce:transition-none",
           s.entered ? "opacity-100" : "opacity-0"
         )}
       />
@@ -76,7 +76,7 @@ export default function GlowingSearchPanel() {
         </form>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 md:px-8">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={GOLD_BUTTON} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={GOLD_BUTTON} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-0" categoryClass="text-[22px] text-[var(--pc-text)]" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("divide-y divide-[var(--pc-border)] border-t border-[var(--pc-border)] transition-opacity", view.refreshing && "pointer-events-none opacity-40")}>

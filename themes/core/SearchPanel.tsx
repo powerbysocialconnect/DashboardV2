@@ -61,7 +61,7 @@ export default function CoreSearchPanel() {
           </form>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-            <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[18px]" />
+            <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[18px]" categoryListClass="gap-0" categoryClass="text-[20px] md:text-[24px]" />
             {view.kind === "results" ? (
               <>
                 <ul aria-busy={view.refreshing} className={cn("divide-y divide-[var(--pc-border)] border-t border-[var(--pc-border)] transition-opacity", view.refreshing && "pointer-events-none opacity-40")}>

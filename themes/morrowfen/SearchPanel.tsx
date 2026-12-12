@@ -71,7 +71,7 @@ export default function MorrowfenSearchPanel() {
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-8 md:px-12 md:py-12">
-          <SearchStates s={s} textClass="text-[16px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[16px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[28px] md:text-[34px] leading-tight" categoryStyle={HEADING} />
           {view.kind === "results" && first ? (
             <>
               <div aria-busy={view.refreshing} className={cn("grid gap-8 transition-opacity md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14", view.refreshing && "pointer-events-none opacity-40")}>

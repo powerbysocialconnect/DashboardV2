@@ -88,7 +88,7 @@ export default function SableAcreSearchPanel() {
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--pc-bg)] text-[var(--pc-text)]">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-8 md:px-12 md:py-10">
-          <SearchStates s={s} textClass="text-[16px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[16px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[26px] md:text-[32px] leading-tight" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <div className="mb-4 hidden items-center justify-end gap-3 md:flex">

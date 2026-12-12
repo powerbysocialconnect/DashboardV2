@@ -9,6 +9,7 @@ import {
   extractEditorTarget,
   formatEditorPartLabel,
   isEditorPreviewContext,
+  planPartScrollDelta,
 } from "@/lib/themes/editorPreviewBridge";
 
 interface OverlayBox {
@@ -17,6 +18,23 @@ interface OverlayBox {
   width: number;
   height: number;
   label: string;
+}
+
+/**
+ * Bottom edge of any sticky or fixed header that covers the top of the viewport.
+ * Full-screen overlays (too tall to be a header) are ignored.
+ */
+function measureStickyTop(): number {
+  let bottom = 0;
+  const maxHeader = window.innerHeight / 2;
+  document.body.querySelectorAll<HTMLElement>("*").forEach((node) => {
+    const pos = window.getComputedStyle(node).position;
+    if (pos !== "sticky" && pos !== "fixed") return;
+    const rect = node.getBoundingClientRect();
+    if (rect.top > 1 || rect.bottom <= 0 || rect.height > maxHeader) return;
+    bottom = Math.max(bottom, rect.bottom);
+  });
+  return bottom;
 }
 
 function measureSectionBox(
@@ -239,8 +257,13 @@ export function EditorPreviewBridge({
         const el = document.querySelector(`[data-editor-section="${CSS.escape(sectionId)}"]`);
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top < 0 || rect.bottom > window.innerHeight) {
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
+          const delta = planPartScrollDelta(
+            { top: rect.top, bottom: rect.bottom },
+            window.innerHeight,
+            measureStickyTop()
+          );
+          if (delta !== 0) {
+            window.scrollBy({ top: delta, behavior: "smooth" });
           }
         }
       }

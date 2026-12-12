@@ -170,3 +170,52 @@ export function extractEditorTarget(el: Element | null): EditorTarget | null {
 
   return { sectionId, label, fieldKey, repeaterKey, blockIndex, blockId };
 }
+
+/**
+ * How far to scroll (in px, positive = down) so a picked part is shown in the preview.
+ * - A part that fits in the visible area is centred.
+ * - A part taller than the visible area lines up its top, unless its top is already visible.
+ * - A part already fully visible is not moved.
+ * `stickyTop` is the bottom edge of any sticky or fixed header that covers the top of the preview.
+ * Returns 0 when no scroll is needed.
+ */
+export function planPartScrollDelta(
+  part: { top: number; bottom: number },
+  viewportHeight: number,
+  stickyTop = 0
+): number {
+  const bandTop = Math.max(0, stickyTop);
+  const bandHeight = viewportHeight - bandTop;
+  if (bandHeight <= 0) return 0;
+  const partHeight = part.bottom - part.top;
+
+  const fullyVisible = part.top >= bandTop && part.bottom <= viewportHeight;
+  if (fullyVisible) return 0;
+
+  if (partHeight > bandHeight) {
+    const topVisible = part.top >= bandTop && part.top < viewportHeight;
+    if (topVisible) return 0;
+    return Math.round(part.top - bandTop);
+  }
+
+  const partCenter = part.top + partHeight / 2;
+  const bandCenter = bandTop + bandHeight / 2;
+  return Math.round(partCenter - bandCenter);
+}
+
+/**
+ * Whether the theme editor preview can load yet.
+ * The preview must never load without a real store address, because the storefront
+ * falls back to demo products when it has no store. So: loading until the store is
+ * known, an error (with retry) when it cannot be loaded, and ready only with an address.
+ */
+export function previewSourceState(input: {
+  loading: boolean;
+  loadFailed: boolean;
+  subdomain: string;
+}): "loading" | "error" | "ready" {
+  if (input.loadFailed) return "error";
+  if (input.loading) return "loading";
+  if (!input.subdomain.trim()) return "error";
+  return "ready";
+}

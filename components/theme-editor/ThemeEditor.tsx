@@ -57,6 +57,7 @@ import {
   Monitor,
   Palette,
   Redo2,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -73,6 +74,7 @@ import {
   normalizeSectionOrder,
   orderThemeSections,
 } from "@/lib/themes/sectionOrder";
+import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SectionFieldGroup } from "./ThemeFieldEditor";
@@ -201,6 +203,8 @@ export function ThemeEditor({
   layout = "stack",
 }: ThemeEditorProps) {
   const [loading, setLoading] = useState(true);
+  // True when the config could not be loaded (or has no store address). The preview then shows a retry, never demo content.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -368,6 +372,7 @@ export function ThemeEditor({
       const res = await fetch(configEndpoint);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
+        setLoadFailed(true);
         toast.error(errData.error || "Failed to load theme configuration.", TOAST_OPTS);
         return;
       }
@@ -378,6 +383,7 @@ export function ThemeEditor({
 
       if (data.storeName) setStoreName(data.storeName);
       if (typeof data.subdomain === "string") setSubdomain(data.subdomain);
+      setLoadFailed(typeof data.subdomain !== "string" || data.subdomain.trim() === "");
       if (typeof data.planSlug === "string") setPlanSlug(data.planSlug);
       if (data.themeAccess && typeof data.themeAccess === "object") {
         setThemeAccess(data.themeAccess as Record<string, ThemeAccess>);
@@ -429,11 +435,18 @@ export function ThemeEditor({
       setDirty(false);
     } catch (err) {
       console.error(err);
+      setLoadFailed(true);
       toast.error("Error loading theme configuration.", TOAST_OPTS);
     } finally {
       setLoading(false);
     }
   }, [configEndpoint]);
+
+  function retryLoad() {
+    setLoadFailed(false);
+    setLoading(true);
+    void loadConfig();
+  }
 
   useEffect(() => {
     void loadConfig();
@@ -555,11 +568,46 @@ export function ThemeEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, historyState, tokens, sections, sectionOrder, logoUrl]);
 
-  const [previewUrl, setPreviewUrl] = useState(computedPreviewUrl);
+  // No preview URL until the real store is known, so the iframe never loads demo content.
+  const previewState = previewSourceState({ loading, loadFailed, subdomain });
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   useEffect(() => {
+    if (previewState !== "ready") {
+      setPreviewUrl(null);
+      return;
+    }
     const timer = window.setTimeout(() => setPreviewUrl(computedPreviewUrl), 400);
     return () => window.clearTimeout(timer);
-  }, [computedPreviewUrl]);
+  }, [previewState, computedPreviewUrl]);
+
+  function renderPreviewPlaceholder(className: string) {
+    if (previewState === "error") {
+      return (
+        <div
+          role="alert"
+          className={`${className} flex flex-col items-center justify-center gap-3 p-6 text-center`}
+        >
+          <AlertTriangle className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">
+            We couldn&apos;t load your store preview. Check your connection, then try again.
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={retryLoad}>
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Try again
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div
+        role="status"
+        className={`${className} flex flex-col items-center justify-center gap-3 p-6 text-center`}
+      >
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">Loading your store preview…</p>
+      </div>
+    );
+  }
 
   function handleThemeSwitch(newCode: string) {
     if (newCode === themeCode) return;
@@ -957,16 +1005,17 @@ export function ThemeEditor({
                       } ${isEnabled ? "" : "text-muted-foreground"}`}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words leading-snug">{section.label}</span>
+                        {/* Names wrap only between words; "Hidden" sits under the name so the name keeps the full row. */}
+                        <span className="block [overflow-wrap:normal] break-normal leading-snug">{section.label}</span>
+                        {!isEnabled && (
+                          <span className="block text-[10px] text-muted-foreground">Hidden</span>
+                        )}
                         {partSubtitles[section.id] && (
                           <span className="block truncate text-xs font-normal text-muted-foreground">
                             {partSubtitles[section.id]}
                           </span>
                         )}
                       </span>
-                      {!isEnabled && (
-                        <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
-                      )}
                     </button>
                     {helpKey ? (
                       <ThemeHelpTip
@@ -1063,21 +1112,29 @@ export function ThemeEditor({
               </div>
             </div>
             <div className="flex min-h-0 flex-1 justify-center p-3 sm:p-4">
-              <iframe
-                ref={studioPreviewRef}
-                title="Theme draft preview"
-                src={previewUrl}
-                onLoad={() =>
-                  studioPreviewRef.current?.contentWindow?.postMessage(
-                    { type: "pixeo:editor:highlight", payload: { sectionId: selectedSectionId, blockId: null } },
-                    window.location.origin
-                  )
-                }
-                data-testid="theme-preview-iframe"
-                className={`h-full min-h-[560px] rounded-md border bg-white transition-all duration-200 ${
-                  previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"
-                }`}
-              />
+              {previewUrl ? (
+                <iframe
+                  ref={studioPreviewRef}
+                  title="Theme draft preview"
+                  src={previewUrl}
+                  onLoad={() =>
+                    studioPreviewRef.current?.contentWindow?.postMessage(
+                      { type: "pixeo:editor:highlight", payload: { sectionId: selectedSectionId, blockId: null } },
+                      window.location.origin
+                    )
+                  }
+                  data-testid="theme-preview-iframe"
+                  className={`h-full min-h-[560px] rounded-md border bg-white transition-all duration-200 ${
+                    previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"
+                  }`}
+                />
+              ) : (
+                renderPreviewPlaceholder(
+                  `h-full min-h-[560px] w-full rounded-md border bg-white ${
+                    previewMode === "mobile" ? "max-w-[390px]" : ""
+                  }`
+                )
+              )}
             </div>
           </section>
 
@@ -1681,16 +1738,24 @@ export function ThemeEditor({
                   </div>
                 </CardHeader>
                 <CardContent className="flex justify-center bg-muted/30 p-3 sm:p-4 rounded-b-lg">
-                  <iframe
-                    title="Theme draft preview"
-                    src={previewUrl}
-                    data-testid="theme-preview-iframe"
-                    className={`border rounded-md bg-white transition-all duration-200 ${
-                      previewMode === "mobile"
-                        ? "w-full max-w-[390px] h-[720px]"
-                        : "w-full h-[720px]"
-                    }`}
-                  />
+                  {previewUrl ? (
+                    <iframe
+                      title="Theme draft preview"
+                      src={previewUrl}
+                      data-testid="theme-preview-iframe"
+                      className={`border rounded-md bg-white transition-all duration-200 ${
+                        previewMode === "mobile"
+                          ? "w-full max-w-[390px] h-[720px]"
+                          : "w-full h-[720px]"
+                      }`}
+                    />
+                  ) : (
+                    renderPreviewPlaceholder(
+                      `border rounded-md bg-white h-[720px] ${
+                        previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"
+                      }`
+                    )
+                  )}
                 </CardContent>
               </Card>
             </>

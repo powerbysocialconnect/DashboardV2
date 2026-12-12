@@ -58,9 +58,26 @@ export function useDrawerCheckout(opts: {
   const quotedCountry = shipCountry || quote.destCountry || "";
   const needsPostcode = Boolean(quotedCountry) && quote.postcodeCountries.includes(quotedCountry.toUpperCase());
   const options: ClientShippingOption[] = quote.options;
-  const selected = options.find((o) => o.rateId === rateId) ?? options[0] ?? null;
+  // One option is selected for the shopper; with several, nothing is picked until they choose.
+  const selected = options.length === 1 ? options[0] : options.find((o) => o.rateId === rateId) ?? null;
+  const mustChoose = options.length > 1 && !selected;
   const shippingAmount = selected?.amount ?? 0;
   const grandTotal = Math.round((total + shippingAmount) * 100) / 100;
+  // A choice that is no longer on offer (country or postcode changed) is dropped, never kept silently.
+  useEffect(() => {
+    if (rateId && quote.settled && !options.some((o) => o.rateId === rateId)) setRateId("");
+  }, [rateId, quote.settled, options]);
+  // Back from Stripe can restore this page from the browser cache while still "paying".
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        payingRef.current = false;
+        setPaying(false);
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const postcodeMissing = needsPostcode && postcode.trim().length === 0;
 
   // Whatever the shopper changes after an error makes the old message stale.
@@ -129,6 +146,7 @@ export function useDrawerCheckout(opts: {
     setPostcode,
     needsPostcode,
     postcodeMissing,
+    mustChoose,
     shippingAmount,
     grandTotal,
     deliverySettled: quote.settled,

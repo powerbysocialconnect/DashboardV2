@@ -151,3 +151,15 @@ test("order record: delivery orders keep the shipping address and recipient, pic
   assert.equal(orderAddressFromSession({ customer_details: { email: "p@example.com" } }), null);
   assert.match(read("app/api/webhooks/stripe/route.ts"), /orderAddressFromSession\(fullSession/);
 });
+
+test("delivery is never picked silently, and Back from Stripe frees the buttons", () => {
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /options\.length === 1 \? options\[0\]/);
+  assert.doesNotMatch(hook, /\?\? options\[0\]/);
+  assert.match(hook, /mustChoose/);
+  assert.match(hook, /addEventListener\("pageshow"/);
+  assert.match(read("app/store/[subdomain]/product/[id]/ProductActions.tsx"), /addEventListener\("pageshow"/);
+  assert.match(read("components/themes/shared/DeliveryPicker.tsx"), /Choose a delivery option/);
+  // The headless API keeps its contract: no rate sent still means the cheapest option.
+  assert.doesNotMatch(read("lib/shipping/checkoutShipping.ts"), /SHIPPING_RATE_REQUIRED/);
+});

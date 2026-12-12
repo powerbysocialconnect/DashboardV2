@@ -24,7 +24,7 @@ export default function DeliveryPicker({
   className?: string;
 }) {
   const uid = useId();
-  const { quote, options, selected, country, needsPostcode, postcode, postcodeMissing } = checkout;
+  const { quote, options, selected, mustChoose, country, needsPostcode, postcode, postcodeMissing } = checkout;
   if (quote.nothingToShip) return null;
 
   const showCountry = quote.countries.length > 1;
@@ -76,6 +76,11 @@ export default function DeliveryPicker({
             </label>
           );
         })}
+        {mustChoose ? (
+          <p className="text-[12px] font-medium text-[var(--pc-text)]" data-testid="delivery-choose">
+            Choose a delivery option
+          </p>
+        ) : null}
       </fieldset>
     );
   } else if (selected) {

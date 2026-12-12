@@ -141,6 +141,18 @@ export default function ProductActions({
     setBuyNowLine(cartLineId(product.id, selectedVariant?.id || null, resolvedModifiers.key));
   };
 
+  // Back from Stripe can restore this page from the browser cache while the button still says "Adding...".
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setIsAdding(false);
+        setBuyNowLine(null);
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   useEffect(() => {
     if (!buyNowLine || !items.some((i) => i.id === buyNowLine)) return;
     setBuyNowLine(null);

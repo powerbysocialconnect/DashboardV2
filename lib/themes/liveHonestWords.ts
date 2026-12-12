@@ -61,7 +61,6 @@ export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
 
   // --- Hero & banner CTAs ---
   "explore skincare →": "Shop all →",
-  "explore the collection": "Shop all",
   "shop the edit": "Shop all",
   "shop skincare →": "Shop all →",
   "shop the ritual": "Shop all",
@@ -75,7 +74,6 @@ export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
   // --- Featured products headings ---
   "cabinet essentials": "Featured products",
   "pieces to live in": "Featured products",
-  "the edit": "Featured products",
 
   // --- Category grid / collection promo headings ---
   "shop by ritual": "Shop by category",
@@ -94,9 +92,7 @@ export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
   // --- Brand statements (claims / invented story) ---
   "skin that looks lit from within.": "",
   "small-batch formulas, honest ingredients, and a routine that takes minutes.": "",
-  "made to move with you": "",
   "training layers designed for studio sessions and everything after.": "",
-  "our story": "",
   "thoughtfully chosen essentials designed for everyday use.": "",
   "texture, your way": "",
   "human hair bundles and edits chosen for movement, shine and wear.": "",
@@ -106,7 +102,6 @@ export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
   "join the glow list": "Join our newsletter",
   "join the studio list": "Join our newsletter",
   "join the velune list": "Join our newsletter",
-  "good emails": "Join our newsletter",
   "early access and 10% off your first order.": "Sign up for new arrivals and store updates.",
   "sign up for our newsletter for early access to new arrivals.": "Sign up for new arrivals and store updates.",
   "new drops and studio notes, straight to your inbox.": "Sign up for new arrivals and store updates.",
@@ -174,11 +169,19 @@ export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
  * Section-specific overrides where the same sample string means something different
  * depending on section type/id (e.g. featured_products vs hero eyebrow).
  */
-const SECTION_FIELD_OVERRIDES: Record<string, Record<string, string>> = {
+export const SECTION_FIELD_OVERRIDES: Record<string, Record<string, string>> = {
   "featured_products.heading": {
     "the studio rotation": "Featured products",
     "the daily ritual": "Featured products",
     "the texture edit": "Featured products",
+    "the edit": "Featured products",
+  },
+  "brand_statement.heading": {
+    "made to move with you": "",
+    "our story": "",
+  },
+  "newsletter.heading": {
+    "good emails": "Join our newsletter",
   },
   "hero.eyebrow": {
     "the new collection": "",

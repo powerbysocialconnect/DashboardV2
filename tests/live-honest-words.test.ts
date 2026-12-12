@@ -15,7 +15,12 @@ import {
   applyLiveHonestWords,
   auditThemeDefaultsCoverage,
   getLiveSampleFieldHint,
+  normalizeSampleText,
+  resolveLiveFieldValue,
+  SAMPLE_PROMO_TILE_TITLES,
+  SAMPLE_WORD_REPLACEMENTS,
   sanitizeLiveMetadataDescription,
+  SECTION_FIELD_OVERRIDES,
 } from "../lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "../lib/themes/types";
 
@@ -370,4 +375,75 @@ test("Sable Acre live store matches exact founder rule for Test store leaked ite
   assert.equal(promo.description, "");
   assert.equal(promo.buttonLabel, "Shop all →");
   assert.equal(featured.heading, "Featured products");
+});
+
+test("Idempotency: applying the live filter twice equals once for every key and every theme", () => {
+  // Every global replacement must be a fixed point on a second pass
+  for (const [sampleKey, replacement] of Object.entries(SAMPLE_WORD_REPLACEMENTS)) {
+    const first = resolveLiveFieldValue("hero", "hero", "heading", sampleKey);
+    const second = resolveLiveFieldValue("hero", "hero", "heading", first);
+    assert.equal(
+      second,
+      first,
+      `Non-idempotent SAMPLE_WORD_REPLACEMENTS entry "${sampleKey}" -> "${first}" -> "${second}"`
+    );
+    if (replacement) {
+      assert.equal(
+        normalizeSampleText(replacement) in SAMPLE_WORD_REPLACEMENTS,
+        false,
+        `Replacement "${replacement}" for "${sampleKey}" must not itself be a key in SAMPLE_WORD_REPLACEMENTS`
+      );
+    }
+  }
+
+  // Every section-field override must be a fixed point on a second pass
+  for (const [scope, map] of Object.entries(SECTION_FIELD_OVERRIDES)) {
+    const [sectionTypeOrId, fieldKey] = scope.split(".");
+    for (const sampleKey of Object.keys(map)) {
+      const first = resolveLiveFieldValue(sectionTypeOrId, sectionTypeOrId, fieldKey, sampleKey);
+      const second = resolveLiveFieldValue(sectionTypeOrId, sectionTypeOrId, fieldKey, first);
+      assert.equal(
+        second,
+        first,
+        `Non-idempotent SECTION_FIELD_OVERRIDES[${scope}] entry "${sampleKey}" -> "${first}" -> "${second}"`
+      );
+    }
+  }
+
+  // Every promo tile replacement must be a fixed point on a second pass
+  for (const [sampleKey, replacement] of Object.entries(SAMPLE_PROMO_TILE_TITLES)) {
+    assert.equal(
+      normalizeSampleText(replacement) in SAMPLE_PROMO_TILE_TITLES,
+      false,
+      `Promo tile replacement "${replacement}" for "${sampleKey}" must not itself be a key`
+    );
+  }
+
+  // Applying applyLiveHonestWords twice across all 9 themes equals applying it once
+  for (const theme of getAllThemes()) {
+    const baked = buildDefaultThemeConfig(theme);
+    const sections = sectionsFromMap(baked.sections, theme);
+    const once = applyLiveHonestWords({ themeCode: theme.code, sections, settings: {}, isPreview: false });
+    const twice = applyLiveHonestWords({
+      themeCode: theme.code,
+      sections: once.sections,
+      settings: once.settings,
+      isPreview: false,
+    });
+    assert.deepEqual(twice, once, `[${theme.code}] applyLiveHonestWords must be idempotent`);
+  }
+});
+
+test("Generic sample phrases are scoped to their specific section fields so owner text elsewhere is untouched", () => {
+  // Replaced/hidden in their sample section fields
+  assert.equal(resolveLiveFieldValue("brand_statement", "brand_statement", "heading", "Our story"), "");
+  assert.equal(resolveLiveFieldValue("brand_statement", "brand_statement", "heading", "Made to move with you"), "");
+  assert.equal(resolveLiveFieldValue("featured_products", "featured_products", "heading", "The Edit"), "Featured products");
+  assert.equal(resolveLiveFieldValue("newsletter", "newsletter", "heading", "Good emails"), "Join our newsletter");
+
+  // Untouched when an owner writes them in other sections
+  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Our story"), "Our story");
+  assert.equal(resolveLiveFieldValue("promotional_banner", "promotional_banner", "heading", "The Edit"), "The Edit");
+  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Made to move with you"), "Made to move with you");
+  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Good emails"), "Good emails");
 });

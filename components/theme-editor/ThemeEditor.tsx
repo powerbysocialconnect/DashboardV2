@@ -530,7 +530,7 @@ export function ThemeEditor({
   function handleDiscard() {
     const saved = savedByThemeRef.current[themeCode];
     if (!saved) return;
-    if (!window.confirm("Discard your unsaved changes and go back to the last saved version?")) return;
+    if (!window.confirm("Discard your unsaved changes and go back to the last published version?")) return;
     applyHistorySnapshot(saved);
     dispatchHistory({ type: "replaceAll", snapshot: saved });
     setValidationErrors([]);
@@ -641,7 +641,7 @@ export function ThemeEditor({
     setValidationErrors([]);
     const label =
       themeDef.editableSections.find((s) => s.id === sectionId)?.label || sectionId;
-    toast.success(`Reset "${label}" to default. Click Save Changes to publish.`, TOAST_OPTS);
+    toast.success(`Reset "${label}" to default. Click Publish changes to put it on your store.`, TOAST_OPTS);
   }
 
   function moveBodySection(fromId: string, toId: string) {
@@ -706,12 +706,12 @@ export function ThemeEditor({
 
       if (res.status === 422 && Array.isArray(data.details)) {
         setValidationErrors(data.details);
-        toast.error(`Validation failed: ${data.details.length} issue(s) found.`, TOAST_OPTS);
+        toast.error(`Could not publish. ${data.details.length} issue(s) need fixing first.`, TOAST_OPTS);
         return;
       }
 
       if (!res.ok) {
-        toast.error(data.error || "Failed to save theme configuration.", TOAST_OPTS);
+        toast.error(data.error || "Could not publish your changes. Please try again.", TOAST_OPTS);
         return;
       }
 
@@ -726,11 +726,11 @@ export function ThemeEditor({
       });
       setSaved(true);
       setDirty(false);
-      toast.success("Theme configuration saved.", TOAST_OPTS);
+      toast.success("Published. Your store is updated.", TOAST_OPTS);
       window.setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error(err);
-      toast.error("Network error while saving.", TOAST_OPTS);
+      toast.error("Could not reach the server. Your changes were not published.", TOAST_OPTS);
     } finally {
       setSaving(false);
     }
@@ -821,7 +821,7 @@ export function ThemeEditor({
               variant="outline"
               onClick={handleDiscard}
               disabled={!dirty || !savedByThemeRef.current[themeCode] || saving}
-              title="Go back to the last saved version"
+              title="Go back to the last published version"
               data-testid="theme-editor-discard"
             >
               <RotateCcw className="h-4 w-4 sm:mr-2" />

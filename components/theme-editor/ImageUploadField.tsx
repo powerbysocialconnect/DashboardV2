@@ -108,7 +108,7 @@ export function ImageUploadField({
         setImgError(false);
         onChange(data.url);
         setShowLinkInput(false);
-        toast.success("Image uploaded — save changes to publish.", {
+        toast.success("Picture added. Click Publish changes to put it on your store.", {
           position: "bottom-right",
         });
       } else {

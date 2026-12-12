@@ -20,7 +20,7 @@ const STEPS = [
   {
     icon: Save,
     title: "Press Publish when you are happy",
-    body: "Your changes are saved to your store when you press Publish changes.",
+    body: "Your changes go live on your store when you press Publish changes.",
   },
 ] as const;
 

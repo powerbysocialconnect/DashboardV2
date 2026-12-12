@@ -6,7 +6,7 @@ import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
-import { resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
@@ -268,6 +268,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     <div className="space-y-3">
                       {upsellProducts.map((upsell: any) => {
                         const img = resolveImage(upsell);
+                        const upsellPrice = getCardPrice(upsell);
                         return (
                           <div
                             key={upsell.id}
@@ -287,7 +288,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                                 {upsell.name}
                               </Link>
                               <p className="text-[11px] text-[var(--pc-muted)] tabular-nums">
-                                {formatPrice(upsell.price, currency)}
+                                {formatPrice(upsellPrice.price, currency)}
+                                {upsellPrice.wasPrice !== null ? (
+                                  <s className="ml-1.5 opacity-60">{formatPrice(upsellPrice.wasPrice, currency)}</s>
+                                ) : null}
                               </p>
                             </div>
                             <button
@@ -297,7 +301,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                                   id: upsell.id,
                                   product_id: upsell.id,
                                   name: upsell.name,
-                                  price: upsell.price,
+                                  price: upsellPrice.price,
                                   image: img || "",
                                   quantity: 1,
                                 })

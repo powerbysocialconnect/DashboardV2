@@ -10,6 +10,7 @@ import {
   hasVariants,
   isOptionValueAvailable,
   isOptionValueInStock,
+  getCardPrice,
   isSoldOut,
   resolveCompareAtPrice,
   resolveImage,
@@ -898,6 +899,7 @@ export default function ProductDetailView({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {relatedProducts.map((rel: any) => {
               const relImg = resolveImage(rel);
+              const relPrice = getCardPrice(rel);
               return (
                 <div key={rel.id} className="relative">
                 <WishlistButton productId={rel.id} className="absolute right-3 top-3 z-[1]" />
@@ -918,7 +920,10 @@ export default function ProductDetailView({
                   </div>
                   <p className="mt-3 text-sm font-bold text-[var(--pc-text)]">{rel.name}</p>
                   <p className="text-sm text-[var(--pc-muted)] tabular-nums">
-                    {formatPrice(rel.price, currency)}
+                    {formatPrice(relPrice.price, currency)}
+                    {relPrice.wasPrice !== null ? (
+                      <s className="ml-2 opacity-60">{formatPrice(relPrice.wasPrice, currency)}</s>
+                    ) : null}
                   </p>
                 </Link>
                 </div>

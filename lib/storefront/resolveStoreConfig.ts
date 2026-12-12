@@ -15,7 +15,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const [productsRes, categoriesRes, resolvedMenus] = await Promise.all([
     supabase
       .from("products")
-      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+      .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
       .eq("store_id", config.store.id)
       .eq("active", true)
       .eq("visibility", "visible")

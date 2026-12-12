@@ -142,6 +142,7 @@
 .bk-kind-empty { min-height: 14px; }
 .bk-card-details { display: grid; gap: 6px; font-size: 15px; line-height: 1.18; }
 .bk-card-details b { font-size: 14px; }
+.bk-was { margin-left: 8px; font-weight: 400; opacity: 0.6; text-decoration: line-through; }
 
 /* H6 countdown banners */
 .bk-sale { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Plus, ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
+import { getCardPrice } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -33,6 +34,7 @@ function EditorialProductCard({
   const mainImage = product.image_urls?.[0] || product.images?.[0];
   const isSoldOut = product.stock !== undefined && product.stock <= 0;
   const sizes = getProductSizes(product);
+  const { price: shownPrice, wasPrice } = getCardPrice(product);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -42,7 +44,7 @@ function EditorialProductCard({
       id: product.id,
       product_id: product.id,
       name: product.name,
-      price: Number(product.price) || 0,
+      price: shownPrice,
       image: mainImage || "",
       quantity: 1,
       variant_id: null,
@@ -100,7 +102,10 @@ function EditorialProductCard({
             {product.name}
           </Link>
           <span className="text-[var(--pc-text)] font-semibold whitespace-nowrap tabular-nums">
-            {formatPrice(product.price, currency)}
+            {formatPrice(shownPrice, currency)}
+            {wasPrice !== null ? (
+              <s className="ml-1.5 font-normal text-[var(--pc-muted)]">{formatPrice(wasPrice, currency)}</s>
+            ) : null}
           </span>
         </div>
 

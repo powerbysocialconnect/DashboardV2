@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loader2, ShoppingBag, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
+import { getCardPrice } from "@/lib/commerce/productUtils";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
 import { useStoreSearch } from "./useStoreSearch";
@@ -129,6 +130,7 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                 >
                   {filteredProducts.map((product) => {
                     const thumb = product.image_urls?.[0] || product.image_url || product.images?.[0];
+                    const shown = getCardPrice(product);
                     return (
                       <Link
                         key={product.id}
@@ -154,7 +156,10 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                             {product.name}
                           </h4>
                           <p className="text-[12px] text-[var(--pc-muted)] mt-2 font-bold tabular-nums">
-                            {formatPrice(product.price, currency)}
+                            {formatPrice(shown.price, currency)}
+                            {shown.wasPrice !== null ? (
+                              <s className="ml-2 font-medium opacity-60">{formatPrice(shown.wasPrice, currency)}</s>
+                            ) : null}
                           </p>
                         </div>
                       </Link>

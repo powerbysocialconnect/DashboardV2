@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/currency";
 import {
   hasVariants,
   isProductSoldOut,
+  pickDefaultVariant,
   resolveCompareAtPrice,
   resolveImage,
   resolvePrice,
@@ -19,20 +20,6 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
-
-function pickDefaultVariant(product: any) {
-  if (!hasVariants(product)) return null;
-  const activeVariants = (product.product_variants || []).filter(
-    (v: any) => v && v.active !== false
-  );
-  if (activeVariants.length === 0) return null;
-  return (
-    activeVariants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => v.is_default) ||
-    activeVariants[0]
-  );
-}
 
 function formatVariantLabel(variant: any): string | null {
   if (!variant) return null;

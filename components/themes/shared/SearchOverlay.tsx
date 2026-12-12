@@ -3,11 +3,12 @@
 import { productPath } from "@/lib/products/handle";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
+import { useStoreSearch } from "./useStoreSearch";
 
 export interface SearchOverlayProps {
   products?: any[];
@@ -35,11 +36,15 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
     };
   }, [isSearchOpen]);
 
-  const filteredProducts =
-    query.length > 1
-      ? products
-          .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
-          .slice(0, 6)
+  // On a real store the server searches every product of this store; the editor preview and
+  // demo stores (no real store behind them) filter the sample list they were given.
+  const live = Boolean(subdomain) && !ctx?.isPreview;
+  const search = useStoreSearch(subdomain, query, live && isSearchOpen);
+  const searching = live && query.trim().length > 1;
+  const filteredProducts = live
+    ? search.items
+    : query.length > 1
+      ? products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).slice(0, 6)
       : [];
 
   const productHref = (product: { id: string; handle?: string | null }) => getStoreLink(productPath(product));
@@ -97,7 +102,29 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
             </div>
 
             <div className="w-full mt-16 md:mt-24">
-              {query.length > 1 && filteredProducts.length > 0 ? (
+              {searching && search.status === "loading" && filteredProducts.length === 0 ? (
+                <p role="status" className="flex items-center gap-3 text-left py-20 text-[14px] font-medium text-[color-mix(in_srgb,var(--pc-text)_40%,transparent)]">
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  {t.searchLoading}
+                </p>
+              ) : searching && search.status === "error" ? (
+                <div role="alert" className="py-20 text-left">
+                  <p className="text-[14px] font-medium text-[color-mix(in_srgb,var(--pc-text)_60%,transparent)]">{t.searchFailed}</p>
+                  <button
+                    type="button"
+                    onClick={search.retry}
+                    className="mt-6 min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_20%,transparent)] text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-all duration-300"
+                  >
+                    {t.searchRetry}
+                  </button>
+                </div>
+              ) : query.length > 1 && filteredProducts.length > 0 ? (
+                <div>
+                {live && search.total > 0 ? (
+                  <p role="status" aria-live="polite" className="mb-8 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)]">
+                    {search.total === 1 ? t.searchResultsCountOne : t.searchResultsCount.replace("{count}", String(search.total))}
+                  </p>
+                ) : null}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                   {filteredProducts.map((product) => {
                     const thumb = product.image_urls?.[0] || product.images?.[0];
@@ -129,7 +156,22 @@ export function SearchOverlay(props: SearchOverlayProps = {}) {
                     );
                   })}
                 </div>
-              ) : query.length > 1 ? (
+                {live && search.items.length < search.total ? (
+                  <div className="mt-10">
+                    <button
+                      type="button"
+                      onClick={search.loadMore}
+                      disabled={search.loadingMore}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_20%,transparent)] text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] transition-all duration-300 disabled:opacity-50"
+                    >
+                      {search.loadingMore ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+                      {search.moreFailed ? t.searchRetry : t.searchShowMore}
+                    </button>
+                    {search.moreFailed ? <p role="alert" className="mt-3 text-[12px] text-[var(--pc-muted)]">{t.searchFailed}</p> : null}
+                  </div>
+                ) : null}
+                </div>
+              ) : query.length > 1 && !(searching && search.status !== "ready") ? (
                 <p className="text-left py-20 text-[14px] font-medium text-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] italic">
                   {t.noProductsFoundPrefix} &ldquo;{query}&rdquo;
                 </p>

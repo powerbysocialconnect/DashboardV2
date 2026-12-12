@@ -110,7 +110,7 @@ function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode
 /** G2: header group (utility bar, logo row, category menu, announcement). */
 export default function BeautyKlubHeader() {
   const router = useRouter();
-  const { store, cartDrawerConfig, isSiteMode, products } = useStorefront();
+  const { store, cartDrawerConfig, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const { page } = useBk();
   const h = useBkSection("header");
@@ -129,8 +129,8 @@ export default function BeautyKlubHeader() {
     setSearchOpen(false);
     searchOpener.current?.focus({ preventScroll: true });
   }, []);
-  // pages that pass no products (collection, cart) hide search instead of showing "No results"
-  const showSearch = h.showSearch !== false && !isSiteMode && (products?.length ?? 0) > 0;
+  // search asks the server for this store's products, so it works on every page (collection, cart too)
+  const showSearch = h.showSearch !== false && !isSiteMode;
 
   const inner = page !== "home";
   const isProduct = page === "product";

@@ -8,7 +8,8 @@ import { productPath } from "@/lib/products/handle";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { Icon, bkMoney, categoryName, str, useBkSection } from "./shared";
 import { useCardSettings } from "./ProductCard";
-import { ShoppingBag } from "lucide-react";
+import { Loader2, ShoppingBag } from "lucide-react";
+import { useStoreSearch } from "@/components/themes/shared/useStoreSearch";
 
 const norm = (v: unknown) =>
   String(v ?? "")
@@ -27,7 +28,7 @@ const fill = (template: string, values: Record<string, string | number>) =>
  */
 export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const h = useBkSection("header");
-  const { products, categories, currency } = useStorefront();
+  const { products, categories, currency, subdomain, isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const router = useRouter();
   const card = useCardSettings();
@@ -56,10 +57,19 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
     [products, categories]
   );
 
-  const words = norm(query).split(/\s+/).filter(Boolean);
-  const hits = words.length ? index.filter((e) => words.every((w) => e.hay.includes(w))) : [];
   const max = Math.min(24, Math.max(1, Number(h.searchMaxResults) || 8));
-  const shown = hits.slice(0, max);
+  // A real store: the server searches every product of this store. The editor preview
+  // (no real store behind it) keeps filtering the sample list it was given.
+  const live = Boolean(subdomain) && !isPreview && !isSiteMode;
+  const search = useStoreSearch(String(subdomain || ""), query, live && open, max);
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  const localHits = words.length ? index.filter((e) => words.every((w) => e.hay.includes(w))) : [];
+  const serverHits = search.items.map((product: any) => ({ product, kind: categoryName(product, categories || []) }));
+  const hits = live ? serverHits : localHits;
+  const total = live ? search.total : localHits.length;
+  const shown = live ? serverHits : localHits.slice(0, max);
+  const busy = live && search.status === "loading" && shown.length === 0;
+  const failed = live && search.status === "error";
 
   useEffect(() => {
     if (!open) return;
@@ -115,10 +125,26 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
             </button>
           </form>
           <p className="bk-search-status" role="status" aria-live="polite">
-            {trimmed && hits.length ? fill(str(hits.length === 1 ? h.searchResultsTextOne || h.searchResultsText : h.searchResultsText), { count: hits.length, query: trimmed }) : ""}
+            {trimmed && !failed && total > 0 ? fill(str(total === 1 ? h.searchResultsTextOne || h.searchResultsText : h.searchResultsText), { count: total, query: trimmed }) : ""}
           </p>
           <div className="bk-search-results" id={resultsId}>
-            {trimmed && hits.length === 0 ? (
+            {busy ? (
+              <p className="bk-search-state" role="status">
+                <Loader2 className="bk-search-spin" aria-hidden="true" />
+                Searching...
+              </p>
+            ) : null}
+            {failed ? (
+              <div className="bk-search-empty" role="alert">
+                <p>Search is not working right now.</p>
+                <div className="bk-search-more">
+                  <button type="button" onClick={search.retry}>
+                    Try again
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {trimmed && !busy && !failed && (live ? search.status === "ready" && search.total === 0 : hits.length === 0) ? (
               <div className="bk-search-empty">
                 <p>{fill(str(h.searchEmptyText), { query: trimmed })}</p>
                 {h.searchEmptyHint ? <small>{str(h.searchEmptyHint)}</small> : null}
@@ -150,6 +176,14 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
                   );
                 })}
               </ul>
+            ) : null}
+            {live && !failed && search.items.length < search.total ? (
+              <div className="bk-search-more">
+                <button type="button" onClick={search.loadMore} disabled={search.loadingMore}>
+                  {search.loadingMore ? <Loader2 className="bk-search-spin" aria-hidden="true" /> : null}
+                  {search.moreFailed ? "Try again" : "Show more results"}
+                </button>
+              </div>
             ) : null}
           </div>
         </div>

@@ -29,6 +29,7 @@ export function isOnSale(product: any, now: Date = new Date()): boolean {
       v &&
       v.active !== false &&
       getEffectivePrice(
+        // a variant without its own compare-at price falls back to the product's
         { price: v.price ?? product.price, compare_at_price: v.compare_at_price ?? product.compare_at_price, sale_price: v.sale_price, ...window },
         now
       ).onSale

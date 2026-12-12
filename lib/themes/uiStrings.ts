@@ -20,6 +20,13 @@ export interface UIStrings {
   searchProducts: string;
   searchPlaceholder: string;
   noProductsFoundPrefix: string;
+  searchLoading: string;
+  searchFailed: string;
+  searchRetry: string;
+  searchShowMore: string;
+  /** "{count}" is replaced by the number of matches. */
+  searchResultsCount: string;
+  searchResultsCountOne: string;
   suggestions: string;
   defaultSuggestions: string[];
 
@@ -64,6 +71,12 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   searchProducts: "Search Products",
   searchPlaceholder: "TYPE TO SEARCH...",
   noProductsFoundPrefix: "No products found for",
+  searchLoading: "Searching...",
+  searchFailed: "Search is not working right now.",
+  searchRetry: "Try again",
+  searchShowMore: "Show more results",
+  searchResultsCount: "{count} results",
+  searchResultsCountOne: "1 result",
   suggestions: "Suggestions",
   defaultSuggestions: ["Latest Collections", "Accessories", "New Drops", "Essentials"],
 

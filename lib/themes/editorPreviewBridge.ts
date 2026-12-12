@@ -44,11 +44,27 @@ export interface EditorInlineEditMessage {
  */
 export function isEditorPreviewContext(
   isPreview: boolean,
-  win?: { self?: unknown; top?: unknown; location?: { search?: string } } | null
+  win?: {
+    self?: unknown;
+    top?: unknown;
+    parent?: { location?: { origin?: string } };
+    location?: { origin?: string; search?: string };
+  } | null
 ): boolean {
   const w = win ?? (typeof window !== "undefined" ? window : null);
   if (!w) return false;
   if (w.self === w.top) return false;
+
+  // Require the parent frame to be strictly same-origin; cross-origin iframes throw
+  // on parent.location.origin and must never activate editor controls.
+  try {
+    const ownOrigin = w.location?.origin;
+    const parentOrigin = w.parent?.location?.origin;
+    if (!ownOrigin || !parentOrigin || parentOrigin !== ownOrigin) return false;
+  } catch {
+    return false;
+  }
+
   if (isPreview) return true;
   const search = w.location?.search || "";
   if (!search) return false;

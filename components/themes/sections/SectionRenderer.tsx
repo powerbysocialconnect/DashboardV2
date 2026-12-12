@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { PageSection } from "@/types/database";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { HeroSection } from "./hero/index";
 import { FeaturedProductsSection } from "./featured_products/index";
 import { CategoryGridSection } from "./category_grid/index";
@@ -36,6 +37,7 @@ export function SectionRenderer({
   currency?: string;
   subdomain?: string;
 }) {
+  const ctx = useStorefrontOptional();
   if (!section || section.enabled === false) return null;
 
   let content: React.ReactNode = null;
@@ -115,12 +117,13 @@ export function SectionRenderer({
   }
 
   const sectionId = String(section.id || section.type || "").trim();
-  if (!sectionId) return <>{content}</>;
+  if (!ctx?.isPreview || !sectionId) return <>{content}</>;
 
   return (
     <div
       data-editor-section={sectionId}
       data-editor-label={typeof section.label === "string" ? section.label : undefined}
+      style={{ display: "contents" }}
     >
       {content}
     </div>

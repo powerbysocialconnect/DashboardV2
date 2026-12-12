@@ -262,14 +262,25 @@ export function ThemeFrame({
           >
             {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
-              <div data-editor-section={announcementBarSection.id || "announcement_bar"}>
+              isPreview ? (
+                <div
+                  data-editor-section={announcementBarSection.id || "announcement_bar"}
+                  style={{ display: "contents" }}
+                >
+                  <AnnouncementBarSection section={announcementBarSection} />
+                </div>
+              ) : (
                 <AnnouncementBarSection section={announcementBarSection} />
-              </div>
+              )
             ) : null}
             {HeaderComponent ? (
-              <div data-editor-section="header">
+              isPreview ? (
+                <div data-editor-section="header" style={{ display: "contents" }}>
+                  <HeaderComponent />
+                </div>
+              ) : (
                 <HeaderComponent />
-              </div>
+              )
             ) : null}
             {!isSiteMode &&
               cartDrawerConfig.cartType !== "page" &&
@@ -278,11 +289,15 @@ export function ThemeFrame({
             <NavSidebar />
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? (
-              <div data-editor-section="footer">
+              isPreview ? (
+                <div data-editor-section="footer" style={{ display: "contents" }}>
+                  <FooterComponent />
+                </div>
+              ) : (
                 <FooterComponent />
-              </div>
+              )
             ) : null}
-            <EditorPreviewBridge isPreview={Boolean(isPreview)} themeDef={themeDef} />
+            {isPreview ? <EditorPreviewBridge isPreview={true} themeDef={themeDef} /> : null}
           </div>
         </UIProvider>
       </CartProvider>

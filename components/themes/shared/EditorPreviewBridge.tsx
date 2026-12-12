@@ -24,7 +24,12 @@ function measureSectionBox(
   themeDef?: ThemeDefinition | null
 ): OverlayBox | null {
   if (!sectionEl) return null;
-  const rect = sectionEl.getBoundingClientRect();
+  let rect = sectionEl.getBoundingClientRect();
+  // Wrappers use display:contents so sticky headers and flex/grid layouts are never disrupted.
+  // Measure the first rendered child element when the wrapper itself has a zero box.
+  if (rect.width <= 0 && rect.height <= 0 && sectionEl.firstElementChild) {
+    rect = sectionEl.firstElementChild.getBoundingClientRect();
+  }
   if (rect.width <= 0 || rect.height <= 0) return null;
   const sectionId = sectionEl.getAttribute("data-editor-section") || "";
   if (!sectionId) return null;

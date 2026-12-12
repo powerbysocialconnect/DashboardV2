@@ -8,16 +8,77 @@ import {
   isEditorPreviewContext,
 } from "../lib/themes/editorPreviewBridge";
 
-test("isEditorPreviewContext never activates on a live store or top-level preview tab", () => {
+test("isEditorPreviewContext never activates on a live store, top-level tab, or cross-origin iframe", () => {
+  const origin = "http://localhost:5423";
   const sameWin = {};
-  assert.equal(isEditorPreviewContext(false, { self: sameWin, top: sameWin, location: { search: "" } }), false);
-  assert.equal(isEditorPreviewContext(true, { self: sameWin, top: sameWin, location: { search: "?editor=1" } }), false);
+  assert.equal(
+    isEditorPreviewContext(false, {
+      self: sameWin,
+      top: sameWin,
+      parent: { location: { origin } },
+      location: { origin, search: "" },
+    }),
+    false
+  );
+  assert.equal(
+    isEditorPreviewContext(true, {
+      self: sameWin,
+      top: sameWin,
+      parent: { location: { origin } },
+      location: { origin, search: "?editor=1" },
+    }),
+    false
+  );
 
-  const iframeWin = { self: {}, top: {} };
-  assert.equal(isEditorPreviewContext(false, { ...iframeWin, location: { search: "" } }), false);
-  assert.equal(isEditorPreviewContext(true, { ...iframeWin, location: { search: "" } }), true);
-  assert.equal(isEditorPreviewContext(false, { ...iframeWin, location: { search: "?editor=1" } }), true);
-  assert.equal(isEditorPreviewContext(false, { ...iframeWin, location: { search: "?previewDraft=1" } }), true);
+  // Same-origin iframe
+  const sameOriginIframe = {
+    self: {},
+    top: {},
+    parent: { location: { origin } },
+  };
+  assert.equal(
+    isEditorPreviewContext(false, { ...sameOriginIframe, location: { origin, search: "" } }),
+    false
+  );
+  assert.equal(
+    isEditorPreviewContext(true, { ...sameOriginIframe, location: { origin, search: "" } }),
+    true
+  );
+  assert.equal(
+    isEditorPreviewContext(false, { ...sameOriginIframe, location: { origin, search: "?editor=1" } }),
+    true
+  );
+  assert.equal(
+    isEditorPreviewContext(false, {
+      ...sameOriginIframe,
+      location: { origin, search: "?previewDraft=1" },
+    }),
+    true
+  );
+
+  // Cross-origin iframe (parent origin differs or throws SecurityError) must stay OFF even with ?editor=1
+  assert.equal(
+    isEditorPreviewContext(true, {
+      self: {},
+      top: {},
+      parent: { location: { origin: "https://attacker.example" } },
+      location: { origin, search: "?editor=1" },
+    }),
+    false
+  );
+  assert.equal(
+    isEditorPreviewContext(false, {
+      self: {},
+      top: {},
+      parent: {
+        get location(): { origin?: string } {
+          throw new Error("Blocked a frame with origin");
+        },
+      },
+      location: { origin, search: "?editor=1" },
+    }),
+    false
+  );
 });
 
 test("buildEditorSelectMessage matches ThemeEditor pixeo:editor:select contract", () => {

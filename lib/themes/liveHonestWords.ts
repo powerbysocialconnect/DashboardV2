@@ -5,14 +5,19 @@
  * - Demo (/theme-preview/*) and Theme Editor preview (isPreview === true):
  *   returns sections, settings, cart, and product-page configs unchanged.
  * - Live store (isPreview === false):
- *   replaces untouched sample strings field-by-field with neutral honest copy
- *   (or "" for claims / invented products / taglines), hides any bar or strip
- *   that ends up empty, and keeps demo photos and layout intact.
- *   Owner-written text is never altered.
+ *   matches ONLY untouched sample strings/items that belong to that exact
+ *   (themeCode, section, field) — current or retired defaults — never words
+ *   from another theme or field. List items must match as a whole item (title,
+ *   subtitle/text, link, image/icon); if the owner edited any part, the item is
+ *   kept. Paired headings (e.g. brand_statement.heading) are kept when the
+ *   owner wrote their own body. Any field confirmed via "Use these words"
+ *   (`section._confirmedSamples`) is always kept untouched.
  */
 import { getThemeByCode } from "./registry";
 import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
+
+export const CONFIRMED_SAMPLES_KEY = "_confirmedSamples";
 
 export function normalizeSampleText(value: unknown): string {
   return String(value ?? "")
@@ -23,283 +28,597 @@ export function normalizeSampleText(value: unknown): string {
     .toLowerCase();
 }
 
-/**
- * Known sample strings (current defaults + retired git-history defaults + showcase copy)
- * mapped to their honest live-store replacement ("" means hide/omit the line).
- */
-export const SAMPLE_WORD_REPLACEMENTS: Record<string, string> = {
-  // --- Hero eyebrows (invented collections / capsules / lookbooks) ---
-  "the bathing cabinet": "",
-  "the slow wardrobe": "",
-  "the studio rotation": "",
-  "the daily ritual": "",
-  "the texture edit": "",
-  "the lookbook": "",
-  "independent spirit, always": "",
+export function normalizeThemeCode(themeCode?: string | null): string {
+  return String(themeCode ?? "").trim().toLowerCase();
+}
 
-  // --- Hero & campaign banner headlines (demo / retired) ---
-  "a quieter kind of care.": "The new collection",
-  "ease into the everyday.": "The new collection",
-  "find your own pace.": "The new collection",
-  "a softer start.": "The new collection",
-  "glow, gently.": "The new collection",
-  "new season collection.": "The new collection",
-  "hair with presence.": "The new collection",
-  "the legacy capsule": "The new collection",
-  "field notes": "Explore the collection",
-  "creator's club vol. 3": "New season",
+export function getConfirmedSamples(obj: unknown): string[] {
+  if (!obj || typeof obj !== "object") return [];
+  const raw = (obj as Record<string, unknown>)[CONFIRMED_SAMPLES_KEY];
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+}
 
-  // --- Hero subheadings (invented product/category descriptions) ---
-  "daily care for face and hands.": "",
-  "linen layers in clay, sage and stone.": "",
-  "a high-rise training layer with a soft matte finish.": "",
-  "a milky serum for a dewy finish.": "",
-  "golden skincare for a luminous, lasting finish.": "",
-  "explore our latest arrivals and signature pieces.": "",
-  "a glossy s-wave with movement from root to tip.": "",
-  "thoughtfully crafted pieces designed to elevate your everyday ritual.": "",
+export function isFieldConfirmed(obj: unknown, fieldKey: string): boolean {
+  return getConfirmedSamples(obj).includes(fieldKey);
+}
 
-  // --- Hero & banner CTAs ---
-  "explore skincare →": "Shop all →",
-  "shop the edit": "Shop all",
-  "shop skincare →": "Shop all →",
-  "shop the ritual": "Shop all",
-  "shop the ritual →": "Shop all →",
-  "shop layers →": "Shop all →",
-  "shop collection →": "Shop all →",
-  "shop dune →": "Shop all →",
-  "explore the edit": "Shop all",
-  "discover the collection": "Shop all",
+// ─── Strictly theme -> section -> field scalar rules ─────────────────────────
+// Keyed as: THEME_SCALAR_RULES[themeCode][sectionIdOrType][fieldKey][normalizedSample] = replacement
+// Empty string "" means hide/omit the line on a live store.
 
-  // --- Featured products headings ---
-  "cabinet essentials": "Featured products",
-  "pieces to live in": "Featured products",
+export type ThemeScalarRuleMap = Record<
+  string,
+  Record<string, Record<string, Record<string, string>>>
+>;
 
-  // --- Category grid / collection promo headings ---
-  "shop by ritual": "Shop by category",
-  "shop by step": "Explore the collection",
+export const THEME_SCALAR_RULES: ThemeScalarRuleMap = {
+  core: {},
 
-  // --- Promotional banner / image_text (current + retired) ---
-  "featured ritual": "Explore the collection",
-  "the dune ritual": "Explore the collection",
-  "daily essentials chosen for calm, considered routines.": "",
-  "massage dune barrier cream onto freshly cleansed skin.": "",
-  "light layers for cooler mornings": "Explore the collection",
-  "start with the field day jacket.": "",
-  "the evening routine": "Explore the collection",
-  "cleanse, then smooth on a pump of petal milk.": "",
+  northform: {
+    announcement_bar: {
+      text: {
+        "complimentary uk delivery on orders over £75": "",
+        "free delivery on qualifying orders": "",
+        "10% off your first order when you spend £100": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the new collection": "" },
+      overlayHeading: { "the legacy capsule": "The new collection" },
+      ctaLabel: { "shop the edit": "Shop all" },
+    },
+    campaign_banner_2: {
+      eyebrow: { "the lookbook": "" },
+      overlayHeading: { "field notes": "Explore the collection" },
+      ctaLabel: { "explore the edit": "Shop all" },
+    },
+    campaign_banner_3: {
+      eyebrow: { "independent spirit, always": "" },
+      overlayHeading: { "creator's club vol. 3": "New season" },
+      ctaLabel: { "discover the collection": "Shop all" },
+    },
+  },
 
-  // --- Brand statements (claims / invented story) ---
-  "skin that looks lit from within.": "",
-  "small-batch formulas, honest ingredients, and a routine that takes minutes.": "",
-  "training layers designed for studio sessions and everything after.": "",
-  "thoughtfully chosen essentials designed for everyday use.": "",
-  "texture, your way": "",
-  "human hair bundles and edits chosen for movement, shine and wear.": "",
-  '"elevated quality, crafted for daily life"': "",
+  sableacre: {
+    announcement_bar: {
+      text: {
+        "new seasonal edit available now": "",
+        "complimentary uk delivery on orders over £75": "",
+        "free delivery on qualifying orders": "",
+        "complimentary uk delivery on qualifying orders": "",
+        "complimentary shipping on qualifying orders": "",
+      },
+      marqueeSecondText: {
+        "easy returns": "",
+        "free delivery on qualifying orders": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the bathing cabinet": "" },
+      overlayHeading: { "a quieter kind of care.": "The new collection" },
+      overlaySubheading: { "daily care for face and hands.": "" },
+      ctaLabel: { "explore skincare →": "Shop all →" },
+    },
+    category_grid: {
+      heading: { "shop by ritual": "Shop by category" },
+    },
+    promotional_banner: {
+      heading: {
+        "featured ritual": "Explore the collection",
+        "the dune ritual": "Explore the collection",
+      },
+      description: {
+        "daily essentials chosen for calm, considered routines.": "",
+        "massage dune barrier cream onto freshly cleansed skin.": "",
+      },
+      buttonLabel: {
+        "shop collection →": "Shop all →",
+        "shop dune →": "Shop all →",
+      },
+    },
+    featured_products: {
+      heading: { "cabinet essentials": "Featured products" },
+    },
+    newsletter: {
+      heading: { "good emails": "Join our newsletter" },
+      quote: { "creams, oils and cleansers for everyday use.": "" },
+    },
+    social_gallery: {
+      instagramHandle: { "@sableacre": "" },
+    },
+    footer: {
+      brandDescription: {
+        "creams, oils and cleansers for everyday use.\nunited kingdom · gbp": "",
+        "collection updates\nunited kingdom · gbp": "",
+      },
+    },
+  },
 
-  // --- Newsletter headings, subheadings, quotes ---
-  "join the glow list": "Join our newsletter",
-  "join the studio list": "Join our newsletter",
-  "join the velune list": "Join our newsletter",
-  "early access and 10% off your first order.": "Sign up for new arrivals and store updates.",
-  "sign up for our newsletter for early access to new arrivals.": "Sign up for new arrivals and store updates.",
-  "new drops and studio notes, straight to your inbox.": "Sign up for new arrivals and store updates.",
-  "new textures and care notes, straight to your inbox.": "Sign up for new arrivals and store updates.",
-  "natural textures, relaxed cuts and earthy tones.": "",
-  "a simple routine for mornings and evenings.": "",
-  "creams, oils and cleansers for everyday use.": "",
+  morrowfen: {
+    announcement_bar: {
+      text: {
+        "free delivery on qualifying orders": "",
+        "complimentary uk delivery on orders over £75": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the slow wardrobe": "" },
+      overlayHeading: { "ease into the everyday.": "The new collection" },
+      overlaySubheading: { "linen layers in clay, sage and stone.": "" },
+    },
+    featured_products: {
+      heading: { "pieces to live in": "Featured products" },
+    },
+    promotional_banner: {
+      heading: { "light layers for cooler mornings": "Explore the collection" },
+      description: { "start with the field day jacket.": "" },
+      buttonLabel: { "shop layers →": "Shop all →" },
+    },
+    newsletter: {
+      quote: { "natural textures, relaxed cuts and earthy tones.": "" },
+    },
+    footer: {
+      brandDescription: { "collection updates\nunited kingdom · gbp": "" },
+    },
+  },
 
-  // --- Social gallery headings & retired handles ---
-  "glow with us": "Follow us",
-  "in the studio": "Follow us",
-  "worn by you": "Follow us",
-  "@sableacre": "",
-  "sample handle for the demo.": "",
+  glowing: {
+    announcement_bar: {
+      text: {
+        "free delivery on qualifying orders": "",
+        "free uk delivery on orders over £60": "",
+      },
+    },
+    hero: {
+      overlayHeading: { "glow, gently.": "The new collection" },
+      overlaySubheading: { "golden skincare for a luminous, lasting finish.": "" },
+      ctaLabel: { "shop the ritual": "Shop all" },
+    },
+    brand_statement: {
+      heading: { "skin that looks lit from within.": "" },
+      body: {
+        "small-batch formulas, honest ingredients, and a routine that takes minutes.": "",
+      },
+    },
+    featured_products: {
+      heading: { "the edit": "Featured products" },
+    },
+    social_gallery: {
+      heading: { "glow with us": "Follow us" },
+    },
+    newsletter: {
+      heading: { "join the glow list": "Join our newsletter" },
+      subheading: {
+        "early access and 10% off your first order.":
+          "Sign up for new arrivals and store updates.",
+      },
+    },
+  },
 
-  // --- Footer sample descriptions, brand names, app cards, copyright ---
-  "collection updates\nunited kingdom · gbp": "",
-  "creams, oils and cleansers for everyday use.\nunited kingdom · gbp": "",
-  "find the cleansers, treatments and everyday essentials that earn their place on your shelf.\nbuild a routine that suits your skin, from the first cleanse to the last layer.": "",
-  "download our app to keep up with the latest news": "",
-  "beauty klub": "",
-  "beauty klub online skincare store": "",
-  "© beauty klub": "",
-  "london, manchester, edinburgh": "",
+  motion: {
+    announcement_bar: {
+      text: {
+        "welcome to the studio": "",
+        "complimentary uk delivery on orders over £75": "",
+        "free delivery on qualifying orders": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the studio rotation": "" },
+      overlayHeading: { "find your own pace.": "The new collection" },
+      overlaySubheading: { "a high-rise training layer with a soft matte finish.": "" },
+      ctaLabel: { "shop the edit": "Shop all" },
+    },
+    featured_products: {
+      heading: { "the studio rotation": "Featured products" },
+    },
+    brand_statement: {
+      heading: { "made to move with you": "" },
+      body: {
+        "training layers designed for studio sessions and everything after.": "",
+      },
+    },
+    newsletter: {
+      heading: { "join the studio list": "Join our newsletter" },
+      subheading: {
+        "new drops and studio notes, straight to your inbox.":
+          "Sign up for new arrivals and store updates.",
+      },
+    },
+    social_gallery: {
+      heading: { "in the studio": "Follow us" },
+    },
+  },
 
-  // --- Beauty Klub shelves, countdown, pairings, skincare-specific labels ---
-  "serums & treatments": "Featured",
-  "explore serums & treatments": "View all",
-  "hair & scalp": "More to explore",
-  "explore hair & scalp": "View all",
-  "body care": "Collection",
-  "explore body care": "View all",
-  "explore new": "View all",
-  "left until the end of the sale": "",
-  "explore the perfect pairings": "You may also like",
-  "explore explore the perfect pairings": "View all",
-  "perfect pairings": "You may also like",
-  "skincare": "Shop",
-  "skincare categories": "Categories",
-  "{count} formulas": "{count} options",
-  "formula and stock": "Options and stock",
-  "available formulas": "Available options",
-  "formula": "Option",
-  "open frosted skincare cream jar with a champagne-gold lid": "",
-  "skincare bottles on pink plinths": "",
-  "close-up portrait of two skincare models": "",
-  "smoothing serum onto cheek": "",
+  rosethimble: {
+    announcement_bar: {
+      text: {
+        "welcome to the ritual": "",
+        "complimentary uk delivery on orders over £75": "",
+        "free delivery on qualifying orders": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the daily ritual": "" },
+      overlayHeading: { "a softer start.": "The new collection" },
+      overlaySubheading: { "a milky serum for a dewy finish.": "" },
+      ctaLabel: { "shop skincare →": "Shop all →" },
+    },
+    collection_promo: {
+      heading: { "shop by step": "Explore the collection" },
+    },
+    featured_products: {
+      heading: { "the daily ritual": "Featured products" },
+    },
+    image_text: {
+      imageAlt: { "smoothing serum onto cheek": "" },
+      heading: { "the evening routine": "Explore the collection" },
+      body: { "cleanse, then smooth on a pump of petal milk.": "" },
+      ctaLabel: { "shop the ritual →": "Shop all →" },
+    },
+    newsletter: {
+      quote: { "a simple routine for mornings and evenings.": "" },
+    },
+    footer: {
+      brandDescription: { "collection updates\nunited kingdom · gbp": "" },
+    },
+  },
 
-  // --- Beauty Klub retired showcase accordion sample bodies ---
-  "ceramides, squalane and oat lipids.": "",
-  "massage a small amount into clean skin morning and evening.": "",
-  "50 ml | 1.7 fl. oz.": "",
+  velune: {
+    announcement_bar: {
+      text: {
+        "new seasonal edit available now": "",
+        "complimentary uk delivery on orders over £75": "",
+        "free delivery on qualifying orders": "",
+      },
+    },
+    hero: {
+      eyebrow: { "the texture edit": "" },
+      overlayHeading: {
+        "new season collection.": "The new collection",
+        "hair with presence.": "The new collection",
+      },
+      overlaySubheading: {
+        "explore our latest arrivals and signature pieces.": "",
+        "a glossy s-wave with movement from root to tip.": "",
+      },
+      ctaLabel: { "shop the edit": "Shop all" },
+    },
+    featured_products: {
+      heading: { "the texture edit": "Featured products" },
+    },
+    brand_statement: {
+      heading: {
+        "our story": "",
+        "texture, your way": "",
+      },
+      body: {
+        "thoughtfully chosen essentials designed for everyday use.": "",
+        "human hair bundles and edits chosen for movement, shine and wear.": "",
+      },
+    },
+    newsletter: {
+      heading: { "join the velune list": "Join our newsletter" },
+      subheading: {
+        "new textures and care notes, straight to your inbox.":
+          "Sign up for new arrivals and store updates.",
+      },
+    },
+    social_gallery: {
+      heading: { "worn by you": "Follow us" },
+    },
+  },
 
-  // --- Cart drawer sample headings & UK/complimentary delivery wording ---
-  "complete the ritual": "You may also like",
-  "complete the edit": "You may also like",
-  "complimentary uk delivery unlocked": "Free delivery unlocked",
-  "complimentary delivery unlocked": "Free delivery unlocked",
-  "{amount} away from complimentary uk delivery": "{amount} away from free delivery",
-  "{amount} away from complimentary delivery": "{amount} away from free delivery",
-  "easy returns": "",
+  "beauty-klub": {
+    announcement_bar: {
+      text: { "free delivery on your first order": "" },
+    },
+    hero_wordmark: {
+      imageAlt: { "open frosted skincare cream jar with a champagne-gold lid": "" },
+    },
+    category_circles: {
+      ariaLabel: { "skincare categories": "Categories" },
+    },
+    shelf_new: {
+      viewAllLabel: { "explore new": "View all" },
+    },
+    shelf_serums: {
+      title: { "serums & treatments": "Featured" },
+      viewAllLabel: { "explore serums & treatments": "View all" },
+    },
+    countdown_banners: {
+      caption: { "left until the end of the sale": "" },
+    },
+    shelf_hair: {
+      title: { "hair & scalp": "More to explore" },
+      viewAllLabel: { "explore hair & scalp": "View all" },
+    },
+    shelf_body: {
+      title: { "body care": "Collection" },
+      viewAllLabel: { "explore body care": "View all" },
+    },
+    product_card: {
+      swatchesLabel: { "{count} formulas": "{count} options" },
+    },
+    product_main: {
+      formulaAriaLabel: { "formula and stock": "Options and stock" },
+      swatchesAriaLabel: { "available formulas": "Available options" },
+      swatchLabel: { formula: "Option" },
+    },
+    pairings: {
+      title: { "explore the perfect pairings": "You may also like" },
+      viewAllLabel: { "explore explore the perfect pairings": "View all" },
+    },
+    cart_drawer: {
+      pairingsTitle: { "perfect pairings": "You may also like" },
+    },
+    footer: {
+      brandDescription: {
+        "find the cleansers, treatments and everyday essentials that earn their place on your shelf.\nbuild a routine that suits your skin, from the first cleanse to the last layer.":
+          "",
+      },
+      appText: { "download our app to keep up with the latest news": "" },
+      cityOptions: { "london, manchester, edinburgh": "" },
+      brandName: { "beauty klub": "" },
+      copyrightText: { "© beauty klub": "" },
+    },
+  },
 };
 
-/**
- * Section-specific overrides where the same sample string means something different
- * depending on section type/id (e.g. featured_products vs hero eyebrow).
- */
-export const SECTION_FIELD_OVERRIDES: Record<string, Record<string, string>> = {
-  "featured_products.heading": {
-    "the studio rotation": "Featured products",
-    "the daily ritual": "Featured products",
-    "the texture edit": "Featured products",
-    "the edit": "Featured products",
+// ─── Whole-item list sample rules (scoped per theme) ─────────────────────────
+
+interface SampleServiceFeatureItem {
+  title: string;
+  subtitle: string;
+  icon: string;
+}
+
+export const THEME_SERVICE_FEATURE_SAMPLES: Record<string, SampleServiceFeatureItem[]> = {
+  glowing: [
+    // Current defaults
+    { title: "free delivery", subtitle: "on qualifying orders", icon: "" },
+    { title: "fast dispatch", subtitle: "tracked shipping", icon: "" },
+    { title: "quality checked", subtitle: "small-batch care", icon: "" },
+    { title: "dedicated support", subtitle: "here to help", icon: "" },
+    // Retired defaults (6103863)
+    { title: "30-day returns", subtitle: "no questions", icon: "" },
+    { title: "dermatologist tested", subtitle: "gentle on skin", icon: "" },
+    { title: "cruelty free", subtitle: "always", icon: "" },
+  ],
+  morrowfen: [
+    { title: "uk delivery", subtitle: "", icon: "" },
+    { title: "easy returns", subtitle: "", icon: "" },
+    { title: "shop the collection", subtitle: "", icon: "" },
+  ],
+  motion: [
+    { title: "studio sessions", subtitle: "", icon: "" },
+    { title: "everyday layers", subtitle: "", icon: "" },
+    { title: "shop the collection", subtitle: "", icon: "" },
+  ],
+  northform: [
+    { title: "new arrivals", subtitle: "", icon: "" },
+    { title: "shop the collection", subtitle: "", icon: "" },
+  ],
+  rosethimble: [
+    { title: "cleanse", subtitle: "", icon: "" },
+    { title: "hydrate", subtitle: "", icon: "" },
+    { title: "gentle", subtitle: "", icon: "" },
+    { title: "moisturise", subtitle: "", icon: "" },
+    // Retired defaults (6103863)
+    { title: "complimentary uk delivery over £75", subtitle: "", icon: "" },
+    { title: "free delivery", subtitle: "", icon: "" },
+  ],
+  sableacre: [
+    // Current defaults
+    { title: "the collection", subtitle: "", icon: "" },
+    { title: "curated edit", subtitle: "", icon: "" },
+    { title: "shop the collection", subtitle: "", icon: "" },
+    // Retired defaults
+    { title: "uk delivery", subtitle: "", icon: "" },
+    { title: "easy returns", subtitle: "", icon: "" },
+    { title: "small-batch care", subtitle: "", icon: "" },
+  ],
+  velune: [
+    { title: "curated edit", subtitle: "", icon: "" },
+    { title: "new arrivals", subtitle: "", icon: "" },
+    { title: "shop the collection", subtitle: "", icon: "" },
+  ],
+};
+
+interface SamplePromoTileRule {
+  match: {
+    title: string;
+    eyebrow?: string;
+    buttonLabel?: string;
+    buttonLink?: string;
+    image?: string;
+  };
+  replace: {
+    title: string;
+    eyebrow?: string;
+  };
+}
+
+export const THEME_PROMO_TILE_RULES: Record<string, SamplePromoTileRule[]> = {
+  glowing: [
+    {
+      match: {
+        title: "brighten",
+        eyebrow: "the morning ritual",
+        buttonLabel: "",
+        buttonLink: "/collections/all",
+        image: "/themes/glowing/lifestyle.jpg",
+      },
+      replace: { title: "New arrivals", eyebrow: "" },
+    },
+    {
+      match: {
+        title: "restore",
+        eyebrow: "the evening ritual",
+        buttonLabel: "",
+        buttonLink: "/collections/all",
+        image: "/themes/glowing/social-3.jpg",
+      },
+      replace: { title: "Featured", eyebrow: "" },
+    },
+    {
+      match: {
+        title: "the ritual set",
+        eyebrow: "gifting",
+        buttonLabel: "",
+        buttonLink: "/collections/all",
+        image: "/themes/glowing/product-4.jpg",
+      },
+      replace: { title: "Shop all", eyebrow: "" },
+    },
+  ],
+  motion: [
+    {
+      match: { title: "collection 1", buttonLabel: "shop now", buttonLink: "/collections/all", image: "" },
+      replace: { title: "New arrivals" },
+    },
+    {
+      match: { title: "collection 2", buttonLabel: "shop now", buttonLink: "/collections/all", image: "" },
+      replace: { title: "Shop all" },
+    },
+  ],
+  velune: [
+    {
+      match: { title: "collection 1", buttonLabel: "shop now", buttonLink: "/collections/all", image: "" },
+      replace: { title: "New arrivals" },
+    },
+    {
+      match: { title: "collection 2", buttonLabel: "shop now", buttonLink: "/collections/all", image: "" },
+      replace: { title: "Shop all" },
+    },
+  ],
+  rosethimble: [
+    {
+      match: { title: "cleanse →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat1.jpg" },
+      replace: { title: "New arrivals →" },
+    },
+    {
+      match: { title: "treat →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat2.jpg" },
+      replace: { title: "Featured →" },
+    },
+    {
+      match: { title: "moisturise →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat3.jpg" },
+      replace: { title: "Essentials →" },
+    },
+    {
+      match: { title: "find your routine →", buttonLabel: "", buttonLink: "/collections/all", image: "/themes/rosethimble/cat4.jpg" },
+      replace: { title: "Shop all →" },
+    },
+  ],
+};
+
+// Beauty Klub whole-item list samples
+const BK_SAMPLE_CATEGORY_CIRCLES = [
+  { label: "cleansers", image: "/themes/beauty-klub/category-1.webp", url: "/#new" },
+  { label: "serums", image: "/themes/beauty-klub/category-2.webp", url: "/#serums" },
+  { label: "moisturizers", image: "/themes/beauty-klub/category-3.webp", url: "/#new" },
+  { label: "spf", image: "/themes/beauty-klub/category-4.webp", url: "/#new" },
+  { label: "masks", image: "/themes/beauty-klub/category-5.webp", url: "/#new" },
+  { label: "eye care", image: "/themes/beauty-klub/category-6.webp", url: "/#new" },
+  { label: "body care", image: "/themes/beauty-klub/category-7.webp", url: "/#body" },
+];
+
+const BK_SAMPLE_BRANDS = [
+  { text: "nacre", logo: "", url: "/#new" },
+  { text: "fieldwork", logo: "", url: "/#new" },
+  { text: "soft form", logo: "", url: "/#new" },
+  { text: "june & coast", logo: "", url: "/#new" },
+  { text: "amberlab", logo: "", url: "/#new" },
+  { text: "good hour", logo: "", url: "/#new" },
+];
+
+const BK_SAMPLE_COUNTDOWN_ALTS = [
+  { image: "/themes/beauty-klub/campaign-still-life.webp", imageAlt: "skincare bottles on pink plinths" },
+  { image: "/themes/beauty-klub/campaign-portrait.webp", imageAlt: "close-up portrait of two skincare models" },
+];
+
+const BK_SAMPLE_ACCORDION_BODIES = new Set([
+  "ceramides, squalane and oat lipids.",
+  "massage a small amount into clean skin morning and evening.",
+  "50 ml | 1.7 fl. oz.",
+]);
+
+// Retired fake press logos (only glowing and rosethimble have logo_cloud)
+const THEME_PRESS_LOGO_THEMES = new Set(["glowing", "rosethimble"]);
+const RETIRED_PRESS_LOGOS = new Set(["vogue", "elle", "bazaar", "glamour", "allure"]);
+
+// Theme-scoped CartDrawer rules
+interface ThemeCartRule {
+  upsellHeading?: Record<string, string>;
+  freeDeliveryUnlockedMessage?: Record<string, string>;
+  freeDeliveryRemainingMessage?: Record<string, string>;
+  sampleThresholds?: number[];
+}
+
+const THEME_CART_RULES: Record<string, ThemeCartRule> = {
+  "beauty-klub": {
+    upsellHeading: { "perfect pairings": "You may also like" },
   },
-  "brand_statement.heading": {
-    "made to move with you": "",
-    "our story": "",
+  glowing: {
+    upsellHeading: { "complete the ritual": "You may also like" },
+    sampleThresholds: [60],
   },
-  "newsletter.heading": {
-    "good emails": "Join our newsletter",
+  morrowfen: {
+    upsellHeading: { "complete the edit": "You may also like" },
+    freeDeliveryUnlockedMessage: { "complimentary uk delivery unlocked": "Free delivery unlocked" },
+    freeDeliveryRemainingMessage: {
+      "{amount} away from complimentary uk delivery": "{amount} away from free delivery",
+    },
+    sampleThresholds: [75],
   },
-  "hero.eyebrow": {
-    "the new collection": "",
+  motion: {
+    upsellHeading: { "complete the edit": "You may also like" },
   },
-  "campaign_banner_2.eyebrow": {
-    "the lookbook": "",
+  rosethimble: {
+    upsellHeading: { "complete the edit": "You may also like" },
   },
-  "campaign_banner_3.eyebrow": {
-    "independent spirit, always": "",
+  sableacre: {
+    upsellHeading: { "complete the edit": "You may also like" },
+    freeDeliveryUnlockedMessage: {
+      "complimentary delivery unlocked": "Free delivery unlocked",
+      "complimentary uk delivery unlocked": "Free delivery unlocked",
+    },
+    freeDeliveryRemainingMessage: {
+      "{amount} away from complimentary delivery": "{amount} away from free delivery",
+      "{amount} away from complimentary uk delivery": "{amount} away from free delivery",
+    },
+    sampleThresholds: [75],
+  },
+  velune: {
+    upsellHeading: { "complete the edit": "You may also like" },
+    freeDeliveryUnlockedMessage: { "complimentary delivery unlocked": "Free delivery unlocked" },
+    freeDeliveryRemainingMessage: {
+      "{amount} away from complimentary delivery": "{amount} away from free delivery",
+    },
   },
 };
 
-/** Sample / retired announcement bar texts that must be cleared & hidden on live stores. */
-export const SAMPLE_ANNOUNCEMENT_TEXTS: ReadonlySet<string> = new Set([
-  "free delivery on qualifying orders",
-  "free delivery on your first order",
-  "free uk delivery on orders over £60",
-  "complimentary uk delivery on orders over £75",
-  "complimentary uk delivery on qualifying orders",
-  "complimentary shipping on qualifying orders",
-  "10% off your first order when you spend £100",
-  "new seasonal edit available now",
-  "welcome to the studio",
-  "welcome to the ritual",
-  "welcome to our store",
-]);
-
-/** Sample / retired service_features item titles dropped on live stores. */
-export const SAMPLE_FEATURE_TITLES: ReadonlySet<string> = new Set([
-  "free shipping",
-  "free delivery",
-  "easy returns",
-  "100% organic",
-  "secure payment",
-  "30-day returns",
-  "fast dispatch",
-  "quality checked",
-  "dedicated support",
-  "dermatologist tested",
-  "cruelty free",
-  "uk delivery",
-  "small-batch care",
-  "the collection",
-  "curated edit",
-  "shop the collection",
-  "studio sessions",
-  "everyday layers",
-  "cleanse",
-  "hydrate",
-  "gentle",
-  "moisturise",
-  "complimentary uk delivery over £75",
-  "new arrivals",
-]);
-
-/** Sample / retired product-page trust row labels dropped on live stores. */
-export const SAMPLE_TRUST_ROW_LABELS: ReadonlySet<string> = new Set([
-  "free delivery on qualifying orders",
-  "easy returns",
-  "uk delivery",
-  "30-day returns",
-  "free delivery",
-  "complimentary delivery",
-  "complimentary uk delivery",
-]);
-
-/** Retired fake press logos dropped on live stores. */
-export const SAMPLE_PRESS_LOGOS: ReadonlySet<string> = new Set([
-  "vogue",
-  "elle",
-  "bazaar",
-  "glamour",
-  "allure",
-]);
-
-/** Sample fake brands in Beauty Klub's brand_strip dropped on live stores. */
-export const SAMPLE_FAKE_BRANDS: ReadonlySet<string> = new Set([
-  "nacre",
-  "fieldwork",
-  "soft form",
-  "june & coast",
-  "amberlab",
-  "good hour",
-]);
-
-/** Sample skincare category circle labels in Beauty Klub dropped on live stores. */
-export const SAMPLE_SKINCARE_CIRCLES: ReadonlySet<string> = new Set([
-  "cleansers",
-  "serums",
-  "moisturizers",
-  "spf",
-  "masks",
-  "eye care",
-  "body care",
-]);
-
-/** Sample promo tile title replacements (keeps demo photos and layout). */
-export const SAMPLE_PROMO_TILE_TITLES: Record<string, string> = {
-  brighten: "New arrivals",
-  restore: "Featured",
-  "the ritual set": "Shop all",
-  "cleanse →": "New arrivals →",
-  "treat →": "Featured →",
-  "moisturise →": "Essentials →",
-  "find your routine →": "Shop all →",
-  "collection 1": "New arrivals",
-  "collection 2": "Shop all",
+// Theme-scoped ProductPage trustRowItems rules (whole-item: label + empty icon)
+const THEME_TRUST_ROW_SAMPLES: Record<string, ReadonlySet<string>> = {
+  glowing: new Set(["free delivery on qualifying orders", "easy returns"]),
+  morrowfen: new Set(["uk delivery", "easy returns"]),
+  sableacre: new Set(["uk delivery", "easy returns"]),
 };
 
-/** Sample promo tile eyebrows cleared on live stores. */
-export const SAMPLE_PROMO_TILE_EYEBROWS: ReadonlySet<string> = new Set([
-  "the morning ritual",
-  "the evening ritual",
-  "gifting",
-]);
+// Retired glowing pair from 6103863: only treated as sample when BOTH appear untouched together
+const GLOWING_RETIRED_TRUST_PAIR = ["free delivery on qualifying orders", "30-day returns"];
 
-/** Sample theme free-delivery thresholds that must not act as fake live promises. */
-const SAMPLE_FREE_DELIVERY_THRESHOLDS = new Set([60, 75]);
+// Untouched fallback pair from DEFAULT_PRODUCT_PAGE_CONFIG
+const DEFAULT_FALLBACK_TRUST_PAIR = ["complimentary delivery", "easy returns"];
+
+// Metadata description retired sample taglines (only stripped for metadata fallback)
+const RETIRED_METADATA_DESCRIPTIONS = new Set([
+  "collection updates\nunited kingdom · gbp",
+  "creams, oils and cleansers for everyday use.\nunited kingdom · gbp",
+  "find the cleansers, treatments and everyday essentials that earn their place on your shelf.\nbuild a routine that suits your skin, from the first cleanse to the last layer.",
+  "beauty klub online skincare store",
+]);
 
 /**
  * Neutral UI chrome & already-honest defaults explicitly allowed as-is on live stores.
@@ -308,6 +627,7 @@ const SAMPLE_FREE_DELIVERY_THRESHOLDS = new Set([60, 75]);
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // Generic shop headings & CTAs
+  "welcome to our store",
   "the new collection",
   "explore the collection",
   "new season",
@@ -425,51 +745,189 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "featured brands",
 ]);
 
+// ─── Core resolution helpers ─────────────────────────────────────────────────
+
+function lookupScalarRuleMap(
+  themeCode: string,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string
+): Record<string, string> | undefined {
+  const themeRules = THEME_SCALAR_RULES[normalizeThemeCode(themeCode)];
+  if (!themeRules) return undefined;
+  return themeRules[sectionId]?.[fieldKey] ?? themeRules[sectionType]?.[fieldKey];
+}
+
+function isBrandStatementOwnerBody(
+  themeCode: string,
+  section: Record<string, any> | undefined
+): boolean {
+  if (!section || section.type !== "brand_statement") return false;
+  const bodyNorm = normalizeSampleText(section.body);
+  if (!bodyNorm) return false;
+  if (isFieldConfirmed(section, "body")) return true;
+  const bodyRules = lookupScalarRuleMap(
+    themeCode,
+    "brand_statement",
+    String(section.id ?? "brand_statement"),
+    "body"
+  );
+  return !(bodyRules && bodyNorm in bodyRules);
+}
+
 /**
- * Resolves a single string field for a live store.
- * Returns the original value untouched if it is not a known sample string.
+ * Resolves a single scalar string field for a live store.
+ * Matches ONLY sample strings belonging to `(themeCode, section, fieldKey)`.
+ * Returns the original value untouched if not a sample, if confirmed by the owner,
+ * or if paired with owner-written body text.
  */
 export function resolveLiveFieldValue(
+  themeCode: string,
   sectionType: string,
   sectionId: string,
   fieldKey: string,
-  value: unknown
+  value: unknown,
+  sectionContext?: Record<string, any>
 ): string {
   const raw = String(value ?? "");
   const key = normalizeSampleText(raw);
   if (!key) return raw;
+  if (sectionContext && isFieldConfirmed(sectionContext, fieldKey)) return raw;
 
-  if (sectionType === "announcement_bar" && fieldKey === "text") {
-    return SAMPLE_ANNOUNCEMENT_TEXTS.has(key) ? "" : raw;
+  // Paired heading/body rule: if the owner wrote their own body in brand_statement, keep their heading
+  if (sectionType === "brand_statement" && fieldKey === "heading" && isBrandStatementOwnerBody(themeCode, sectionContext)) {
+    return raw;
   }
 
-  const byId = SECTION_FIELD_OVERRIDES[`${sectionId}.${fieldKey}`];
-  if (byId && key in byId) return byId[key];
-
-  const byType = SECTION_FIELD_OVERRIDES[`${sectionType}.${fieldKey}`];
-  if (byType && key in byType) return byType[key];
-
-  if (key in SAMPLE_WORD_REPLACEMENTS) {
-    return SAMPLE_WORD_REPLACEMENTS[key];
+  const ruleMap = lookupScalarRuleMap(themeCode, sectionType, sectionId, fieldKey);
+  if (ruleMap && key in ruleMap) {
+    return ruleMap[key];
   }
 
   return raw;
 }
 
+function isSampleServiceFeatureItem(themeCode: string, item: any): boolean {
+  const samples = THEME_SERVICE_FEATURE_SAMPLES[normalizeThemeCode(themeCode)];
+  if (!samples || !item || typeof item !== "object") return false;
+  const title = normalizeSampleText(item.title);
+  const subtitle = normalizeSampleText(item.subtitle);
+  const icon = normalizeSampleText(item.icon);
+  return samples.some((s) => s.title === title && s.subtitle === subtitle && s.icon === icon);
+}
+
+function matchSamplePromoTile(themeCode: string, tile: any): SamplePromoTileRule | null {
+  const rules = THEME_PROMO_TILE_RULES[normalizeThemeCode(themeCode)];
+  if (!rules || !tile || typeof tile !== "object") return null;
+  const title = normalizeSampleText(tile.title);
+  const eyebrow = normalizeSampleText(tile.eyebrow);
+  const buttonLabel = normalizeSampleText(tile.buttonLabel);
+  const buttonLink = normalizeSampleText(tile.buttonLink);
+  const image = normalizeSampleText(tile.image);
+  for (const rule of rules) {
+    const m = rule.match;
+    if (m.title !== title) continue;
+    if (m.eyebrow !== undefined && m.eyebrow !== eyebrow) continue;
+    if (m.buttonLabel !== undefined && m.buttonLabel !== buttonLabel) continue;
+    if (m.buttonLink !== undefined && m.buttonLink !== buttonLink) continue;
+    if (m.image !== undefined && m.image !== image) continue;
+    return rule;
+  }
+  return null;
+}
+
+function isSampleBkCategoryCircle(themeCode: string, item: any): boolean {
+  if (normalizeThemeCode(themeCode) !== "beauty-klub" || !item || typeof item !== "object") return false;
+  const label = normalizeSampleText(item.label);
+  const image = normalizeSampleText(item.image);
+  const url = normalizeSampleText(item.url);
+  return BK_SAMPLE_CATEGORY_CIRCLES.some(
+    (s) => s.label === label && s.image === image && s.url === url
+  );
+}
+
+function isSampleBkBrand(themeCode: string, item: any): boolean {
+  if (normalizeThemeCode(themeCode) !== "beauty-klub" || !item || typeof item !== "object") return false;
+  const text = normalizeSampleText(item.text);
+  const logo = normalizeSampleText(item.logo);
+  const url = normalizeSampleText(item.url);
+  return BK_SAMPLE_BRANDS.some((s) => s.text === text && s.logo === logo && s.url === url);
+}
+
+function isSamplePressLogo(themeCode: string, logo: any): boolean {
+  if (!THEME_PRESS_LOGO_THEMES.has(normalizeThemeCode(themeCode)) || !logo || typeof logo !== "object") {
+    return false;
+  }
+  const name = normalizeSampleText(logo.name);
+  const image = String(logo.image ?? "").trim();
+  return !image && RETIRED_PRESS_LOGOS.has(name);
+}
+
 /**
- * Returns a plain-language editor hint when `currentValue` is a sample string
- * that will be replaced or hidden on the live store. Returns null when the owner
- * wrote their own words or the string is already neutral.
+ * Returns a plain-language editor hint when `currentValue` (scalar text or repeater list)
+ * contains untouched sample words/items that will be replaced or hidden on the live store.
+ * Returns null when the owner edited it, confirmed "Use these words", or it is already neutral.
  */
 export function getLiveSampleFieldHint(
+  themeCode: string,
   sectionType: string,
   sectionId: string,
   fieldKey: string,
-  currentValue: unknown
+  currentValue: unknown,
+  sectionContext?: Record<string, any>
 ): string | null {
+  if (sectionContext && isFieldConfirmed(sectionContext, fieldKey)) return null;
+  const code = normalizeThemeCode(themeCode);
+
+  // Repeater list hints
+  if (Array.isArray(currentValue)) {
+    if (currentValue.length === 0) return null;
+
+    if (sectionType === "service_features" && fieldKey === "items") {
+      const sampleCount = currentValue.filter((item) => isSampleServiceFeatureItem(code, item)).length;
+      if (sampleCount === 0) return null;
+      return sampleCount === currentValue.length
+        ? "Sample items. Until you edit them or add your own, your live store hides this strip."
+        : "Some items are still sample words and are hidden on your live store until you edit them.";
+    }
+
+    if (sectionType === "bk_category_circles" && fieldKey === "items") {
+      const sampleCount = currentValue.filter((item) => isSampleBkCategoryCircle(code, item)).length;
+      if (sampleCount === 0) return null;
+      return sampleCount === currentValue.length
+        ? "Sample circles. Until you edit them or add your own, your live store hides these circles."
+        : "Some circles are still sample items and are hidden on your live store until you edit them.";
+    }
+
+    if (sectionType === "bk_brand_strip" && fieldKey === "items") {
+      const sampleCount = currentValue.filter((item) => isSampleBkBrand(code, item)).length;
+      if (sampleCount === 0) return null;
+      return sampleCount === currentValue.length
+        ? "Sample brands. Until you edit them or add your own, your live store hides this strip."
+        : "Some brands are still sample items and are hidden on your live store until you edit them.";
+    }
+
+    if (sectionType === "logo_cloud" && fieldKey === "logos") {
+      const sampleCount = currentValue.filter((logo) => isSamplePressLogo(code, logo)).length;
+      if (sampleCount === 0) return null;
+      return sampleCount === currentValue.length
+        ? "Sample press names. Until you add your own, your live store hides this strip."
+        : "Some press names are still samples and are hidden on your live store.";
+    }
+
+    if (sectionType === "collection_promo" && fieldKey === "tiles") {
+      const sampleCount = currentValue.filter((tile) => Boolean(matchSamplePromoTile(code, tile))).length;
+      if (sampleCount === 0) return null;
+      return "Sample words. Until you edit these cards, your live store shows neutral labels on them.";
+    }
+
+    return null;
+  }
+
+  // Scalar text hint
   const raw = String(currentValue ?? "");
   if (!raw.trim()) return null;
-  const live = resolveLiveFieldValue(sectionType, sectionId, fieldKey, raw);
+  const live = resolveLiveFieldValue(code, sectionType, sectionId, fieldKey, raw, sectionContext);
   if (live === raw) return null;
   if (!live.trim()) {
     return "Sample words. Until you write your own, your live store hides this line.";
@@ -510,17 +968,21 @@ const STRING_FIELDS_TO_SANITIZE = [
   "swatchLabel",
 ] as const;
 
-function sanitizeSectionForLive(section: Record<string, any>): Record<string, any> {
+function sanitizeSectionForLive(
+  themeCode: string,
+  section: Record<string, any>
+): Record<string, any> {
   if (!section || typeof section !== "object") return section;
+  const code = normalizeThemeCode(themeCode);
   const sectionType = String(section.type ?? "");
   const sectionId = String(section.id ?? sectionType);
 
   let next: Record<string, any> = { ...section };
 
-  // 1. Sanitize scalar string fields field-by-field
+  // 1. Sanitize scalar string fields field-by-field (passing original section as context for paired checks)
   for (const fieldKey of STRING_FIELDS_TO_SANITIZE) {
     if (typeof next[fieldKey] === "string" && next[fieldKey].length > 0) {
-      const resolved = resolveLiveFieldValue(sectionType, sectionId, fieldKey, next[fieldKey]);
+      const resolved = resolveLiveFieldValue(code, sectionType, sectionId, fieldKey, next[fieldKey], section);
       if (resolved !== next[fieldKey]) {
         next[fieldKey] = resolved;
       }
@@ -541,13 +1003,15 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "service_features": {
-      const items = Array.isArray(next.items) ? next.items : [];
-      const kept = items.filter((item: any) => {
-        const title = normalizeSampleText(item?.title);
-        if (!title) return false;
-        return !SAMPLE_FEATURE_TITLES.has(title);
-      });
-      next = kept.length === 0 ? { ...next, items: [], enabled: false } : { ...next, items: kept };
+      if (!isFieldConfirmed(section, "items")) {
+        const items = Array.isArray(next.items) ? next.items : [];
+        const kept = items.filter((item: any) => {
+          const title = normalizeSampleText(item?.title);
+          if (!title) return false;
+          return !isSampleServiceFeatureItem(code, item);
+        });
+        next = kept.length === 0 ? { ...next, items: [], enabled: false } : { ...next, items: kept };
+      }
       break;
     }
 
@@ -561,17 +1025,17 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "collection_promo": {
-      if (Array.isArray(next.tiles)) {
+      if (!isFieldConfirmed(section, "tiles") && Array.isArray(next.tiles)) {
         next = {
           ...next,
           tiles: next.tiles.map((tile: any) => {
-            if (!tile || typeof tile !== "object") return tile;
-            const titleKey = normalizeSampleText(tile.title);
-            const eyebrowKey = normalizeSampleText(tile.eyebrow);
-            const nextTitle =
-              titleKey in SAMPLE_PROMO_TILE_TITLES ? SAMPLE_PROMO_TILE_TITLES[titleKey] : tile.title;
-            const nextEyebrow = SAMPLE_PROMO_TILE_EYEBROWS.has(eyebrowKey) ? "" : tile.eyebrow;
-            return { ...tile, title: nextTitle, eyebrow: nextEyebrow };
+            const matched = matchSamplePromoTile(code, tile);
+            if (!matched) return tile;
+            return {
+              ...tile,
+              title: matched.replace.title,
+              ...(matched.replace.eyebrow !== undefined ? { eyebrow: matched.replace.eyebrow } : {}),
+            };
           }),
         };
       }
@@ -579,36 +1043,38 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "logo_cloud": {
-      const logos = Array.isArray(next.logos) ? next.logos : [];
-      const kept = logos.filter((logo: any) => {
-        const name = normalizeSampleText(logo?.name);
-        const image = String(logo?.image ?? "").trim();
-        if (!name && !image) return false;
-        if (!image && SAMPLE_PRESS_LOGOS.has(name)) return false;
-        return true;
-      });
-      next = kept.length === 0 ? { ...next, logos: [], enabled: false } : { ...next, logos: kept };
+      if (!isFieldConfirmed(section, "logos")) {
+        const logos = Array.isArray(next.logos) ? next.logos : [];
+        const kept = logos.filter((logo: any) => {
+          const name = normalizeSampleText(logo?.name);
+          const image = String(logo?.image ?? "").trim();
+          if (!name && !image) return false;
+          return !isSamplePressLogo(code, logo);
+        });
+        next = kept.length === 0 ? { ...next, logos: [], enabled: false } : { ...next, logos: kept };
+      }
       break;
     }
 
     case "bk_brand_strip": {
-      const items = Array.isArray(next.items) ? next.items : [];
-      const kept = items.filter((item: any) => {
-        const text = normalizeSampleText(item?.text);
-        const logo = String(item?.logo ?? "").trim();
-        if (!text && !logo) return false;
-        if (!logo && SAMPLE_FAKE_BRANDS.has(text)) return false;
-        return true;
-      });
-      next = kept.length === 0 ? { ...next, items: [], enabled: false } : { ...next, items: kept };
+      if (!isFieldConfirmed(section, "items")) {
+        const items = Array.isArray(next.items) ? next.items : [];
+        const kept = items.filter((item: any) => {
+          const text = normalizeSampleText(item?.text);
+          const logo = String(item?.logo ?? "").trim();
+          if (!text && !logo) return false;
+          return !isSampleBkBrand(code, item);
+        });
+        next = kept.length === 0 ? { ...next, items: [], enabled: false } : { ...next, items: kept };
+      }
       break;
     }
 
     case "bk_category_circles": {
-      if (Array.isArray(next.items)) {
+      if (!isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
         const kept = next.items.filter((item: any) => {
           const label = normalizeSampleText(item?.label);
-          return label && !SAMPLE_SKINCARE_CIRCLES.has(label);
+          return Boolean(label) && !isSampleBkCategoryCircle(code, item);
         });
         next = { ...next, items: kept };
       }
@@ -616,14 +1082,17 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "bk_breadcrumb": {
-      if (Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
-            const label = normalizeSampleText(item?.label);
-            return label in SAMPLE_WORD_REPLACEMENTS
-              ? { ...item, label: SAMPLE_WORD_REPLACEMENTS[label] || "Shop" }
-              : item;
+            if (
+              normalizeSampleText(item?.label) === "skincare" &&
+              normalizeSampleText(item?.url) === "/collections/all"
+            ) {
+              return { ...item, label: "Shop" };
+            }
+            return item;
           }),
         };
       }
@@ -631,13 +1100,15 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "bk_product_accordions": {
-      if (Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
             if (!item || typeof item !== "object") return item;
-            const body = resolveLiveFieldValue(sectionType, sectionId, "body", item.body);
-            return body !== item.body ? { ...item, body } : item;
+            if (BK_SAMPLE_ACCORDION_BODIES.has(normalizeSampleText(item.body))) {
+              return { ...item, body: "" };
+            }
+            return item;
           }),
         };
       }
@@ -645,13 +1116,17 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
     }
 
     case "bk_countdown_banners": {
-      if (Array.isArray(next.items)) {
+      if (code === "beauty-klub" && !isFieldConfirmed(section, "items") && Array.isArray(next.items)) {
         next = {
           ...next,
           items: next.items.map((item: any) => {
             if (!item || typeof item !== "object") return item;
-            const alt = resolveLiveFieldValue(sectionType, sectionId, "imageAlt", item.imageAlt);
-            return alt !== item.imageAlt ? { ...item, imageAlt: alt } : item;
+            const img = normalizeSampleText(item.image);
+            const alt = normalizeSampleText(item.imageAlt);
+            if (BK_SAMPLE_COUNTDOWN_ALTS.some((s) => s.image === img && s.imageAlt === alt)) {
+              return { ...item, imageAlt: "" };
+            }
+            return item;
           }),
         };
       }
@@ -665,14 +1140,55 @@ function sanitizeSectionForLive(section: Record<string, any>): Record<string, an
   return next;
 }
 
+function filterSampleTrustRowItems(
+  themeCode: string,
+  items: Array<{ label?: string; icon?: string }>,
+  confirmed = false
+): Array<{ label?: string; icon?: string }> {
+  if (confirmed) return items;
+  const code = normalizeThemeCode(themeCode);
+  const sampleLabels = THEME_TRUST_ROW_SAMPLES[code];
+
+  // Check if glowing has the exact retired 6103863 pair (both untouched, no icon)
+  const isGlowingRetiredPair =
+    code === "glowing" &&
+    items.length === 2 &&
+    items.every((item) => !String(item?.icon ?? "").trim()) &&
+    GLOWING_RETIRED_TRUST_PAIR.every((lbl) =>
+      items.some((item) => normalizeSampleText(item?.label) === lbl)
+    );
+  if (isGlowingRetiredPair) return [];
+
+  // Check if items are the exact untouched DEFAULT_PRODUCT_PAGE_CONFIG fallback pair
+  const isDefaultFallbackPair =
+    items.length === 2 &&
+    items.every((item) => !String(item?.icon ?? "").trim()) &&
+    DEFAULT_FALLBACK_TRUST_PAIR.every((lbl) =>
+      items.some((item) => normalizeSampleText(item?.label) === lbl)
+    );
+  if (isDefaultFallbackPair) return [];
+
+  if (!sampleLabels) return items;
+  return items.filter((item) => {
+    const label = normalizeSampleText(item?.label);
+    if (!label) return false;
+    const hasIcon = Boolean(String(item?.icon ?? "").trim());
+    if (hasIcon) return true;
+    return !sampleLabels.has(label);
+  });
+}
+
 /**
  * Sanitizes a resolved CartDrawerConfig for a live store (no-op in preview/demo).
  */
 export function applyLiveHonestCartConfig(
   config: CartDrawerConfig,
-  isPreview: boolean
+  isPreview: boolean,
+  themeCode?: string
 ): CartDrawerConfig {
   if (isPreview) return config;
+  const rules = THEME_CART_RULES[normalizeThemeCode(themeCode)];
+  if (!rules) return config;
 
   const upsellKey = normalizeSampleText(config.upsellHeading);
   const unlockedKey = normalizeSampleText(config.freeDeliveryUnlockedMessage);
@@ -680,21 +1196,22 @@ export function applyLiveHonestCartConfig(
 
   const isSampleThreshold =
     (config.freeDeliverySource ?? "shipping_rates") === "shipping_rates" &&
-    SAMPLE_FREE_DELIVERY_THRESHOLDS.has(Number(config.freeDeliveryThreshold));
+    Array.isArray(rules.sampleThresholds) &&
+    rules.sampleThresholds.includes(Number(config.freeDeliveryThreshold));
 
   return {
     ...config,
     upsellHeading:
-      upsellKey in SAMPLE_WORD_REPLACEMENTS
-        ? SAMPLE_WORD_REPLACEMENTS[upsellKey] || "You may also like"
+      rules.upsellHeading && upsellKey in rules.upsellHeading
+        ? rules.upsellHeading[upsellKey]
         : config.upsellHeading,
     freeDeliveryUnlockedMessage:
-      unlockedKey in SAMPLE_WORD_REPLACEMENTS
-        ? SAMPLE_WORD_REPLACEMENTS[unlockedKey] || "Free delivery unlocked"
+      rules.freeDeliveryUnlockedMessage && unlockedKey in rules.freeDeliveryUnlockedMessage
+        ? rules.freeDeliveryUnlockedMessage[unlockedKey]
         : config.freeDeliveryUnlockedMessage,
     freeDeliveryRemainingMessage:
-      remainingKey in SAMPLE_WORD_REPLACEMENTS
-        ? SAMPLE_WORD_REPLACEMENTS[remainingKey] || "{amount} away from free delivery"
+      rules.freeDeliveryRemainingMessage && remainingKey in rules.freeDeliveryRemainingMessage
+        ? rules.freeDeliveryRemainingMessage[remainingKey]
         : config.freeDeliveryRemainingMessage,
     freeDeliveryThreshold: isSampleThreshold ? 0 : config.freeDeliveryThreshold,
   };
@@ -705,15 +1222,17 @@ export function applyLiveHonestCartConfig(
  */
 export function applyLiveHonestProductPageConfig(
   config: ProductPageConfig,
-  isPreview: boolean
+  isPreview: boolean,
+  themeCode?: string
 ): ProductPageConfig {
   if (isPreview) return config;
 
   const items = Array.isArray(config.trustRowItems) ? config.trustRowItems : [];
-  const ownTrust = items.filter((item) => {
-    const label = normalizeSampleText(item?.label);
-    return Boolean(label) && !SAMPLE_TRUST_ROW_LABELS.has(label);
-  });
+  const ownTrust = filterSampleTrustRowItems(
+    themeCode ?? "",
+    items,
+    isFieldConfirmed(config, "trustRowItems")
+  ) as ProductPageConfig["trustRowItems"];
 
   return {
     ...config,
@@ -723,7 +1242,7 @@ export function applyLiveHonestProductPageConfig(
 }
 
 /**
- * Sanitizes store metadata description on a live store so sample taglines never leak into SEO tags.
+ * Sanitizes store metadata description on a live store so retired sample taglines never leak into SEO tags.
  */
 export function sanitizeLiveMetadataDescription(
   description: unknown,
@@ -732,9 +1251,8 @@ export function sanitizeLiveMetadataDescription(
   const raw = String(description ?? "").trim();
   const fallback = `Shop at ${storeName}`;
   if (!raw) return fallback;
-  const key = normalizeSampleText(raw);
-  if (key in SAMPLE_WORD_REPLACEMENTS) {
-    return SAMPLE_WORD_REPLACEMENTS[key] || fallback;
+  if (RETIRED_METADATA_DESCRIPTIONS.has(normalizeSampleText(raw))) {
+    return fallback;
   }
   return raw;
 }
@@ -755,18 +1273,15 @@ export function applyLiveHonestWords(input: {
     return { sections, settings };
   }
 
-  const nextSections = sections.map((section) => sanitizeSectionForLive(section));
+  const code = normalizeThemeCode(input.themeCode);
+  const nextSections = sections.map((section) => sanitizeSectionForLive(code, section));
 
-  // Sanitize productPage trustRowItems & cartDrawer inside settings as well
-  const themeDef = input.themeCode ? getThemeByCode(String(input.themeCode).toLowerCase()) : null;
+  const themeDef = code ? getThemeByCode(code) : null;
   const rawPdp = (settings.productPage ?? {}) as Record<string, unknown>;
   const pdpItems = Array.isArray(rawPdp.trustRowItems)
-    ? (rawPdp.trustRowItems as Array<{ label?: string }>)
-    : (((themeDef?.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string }>);
-  const ownTrust = pdpItems.filter((item) => {
-    const label = normalizeSampleText(item?.label);
-    return Boolean(label) && !SAMPLE_TRUST_ROW_LABELS.has(label);
-  });
+    ? (rawPdp.trustRowItems as Array<{ label?: string; icon?: string }>)
+    : (((themeDef?.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string; icon?: string }>);
+  const ownTrust = filterSampleTrustRowItems(code, pdpItems, isFieldConfirmed(rawPdp, "trustRowItems"));
 
   const nextSettings: Record<string, unknown> = {
     ...settings,
@@ -777,21 +1292,28 @@ export function applyLiveHonestWords(input: {
     },
   };
 
-  if (settings.cartDrawer && typeof settings.cartDrawer === "object") {
+  const cartRules = THEME_CART_RULES[code];
+  if (cartRules && settings.cartDrawer && typeof settings.cartDrawer === "object") {
     const rawCart = settings.cartDrawer as Record<string, unknown>;
     const upsellKey = normalizeSampleText(rawCart.upsellHeading);
     const unlockedKey = normalizeSampleText(rawCart.freeDeliveryUnlockedMessage);
     const remainingKey = normalizeSampleText(rawCart.freeDeliveryRemainingMessage);
     nextSettings.cartDrawer = {
       ...rawCart,
-      ...(upsellKey in SAMPLE_WORD_REPLACEMENTS
-        ? { upsellHeading: SAMPLE_WORD_REPLACEMENTS[upsellKey] || "You may also like" }
+      ...(!isFieldConfirmed(rawCart, "upsellHeading") &&
+      cartRules.upsellHeading &&
+      upsellKey in cartRules.upsellHeading
+        ? { upsellHeading: cartRules.upsellHeading[upsellKey] }
         : {}),
-      ...(unlockedKey in SAMPLE_WORD_REPLACEMENTS
-        ? { freeDeliveryUnlockedMessage: SAMPLE_WORD_REPLACEMENTS[unlockedKey] || "Free delivery unlocked" }
+      ...(!isFieldConfirmed(rawCart, "freeDeliveryUnlockedMessage") &&
+      cartRules.freeDeliveryUnlockedMessage &&
+      unlockedKey in cartRules.freeDeliveryUnlockedMessage
+        ? { freeDeliveryUnlockedMessage: cartRules.freeDeliveryUnlockedMessage[unlockedKey] }
         : {}),
-      ...(remainingKey in SAMPLE_WORD_REPLACEMENTS
-        ? { freeDeliveryRemainingMessage: SAMPLE_WORD_REPLACEMENTS[remainingKey] || "{amount} away from free delivery" }
+      ...(!isFieldConfirmed(rawCart, "freeDeliveryRemainingMessage") &&
+      cartRules.freeDeliveryRemainingMessage &&
+      remainingKey in cartRules.freeDeliveryRemainingMessage
+        ? { freeDeliveryRemainingMessage: cartRules.freeDeliveryRemainingMessage[remainingKey] }
         : {}),
     };
   }
@@ -808,14 +1330,15 @@ export interface UnclassifiedDefaultFinding {
 /**
  * Guard helper used by unit tests: verifies that EVERY non-empty text default across
  * every theme's editableSections, productPage.trustRowItems, and cartDrawer is
- * explicitly covered by the live-store honest-words rules or marked safe neutral.
+ * explicitly covered by that theme's live-store honest-words rules or marked safe neutral.
  */
 export function auditThemeDefaultsCoverage(
   themes: ThemeDefinition[]
 ): UnclassifiedDefaultFinding[] {
   const findings: UnclassifiedDefaultFinding[] = [];
 
-  const isCoveredString = (
+  const isCoveredScalar = (
+    themeCode: string,
     sectionType: string,
     sectionId: string,
     fieldKey: string,
@@ -824,21 +1347,20 @@ export function auditThemeDefaultsCoverage(
     const norm = normalizeSampleText(val);
     if (!norm) return true;
     if (SAFE_NEUTRAL_DEFAULTS.has(norm)) return true;
-    if (sectionType === "announcement_bar" && fieldKey === "text" && SAMPLE_ANNOUNCEMENT_TEXTS.has(norm)) {
-      return true;
-    }
-    if (norm in SAMPLE_WORD_REPLACEMENTS) return true;
-    if (SECTION_FIELD_OVERRIDES[`${sectionId}.${fieldKey}`]?.[norm] !== undefined) return true;
-    if (SECTION_FIELD_OVERRIDES[`${sectionType}.${fieldKey}`]?.[norm] !== undefined) return true;
+    const ruleMap = lookupScalarRuleMap(themeCode, sectionType, sectionId, fieldKey);
+    if (ruleMap && norm in ruleMap) return true;
     return false;
   };
 
   for (const theme of themes) {
+    const code = normalizeThemeCode(theme.code);
+
     // 1. Product page trust row items
-    const trustItems = ((theme.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string }>;
+    const trustItems = ((theme.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string; icon?: string }>;
     for (const item of trustItems) {
       const norm = normalizeSampleText(item?.label);
-      if (norm && !SAMPLE_TRUST_ROW_LABELS.has(norm) && !SAFE_NEUTRAL_DEFAULTS.has(norm)) {
+      const sampleSet = THEME_TRUST_ROW_SAMPLES[code];
+      if (norm && !(sampleSet && sampleSet.has(norm)) && !SAFE_NEUTRAL_DEFAULTS.has(norm)) {
         findings.push({
           themeCode: theme.code,
           location: "productPage.trustRowItems",
@@ -849,15 +1371,26 @@ export function auditThemeDefaultsCoverage(
 
     // 2. Cart drawer text defaults
     const cart = (theme.cartDrawer ?? {}) as Record<string, unknown>;
+    const cartRules = THEME_CART_RULES[code];
     for (const key of [
       "title",
       "upsellHeading",
       "freeDeliveryUnlockedMessage",
       "freeDeliveryRemainingMessage",
       "emptyMessage",
-    ]) {
+    ] as const) {
       const val = String(cart[key] ?? "").trim();
-      if (val && !isCoveredString("cartDrawer", "cartDrawer", key, val)) {
+      const norm = normalizeSampleText(val);
+      if (!norm || SAFE_NEUTRAL_DEFAULTS.has(norm)) continue;
+      const mapped =
+        (key === "upsellHeading" && cartRules?.upsellHeading && norm in cartRules.upsellHeading) ||
+        (key === "freeDeliveryUnlockedMessage" &&
+          cartRules?.freeDeliveryUnlockedMessage &&
+          norm in cartRules.freeDeliveryUnlockedMessage) ||
+        (key === "freeDeliveryRemainingMessage" &&
+          cartRules?.freeDeliveryRemainingMessage &&
+          norm in cartRules.freeDeliveryRemainingMessage);
+      if (!mapped) {
         findings.push({ themeCode: theme.code, location: `cartDrawer.${key}`, value: val });
       }
     }
@@ -867,7 +1400,7 @@ export function auditThemeDefaultsCoverage(
       for (const field of section.fields) {
         if (field.type === "text" || field.type === "textarea" || field.type === "richtext") {
           const val = String(field.defaultValue ?? "").trim();
-          if (val && !isCoveredString(section.type, section.id, field.key, val)) {
+          if (val && !isCoveredScalar(code, section.type, section.id, field.key, val)) {
             findings.push({
               themeCode: theme.code,
               location: `${section.id}.${field.key}`,
@@ -879,31 +1412,27 @@ export function auditThemeDefaultsCoverage(
             if (!item || typeof item !== "object") continue;
             if (section.type === "service_features") {
               const title = String(item.title ?? "").trim();
-              if (title && !SAMPLE_FEATURE_TITLES.has(normalizeSampleText(title)) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(title))) {
+              if (title && !isSampleServiceFeatureItem(code, item) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(title))) {
                 findings.push({ themeCode: theme.code, location: `${section.id}.items.title`, value: title });
               }
             } else if (section.type === "collection_promo") {
               const title = String(item.title ?? "").trim();
-              if (title && !(normalizeSampleText(title) in SAMPLE_PROMO_TILE_TITLES) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(title))) {
+              if (title && !matchSamplePromoTile(code, item) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(title))) {
                 findings.push({ themeCode: theme.code, location: `${section.id}.tiles.title`, value: title });
-              }
-              const eyebrow = String(item.eyebrow ?? "").trim();
-              if (eyebrow && !SAMPLE_PROMO_TILE_EYEBROWS.has(normalizeSampleText(eyebrow)) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(eyebrow))) {
-                findings.push({ themeCode: theme.code, location: `${section.id}.tiles.eyebrow`, value: eyebrow });
               }
             } else if (section.type === "bk_brand_strip") {
               const text = String(item.text ?? "").trim();
-              if (text && !SAMPLE_FAKE_BRANDS.has(normalizeSampleText(text)) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(text))) {
+              if (text && !isSampleBkBrand(code, item) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(text))) {
                 findings.push({ themeCode: theme.code, location: `${section.id}.items.text`, value: text });
               }
             } else if (section.type === "bk_category_circles") {
               const label = String(item.label ?? "").trim();
-              if (label && !SAMPLE_SKINCARE_CIRCLES.has(normalizeSampleText(label)) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(label))) {
+              if (label && !isSampleBkCategoryCircle(code, item) && !SAFE_NEUTRAL_DEFAULTS.has(normalizeSampleText(label))) {
                 findings.push({ themeCode: theme.code, location: `${section.id}.items.label`, value: label });
               }
             } else if (section.type === "logo_cloud") {
               const name = String(item.name ?? "").trim();
-              if (name && !SAMPLE_PRESS_LOGOS.has(normalizeSampleText(name))) {
+              if (name && !isSamplePressLogo(code, item)) {
                 findings.push({ themeCode: theme.code, location: `${section.id}.logos.name`, value: name });
               }
             }

@@ -267,7 +267,7 @@ export function FeaturedProductsSection({
                 <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
             )}
-            {carousel && settings.showArrows !== false && (
+            {carousel && settings.showArrows !== false && displayed.length > 1 && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"

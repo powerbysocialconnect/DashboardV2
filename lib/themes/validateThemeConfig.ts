@@ -288,6 +288,23 @@ function validateSections(
         continue;
       }
 
+      if (key === "_confirmedSamples") {
+        if (Array.isArray(val)) {
+          const valid = Array.from(
+            new Set(
+              val.filter(
+                (item): item is string =>
+                  typeof item === "string" && item !== "enabled" && fieldKeySet.has(item)
+              )
+            )
+          );
+          if (valid.length > 0) {
+            sanitizedSection._confirmedSamples = valid;
+          }
+        }
+        continue;
+      }
+
       if (!fieldKeySet.has(key)) {
         errors.push({
           path: `sections.${sectionId}.${key}`,
@@ -407,6 +424,11 @@ export function sanitizeStoredConfig(
     for (const [k, v] of Object.entries(sectionData as Record<string, unknown>)) {
       if (k === "enabled" || fieldKeys.has(k)) {
         clean[k] = v;
+      } else if (k === "_confirmedSamples" && Array.isArray(v)) {
+        const valid = Array.from(
+          new Set(v.filter((item): item is string => typeof item === "string" && fieldKeys.has(item)))
+        );
+        if (valid.length > 0) clean._confirmedSamples = valid;
       }
     }
     cleanSections[sectionId] = clean;

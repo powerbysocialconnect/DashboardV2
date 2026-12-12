@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
   ThemeTokenDefinition,
@@ -749,6 +749,7 @@ export function SectionFieldGroup({
   productsEndpoint,
   errorPaths = [],
   focus = null,
+  themeCode = "",
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -772,6 +773,8 @@ export function SectionFieldGroup({
   /** Accepted for the admin editor. Simple/Advanced no longer exists, so it is ignored. */
   editorMode?: EditorMode;
   mode?: EditorMode;
+  /** Active theme code, used to scope sample-word hints and overrides. */
+  themeCode?: string;
 }) {
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
@@ -813,18 +816,60 @@ export function SectionFieldGroup({
 
   function renderField(field: ThemeFieldDefinition) {
     const currentVal = values[field.key] ?? field.defaultValue;
+    const sectionContext = { ...values, id: section.id, type: section.type };
     const liveSampleHint =
-      field.type === "text" || field.type === "textarea" || field.type === "richtext"
-        ? getLiveSampleFieldHint(section.type, section.id, field.key, currentVal)
+      field.type === "text" ||
+      field.type === "textarea" ||
+      field.type === "richtext" ||
+      field.type === "repeater"
+        ? getLiveSampleFieldHint(
+            themeCode,
+            section.type,
+            section.id,
+            field.key,
+            currentVal,
+            sectionContext
+          )
         : null;
+    const handleConfirmSampleWords = () => {
+      const existing = Array.isArray(values._confirmedSamples)
+        ? (values._confirmedSamples as string[])
+        : [];
+      if (!existing.includes(field.key)) {
+        onChange("_confirmedSamples", [...existing, field.key]);
+      }
+    };
     const staticHint = field.hint || field.helpText;
-    // If the owner typed non-sample text, suppress a static "Sample words." hint.
+    // If the owner typed non-sample text or confirmed the sample words, suppress a static "Sample words." hint.
+    const isConfirmed =
+      Array.isArray(values._confirmedSamples) &&
+      (values._confirmedSamples as string[]).includes(field.key);
     const suppressStaticSampleHint =
       !liveSampleHint &&
-      Boolean(String(currentVal ?? "").trim()) &&
+      (isConfirmed || Boolean(String(currentVal ?? "").trim())) &&
       typeof staticHint === "string" &&
       staticHint.startsWith("Sample words.");
     const hint = liveSampleHint || (suppressStaticSampleHint ? undefined : staticHint);
+    const hintBlock = liveSampleHint ? (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5">
+        <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
+          {liveSampleHint}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleConfirmSampleWords}
+          data-testid={`confirm-sample-${section.id}-${field.key}`}
+          className="h-7 shrink-0 gap-1 px-2 text-[11px] font-medium"
+        >
+          <Check className="h-3 w-3" />
+          Use these words
+        </Button>
+      </div>
+    ) : (
+      hint && <p className="text-[11px] text-muted-foreground">{hint}</p>
+    );
     if (field.type === "boolean") {
       return (
         <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
@@ -846,7 +891,7 @@ export function SectionFieldGroup({
       return (
         <div key={field.key} className="space-y-1.5 mb-4">
           <Label className="text-sm font-medium">{field.label}</Label>
-          {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+          {hintBlock}
           <RepeaterField
             field={field}
             items={Array.isArray(values[field.key]) ? (values[field.key] as Record<string, unknown>[]) : []}
@@ -866,7 +911,7 @@ export function SectionFieldGroup({
     return (
       <div key={field.key} className="space-y-1.5 mb-4 min-w-0">
         <Label className="text-sm font-medium">{field.label}</Label>
-        {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+        {hintBlock}
         <FieldInput
           field={field}
           value={values[field.key] ?? field.defaultValue}

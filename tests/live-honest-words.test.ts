@@ -6,6 +6,10 @@ import {
   mergeThemeConfigWithDefaults,
 } from "../lib/themes/resolveThemeConfig";
 import {
+  sanitizeStoredConfig,
+  validateThemeConfig,
+} from "../lib/themes/validateThemeConfig";
+import {
   resolveCartDrawerConfig,
   resolveProductPageConfig,
 } from "../lib/themes/storefrontConfig";
@@ -14,13 +18,12 @@ import {
   applyLiveHonestProductPageConfig,
   applyLiveHonestWords,
   auditThemeDefaultsCoverage,
+  CONFIRMED_SAMPLES_KEY,
   getLiveSampleFieldHint,
-  normalizeSampleText,
   resolveLiveFieldValue,
-  SAMPLE_PROMO_TILE_TITLES,
-  SAMPLE_WORD_REPLACEMENTS,
   sanitizeLiveMetadataDescription,
-  SECTION_FIELD_OVERRIDES,
+  THEME_PROMO_TILE_RULES,
+  THEME_SCALAR_RULES,
 } from "../lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "../lib/themes/types";
 
@@ -37,7 +40,6 @@ const FORBIDDEN_LIVE_STRINGS = [
   "Massage Dune Barrier Cream",
   "Shop Dune",
   "UK DELIVERY",
-  "EASY RETURNS",
   "SMALL-BATCH CARE",
   "The Slow Wardrobe",
   "Field Day Jacket",
@@ -75,7 +77,15 @@ function collectEnabledText(sections: any[]): string {
   for (const s of sections) {
     if (!s || s.enabled === false) continue;
     for (const [k, v] of Object.entries(s)) {
-      if (k === "id" || k === "type" || k === "enabled" || k === "image" || k === "desktopImage" || k === "mobileImage") {
+      if (
+        k === "id" ||
+        k === "type" ||
+        k === "enabled" ||
+        k === "image" ||
+        k === "desktopImage" ||
+        k === "mobileImage" ||
+        k === CONFIRMED_SAMPLES_KEY
+      ) {
         continue;
       }
       if (typeof v === "string") parts.push(v);
@@ -106,7 +116,12 @@ test("Default-coverage guard: every non-empty text default across all 9 themes h
         type: "hero",
         label: "Hero",
         fields: [
-          { key: "overlayHeading", label: "Heading", type: "text", defaultValue: "Secret VIP Capsule Club" },
+          {
+            key: "overlayHeading",
+            label: "Heading",
+            type: "text",
+            defaultValue: "Secret VIP Capsule Club",
+          },
         ],
       },
     ],
@@ -117,7 +132,7 @@ test("Default-coverage guard: every non-empty text default across all 9 themes h
   assert.equal(syntheticFindings[0].location, "hero.overlayHeading");
 });
 
-test("All 9 themes: fresh store, baked defaults, retired samples, reset-then-publish, one-field-edited, and preview unchanged", () => {
+test("All 9 themes: fresh store, baked defaults, reset-then-publish, preview unchanged, and cart/PDP configs", () => {
   const themes = getAllThemes();
 
   for (const theme of themes) {
@@ -164,83 +179,7 @@ test("All 9 themes: fresh store, baked defaults, retired samples, reset-then-pub
       assert.equal(liveHero.desktopImage, origHero.desktopImage, `[${theme.code}] hero photo must remain`);
     }
 
-    // 3. Saved config with retired samples from git history (e.g. 6103863 & showcase)
-    const retiredSections = [
-      { id: "announcement_bar", type: "announcement_bar", enabled: true, text: "Complimentary UK delivery on orders over £75" },
-      {
-        id: "hero",
-        type: "hero",
-        enabled: true,
-        eyebrow: "The Bathing Cabinet",
-        overlayHeading: "Hair with presence.",
-        overlaySubheading: "A glossy S-wave with movement from root to tip.",
-        ctaLabel: "Shop Dune →",
-        desktopImage: "/themes/sableacre/hero.jpg",
-      },
-      {
-        id: "service_features",
-        type: "service_features",
-        enabled: true,
-        items: [
-          { title: "UK DELIVERY", subtitle: "" },
-          { title: "EASY RETURNS", subtitle: "" },
-          { title: "SMALL-BATCH CARE", subtitle: "" },
-        ],
-      },
-      {
-        id: "promotional_banner",
-        type: "promotional_banner",
-        enabled: true,
-        heading: "The Dune ritual",
-        description: "Massage Dune Barrier Cream onto freshly cleansed skin.",
-        buttonLabel: "Shop Dune →",
-      },
-      {
-        id: "logo_cloud",
-        type: "logo_cloud",
-        enabled: true,
-        logos: [{ name: "VOGUE", image: "" }, { name: "ELLE", image: "" }],
-      },
-      {
-        id: "footer",
-        type: "footer",
-        enabled: true,
-        brandDescription: "Collection updates\nUnited Kingdom · GBP",
-      },
-    ];
-    const retiredLive = applyLiveHonestWords({
-      themeCode: theme.code,
-      sections: retiredSections,
-      settings: {
-        productPage: {
-          trustRowEnabled: true,
-          trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }, { label: "30-day returns" }],
-        },
-        cartDrawer: {
-          upsellHeading: "Complete the edit",
-          freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
-        },
-      },
-      isPreview: false,
-    });
-    assert.equal(retiredLive.sections[0].enabled, false, `[${theme.code}] retired announcement should hide`);
-    assert.equal(retiredLive.sections[1].eyebrow, "", `[${theme.code}] retired eyebrow should clear`);
-    assert.equal(retiredLive.sections[1].overlayHeading, "The new collection");
-    assert.equal(retiredLive.sections[1].overlaySubheading, "");
-    assert.equal(retiredLive.sections[1].ctaLabel, "Shop all →");
-    assert.equal(retiredLive.sections[1].desktopImage, "/themes/sableacre/hero.jpg");
-    assert.equal(retiredLive.sections[2].enabled, false, `[${theme.code}] retired service_features should hide`);
-    assert.equal(retiredLive.sections[3].heading, "Explore the collection");
-    assert.equal(retiredLive.sections[3].description, "");
-    assert.equal(retiredLive.sections[3].buttonLabel, "Shop all →");
-    assert.equal(retiredLive.sections[4].enabled, false, `[${theme.code}] retired press logos should hide`);
-    assert.equal(retiredLive.sections[5].brandDescription, "");
-    assert.equal((retiredLive.settings.productPage as any).trustRowEnabled, false);
-    assert.deepEqual((retiredLive.settings.productPage as any).trustRowItems, []);
-    assert.equal((retiredLive.settings.cartDrawer as any).upsellHeading, "You may also like");
-    assert.equal((retiredLive.settings.cartDrawer as any).freeDeliveryUnlockedMessage, "Free delivery unlocked");
-
-    // 4. Reset part then publish: resetting a section restores theme defaults, live still neutralizes
+    // 3. Reset part then publish: resetting a section restores theme defaults, live still neutralizes
     const resetHero = bakedSections.find((s) => s.type === "hero");
     if (resetHero) {
       const afterReset = applyLiveHonestWords({
@@ -255,49 +194,7 @@ test("All 9 themes: fresh store, baked defaults, retired samples, reset-then-pub
       }
     }
 
-    // 5. One field edited: owner text stays, all other untouched sample fields still neutralized
-    const oneFieldEdited = applyLiveHonestWords({
-      themeCode: theme.code,
-      sections: [
-        {
-          id: "hero",
-          type: "hero",
-          enabled: true,
-          eyebrow: "The Bathing Cabinet",
-          overlayHeading: "My Real Autumn Drop",
-          overlaySubheading: "Daily care for face and hands.",
-          ctaLabel: "Explore skincare →",
-        },
-        {
-          id: "service_features",
-          type: "service_features",
-          enabled: true,
-          items: [
-            { title: "UK DELIVERY", subtitle: "" },
-            { title: "Handmade in Bristol", subtitle: "" },
-          ],
-        },
-      ],
-      settings: {
-        productPage: {
-          trustRowEnabled: true,
-          trustRowItems: [{ label: "Easy returns" }, { label: "2-year workshop warranty" }],
-        },
-      },
-      isPreview: false,
-    });
-    assert.equal(oneFieldEdited.sections[0].overlayHeading, "My Real Autumn Drop");
-    assert.equal(oneFieldEdited.sections[0].eyebrow, "");
-    assert.equal(oneFieldEdited.sections[0].overlaySubheading, "");
-    assert.equal(oneFieldEdited.sections[0].ctaLabel, "Shop all →");
-    assert.equal(oneFieldEdited.sections[1].enabled, true);
-    assert.deepEqual(oneFieldEdited.sections[1].items, [{ title: "Handmade in Bristol", subtitle: "" }]);
-    assert.equal((oneFieldEdited.settings.productPage as any).trustRowEnabled, true);
-    assert.deepEqual((oneFieldEdited.settings.productPage as any).trustRowItems, [
-      { label: "2-year workshop warranty" },
-    ]);
-
-    // 6. Demo and editor preview (isPreview: true) stay completely unchanged
+    // 4. Demo and editor preview (isPreview: true) stay completely unchanged
     const previewRes = applyLiveHonestWords({
       themeCode: theme.code,
       sections: bakedSections,
@@ -306,38 +203,311 @@ test("All 9 themes: fresh store, baked defaults, retired samples, reset-then-pub
     });
     assert.deepEqual(previewRes.sections, bakedSections, `[${theme.code}] preview sections must stay unchanged`);
 
-    // 7. Resolved cartDrawer & productPage configs via ThemeFrame helpers
+    // 5. Resolved cartDrawer & productPage configs via ThemeFrame helpers
     const rawCart = resolveCartDrawerConfig(theme, {}, null, false);
-    const liveCart = applyLiveHonestCartConfig(rawCart, false);
+    const liveCart = applyLiveHonestCartConfig(rawCart, false, theme.code);
     assert.equal(liveCart.upsellHeading.toLowerCase().includes("ritual"), false);
     assert.equal(liveCart.freeDeliveryUnlockedMessage.toLowerCase().includes("uk"), false);
 
-    const previewCart = applyLiveHonestCartConfig(rawCart, true);
+    const previewCart = applyLiveHonestCartConfig(rawCart, true, theme.code);
     assert.deepEqual(previewCart, rawCart);
 
     const rawPdp = resolveProductPageConfig(theme, {});
-    const livePdp = applyLiveHonestProductPageConfig(rawPdp, false);
+    const livePdp = applyLiveHonestProductPageConfig(rawPdp, false, theme.code);
     assert.equal(livePdp.trustRowItems.length, 0);
     assert.equal(livePdp.trustRowEnabled, false);
   }
 });
 
-test("Editor sample-words hints match live-store output and disappear for owner text", () => {
+test("Retired samples from git history (e.g. 6103863) are neutralized on their own themes", () => {
+  // Sable Acre retired samples (6103863 + older defaults)
+  const sableRetired = applyLiveHonestWords({
+    themeCode: "sableacre",
+    sections: [
+      { id: "announcement_bar", type: "announcement_bar", enabled: true, text: "Complimentary UK delivery on orders over £75" },
+      {
+        id: "hero",
+        type: "hero",
+        enabled: true,
+        eyebrow: "The Bathing Cabinet",
+        overlayHeading: "A quieter kind of care.",
+        overlaySubheading: "Daily care for face and hands.",
+        ctaLabel: "Explore skincare →",
+        desktopImage: "/themes/sableacre/hero.jpg",
+      },
+      {
+        id: "service_features",
+        type: "service_features",
+        enabled: true,
+        items: [
+          { title: "UK DELIVERY", subtitle: "", icon: "" },
+          { title: "EASY RETURNS", subtitle: "", icon: "" },
+          { title: "SMALL-BATCH CARE", subtitle: "", icon: "" },
+        ],
+      },
+      {
+        id: "promotional_banner",
+        type: "promotional_banner",
+        enabled: true,
+        heading: "The Dune ritual",
+        description: "Massage Dune Barrier Cream onto freshly cleansed skin.",
+        buttonLabel: "Shop Dune →",
+      },
+      {
+        id: "footer",
+        type: "footer",
+        enabled: true,
+        brandDescription: "Collection updates\nUnited Kingdom · GBP",
+      },
+    ],
+    settings: {
+      productPage: {
+        trustRowEnabled: true,
+        trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+      },
+      cartDrawer: {
+        upsellHeading: "Complete the edit",
+        freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
+      },
+    },
+    isPreview: false,
+  });
+
+  assert.equal(sableRetired.sections[0].enabled, false);
+  assert.equal(sableRetired.sections[1].eyebrow, "");
+  assert.equal(sableRetired.sections[1].overlayHeading, "The new collection");
+  assert.equal(sableRetired.sections[1].overlaySubheading, "");
+  assert.equal(sableRetired.sections[1].ctaLabel, "Shop all →");
+  assert.equal(sableRetired.sections[1].desktopImage, "/themes/sableacre/hero.jpg");
+  assert.equal(sableRetired.sections[2].enabled, false);
+  assert.equal(sableRetired.sections[3].heading, "Explore the collection");
+  assert.equal(sableRetired.sections[3].description, "");
+  assert.equal(sableRetired.sections[3].buttonLabel, "Shop all →");
+  assert.equal(sableRetired.sections[4].brandDescription, "");
+  assert.equal((sableRetired.settings.productPage as any).trustRowEnabled, false);
+  assert.deepEqual((sableRetired.settings.productPage as any).trustRowItems, []);
+  assert.equal((sableRetired.settings.cartDrawer as any).upsellHeading, "You may also like");
+  assert.equal((sableRetired.settings.cartDrawer as any).freeDeliveryUnlockedMessage, "Free delivery unlocked");
+
+  // Glowing retired 6103863 press logos + trust pair + service features
+  const glowingRetired = applyLiveHonestWords({
+    themeCode: "glowing",
+    sections: [
+      { id: "announcement_bar", type: "announcement_bar", enabled: true, text: "Free UK delivery on orders over £60" },
+      {
+        id: "service_features",
+        type: "service_features",
+        enabled: true,
+        items: [
+          { title: "30-day returns", subtitle: "No questions", icon: "" },
+          { title: "Dermatologist tested", subtitle: "Gentle on skin", icon: "" },
+          { title: "Cruelty free", subtitle: "Always", icon: "" },
+        ],
+      },
+      {
+        id: "logo_cloud",
+        type: "logo_cloud",
+        enabled: true,
+        logos: [{ name: "VOGUE", image: "" }, { name: "ELLE", image: "" }],
+      },
+    ],
+    settings: {
+      productPage: {
+        trustRowEnabled: true,
+        trustRowItems: [
+          { label: "Free delivery on qualifying orders" },
+          { label: "30-day returns" },
+        ],
+      },
+    },
+    isPreview: false,
+  });
+  assert.equal(glowingRetired.sections[0].enabled, false);
+  assert.equal(glowingRetired.sections[1].enabled, false);
+  assert.equal(glowingRetired.sections[2].enabled, false);
+  assert.deepEqual((glowingRetired.settings.productPage as any).trustRowItems, []);
+});
+
+test("Owner-style content is NEVER stripped across ALL 9 themes (Diuse's 6 probes)", () => {
+  for (const theme of getAllThemes()) {
+    const res = applyLiveHonestWords({
+      themeCode: theme.code,
+      sections: [
+        // 1. Service items with owner subtitles
+        {
+          id: "service_features",
+          type: "service_features",
+          enabled: true,
+          items: [
+            { title: "Easy returns", subtitle: "Send it back within 14 days", icon: "" },
+            { title: "Cruelty free", subtitle: "Leaping Bunny certified", icon: "" },
+          ],
+        },
+        // 2. Announcement "Welcome to our store"
+        {
+          id: "announcement_bar",
+          type: "announcement_bar",
+          enabled: true,
+          text: "Welcome to our store",
+        },
+        // 3. Headings "Skincare" and "Body care"
+        {
+          id: "hero",
+          type: "hero",
+          enabled: true,
+          overlayHeading: "Skincare",
+        },
+        {
+          id: "featured_products",
+          type: "featured_products",
+          enabled: true,
+          heading: "Body care",
+        },
+        // 4. Brand statement "Our story" with owner's own body
+        {
+          id: "brand_statement",
+          type: "brand_statement",
+          enabled: true,
+          heading: "Our story",
+          body: "Founded in our kitchen in Leeds in 2019.",
+        },
+        // 5. Category circle "Serums" with owner's own link and photo
+        {
+          id: "category_circles",
+          type: "bk_category_circles",
+          enabled: true,
+          items: [
+            {
+              label: "Serums",
+              image: "/uploads/my-serums.jpg",
+              url: "/collections/serums",
+            },
+          ],
+        },
+      ],
+      settings: {
+        // 6. Product page "30-day returns"
+        productPage: {
+          trustRowEnabled: true,
+          trustRowItems: [{ label: "30-day returns" }],
+        },
+      },
+      isPreview: false,
+    });
+
+    assert.equal(res.sections[0].enabled, true, `[${theme.code}] edited service items must stay enabled`);
+    assert.equal(res.sections[0].items.length, 2, `[${theme.code}] both edited service items must remain`);
+    assert.equal(res.sections[1].enabled, true, `[${theme.code}] "Welcome to our store" bar must stay enabled`);
+    assert.equal(res.sections[1].text, "Welcome to our store", `[${theme.code}] announcement text must stay`);
+    assert.equal(res.sections[2].overlayHeading, "Skincare", `[${theme.code}] "Skincare" heading must stay`);
+    assert.equal(res.sections[3].heading, "Body care", `[${theme.code}] "Body care" heading must stay`);
+    assert.equal(res.sections[4].enabled, true, `[${theme.code}] brand_statement with owner body must stay`);
+    assert.equal(res.sections[4].heading, "Our story", `[${theme.code}] "Our story" with owner body must stay`);
+    assert.equal(res.sections[5].items.length, 1, `[${theme.code}] owner "Serums" circle must stay`);
+    assert.equal(res.sections[5].items[0].label, "Serums");
+    assert.equal((res.settings.productPage as any).trustRowEnabled, true, `[${theme.code}] "30-day returns" trust row must stay`);
+    assert.deepEqual((res.settings.productPage as any).trustRowItems, [{ label: "30-day returns" }]);
+  }
+});
+
+test('"Use these words" (_confirmedSamples) survives validate, sanitize, reload/merge, and publish', () => {
+  const sable = getThemeByCode("sableacre")!;
+  const defaults = buildDefaultThemeConfig(sable);
+
+  // Owner clicks "Use these words" on hero.overlayHeading and service_features.items
+  const draftSections: Record<string, Record<string, unknown>> = {
+    ...defaults.sections,
+    hero: {
+      ...defaults.sections.hero,
+      [CONFIRMED_SAMPLES_KEY]: ["overlayHeading"],
+    },
+    service_features: {
+      ...defaults.sections.service_features,
+      enabled: true,
+      [CONFIRMED_SAMPLES_KEY]: ["items"],
+    },
+  };
+
+  // 1. Validate on save
+  const validation = validateThemeConfig(sable, {
+    tokens: defaults.tokens,
+    sections: draftSections,
+  });
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.deepEqual(validation.sanitized.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
+  assert.deepEqual(validation.sanitized.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+
+  // 2. Sanitize stored config
+  const cleaned = sanitizeStoredConfig(sable, validation.sanitized);
+  assert.deepEqual(cleaned.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
+  assert.deepEqual(cleaned.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+
+  // 3. Reload & merge with defaults
+  const reloaded = mergeThemeConfigWithDefaults(sable, cleaned);
+  assert.deepEqual(reloaded.sections.hero[CONFIRMED_SAMPLES_KEY], ["overlayHeading"]);
+  assert.deepEqual(reloaded.sections.service_features[CONFIRMED_SAMPLES_KEY], ["items"]);
+
+  // 4. Live render keeps confirmed fields, while still neutralizing unconfirmed fields
+  const live = applyLiveHonestWords({
+    themeCode: "sableacre",
+    sections: sectionsFromMap(reloaded.sections, sable),
+    settings: {},
+    isPreview: false,
+  });
+  const hero = live.sections.find((s) => s.type === "hero");
+  const features = live.sections.find((s) => s.type === "service_features");
+  assert.equal(hero.overlayHeading, "A quieter kind of care.");
+  assert.equal(hero.eyebrow, ""); // unconfirmed -> still hidden!
+  assert.equal(features.enabled, true);
+  assert.equal(features.items.length, 3);
+
+  // 5. Editor hint disappears for confirmed fields
   assert.equal(
-    getLiveSampleFieldHint("hero", "hero", "overlayHeading", "A quieter kind of care."),
+    getLiveSampleFieldHint("sableacre", "hero", "hero", "overlayHeading", hero.overlayHeading, hero),
+    null
+  );
+  assert.equal(
+    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", features.items, features),
+    null
+  );
+});
+
+test("Editor sample-words hints cover scalar AND repeater list fields, and match live output", () => {
+  assert.equal(
+    getLiveSampleFieldHint("sableacre", "hero", "hero", "overlayHeading", "A quieter kind of care."),
     'Sample words. Until you write your own, your live store shows "The new collection".'
   );
   assert.equal(
-    getLiveSampleFieldHint("hero", "hero", "eyebrow", "The Bathing Cabinet"),
+    getLiveSampleFieldHint("sableacre", "hero", "hero", "eyebrow", "The Bathing Cabinet"),
     "Sample words. Until you write your own, your live store hides this line."
   );
   assert.equal(
-    getLiveSampleFieldHint("announcement_bar", "announcement_bar", "text", "Complimentary UK delivery on orders over £75"),
-    "Sample words. Until you write your own, your live store hides this line."
-  );
-  assert.equal(
-    getLiveSampleFieldHint("hero", "hero", "overlayHeading", "Handcrafted Oak Furniture"),
+    getLiveSampleFieldHint("sableacre", "hero", "hero", "overlayHeading", "Handcrafted Oak Furniture"),
     null
+  );
+  // Word from another theme produces NO hint
+  assert.equal(
+    getLiveSampleFieldHint("sableacre", "hero", "hero", "overlayHeading", "Glow, gently."),
+    null
+  );
+  // Repeater list hints
+  const sable = getThemeByCode("sableacre")!;
+  const sableFeatures = buildDefaultThemeConfig(sable).sections.service_features;
+  assert.ok(
+    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", sableFeatures.items)?.includes("Sample items")
+  );
+  // Edited list item clears the hint
+  assert.equal(
+    getLiveSampleFieldHint("sableacre", "service_features", "service_features", "items", [
+      { title: "Easy returns", subtitle: "Send it back within 14 days", icon: "" },
+    ]),
+    null
+  );
+  // Collection promo tiles hint
+  const glowing = getThemeByCode("glowing")!;
+  const glowingPromo = buildDefaultThemeConfig(glowing).sections.collection_promo;
+  assert.ok(
+    getLiveSampleFieldHint("glowing", "collection_promo", "collection_promo", "tiles", glowingPromo.tiles)?.includes("neutral labels")
   );
 });
 
@@ -353,73 +523,33 @@ test("Page metadata description strips retired sample taglines but preserves own
   assert.equal(sanitizeLiveMetadataDescription("", "My Shop"), "Shop at My Shop");
 });
 
-test("Sable Acre live store matches exact founder rule for Test store leaked items", () => {
-  const sable = getThemeByCode("sableacre")!;
-  const baked = buildDefaultThemeConfig(sable);
-  const sections = sectionsFromMap(baked.sections, sable);
-  const live = applyLiveHonestWords({ themeCode: "sableacre", sections, settings: {}, isPreview: false });
+test("Idempotency: applying the live filter twice equals once for every theme rule and every theme", () => {
+  for (const [themeCode, sectionMap] of Object.entries(THEME_SCALAR_RULES)) {
+    for (const [sectionIdOrType, fieldMap] of Object.entries(sectionMap)) {
+      for (const [fieldKey, valueMap] of Object.entries(fieldMap)) {
+        for (const sampleKey of Object.keys(valueMap)) {
+          const first = resolveLiveFieldValue(themeCode, sectionIdOrType, sectionIdOrType, fieldKey, sampleKey);
+          const second = resolveLiveFieldValue(themeCode, sectionIdOrType, sectionIdOrType, fieldKey, first);
+          assert.equal(
+            second,
+            first,
+            `Non-idempotent rule [${themeCode}.${sectionIdOrType}.${fieldKey}] "${sampleKey}" -> "${first}" -> "${second}"`
+          );
+        }
+      }
+    }
+  }
 
-  const bar = live.sections.find((s) => s.type === "announcement_bar");
-  const hero = live.sections.find((s) => s.type === "hero");
-  const features = live.sections.find((s) => s.type === "service_features");
-  const promo = live.sections.find((s) => s.type === "promotional_banner");
-  const featured = live.sections.find((s) => s.type === "featured_products");
-
-  assert.equal(bar.enabled, false);
-  assert.equal(hero.eyebrow, "");
-  assert.equal(hero.overlayHeading, "The new collection");
-  assert.equal(hero.overlaySubheading, "");
-  assert.equal(hero.ctaLabel, "Shop all →");
-  assert.equal(features.enabled, false);
-  assert.equal(promo.heading, "Explore the collection");
-  assert.equal(promo.description, "");
-  assert.equal(promo.buttonLabel, "Shop all →");
-  assert.equal(featured.heading, "Featured products");
-});
-
-test("Idempotency: applying the live filter twice equals once for every key and every theme", () => {
-  // Every global replacement must be a fixed point on a second pass
-  for (const [sampleKey, replacement] of Object.entries(SAMPLE_WORD_REPLACEMENTS)) {
-    const first = resolveLiveFieldValue("hero", "hero", "heading", sampleKey);
-    const second = resolveLiveFieldValue("hero", "hero", "heading", first);
-    assert.equal(
-      second,
-      first,
-      `Non-idempotent SAMPLE_WORD_REPLACEMENTS entry "${sampleKey}" -> "${first}" -> "${second}"`
-    );
-    if (replacement) {
-      assert.equal(
-        normalizeSampleText(replacement) in SAMPLE_WORD_REPLACEMENTS,
-        false,
-        `Replacement "${replacement}" for "${sampleKey}" must not itself be a key in SAMPLE_WORD_REPLACEMENTS`
+  for (const [themeCode, rules] of Object.entries(THEME_PROMO_TILE_RULES)) {
+    for (const rule of rules) {
+      assert.notEqual(
+        rule.replace.title.toLowerCase(),
+        rule.match.title,
+        `Promo tile rule [${themeCode}] must not replace with same sample title`
       );
     }
   }
 
-  // Every section-field override must be a fixed point on a second pass
-  for (const [scope, map] of Object.entries(SECTION_FIELD_OVERRIDES)) {
-    const [sectionTypeOrId, fieldKey] = scope.split(".");
-    for (const sampleKey of Object.keys(map)) {
-      const first = resolveLiveFieldValue(sectionTypeOrId, sectionTypeOrId, fieldKey, sampleKey);
-      const second = resolveLiveFieldValue(sectionTypeOrId, sectionTypeOrId, fieldKey, first);
-      assert.equal(
-        second,
-        first,
-        `Non-idempotent SECTION_FIELD_OVERRIDES[${scope}] entry "${sampleKey}" -> "${first}" -> "${second}"`
-      );
-    }
-  }
-
-  // Every promo tile replacement must be a fixed point on a second pass
-  for (const [sampleKey, replacement] of Object.entries(SAMPLE_PROMO_TILE_TITLES)) {
-    assert.equal(
-      normalizeSampleText(replacement) in SAMPLE_PROMO_TILE_TITLES,
-      false,
-      `Promo tile replacement "${replacement}" for "${sampleKey}" must not itself be a key`
-    );
-  }
-
-  // Applying applyLiveHonestWords twice across all 9 themes equals applying it once
   for (const theme of getAllThemes()) {
     const baked = buildDefaultThemeConfig(theme);
     const sections = sectionsFromMap(baked.sections, theme);
@@ -432,18 +562,4 @@ test("Idempotency: applying the live filter twice equals once for every key and 
     });
     assert.deepEqual(twice, once, `[${theme.code}] applyLiveHonestWords must be idempotent`);
   }
-});
-
-test("Generic sample phrases are scoped to their specific section fields so owner text elsewhere is untouched", () => {
-  // Replaced/hidden in their sample section fields
-  assert.equal(resolveLiveFieldValue("brand_statement", "brand_statement", "heading", "Our story"), "");
-  assert.equal(resolveLiveFieldValue("brand_statement", "brand_statement", "heading", "Made to move with you"), "");
-  assert.equal(resolveLiveFieldValue("featured_products", "featured_products", "heading", "The Edit"), "Featured products");
-  assert.equal(resolveLiveFieldValue("newsletter", "newsletter", "heading", "Good emails"), "Join our newsletter");
-
-  // Untouched when an owner writes them in other sections
-  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Our story"), "Our story");
-  assert.equal(resolveLiveFieldValue("promotional_banner", "promotional_banner", "heading", "The Edit"), "The Edit");
-  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Made to move with you"), "Made to move with you");
-  assert.equal(resolveLiveFieldValue("hero", "hero", "overlayHeading", "Good emails"), "Good emails");
 });

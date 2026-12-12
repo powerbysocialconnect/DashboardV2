@@ -106,6 +106,14 @@ export function mergeThemeConfigWithDefaults(
       }
     }
 
+    const storedConfirmed = (storedSection as Record<string, unknown>)._confirmedSamples;
+    if (Array.isArray(storedConfirmed)) {
+      const validConfirmed = storedConfirmed.filter((k): k is string => typeof k === "string" && k.length > 0);
+      if (validConfirmed.length > 0) {
+        merged._confirmedSamples = validConfirmed;
+      }
+    }
+
     if (sectionDef.type === "announcement_bar") {
       const raw = storedSection as Record<string, unknown>;
       if (!merged.text && typeof raw.title === "string" && raw.title) {
@@ -157,6 +165,14 @@ export function resolveSectionConfig(
     for (const field of sectionDef.fields) {
       if (stored[field.key] !== undefined && stored[field.key] !== null) {
         resolved[field.key] = stored[field.key];
+      }
+    }
+    if (Array.isArray(stored._confirmedSamples)) {
+      const validConfirmed = stored._confirmedSamples.filter(
+        (k): k is string => typeof k === "string" && k.length > 0
+      );
+      if (validConfirmed.length > 0) {
+        resolved._confirmedSamples = validConfirmed;
       }
     }
   }

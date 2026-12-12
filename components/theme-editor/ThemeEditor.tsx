@@ -1181,6 +1181,7 @@ export function ThemeEditor({
                   tokenValues={tokenValuesWithDefaults}
                   errorPaths={validationErrors.map((e) => e.path)}
                   focus={editorFocus}
+                  themeCode={themeDef?.code || ""}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
                 <div className="border-t pt-3">
@@ -1683,6 +1684,7 @@ export function ThemeEditor({
                           productsEndpoint={productsEndpoint}
                           uploadEndpoint={uploadEndpoint}
                           tokenValues={tokenValuesWithDefaults}
+                          themeCode={themeDef?.code || ""}
                           onReset={() => handleResetSection(section.id)}
                           errorPaths={validationErrors.map((e) => e.path)}
                           focus={editorFocus}

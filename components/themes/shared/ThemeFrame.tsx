@@ -191,17 +191,19 @@ export function ThemeFrame({
     () =>
       applyLiveHonestCartConfig(
         resolveCartDrawerConfig(themeDef, liveSettings, store, isPreview),
-        Boolean(isPreview)
+        Boolean(isPreview),
+        code
       ),
-    [themeDef, liveSettings, store, isPreview]
+    [themeDef, liveSettings, store, isPreview, code]
   );
   const productPageConfig = useMemo(
     () =>
       applyLiveHonestProductPageConfig(
         resolveProductPageConfig(themeDef, liveSettings),
-        Boolean(isPreview)
+        Boolean(isPreview),
+        code
       ),
-    [themeDef, liveSettings, isPreview]
+    [themeDef, liveSettings, isPreview, code]
   );
   const reviewsEnabled = useMemo(
     () => resolveReviewsEnabled(themeDef, liveSettings, store),

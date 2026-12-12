@@ -374,7 +374,7 @@ export default function CreateProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-5">
+      <header className="flex flex-wrap items-start justify-between gap-5 sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-3 backdrop-blur">
         <div className="flex items-start gap-3">
           <Link
             href="/dashboard/products"
@@ -551,23 +551,6 @@ export default function CreateProductPage() {
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
-              {/* Actions */}
-              <div className="flex flex-col gap-3">
-                <Button type="submit" disabled={submitting} className="w-full">
-                  {submitting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Create Product
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push("/dashboard/products")}
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
           </div>
         </form>

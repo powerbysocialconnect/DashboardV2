@@ -429,7 +429,7 @@ export default function EditProductPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-3 backdrop-blur">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link href="/dashboard/products">
@@ -440,6 +440,15 @@ export default function EditProductPage() {
             <h1 className="text-3xl font-bold tracking-tight">Edit Product</h1>
             <p className="break-words text-sm text-muted-foreground">{product?.name}</p>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={() => router.push("/dashboard/products")}>
+            Cancel
+          </Button>
+          <Button type="submit" form="product-edit-form" disabled={submitting}>
+            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save Changes
+          </Button>
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -495,7 +504,7 @@ export default function EditProductPage() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
+        <form id="product-edit-form" onSubmit={form.handleSubmit(onSubmit, (errors) => {
           console.error("Form validation errors:", errors);
         })} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -615,23 +624,6 @@ export default function EditProductPage() {
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
-              {/* Actions */}
-              <div className="flex flex-col gap-3">
-                <Button type="submit" disabled={submitting} className="w-full">
-                  {submitting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Save Changes
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push("/dashboard/products")}
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
           </div>
         </form>

@@ -10,6 +10,7 @@ export default function DashboardImportPage() {
   const searchParams = useSearchParams();
   const resumeId = searchParams.get("resume");
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [storeCurrency, setStoreCurrency] = useState<string>("GBP");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,12 +25,15 @@ export default function DashboardImportPage() {
       }
       const { data: stores } = await supabase
         .from("stores")
-        .select("id")
+        .select("id, currency")
         .eq("owner_id", user.id)
         .neq("public_status", "trashed")
         .order("created_at", { ascending: false })
         .limit(1);
       setStoreId(stores?.[0]?.id ?? null);
+      if (stores?.[0]?.currency) {
+        setStoreCurrency(String(stores[0].currency).toUpperCase());
+      }
       setLoading(false);
     }
     void load();
@@ -51,5 +55,5 @@ export default function DashboardImportPage() {
     );
   }
 
-  return <StoreImportWizard storeId={storeId} resumeImportId={resumeId} />;
+  return <StoreImportWizard storeId={storeId} storeCurrency={storeCurrency} resumeImportId={resumeId} />;
 }

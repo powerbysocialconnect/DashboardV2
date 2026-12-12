@@ -6,6 +6,7 @@ import { deleteImportedImages, rehostImportImage } from "./imageRehost";
 import type {
   ImportCheckSummary,
   ImportDuplicateMode,
+  ImportFailedPhotoEntry,
   ImportMethod,
   NormalizedImportProduct,
   ParsedImportBundle,
@@ -13,6 +14,32 @@ import type {
 
 const STEP_BATCH_SIZE = 10;
 const RUNNING_LOCK_STALE_MS = 60_000;
+const MAX_TRACKED_FAILED_PHOTO_ENTRIES = 50;
+
+export function readFailedPhotosFromSummary(summary: unknown): {
+  failedPhotoCount: number;
+  failedPhotos: ImportFailedPhotoEntry[];
+} {
+  if (!summary || typeof summary !== "object") {
+    return { failedPhotoCount: 0, failedPhotos: [] };
+  }
+  const obj = summary as Record<string, unknown>;
+  const rawList = Array.isArray(obj.failedPhotos) ? obj.failedPhotos : [];
+  const failedPhotos: ImportFailedPhotoEntry[] = rawList
+    .filter(
+      (entry): entry is ImportFailedPhotoEntry =>
+        Boolean(entry) &&
+        typeof entry === "object" &&
+        typeof (entry as ImportFailedPhotoEntry).productName === "string" &&
+        typeof (entry as ImportFailedPhotoEntry).count === "number"
+    )
+    .slice(0, MAX_TRACKED_FAILED_PHOTO_ENTRIES);
+  const failedPhotoCount =
+    typeof obj.failedPhotoCount === "number" && obj.failedPhotoCount >= 0
+      ? obj.failedPhotoCount
+      : failedPhotos.reduce((sum, item) => sum + item.count, 0);
+  return { failedPhotoCount, failedPhotos };
+}
 
 /**
  * Pure helper for building the safe update payload when duplicateMode === "update".
@@ -237,6 +264,7 @@ export async function stageStoreImportCheck(
     importId: impRow.id,
     source: opts.bundle.source,
     method: opts.method,
+    storeCurrency,
     productCount: opts.bundle.products.length,
     categoryCount: opts.bundle.categories.length,
     imageCount,
@@ -349,6 +377,12 @@ export async function runStoreImportStep(
     return { ok: false as const, status: 404, error: "Import job not found." };
   }
 
+  const existingSummary =
+    imp.summary && typeof imp.summary === "object"
+      ? (imp.summary as Record<string, unknown>)
+      : {};
+  const existingFailedPhotoState = readFailedPhotosFromSummary(existingSummary);
+
   if (imp.status === "completed" || imp.status === "undone") {
     return {
       ok: true as const,
@@ -361,6 +395,8 @@ export async function runStoreImportStep(
       skippedCount: imp.skipped_count,
       failedCount: imp.failed_count,
       imagesUploaded: imp.images_uploaded,
+      failedPhotoCount: existingFailedPhotoState.failedPhotoCount,
+      failedPhotos: existingFailedPhotoState.failedPhotos,
       redirectsCreated: imp.redirects_created,
       failedItems: [],
     };
@@ -465,6 +501,8 @@ export async function runStoreImportStep(
       skippedCount: imp.skipped_count,
       failedCount: imp.failed_count,
       imagesUploaded: imp.images_uploaded,
+      failedPhotoCount: existingFailedPhotoState.failedPhotoCount,
+      failedPhotos: existingFailedPhotoState.failedPhotos,
       redirectsCreated: imp.redirects_created,
       failedItems: (failedRows ?? []).map((f: { id: string; external_key: string; error_message: string | null; payload: { name?: string } }) => ({
         id: f.id,
@@ -479,6 +517,8 @@ export async function runStoreImportStep(
   let skippedDelta = 0;
   let failedDelta = 0;
   let imagesDelta = 0;
+  let failedPhotosDelta = 0;
+  const newFailedPhotos: ImportFailedPhotoEntry[] = [];
   let redirectsDelta = 0;
   let quotaPaused = false;
 
@@ -523,6 +563,7 @@ export async function runStoreImportStep(
       // Re-host images into store-images bucket only for NEW products.
       // Existing products keep their own images so Undo can never break them.
       const rehostedImages: string[] = [];
+      let productFailedPhotos = 0;
       if (!isUpdatingExisting) {
         for (const srcUrl of prod.imageUrls.slice(0, 10)) {
           const res = await rehostImportImage(admin, {
@@ -539,6 +580,8 @@ export async function runStoreImportStep(
           } else if (res.quotaExceeded) {
             quotaPaused = true;
             break;
+          } else {
+            productFailedPhotos += 1;
           }
         }
       }
@@ -549,6 +592,11 @@ export async function runStoreImportStep(
           .update({ status: "paused" })
           .eq("id", opts.importId);
         break;
+      }
+
+      if (productFailedPhotos > 0) {
+        failedPhotosDelta += productFailedPhotos;
+        newFailedPhotos.push({ productName: prod.name, count: productFailedPhotos });
       }
 
       // Resolve / create categories only for NEW products (skip on update so Undo can never
@@ -701,6 +749,20 @@ export async function runStoreImportStep(
   // and so PausedImportBanner detects an unfinished import if the owner closes the tab.
   const nextStatus = done ? "completed" : "paused";
 
+  const nextFailedPhotoCount = existingFailedPhotoState.failedPhotoCount + failedPhotosDelta;
+  const nextFailedPhotos = [...existingFailedPhotoState.failedPhotos, ...newFailedPhotos].slice(
+    0,
+    MAX_TRACKED_FAILED_PHOTO_ENTRIES
+  );
+  const nextSummary =
+    failedPhotosDelta > 0
+      ? {
+          ...existingSummary,
+          failedPhotoCount: nextFailedPhotoCount,
+          failedPhotos: nextFailedPhotos,
+        }
+      : existingSummary;
+
   await admin
     .from("store_imports")
     .update({
@@ -712,6 +774,7 @@ export async function runStoreImportStep(
       failed_count: imp.failed_count + failedDelta,
       images_uploaded: imp.images_uploaded + imagesDelta,
       redirects_created: imp.redirects_created + redirectsDelta,
+      ...(failedPhotosDelta > 0 ? { summary: nextSummary } : {}),
       ...(done ? { finished_at: new Date().toISOString() } : {}),
     })
     .eq("id", opts.importId);
@@ -737,6 +800,8 @@ export async function runStoreImportStep(
     skippedCount: imp.skipped_count + skippedDelta,
     failedCount: imp.failed_count + failedDelta,
     imagesUploaded: imp.images_uploaded + imagesDelta,
+    failedPhotoCount: nextFailedPhotoCount,
+    failedPhotos: nextFailedPhotos,
     redirectsCreated: imp.redirects_created + redirectsDelta,
     failedItems: (failedRows ?? []).map((f: { id: string; external_key: string; error_message: string | null; payload: { name?: string } }) => ({
       id: f.id,

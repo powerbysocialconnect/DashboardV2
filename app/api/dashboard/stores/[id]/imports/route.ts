@@ -19,7 +19,7 @@ export async function GET(
     const { data, error } = await access.admin
       .from("store_imports")
       .select(
-        "id, source, method, status, source_url, file_name, total_items, processed_items, created_count, updated_count, skipped_count, failed_count, images_uploaded, redirects_created, warnings, created_at, finished_at, undone_at"
+        "id, source, method, status, source_url, file_name, publish_immediately, total_items, processed_items, created_count, updated_count, skipped_count, failed_count, images_uploaded, redirects_created, warnings, summary, created_at, finished_at, undone_at"
       )
       .eq("store_id", storeId)
       .order("created_at", { ascending: false })

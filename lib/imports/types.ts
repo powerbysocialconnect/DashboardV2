@@ -92,10 +92,16 @@ export interface ImportPreviewCard {
   variantCount: number;
 }
 
+export interface ImportFailedPhotoEntry {
+  productName: string;
+  count: number;
+}
+
 export interface ImportCheckSummary {
   importId: string;
   source: ImportSource;
   method: ImportMethod;
+  storeCurrency?: string;
   productCount: number;
   categoryCount: number;
   imageCount: number;

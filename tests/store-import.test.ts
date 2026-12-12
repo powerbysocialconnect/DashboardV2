@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parseStoreImportCsv, resolveWixImageUrl } from "../lib/imports/parsers";
+import { extractCsvHeaders, guessGenericMapping } from "../lib/imports/columnMatcher";
 import { sanitizeImportHtml, stripCsvFormulaInjection } from "../lib/imports/csv";
 import {
   assertSafePublicUrl,
@@ -15,6 +16,7 @@ import {
   buildImportProductInsertFields,
   buildImportProductUpdateFields,
   buildPlanCapCheck,
+  readFailedPhotosFromSummary,
   runStoreImportStep,
   undoStoreImport,
 } from "../lib/imports/importRunner";
@@ -79,6 +81,12 @@ test("Wix CSV fixture: auto-detects, maps wix:image:// and bare ~mv2 filenames, 
     "https://static.wixstatic.com/media/def456~mv2.png",
   ]);
   assert.equal(candle.variants.length, 2);
+  assert.equal(candle.variants[0].price, 21.6); // 10% off 24.00
+  assert.equal(candle.variants[0].compareAtPrice, 24);
+  assert.equal(candle.variants[0].salePrice, 21.6);
+  assert.equal(candle.variants[1].price, 32.4); // 10% off 36.00
+  assert.equal(candle.variants[1].compareAtPrice, 36);
+  assert.equal(candle.variants[1].salePrice, 32.4);
 
   const diffuser = bundle.products[1];
   assert.equal(diffuser.price, 27); // 32 - 5
@@ -88,6 +96,93 @@ test("Wix CSV fixture: auto-detects, maps wix:image:// and bare ~mv2 filenames, 
     resolveWixImageUrl("wix:image://v1/xyz~mv2.webp/photo.webp"),
     "https://static.wixstatic.com/media/xyz~mv2.webp"
   );
+});
+
+test("Wix CSV applies PERCENT and AMOUNT discounts to variants both with and without surcharge", () => {
+  const csv = [
+    "handleId,fieldType,name,price,surcharge,discountMode,discountValue,inventory,productOptionName1,productOptionDescription1",
+    "pct-01,Product,Linen Throw,20.00,,PERCENT,10,In Stock,Size,Standard;King",
+    "pct-01,Variant,,,0, , ,5,,Standard",
+    "pct-01,Variant,,,10.00, , ,3,,King",
+    "amt-01,Product,Ceramic Vase,30.00,,AMOUNT,5,In Stock,Size,Small;Tall",
+    "amt-01,Variant,,,0, , ,8,,Small",
+    "amt-01,Variant,,,12.00, , ,4,,Tall",
+    "amt-02,Product,Pocket Soap,4.00,,AMOUNT,10,In Stock,Size,Single",
+    "amt-02,Variant,,,0, , ,2,,Single",
+  ].join("\n");
+
+  const bundle = parseStoreImportCsv(csv, { forceSource: "wix" });
+  assert.equal(bundle.products.length, 3);
+
+  const pctProd = bundle.products[0];
+  assert.equal(pctProd.price, 18);
+  assert.equal(pctProd.compareAtPrice, 20);
+  assert.equal(pctProd.variants[0].price, 18);
+  assert.equal(pctProd.variants[0].compareAtPrice, 20);
+  assert.equal(pctProd.variants[0].salePrice, 18);
+  assert.equal(pctProd.variants[1].price, 27); // (20 + 10) * 0.9
+  assert.equal(pctProd.variants[1].compareAtPrice, 30);
+  assert.equal(pctProd.variants[1].salePrice, 27);
+
+  const amtProd = bundle.products[1];
+  assert.equal(amtProd.price, 25);
+  assert.equal(amtProd.compareAtPrice, 30);
+  assert.equal(amtProd.variants[0].price, 25); // 30 + 0 - 5
+  assert.equal(amtProd.variants[0].compareAtPrice, 30);
+  assert.equal(amtProd.variants[0].salePrice, 25);
+  assert.equal(amtProd.variants[1].price, 37); // (30 + 12) - 5
+  assert.equal(amtProd.variants[1].compareAtPrice, 42);
+  assert.equal(amtProd.variants[1].salePrice, 37);
+
+  const clamped = bundle.products[2];
+  assert.equal(clamped.price, 0);
+  assert.equal(clamped.compareAtPrice, 4);
+  assert.equal(clamped.variants[0].price, 0);
+  assert.equal(clamped.variants[0].compareAtPrice, 4);
+});
+
+test("Spreadsheet column matcher extracts headers, guesses columns, and respects custom mapping", () => {
+  const csv = [
+    "Item Title,Cost,Markdown,Photo,Dept",
+    "Velvet Cushion,45.00,35.00,https://example.com/cushion.jpg,Living",
+  ].join("\n");
+
+  const headers = extractCsvHeaders(csv);
+  assert.deepEqual(headers, ["Item Title", "Cost", "Markdown", "Photo", "Dept"]);
+
+  const guessed = guessGenericMapping(headers);
+  assert.equal(guessed.imageUrl, "Photo");
+  assert.equal(guessed.name, undefined);
+
+  const bundle = parseStoreImportCsv(csv, {
+    forceSource: "csv",
+    columnMapping: {
+      name: "Item Title",
+      price: "Cost",
+      salePrice: "Markdown",
+      imageUrl: "Photo",
+      category: "Dept",
+    },
+  });
+  assert.equal(bundle.products.length, 1);
+  assert.equal(bundle.products[0].name, "Velvet Cushion");
+  assert.equal(bundle.products[0].price, 35);
+  assert.equal(bundle.products[0].compareAtPrice, 45);
+  assert.deepEqual(bundle.products[0].categories, ["Living"]);
+});
+
+test("readFailedPhotosFromSummary extracts persisted photo failure counts and product names", () => {
+  assert.deepEqual(readFailedPhotosFromSummary(null), { failedPhotoCount: 0, failedPhotos: [] });
+  const parsed = readFailedPhotosFromSummary({
+    failedPhotoCount: 3,
+    failedPhotos: [
+      { productName: "Cedarwood Candle", count: 1 },
+      { productName: "Linen Diffuser", count: 2 },
+    ],
+  });
+  assert.equal(parsed.failedPhotoCount, 3);
+  assert.equal(parsed.failedPhotos.length, 2);
+  assert.equal(parsed.failedPhotos[0].productName, "Cedarwood Candle");
 });
 
 test("CSV security helpers strip formula prefixes and dangerous HTML", () => {

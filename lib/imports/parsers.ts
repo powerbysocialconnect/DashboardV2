@@ -1,4 +1,5 @@
 import { parseCsvText, sanitizeImportHtml, stripCsvFormulaInjection } from "./csv";
+import { guessGenericMapping } from "./columnMatcher";
 import type {
   GenericCsvColumnMapping,
   ImportSource,
@@ -398,6 +399,33 @@ function parseWooCsv(rows: Record<string, string>[]): ParsedImportBundle {
   };
 }
 
+function applyWixDiscount(
+  regularPrice: number,
+  discountMode: string,
+  discountValue: number | null
+): { price: number; compareAtPrice: number | null; salePrice: number | null } {
+  const roundedRegular = Math.round(regularPrice * 100) / 100;
+  if (!discountValue || discountValue <= 0 || roundedRegular <= 0) {
+    return { price: roundedRegular, compareAtPrice: null, salePrice: null };
+  }
+
+  let discounted: number | null = null;
+  if (discountMode === "PERCENT") {
+    discounted = Math.max(0, Math.round(roundedRegular * (1 - discountValue / 100) * 100) / 100);
+  } else if (discountMode === "AMOUNT" || discountMode === "FIXED AMOUNT") {
+    discounted = Math.max(0, Math.round((roundedRegular - discountValue) * 100) / 100);
+  }
+
+  if (discounted !== null && discounted < roundedRegular) {
+    return {
+      price: discounted,
+      compareAtPrice: roundedRegular,
+      salePrice: discounted,
+    };
+  }
+  return { price: roundedRegular, compareAtPrice: null, salePrice: null };
+}
+
 function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
   const warnings: string[] = [];
   const grouped = new Map<string, Record<string, string>[]>();
@@ -437,14 +465,7 @@ function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
     const basePrice = parsePrice(mainRow["price"]) ?? 0;
     const discountMode = (mainRow["discountMode"] || "").trim().toUpperCase();
     const discountValue = parsePrice(mainRow["discountValue"]);
-    let salePrice: number | null = null;
-    if (discountValue && discountValue > 0 && basePrice > 0) {
-      if (discountMode === "PERCENT") {
-        salePrice = Math.max(0, Math.round(basePrice * (1 - discountValue / 100) * 100) / 100);
-      } else if (discountMode === "AMOUNT") {
-        salePrice = Math.max(0, Math.round((basePrice - discountValue) * 100) / 100);
-      }
-    }
+    const productPricing = applyWixDiscount(basePrice, discountMode, discountValue);
 
     const categories = (mainRow["collection"] || "")
       .split(";")
@@ -492,7 +513,10 @@ function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
         }
       }
       const surch = parsePrice(vr["surcharge"]) ?? 0;
-      const vPrice = parsePrice(vr["price"]) ?? basePrice + surch;
+      const vRegularPrice = parsePrice(vr["price"]) ?? basePrice + surch;
+      const vDiscountMode = (vr["discountMode"] || "").trim().toUpperCase() || discountMode;
+      const vDiscountValue = parsePrice(vr["discountValue"]) ?? discountValue;
+      const vPricing = applyWixDiscount(vRegularPrice, vDiscountMode, vDiscountValue);
       const vImg = resolveWixImageUrl((vr["productImageUrl"] || "").split(";")[0] || "");
       const invRaw = (vr["inventory"] || "").trim().toLowerCase();
       const stock = invRaw === "in stock" ? 10 : invRaw === "out of stock" ? 0 : parseIntSafe(vr["inventory"], 0);
@@ -500,7 +524,9 @@ function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
       variants.push({
         options: optMap,
         sku: stripCsvFormulaInjection(vr["sku"] || "") || null,
-        price: vPrice,
+        price: vPricing.price,
+        compareAtPrice: vPricing.compareAtPrice,
+        salePrice: vPricing.salePrice,
         stock,
         weight: parseWeightKg(vr["weight"], "kg"),
         imageUrl: vImg,
@@ -518,9 +544,9 @@ function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
       name,
       description: sanitizeImportHtml(mainRow["description"] || ""),
       handle,
-      price: salePrice !== null ? salePrice : basePrice,
-      compareAtPrice: salePrice !== null ? basePrice : null,
-      salePrice,
+      price: productPricing.price,
+      compareAtPrice: productPricing.compareAtPrice,
+      salePrice: productPricing.salePrice,
       sku: stripCsvFormulaInjection(mainRow["sku"] || "") || null,
       brand: stripCsvFormulaInjection(mainRow["brand"] || "") || null,
       tags: [],
@@ -541,24 +567,6 @@ function parseWixCsv(rows: Record<string, string>[]): ParsedImportBundle {
     products,
     categories: Array.from(categorySet).map((path) => ({ path })),
     warnings,
-  };
-}
-
-function guessGenericMapping(headers: string[]): GenericCsvColumnMapping {
-  const find = (patterns: RegExp[]) =>
-    headers.find((h) => patterns.some((re) => re.test(h.trim())));
-
-  return {
-    name: find([/^name$/i, /^title$/i, /^product\s*name$/i]),
-    price: find([/^price$/i, /^regular\s*price$/i, /^amount$/i]),
-    salePrice: find([/^sale\s*price$/i, /^discount\s*price$/i]),
-    description: find([/^description$/i, /^details$/i, /^body$/i]),
-    category: find([/^category$/i, /^categories$/i, /^collection$/i]),
-    imageUrl: find([/^image(\s*url)?$/i, /^photo(\s*url)?$/i, /^image\s*src$/i]),
-    size: find([/^size$/i]),
-    colour: find([/^colou?r$/i]),
-    sku: find([/^sku$/i, /^code$/i]),
-    stock: find([/^stock$/i, /^qty$/i, /^quantity$/i, /^inventory$/i]),
   };
 }
 

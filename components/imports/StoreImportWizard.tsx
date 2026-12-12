@@ -64,6 +64,7 @@ interface RecentImportRow {
   source_url: string | null;
   file_name: string | null;
   publish_immediately?: boolean | null;
+  draft_count?: number;
   total_items: number;
   processed_items: number;
   created_count: number;
@@ -92,9 +93,20 @@ const CORE_COLUMN_FIELDS: Array<{
   key: keyof GenericCsvColumnMapping;
   label: string;
   required?: boolean;
+  missingMessage?: string;
 }> = [
-  { key: "name", label: "Which column is the product name?", required: true },
-  { key: "price", label: "Which column is the price?" },
+  {
+    key: "name",
+    label: "Which column is the product name?",
+    required: true,
+    missingMessage: "Choose a column for the product name.",
+  },
+  {
+    key: "price",
+    label: "Which column is the price?",
+    required: true,
+    missingMessage: "Choose a column for the price.",
+  },
   { key: "salePrice", label: "Sale price (optional)" },
   { key: "description", label: "Description (optional)" },
   { key: "category", label: "Category (optional)" },
@@ -201,6 +213,7 @@ export function StoreImportWizard({
   const [csvText, setCsvText] = useState("");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<GenericCsvColumnMapping>({});
+  const [guessedAllRequired, setGuessedAllRequired] = useState(false);
   const [showMoreColumns, setShowMoreColumns] = useState(false);
   const [hasPermission, setHasPermission] = useState(false);
 
@@ -317,8 +330,10 @@ export function StoreImportWizard({
     setFileName(file.name);
     setCsvText(text);
     const headers = extractCsvHeaders(text);
+    const guessed = guessGenericMapping(headers);
     setCsvHeaders(headers);
-    setColumnMapping(guessGenericMapping(headers));
+    setColumnMapping(guessed);
+    setGuessedAllRequired(Boolean(guessed.name && guessed.price));
   };
 
   const handleCheck = async () => {
@@ -327,9 +342,15 @@ export function StoreImportWizard({
       setError("Please tick the box to confirm you own this store or have permission to copy it.");
       return;
     }
-    if (platform === "csv" && csvHeaders.length > 0 && !columnMapping.name) {
-      setError("Please choose which column has the product name.");
-      return;
+    if (platform === "csv" && csvHeaders.length > 0) {
+      if (!columnMapping.name) {
+        setError("Choose which column has the product name.");
+        return;
+      }
+      if (!columnMapping.price) {
+        setError("Choose which column has the price.");
+        return;
+      }
     }
     setChecking(true);
     try {
@@ -476,6 +497,7 @@ export function StoreImportWizard({
                       setCsvText("");
                       setCsvHeaders([]);
                       setColumnMapping({});
+                      setGuessedAllRequired(false);
                       setShowMoreColumns(false);
                       setStep("source");
                     }}
@@ -560,8 +582,8 @@ export function StoreImportWizard({
                           )}
                           {isCompleted &&
                             imp.created_count > 0 &&
-                            !imp.publish_immediately &&
-                            !publishedRecentIds[imp.id] && (
+                            ((imp.draft_count ?? (imp.publish_immediately ? 0 : imp.created_count)) > 0 &&
+                            !publishedRecentIds[imp.id] ? (
                               <Button
                                 type="button"
                                 size="sm"
@@ -572,7 +594,12 @@ export function StoreImportWizard({
                                 <Eye className="mr-1.5 h-3.5 w-3.5" />
                                 {isPublishing ? "Showing..." : "Show these on your store"}
                               </Button>
-                            )}
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                On your store
+                              </span>
+                            ))}
                           {isCompleted && !isConfirmingUndo && (
                             <Button
                               type="button"
@@ -690,7 +717,9 @@ export function StoreImportWizard({
             <div className="space-y-4">
               <div className="rounded-lg bg-muted/50 p-4 text-xs text-muted-foreground">
                 <p className="mb-1.5 font-medium text-foreground">
-                  How to get your {activePlatform.name} export file:
+                  {platform === "csv"
+                    ? "How to prepare your spreadsheet:"
+                    : `How to get your ${activePlatform.name} export file:`}
                 </p>
                 <ol className="list-decimal space-y-1 pl-4">
                   {activePlatform.exportSteps.map((s) => (
@@ -728,36 +757,47 @@ export function StoreImportWizard({
                   <div>
                     <p className="text-sm font-medium text-foreground">Match your columns</p>
                     <p className="text-xs text-muted-foreground">
-                      We guessed the columns from your file. Change any that look wrong.
+                      {guessedAllRequired
+                        ? "We guessed the columns from your file. Change any that look wrong."
+                        : "Tell us what each column is."}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {CORE_COLUMN_FIELDS.map((field) => (
-                      <div key={field.key} className="space-y-1">
-                        <Label htmlFor={`col-map-${field.key}`} className="text-xs">
-                          {field.label}
-                        </Label>
-                        <select
-                          id={`col-map-${field.key}`}
-                          value={columnMapping[field.key] ?? ""}
-                          onChange={(e) =>
-                            setColumnMapping((prev) => ({
-                              ...prev,
-                              [field.key]: e.target.value || undefined,
-                            }))
-                          }
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                          <option value="">{field.required ? "Choose a column..." : "Skip"}</option>
-                          {csvHeaders.map((h) => (
-                            <option key={h} value={h}>
-                              {h}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
+                    {CORE_COLUMN_FIELDS.map((field) => {
+                      const isMissingRequired = Boolean(field.required && !columnMapping[field.key]);
+                      return (
+                        <div key={field.key} className="space-y-1">
+                          <Label htmlFor={`col-map-${field.key}`} className="text-xs">
+                            {field.label}
+                          </Label>
+                          <select
+                            id={`col-map-${field.key}`}
+                            aria-invalid={isMissingRequired}
+                            value={columnMapping[field.key] ?? ""}
+                            onChange={(e) =>
+                              setColumnMapping((prev) => ({
+                                ...prev,
+                                [field.key]: e.target.value || undefined,
+                              }))
+                            }
+                            className={`flex h-9 w-full rounded-md border bg-background px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                              isMissingRequired ? "border-amber-500/70" : "border-input"
+                            }`}
+                          >
+                            <option value="">{field.required ? "Choose a column..." : "Skip"}</option>
+                            {csvHeaders.map((h) => (
+                              <option key={h} value={h}>
+                                {h}
+                              </option>
+                            ))}
+                          </select>
+                          {isMissingRequired && field.missingMessage && (
+                            <p className="text-xs text-amber-700">{field.missingMessage}</p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <button
@@ -827,7 +867,14 @@ export function StoreImportWizard({
           <div className="flex justify-end">
             <Button
               type="button"
-              disabled={checking || (method === "csv" ? !csvText : !storeUrl.trim())}
+              disabled={
+                checking ||
+                (method === "csv" ? !csvText : !storeUrl.trim()) ||
+                (method === "csv" &&
+                  platform === "csv" &&
+                  csvHeaders.length > 0 &&
+                  (!columnMapping.name || !columnMapping.price))
+              }
               onClick={handleCheck}
             >
               {checking ? (

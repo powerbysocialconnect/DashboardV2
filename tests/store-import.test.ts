@@ -171,6 +171,44 @@ test("Spreadsheet column matcher extracts headers, guesses columns, and respects
   assert.deepEqual(bundle.products[0].categories, ["Living"]);
 });
 
+test("Generic CSV rejects missing name or price column on the server", () => {
+  const unguessableCsv = [
+    "Thing,What it costs,Blurb,Shelf,Picture",
+    "Stone Mug,18.00,Handmade stoneware,Kitchen,https://example.com/mug.jpg",
+  ].join("\n");
+
+  assert.throws(
+    () => parseStoreImportCsv(unguessableCsv, { forceSource: "csv" }),
+    /Choose which column has the product name/
+  );
+
+  assert.throws(
+    () =>
+      parseStoreImportCsv(unguessableCsv, {
+        forceSource: "csv",
+        columnMapping: { name: "Thing" },
+      }),
+    /Choose which column has the price/
+  );
+
+  assert.throws(
+    () =>
+      parseStoreImportCsv("Name,Price\nStone Mug,18.00", {
+        forceSource: "csv",
+        columnMapping: { name: "Name", price: "" },
+      }),
+    /Choose which column has the price/
+  );
+
+  const mapped = parseStoreImportCsv(unguessableCsv, {
+    forceSource: "csv",
+    columnMapping: { name: "Thing", price: "What it costs", category: "Shelf" },
+  });
+  assert.equal(mapped.products.length, 1);
+  assert.equal(mapped.products[0].name, "Stone Mug");
+  assert.equal(mapped.products[0].price, 18);
+});
+
 test("readFailedPhotosFromSummary extracts persisted photo failure counts and product names", () => {
   assert.deepEqual(readFailedPhotosFromSummary(null), { failedPhotoCount: 0, failedPhotos: [] });
   const parsed = readFailedPhotosFromSummary({

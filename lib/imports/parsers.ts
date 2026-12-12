@@ -575,7 +575,20 @@ function parseGenericCsv(
   rows: Record<string, string>[],
   override?: GenericCsvColumnMapping
 ): ParsedImportBundle {
-  const map = { ...guessGenericMapping(headers), ...(override ?? {}) };
+  const guessed = guessGenericMapping(headers);
+  const map: GenericCsvColumnMapping = { ...guessed };
+  if (override) {
+    for (const [k, v] of Object.entries(override)) {
+      const key = k as keyof GenericCsvColumnMapping;
+      map[key] = typeof v === "string" && v.trim() ? v.trim() : undefined;
+    }
+  }
+  if (!map.name) {
+    throw new Error("Choose which column has the product name.");
+  }
+  if (!map.price) {
+    throw new Error("Choose which column has the price.");
+  }
   const warnings: string[] = [];
   const products: NormalizedImportProduct[] = [];
   const categorySet = new Set<string>();

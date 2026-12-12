@@ -29,7 +29,30 @@ export async function GET(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const imports = data ?? [];
+    const rawImports = data ?? [];
+    const completedIds = rawImports
+      .filter((i: { status: string; created_count: number }) => i.status === "completed" && i.created_count > 0)
+      .map((i: { id: string }) => i.id);
+
+    const draftCountByImport = new Map<string, number>();
+    if (completedIds.length > 0) {
+      const { data: draftRows } = await access.admin
+        .from("products")
+        .select("import_id")
+        .eq("store_id", storeId)
+        .in("import_id", completedIds)
+        .eq("status", "draft");
+      for (const row of (draftRows ?? []) as Array<{ import_id: string | null }>) {
+        if (row.import_id) {
+          draftCountByImport.set(row.import_id, (draftCountByImport.get(row.import_id) ?? 0) + 1);
+        }
+      }
+    }
+
+    const imports = rawImports.map((i: { id: string; status: string; created_count: number }) => ({
+      ...i,
+      draft_count: i.status === "completed" ? (draftCountByImport.get(i.id) ?? 0) : 0,
+    }));
     const resumable =
       imports.find((i: { status: string }) => i.status === "paused" || i.status === "running") ??
       null;

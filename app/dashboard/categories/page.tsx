@@ -57,6 +57,8 @@ import type { Category, Store } from "@/types/database";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
 import Link from "next/link";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { usesCategoriesInCircles } from "@/lib/dashboard/categoryCirclesUsage";
 import { fetchMenus, menuUsage, type MenuLite } from "@/lib/dashboard/menusClient";
 
 export default function CategoriesPage() {
@@ -64,6 +66,7 @@ export default function CategoriesPage() {
   const [store, setStore] = useState<Store | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [menus, setMenus] = useState<MenuLite[] | null>(null);
+  const [inCircles, setInCircles] = useState(false);
   // Form State
   const [formData, setFormData] = useState({
     name: "",
@@ -123,6 +126,15 @@ export default function CategoriesPage() {
       setStore(currentStore);
       await loadCategories(currentStore.id);
       setMenus(await fetchMenus(currentStore.id));
+      try {
+        const { data: cfg } = await supabase
+          .from("store_theme_configs")
+          .select("theme_code, theme_settings")
+          .eq("store_id", currentStore.id)
+          .maybeSingle();
+        const def = getThemeByCode((cfg?.theme_code as string) || "core");
+        setInCircles(usesCategoriesInCircles(def, cfg?.theme_settings as Record<string, unknown> | null));
+      } catch {}
       setLoading(false);
     }
 
@@ -426,13 +438,18 @@ export default function CategoriesPage() {
                       <span className="max-w-[12rem] break-words">{cat.name}</span>
                       {(() => {
                         const used = menus ? menuUsage(menus, "category", cat.id) : [];
-                        return used.length > 0 ? (
+                        return used.length > 0 || (inCircles && cat.active) ? (
                           <span className="flex flex-wrap gap-1">
                             {used.map((u) => (
                               <Link key={u} href="/dashboard/navigation" className="rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
                                 Used in: {u}
                               </Link>
                             ))}
+                            {inCircles && cat.active && (
+                              <Link href="/dashboard/theme" className="rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
+                                Used in: Homepage Category Circles (edit in theme)
+                              </Link>
+                            )}
                           </span>
                         ) : null;
                       })()}

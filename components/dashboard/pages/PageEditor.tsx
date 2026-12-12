@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Eye, Loader2, Monitor, Pencil, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, Loader2, Monitor, Pencil, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { PageSection } from "@/types/database";
 import { ui } from "@/components/dashboard/dashboard-shell";
@@ -404,25 +404,34 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
           <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start" aria-label="Page settings">
             <div className={`${ui.panel} space-y-5 p-5`}>
               <h2 className="text-base font-semibold">Page settings</h2>
-              <div>
-                <label htmlFor="page-slug" className={ui.label}>
-                  Web address
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className={`text-sm ${ui.muted}`}>/</span>
-                  <input
-                    id="page-slug"
-                    className={ui.input}
-                    value={slug}
-                    onChange={(e) => {
-                      setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
-                      setSlugTouched(true);
-                      touch();
-                    }}
-                  />
+              <details className="group rounded-lg border border-[#E5E0DA] px-3 py-2">
+                <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium ${ui.focus}`}>
+                  <span>
+                    Advanced
+                    <span className={`ml-2 font-normal ${ui.muted}`}>Page address</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="pb-2 pt-2">
+                  <label htmlFor="page-slug" className={ui.label}>
+                    Page address
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <span className={`shrink-0 text-sm ${ui.muted}`}>{(storeUrl || "yourstore.com").replace(/^https?:\/\//, "").replace(/\/$/, "")}/</span>
+                    <input
+                      id="page-slug"
+                      className={ui.input}
+                      value={slug}
+                      onChange={(e) => {
+                        setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+                        setSlugTouched(true);
+                        touch();
+                      }}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-sm text-[#6B625D]">Filled in for you from the title. Only change it if you need to.</p>
                 </div>
-                <p className="mt-1.5 text-sm text-[#6B625D]">Made from your title. Letters, numbers and dashes only.</p>
-              </div>
+              </details>
               <div>
                 <span className={ui.label}>Where it shows</span>
                 {used.length > 0 ? (

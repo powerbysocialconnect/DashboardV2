@@ -20,6 +20,9 @@ export interface UIStrings {
   searchProducts: string;
   /** Word on the close button of a theme's search panel. */
   close: string;
+  /** Labels of the two arrow buttons on a sideways row of results. */
+  previous: string;
+  next: string;
   searchPlaceholder: string;
   noProductsFoundPrefix: string;
   searchLoading: string;
@@ -72,6 +75,8 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
 
   searchProducts: "Search Products",
   close: "Close",
+  previous: "Previous",
+  next: "Next",
   searchPlaceholder: "TYPE TO SEARCH...",
   noProductsFoundPrefix: "No products found for",
   searchLoading: "Searching...",

@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import SableAcreHeader from "./Header";
 import SableAcreFooter from "./Footer";
+import SableAcreSearchPanel from "./SearchPanel";
 import { resolveSableAcreRenderSection } from "./liveStandard";
 
 export function resolveSableAcreActiveSections(
@@ -49,6 +50,7 @@ export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={SableAcreHeader}
       footer={SableAcreFooter}
+      searchPanel={SableAcreSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => {

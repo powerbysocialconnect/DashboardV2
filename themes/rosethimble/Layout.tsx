@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import RosethimbleHeader from "./Header";
 import RosethimbleFooter from "./Footer";
+import RosethimbleSearchPanel from "./SearchPanel";
 
 export function resolveRosethimbleActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -52,6 +53,7 @@ export default function RosethimbleThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={RosethimbleHeader}
       footer={RosethimbleFooter}
+      searchPanel={RosethimbleSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => (

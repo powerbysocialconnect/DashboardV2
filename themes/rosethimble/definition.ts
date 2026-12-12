@@ -350,6 +350,10 @@ const rosethimbleThemeBase: ThemeDefinition = {
     ),
   ],
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+  },
+
   brandingSpec: {
     logo: { recommendedSize: "500 × 200 px", maxWidth: 1000, maxHeight: 400, maxBytesMb: 5 },
     hero: {

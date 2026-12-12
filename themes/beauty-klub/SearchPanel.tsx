@@ -8,6 +8,7 @@ import { productPath } from "@/lib/products/handle";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { Icon, bkMoney, categoryName, str, useBkSection } from "./shared";
 import { useCardSettings } from "./ProductCard";
+import { ShoppingBag } from "lucide-react";
 
 const norm = (v: unknown) =>
   String(v ?? "")
@@ -130,7 +131,15 @@ export function SearchPanel({ open, onClose }: { open: boolean; onClose: () => v
                   return (
                     <li key={product.id}>
                       <Link className="bk-search-hit" href={hrefFor(product)} onClick={onClose}>
-                        <span className="bk-search-thumb">{image ? <img src={image} alt="" loading="lazy" /> : null}</span>
+                        <span className="bk-search-thumb">
+                          {image ? (
+                            <img src={image} alt="" loading="lazy" />
+                          ) : (
+                            <span className="bk-no-photo" aria-hidden="true">
+                              <ShoppingBag />
+                            </span>
+                          )}
+                        </span>
                         <span className="bk-search-name">
                           <b>{product.name}</b>
                           {kind ? <small>{kind}</small> : null}

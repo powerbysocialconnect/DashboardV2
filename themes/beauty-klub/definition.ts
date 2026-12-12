@@ -144,7 +144,7 @@ function shelf(opts: {
       ),
       { key: "categoryId", label: "Only show products from", type: "category", helpText: "Optional. Used when 'A collection' is chosen." },
       { key: "productIds", label: "Hand-picked products", type: "product_multi", defaultValue: [] },
-      num("offset", "Skip the first N products (latest only)", opts.offset, 0, 200),
+      num("offset", "Skip the first N products", opts.offset, 0, 200),
       num("limit", "Number of products", 4, 1, 12),
       select("cardStyle", "Card style", CARD_STYLES, opts.cardStyle),
       bool("large", "Large two-line title", opts.large ?? false),

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ImageOff } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
@@ -84,7 +84,7 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
             <img loading="lazy" src={image} alt={product.name} />
           ) : (
             <span className="bk-no-photo" aria-hidden="true">
-              <ImageOff />
+              <ShoppingBag />
             </span>
           )}
         </Link>

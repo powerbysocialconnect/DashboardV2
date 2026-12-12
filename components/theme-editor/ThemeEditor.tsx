@@ -256,15 +256,41 @@ export function ThemeEditor({
   useEffect(() => {
     if (layout !== "studio") return;
     function onMessage(event: MessageEvent) {
+      if (event.source !== studioPreviewRef.current?.contentWindow) return;
       if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: unknown; payload?: { sectionId?: unknown } } | null;
-      if (!data || data.type !== "pixeo:editor:select") return;
-      const id = data.payload?.sectionId;
-      if (typeof id === "string" && id.length > 0) setSelectedSectionId(id);
+      const data = event.data as {
+        type?: unknown;
+        payload?: { sectionId?: unknown; blockId?: unknown; fieldKey?: unknown; value?: unknown };
+      } | null;
+      if (!data) return;
+
+      if (data.type === "pixeo:editor:select") {
+        const id = data.payload?.sectionId;
+        if (typeof id === "string" && id.length > 0) setSelectedSectionId(id);
+        return;
+      }
+
+      // Inline edit (EDITOR_CONTRACTS.md 2.2): plain text fields only. Repeater blocks are not handled yet.
+      if (data.type === "pixeo:editor:inline-edit") {
+        const { sectionId, blockId, fieldKey, value } = data.payload ?? {};
+        if (typeof sectionId !== "string" || typeof fieldKey !== "string") return;
+        if (blockId !== undefined && blockId !== null) return;
+        if (typeof value !== "string") return;
+        const section = themeDef?.editableSections?.find((s) => s.id === sectionId);
+        if (!section || !section.fields.some((f) => f.key === fieldKey)) return;
+        setSections((prev) => ({
+          ...prev,
+          [sectionId]: { ...(prev[sectionId] || {}), [fieldKey]: value },
+        }));
+        setSelectedSectionId(sectionId);
+        setSaved(false);
+        setDirty(true);
+        setValidationErrors([]);
+      }
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [layout]);
+  }, [layout, themeDef]);
 
   // Tell the preview which part is open, so it can outline it (sent on selection change and iframe load).
   useEffect(() => {

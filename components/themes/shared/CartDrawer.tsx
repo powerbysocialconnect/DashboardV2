@@ -364,7 +364,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           type="button"
                           onClick={handleApplyCoupon}
                           disabled={isApplying || !couponInput.trim()}
-                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] disabled:cursor-not-allowed"
                         >
                           {isApplying ? t.applying : t.apply}
                         </button>

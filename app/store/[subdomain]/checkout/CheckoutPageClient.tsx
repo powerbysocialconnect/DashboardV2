@@ -161,12 +161,12 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           {/* Sidebar Navigation */}
           <div className="hidden lg:block space-y-4 pt-2">
             <div className="flex flex-col gap-6">
-              <div className={`flex items-center gap-3 ${step !== 'shipping' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
+              <div aria-current={step === 'shipping' ? "step" : undefined} className={`flex items-center gap-3 ${step !== 'shipping' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${step !== 'shipping' ? 'border border-current' : 'bg-[var(--pc-text)]'}`}></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">01. Shipping</span>
               </div>
-              <div className={`flex items-center gap-3 ${step !== 'payment' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
+              <div aria-current={step === 'payment' ? "step" : undefined} className={`flex items-center gap-3 ${step !== 'payment' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${step !== 'payment' ? 'border border-current' : 'bg-[var(--pc-text)]'}`}></span>
                 <span className="text-[13px] font-bold tracking-[0.2em] uppercase">02. Payment</span>
               </div>
             </div>
@@ -258,7 +258,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                   <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">02. Delivery Method</h3>
                   <div className="space-y-4">
                     {quote.error && (
-                      <p role="alert" className="text-[13px] font-medium text-red-600">{quote.error}</p>
+                      <p role="alert" className="text-[13px] font-medium text-red-700">{quote.error}</p>
                     )}
                     {quote.nothingToShip && (
                       <p className="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Nothing in your bag needs delivery.</p>

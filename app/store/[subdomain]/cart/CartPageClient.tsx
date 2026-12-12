@@ -109,16 +109,16 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
           {/* Sidebar Navigation */}
           <div className="hidden lg:block space-y-4 pt-2">
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3" aria-current="step">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Cart</span>
               </div>
               <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
+                <span className="w-1.5 h-1.5 rounded-full border border-current"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Shipping</span>
               </div>
               <div className="flex items-center gap-3 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-text)]"></span>
+                <span className="w-1.5 h-1.5 rounded-full border border-current"></span>
                 <span className="text-[13px] font-bold tracking-widest uppercase">Payment</span>
               </div>
             </div>

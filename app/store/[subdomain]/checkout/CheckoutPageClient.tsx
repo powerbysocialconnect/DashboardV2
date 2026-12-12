@@ -156,10 +156,10 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
     <div className="min-h-screen pt-20 pb-32">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
 
-        <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_300px] gap-12 lg:gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-[200px_minmax(0,1fr)_300px] gap-12 xl:gap-8">
 
           {/* Sidebar Navigation */}
-          <div className="hidden lg:block space-y-4 pt-2">
+          <div className="hidden xl:block space-y-4 pt-2">
             <div className="flex flex-col gap-6">
               <div aria-current={step === 'shipping' ? "step" : undefined} className={`flex items-center gap-3 ${step !== 'shipping' ? 'text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]' : 'text-[var(--pc-text)]'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${step !== 'shipping' ? 'border border-current' : 'bg-[var(--pc-text)]'}`}></span>

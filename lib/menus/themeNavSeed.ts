@@ -84,7 +84,7 @@ function beautyKlubThemeLinks(input: ThemeSeedInput): SeedItem[] {
   const ctx = {
     anchors: renderedAnchors(sections, input.products),
     pages: input.pages.map((p) => ({ title: p.title, slug: p.slug })),
-    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some(isOnSale) : null,
+    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some((p) => isOnSale(p)) : null,
   };
   const out: SeedItem[] = [];
   for (const l of links) {

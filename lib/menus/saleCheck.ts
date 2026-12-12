@@ -2,6 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isOnSale } from "@/themes/beauty-klub/homeAnchors";
 
 const PAGE = 1000;
+const PRODUCT_COLS = "price, compare_at_price, sale_price, sale_starts_at, sale_ends_at";
+/** Only rows that can be on sale: a compare-at price or a scheduled sale price. */
+const HAS_MARKDOWN = "compare_at_price.not.is.null,sale_price.not.is.null";
+
+/** A product row with just this one variant, so isOnSale judges that variant. */
+const withVariant = (p: any, v: any) => ({ ...p, product_variants: [{ price: v.price, compare_at_price: v.compare_at_price, sale_price: v.sale_price, active: v.active }] });
 
 /**
  * Does the store run a real sale right now? Asks the database about EVERY active, visible
@@ -15,11 +21,11 @@ export async function storeHasSale(admin: SupabaseClient, storeId: string): Prom
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await admin
         .from("products")
-        .select("price, compare_at_price")
+        .select(PRODUCT_COLS)
         .eq("store_id", storeId)
         .eq("active", true)
         .eq("visibility", "visible")
-        .not("compare_at_price", "is", null)
+        .or(HAS_MARKDOWN)
         .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
@@ -30,18 +36,18 @@ export async function storeHasSale(admin: SupabaseClient, storeId: string): Prom
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await admin
         .from("product_variants")
-        .select("price, compare_at_price, active, products!inner(price, active, visibility, store_id)")
+        .select(`price, compare_at_price, sale_price, active, products!inner(${PRODUCT_COLS}, active, visibility, store_id)`)
         .eq("products.store_id", storeId)
         .eq("products.active", true)
         .eq("products.visibility", "visible")
-        .not("compare_at_price", "is", null)
+        .or(HAS_MARKDOWN)
         .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];
       if (rows.some((v) => {
         const p = Array.isArray(v.products) ? v.products[0] : v.products;
-        return isOnSale({ price: p?.price, product_variants: [{ price: v.price, compare_at_price: v.compare_at_price, active: v.active }] });
+        return isOnSale(withVariant(p, v));
       })) return true;
       if (rows.length < PAGE) break;
     }
@@ -67,11 +73,11 @@ export async function listSaleProducts(admin: SupabaseClient, storeId: string): 
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await admin
         .from("products")
-        .select("id, created_at, price, compare_at_price")
+        .select(`id, created_at, ${PRODUCT_COLS}`)
         .eq("store_id", storeId)
         .eq("active", true)
         .eq("visibility", "visible")
-        .not("compare_at_price", "is", null)
+        .or(HAS_MARKDOWN)
         .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
@@ -82,18 +88,18 @@ export async function listSaleProducts(admin: SupabaseClient, storeId: string): 
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await admin
         .from("product_variants")
-        .select("price, compare_at_price, active, products!inner(id, created_at, price, active, visibility, store_id)")
+        .select(`price, compare_at_price, sale_price, active, products!inner(id, created_at, ${PRODUCT_COLS}, active, visibility, store_id)`)
         .eq("products.store_id", storeId)
         .eq("products.active", true)
         .eq("products.visibility", "visible")
-        .not("compare_at_price", "is", null)
+        .or(HAS_MARKDOWN)
         .order("id")
         .range(from, from + PAGE - 1);
       if (error) return null;
       const rows = (data ?? []) as any[];
       for (const v of rows) {
         const p = Array.isArray(v.products) ? v.products[0] : v.products;
-        if (p && isOnSale({ price: p.price, product_variants: [{ price: v.price, compare_at_price: v.compare_at_price, active: v.active }] })) {
+        if (p && isOnSale(withVariant(p, v))) {
           found.set(p.id, { id: p.id, created_at: p.created_at ?? null });
         }
       }

@@ -15,6 +15,10 @@ function fakeAdmin(tables: Record<string, Row[]>, failTable?: string): any {
       const q: any = {
         select: () => q,
         order: () => q,
+        or: () => {
+          filters.push((r) => r.compare_at_price != null || r.sale_price != null);
+          return q;
+        },
         eq: (col: string, val: unknown) => {
           filters.push((r) => (col.startsWith("products.") ? r.products?.[col.slice(9)] : r[col]) === val);
           return q;
@@ -98,4 +102,25 @@ test("sale page list: a discounted product beyond the newest 500 is found, newes
 test("sale page list: no sale is an empty list, a failed read is unknown (not 'no sale')", async () => {
   assert.deepEqual(await listSaleProducts(fakeAdmin({ products: dated(600), product_variants: [] }), "s1"), []);
   assert.equal(await listSaleProducts(fakeAdmin({ products: dated(3) }, "product_variants"), "s1"), null);
+});
+
+const DAY = 86400000;
+const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString();
+const scheduled = (over: Row): Row => ({ id: "sch", store_id: "s1", active: true, visibility: "visible", price: 10, compare_at_price: null, sale_price: 7, created_at: iso(-900), ...over });
+
+test("a scheduled sale price counts only while its window is running", async () => {
+  const run = (row: Row) => storeHasSale(fakeAdmin({ products: [...dated(300), row], product_variants: [] }), "s1");
+  assert.equal(await run(scheduled({ sale_starts_at: iso(-1), sale_ends_at: iso(1) })), true);
+  assert.equal(await run(scheduled({ sale_starts_at: null, sale_ends_at: null })), true);
+  assert.equal(await run(scheduled({ sale_starts_at: iso(1), sale_ends_at: iso(2) })), false);
+  assert.equal(await run(scheduled({ sale_starts_at: iso(-3), sale_ends_at: iso(-1) })), false);
+  assert.equal(await run(scheduled({ sale_price: 12, sale_starts_at: null })), false);
+});
+
+test("sale page list includes a running scheduled sale and skips an ended one", async () => {
+  const refs = await listSaleProducts(
+    fakeAdmin({ products: [scheduled({ id: "live", sale_ends_at: iso(1) }), scheduled({ id: "over", sale_ends_at: iso(-1) })], product_variants: [] }),
+    "s1"
+  );
+  assert.deepEqual(refs?.map((r) => r.id), ["live"]);
 });

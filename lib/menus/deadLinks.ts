@@ -30,7 +30,7 @@ export function buildLiveLinkContext(input: {
 }): LiveLinkContext {
   return {
     anchors: input.themeCode === "beauty-klub" && input.products ? renderedAnchors(input.sections, input.products) : null,
-    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some(isOnSale) : null,
+    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some((p) => isOnSale(p)) : null,
   };
 }
 

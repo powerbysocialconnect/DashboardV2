@@ -4,6 +4,7 @@
  * hidden on a live store (the demo and the editor preview keep every sample link).
  * Plain TypeScript (no React) so unit tests can load it.
  */
+import { getEffectivePrice } from "@/lib/commerce/pricing";
 import { isSamplePlaceholder, resolveSampleLink, type StorePageRef } from "@/lib/themes/samplePageLinks";
 
 const str = (value: unknown, fallback = ""): string =>
@@ -13,20 +14,24 @@ const list = <T = Record<string, any>>(value: unknown): T[] => (Array.isArray(va
 /** Store page that lists every product with a compare-at price above its price. */
 export const BK_SALE_PATH = "/collections/sale";
 
-const markedDown = (compareAt: unknown, price: unknown): boolean => {
-  const compare = Number(compareAt);
-  const now = Number(price);
-  return compareAt != null && compareAt !== "" && Number.isFinite(compare) && Number.isFinite(now) && compare > now;
-};
-
 /**
- * A real markdown: the product, or any of its active variants, has a compare-at price
- * above its selling price (a variant without its own price sells at the product price).
+ * A real markdown, by the same rule that prices the product page and the checkout
+ * (getEffectivePrice): the product, or any of its active variants, has a compare-at price
+ * above its selling price, or a scheduled sale price that is running right now. A variant
+ * without its own price sells at the product price; the sale window is the product's.
  */
-export function isOnSale(product: any): boolean {
-  if (markedDown(product?.compare_at_price, product?.price)) return true;
-  return list(product?.product_variants).some(
-    (v: any) => v && v.active !== false && markedDown(v.compare_at_price, v.price ?? product?.price)
+export function isOnSale(product: any, now: Date = new Date()): boolean {
+  if (!product) return false;
+  const window = { sale_starts_at: product.sale_starts_at ?? null, sale_ends_at: product.sale_ends_at ?? null };
+  if (getEffectivePrice({ price: product.price, compare_at_price: product.compare_at_price, sale_price: product.sale_price, ...window }, now).onSale) return true;
+  return list(product.product_variants).some(
+    (v: any) =>
+      v &&
+      v.active !== false &&
+      getEffectivePrice(
+        { price: v.price ?? product.price, compare_at_price: v.compare_at_price ?? product.compare_at_price, sale_price: v.sale_price, ...window },
+        now
+      ).onSale
   );
 }
 

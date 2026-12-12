@@ -9,7 +9,7 @@ import { formatPrice } from "@/lib/currency";
 import { useSearchPanel } from "@/components/themes/shared/useSearchPanel";
 
 const PILL =
-  "min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[var(--pc-border)] bg-[var(--pc-bg)] px-6 text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)] transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] disabled:opacity-50";
+  "min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pc-text)_55%,var(--pc-bg))] bg-[var(--pc-bg)] px-6 text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)] transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] disabled:opacity-50";
 
 /**
  * Northform search: a solid page-colour panel that drops from the top over a softly dimmed page.
@@ -86,12 +86,12 @@ export default function NorthformSearchPanel() {
               id={statusId}
               role="status"
               aria-live="polite"
-              className="mb-5 min-h-[16px] text-[11px] uppercase tracking-[0.12em] text-[var(--pc-muted)]"
+              className="mb-5 min-h-[16px] text-[11px] uppercase tracking-[0.12em] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]"
             >
               {s.countText}
             </p>
 
-            <SearchStates s={s} textClass="text-[13px] text-[var(--pc-muted)]" buttonClass={PILL} linkClass="text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)]" emptyClass="text-[13px] text-[var(--pc-muted)]" categoryListClass="gap-0" categoryClass="text-[13px] uppercase tracking-[0.14em] text-[var(--pc-text)]" />
+            <SearchStates s={s} textClass="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={PILL} linkClass="text-[11px] uppercase tracking-[0.12em] text-[var(--pc-text)]" emptyClass="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" categoryListClass="gap-0" categoryClass="text-[13px] uppercase tracking-[0.14em] text-[var(--pc-text)]" />
 
             {view.kind === "results" ? (
               <>
@@ -127,7 +127,7 @@ export default function NorthformSearchPanel() {
                           <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
                             <span className="font-semibold">{formatPrice(item.price, s.currency)}</span>
                             {item.compareAt !== null ? (
-                              <span className="text-[10px] font-normal text-[var(--pc-muted)] line-through">{formatPrice(item.compareAt, s.currency)}</span>
+                              <span className="text-[10px] font-normal text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] line-through">{formatPrice(item.compareAt, s.currency)}</span>
                             ) : null}
                           </span>
                         </span>
@@ -142,7 +142,7 @@ export default function NorthformSearchPanel() {
                       {s.moreFailed ? t.searchRetry : t.searchShowMore}
                     </button>
                     {s.moreFailed ? (
-                      <p role="alert" className="text-[12px] text-[var(--pc-muted)]">
+                      <p role="alert" className="text-[12px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]">
                         {t.searchFailed}
                       </p>
                     ) : null}

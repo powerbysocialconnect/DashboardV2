@@ -80,14 +80,14 @@ export default function VeluneSearchPanel() {
       {/* Right: the results, scrolling on their own */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-10 pt-6 md:w-1/2 md:flex-none md:px-12 md:pb-12 md:pt-12">
         <div>
-            <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={PLUM_PILL} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[30px] md:text-[40px] leading-tight text-[var(--pc-text)] no-underline" categoryStyle={HEADING} />
+            <SearchStates s={s} textClass="text-[15px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={PLUM_PILL} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[30px] md:text-[40px] leading-tight text-[var(--pc-text)] no-underline" categoryStyle={HEADING} />
 
             {view.kind === "results" ? (
               <>
                 <ul
                   aria-busy={view.refreshing}
                   className={cn(
-                    "grid grid-cols-1 gap-y-8 transition-opacity md:grid-cols-2 md:gap-x-6 md:gap-y-10",
+                    "grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity md:gap-x-6 md:gap-y-10",
                     view.refreshing && "pointer-events-none opacity-40"
                   )}
                 >
@@ -103,19 +103,19 @@ export default function VeluneSearchPanel() {
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
                             />
                           ) : (
-                            <span className="flex h-full w-full items-center justify-center text-[var(--pc-muted)]" aria-hidden="true">
+                            <span className="flex h-full w-full items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" aria-hidden="true">
                               <ShoppingBag className="h-8 w-8 stroke-[1.25]" />
                             </span>
                           )}
                         </span>
                         <span className="mt-3 block border-t border-[var(--pc-border)] pt-3">
-                          <span style={HEADING} className="line-clamp-2 block text-[17px] font-normal leading-snug text-[var(--pc-text)] group-hover:underline group-focus-visible:underline group-hover:underline-offset-4">
+                          <span style={HEADING} className="line-clamp-2 block text-[15px] font-normal leading-snug md:text-[17px] text-[var(--pc-text)] group-hover:underline group-focus-visible:underline group-hover:underline-offset-4">
                             {item.name}
                           </span>
                           <span className="mt-1.5 flex items-center gap-2 text-[14px] tabular-nums text-[var(--pc-text)]">
                             <span>{formatPrice(item.price, s.currency)}</span>
                             {item.compareAt !== null ? (
-                              <span className="text-[13px] text-[var(--pc-muted)] line-through">{formatPrice(item.compareAt, s.currency)}</span>
+                              <span className="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] line-through">{formatPrice(item.compareAt, s.currency)}</span>
                             ) : null}
                           </span>
                         </span>
@@ -130,7 +130,7 @@ export default function VeluneSearchPanel() {
                       {s.moreFailed ? t.searchRetry : t.searchShowMore}
                     </button>
                     {s.moreFailed ? (
-                      <p role="alert" className="text-[13px] text-[var(--pc-muted)]">
+                      <p role="alert" className="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]">
                         {t.searchFailed}
                       </p>
                     ) : null}

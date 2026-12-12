@@ -55,7 +55,7 @@ export default function GlowingSearchPanel() {
             {t.searchProducts}
           </label>
           <div className="flex min-h-[48px] items-center gap-3 rounded-[999px] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-5 focus-within:border-[var(--pc-text)]">
-            <Search className="h-[18px] w-[18px] shrink-0 stroke-[1.5] text-[var(--pc-muted)]" aria-hidden="true" />
+            <Search className="h-[18px] w-[18px] shrink-0 stroke-[1.5] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" aria-hidden="true" />
             <input
               ref={s.inputRef}
               id={inputId}
@@ -67,16 +67,16 @@ export default function GlowingSearchPanel() {
               aria-describedby={statusId}
               value={s.query}
               onChange={(e) => s.setQuery(e.target.value)}
-              className="min-h-[44px] w-full bg-transparent text-[16px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="min-h-[44px] w-full bg-transparent text-[16px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
           </div>
-          <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[13px] text-[var(--pc-muted)]">
+          <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]">
             {s.countText}
           </p>
         </form>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 md:px-8">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={GOLD_BUTTON} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-0" categoryClass="text-[22px] text-[var(--pc-text)]" categoryStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[15px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={GOLD_BUTTON} linkClass="text-[15px] text-[var(--pc-text)]" emptyClass="text-[20px] text-[var(--pc-text)]" emptyStyle={HEADING} categoryListClass="gap-0" categoryClass="text-[22px] text-[var(--pc-text)]" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("divide-y divide-[var(--pc-border)] border-t border-[var(--pc-border)] transition-opacity", view.refreshing && "pointer-events-none opacity-40")}>
@@ -94,7 +94,7 @@ export default function GlowingSearchPanel() {
                   </li>
                 ))}
               </ul>
-              <SearchMore s={s} buttonClass={GOLD_BUTTON} noteClass="text-[13px] text-[var(--pc-muted)]" />
+              <SearchMore s={s} buttonClass={GOLD_BUTTON} noteClass="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" />
             </>
           ) : null}
         </div>

@@ -77,9 +77,9 @@ export default function SableAcreSearchPanel() {
               value={s.query}
               onChange={(e) => s.setQuery(e.target.value)}
               style={HEADING}
-              className="w-full border-0 border-b border-[var(--pc-text)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none md:text-[48px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="w-full border-0 border-b border-[var(--pc-text)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none md:text-[48px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
-            <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[12px] uppercase tracking-[0.14em] text-[var(--pc-muted)]">
+            <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[12px] uppercase tracking-[0.14em] text-[var(--pc-text)]">
               {s.countText}
             </p>
           </form>
@@ -88,7 +88,7 @@ export default function SableAcreSearchPanel() {
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--pc-bg)] text-[var(--pc-text)]">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-8 md:px-12 md:py-10">
-          <SearchStates s={s} textClass="text-[16px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[26px] md:text-[32px] leading-tight" categoryStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[16px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={BUTTON} linkClass="text-[16px] underline underline-offset-4" emptyClass="text-[24px]" emptyStyle={HEADING} categoryListClass="gap-1" categoryClass="text-[26px] md:text-[32px] leading-tight" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <div className="mb-4 hidden items-center justify-end gap-3 md:flex">
@@ -117,7 +117,7 @@ export default function SableAcreSearchPanel() {
                   </li>
                 ))}
               </ul>
-              <SearchMore s={s} buttonClass={BUTTON} noteClass="text-[13px] text-[var(--pc-muted)]" />
+              <SearchMore s={s} buttonClass={BUTTON} noteClass="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" />
             </>
           ) : null}
         </div>

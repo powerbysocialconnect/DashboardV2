@@ -63,7 +63,7 @@ export default function MotionSearchPanel() {
           value={s.query}
           onChange={(e) => s.setQuery(e.target.value)}
           style={{ fontFamily: "var(--pc-font-heading)" }}
-          className="h-11 min-w-0 flex-1 bg-transparent text-[18px] font-semibold uppercase tracking-[0.02em] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none md:text-[22px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="h-11 min-w-0 flex-1 bg-transparent text-[18px] font-semibold uppercase tracking-[0.02em] text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none md:text-[22px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
         <button type="button" onClick={s.close} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60">
           <X className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
@@ -77,11 +77,11 @@ export default function MotionSearchPanel() {
           s.entered ? "translate-y-0" : "-translate-y-2"
         )}
       >
-        <p id={statusId} role="status" aria-live="polite" className="shrink-0 px-4 pt-3 text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--pc-muted)] md:px-6">
+        <p id={statusId} role="status" aria-live="polite" className="shrink-0 px-4 pt-3 text-[12px] font-medium uppercase tracking-[0.08em] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] md:px-6">
           {s.countText}
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-2 md:px-6">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={BUTTON} linkClass="text-[15px] font-semibold underline underline-offset-4" emptyClass="text-[16px] font-semibold uppercase" categoryListClass="gap-0" categoryClass="text-[16px] font-semibold uppercase tracking-[0.04em]" />
+          <SearchStates s={s} textClass="text-[15px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={BUTTON} linkClass="text-[15px] font-semibold underline underline-offset-4" emptyClass="text-[16px] font-semibold uppercase" categoryListClass="gap-0" categoryClass="text-[16px] font-semibold uppercase tracking-[0.04em]" />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("mt-2 grid grid-cols-3 gap-x-3 gap-y-5 transition-opacity", view.refreshing && "pointer-events-none opacity-40")}>
@@ -97,7 +97,7 @@ export default function MotionSearchPanel() {
                   </li>
                 ))}
               </ul>
-              <SearchMore s={s} buttonClass={BUTTON} noteClass="text-[12px] text-[var(--pc-muted)]" wrapClass="mt-5" />
+              <SearchMore s={s} buttonClass={BUTTON} noteClass="text-[12px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" wrapClass="mt-5" />
             </>
           ) : null}
         </div>

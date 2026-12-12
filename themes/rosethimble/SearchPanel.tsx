@@ -43,7 +43,7 @@ export default function RosethimbleSearchPanel() {
         </button>
 
         <div className="shrink-0 px-6 pb-3 pt-8 text-center md:px-14 md:pt-12">
-          <h2 id={titleId} style={HEADING} className="text-[15px] text-[var(--pc-muted)]">
+          <h2 id={titleId} style={HEADING} className="text-[15px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]">
             {t.search}
           </h2>
           <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-2">
@@ -51,7 +51,7 @@ export default function RosethimbleSearchPanel() {
               {t.searchProducts}
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-1 top-1/2 hidden h-6 w-6 -translate-y-1/2 stroke-[1.25] text-[var(--pc-muted)] md:block" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-1 top-1/2 hidden h-6 w-6 -translate-y-1/2 stroke-[1.25] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] md:block" aria-hidden="true" />
               <input
                 ref={s.inputRef}
                 id={inputId}
@@ -64,17 +64,17 @@ export default function RosethimbleSearchPanel() {
                 value={s.query}
                 onChange={(e) => s.setQuery(e.target.value)}
                 style={HEADING}
-                className="w-full border-0 border-b border-[var(--pc-border)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:border-[var(--pc-text)] focus:outline-none md:text-[40px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                className="w-full border-0 border-b border-[var(--pc-border)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:border-[var(--pc-text)] focus:outline-none md:text-[40px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
               />
             </div>
-            <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[13px] text-[var(--pc-muted)]">
+            <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]">
               {s.countText}
             </p>
           </form>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 md:px-14 md:pb-12">
-          <SearchStates s={s} textClass="text-[15px] text-[var(--pc-muted)]" buttonClass={PILL} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[22px]" emptyStyle={HEADING} wrapClass="text-center" categoryListClass="items-center" categoryClass="text-[24px] md:text-[28px]" categoryStyle={HEADING} />
+          <SearchStates s={s} textClass="text-[15px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" buttonClass={PILL} linkClass="text-[15px] underline underline-offset-4" emptyClass="text-[22px]" emptyStyle={HEADING} wrapClass="text-center" categoryListClass="items-center" categoryClass="text-[24px] md:text-[28px]" categoryStyle={HEADING} />
           {view.kind === "results" ? (
             <>
               <ul aria-busy={view.refreshing} className={cn("mt-4 grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity md:grid-cols-3 md:gap-x-8", view.refreshing && "pointer-events-none opacity-40")}>
@@ -85,12 +85,12 @@ export default function RosethimbleSearchPanel() {
                       <span style={HEADING} className="mt-3 line-clamp-2 block text-[16px] leading-snug group-hover:underline group-focus-visible:underline md:text-[18px]">
                         {item.name}
                       </span>
-                      <SearchPrice s={s} item={item} className="mt-1 text-[14px] text-[var(--pc-muted)]" wasClass="text-[13px]" />
+                      <SearchPrice s={s} item={item} className="mt-1 text-[14px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" wasClass="text-[13px]" />
                     </Link>
                   </li>
                 ))}
               </ul>
-              <SearchMore s={s} buttonClass={PILL} noteClass="text-[13px] text-[var(--pc-muted)]" />
+              <SearchMore s={s} buttonClass={PILL} noteClass="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" />
             </>
           ) : null}
         </div>

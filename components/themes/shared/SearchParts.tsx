@@ -20,7 +20,7 @@ export function SearchThumb({ src, className, iconClass }: { src: string; classN
       {src ? (
         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full w-full items-center justify-center text-[var(--pc-muted)]" aria-hidden="true">
+        <span className="flex h-full w-full items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]" aria-hidden="true">
           <ShoppingBag className={cn("h-7 w-7 stroke-[1.25]", iconClass)} />
         </span>
       )}
@@ -129,7 +129,7 @@ export function SearchPrice({ s, item, className, wasClass }: { s: PanelState; i
   return (
     <span className={cn("inline-flex items-baseline gap-2 whitespace-nowrap tabular-nums", className)}>
       <span>{formatMoney(item.price, s.currency)}</span>
-      {item.compareAt !== null ? <span className={cn("line-through text-[var(--pc-muted)]", wasClass)}>{formatMoney(item.compareAt, s.currency)}</span> : null}
+      {item.compareAt !== null ? <span className={cn("line-through text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))]", wasClass)}>{formatMoney(item.compareAt, s.currency)}</span> : null}
     </span>
   );
 }

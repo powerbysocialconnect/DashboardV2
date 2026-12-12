@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateMenuItemsTree, deleteStoreMenu } from "../lib/menus/menuService";
+import { validateMenuItemsTree, deleteStoreMenu, replaceStoreMenuAtomic } from "../lib/menus/menuService";
 import { buildResolvedMenuItems } from "../lib/menus/resolveStoreMenus";
 import { filterSectionFields } from "../lib/themes/fieldFiltering";
 import {
@@ -144,6 +144,30 @@ test("deleteStoreMenu returns 400 for header/footer and 200 for custom menus", a
   const r3 = await deleteStoreMenu(makeClient("custom"), { storeId: "s1", menuId: "m1" });
   assert.equal(r3.ok, true);
   assert.equal(deleted, true);
+});
+
+test("replaceStoreMenuAtomic rejects missing/non-array items with 400 without touching DB", async () => {
+  let dbTouched = false;
+  const mockClient = {
+    from: () => {
+      dbTouched = true;
+      throw new Error("should not query DB when items is missing");
+    },
+    rpc: () => {
+      dbTouched = true;
+      throw new Error("should not call RPC when items is missing");
+    },
+  } as unknown as SupabaseClient;
+
+  const res = await replaceStoreMenuAtomic(mockClient, {
+    storeId: "s1",
+    menuId: "m1",
+    title: "Renamed only",
+    items: undefined,
+  });
+  assert.equal(res.ok, false);
+  if (!res.ok) assert.equal(res.status, 400);
+  assert.equal(dbTouched, false);
 });
 
 test("draft save isolates live theme and stores.logo_url; publish promotes and clears draft; discard clears draft", async () => {

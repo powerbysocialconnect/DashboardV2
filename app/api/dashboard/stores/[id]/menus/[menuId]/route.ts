@@ -23,6 +23,13 @@ export async function PUT(
     }
 
     const body = await request.json();
+    if (!Array.isArray(body?.items)) {
+      return NextResponse.json(
+        { error: "items array is required." },
+        { status: 400 }
+      );
+    }
+
     const location =
       body?.location !== undefined ? validateMenuLocation(body.location) : undefined;
     if (body?.location !== undefined && !location) {
@@ -34,7 +41,7 @@ export async function PUT(
       menuId,
       title: typeof body?.title === "string" ? body.title : undefined,
       location: location ?? undefined,
-      items: Array.isArray(body?.items) ? body.items : [],
+      items: body.items,
     });
 
     if (!res.ok) {

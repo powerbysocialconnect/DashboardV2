@@ -195,9 +195,13 @@ export async function replaceStoreMenuAtomic(
     menuId: string;
     title?: string;
     location?: MenuLocation;
-    items: StoreMenuItemInput[];
+    items: unknown;
   }
 ) {
+  if (!Array.isArray(opts.items)) {
+    return { ok: false as const, status: 400, error: "items array is required." };
+  }
+
   const { data: existing } = await admin
     .from("store_menus")
     .select("id, store_id, handle, title, location")

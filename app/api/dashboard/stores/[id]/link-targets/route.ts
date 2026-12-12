@@ -11,9 +11,23 @@ export interface LinkTargetOption {
 }
 
 /**
+ * Escapes PostgREST filter special characters and ILIKE wildcards so user search input
+ * is matched literally and cannot break `.or(...)` syntax.
+ */
+function sanitizeSearchPattern(raw: string): string {
+  return raw
+    .trim()
+    .slice(0, 80)
+    .replace(/[\\%_,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * GET /api/dashboard/stores/[id]/link-targets?q=&type=all|page|category|product
  * Returns ONLY live, publicly reachable targets (published pages, active categories with slug,
- * active non-hidden products) so owners never create dead links in menus or theme sections.
+ * active non-hidden products) with server-side ILIKE search before LIMIT 20 so stores with
+ * >100 items can always find any target.
  */
 export async function GET(
   request: NextRequest,
@@ -26,60 +40,80 @@ export async function GET(
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
-    const q = (request.nextUrl.searchParams.get("q") || "").trim().toLowerCase();
+    const q = sanitizeSearchPattern(request.nextUrl.searchParams.get("q") || "");
     const typeFilter = (request.nextUrl.searchParams.get("type") || "all").toLowerCase();
 
     const wantPages = typeFilter === "all" || typeFilter === "page";
     const wantCategories = typeFilter === "all" || typeFilter === "category";
     const wantProducts = typeFilter === "all" || typeFilter === "product";
 
-    const [pagesRes, catsRes, prodsRes] = await Promise.all([
-      wantPages
-        ? access.admin
+    const pagesQuery = wantPages
+      ? (() => {
+          let qb = access.admin
             .from("store_pages")
             .select("id, title, slug")
             .eq("store_id", storeId)
             .eq("is_published", true)
-            .order("title")
-            .limit(100)
-        : Promise.resolve({ data: [] }),
-      wantCategories
-        ? access.admin
+            .not("slug", "is", null)
+            .neq("slug", "");
+          if (q) {
+            qb = qb.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
+          }
+          return qb.order("title").limit(20);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const categoriesQuery = wantCategories
+      ? (() => {
+          let qb = access.admin
             .from("categories")
             .select("id, name, slug, image_url, active")
             .eq("store_id", storeId)
-            .order("name")
-            .limit(100)
-        : Promise.resolve({ data: [] }),
-      wantProducts
-        ? access.admin
+            .or("active.is.null,active.eq.true")
+            .not("slug", "is", null)
+            .neq("slug", "");
+          if (q) {
+            qb = qb.or(`name.ilike.%${q}%,slug.ilike.%${q}%`);
+          }
+          return qb.order("name").limit(20);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const productsQuery = wantProducts
+      ? (() => {
+          let qb = access.admin
             .from("products")
             .select("id, name, handle, image_url, price, status, visibility, active")
             .eq("store_id", storeId)
             .eq("status", "active")
-            .neq("visibility", "hidden")
-            .order("name")
-            .limit(100)
-        : Promise.resolve({ data: [] }),
-    ]);
+            .neq("visibility", "hidden");
+          if (q) {
+            qb = qb.or(`name.ilike.%${q}%,handle.ilike.%${q}%`);
+          }
+          return qb.order("name").limit(20);
+        })()
+      : Promise.resolve({ data: [] });
 
-    const matchesQuery = (text: string, extra?: string | null) => {
-      if (!q) return true;
-      return text.toLowerCase().includes(q) || (extra ? extra.toLowerCase().includes(q) : false);
-    };
+    const [pagesRes, catsRes, prodsRes] = await Promise.all([
+      pagesQuery,
+      categoriesQuery,
+      productsQuery,
+    ]);
 
     const pages: LinkTargetOption[] = (
       (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>
     )
-      .filter((p) => Boolean(p.slug) && matchesQuery(p.title, p.slug))
-      .slice(0, 20)
-      .map((p) => ({
-        type: "page",
-        id: p.id,
-        label: p.title,
-        href: `/pages/${p.slug}`,
-        subtitle: `/pages/${p.slug}`,
-      }));
+      .filter((p) => Boolean(p.slug?.trim()))
+      .map((p) => {
+        const slug = p.slug.trim();
+        return {
+          type: "page",
+          id: p.id,
+          label: p.title,
+          href: `/pages/${slug}`,
+          subtitle: `/pages/${slug}`,
+        };
+      });
 
     const categories: LinkTargetOption[] = (
       (catsRes.data ?? []) as Array<{
@@ -90,8 +124,7 @@ export async function GET(
         active?: boolean | null;
       }>
     )
-      .filter((c) => c.active !== false && Boolean(c.slug?.trim()) && matchesQuery(c.name, c.slug))
-      .slice(0, 20)
+      .filter((c) => c.active !== false && Boolean(c.slug?.trim()))
       .map((c) => {
         const slug = c.slug!.trim();
         return {
@@ -112,17 +145,14 @@ export async function GET(
         image_url?: string | null;
         price?: number | null;
       }>
-    )
-      .filter((p) => matchesQuery(p.name, p.handle))
-      .slice(0, 20)
-      .map((p) => ({
-        type: "product",
-        id: p.id,
-        label: p.name,
-        href: `/product/${p.handle || p.id}`,
-        subtitle: `/product/${p.handle || p.id}`,
-        imageUrl: p.image_url ?? null,
-      }));
+    ).map((p) => ({
+      type: "product",
+      id: p.id,
+      label: p.name,
+      href: `/product/${p.handle || p.id}`,
+      subtitle: `/product/${p.handle || p.id}`,
+      imageUrl: p.image_url ?? null,
+    }));
 
     return NextResponse.json({ pages, categories, products });
   } catch (err: unknown) {

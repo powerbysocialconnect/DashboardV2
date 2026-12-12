@@ -86,7 +86,7 @@ export default function CoreFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="min-h-[44px] inline-flex items-center underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -157,7 +157,7 @@ export default function CoreFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="min-h-[44px] inline-flex items-center underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>

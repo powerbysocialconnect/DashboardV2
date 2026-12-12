@@ -3,7 +3,7 @@
 Owner: Vera (Core Systems)
 Consumers: Pixel (Editor UI), Kai (Dashboard / Pages / Navigation UI), Axel (Theme Definitions), Patch (Shared Section Fixes), Nexus (Help Copy & Glossary), Orion (Integration), Sage (Review), Diuse (UI Check).
 
-Status: v1 — Ready for parallel implementation. All contracts are additive and backward-compatible with existing v2 themes and `store_theme_configs` rows.
+Status: v1.1 — Approved with Sage's clarifications folded in. All contracts are additive and backward-compatible with existing v2 themes and `store_theme_configs` rows.
 
 ---
 
@@ -19,7 +19,8 @@ Never show internal/developer jargon in the owner dashboard or theme editor. Use
 | Anchor / Anchor ID | Jump link |
 | Slug / Handle | Web address |
 | Token | Theme colour / Theme font |
-| Draft | Unsaved changes / Draft |
+| Draft (saved, not live) | Draft |
+| Local in-editor edits (not yet saved) | Unsaved changes |
 | Collection | Category |
 
 ---
@@ -142,9 +143,9 @@ export function filterSectionFields(
 ): FilteredSectionFields;
 ```
 
-**Default inference rules (when a theme hasn't migrated a field yet):**
-- `level`: keys matching `/anchor|aria|offset|css|class|padding|margin|radius|aspect|columns|cardStyle|overlay|opacity|font/i` default to `"advanced"`; everything else defaults to `"simple"`.
-- `group`: `color`/`font` or keys matching `/color|bg|background|font|style|radius|overlay|opacity/i` -> `"style"`; keys matching `/layout|align|columns|grid|spacing|padding|margin|height|width|position|order|limit|count|offset/i` -> `"layout"`; everything else -> `"content"`.
+**Default inference rules (when a theme hasn't migrated a field yet — evaluated independently, first match wins in the order listed):**
+- `level`: (1) explicit `field.level`, (2) `field.type === "font"` -> `"advanced"`, (3) key matches `/anchor|aria|offset|css|class|padding|margin|radius|aspect|columns|cardstyle|overlay|opacity|font/i` -> `"advanced"`, (4) otherwise `"simple"`.
+- `group`: (1) explicit `field.group`, (2) `field.type` is `"color"` or `"font"`, or key matches `/color|bg|background|font|style|radius|overlay|opacity/i` -> `"style"`, (3) key matches `/layout|align|columns|grid|spacing|padding|margin|height|width|position|order|limit|count|offset|skip/i` -> `"layout"`, (4) otherwise `"content"`.
 - **Simple-mode cap:** Each section should expose **at most 6** `level: "simple"` fields. `theme:check` warns when a section exceeds 6 simple fields.
 
 ---
@@ -224,8 +225,12 @@ export interface StoreMenuItem {
   linkType: MenuLinkType;
   targetId: string | null;
   targetUrl: string | null;
-  /** Resolved storefront href (computed server-side from targetId or targetUrl) */
+  /** Resolved storefront href (computed server-side from targetId or targetUrl; empty if target missing) */
   resolvedHref: string;
+  /** True in dashboard responses when target_id points to a deleted, unpublished, hidden, or inactive item */
+  targetMissing?: boolean;
+  /** Plain-English dashboard warning when targetMissing is true (e.g. "Page missing") */
+  missingReason?: string;
   openInNewTab: boolean;
   position: number;
   children?: StoreMenuItem[];
@@ -243,20 +248,21 @@ export interface StoreMenu {
 
 ### 3.3 Navigation REST API
 
-All routes enforce owner-or-admin auth via `assertStoreOwnerOrAdmin(storeId)`.
+All routes enforce owner-or-admin auth via a new shared helper `assertStoreOwnerOrAdmin(storeId)` (`lib/stores/assertStoreOwnerOrAdmin.ts`).
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/dashboard/stores/[id]/menus` | List all menus with nested `items[]` and `resolvedHref`. Auto-seeds default `header` and `footer` menus if none exist. |
-| `POST` | `/api/dashboard/stores/[id]/menus` | Create a new menu (`{ title, handle?, location }`). |
-| `PUT` | `/api/dashboard/stores/[id]/menus/[menuId]` | Atomically update menu `title`, `location`, and full `items` tree (supports reorder + 1-level nesting). |
-| `DELETE` | `/api/dashboard/stores/[id]/menus/[menuId]` | Delete a menu (blocks deleting the primary `header` menu; clears its items instead or returns 400). |
+| `GET` | `/api/dashboard/stores/[id]/menus` | Strictly read-only (no writes on GET). Lists all menus with nested `items[]`, `resolvedHref`, and `targetMissing` flags. |
+| `POST` | `/api/dashboard/stores/[id]/menus` | Creates a new menu (`{ title, handle?, location }`), using `ON CONFLICT` safety for default handles (`header`, `footer`). |
+| `PUT` | `/api/dashboard/stores/[id]/menus/[menuId]` | Atomically updates menu `title`, `location`, and full `items` tree in a single Postgres transaction via the `replace_store_menu_items` RPC (validates max depth 2, safe URLs, ownership). |
+| `DELETE` | `/api/dashboard/stores/[id]/menus/[menuId]` | Returns `400` for `header` and `footer` menus (cannot be deleted); returns `200` and deletes `custom` menus. |
 | `POST` | `/api/dashboard/stores/[id]/menus/[menuId]/items` | Quick-append a single item (used by Kai's "Add to Header menu?" prompt after creating a page). |
 
-### 3.4 Storefront Resolution & Fallback (`lib/menus/resolveStoreMenus.ts`)
+### 3.4 Storefront Resolution, Dead-Link Safety & Fallback (`lib/menus/resolveStoreMenus.ts`)
 
 - `loadResolvedStoreMenus(client, storeId)` returns `{ header: StoreMenuItem[], footer: StoreMenu[] }`.
-- If a store has no `store_menus` rows yet, it falls back to `store_pages` where `show_in_header = true` / `show_in_footer = true` so existing stores keep working unchanged.
+- **Dead-link rule (founder rule: no link goes nowhere):** On the storefront, any item whose `target_id` points to a deleted or unpublished page, inactive/hidden category, or inactive/hidden product is **omitted** (along with empty dropdown parents that have no valid link or children). In the dashboard (`GET /menus`), those items remain visible and flagged `targetMissing: true` with a plain-English reason (`"Page missing"`, `"Category missing"`, `"Product missing"`).
+- If a store has no `store_menus` rows yet, it falls back to published `store_pages` where `show_in_header = true` / `show_in_footer = true` so existing stores keep working unchanged.
 - `loadMenuUsageMap(client, storeId)` returns `{ pages: Record<pageId, string[]>, categories: Record<categoryId, string[]> }` (e.g. `["Header menu", "Footer menu"]`) for Kai's **"Used in"** badges.
 
 ---
@@ -270,6 +276,8 @@ Used in Theme Editor (`type: "url"` fields), Navigation tab (Kai), and Rich Page
 Query params:
 - `q?: string` — optional case-insensitive substring filter
 - `type?: "all" | "page" | "category" | "product"` (default `"all"`)
+
+**Live-target rule:** Returns ONLY published pages (`is_published = true`), active categories (`active = true`), and active visible products (`status = 'active' AND visibility <> 'hidden'`), so owners cannot accidentally create dead links to draft or hidden items.
 
 Response (`200 OK`):
 
@@ -332,16 +340,17 @@ ALTER TABLE public.store_theme_configs
   ADD COLUMN IF NOT EXISTS published_at timestamptz NULL;
 ```
 
-- **Live storefront safety:** `getStoreConfig()` ONLY reads published columns (`theme_code`, `theme_settings`, `homepage_layout`).
-- **Draft preview:** When `?previewDraft=1` is passed AND the request is authenticated as the store owner or platform admin, the preview route resolves `draft_*` (falling back to published if `draft_theme_settings IS NULL`). Anonymous visitors never see drafts.
+- **Live storefront safety:** `getStoreConfig()` ONLY reads published columns (`theme_code`, `theme_settings`, `homepage_layout`) and `stores.logo_url`.
+- **Logo draft isolation:** Draft saves NEVER write `stores.logo_url` (which would go live immediately). Instead, `logoUrl` is stored inside `draft_theme_settings.logoUrl` and synced to `stores.logo_url` ONLY when the owner presses Publish.
+- **Draft preview:** When `?previewDraft=1` is passed AND the request is authenticated as the store owner or platform admin, the preview route resolves `draft_*` (and `draft_theme_settings.logoUrl`, falling back to published if `draft_theme_settings IS NULL`). Anonymous visitors never see drafts.
 
 ### 5.2 Draft / Publish REST API
 
 | Method | Endpoint | Request / Response |
 |---|---|---|
-| `GET` | `/api/dashboard/stores/[id]/theme-config` | Existing payload PLUS `hasDraft: boolean`, `draftUpdatedAt: string | null`, `publishedAt: string | null`, `draftThemeCode: string | null`, `draftResolvedConfig: ResolvedThemeConfig | null`, `draftSectionOrder: string[] | null`. |
-| `PUT` | `/api/dashboard/stores/[id]/theme-config/draft` | Body: `{ themeCode, tokens, sections, sectionOrder, logoUrl? }`. Validates schema + plan access, writes ONLY `draft_*` columns. Returns `{ success: true, hasDraft: true, draftUpdatedAt }`. |
-| `POST` | `/api/dashboard/stores/[id]/theme-config/publish` | Promotes `draft_*` (or optional body payload) to published columns, clears `draft_*`, sets `published_at = now()`, revalidates storefront paths. Returns `{ success: true, themeCode, sectionOrder, publishedAt }`. |
+| `GET` | `/api/dashboard/stores/[id]/theme-config` | Existing payload PLUS `hasDraft: boolean`, `draftUpdatedAt: string | null`, `publishedAt: string | null`, `draftThemeCode: string | null`, `draftResolvedConfig: ResolvedThemeConfig | null`, `draftSectionOrder: string[] | null`, `draftLogoUrl: string | null`. |
+| `PUT` | `/api/dashboard/stores/[id]/theme-config/draft` | Body: `{ themeCode, tokens, sections, sectionOrder, logoUrl? }`. Validates schema + plan access, writes ONLY `draft_*` columns (stores `logoUrl` inside `draft_theme_settings`, never writes `stores.logo_url`). Returns `{ success: true, hasDraft: true, draftUpdatedAt }`. |
+| `POST` | `/api/dashboard/stores/[id]/theme-config/publish` | Promotes `draft_*` (or optional body payload, which MUST run the exact same schema validation and plan entitlement checks as `PUT /draft`) to published columns + syncs `stores.logo_url`, clears `draft_*`, sets `published_at = now()`, revalidates storefront paths. Returns `{ success: true, themeCode, sectionOrder, publishedAt }`. |
 | `DELETE` | `/api/dashboard/stores/[id]/theme-config/draft` | Clears `draft_*` columns (Discard changes). Returns `{ success: true, hasDraft: false }`. |
 | `PUT` | `/api/dashboard/stores/[id]/theme-config` | Kept for backward compatibility: saves directly to published columns and clears any stale draft. |
 

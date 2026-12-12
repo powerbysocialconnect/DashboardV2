@@ -30,6 +30,29 @@ export type ThemeFieldType =
   | "product_multi"
   | "repeater";
 
+export type FieldLevel = "simple" | "advanced";
+export type FieldGroup = "content" | "layout" | "style";
+export type EditorZone = "header" | "page" | "footer";
+export type EditorPageType = "home" | "product" | "cart" | "contact" | "page";
+
+export interface FieldVisibilityCondition {
+  /** Sibling field key in the same section (or repeater item) */
+  field: string;
+  /** Show when sibling value strictly equals this value */
+  equals?: unknown;
+  /** Show when sibling value does NOT equal this value */
+  notEquals?: unknown;
+  /** Show when sibling value is included in this list */
+  in?: unknown[];
+}
+
+export interface SectionHelpTip {
+  /** Short plain-English tip shown in the "?" popover */
+  text: string;
+  /** Optional 30-second GIF or short video URL (local asset under /help/) */
+  mediaUrl?: string;
+}
+
 export interface ThemeFieldOption {
   label: string;
   value: string;
@@ -42,7 +65,21 @@ export interface ThemeFieldDefinition {
   required?: boolean;
   defaultValue?: unknown;
   placeholder?: string;
+  /** One-line plain-English hint shown under the input (preferred over helpText) */
+  hint?: string;
+  /** Legacy alias for hint; still supported by the editor */
   helpText?: string;
+
+  /** Simple mode (default) vs Advanced switch */
+  level?: FieldLevel;
+  /** Settings panel grouping inside a section */
+  group?: FieldGroup;
+  /** Conditional visibility: hides field when condition is not met */
+  visibleWhen?: FieldVisibilityCondition;
+  /** Marks default sample content so UI can show "Sample: replace with your own" */
+  isSample?: boolean;
+  /** Optional one-click replacement action for sample content */
+  sampleAction?: "use_my_products" | "use_my_categories";
 
   options?: ThemeFieldOption[];
 
@@ -83,7 +120,16 @@ export interface ThemeSectionDefinition {
   id: string;
   type: string;
   label: string;
+  /** One-line plain-English description under the section heading */
+  hint?: string;
+  /** Legacy alias for hint */
   description?: string;
+  /** Left-sidebar tree group. Defaults to "page" ("header"/"footer" inferred if id matches). */
+  zone?: EditorZone;
+  /** Which page switcher tabs include this section. Defaults to ["home"]. */
+  pages?: EditorPageType[];
+  /** Inline "?" help content */
+  helpTip?: SectionHelpTip;
   fields: ThemeFieldDefinition[];
   /** If true, the admin editor shows an Enable/Disable toggle. Defaults to true. */
   supportsToggle?: boolean;

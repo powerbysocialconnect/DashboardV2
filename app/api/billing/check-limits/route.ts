@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     // Verify ownership
     const { data: store } = await supabase
       .from("stores")
-      .select("id, owner_id")
+      .select("id, owner_id, current_plan_name")
       .eq("id", storeId)
       .single();
 
@@ -32,16 +32,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { data: billing } = await supabase
-      .from("store_billing_settings")
-      .select("plan_name")
-      .eq("store_id", storeId)
-      .single();
-
     const productLimit = await checkProductLimit(
       supabase,
       storeId,
-      billing?.plan_name || null
+      store.current_plan_name
     );
 
     return NextResponse.json({

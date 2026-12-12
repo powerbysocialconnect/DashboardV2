@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getStoreEntitlements } from "../lib/billing/enforcement";
+import { checkProductLimit, getStoreEntitlements } from "../lib/billing/enforcement";
 import { hasNoProductPlan, isSitePlanName, shouldRedirectSiteModeCommercePage } from "../lib/themes/siteMode";
 
 type Fake = { rpcRow?: unknown; override?: string | null; products?: number };
@@ -65,4 +65,12 @@ test("a website plan keeps its site behaviour", async () => {
   assert.equal(hasNoProductPlan(ent), false);
   assert.equal(redirects("basic-site", ent), true);
   assert.equal(isSitePlanName(ent.planSlug), true);
+});
+
+test("the product limit check follows the same four cases", async () => {
+  const check = (fake: Fake, storePlan: string | null) => checkProductLimit(fakeSupabase(fake), "s", storePlan);
+  assert.equal((await check({}, null)).allowed, false);
+  assert.equal((await check({}, "starter-store")).allowed, true);
+  assert.equal((await check({ override: "starter-store" }, null)).allowed, true);
+  assert.equal((await check({}, "basic-site")).allowed, false);
 });

@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
+import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
@@ -24,7 +24,7 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  */
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
@@ -70,6 +70,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
           order_note: orderNoteOn ? orderNote || null : null,
           discount_code: discountApplies ? discount?.code || null : null,
           expected_subtotal: subtotal,
+          expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
           ...(quotedCountry ? { shipping_address: { country: quotedCountry, postcode: null } } : {}),
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/cart`,
@@ -81,6 +82,8 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
         // The server priced the bag differently: show the new total and wait for another press.
         applyServerPrices(sentItems, data.error);
         setIsCheckoutLoading(false);
+        // Phone: the notice sits at the top of the page, so bring it into view and focus it.
+        setTimeout(focusPriceCheckNotice, 60);
         return;
       }
       if (data.url) {
@@ -176,6 +179,11 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
+                              {lineProblems[item.id] ? (
+                                <p className="text-[11px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
+                                  {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
                         </td>

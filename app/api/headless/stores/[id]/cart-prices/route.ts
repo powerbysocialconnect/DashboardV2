@@ -3,8 +3,8 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { handleHeadlessOptions, HEADLESS_NO_STORE_HEADER, headlessJson } from "@/lib/headless/http";
 import { assertStorePublic } from "@/lib/headless/storeGate";
-import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
-import { evaluateCartDiscount, toCartPriceLines } from "@/lib/commerce/cartPrices";
+import { CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/checkoutLines";
+import { evaluateCartDiscount, priceBag } from "@/lib/commerce/cartPrices";
 
 /**
  * POST { items, discount_code? } → { ok, lines, subtotal, discount }.
@@ -65,14 +65,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       .eq("store_id", storeId);
     if (error) throw new Error(error.message);
 
-    const built = buildCheckoutLines(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date(), {
-      modifiers: "lenient",
-    });
-    if (!built.ok) {
-      return reply({ error: { code: built.code, message: built.message } }, built.status);
-    }
-    const discount = discount_code ? await evaluateCartDiscount(admin, storeId, discount_code, built.subtotal) : null;
-    return reply({ ok: true, lines: toCartPriceLines(built.lines), subtotal: built.subtotal, discount });
+    const priced = priceBag(items, new Map((rows || []).map((p: any) => [p.id, p])), new Date());
+    const discount = discount_code ? await evaluateCartDiscount(admin, storeId, discount_code, priced.subtotal) : null;
+    return reply({ ok: true, lines: priced.lines, subtotal: priced.subtotal, problems: priced.problems, discount });
   } catch (err) {
     console.error("[headless-cart-prices]", err);
     return reply({ error: { code: "INTERNAL_SERVER_ERROR", message: "Could not check prices." } }, 500);

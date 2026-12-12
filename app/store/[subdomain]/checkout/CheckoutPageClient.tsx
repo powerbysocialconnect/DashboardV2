@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
+import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
@@ -24,7 +24,7 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  */
 function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
   const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus } = useCart();
+  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
@@ -104,6 +104,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           order_note: orderNoteOn ? orderNote || null : null,
           discount_code: discountApplies ? discount?.code || null : null,
           expected_subtotal: subtotal,
+          expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
           success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
           customer_details: form,
@@ -117,6 +118,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         // The server priced the bag differently: show the new total and wait for another press.
         applyServerPrices(sentItems, data.error);
         setIsCheckoutLoading(false);
+        // Phone: the notice sits at the top of the page, so bring it into view and focus it.
+        setTimeout(focusPriceCheckNotice, 60);
         return;
       }
       if (data.url) {
@@ -288,7 +291,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                       return;
                     }
                     if (!pricesConfirmed) {
-                      toast.error(priceStatus === "error" ? "We could not check the latest prices. Use Try again at the top of the page." : "Prices are still being checked. Try again in a moment.");
+                      toast.error(priceStatus === "error" ? "We could not check the latest prices. Use Try again at the top of the page." : priceStatus === "problem" ? "An item in your bag needs attention. See the notice at the top of the page." : "Prices are still being checked. Try again in a moment.");
                       document.querySelector('[data-testid="price-check-notice"]')?.scrollIntoView({ block: "center", behavior: "smooth" });
                       return;
                     }
@@ -431,11 +434,22 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="w-16 h-20 bg-white flex-shrink-0 overflow-hidden border border-black/[0.05]">
-                       <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                       {item.image ? (
+                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                       ) : (
+                         <div className="w-full h-full flex items-center justify-center text-gray-200" role="img" aria-label={item.name}>
+                           <ShoppingBag className="w-5 h-5" />
+                         </div>
+                       )}
                     </div>
                     <div className="flex-1 space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-tight line-clamp-1">{item.name}</p>
                       <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">Qty: {item.quantity}</p>
+                      {lineProblems[item.id] ? (
+                        <p className="text-[10px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
+                          {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
+                        </p>
+                      ) : null}
                       <p className="text-[12px] font-bold tabular-nums">{formatPrice(item.price * item.quantity, store.currency || 'GBP')}</p>
                     </div>
                   </div>

@@ -4,15 +4,19 @@
  * numbers; it never sends a price that the server trusts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CheckoutLine } from "./checkoutLines";
+import { buildCheckoutLines, type CheckoutItemInput, type CheckoutLine } from "./checkoutLines";
 import { lookupAndValidateDiscount } from "../discounts/validateDiscount";
 import { discountAmount } from "../discounts/discountAmount";
+
+/** Why one line of the bag cannot be bought right now. */
+export type LineProblemCode = "UNAVAILABLE" | "OUT_OF_STOCK" | "OTHER";
 
 export interface CartPriceLine {
   productId: string;
   variantId: string | null;
-  /** Unit price in major units, add-ons included. */
-  unitAmount: number;
+  /** Unit price in major units, add-ons included. Null when the line has a problem. */
+  unitAmount: number | null;
+  problem?: { code: LineProblemCode; available?: number | null };
 }
 
 export interface CartPriceDiscount {
@@ -23,6 +27,9 @@ export interface CartPriceDiscount {
   amount: number;
   minOrderAmount: number | null;
   message: string | null;
+  /** The code's current rate, so the page never keeps an old one. */
+  type: string | null;
+  value: number | null;
 }
 
 export interface CartPriceSnapshot {
@@ -35,6 +42,55 @@ export function toCartPriceLines(lines: CheckoutLine[]): CartPriceLine[] {
   return lines.map((l) => ({ productId: l.productId, variantId: l.variantId, unitAmount: l.unitAmount }));
 }
 
+function classify(code: string, message: string): NonNullable<CartPriceLine["problem"]> {
+  if (code === "PRODUCT_NOT_FOUND" || code === "VARIANT_NOT_FOUND" || code === "PRODUCT_UNAVAILABLE") {
+    return { code: "UNAVAILABLE" };
+  }
+  if (code === "OUT_OF_STOCK") {
+    const m = /Available:\s*(\d+)/.exec(message);
+    return { code: "OUT_OF_STOCK", available: m ? Number(m[1]) : null };
+  }
+  return { code: "OTHER" };
+}
+
+/**
+ * Prices every line. When the whole bag prices, that is the answer. When it does not, each
+ * line is tried on its own so one problem line (deleted product, removed option, not enough
+ * stock) is named and the others still get their prices.
+ */
+export function priceBag(
+  items: CheckoutItemInput[],
+  productsById: Map<string, any>,
+  now: Date
+): { lines: CartPriceLine[]; subtotal: number; problems: number } {
+  const whole = buildCheckoutLines(items, productsById, now, { modifiers: "lenient" });
+  if (whole.ok) return { lines: toCartPriceLines(whole.lines), subtotal: whole.subtotal, problems: 0 };
+
+  const lines: CartPriceLine[] = [];
+  let cents = 0;
+  let problems = 0;
+  items.forEach((item) => {
+    const one = buildCheckoutLines([item], productsById, now, { modifiers: "lenient" });
+    if (one.ok) {
+      const l = toCartPriceLines(one.lines)[0];
+      lines.push(l);
+      cents += Math.round((l.unitAmount ?? 0) * 100) * item.quantity;
+    } else {
+      problems += 1;
+      lines.push({ productId: item.productId, variantId: item.variantId ?? null, unitAmount: null, problem: classify(one.code, one.message) });
+    }
+  });
+  if (problems === 0) {
+    // Every line is fine alone but not together (the same item in several lines): the last one must shrink.
+    const last = lines.length - 1;
+    const p = classify(whole.code, whole.message);
+    cents -= Math.round((lines[last].unitAmount ?? 0) * 100) * items[last].quantity;
+    lines[last] = { ...lines[last], unitAmount: null, problem: p };
+    problems = 1;
+  }
+  return { lines, subtotal: cents / 100, problems };
+}
+
 /** Same checks the order makes: active, dates, usage, minimum spend, then the amount off. */
 export async function evaluateCartDiscount(
   admin: Pick<SupabaseClient, "from">,
@@ -44,11 +100,13 @@ export async function evaluateCartDiscount(
 ): Promise<CartPriceDiscount> {
   const result = await lookupAndValidateDiscount(admin, storeId, code);
   if (!result.valid) {
-    return { code, valid: false, amount: 0, minOrderAmount: null, message: result.message };
+    return { code, valid: false, amount: 0, minOrderAmount: null, message: result.message, type: null, value: null };
   }
   const min = result.discount.min_order_amount ? Number(result.discount.min_order_amount) : null;
+  const type = result.discount.type;
+  const value = Number(result.discount.value) || 0;
   if (min && subtotal < min) {
-    return { code, valid: false, amount: 0, minOrderAmount: min, message: "Minimum spend not met" };
+    return { code, valid: false, amount: 0, minOrderAmount: min, message: "Minimum spend not met", type, value };
   }
   const { data: row } = await admin
     .from("discounts")
@@ -56,10 +114,10 @@ export async function evaluateCartDiscount(
     .eq("id", result.discount.id)
     .single();
   const amount = discountAmount(
-    { type: result.discount.type, value: result.discount.value, percentage: (row as any)?.percentage, amount: (row as any)?.amount },
+    { type, value: result.discount.value, percentage: (row as any)?.percentage, amount: (row as any)?.amount },
     subtotal
   );
-  return { code, valid: true, amount, minOrderAmount: min, message: null };
+  return { code, valid: true, amount, minOrderAmount: min, message: null, type, value };
 }
 
 /** True when the total the shopper saw is not the total the server has now (to the penny). */

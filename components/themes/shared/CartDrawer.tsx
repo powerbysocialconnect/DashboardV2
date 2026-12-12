@@ -47,6 +47,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     removeItem,
     applyDiscount,
     removeDiscount,
+    discountApplies,
   } = useCart();
   usePriceCheckOnOpen(isCartOpen);
 
@@ -109,7 +110,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const shippingQuote = useShippingQuote({
     storeId: ctx?.isPreview ? null : ctx?.store?.id,
     items,
-    discountCode: discount?.code || null,
+    discountCode: discountApplies ? discount?.code || null : null,
     enabled: freeBarWanted && isCartOpen && items.length > 0,
   });
   const checkoutHref = getStoreLink("/checkout");
@@ -323,11 +324,13 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         </div>
                         <div className="min-w-0">
                           <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
-                          <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
-                            {discount.type === "percentage"
-                              ? `${discount.value}% ${t.offSuffix}`
-                              : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
-                          </p>
+                          {discountApplies ? (
+                            <p className="text-[10px] text-[var(--pc-muted)] uppercase font-bold">
+                              {discount.type === "percentage"
+                                ? `${discount.value}% ${t.offSuffix}`
+                                : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
                       <button
@@ -416,7 +419,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   )}
                 </div>
-                {discount && (
+                {discount && discountApplies && (
                   <div className="flex justify-between items-center text-xs">
                     <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                       {t.discount} ({discount.code})

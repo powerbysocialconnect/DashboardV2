@@ -77,6 +77,16 @@ import type { PickerProduct } from "./ProductPicker";
 import { ImageUploadField } from "./ImageUploadField";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
+import { getThemeEditorHelp } from "@/lib/theme-editor/helpContent";
+
+/** Help key for a part: its own id, then the id without a trailing _N (repeats). */
+function resolveHelpTipKey(sectionId: string): string | null {
+  for (const id of [sectionId, sectionId.replace(/_\d+$/, "")]) {
+    const key = `section.${id}`;
+    if (getThemeEditorHelp(key)) return key;
+  }
+  return null;
+}
 import { inferSectionZone } from "@/lib/themes/fieldFiltering";
 
 type EditorSwitchPage = "home" | "product" | "cart";
@@ -713,6 +723,7 @@ export function ThemeEditor({
                 const isLastBody =
                   bodyIndex !== -1 && bodyIndex === reorderableIds.length - 1;
                 const isSelected = selectedSectionId === section.id;
+                const helpKey = resolveHelpTipKey(section.id);
 
                 return (
                   <li
@@ -745,10 +756,14 @@ export function ThemeEditor({
                         <span className="shrink-0 text-[10px] text-muted-foreground">Hidden</span>
                       )}
                     </button>
-                    <ThemeHelpTip
-                      tipKey={`section.${section.id}`}
-                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
-                    />
+                    {helpKey ? (
+                      <ThemeHelpTip
+                        tipKey={helpKey}
+                        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="h-7 w-7 shrink-0" />
+                    )}
                     {/* Three fixed control slots, so every row lines up. */}
                     {canReorder && reorderableIds.length > 1 ? (
                       <>

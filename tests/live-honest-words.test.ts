@@ -566,3 +566,45 @@ test("Idempotency: applying the live filter twice equals once for every theme ru
     assert.deepEqual(twice, once, `[${theme.code}] applyLiveHonestWords must be idempotent`);
   }
 });
+
+test("Motion promo: an edited tile is kept while the untouched demo tile is removed on live", () => {
+  const sections = [{
+    id: "collection_promo", type: "collection_promo", enabled: true,
+    tiles: [
+      { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      { image: "/shop/my-own-photo.jpg", title: "Summer edit", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+    ],
+  }];
+  const live = applyLiveHonestWords({ themeCode: "motion", sections })
+    .sections[0];
+  assert.equal(live.enabled, true);
+  assert.equal(live.tiles.length, 1);
+  assert.equal(live.tiles[0].title, "Summer edit");
+});
+
+test("Motion promo: all untouched demo tiles disable the section on live", () => {
+  const sections = [{
+    id: "collection_promo", type: "collection_promo", enabled: true,
+    tiles: [
+      { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      { image: "/themes/motion/card-2.webp", title: "Best sellers", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+    ],
+  }];
+  const live = applyLiveHonestWords({ themeCode: "motion", sections }).sections[0];
+  assert.equal(live.enabled, false);
+  assert.deepEqual(live.tiles, []);
+});
+
+test("Gallery: photo only in a late slot keeps it enabled; an empty gallery is hidden", () => {
+  const withLate = applyLiveHonestWords({
+    themeCode: "glowing",
+    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Our studio", image12: "/shop/late.jpg" }],
+  }).sections[0];
+  assert.equal(withLate.enabled, true);
+  assert.equal(withLate.image12, "/shop/late.jpg");
+  const empty = applyLiveHonestWords({
+    themeCode: "glowing",
+    sections: [{ id: "social_gallery", type: "social_gallery", enabled: true, heading: "Our studio" }],
+  }).sections[0];
+  assert.equal(empty.enabled, false);
+});

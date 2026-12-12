@@ -1134,19 +1134,16 @@ function sanitizeSectionForLive(
     }
 
     case "collection_promo": {
-      if (
-        !isConfirmationHonoured(sectionType, section, "tiles") &&
-        Array.isArray(next.tiles) &&
-        next.tiles.length > 0 &&
-        next.tiles.every((tile: any) => Boolean(matchSamplePromoTile(code, tile)?.hide))
-      ) {
-        next = { ...next, tiles: [], enabled: false };
-        break;
-      }
       if (!isConfirmationHonoured(sectionType, section, "tiles") && Array.isArray(next.tiles)) {
+        // Drop untouched demo tiles marked hide; keep any tile the merchant edited.
+        const kept = next.tiles.filter((tile: any) => !matchSamplePromoTile(code, tile)?.hide);
+        if (kept.length === 0 && next.tiles.length > 0) {
+          next = { ...next, tiles: [], enabled: false };
+          break;
+        }
         next = {
           ...next,
-          tiles: next.tiles.map((tile: any) => {
+          tiles: kept.map((tile: any) => {
             const matched = matchSamplePromoTile(code, tile);
             if (!matched) return tile;
             return {
@@ -1163,11 +1160,11 @@ function sanitizeSectionForLive(
     case "social_gallery": {
       // Untouched demo photos are dropped on a live store; a gallery with no photos is hidden so its heading never shows alone.
       const samples = SAMPLE_GALLERY_IMAGES[normalizeThemeCode(code)] ?? [];
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 12; i++) {
         const key = `image${i}`;
         if (samples.includes(String(next[key] ?? "").trim().toLowerCase())) next = { ...next, [key]: "" };
       }
-      const hasImage = [1, 2, 3, 4, 5, 6].some((i) => Boolean(next[`image${i}`]));
+      const hasImage = Array.from({ length: 12 }, (_, i) => i + 1).some((i) => Boolean(next[`image${i}`]));
       if (!hasImage) next = { ...next, enabled: false };
       break;
     }

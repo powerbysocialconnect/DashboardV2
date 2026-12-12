@@ -41,7 +41,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive, Upload } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive, Upload, ShoppingBag } from "lucide-react";
+import { ui } from "@/components/dashboard/dashboard-shell";
 import { toast } from "sonner";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
@@ -293,9 +294,9 @@ export default function ProductsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your store&apos;s product catalog
+          <h1 className={ui.heading}>Products</h1>
+          <p className={`text-sm ${ui.muted}`}>
+            Everything you sell. Add, edit or import products.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -493,8 +494,8 @@ export default function ProductsPage() {
                             />
                           </div>
                         ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted text-xs text-muted-foreground">
-                            N/A
+                          <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                            <ShoppingBag className="h-5 w-5 opacity-40" aria-hidden="true" />
                           </div>
                         )}
                       </TableCell>

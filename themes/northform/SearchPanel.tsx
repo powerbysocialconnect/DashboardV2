@@ -69,7 +69,7 @@ export default function NorthformSearchPanel() {
               value={s.query}
               onChange={(e) => s.setQuery(e.target.value)}
               style={{ fontFamily: "var(--pc-font-heading)" }}
-              className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[28px] font-normal normal-case leading-tight tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_35%,transparent)] focus:outline-none md:text-[40px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[28px] font-normal normal-case leading-tight tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none md:text-[40px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
             <button
               type="button"

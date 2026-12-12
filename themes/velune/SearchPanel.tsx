@@ -68,7 +68,7 @@ export default function VeluneSearchPanel() {
               value={s.query}
               onChange={(e) => s.setQuery(e.target.value)}
               style={HEADING}
-              className="min-h-[48px] w-full bg-transparent text-[26px] font-normal normal-case leading-tight tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_45%,transparent)] focus:outline-none md:text-[44px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="min-h-[48px] w-full bg-transparent text-[26px] font-normal normal-case leading-tight tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none md:text-[44px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
           </form>
           <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[20px] text-[14px] text-[var(--pc-text)]">
@@ -109,7 +109,7 @@ export default function VeluneSearchPanel() {
                           )}
                         </span>
                         <span className="mt-3 block border-t border-[var(--pc-border)] pt-3">
-                          <span style={HEADING} className="line-clamp-2 block text-[15px] font-normal leading-snug md:text-[17px] text-[var(--pc-text)] group-hover:underline group-focus-visible:underline group-hover:underline-offset-4">
+                          <span style={HEADING} className="line-clamp-2 text-[15px] font-normal leading-snug md:text-[17px] text-[var(--pc-text)] group-hover:underline group-focus-visible:underline group-hover:underline-offset-4">
                             {item.name}
                           </span>
                           <span className="mt-1.5 flex items-center gap-2 text-[14px] tabular-nums text-[var(--pc-text)]">

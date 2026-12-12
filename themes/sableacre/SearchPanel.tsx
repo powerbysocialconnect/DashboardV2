@@ -77,7 +77,7 @@ export default function SableAcreSearchPanel() {
               value={s.query}
               onChange={(e) => s.setQuery(e.target.value)}
               style={HEADING}
-              className="w-full border-0 border-b border-[var(--pc-text)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_72%,var(--pc-bg))] focus:outline-none md:text-[48px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="w-full border-0 border-b border-[var(--pc-text)] bg-transparent pb-3 text-center text-[28px] normal-case tracking-normal text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_85%,var(--pc-bg))] focus:outline-none md:text-[48px] [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
             <p id={statusId} role="status" aria-live="polite" className="mt-3 min-h-[18px] text-[12px] uppercase tracking-[0.14em] text-[var(--pc-text)]">
               {s.countText}
@@ -109,7 +109,7 @@ export default function SableAcreSearchPanel() {
                   <li key={item.id} className="w-[68vw] shrink-0 snap-start scroll-ml-5 md:w-[260px]">
                     <Link href={item.href} onClick={s.close} className="group block">
                       <SearchThumb src={item.image} className="aspect-[3/4] w-full" />
-                      <span style={HEADING} className="mt-3 line-clamp-2 block text-[18px] leading-snug group-hover:underline group-focus-visible:underline">
+                      <span style={HEADING} className="mt-3 line-clamp-2 text-[18px] leading-snug group-hover:underline group-focus-visible:underline">
                         {item.name}
                       </span>
                       <SearchPrice s={s} item={item} className="mt-1 text-[14px]" wasClass="text-[13px]" />

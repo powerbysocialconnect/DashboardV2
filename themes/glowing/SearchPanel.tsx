@@ -85,7 +85,7 @@ export default function GlowingSearchPanel() {
                     <Link href={item.href} onClick={s.close} className="group flex items-center gap-4 py-4">
                       <SearchThumb src={item.image} className="aspect-[3/4] w-[72px] shrink-0 rounded-[var(--pc-radius)] md:w-[80px]" />
                       <span className="min-w-0 flex-1">
-                        <span style={HEADING} className="line-clamp-2 block text-[19px] font-medium leading-snug text-[var(--pc-text)] group-hover:opacity-70">
+                        <span style={HEADING} className="line-clamp-2 text-[19px] font-medium leading-snug text-[var(--pc-text)] group-hover:opacity-70">
                           {item.name}
                         </span>
                         <SearchPrice s={s} item={item} className="mt-1 text-[14px] text-[var(--pc-text)]" wasClass="text-[13px]" />

@@ -89,7 +89,7 @@ export default function MotionSearchPanel() {
                   <li key={item.id} className="min-w-0">
                     <Link href={item.href} onClick={s.close} className="group block">
                       <SearchThumb src={item.image} className="aspect-square w-full" />
-                      <span className="mt-2 line-clamp-2 block text-[11px] font-semibold uppercase leading-tight tracking-[0.02em] group-hover:underline group-focus-visible:underline md:text-[12px]">
+                      <span className="mt-2 line-clamp-2 text-[11px] font-semibold uppercase leading-tight tracking-[0.02em] group-hover:underline group-focus-visible:underline md:text-[12px]">
                         {item.name}
                       </span>
                       <SearchPrice s={s} item={item} className="mt-0.5 flex-wrap gap-x-1.5 text-[11px] md:text-[12px]" wasClass="text-[10px]" />

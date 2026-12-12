@@ -57,7 +57,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   };
 
   const handleProcessOrder = async () => {
-    if (items.length === 0 || !store || !pricesConfirmed) return;
+    if (items.length === 0 || !store || !pricesConfirmed || !quote.settled) return;
     setIsCheckoutLoading(true);
     const sentItems = items;
 
@@ -81,7 +81,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
       if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
         // The server priced the bag differently: show the new total and wait for another press.
         applyServerPrices(sentItems, data.error, {
-          silentMessage: `The total is now ${formatPrice(Math.max(0, Number(data.error.subtotal) - (data.error.discount?.valid ? Number(data.error.discount.amount) || 0 : 0)), store.currency || "GBP")}. Check it, then pay again.`,
+          silentMessage: "Your total has been updated. Check it, then pay again.",
         });
         setIsCheckoutLoading(false);
         // Phone: the notice sits at the top of the page, so bring it into view and focus it.
@@ -291,7 +291,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       <div className="flex justify-between items-center text-[14px]">
                         <span className="text-gray-400 font-medium">Estimated delivery costs</span>
                         <span className="text-black font-bold tabular-nums">
-                          {quote.error ? "—" : cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE"}
+                          {!quote.settled ? "Calculating..." : quote.error ? "—" : quote.options.length > 0 ? (cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE") : quote.nothingToShip ? "FREE" : "—"}
                         </span>
                       </div>
                       {quote.error && (
@@ -309,8 +309,8 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     <div className="pt-6 border-t border-black/[0.05] flex justify-between items-baseline">
                       <span className="text-[18px] font-bold uppercase tracking-tighter">Total</span>
                       <div className="text-right">
-                        <span className="text-4xl font-bold tabular-nums tracking-tighter">
-                          {formatPrice(finalTotal, store.currency || 'GBP')}
+                        <span className="flex items-center justify-end h-10 text-4xl font-bold tabular-nums tracking-tighter" data-testid="cart-total">
+                          {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-gray-400">Calculating...</span>}
                         </span>
                         <p className="text-[10px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Including VAT</p>
                       </div>
@@ -321,7 +321,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     )}
                     <button
                       onClick={handleProcessOrder}
-                      disabled={isCheckoutLoading || !pricesConfirmed}
+                      disabled={isCheckoutLoading || !pricesConfirmed || !quote.settled}
                       className="w-full bg-black text-white py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:bg-black/90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
                     >
                       {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

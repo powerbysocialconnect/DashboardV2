@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { discountAmount } from "../lib/discounts/discountAmount";
+import { resolveCheckoutShipping } from "../lib/shipping/checkoutShipping";
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
 import { evaluateCartDiscount, priceBag, subtotalChanged, toCartPriceLines } from "../lib/commerce/cartPrices";
 
@@ -308,7 +309,7 @@ test("a 409 is never silent and the next press uses the store's amount", () => {
   assert.match(hook, /!changed && opts\?\.silentMessage/);
   assert.match(hook, /serverDiscountFor\.cents === cents\(subtotal\)/);
   for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    assert.match(read(f), /silentMessage: `The total is now/);
+    assert.match(read(f), /silentMessage: "Your total has been updated\. Check it, then pay again\."/);
   }
 });
 
@@ -329,5 +330,59 @@ test("bag: one item on two lines flags the line that does not fit, not another p
 test("checkout: the notice total includes delivery and a 100% code is not shown at full price", () => {
   const src = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
   assert.match(src, /const finalTotal = total \+ shippingCost;/);
-  assert.match(src, /silentMessage: `The total is now \$\{formatPrice\(Math\.max\(0,[^\n]*\+ shippingCost,/);
+});
+
+test("409 notice shows no amount on cart or checkout; the page Total (with delivery) is the only number", () => {
+  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
+    const src = read(f);
+    assert.match(src, /silentMessage: "Your total has been updated\. Check it, then pay again\."/);
+    assert.doesNotMatch(src, /The total is now/);
+  }
+});
+
+test("pay cannot be pressed on an old delivery quote, and a repriced bag asks for a fresh one", () => {
+  const hook = read("lib/shipping/useShippingQuote.ts");
+  assert.match(hook, /settled: doneFor === key && !state\.loading/);
+  assert.match(hook, /input\.items\.map\(\(i\) => i\.price/);
+  assert.match(hook, /\}, \[input\.storeId, input\.enabled, body, key\]\)/);
+  const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
+  assert.match(cart, /!quote\.settled\) return;/);
+  assert.match(cart, /disabled=\{isCheckoutLoading[^}]*!quote\.settled\}/);
+  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.match(co, /const shippingPending = !quote\.settled \|\|/);
+  assert.match(co, /shippingPending\) return;/);
+  assert.match(co, /disabled=\{isCheckoutLoading[^}]*shippingPending\}/);
+});
+
+test("unsettled delivery quote: 'Calculating...' for delivery and Total on cart and checkout, never FREE or a total without delivery", () => {
+  const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
+  assert.match(cart, /!quote\.settled \? "Calculating\.\.\." : quote\.error \? "—"/);
+  assert.match(cart, /quote\.nothingToShip \? "FREE"/);
+  assert.match(cart, /quote\.settled \? formatPrice\(finalTotal[^\n]*Calculating\.\.\./);
+  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
+  assert.match(co, /shippingPending \? 'Calculating\.\.\.' : selectedShippingId/);
+  assert.match(co, /shippingPending \? <span[^\n]*Calculating\.\.\.[^\n]*: formatPrice\(finalTotal/);
+});
+
+const rate = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id, kind: "flat", amount: 4, min_value: null, max_value: null, free_over_amount: null, estimated_days: null, pickup_location_id: null, active: true, position: 0, ...over });
+const profiles = [{ id: "p", is_default: true, zones: [{ id: "z", name: "UK", countries: ["GB"], postcode_patterns: [], position: 0, rates: [rate("std")] }] }];
+const shipLine = { productId: "a", qty: 1, unitPrice: 20, weightKg: 1, requiresShipping: true, profileId: null };
+
+test("100% code with paid delivery: items are free, only delivery is charged", async () => {
+  const row = { ...DISC, value: 100, percentage: 100 };
+  const d = await evaluateCartDiscount(adminWith(row), "s", "SAVE10", 20);
+  assert.deepEqual([d.valid, d.amount], [true, 20]);
+  const page = pageSide(20, 1, 100);
+  assert.equal(page.total, 0);
+  const ship = resolveCheckoutShipping({ lines: [shipLine], discountedSubtotal: 20 - d.amount, dest: { country: "GB" }, profiles: profiles as any, freeShippingCoupon: false, requestedRateId: "std" });
+  assert.equal(ship.ok && ship.option?.amount, 4);
+  assert.equal(page.total + 4, 4);
+});
+
+test("100% code with free delivery: the whole order is 0.00 and the request still builds", async () => {
+  const row = { ...DISC, value: 100, percentage: 100 };
+  const d = await evaluateCartDiscount(adminWith(row), "s", "SAVE10", 20);
+  const ship = resolveCheckoutShipping({ lines: [shipLine], discountedSubtotal: 20 - d.amount, dest: { country: "GB" }, profiles: profiles as any, freeShippingCoupon: true, requestedRateId: "std" });
+  assert.equal(ship.ok && ship.option?.amount, 0);
+  assert.equal(pageSide(20, 1, 100).total, 0);
 });

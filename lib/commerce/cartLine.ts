@@ -9,6 +9,8 @@ export interface CartLineLike {
   product_id: string;
   variant_id?: string | null;
   quantity: number;
+  /** Shown price; never sent, only used to notice when the bag was repriced. */
+  price?: number;
   modifiers?: ModifierInput[] | null;
   modifier_key?: string | null;
 }

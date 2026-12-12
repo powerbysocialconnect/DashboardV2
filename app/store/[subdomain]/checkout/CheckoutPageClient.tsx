@@ -76,6 +76,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const shippingCost = selectedShipping?.rate || 0;
 
   const finalTotal = total + shippingCost;
+  // No delivery figure (and no total that leaves it out) until the quote matches the bag on screen.
+  const shippingPending = !quote.settled || (shippingMethods.length > 0 && !selectedShipping);
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim() || !store) return;
@@ -91,7 +93,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   };
 
   const handleProcessOrder = async () => {
-    if (items.length === 0 || !store || !pricesConfirmed) return;
+    if (items.length === 0 || !store || !pricesConfirmed || shippingPending) return;
     setIsCheckoutLoading(true);
     const sentItems = items;
 
@@ -117,7 +119,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
         // The server priced the bag differently: show the new total and wait for another press.
         applyServerPrices(sentItems, data.error, {
-          silentMessage: `The total is now ${formatPrice(Math.max(0, Number(data.error.subtotal) - (data.error.discount?.valid ? Number(data.error.discount.amount) || 0 : 0)) + shippingCost, store.currency || "GBP")}. Check it, then pay again.`,
+          silentMessage: "Your total has been updated. Check it, then pay again.",
         });
         setIsCheckoutLoading(false);
         // Phone: the notice sits at the top of the page, so bring it into view and focus it.
@@ -466,7 +468,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Shipping</span>
                   <span className="text-black font-bold tabular-nums">
-                    {selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
+                    {shippingPending ? 'Calculating...' : selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
                   </span>
                 </div>
                 {discount && discountApplies && subtotal - total > 0 && (
@@ -482,8 +484,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               <div className="pt-6 border-t border-black flex justify-between items-baseline">
                 <span className="text-[16px] font-black uppercase tracking-tighter text-black">Total</span>
                 <div className="text-right">
-                  <span className="text-3xl font-black tabular-nums tracking-tighter text-black">
-                    {formatPrice(finalTotal, store.currency || 'GBP')}
+                  <span className="flex items-center justify-end h-9 text-3xl font-black tabular-nums tracking-tighter text-black" data-testid="checkout-total">
+                    {shippingPending ? <span className="text-sm tracking-normal text-gray-400">Calculating...</span> : formatPrice(finalTotal, store.currency || 'GBP')}
                   </span>
                   <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Inc. VAT</p>
                 </div>
@@ -496,7 +498,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <div className="pt-4">
                   <button
                     onClick={handleProcessOrder}
-                    disabled={isCheckoutLoading || items.length === 0 || !pricesConfirmed}
+                    disabled={isCheckoutLoading || items.length === 0 || !pricesConfirmed || shippingPending}
                     className="w-full bg-black text-white py-5 text-[11px] font-black uppercase tracking-[0.3em] transition-all hover:bg-black/90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

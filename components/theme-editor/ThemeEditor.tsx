@@ -1171,6 +1171,7 @@ export function ThemeEditor({
                   </div>
                 </div>
                 <SectionFieldGroup
+                  key={activeSection.id}
                   section={activeSection}
                   values={sections[activeSection.id] || {}}
                   categories={categories}

@@ -226,6 +226,7 @@ export function ThemeEditor({
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
   const draftsByThemeRef = useRef<Record<string, ThemeDraftSnapshot>>({});
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState<PickerProduct[]>([]);
   const [currency, setCurrency] = useState("GBP");
   // Owner product search and id lookup, next to the config endpoint (dashboard or admin).
@@ -382,7 +383,10 @@ export function ThemeEditor({
         setThemeAccess(data.themeAccess as Record<string, ThemeAccess>);
       }
       if (typeof data.logoUrl === "string") setLogoUrl(data.logoUrl);
-      if (Array.isArray(data.categories)) setCategories(data.categories);
+      if (Array.isArray(data.categories)) {
+        setCategories(data.categories);
+        setCategoriesLoaded(true);
+      }
       if (Array.isArray(data.products)) setProducts(data.products);
       if (typeof data.currency === "string" && data.currency) setCurrency(data.currency);
 
@@ -1125,6 +1129,7 @@ export function ThemeEditor({
                   section={activeSection}
                   values={sections[activeSection.id] || {}}
                   categories={categories}
+                  categoriesLoaded={categoriesLoaded}
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   tokenValues={tokenValuesWithDefaults}
@@ -1617,6 +1622,7 @@ export function ThemeEditor({
                           section={section}
                           values={sectionValues}
                           categories={categories}
+                          categoriesLoaded={categoriesLoaded}
                           products={products}
                           currency={currency}
                           productsEndpoint={productsEndpoint}

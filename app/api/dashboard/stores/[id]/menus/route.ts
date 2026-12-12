@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { loadDashboardStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { createStoreMenu, validateMenuLocation } from "@/lib/menus/menuService";
-import { seedMenuFromPageFlags } from "@/lib/menus/seedFromPageFlags";
+import { loadSeedItems, seedMenuFromPageFlags } from "@/lib/menus/seedFromPageFlags";
 
 /**
  * GET /api/dashboard/stores/[id]/menus
@@ -20,7 +20,19 @@ export async function GET(
     }
 
     const menus = await loadDashboardStoreMenus(access.admin, storeId);
-    return NextResponse.json({ menus });
+
+    // Places with no menu yet that already show links on the store (from page settings or the theme),
+    // so the Menus page can offer to bring them in instead of saying there is nothing.
+    const suggestions: { header: string[]; footer: string[] } = { header: [], footer: [] };
+    for (const place of ["header", "footer"] as const) {
+      if (menus.some((m) => m.location === place)) continue;
+      try {
+        suggestions[place] = (await loadSeedItems(access.admin, storeId, place)).map((i) => i.label);
+      } catch {
+        suggestions[place] = [];
+      }
+    }
+    return NextResponse.json({ menus, suggestions });
   } catch (err: unknown) {
     console.error("[dashboard/menus GET]", err);
     return NextResponse.json(
@@ -65,8 +77,20 @@ export async function POST(
       return NextResponse.json({ error: res.error }, { status: res.status });
     }
 
-    // Start a new Header/Footer menu with what the store already shows there.
-    await seedMenuFromPageFlags(access.admin, { storeId, menuId: res.menu.id, location: res.menu.location }).catch(() => 0);
+    // Start a new Header/Footer menu with what the store already shows there. If that fails,
+    // take the new menu back out so the store keeps showing exactly what it showed before.
+    try {
+      await seedMenuFromPageFlags(access.admin, { storeId, menuId: res.menu.id, location: res.menu.location });
+    } catch (seedErr) {
+      console.error("[dashboard/menus POST seed]", seedErr);
+      if (res.created) {
+        await access.admin.from("store_menus").delete().eq("id", res.menu.id).eq("store_id", storeId);
+      }
+      return NextResponse.json(
+        { error: "We could not set up this menu, so nothing on your store was changed. Please try again." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ success: true, menu: res.menu }, { status: 201 });
   } catch (err: unknown) {

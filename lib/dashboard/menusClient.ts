@@ -2,9 +2,7 @@
  * Menu helpers for the owner dashboard.
  *
  * The menus API (store_menus / store_menu_items) is owned by Vera, see
- * docs/EDITOR_CONTRACTS.md section 3. Until it ships on a branch, every call here
- * falls back to the older page flags (show_in_header / show_in_footer), which the
- * storefront still honours when a store has no menus yet.
+ * docs/EDITOR_CONTRACTS.md section 3.
  */
 
 export type MenuPlace = "header" | "footer";
@@ -43,6 +41,15 @@ function walk(items: MenuItemLite[], fn: (i: MenuItemLite) => void) {
   }
 }
 
+/** True when the page is already a link (top level or dropdown) in the menu. */
+export function menuHasPage(items: MenuItemLite[], pageId: string): boolean {
+  let found = false;
+  walk(items ?? [], (i) => {
+    if (i.linkType === "page" && i.targetId === pageId) found = true;
+  });
+  return found;
+}
+
 /** Where a page or category is used: ["Header menu", "Footer menu"]. */
 export function menuUsage(menus: MenuLite[], linkType: "page" | "category", targetId: string): string[] {
   const out: string[] = [];
@@ -69,32 +76,55 @@ export function pageUsage(
 }
 
 /**
- * Put a page in the header or footer menu. Uses the menus API when it exists,
- * otherwise sets the page flag so the storefront shows it the old way.
+ * Put a page in the header or footer menu, so it shows on the Menus page and on the store.
+ *
+ * With no menu yet, a real one is created first. The server starts it with everything the store
+ * already shows in that place (flagged pages, theme links), so nothing disappears. If that fails
+ * nothing on the store has changed and the owner gets a plain error. Adding a page that is
+ * already in the menu does nothing.
  */
 export async function addPageToMenu(
   storeId: string,
   place: MenuPlace,
   page: { id: string; title: string }
-): Promise<{ ok: boolean; via: "menus" | "flags"; error?: string }> {
-  const menus = await fetchMenus(storeId);
-  const menu = menus?.find((m) => m.location === place);
-  if (menu) {
+): Promise<{ ok: boolean; via: "menus"; already?: boolean; error?: string }> {
+  const couldNot = "We could not add it to the menu, and nothing on your store was changed. Please try again.";
+  const readError = async (res: Response) => ((await res.json().catch(() => ({})))?.error as string | undefined) || couldNot;
+
+  let menus = await fetchMenus(storeId);
+  if (!menus) return { ok: false, via: "menus", error: couldNot };
+
+  let menu = menus.find((m) => m.location === place);
+  if (!menu) {
+    let created: Response;
+    try {
+      created = await fetch(`/api/dashboard/stores/${storeId}/menus`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: place === "header" ? "Header menu" : "Footer menu", location: place }),
+      });
+    } catch {
+      return { ok: false, via: "menus", error: couldNot };
+    }
+    if (!created.ok) return { ok: false, via: "menus", error: await readError(created) };
+    const json = await created.json().catch(() => ({}));
+    // Read it back: the new menu may already hold this page (it was flagged before).
+    menus = (await fetchMenus(storeId)) ?? [];
+    menu = menus.find((m) => m.id === json?.menu?.id) ?? menus.find((m) => m.location === place);
+    if (!menu) return { ok: false, via: "menus", error: couldNot };
+  }
+
+  if (menuHasPage(menu.items ?? [], page.id)) return { ok: true, via: "menus", already: true };
+
+  try {
     const res = await fetch(`/api/dashboard/stores/${storeId}/menus/${menu.id}/items`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: page.title, linkType: "page", targetId: page.id }),
     });
     if (res.ok) return { ok: true, via: "menus" };
-    const json = await res.json().catch(() => ({}));
-    return { ok: false, via: "menus", error: json?.error || "Could not add it to the menu." };
+    return { ok: false, via: "menus", error: await readError(res) };
+  } catch {
+    return { ok: false, via: "menus", error: couldNot };
   }
-  const res = await fetch(`/api/dashboard/stores/${storeId}/pages/${page.id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(place === "header" ? { show_in_header: true } : { show_in_footer: true }),
-  });
-  if (res.ok) return { ok: true, via: "flags" };
-  const json = await res.json().catch(() => ({}));
-  return { ok: false, via: "flags", error: json?.error || "Could not add it to the menu." };
 }

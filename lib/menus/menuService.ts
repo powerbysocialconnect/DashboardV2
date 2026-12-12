@@ -161,7 +161,7 @@ export async function createStoreMenu(
       .maybeSingle();
 
     if (existing) {
-      return { ok: true as const, menu: existing };
+      return { ok: true as const, menu: existing, created: false as const };
     }
   }
 
@@ -185,7 +185,7 @@ export async function createStoreMenu(
     };
   }
 
-  return { ok: true as const, menu: data };
+  return { ok: true as const, menu: data, created: true as const };
 }
 
 export async function replaceStoreMenuAtomic(

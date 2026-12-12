@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
   ThemeTokenDefinition,
@@ -24,6 +24,7 @@ import { ImageUploadField } from "./ImageUploadField";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
+import { SAMPLE_CIRCLES_NOTICE, showSampleCirclesNotice } from "@/lib/theme-editor/sampleCirclesNotice";
 import { filterSectionFields, type EditorMode } from "@/lib/themes/fieldFiltering";
 import {
   BUTTON_STYLE_OPTIONS,
@@ -478,6 +479,7 @@ export function SectionFieldGroup({
   onChange,
   onReset,
   categories = [],
+  categoriesLoaded = false,
   products = [],
   uploadEndpoint,
   storeId,
@@ -492,6 +494,8 @@ export function SectionFieldGroup({
   onChange: (key: string, value: unknown) => void;
   onReset?: () => void;
   categories?: { id: string; name: string }[];
+  /** True once the store's categories have loaded, so an empty list really means none. */
+  categoriesLoaded?: boolean;
   products?: PickerProduct[];
   uploadEndpoint?: string;
   storeId?: string;
@@ -584,6 +588,25 @@ export function SectionFieldGroup({
                 pickerLimit={safePickerLimit}
                 onChange={(v) => onChange(field.key, v)}
               />
+              {showSampleCirclesNotice(section, values, field.key, categoriesLoaded, categories.length) && (
+                <p
+                  className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900"
+                  data-testid="sample-circles-notice"
+                  role="status"
+                >
+                  {SAMPLE_CIRCLES_NOTICE}{" "}
+                  <a
+                    href="/dashboard/categories"
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
+                  >
+                    Add categories to your products
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                  , or choose My own list.
+                </p>
+              )}
             </div>
           );
         })}

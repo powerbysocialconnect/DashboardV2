@@ -34,7 +34,9 @@ export default function NavigationPage() {
   const [items, setItems] = useState<DraftItem[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [creating, setCreating] = useState<"header" | "footer" | null>(null);
+  const [creating, setCreating] = useState<"header" | "footer" | "both" | null>(null);
+  // Links the store already shows in a place that has no menu yet (from page settings or the theme).
+  const [shown, setShown] = useState<{ header: string[]; footer: string[] }>({ header: [], footer: [] });
   const [pagesToAdd, setPagesToAdd] = useState<{ id: string; title: string }[]>([]);
 
   const active = useMemo(() => menus?.find((m) => m.id === activeId) ?? null, [menus, activeId]);
@@ -49,6 +51,7 @@ export default function NavigationPage() {
     }
     const list = (json.menus || []) as StoreMenu[];
     setMenus(list);
+    setShown({ header: json.suggestions?.header ?? [], footer: json.suggestions?.footer ?? [] });
     const pick = list.find((m) => m.id === keepActive) ?? list.find((m) => m.location === "header") ?? list[0] ?? null;
     setActiveId(pick?.id ?? null);
     setItems(pick ? toDraft(pick.items) : []);
@@ -118,22 +121,41 @@ export default function NavigationPage() {
     await load(storeId, active.id);
   }
 
-  async function createMenu(location: "header" | "footer") {
-    if (!storeId || creating) return;
-    setCreating(location);
-    const res = await fetch(`/api/dashboard/stores/${storeId}/menus`, {
+  async function postMenu(sid: string, location: "header" | "footer"): Promise<string | null> {
+    const res = await fetch(`/api/dashboard/stores/${sid}/menus`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: location === "header" ? "Header menu" : "Footer menu", location }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.menu?.id) {
-      setCreating(null);
       toast.error(json.error || "We could not create this menu.");
-      return;
+      return null;
+    }
+    return json.menu.id as string;
+  }
+
+  async function createMenu(location: "header" | "footer") {
+    if (!storeId || creating) return;
+    setCreating(location);
+    const id = await postMenu(storeId, location);
+    setCreating(null);
+    if (id) await load(storeId, id);
+  }
+
+  // Turn the links the store already shows into real menus, so they can be renamed, moved or removed here.
+  async function bringIn() {
+    if (!storeId || creating) return;
+    setCreating("both");
+    let first: string | null = null;
+    for (const place of ["header", "footer"] as const) {
+      if (shown[place].length === 0) continue;
+      const id = await postMenu(storeId, place);
+      if (!id) break;
+      first = first ?? id;
     }
     setCreating(null);
-    await load(storeId, json.menu.id);
+    await load(storeId, first);
   }
 
   // Everything that is in this menu already, so "add my pages" never makes doubles.
@@ -166,11 +188,34 @@ export default function NavigationPage() {
             <ListPlus className="h-6 w-6" aria-hidden="true" />
           </span>
           <h2 id="menus-empty" className="mt-4 text-xl font-semibold">
-            You have no menus yet
+            {shown.header.length + shown.footer.length > 0 ? "Your store\u2019s links are not in Menus yet" : "You have no menus yet"}
           </h2>
           <p className={`mx-auto mt-2 max-w-[52ch] ${ui.muted}`}>
             The Header menu sits at the top of every page. The Footer menu sits at the bottom. A new menu starts with the pages your store already shows there. Then add more links.
           </p>
+          {(shown.header.length > 0 || shown.footer.length > 0) && (
+            <div className="mx-auto mt-6 max-w-[52ch] rounded-lg border border-[#E5E0DA] bg-[#FAF8F6] p-4 text-left" data-testid="menus-bring-in">
+              <p className="text-sm font-semibold">Your store already shows these links</p>
+              <dl className="mt-2 space-y-1 text-sm text-[#514A45]">
+                {shown.header.length > 0 && (
+                  <div>
+                    <dt className="inline font-medium">Header: </dt>
+                    <dd className="inline">{shown.header.join(", ")}</dd>
+                  </div>
+                )}
+                {shown.footer.length > 0 && (
+                  <div>
+                    <dt className="inline font-medium">Footer: </dt>
+                    <dd className="inline">{shown.footer.join(", ")}</dd>
+                  </div>
+                )}
+              </dl>
+              <button type="button" className={`${ui.primary} mt-3 w-full justify-center sm:w-auto`} disabled={creating !== null} onClick={() => void bringIn()}>
+                {creating === "both" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ListPlus className="h-4 w-4" aria-hidden="true" />}
+                Bring these into Menus
+              </button>
+            </div>
+          )}
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <button type="button" className={`${ui.primary} justify-center`} disabled={creating !== null} onClick={() => void createMenu("header")}>
               {creating === "header" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
@@ -209,6 +254,7 @@ export default function NavigationPage() {
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   {loc === "header" ? "Header menu" : "Footer menu"}
+                  {shown[loc].length > 0 && <span className="text-[#6B625D]">({shown[loc].length} {shown[loc].length === 1 ? "link" : "links"} on your store)</span>}
                 </button>
               ))}
           </div>

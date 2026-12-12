@@ -1,21 +1,52 @@
+/**
+ * A new, empty Header or Footer menu starts with what the store already shows there,
+ * so creating it never makes links disappear: the pages flagged for that place, or, where
+ * the theme gives way to a menu, the theme's own links (see themeNavSeed.ts).
+ */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadLegacyFlaggedPages, pickLegacyPages, type LegacyFlaggedPage } from "@/lib/menus/resolveStoreMenus";
+import { loadLegacyFlaggedPages, pickLegacyPages } from "@/lib/menus/resolveStoreMenus";
 import { replaceStoreMenuAtomic } from "@/lib/menus/menuService";
+import { chooseSeedItems, seedItemsFromPages, type SeedItem } from "@/lib/menus/themeNavSeed";
 
-/** Menu items that match what the store shows today in this place. Same filter and order as the storefront fallback. */
-export function seedItemsFromPages(pages: LegacyFlaggedPage[], location: "header" | "footer") {
-  return pickLegacyPages(pages, location).map((p) => ({
-    label: p.title,
-    link_type: "page" as const,
-    target_id: p.id,
-    target_url: null,
-    open_in_new_tab: false,
-  }));
+export { seedItemsFromPages };
+
+/** What the store shows today in this place, as menu items. Throws when the theme cannot be read. */
+export async function loadSeedItems(admin: SupabaseClient, storeId: string, location: "header" | "footer"): Promise<SeedItem[]> {
+  const pages = await loadLegacyFlaggedPages(admin, storeId);
+  let themeCode: string | null = null;
+  let sections: any[] = [];
+  let products: any[] | null = null;
+  let categories: Array<{ id: string; slug?: string | null; active?: boolean | null }> = [];
+
+  // Only a place with no flagged page can be showing theme links.
+  if (pickLegacyPages(pages, location).length === 0) {
+    const { getStoreConfig } = await import("@/lib/stores/getStoreConfig");
+    const config = await getStoreConfig(admin, storeId);
+    themeCode = config?.themeConfig?.theme_code ?? null;
+    sections = (config?.effectiveHomepageLayout as unknown as any[]) ?? [];
+    if (themeCode === "beauty-klub") {
+      const [productsRes, categoriesRes] = await Promise.all([
+        admin
+          .from("products")
+          .select("id, price, compare_at_price, category_id, product_categories(category_id), product_variants(price, compare_at_price, active)")
+          .eq("store_id", storeId)
+          .eq("active", true)
+          .eq("visibility", "visible")
+          .limit(200),
+        admin.from("categories").select("id, slug, active").eq("store_id", storeId),
+      ]);
+      if (productsRes.error || categoriesRes.error) throw new Error("Could not read your products to start the menu.");
+      products = (productsRes.data ?? []) as any[];
+      categories = (categoriesRes.data ?? []) as typeof categories;
+    }
+  }
+  return chooseSeedItems({ location, themeCode, pages, sections, products, categories });
 }
 
 /**
- * A new, empty Header or Footer menu starts with what the store already shows there,
- * so creating it never makes links disappear. Does nothing when the menu already has links.
+ * Fill an empty Header/Footer menu with what the store shows today. Does nothing when the
+ * menu already has links. Throws when the links could not be worked out or saved, so the
+ * caller can undo the new menu and leave the store as it was.
  */
 export async function seedMenuFromPageFlags(
   admin: SupabaseClient,
@@ -24,8 +55,9 @@ export async function seedMenuFromPageFlags(
   if (opts.location !== "header" && opts.location !== "footer") return 0;
   const { count } = await admin.from("store_menu_items").select("id", { count: "exact", head: true }).eq("menu_id", opts.menuId);
   if ((count ?? 0) > 0) return 0;
-  const items = seedItemsFromPages(await loadLegacyFlaggedPages(admin, opts.storeId), opts.location);
+  const items = await loadSeedItems(admin, opts.storeId, opts.location);
   if (items.length === 0) return 0;
   const res = await replaceStoreMenuAtomic(admin, { storeId: opts.storeId, menuId: opts.menuId, items });
-  return res.ok ? items.length : 0;
+  if (!res.ok) throw new Error(res.error);
+  return items.length;
 }

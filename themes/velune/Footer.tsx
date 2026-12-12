@@ -43,20 +43,20 @@ export default function VeluneFooter() {
   const hasSocials =
     footerSection.showSocialLinks !== false && listSocialLinks(store?.social_links).length > 0;
 
-  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: Array<FooterColumn & { sourceIndex?: number }> = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
-        .map((col: any) => {
+        .map((col: any, sourceIndex: number) => {
           const parsed = parseLinkLines(col?.links)
             .map((l) => {
               const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
               return resolved ? { label: l.label, href: resolved } : null;
             })
             .filter((l): l is FooterLink => Boolean(l));
-          return { heading: String(col?.heading ?? ""), links: parsed };
+          return { heading: String(col?.heading ?? ""), sourceIndex, links: parsed };
         })
         .filter((col: FooterColumn) => col.links.length > 0)
     : [];
-  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages) as Array<FooterColumn & { sourceIndex?: number }>;
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -121,7 +121,7 @@ export default function VeluneFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-12 md:py-14">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className={`grid grid-cols-1 ${colsClass} gap-8 md:gap-10 pb-10 border-b border-[var(--pc-border)]`}>
+          <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-1 ${colsClass} gap-8 md:gap-10 pb-10 border-b border-[var(--pc-border)]`}>
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="inline-flex items-center min-h-[44px] pc-heading text-xl text-[var(--pc-text)]">
                 {store?.logo_url ? (
@@ -131,17 +131,19 @@ export default function VeluneFooter() {
                 )}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
               {hasSocials && (
                 <SocialLinks links={store?.social_links} className="flex flex-wrap items-center gap-4 pt-1" iconClassName="w-5 h-5" />
               )}
             </div>
             {columns.length > 0
-              ? columns.map((col, idx) => (
-                  <div key={`${col.heading}-${idx}`} className="space-y-3">
+              ? columns.map((col, idx) => {
+                  const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+                  return (
+                  <div key={`${col.heading}-${idx}`} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
                     {col.heading && (
-                      <h3 className="pc-heading text-base text-[var(--pc-text)]">{col.heading}</h3>
+                      <h3 data-editor-field={editableCol ? "heading" : undefined} className="pc-heading text-base text-[var(--pc-text)]">{col.heading}</h3>
                     )}
                     <ul className="space-y-1">
                       {col.links.map((link, i) => (
@@ -156,7 +158,8 @@ export default function VeluneFooter() {
                       ))}
                     </ul>
                   </div>
-                ))
+                  );
+                })
               : footerPages.length > 0 && (
                   <div className="space-y-3">
                     <h3 className="pc-heading text-base text-[var(--pc-text)]">Links</h3>
@@ -210,7 +213,7 @@ export default function VeluneFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}

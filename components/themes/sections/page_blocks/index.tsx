@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { Award, ChevronDown, MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -11,12 +11,13 @@ import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
 export function TextSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const body = section.content ?? section.body ?? "";
   const heading = section.heading;
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {heading && (
-        <h2 data-editor-field="heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
+        <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
           {heading}
         </h2>
       )}
@@ -26,6 +27,7 @@ export function TextSection({ section }: { section: PageSection & Record<string,
 }
 
 export function ImageTextSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const getStoreLink = useStoreLink();
   const isLeftImage = (section.image_position ?? section.imagePosition) !== "right";
   const imageUrl = section.image_url ?? section.image;
@@ -49,18 +51,18 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
           </div>
           <div className="px-5 py-7 md:px-11 md:pt-9 md:pb-8 md:[direction:ltr]">
             {section.heading && (
-              <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
+              <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
                 {section.heading}
               </h2>
             )}
-            {body && <p data-editor-field="body" className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
+            {body && <p data-editor-field={isPreview ? "body" : undefined} className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
             {ctaLabel && (
               <Link
                 href={String(ctaLink).startsWith("http") ? ctaLink : getStoreLink(ctaLink)}
                 data-pc-button
                 className="inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
               >
-                <span data-editor-field="ctaLabel">{ctaLabel}</span>
+                <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
             )}
           </div>
@@ -93,7 +95,7 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
 
         <div className="md:[direction:ltr]">
           {section.heading && (
-            <h2 data-editor-field="heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
               {section.heading}
             </h2>
           )}
@@ -109,32 +111,33 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
 }
 
 export function FAQSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {section.heading && (
-        <h2 data-editor-field="heading" className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+        <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
           {section.heading}
         </h2>
       )}
-      <div data-editor-repeater="items" className="space-y-0 divide-y divide-[var(--pc-border)]">
+      <div data-editor-repeater={isPreview ? "items" : undefined} className="space-y-0 divide-y divide-[var(--pc-border)]">
         {(section.items || []).map((item: any, index: number) => (
-          <FAQItem key={index} index={index} question={item.question} answer={item.answer} />
+          <FAQItem key={index} index={index} question={item.question} answer={item.answer} isPreview={isPreview} />
         ))}
       </div>
     </section>
   );
 }
 
-function FAQItem({ index, question, answer }: { index: number; question: string; answer: string }) {
+function FAQItem({ index, question, answer, isPreview }: { index: number; question: string; answer: string; isPreview: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div data-editor-block={String(index)} className="py-6">
+    <div data-editor-block={isPreview ? String(index) : undefined} className="py-6">
       <button
         onClick={() => setOpen(!open)}
         className="flex w-full items-center justify-between text-left group"
       >
-        <span data-editor-field="question" className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
+        <span data-editor-field={isPreview ? "question" : undefined} className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
           {question}
         </span>
         <ChevronDown
@@ -150,7 +153,7 @@ function FAQItem({ index, question, answer }: { index: number; question: string;
           open ? "mt-4 max-h-96 opacity-100" : "max-h-0 opacity-0"
         )}
       >
-        <p data-editor-field="answer" className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
+        <p data-editor-field={isPreview ? "answer" : undefined} className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
       </div>
     </div>
   );
@@ -328,6 +331,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
 }
 
 export function CTABannerSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const getStoreLink = useStoreLink();
   const bgColor = section.cta_background_color || "var(--pc-accent)";
   const fgColor = section.cta_background_color ? "var(--pc-bg)" : "var(--pc-accent-text)";
@@ -344,12 +348,12 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
     >
       <div className="mx-auto max-w-2xl">
         {section.cta_heading && (
-          <h2 data-editor-field="cta_heading" className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
+          <h2 data-editor-field={isPreview ? "cta_heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
             {section.cta_heading}
           </h2>
         )}
         {section.cta_description && (
-          <p data-editor-field="cta_description" className="mt-4 text-[14px] leading-relaxed opacity-80">
+          <p data-editor-field={isPreview ? "cta_description" : undefined} className="mt-4 text-[14px] leading-relaxed opacity-80">
             {section.cta_description}
           </p>
         )}
@@ -358,7 +362,7 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
             href={href}
             className="mt-8 inline-flex min-h-[44px] items-center border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
           >
-            <span data-editor-field="cta_button_text">{section.cta_button_text}</span>
+            <span data-editor-field={isPreview ? "cta_button_text" : undefined}>{section.cta_button_text}</span>
           </Link>
         )}
       </div>
@@ -367,26 +371,52 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
 }
 
 export function TestimonialsSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const repeaterKey = Array.isArray(section.testimonials) ? "testimonials" : "items";
   const list = section.testimonials || section.items || [];
-  if (list.length === 0) return null;
+  if (list.length === 0) {
+    if (!isPreview) return null;
+    return (
+      <section className="px-4 md:px-8 lg:px-12 py-12 md:py-16 bg-[var(--pc-bg)]">
+        <div className="mx-auto max-w-[1600px] text-center">
+          {section.heading && (
+            <h2
+              data-editor-field="heading"
+              className="pc-heading mb-6 text-2xl md:text-3xl text-[var(--pc-text)]"
+            >
+              {section.heading}
+            </h2>
+          )}
+          <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-10 text-center">
+            <MessageSquareQuote className="mx-auto mb-3 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--pc-text)]">
+              Add customer quotes to show them here
+            </p>
+            <p className="mt-1 text-xs text-[var(--pc-muted)]">
+              This part hides automatically on your live store until you add quotes.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (section.variant === "quotes") {
     return (
       <section className="px-4 md:px-8 lg:px-12 py-14 md:py-20 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
           {section.heading && (
-            <h2 data-editor-field="heading" className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
+            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
           )}
-          <div data-editor-repeater={repeaterKey} className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
+          <div data-editor-repeater={isPreview ? repeaterKey : undefined} className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
             {list.map((t: any, index: number) => (
-              <figure key={index} data-editor-block={String(index)}>
-                <blockquote data-editor-field="quote" className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
+              <figure key={index} data-editor-block={isPreview ? String(index) : undefined}>
+                <blockquote data-editor-field={isPreview ? "quote" : undefined} className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
                 <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pc-muted)]">
-                  <span data-editor-field="name">{t.name}</span>
-                  {t.role ? <> · <span data-editor-field="role">{t.role}</span></> : ""}
+                  <span data-editor-field={isPreview ? "name" : undefined}>{t.name}</span>
+                  {t.role ? <> · <span data-editor-field={isPreview ? "role" : undefined}>{t.role}</span></> : ""}
                 </figcaption>
               </figure>
             ))}
@@ -400,18 +430,18 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
     <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-5xl">
         {section.heading && (
-          <h2 data-editor-field="heading" className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+          <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
             {section.heading}
           </h2>
         )}
-        <div data-editor-repeater={repeaterKey} className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div data-editor-repeater={isPreview ? repeaterKey : undefined} className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {list.map((t: any, index: number) => (
             <div
               key={index}
-              data-editor-block={String(index)}
+              data-editor-block={isPreview ? String(index) : undefined}
               className="rounded-[var(--pc-radius)] bg-[var(--pc-bg)] border border-[var(--pc-border)] p-8 shadow-sm transition-shadow hover:shadow-md"
             >
-              <p data-editor-field="quote" className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
+              <p data-editor-field={isPreview ? "quote" : undefined} className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
                 &ldquo;{t.quote}&rdquo;
               </p>
               <div className="mt-6 flex items-center gap-3">
@@ -431,8 +461,8 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
                   </div>
                 )}
                 <div>
-                  <p data-editor-field="name" className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
-                  {t.role && <p data-editor-field="role" className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
+                  <p data-editor-field={isPreview ? "name" : undefined} className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
+                  {t.role && <p data-editor-field={isPreview ? "role" : undefined} className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
                 </div>
               </div>
             </div>
@@ -448,6 +478,7 @@ export function SpacerSection({ section }: { section: PageSection & Record<strin
 }
 
 export function AnnouncementBarSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const storeLink = useStoreLink();
   if (!section || section.enabled === false) return null;
 
@@ -504,11 +535,11 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 
   const inner = (
     <span className="inline-block max-w-full whitespace-normal break-words leading-snug align-bottom">
-      <span data-editor-field="text">{text}</span>
+      <span data-editor-field={isPreview ? "text" : undefined}>{text}</span>
       {linkLabel ? (
         <>
           <span className="mx-1.5 opacity-60">·</span>
-          <span data-editor-field="linkLabel" className="underline underline-offset-2">{linkLabel}</span>
+          <span data-editor-field={isPreview ? "linkLabel" : undefined} className="underline underline-offset-2">{linkLabel}</span>
         </>
       ) : null}
     </span>
@@ -558,6 +589,7 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 }
 
 export function ServiceFeaturesSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const items = Array.isArray(section.items) ? section.items : [];
   if (items.length === 0) return null;
 
@@ -571,11 +603,11 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
           ...(section.stripTextColor ? { color: section.stripTextColor } : {}),
         }}
       >
-        <div data-editor-repeater="items" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
+        <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
           {items.map((item: any, idx: number) => (
             <React.Fragment key={idx}>
               {idx > 0 && <span className="opacity-45">{sep}</span>}
-              <span data-editor-block={String(idx)} data-editor-field="title">{item.title}</span>
+              <span data-editor-block={isPreview ? String(idx) : undefined} data-editor-field={isPreview ? "title" : undefined}>{item.title}</span>
             </React.Fragment>
           ))}
         </div>
@@ -586,11 +618,11 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
   if (section.style === "columns") {
     return (
       <section className="w-full bg-[var(--pc-bg)] px-4 md:px-8 lg:px-12">
-        <div data-editor-repeater="items" className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
+        <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
           {items.map((item: any, idx: number) => (
-            <div key={idx} data-editor-block={String(idx)} className="md:px-8 space-y-1">
-              <h3 data-editor-field="title" className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
-              {item.subtitle && <p data-editor-field="subtitle" className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
+            <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className="md:px-8 space-y-1">
+              <h3 data-editor-field={isPreview ? "title" : undefined} className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
+              {item.subtitle && <p data-editor-field={isPreview ? "subtitle" : undefined} className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
             </div>
           ))}
         </div>
@@ -600,17 +632,17 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
 
   return (
     <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
-      <div data-editor-repeater="items" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
         {items.map((item: any, idx: number) => (
-          <div key={idx} data-editor-block={String(idx)} className="space-y-2">
+          <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className="space-y-2">
             {item.icon && (
               <img src={item.icon} alt="" className="w-6 h-6 mx-auto object-contain" />
             )}
-            <h3 data-editor-field="title" className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
+            <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
               {item.title}
             </h3>
             {item.subtitle && (
-              <p data-editor-field="subtitle" className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
+              <p data-editor-field={isPreview ? "subtitle" : undefined} className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
             )}
           </div>
         ))}
@@ -621,12 +653,16 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
 
 export function PromotionalBannerSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const title = section.title ?? section.heading ?? "";
   const subtitle = section.subtitle ?? section.description ?? "";
   const imageUrl = section.imageUrl ?? section.image ?? "";
   const ctaLabel = section.ctaLabel ?? section.buttonLabel ?? "";
+  const titleFieldKey = section.title !== undefined && section.heading === undefined ? "title" : "heading";
+  const subtitleFieldKey = section.subtitle !== undefined && section.description === undefined ? "subtitle" : "description";
+  const ctaFieldKey = section.ctaLabel !== undefined && section.buttonLabel === undefined ? "ctaLabel" : "buttonLabel";
   const rawUrl = section.ctaUrl ?? section.buttonLink ?? "/collections/all";
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawUrl));
   const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
@@ -653,12 +689,18 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
           )}
         >
           {title && (
-            <h2 className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]">
+            <h2
+              data-editor-field={isPreview ? titleFieldKey : undefined}
+              className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]"
+            >
               {title}
             </h2>
           )}
           {subtitle && (
-            <p className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed max-w-md">
+            <p
+              data-editor-field={isPreview ? subtitleFieldKey : undefined}
+              className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed max-w-md"
+            >
               {subtitle}
             </p>
           )}
@@ -668,7 +710,7 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
                 href={href}
                 className="pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
               >
-                {ctaLabel}
+                <span data-editor-field={isPreview ? ctaFieldKey : undefined}>{ctaLabel}</span>
               </Link>
             </div>
           )}
@@ -710,13 +752,42 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
 }
 
 export function LogoCloudSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const logos = Array.isArray(section.logos) ? section.logos : [];
-  if (logos.length === 0) return null;
+  if (logos.length === 0) {
+    if (!isPreview) return null;
+    return (
+      <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+          {section.heading && (
+            <p
+              data-editor-field="heading"
+              className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-5"
+            >
+              {section.heading}
+            </p>
+          )}
+          <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-8 text-center">
+            <Award className="mx-auto mb-2.5 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--pc-text)]">
+              Add press or brand names to show them here
+            </p>
+            <p className="mt-1 text-xs text-[var(--pc-muted)]">
+              This part hides automatically on your live store until you add names or logos.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="w-full py-12 md:py-16 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-8">
+          <p
+            data-editor-field={isPreview ? "heading" : undefined}
+            className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-8"
+          >
             {section.heading}
           </p>
         )}
@@ -741,6 +812,7 @@ export function LogoCloudSection({ section }: { section: Record<string, any> }) 
 
 export function PromoTilesSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const rawTiles = Array.isArray(section.tiles) ? section.tiles : [];
@@ -751,9 +823,9 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
       <section className="w-full py-6 md:py-8 bg-[var(--pc-bg)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-[54px]">
           {section.heading && (
-            <h2 data-editor-field="heading" className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
+            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
           )}
-          <div data-editor-repeater="tiles" className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          <div data-editor-repeater={isPreview ? "tiles" : undefined} className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
@@ -766,14 +838,14 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                   )}
                 </div>
                 {tile.title && (
-                  <span data-editor-field="title" className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
+                  <span data-editor-field={isPreview ? "title" : undefined} className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
                 )}
               </>
             );
             return linkable ? (
-              <Link key={idx} data-editor-block={String(idx)} href={href} className="block">{body}</Link>
+              <Link key={idx} data-editor-block={isPreview ? String(idx) : undefined} href={href} className="block">{body}</Link>
             ) : (
-              <div key={idx} data-editor-block={String(idx)}>{body}</div>
+              <div key={idx} data-editor-block={isPreview ? String(idx) : undefined}>{body}</div>
             );
           })}
           </div>
@@ -784,7 +856,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   if (section.variant === "caption-card") {
     return (
       <section className="w-full py-8 md:py-12 bg-[var(--pc-bg)]">
-        <div data-editor-repeater="tiles" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div data-editor-repeater={isPreview ? "tiles" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
@@ -798,20 +870,20 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 )}
                 <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
                   {tile.eyebrow && (
-                    <p data-editor-field="eyebrow" className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
+                    <p data-editor-field={isPreview ? "eyebrow" : undefined} className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
                   )}
-                  {tile.title && <h3 data-editor-field="title" className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
+                  {tile.title && <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
                   {tile.buttonLabel && (
-                    <p data-editor-field="buttonLabel" className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
+                    <p data-editor-field={isPreview ? "buttonLabel" : undefined} className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
                   )}
                 </div>
               </>
             );
             const cls = "relative aspect-[4/3] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end";
             return linkable ? (
-              <Link key={idx} data-editor-block={String(idx)} href={href} className={cls}>{body}</Link>
+              <Link key={idx} data-editor-block={isPreview ? String(idx) : undefined} href={href} className={cls}>{body}</Link>
             ) : (
-              <div key={idx} data-editor-block={String(idx)} className={cls}>{body}</div>
+              <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className={cls}>{body}</div>
             );
           })}
         </div>
@@ -820,7 +892,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   }
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
-      <div data-editor-repeater="tiles" className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div data-editor-repeater={isPreview ? "tiles" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
         {tiles.map((tile: any, idx: number) => {
           const rawLink = tile.buttonLink || "/collections/all";
           const showButton =
@@ -828,7 +900,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
           return (
             <div
               key={idx}
-              data-editor-block={String(idx)}
+              data-editor-block={isPreview ? String(idx) : undefined}
               className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
             >
               {tile.image ? (
@@ -838,14 +910,14 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
               )}
               <div className="relative z-10 space-y-3">
                 {tile.title && (
-                  <h3 className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
+                  <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
                 )}
                 {showButton && (
                   <Link
                     href={getStoreLink(rawLink)}
                     className="inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
                   >
-                    {tile.buttonLabel}
+                    <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{tile.buttonLabel}</span>
                   </Link>
                 )}
               </div>
@@ -859,6 +931,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
 
 export function SocialGridSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const images = socialGridImages(
     [
       section.image1,
@@ -878,6 +951,7 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
           <h2
+            data-editor-field={isPreview ? "heading" : undefined}
             className={
               section.variant === "editorial"
                 ? "pc-heading text-3xl md:text-4xl text-[var(--pc-text)] mb-4"
@@ -888,7 +962,7 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
           </h2>
         )}
         {section.instagramHandle && (
-          <p className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>
+          <p data-editor-field={isPreview ? "instagramHandle" : undefined} className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>
         )}
         {images.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3">

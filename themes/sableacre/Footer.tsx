@@ -33,20 +33,20 @@ export default function SableAcreFooter() {
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: Array<FooterColumn & { sourceIndex?: number }> = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
-        .map((col: any) => {
+        .map((col: any, sourceIndex: number) => {
           const parsed = parseLinkLines(col?.links)
             .map((l) => {
               const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
               return resolved ? { label: l.label, href: resolved } : null;
             })
             .filter((l): l is FooterLink => Boolean(l));
-          return { heading: String(col?.heading ?? ""), links: parsed };
+          return { heading: String(col?.heading ?? ""), sourceIndex, links: parsed };
         })
         .filter((col: FooterColumn) => col.links.length > 0)
     : [];
-  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages) as Array<FooterColumn & { sourceIndex?: number }>;
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -102,7 +102,7 @@ export default function SableAcreFooter() {
   return (
     <footer className="bg-[var(--pc-surface)] pb-8 pt-12 md:pt-14">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8 lg:px-12">
-        <div className={`grid grid-cols-1 gap-10 ${gridColsClass}`}>
+        <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-1 gap-10 ${gridColsClass}`}>
           <div className="space-y-3">
             <Link href={getStoreLink("/")} className="inline-block">
               {store?.logo_url ? (
@@ -112,15 +112,17 @@ export default function SableAcreFooter() {
               )}
             </Link>
             {description && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
+              <p data-editor-field={isPreview ? "brandDescription" : undefined} className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
             )}
             {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
           </div>
 
           {columns.length > 0
-            ? columns.map((col, idx) => (
-                <div key={`${col.heading}-${idx}`} className="space-y-3">
-                  {col.heading && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
+            ? columns.map((col, idx) => {
+                const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+                return (
+                <div key={`${col.heading}-${idx}`} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
+                  {col.heading && <h3 data-editor-field={editableCol ? "heading" : undefined} className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
                   <ul className="space-y-1">
                     {col.links.map((link, i) => (
                       <li key={`${link.label}-${i}`}>
@@ -134,7 +136,8 @@ export default function SableAcreFooter() {
                     ))}
                   </ul>
                 </div>
-              ))
+                );
+              })
             : footerPages.length > 0 && (
                 <div className="space-y-3">
                   <ul className="space-y-1">

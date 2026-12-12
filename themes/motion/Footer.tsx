@@ -8,7 +8,7 @@ import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink"
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function MotionFooter() {
-  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -53,7 +53,7 @@ export default function MotionFooter() {
                 {storeName}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
             <div className="space-y-3">
@@ -107,7 +107,7 @@ export default function MotionFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}

@@ -35,25 +35,34 @@ function HeroWordmark({ s }: { s: S }) {
 /* H2 */
 function CategoryCircles({ s }: { s: S }) {
   const link = useBkLink();
-  const { categories, products } = useStorefront();
+  const { categories, products, isPreview } = useStorefront();
   // "Use my categories" (default) or the owner's own list; a store without categories shows the list.
   // On a live store a circle whose link leads nowhere is left out; the row reflows.
   const items = circleItems(s.source, list(s.items), categories, products)
     .map((item) => ({ item, url: link({ label: item.label, url: item.url }) }))
     .filter((c): c is { item: CircleItem; url: string } => Boolean(c.url));
   if (items.length === 0) return null;
+  const hasEditableCustom = Boolean(isPreview) && items.some((c) => !c.item.fromCategory && typeof c.item.sourceIndex === "number");
   return (
     <section
       className={`bk-container bk-category-strip${items.length < 3 ? " bk-category-few" : ""}`}
       aria-label={str(s.ariaLabel) || undefined}
       style={cssVars({ "--bk-cat-cols": items.length })}
+      data-editor-repeater={hasEditableCustom ? "items" : undefined}
     >
-      {items.map(({ item, url }, i) => (
-        <a key={`${item.label}-${i}`} href={url}>
-          {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" aria-hidden="true">{item.initial}</span>}
-          <span>{item.label}</span>
-        </a>
-      ))}
+      {items.map(({ item, url }, i) => {
+        const editable = Boolean(isPreview) && !item.fromCategory && typeof item.sourceIndex === "number";
+        return (
+          <a
+            key={`${item.label}-${i}`}
+            href={url}
+            data-editor-block={editable ? String(item.sourceIndex) : undefined}
+          >
+            {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" aria-hidden="true">{item.initial}</span>}
+            <span data-editor-field={editable ? "label" : undefined}>{item.label}</span>
+          </a>
+        );
+      })}
     </section>
   );
 }

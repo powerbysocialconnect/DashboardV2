@@ -8,7 +8,7 @@ import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink"
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function RosethimbleFooter() {
-  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -63,18 +63,21 @@ export default function RosethimbleFooter() {
     return (
       <footer style={footerBg} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-8">
+          <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-8">
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="pc-heading text-base tracking-[0.18em] uppercase text-[var(--pc-text)] inline-block">
                 {storeName}
               </Link>
               {description && (
-                <p className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
-            {linkColumns.filter((col) => parseLinks(col.links).length > 0).map((col, i) => (
-              <div key={i} className="space-y-3">
-                {col.title && <p className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
+            {linkColumns
+              .map((col, sourceIndex) => ({ col, sourceIndex }))
+              .filter(({ col }) => parseLinks(col.links).length > 0)
+              .map(({ col, sourceIndex }, i) => (
+              <div key={i} data-editor-block={isPreview ? String(sourceIndex) : undefined} className="space-y-3">
+                {col.title && <p data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
                 <ul className="flex flex-col gap-3">
                   {parseLinks(col.links).map((l, j) => (
                     <li key={j}>
@@ -119,7 +122,7 @@ export default function RosethimbleFooter() {
                 {storeName}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
             <div className="space-y-3">
@@ -173,7 +176,7 @@ export default function RosethimbleFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}

@@ -57,9 +57,13 @@ export default function GlowingFooter() {
   // Live stores only keep links that open something real (see liveStandard.ts), and every
   // published footer page appears even when no sample label matches it.
   const linkColumns = appendUnlinkedFooterPages(
-    liveFooterColumns<{ title?: string; links: { label: string; href: string }[] }>(
+    liveFooterColumns<{ title?: string; sourceIndex?: number; links: { label: string; href: string }[] }>(
       (Array.isArray(footerSection.linkColumns) ? footerSection.linkColumns : []).map(
-        (col: { title?: string; links?: string }) => ({ title: col.title, links: parseLinks(col.links) })
+        (col: { title?: string; links?: string }, sourceIndex: number) => ({
+          title: col.title,
+          sourceIndex,
+          links: parseLinks(col.links),
+        })
       ),
       [...(footerPages ?? []), ...(headerPages ?? [])],
       Boolean(isPreview),
@@ -70,7 +74,7 @@ export default function GlowingFooter() {
       }
     ),
     footerPages
-  );
+  ) as Array<{ title?: string; sourceIndex?: number; links: { label: string; href: string }[] }>;
   const colCount = Math.min(linkColumns.length + 1, 4);
   const gridCols = colCount >= 4 ? "md:grid-cols-4" : colCount === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
 
@@ -78,18 +82,20 @@ export default function GlowingFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-10 pb-8">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className={`grid grid-cols-2 ${gridCols} gap-8 pb-8`}>
+          <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-2 ${gridCols} gap-8 pb-8`}>
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="pc-heading text-base tracking-[0.18em] uppercase text-[var(--pc-text)] inline-block">
                 {storeName}
               </Link>
               {description && (
-                <p className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
-            {linkColumns.map((col, i) => (
-              <div key={i} className="space-y-3">
-                {col.title && <p className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
+            {linkColumns.map((col, i) => {
+              const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+              return (
+              <div key={i} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
+                {col.title && <p data-editor-field={editableCol ? "title" : undefined} className="pc-heading text-base text-[var(--pc-text)]">{col.title}</p>}
                 <ul className="flex flex-col gap-3">
                   {col.links.map((l, j) => (
                     <li key={j}>
@@ -103,7 +109,8 @@ export default function GlowingFooter() {
                   ))}
                 </ul>
               </div>
-            ))}
+              );
+            })}
           </div>
           {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
           <div className="pt-6 border-t border-[var(--pc-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -134,7 +141,7 @@ export default function GlowingFooter() {
                 {storeName}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
             <div className={footerPages.length > 0 ? "space-y-3" : "hidden"}>
@@ -188,7 +195,7 @@ export default function GlowingFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}

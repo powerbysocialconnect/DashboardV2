@@ -11,6 +11,8 @@ export interface CircleItem {
   url: string;
   /** True for a circle built from a store category. */
   fromCategory?: boolean;
+  /** Original index in the owner's custom `items` repeater (undefined for store categories). */
+  sourceIndex?: number;
   /** First letter of the name, drawn when the circle has no picture. */
   initial: string;
 }
@@ -44,11 +46,12 @@ export function circleItems(
   categories: Cat[] | null | undefined,
   products?: any[] | null
 ): CircleItem[] {
-  const own = (Array.isArray(ownItems) ? ownItems : []).map((i) => ({
+  const own = (Array.isArray(ownItems) ? ownItems : []).map((i, idx) => ({
     label: text(i?.label),
     image: text(i?.image),
     url: text(i?.url),
     initial: initialOf(text(i?.label)),
+    sourceIndex: idx,
   }));
   // A circle with neither a name nor a picture would draw an empty disc: leave it out.
   const named = own.filter((i) => i.label || i.image);

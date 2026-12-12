@@ -7,7 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function NorthformFooter() {
-  const { store, footerPages, sections, currency } = useStorefront();
+  const { store, footerPages, sections, currency, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -44,7 +44,7 @@ export default function NorthformFooter() {
               )}
             </Link>
             {description && (
-              <p className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">
+              <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-xs text-[var(--pc-muted)] max-w-xs leading-relaxed">
                 {description}
               </p>
             )}

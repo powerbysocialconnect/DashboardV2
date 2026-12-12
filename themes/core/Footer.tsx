@@ -9,7 +9,7 @@ import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { resolveOptionalCopy } from "./footerCopy";
 
 export default function CoreFooter() {
-  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
@@ -56,7 +56,7 @@ export default function CoreFooter() {
                 {storeName}
               </Link>
               {description && (
-                <p className="text-xs leading-relaxed text-[var(--pc-muted)] max-w-xs">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-xs leading-relaxed text-[var(--pc-muted)] max-w-xs">{description}</p>
               )}
             </div>
             {footerPages.length > 0 && <div className="space-y-3">
@@ -120,7 +120,7 @@ export default function CoreFooter() {
               </h2>
             )}
             {description && (
-              <p className="text-[14px] leading-relaxed text-[var(--pc-muted)] font-normal">
+              <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-[14px] leading-relaxed text-[var(--pc-muted)] font-normal">
                 {description}
               </p>
             )}

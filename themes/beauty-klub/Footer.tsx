@@ -55,7 +55,7 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
         required
       />
       <button type="submit" className="bk-white-button">
-        {str(s.newsletterButton)}
+        <span data-editor-field={isPreview ? "newsletterButton" : undefined}>{str(s.newsletterButton)}</span>
       </button>
       <p className="bk-news-status" role="status">
         {status}
@@ -98,10 +98,10 @@ export default function BeautyKlubFooter() {
   ];
   const style = str(s.style, "full");
   // A column whose links all lead nowhere is dropped on a live store; the grid reflows.
-  const sectionMenus: Array<{ title: unknown; links: Array<{ label: string; url: string; openInNewTab?: boolean }> }> = [
-    { title: s.menu1Title, links: pickLinks(s.menu1Links) },
-    { title: s.menu2Title, links: pickLinks(s.menu2Links) },
-    { title: s.menu3Title, links: pickLinks(s.menu3Links) },
+  const sectionMenus: Array<{ title: unknown; titleKey?: string; links: Array<{ label: string; url: string; openInNewTab?: boolean }> }> = [
+    { title: s.menu1Title, titleKey: "menu1Title", links: pickLinks(s.menu1Links) },
+    { title: s.menu2Title, titleKey: "menu2Title", links: pickLinks(s.menu2Links) },
+    { title: s.menu3Title, titleKey: "menu3Title", links: pickLinks(s.menu3Links) },
   ].filter((m) => (live ? m.links.length > 0 : str(m.title) || m.links.length > 0));
 
   const ownerFooterLinks =
@@ -114,7 +114,7 @@ export default function BeautyKlubFooter() {
 
   const menus =
     ownerFooterLinks.length > 0
-      ? [{ title: str(s.menu1Title) || "Links", links: ownerFooterLinks }, ...sectionMenus.slice(1)]
+      ? [{ title: str(s.menu1Title) || "Links", titleKey: "menu1Title", links: ownerFooterLinks }, ...sectionMenus.slice(1)]
       : sectionMenus;
   const lines = str(s.brandDescription).split("\n").filter(Boolean);
   // The city picker changes nothing in the shop, so the sample list stays demo-only.
@@ -144,7 +144,7 @@ export default function BeautyKlubFooter() {
           <div className="bk-footer-intro">
             {brandName ? <h2>{brandName}</h2> : null}
             {lines.length ? (
-              <p>
+              <p data-editor-field={isPreview ? "brandDescription" : undefined}>
                 {lines.map((line, i) => (
                   <React.Fragment key={i}>
                     {i > 0 ? (
@@ -169,7 +169,7 @@ export default function BeautyKlubFooter() {
           >
             {menus.map((m, i) => (
               <section key={i}>
-                {m.title ? <h3>{str(m.title)}</h3> : null}
+                {m.title ? <h3 data-editor-field={isPreview && m.titleKey ? m.titleKey : undefined}>{str(m.title)}</h3> : null}
                 {m.links.map((l, j) => (
                   <a
                     key={`${l.label}-${j}`}
@@ -186,21 +186,21 @@ export default function BeautyKlubFooter() {
               <section className="bk-newsletter">
                 {newsletterOn ? (
                   <>
-                    <h3>{newsletterHeading}</h3>
+                    <h3 data-editor-field={isPreview ? "newsletterHeading" : undefined}>{newsletterHeading}</h3>
                     <Newsletter s={s} isPreview={Boolean(isPreview)} />
-                    {s.newsletterConsent ? <small>{str(s.newsletterConsent)}</small> : null}
+                    {s.newsletterConsent ? <small data-editor-field={isPreview ? "newsletterConsent" : undefined}>{str(s.newsletterConsent)}</small> : null}
                   </>
                 ) : null}
                 {appOn ? (
                   appHref ? (
                     <a className="bk-app-card" href={appHref}>
                       <Monogram first={m1} second={m2} />
-                      <span>{str(s.appText)}</span>
+                      <span data-editor-field={isPreview ? "appText" : undefined}>{str(s.appText)}</span>
                     </a>
                   ) : (
                     <div className="bk-app-card">
                       <Monogram first={m1} second={m2} />
-                      <span>{str(s.appText)}</span>
+                      <span data-editor-field={isPreview ? "appText" : undefined}>{str(s.appText)}</span>
                     </div>
                   )
                 ) : null}

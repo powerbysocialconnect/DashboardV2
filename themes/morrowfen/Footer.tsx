@@ -42,11 +42,15 @@ export default function MorrowFenFooter() {
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
   // Live stores only keep links that open something real (see liveStandard.ts), and every
   // published footer page appears even when no sample label matches it.
-  const columns: { heading: string; links: FooterLink[] }[] = appendUnlinkedFooterPages(
-    liveFooterColumns<{ heading: string; links: FooterLink[] }>(
+  const columns: { heading: string; sourceIndex?: number; links: FooterLink[] }[] = appendUnlinkedFooterPages(
+    liveFooterColumns<{ heading: string; sourceIndex?: number; links: FooterLink[] }>(
       Array.isArray(footerSection.linkColumns)
         ? footerSection.linkColumns
-            .map((col: any) => ({ heading: String(col?.heading ?? ""), links: parseLinkLines(col?.links) }))
+            .map((col: any, sourceIndex: number) => ({
+              heading: String(col?.heading ?? ""),
+              sourceIndex,
+              links: parseLinkLines(col?.links),
+            }))
             .filter((col: { heading: string; links: FooterLink[] }) => col.heading || col.links.length > 0)
         : [],
       [...(footerPages ?? []), ...(headerPages ?? [])],
@@ -58,7 +62,7 @@ export default function MorrowFenFooter() {
       }
     ),
     footerPages
-  ) as { heading: string; links: FooterLink[] }[];
+  ) as { heading: string; sourceIndex?: number; links: FooterLink[] }[];
   const sideCols = columns.length > 0 ? columns.length : footerPages.length > 0 ? 1 : 0;
   const gridCols = ["md:grid-cols-1", "md:grid-cols-[1.3fr_1fr]", "md:grid-cols-[1.3fr_repeat(2,1fr)]", "md:grid-cols-[1.3fr_repeat(3,1fr)]"][Math.min(sideCols, 3)];
 
@@ -104,7 +108,7 @@ export default function MorrowFenFooter() {
   return (
     <footer className="bg-[var(--pc-surface)] pb-8 pt-12 md:pt-14">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8 lg:px-12">
-        <div className={`grid grid-cols-1 gap-10 ${gridCols}`}>
+        <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-1 gap-10 ${gridCols}`}>
           <div className="space-y-3">
             <Link href={getStoreLink("/")} className="inline-block">
               {store?.logo_url ? (
@@ -114,15 +118,17 @@ export default function MorrowFenFooter() {
               )}
             </Link>
             {description && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
+              <p data-editor-field={isPreview ? "brandDescription" : undefined} className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
             )}
             {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
           </div>
 
           {columns.length > 0
-            ? columns.map((col, idx) => (
-                <div key={`${col.heading}-${idx}`} className="space-y-3">
-                  {col.heading && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
+            ? columns.map((col, idx) => {
+                const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+                return (
+                <div key={`${col.heading}-${idx}`} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
+                  {col.heading && <h3 data-editor-field={editableCol ? "heading" : undefined} className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
                   <ul className="space-y-1">
                     {col.links.map((link, i) => (
                       <li key={`${link.label}-${i}`}>
@@ -136,7 +142,8 @@ export default function MorrowFenFooter() {
                     ))}
                   </ul>
                 </div>
-              ))
+                );
+              })
             : footerPages.length > 0 && (
                 <div className="space-y-3">
                   <ul className="space-y-1">

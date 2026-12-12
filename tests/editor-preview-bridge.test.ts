@@ -7,6 +7,7 @@ import {
   formatEditorPartLabel,
   isEditorPreviewContext,
 } from "../lib/themes/editorPreviewBridge";
+import { circleItems } from "../themes/beauty-klub/categoryCircles";
 
 test("isEditorPreviewContext never activates on a live store, top-level tab, or cross-origin iframe", () => {
   const origin = "http://localhost:5423";
@@ -147,4 +148,31 @@ test("formatEditorPartLabel prefers themeDef label, then explicit label, then ti
   assert.equal(formatEditorPartLabel("featured_products", themeDef), "Best Sellers");
   assert.equal(formatEditorPartLabel("hero", themeDef, "Main Banner"), "Main Banner");
   assert.equal(formatEditorPartLabel("announcement_bar", null, null), "Announcement Bar");
+});
+
+test("Beauty Klub circleItems keeps sourceIndex on custom items and omits it on store categories", () => {
+  const custom = circleItems(
+    "custom",
+    [
+      { label: "", image: "", url: "/#skip" },
+      { label: "Cleansers", image: "", url: "/#new" },
+      { label: "Serums", image: "", url: "/#serums" },
+    ],
+    [{ id: "c1", name: "Real Category", slug: "real" }]
+  );
+  assert.equal(custom.length, 2);
+  assert.equal(custom[0].label, "Cleansers");
+  assert.equal(custom[0].sourceIndex, 1);
+  assert.equal(custom[0].fromCategory, undefined);
+  assert.equal(custom[1].label, "Serums");
+  assert.equal(custom[1].sourceIndex, 2);
+
+  const fromCats = circleItems(
+    "categories",
+    [{ label: "Sample", image: "", url: "/#new" }],
+    [{ id: "c1", name: "Real Category", slug: "real" }]
+  );
+  assert.equal(fromCats.length, 1);
+  assert.equal(fromCats[0].fromCategory, true);
+  assert.equal(fromCats[0].sourceIndex, undefined);
 });

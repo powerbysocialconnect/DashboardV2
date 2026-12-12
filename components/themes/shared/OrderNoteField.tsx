@@ -49,9 +49,9 @@ export default function OrderNoteField({
         onChange={(e) => onChange(e.target.value.slice(0, ORDER_NOTE_MAX))}
         aria-describedby={hintId}
         placeholder={placeholder || undefined}
-        className="w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[16px] md:text-[13px] text-[var(--pc-text)] placeholder:text-[var(--pc-muted)] focus:outline-none focus:border-[var(--pc-text)]"
+        className="w-full border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-transparent p-3 text-[16px] md:text-[13px] text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] focus:outline-none focus:border-[var(--pc-text)]"
       />
-      <p id={hintId} className="flex justify-between gap-3 text-[11px] text-[var(--pc-muted)]">
+      <p id={hintId} className="flex justify-between gap-3 text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
         <span>{hint}</span>
         <span aria-live="polite">{left < 100 ? leftTemplate.replace("{count}", String(left)) : ""}</span>
       </p>

@@ -143,7 +143,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-8">
            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; your bag</h1>
-           <p className="text-gray-400 text-lg">Your bag is currently empty.</p>
+           <p className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] text-lg">Your bag is currently empty.</p>
            <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
              Continue shopping &mdash;
            </Link>
@@ -183,67 +183,67 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                   <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">First Name</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">First Name</label>
                     <input
                       type="text"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.firstName}
                       onChange={(e) => setForm({...form, firstName: e.target.value})}
                       placeholder="Jane"
                     />
                   </div>
                   <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Last Name</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Last Name</label>
                     <input
                       type="text"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.lastName}
                       onChange={(e) => setForm({...form, lastName: e.target.value})}
                       placeholder="Doe"
                     />
                   </div>
                   <div className="col-span-full space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Email Address</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Email Address</label>
                     <input
                       type="email"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.email}
                       onChange={(e) => setForm({...form, email: e.target.value})}
                       placeholder="jane@example.com"
                     />
                   </div>
                   <div className="col-span-full space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Delivery Address</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Delivery Address</label>
                     <input
                       type="text"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.address}
                       onChange={(e) => setForm({...form, address: e.target.value})}
                       placeholder="Street name and number"
                     />
                   </div>
                   <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">City</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">City</label>
                     <input
                       type="text"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.city}
                       onChange={(e) => setForm({...form, city: e.target.value})}
                       placeholder="London"
                     />
                   </div>
                   <div className="space-y-1 border-b border-[var(--pc-border)] pb-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Zip / Postal Code</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Zip / Postal Code</label>
                     <input
                       type="text"
-                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-gray-200"
+                      className="w-full bg-transparent outline-none font-bold text-[15px] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]"
                       value={form.zip}
                       onChange={(e) => setForm({...form, zip: e.target.value})}
                       placeholder="Postcode / ZIP"
                     />
                   </div>
                   <div className="space-y-2 border-b border-[var(--pc-border)] pb-2 relative">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Country</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Country</label>
                     <ShipToCountrySelect
                       label="Country"
                       countries={quote.countries}
@@ -255,13 +255,13 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 </div>
 
                 <div className="space-y-8 pt-6">
-                  <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">02. Delivery Method</h3>
+                  <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">02. Delivery Method</h3>
                   <div className="space-y-4">
                     {quote.error && (
                       <p role="alert" className="text-[13px] font-medium text-red-600">{quote.error}</p>
                     )}
                     {quote.nothingToShip && (
-                      <p className="text-[13px] text-gray-500">Nothing in your bag needs delivery.</p>
+                      <p className="text-[13px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Nothing in your bag needs delivery.</p>
                     )}
                     {shippingMethods.map((method) => (
                       <button
@@ -275,7 +275,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                           </div>
                           <div>
                             <p className="text-[13px] font-bold uppercase tracking-tight">{method.name}</p>
-                            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">{method.description || 'Standard delivery'}</p>
+                            <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">{method.description || 'Standard delivery'}</p>
                           </div>
                         </div>
                         <span className="text-[14px] font-black tabular-nums">{method.rate === 0 ? 'FREE' : formatPrice(method.rate, store.currency || 'GBP')}</span>
@@ -314,13 +314,13 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
               <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                    <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; Payment</h1>
-                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-[var(--pc-text)] pb-0.5">Edit shipping</button>
+                   <button onClick={() => setStep('shipping')} className="text-[11px] font-black uppercase tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors border-b border-transparent hover:border-[var(--pc-text)] pb-0.5">Edit shipping</button>
                 </div>
 
                 <div className="overflow-x-auto pt-4">
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
+                      <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                         <th className="pb-6 pr-4 w-12 font-medium">№</th>
                         <th className="pb-6 px-4 font-medium">Product</th>
                         <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
@@ -341,7 +341,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 {item.image ? (
                                   <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-gray-200">
+                                  <div className="w-full h-full flex items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                                     <ShoppingBag className="w-8 h-8" />
                                   </div>
                                 )}
@@ -350,12 +350,12 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                   {item.name}
                                 </Link>
-                                <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">Ref: {item.product_id.split('-')[0].toUpperCase()}</p>
+                                <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">Ref: {item.product_id.split('-')[0].toUpperCase()}</p>
                               </div>
                             </div>
                           </td>
                           <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
-                             <span className="text-[14px] text-gray-500 font-medium uppercase">
+                             <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase">
                               {item.variant_name || "—"}
                             </span>
                           </td>
@@ -378,7 +378,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                         <div className="flex items-center gap-6 bg-[var(--pc-surface)] border border-[var(--pc-border)] p-6 max-w-[400px]">
                           <div className="flex-1">
                             <p className="text-[12px] font-black uppercase tracking-widest mb-1">PROMO APPLIED: {discount.code}</p>
-                            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
+                            <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">
                               {discount.type === 'percentage' ? `${discount.value}% OFF` : `${formatPrice(discount.value, store.currency || 'GBP')} OFF`}
                             </p>
                           </div>
@@ -432,7 +432,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           {/* RIGHT SIDEBAR: Order Summary (Always Visible) */}
           <div className="w-full space-y-12">
             <div className="bg-[var(--pc-surface)] p-8 space-y-8 border border-[var(--pc-border)]">
-              <h2 className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">Your Order</h2>
+              <h2 className="text-[11px] font-black uppercase tracking-[0.25em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Your Order</h2>
 
               <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2 scrollbar-hide">
                 {items.map((item) => (
@@ -441,14 +441,14 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                        {item.image ? (
                          <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                        ) : (
-                         <div className="w-full h-full flex items-center justify-center text-gray-200" role="img" aria-label={item.name}>
+                         <div className="w-full h-full flex items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]" role="img" aria-label={item.name}>
                            <ShoppingBag className="w-5 h-5" />
                          </div>
                        )}
                     </div>
                     <div className="flex-1 space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-tight line-clamp-1">{item.name}</p>
-                      <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">Qty: {item.quantity}</p>
+                      <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">Qty: {item.quantity}</p>
                       {lineProblems[item.id] ? (
                         <p className="text-[10px] font-bold uppercase tracking-widest underline decoration-2 underline-offset-4" data-testid="line-problem-mark">
                           {lineProblems[item.id].code === "UNAVAILABLE" ? "No longer available" : "Needs attention"}
@@ -462,11 +462,11 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
               <div className="space-y-4 pt-8 border-t border-[var(--pc-border)]">
                 <div className="flex justify-between items-center text-[13px]">
-                  <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Subtotal</span>
+                  <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest text-[10px]">Subtotal</span>
                   <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
-                  <span className="text-gray-400 font-medium uppercase tracking-widest text-[10px]">Shipping</span>
+                  <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest text-[10px]">Shipping</span>
                   <span className="text-[var(--pc-text)] font-bold tabular-nums">
                     {shippingPending ? 'Calculating...' : selectedShippingId ? (shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, store.currency || 'GBP')) : '—'}
                   </span>
@@ -485,7 +485,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 <span className="text-[16px] font-black uppercase tracking-tighter text-[var(--pc-text)]">Total</span>
                 <div className="text-right">
                   <span className="flex items-center justify-end h-9 text-3xl font-black tabular-nums tracking-tighter text-[var(--pc-text)]" data-testid="checkout-total">
-                    {shippingPending ? <span className="text-sm tracking-normal text-gray-400">Calculating...</span> : formatPrice(finalTotal, store.currency || 'GBP')}
+                    {shippingPending ? <span className="text-sm tracking-normal text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Calculating...</span> : formatPrice(finalTotal, store.currency || 'GBP')}
                   </span>
                   <p className="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Inc. VAT</p>
                 </div>
@@ -510,7 +510,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
             <div className="px-4 py-8 border-l-2 border-[var(--pc-border)] space-y-4">
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--pc-text)]">Secure Checkout</p>
-                <p className="text-[11px] text-gray-400 leading-relaxed font-medium">All transactions are processed securely via Stripe. Your data is protected under industry standards.</p>
+                <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] leading-relaxed font-medium">All transactions are processed securely via Stripe. Your data is protected under industry standards.</p>
             </div>
           </div>
         </div>

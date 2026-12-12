@@ -133,7 +133,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
 
             {items.length === 0 ? (
               <div className="py-20">
-                <p className="text-gray-400 text-lg mb-8">Your bag is currently empty.</p>
+                <p className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] text-lg mb-8">Your bag is currently empty.</p>
                 <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase">
                   Continue shopping &mdash;
                 </Link>
@@ -142,7 +142,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
+                    <tr className="border-b border-[var(--pc-border)] text-[11px] font-bold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                       <th className="pb-6 pr-4 w-12 font-medium">№</th>
                       <th className="pb-6 px-4 font-medium">Product</th>
                       <th className="pb-6 px-4 font-medium hidden md:table-cell">Colour</th>
@@ -164,7 +164,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               {item.image ? (
                                 <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-gray-200">
+                                <div className="w-full h-full flex items-center justify-center text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                                   <ShoppingBag className="w-8 h-8" />
                                 </div>
                               )}
@@ -174,11 +174,11 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                                 {item.name}
                               </Link>
                               {(item as any).variant_name && (
-                                <p className="text-[12px] text-gray-500 font-medium">
+                                <p className="text-[12px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">
                                   {(item as any).variant_name}
                                 </p>
                               )}
-                              <p className="text-[11px] text-gray-400 font-medium uppercase tracking-widest">
+                              <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase tracking-widest">
                                 Ref: {item.product_id.split('-')[0].toUpperCase()}
                               </p>
                               {lineProblems[item.id] ? (
@@ -190,7 +190,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                           </div>
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
-                          <span className="text-[14px] text-gray-500 font-medium capitalize">
+                          <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium capitalize">
                             {(item as any).variant_selections?.Colour ||
                               (item as any).variant_selections?.colour ||
                               (item as any).variant_selections?.Color ||
@@ -199,14 +199,14 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                           </span>
                         </td>
                         <td className="py-10 px-4 hidden md:table-cell" style={{ verticalAlign: 'top' }}>
-                           <span className="text-[14px] text-gray-500 font-medium uppercase">
+                           <span className="text-[14px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium uppercase">
                             {(item as any).variant_selections?.Size ||
                               (item as any).variant_selections?.size ||
                               "—"}
                           </span>
                         </td>
                         <td className="py-10 px-4" style={{ verticalAlign: 'top' }}>
-                          <div className="flex items-center justify-center gap-4 text-gray-400 font-medium">
+                          <div className="flex items-center justify-center gap-4 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">
                             <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="hover:text-[var(--pc-text)] transition-colors">
                               <Minus className="w-4 h-4" />
                             </button>
@@ -222,7 +222,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                           </span>
                         </td>
                         <td className="py-10 pl-4 text-right" style={{ verticalAlign: 'top' }}>
-                          <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-[var(--pc-text)] transition-colors">
+                          <button onClick={() => removeItem(item.id)} className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors">
                             <X className="w-5 h-5" />
                           </button>
                         </td>
@@ -273,12 +273,12 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                   <div className="w-full md:w-[350px] space-y-6">
                     <div className="space-y-4">
                       <div className="flex justify-between items-center text-[14px]">
-                        <span className="text-gray-400 font-medium">Subtotal</span>
+                        <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Subtotal</span>
                         <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                       </div>
                       {quote.countries.length > 0 && !quote.nothingToShip && (
                         <div className="flex justify-between items-center gap-4 text-[14px]">
-                          <label htmlFor="pc-cart-ship-to" className="text-gray-400 font-medium shrink-0">Ship to</label>
+                          <label htmlFor="pc-cart-ship-to" className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium shrink-0">Ship to</label>
                           <ShipToCountrySelect
                             id="pc-cart-ship-to"
                             countries={quote.countries}
@@ -289,7 +289,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         </div>
                       )}
                       <div className="flex justify-between items-center text-[14px]">
-                        <span className="text-gray-400 font-medium">Estimated delivery costs</span>
+                        <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Estimated delivery costs</span>
                         <span className="text-[var(--pc-text)] font-bold tabular-nums">
                           {!quote.settled ? "Calculating..." : quote.error ? "—" : quote.options.length > 0 ? (cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE") : quote.nothingToShip ? "FREE" : "—"}
                         </span>
@@ -310,7 +310,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                       <span className="text-[18px] font-bold uppercase tracking-tighter">Total</span>
                       <div className="text-right">
                         <span className="flex items-center justify-end h-10 text-4xl font-bold tabular-nums tracking-tighter" data-testid="cart-total">
-                          {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-gray-400">Calculating...</span>}
+                          {quote.settled ? formatPrice(finalTotal, store.currency || 'GBP') : <span className="text-base tracking-normal text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">Calculating...</span>}
                         </span>
                         <p className="text-[10px] text-gray-400 mt-1 uppercase tracking-widest font-bold">Including VAT</p>
                       </div>

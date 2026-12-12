@@ -101,7 +101,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -146,7 +146,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -202,7 +202,7 @@ export default function RosethimbleFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
               >
                 Built with PixeoCommerce
               </a>

@@ -95,7 +95,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center min-h-[44px] text-[11px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center justify-center min-h-[44px] text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -183,7 +183,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -239,7 +239,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
               >
                 Built with PixeoCommerce
               </a>

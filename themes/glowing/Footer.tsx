@@ -120,7 +120,7 @@ export default function GlowingFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -165,7 +165,7 @@ export default function GlowingFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="min-h-[44px] inline-flex items-center text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] underline underline-offset-2"
               >
                 Built with PixeoCommerce
               </a>
@@ -221,7 +221,7 @@ export default function GlowingFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] min-h-[44px] inline-flex items-center hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
               >
                 Built with PixeoCommerce
               </a>

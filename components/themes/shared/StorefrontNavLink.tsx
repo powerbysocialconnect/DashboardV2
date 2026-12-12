@@ -35,7 +35,7 @@ export function StorefrontNavLink({
     extra?: React.ReactNode
   ) => {
     const resolved = resolveNavPageLink(item, getStoreLink);
-    if (resolved.external || resolved.openInNewTab) {
+    if (resolved.external || resolved.openInNewTab || resolved.href.startsWith("#")) {
       return (
         <a
           href={resolved.href}

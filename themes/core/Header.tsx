@@ -46,7 +46,7 @@ export default function CoreHeader() {
           <button type="button" onClick={toggleSidebar} aria-label="Open menu" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
             <Menu className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
           </button>
-          {headerPages.length > 0 && (
+          {isSiteMode && headerPages.length > 0 && (
             <nav className="hidden md:flex items-center gap-4 min-w-0">
               {headerPages.slice(0, 4).map((page, idx) => (
                 <StorefrontNavLink

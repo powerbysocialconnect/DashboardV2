@@ -1,4 +1,5 @@
 import type { StoreMenuItem } from "./types";
+import { isSafeLinkUrl } from "../themes/linkValue";
 
 export interface NavPage {
   id?: string;
@@ -74,11 +75,38 @@ export function resolveNavPageLink(
   getStoreLink: (path: string) => string
 ): { href: string; external: boolean; openInNewTab: boolean } {
   const raw = (page.href || (page.slug ? `/${page.slug.replace(/^\/+/, "")}` : "")).trim();
-  const isExternal = /^https?:\/\//i.test(raw);
-  const href = isExternal ? raw : raw ? getStoreLink(raw.startsWith("/") ? raw : `/${raw}`) : getStoreLink("/");
-  return {
-    href,
-    external: isExternal,
-    openInNewTab: Boolean(page.openInNewTab),
-  };
+  const openInNewTab = Boolean(page.openInNewTab);
+
+  if (!raw) {
+    return { href: getStoreLink("/"), external: false, openInNewTab };
+  }
+
+  // In-page hash anchors stay as raw "#..." links without store prefixing
+  if (raw.startsWith("#")) {
+    return {
+      href: isSafeLinkUrl(raw) ? raw : getStoreLink("/"),
+      external: false,
+      openInNewTab,
+    };
+  }
+
+  // Internal store paths ("/about", "/collections/skincare", etc.)
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return {
+      href: getStoreLink(raw),
+      external: false,
+      openInNewTab,
+    };
+  }
+
+  // External & protocol anchors (https:, http:, mailto:, tel:, etc.)
+  if (isSafeLinkUrl(raw)) {
+    return {
+      href: raw,
+      external: true,
+      openInNewTab,
+    };
+  }
+
+  return { href: getStoreLink("/"), external: false, openInNewTab };
 }

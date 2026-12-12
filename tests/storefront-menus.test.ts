@@ -215,3 +215,40 @@ test("loadResolvedStoreMenus keeps legacy page-flag links for a place with no me
   assert.equal(result.footer[0].items[0].label, "FAQ");
   assert.equal(menuItemsToNavPages(result.footer[0].items)[0].href, "/faq");
 });
+
+test("resolveNavPageLink handles mailto, tel, https, hash anchors, and blocks unsafe URLs", () => {
+  const getStoreLink = (p: string) => `/store/demo${p}`;
+
+  assert.deepEqual(
+    resolveNavPageLink({ title: "Email", slug: "", href: "mailto:hi@shop.com" }, getStoreLink),
+    { href: "mailto:hi@shop.com", external: true, openInNewTab: false }
+  );
+
+  assert.deepEqual(
+    resolveNavPageLink({ title: "Call", slug: "", href: "tel:+1-555-0100" }, getStoreLink),
+    { href: "tel:+1-555-0100", external: true, openInNewTab: false }
+  );
+
+  assert.deepEqual(
+    resolveNavPageLink(
+      { title: "Docs", slug: "", href: "https://example.com/help", openInNewTab: true },
+      getStoreLink
+    ),
+    { href: "https://example.com/help", external: true, openInNewTab: true }
+  );
+
+  assert.deepEqual(
+    resolveNavPageLink({ title: "FAQ", slug: "", href: "#faq" }, getStoreLink),
+    { href: "#faq", external: false, openInNewTab: false }
+  );
+
+  assert.deepEqual(
+    resolveNavPageLink({ title: "Bad", slug: "", href: "//evil.example/phish" }, getStoreLink),
+    { href: "/store/demo/", external: false, openInNewTab: false }
+  );
+
+  assert.deepEqual(
+    resolveNavPageLink({ title: "XSS", slug: "", href: "javascript:alert(1)" }, getStoreLink),
+    { href: "/store/demo/", external: false, openInNewTab: false }
+  );
+});

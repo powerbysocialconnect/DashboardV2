@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getCardPrice, hasVariants, resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, hasVariants, resolveImage } from "@/lib/commerce/productUtils";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";

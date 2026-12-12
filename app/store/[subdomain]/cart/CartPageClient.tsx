@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -37,7 +37,6 @@ function QtyControls({ item, updateQuantity }: { item: any; updateQuantity: (id:
 }
 
 function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
-  const router = useRouter();
   const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, discountApplies, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();

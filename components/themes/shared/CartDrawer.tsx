@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -129,10 +129,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     subtotal: typeof total === "number" ? total : subtotal,
     format: (n) => formatPrice(n, currency),
   });
-  const threshold = freeBar.threshold;
   const showFreeDelivery = freeBar.show;
-  const remaining = freeBar.remaining;
-  const deliveryUnlocked = freeBar.unlocked;
   const progressPercent = freeBar.percent;
   const deliveryStatusText = freeBar.message;
 

@@ -9,7 +9,6 @@ import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
 import { getStoreOrigin, getVerifiedStoreDomains } from "@/lib/stores/origin";
 import {
   buildHeadlessCorsHeaders,
-  getStoreCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_NO_STORE_HEADER,
   headlessJson,

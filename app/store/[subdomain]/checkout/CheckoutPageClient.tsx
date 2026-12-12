@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -11,7 +11,7 @@ import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
-import { ShoppingBag, X, Minus, Plus, Loader2, ChevronDown } from "lucide-react";
+import { ShoppingBag, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
@@ -24,8 +24,7 @@ import { readErrorMessage } from "@/lib/apiErrorMessage";
  * Handles 2 Steps: 'shipping' and 'payment'
  */
 function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }) {
-  const router = useRouter();
-  const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount, removeDiscount, clearCart , orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus, lineProblems } = useCart();
+  const { items, subtotal, total, discount, applyDiscount, removeDiscount, orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;

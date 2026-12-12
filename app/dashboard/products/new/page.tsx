@@ -403,7 +403,7 @@ export default function CreateProductPage() {
           </button>
         </div>
       </header>
-      <p className={`-mt-4 pl-14 text-sm ${ui.muted} sm:text-base`}>Create a new product for your store</p>
+      <p className={`-mt-4 pl-0 text-sm ${ui.muted} sm:pl-14 sm:text-base`}>Create a new product for your store</p>
 
       <ProductQuotaBanner entitlements={entitlements} />
 

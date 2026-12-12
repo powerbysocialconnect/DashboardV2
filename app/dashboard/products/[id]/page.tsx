@@ -45,6 +45,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Loader2, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Icon } from "@/components/dashboard/dashboard-shell";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
 import { ProductContentSection, colourValues, useProductContent } from "@/components/custom-storefront/ProductContentSection";
 import {
@@ -429,12 +430,14 @@ export default function EditProductPage() {
   return (
     <div className="space-y-6">
       {/* Header: slim sticky bar on phones; product name and Delete sit below it */}
-      <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-background/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
-        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" asChild>
-          <Link href="/dashboard/products" aria-label="Back to products">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
+      <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-[#FAFAFA]/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+        <Link
+          href="/dashboard/products"
+          aria-label="Back to products"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5E0DA] bg-white text-[#141312] hover:bg-[#F5F3F1]"
+        >
+          <Icon name="back" />
+        </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-3xl">Edit Product</h1>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Button type="button" variant="outline" className="h-11 px-3 sm:px-4" onClick={() => router.push("/dashboard/products")}>
@@ -447,7 +450,7 @@ export default function EditProductPage() {
           </Button>
         </div>
       </header>
-      <div className="-mt-4 flex flex-wrap items-center justify-between gap-3 pl-14">
+      <div className="-mt-4 flex flex-wrap items-center justify-between gap-3 pl-0 sm:pl-14">
         <p className="min-w-0 break-words text-sm text-muted-foreground">{product?.name}</p>
         <AlertDialog>
           <AlertDialogTrigger asChild>

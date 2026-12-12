@@ -404,8 +404,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {items.length > 0 && (
-            <div className="shrink-0 p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+            <div className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:p-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               {isCartOpen && <PriceCheckNotice currency={currency} />}
+              {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-muted)]">
@@ -458,13 +459,12 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     {vatLine}
                   </p>
                 )}
-                {cartConfig.deliveryNoteText && (
+                {cartConfig.deliveryNoteText && !checkout.selected && !shippingQuote.nothingToShip && (
                   <p className="text-[11px] text-[var(--pc-muted)] pt-1">
                     {cartConfig.deliveryNoteText}
                   </p>
                 )}
               </div>
-              {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               {checkout.error && (
                 <p role="alert" data-testid="drawer-checkout-error" className="text-[12px] font-medium text-[var(--pc-text)]">
                   {checkout.error}

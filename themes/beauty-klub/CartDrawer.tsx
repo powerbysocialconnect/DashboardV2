@@ -347,8 +347,9 @@ export default function BeautyKlubCartDrawer() {
           ) : null}
         </div>
 
-        <div className="bk-drawer-bottom">
+        <div className="bk-drawer-bottom" style={{ maxHeight: "62vh", overflowY: "auto" }}>
           <PriceCheckNotice currency={currency} />
+          {!isPreview ? <DeliveryPicker checkout={checkout} money={money} className="bk-delivery mb-3" /> : null}
           <div className="bk-subtotal">
             <strong>{str(s.subtotalLabel)}</strong>
             <strong>{money(subtotal)}</strong>
@@ -361,7 +362,6 @@ export default function BeautyKlubCartDrawer() {
               <span>-{money(subtotal - grandTotal)}</span>
             </div>
           ) : null}
-          {!isPreview ? <DeliveryPicker checkout={checkout} money={money} className="bk-delivery" /> : null}
           {!shippingQuote.nothingToShip && checkout.selected && shippingQuote.settled ? (
             <div className="bk-subtotal bk-discount-line" data-testid="drawer-delivery-line">
               <span>Delivery</span>
@@ -391,7 +391,7 @@ export default function BeautyKlubCartDrawer() {
               {checkout.error}
             </div>
           ) : null}
-          {s.note ? <p>{str(s.note)}</p> : null}
+          {s.note && !(checkout.selected && !shippingQuote.nothingToShip) ? <p>{str(s.note)}</p> : null}
           <button
             type="button"
             className="bk-black-button bk-checkout"

@@ -31,14 +31,21 @@ export function useDrawerCheckout(opts: {
   const [error, setError] = useState<string | null>(null);
   const payingRef = useRef(false);
 
+  // With one shipping country there is no country picker; once a postcode is typed, the quote must still
+  // carry that country (the one the first quote answered with) or the postcode would be dropped.
+  const [knownCountry, setKnownCountry] = useState("");
   const quote = useShippingQuote({
     storeId,
     items,
-    country: shipCountry || null,
+    country: shipCountry || (postcode.trim() ? knownCountry : "") || null,
     postcode: postcode.trim() || null,
     discountCode: discountApplies ? discount?.code || null : null,
     enabled: opts.open && items.length > 0,
   });
+
+  useEffect(() => {
+    if (!shipCountry && quote.destCountry) setKnownCountry(quote.destCountry);
+  }, [shipCountry, quote.destCountry]);
 
   const quotedCountry = shipCountry || quote.destCountry || "";
   const needsPostcode = Boolean(quotedCountry) && quote.postcodeCountries.includes(quotedCountry.toUpperCase());

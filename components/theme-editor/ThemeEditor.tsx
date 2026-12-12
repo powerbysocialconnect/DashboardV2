@@ -260,7 +260,14 @@ export function ThemeEditor({
       if (event.origin !== window.location.origin) return;
       const data = event.data as {
         type?: unknown;
-        payload?: { sectionId?: unknown; blockId?: unknown; fieldKey?: unknown; value?: unknown };
+        payload?: {
+          sectionId?: unknown;
+          blockId?: unknown;
+          repeaterKey?: unknown;
+          blockIndex?: unknown;
+          fieldKey?: unknown;
+          value?: unknown;
+        };
       } | null;
       if (!data) return;
 
@@ -272,16 +279,37 @@ export function ThemeEditor({
 
       // Inline edit (EDITOR_CONTRACTS.md 2.2): plain text fields only. Repeater blocks are not handled yet.
       if (data.type === "pixeo:editor:inline-edit") {
-        const { sectionId, blockId, fieldKey, value } = data.payload ?? {};
+        const { sectionId, repeaterKey, blockIndex, fieldKey, value } = data.payload ?? {};
         if (typeof sectionId !== "string" || typeof fieldKey !== "string") return;
-        if (blockId !== undefined && blockId !== null) return;
         if (typeof value !== "string") return;
         const section = themeDef?.editableSections?.find((s) => s.id === sectionId);
-        if (!section || !section.fields.some((f) => f.key === fieldKey)) return;
-        setSections((prev) => ({
-          ...prev,
-          [sectionId]: { ...(prev[sectionId] || {}), [fieldKey]: value },
-        }));
+        if (!section) return;
+
+        if (typeof repeaterKey === "string") {
+          // Repeater block: sections[sectionId][repeaterKey][blockIndex][fieldKey]
+          const repField = section.fields.find((f) => f.key === repeaterKey && f.type === "repeater");
+          if (!repField || !repField.itemFields?.some((f) => f.key === fieldKey)) return;
+          if (typeof blockIndex !== "number" || !Number.isInteger(blockIndex)) return;
+          setSections((prev) => {
+            const current = prev[sectionId]?.[repeaterKey];
+            const base = Array.isArray(current)
+              ? current
+              : Array.isArray(repField.defaultValue)
+                ? repField.defaultValue
+                : [];
+            if (blockIndex < 0 || blockIndex >= base.length) return prev;
+            const list = base.map((item) => ({ ...(item as Record<string, unknown>) }));
+            list[blockIndex] = { ...list[blockIndex], [fieldKey]: value };
+            return { ...prev, [sectionId]: { ...(prev[sectionId] || {}), [repeaterKey]: list } };
+          });
+        } else {
+          // Plain text field on the section itself.
+          if (!section.fields.some((f) => f.key === fieldKey)) return;
+          setSections((prev) => ({
+            ...prev,
+            [sectionId]: { ...(prev[sectionId] || {}), [fieldKey]: value },
+          }));
+        }
         setSelectedSectionId(sectionId);
         setSaved(false);
         setDirty(true);

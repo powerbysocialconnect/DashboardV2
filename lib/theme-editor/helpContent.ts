@@ -58,24 +58,24 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     text: "This is the top of every store page. Add your logo and choose which menu links customers see.",
   },
   "section.hero": {
-    title: "Hero banner",
+    title: "Main picture and message",
     text: "This is the large image and message near the top of your home page. Use a clear photo and one main button.",
   },
   "section.brand_statement": {
-    title: "Brand statement",
+    title: "What makes your store special",
     text: "Tell shoppers what makes your store special in a few simple words.",
   },
   "section.service_features": {
-    title: "Store benefits",
-    text: "Highlight real things customers can expect, such as your returns policy or dispatch times.",
+    title: "What shoppers can expect",
+    text: "Tell shoppers how soon you send orders or how they can return them. Only promise what you can deliver.",
   },
   "section.logo_cloud": {
     title: "Brand logos",
     text: "Show logos for brands you actually sell or work with. Hide this part if you have none to add.",
   },
   "section.promo_tiles": {
-    title: "Promotion tiles",
-    text: "Add image links to real categories or offers. Check that each link opens the right page.",
+    title: "Pictures that link to offers or categories",
+    text: "Link each picture to a current offer or an existing category. Check that each link opens the right page.",
   },
   "section.featured_products": {
     title: "Featured products",
@@ -87,26 +87,26 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   },
   "section.category_circles": {
     title: "Category circles",
-    text: "These round pictures help shoppers browse your categories. Use my categories to pull in your names and images, or add your own.",
+    text: "These round pictures link to your categories. Choose ‘Use my categories’ to show the names and pictures you’ve already added.",
   },
   "section.hero_wordmark": {
-    title: "Hero wordmark",
-    text: "Set the large brand name shoppers see near the top of the page. Keep it short and easy to read.",
+    title: "Big store name on the main banner",
+    text: "Set the large store name shoppers see near the top of the page. Keep it short and easy to read.",
   },
   "section.brand_strip": {
-    title: "Brand strip",
+    title: "Brand logos",
     text: "Show brands you actually sell or work with. Hide this part if you have no logos to add.",
   },
   "section.countdown_banners": {
-    title: "Countdown banners",
+    title: "Countdown to an offer or event",
     text: "Use a countdown only for a real event with a clear end time. Remove expired events so shoppers are not misled.",
   },
   "section.utility_bar": {
-    title: "Utility bar",
+    title: "Quick links",
     text: "Add a few useful links above your main menu, such as delivery information or contact details.",
   },
   "section.catalog_cta": {
-    title: "Catalog button",
+    title: "Shop button",
     text: "Point shoppers to a real category or product list. Check the button after saving to make sure it opens correctly.",
   },
   "section.cart_drawer": {
@@ -114,7 +114,7 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     text: "Choose what shoppers can do in the side shopping bag, including notes, discount codes and useful links.",
   },
   "section.pairings": {
-    title: "Pairing suggestions",
+    title: "Matching products",
     text: "Suggest products that genuinely go well together. Choose real products and keep the list useful.",
   },
   "section.product_main": {
@@ -126,19 +126,19 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     text: "Choose what shoppers see when products appear in a list, including photos, prices and available options.",
   },
   "section.product_accordions": {
-    title: "Product information",
+    title: "Extra product details",
     text: "Add useful details such as ingredients, sizing or delivery information. Keep each answer clear and accurate.",
   },
   "section.sticky_buy_bar": {
-    title: "Sticky buy bar",
-    text: "Keep the buying button visible while shoppers read a product page. Turn it off if it gets in the way on small screens.",
+    title: "Buy button that follows you as you scroll",
+    text: "Keep the buy button visible while shoppers read a product page. Turn it off if it gets in the way on small screens.",
   },
   "section.contact": {
     title: "Contact details",
     text: "Give shoppers a clear way to reach you. Only show contact details that you monitor.",
   },
   "section.breadcrumb": {
-    title: "Page trail",
+    title: "Where you are",
     text: "Show shoppers where they are in your store and let them step back to a broader category.",
   },
   "section.category_nav": {
@@ -150,12 +150,12 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     text: "Invite shoppers to hear from you by email. Turn this off if you are not ready to collect sign-ups.",
   },
   "section.social_gallery": {
-    title: "Social photos",
+    title: "Photos from social media",
     text: "Share recent photos from your social account. Use images you have permission to show.",
   },
   "section.footer": {
-    title: "Footer",
-    text: "The footer sits at the bottom of your store. Add useful page links and accurate contact details.",
+    title: "Bottom of the page",
+    text: "Add useful links and current contact details at the bottom of your store pages.",
   },
   "section.promotional_banner": {
     title: "Offer banner",

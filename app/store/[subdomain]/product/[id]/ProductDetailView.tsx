@@ -11,6 +11,7 @@ import {
   isOptionValueAvailable,
   isOptionValueInStock,
   getCardPrice,
+  pickDefaultVariant,
   isSoldOut,
   resolveCompareAtPrice,
   resolveImage,
@@ -140,11 +141,8 @@ export default function ProductDetailView({
   const initialSelection = useMemo(() => {
     if (!hasVariants(product)) return {};
 
-    const defaultVar =
-      variants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-      variants.find((v: any) => v.is_default) ||
-      variants.find((v: any) => (v.stock ?? 0) > 0) ||
-      variants[0];
+    const picked = pickDefaultVariant(product);
+    const defaultVar = variants.find((v: any) => v.id === picked?.id) || variants[0];
 
     if (defaultVar) return defaultVar.optionValues;
 

@@ -65,18 +65,47 @@ export function priceInputFor(product: any, selectedVariant?: any): PriceInput {
 }
 
 /**
- * The variant a product card prices and quick-adds: the same one the product page opens on
- * (default and in stock, default, any in stock, first), so a card and its page agree.
+ * The variant a product card prices and quick-adds, and the product page opens on: the default
+ * if it is in stock, else any variant in stock, else the default, else the first. A card, its
+ * page and its quick-add all agree, and a sold-out default never hides an in-stock option.
  */
 export function pickDefaultVariant(product: any): any | null {
   const active = getActiveVariants(product);
   if (active.length === 0) return null;
   return (
     active.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-    active.find((v: any) => v.is_default) ||
     active.find((v: any) => (v.stock ?? 0) > 0) ||
+    active.find((v: any) => v.is_default) ||
     active[0]
   );
+}
+
+/** Short option label for a variant ("Small / Red"), or its SKU, or null. */
+export function variantLabel(variant: any): string | null {
+  if (!variant) return null;
+  const opts = Array.isArray(variant.product_variant_options) ? variant.product_variant_options : [];
+  const parts = opts
+    .map((vo: any) => {
+      const ov = Array.isArray(vo?.product_option_values) ? vo.product_option_values[0] : vo?.product_option_values;
+      return ov?.value;
+    })
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(" / ") : variant.sku || variant.name || null;
+}
+
+/** The cart line a card or upsell adds for a product: the default variant's id and name, its effective price. */
+export function quickAddLine(product: any, image: string, now: Date = new Date()) {
+  const variant = pickDefaultVariant(product);
+  return {
+    id: variant?.id || product.id,
+    product_id: product.id,
+    name: product.name,
+    variant_id: variant?.id || null,
+    variant_name: variantLabel(variant),
+    price: getCardPrice(product, now).price,
+    image,
+    quantity: 1,
+  };
 }
 
 /** What a product card shows: the effective price now, and the struck-through old price. */

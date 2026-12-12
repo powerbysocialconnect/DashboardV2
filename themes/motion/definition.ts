@@ -199,6 +199,10 @@ const motionThemeBase: ThemeDefinition = {
     deliveryNoteText: "Delivery calculated at checkout.",
   },
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+  },
+
   brandingSpec: {
     logo: {
       recommendedSize: "500 × 120 px",

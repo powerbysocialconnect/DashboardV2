@@ -8,6 +8,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import MotionHeader from "./Header";
 import MotionFooter from "./Footer";
+import MotionSearchPanel from "./SearchPanel";
 
 /**
  * Motion typography. Scoped to this theme; all colours and fonts come from
@@ -61,6 +62,7 @@ export default function MotionThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={MotionHeader}
       footer={MotionFooter}
+      searchPanel={MotionSearchPanel}
     >
       <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
       {children ??

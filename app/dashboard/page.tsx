@@ -19,6 +19,9 @@ import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
+import { SetupGuide } from "@/components/dashboard/SetupGuide";
+import { buildSetupSteps } from "@/lib/dashboard/setupSteps";
+import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
   filterOnboardingTasks,
   getSitePlanLabel,
@@ -224,6 +227,7 @@ export default function DashboardPage() {
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [planLimit, setPlanLimit] = useState<PlanLimit | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [setupFacts, setSetupFacts] = useState({ pageCount: 0, menuItemCount: 0, hasShipping: false });
   const router = useRouter();
   const supabase = createClient();
   const currentHost = useCurrentHost();
@@ -382,6 +386,22 @@ export default function DashboardPage() {
       if (limitData) setPlanLimit(limitData as PlanLimit);
     }
 
+    // Facts for the Set up your store guide. Failures just leave a step unticked.
+    try {
+      const [pagesRes, menus, shipRes] = await Promise.all([
+        fetch(`/api/dashboard/stores/${currentStore.id}/pages`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetchMenus(currentStore.id),
+        supabase.from("shipping_profiles").select("id", { count: "exact", head: true }).eq("store_id", currentStore.id),
+      ]);
+      const pageList = Array.isArray(pagesRes?.pages) ? pagesRes.pages : Array.isArray(pagesRes) ? pagesRes : [];
+      const countItems = (items: any[]): number => items.reduce((n, i) => n + 1 + countItems(i.children || []), 0);
+      setSetupFacts({
+        pageCount: pageList.length,
+        menuItemCount: (menus || []).reduce((n, m) => n + countItems(m.items || []), 0),
+        hasShipping: (shipRes.count ?? 0) > 0,
+      });
+    } catch {}
+
     setLoading(false);
   }, [supabase, router]);
 
@@ -516,6 +536,21 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {!siteMode && (
+        <SetupGuide
+          steps={buildSetupSteps({
+            productCount: stats.productCount,
+            hasLogo: !!store.logo_url,
+            pageCount: setupFacts.pageCount,
+            menuItemCount: setupFacts.menuItemCount,
+            paymentsConnected: !!store.stripe_connected,
+            hasShipping: setupFacts.hasShipping,
+            hasDomain: !!store.custom_storefront_url,
+            isLive: !!(store.launched_at || store.published_at),
+          })}
+        />
+      )}
 
       {siteMode && (
         <section
@@ -679,7 +714,7 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {filterOnboardingTasks(tasks, siteMode).length > 0 && !store.onboarding_completed && (
+      {siteMode && filterOnboardingTasks(tasks, siteMode).length > 0 && !store.onboarding_completed && (
         <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-[#141312]" />

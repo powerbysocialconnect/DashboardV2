@@ -1,5 +1,6 @@
 import type { PageSection } from "@/types/database";
 import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText";
+import { isSafeLinkUrl } from "@/lib/themes/linkValue";
 import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 
 /**
@@ -77,13 +78,6 @@ export function slugFromTitle(title: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
-}
-
-export function isSafeLinkUrl(url: string): boolean {
-  const u = (url || "").trim();
-  if (!u) return true;
-  if (u.startsWith("//")) return false;
-  return /^(\/|https?:\/\/|mailto:|tel:|#)/i.test(u);
 }
 
 /** Short text for page lists and search ("what is on this page"). */

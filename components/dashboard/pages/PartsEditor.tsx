@@ -17,6 +17,7 @@ import type { PageSection } from "@/types/database";
 import { RichTextEditor } from "@/components/admin/pages/RichTextEditor";
 import { newPart, partKind, type OwnerPartKind } from "@/lib/pages/ownerPageContent";
 import { ui } from "@/components/dashboard/dashboard-shell";
+import { LinkPicker } from "@/components/theme-editor/LinkPicker";
 
 type Part = PageSection & Record<string, any>;
 
@@ -42,51 +43,6 @@ function KindIcon({ kind }: { kind: OwnerPartKind | "other" }) {
   if (kind === "button") return <MousePointerClick className={cls} />;
   if (kind === "space") return <MoveVertical className={cls} />;
   return <Minus className={cls} />;
-}
-
-/** Pick one of your pages, or type an address. Swapped for the shared Link Picker once it lands. */
-function LinkField({
-  id,
-  value,
-  onChange,
-  pages,
-}: {
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  pages: PageChoice[];
-}) {
-  const known = ["", "/", "/collections/all", ...pages.map((p) => `/${p.slug}`)];
-  const mode = known.includes(value) ? value : "__custom";
-  return (
-    <div className="space-y-2">
-      <select
-        id={id}
-        className={ui.input}
-        value={mode}
-        onChange={(e) => onChange(e.target.value === "__custom" ? "https://" : e.target.value)}
-      >
-        <option value="">No link</option>
-        <option value="/">Home page</option>
-        <option value="/collections/all">All products</option>
-        {pages.map((p) => (
-          <option key={p.slug} value={`/${p.slug}`}>
-            Page: {p.title || p.slug}
-          </option>
-        ))}
-        <option value="__custom">Another website or address...</option>
-      </select>
-      {mode === "__custom" && (
-        <input
-          className={ui.input}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://example.com"
-          aria-label="Link address"
-        />
-      )}
-    </div>
-  );
 }
 
 function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: React.ReactNode }) {
@@ -242,7 +198,7 @@ function PartBody({
             />
           </Field>
           <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
-            <LinkField id={`${pid}-bu`} value={part.ctaLink || ""} pages={pages} onChange={(v) => onChange({ ...part, ctaLink: v })} />
+            <LinkPicker storeId={storeId} value={part.ctaLink || ""} onChange={(v) => onChange({ ...part, ctaLink: String(typeof v === "string" ? v : v.url) })} />
           </Field>
         </div>
       </div>
@@ -268,7 +224,7 @@ function PartBody({
             />
           </Field>
           <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
-            <LinkField id={`${pid}-bu`} value={part.cta_button_url || ""} pages={pages} onChange={(v) => onChange({ ...part, cta_button_url: v })} />
+            <LinkPicker storeId={storeId} value={part.cta_button_url || ""} onChange={(v) => onChange({ ...part, cta_button_url: String(typeof v === "string" ? v : v.url) })} />
           </Field>
         </div>
       </div>

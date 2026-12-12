@@ -1,0 +1,500 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  CornerDownRight,
+  CornerUpLeft,
+  ExternalLink,
+  GripVertical,
+  ListPlus,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { ui } from "@/components/dashboard/dashboard-shell";
+import { LinkPicker } from "@/components/theme-editor/LinkPicker";
+import type { StructuredLinkValue } from "@/lib/themes/linkValue";
+import type { MenuLinkType, StoreMenu, StoreMenuItem } from "@/lib/menus/types";
+import { itemsToPayload, newDraftItem, type DraftItem, toDraft } from "@/lib/dashboard/menuDraft";
+
+const TYPE_NAME: Record<MenuLinkType, string> = { page: "Page", category: "Category", product: "Product", custom: "Web address" };
+
+export default function NavigationPage() {
+  const supabase = createClient();
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const [menus, setMenus] = useState<StoreMenu[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [items, setItems] = useState<DraftItem[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pagesToAdd, setPagesToAdd] = useState<{ id: string; title: string }[]>([]);
+
+  const active = useMemo(() => menus?.find((m) => m.id === activeId) ?? null, [menus, activeId]);
+
+  const load = useCallback(async (sid: string, keepActive?: string | null) => {
+    const res = await fetch(`/api/dashboard/stores/${sid}/menus`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(json.error || "We could not load your menus.");
+      setMenus([]);
+      return;
+    }
+    const list = (json.menus || []) as StoreMenu[];
+    setMenus(list);
+    const pick = list.find((m) => m.id === keepActive) ?? list.find((m) => m.location === "header") ?? list[0] ?? null;
+    setActiveId(pick?.id ?? null);
+    setItems(pick ? toDraft(pick.items) : []);
+    setDirty(false);
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: store } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("owner_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!store) {
+        setMenus([]);
+        return;
+      }
+      setStoreId(store.id);
+      await load(store.id);
+      const res = await fetch(`/api/dashboard/stores/${store.id}/pages`);
+      if (res.ok) {
+        const json = await res.json();
+        setPagesToAdd((json.pages || []).filter((p: any) => p.is_published).map((p: any) => ({ id: p.id, title: p.title })));
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function switchMenu(id: string) {
+    if (dirty && !window.confirm("You have changes that are not saved. Leave them behind?")) return;
+    const m = menus?.find((x) => x.id === id);
+    setActiveId(id);
+    setItems(m ? toDraft(m.items) : []);
+    setDirty(false);
+  }
+
+  const change = (next: DraftItem[]) => {
+    setItems(next);
+    setDirty(true);
+  };
+
+  async function save() {
+    if (!storeId || !active) return;
+    if (items.some((i) => !i.label.trim() || (i.children || []).some((c) => !c.label.trim()))) {
+      toast.error("Every link needs a name.");
+      return;
+    }
+    setSaving(true);
+    const res = await fetch(`/api/dashboard/stores/${storeId}/menus/${active.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: active.title, location: active.location, items: itemsToPayload(items) }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) {
+      toast.error(json.error || "We could not save this menu.");
+      return;
+    }
+    toast.success("Menu saved. It is live on your store.");
+    await load(storeId, active.id);
+  }
+
+  // Everything that is in this menu already, so "add my pages" never makes doubles.
+  const usedPageIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const i of items) {
+      if (i.linkType === "page" && i.targetId) ids.add(i.targetId);
+      for (const c of i.children || []) if (c.linkType === "page" && c.targetId) ids.add(c.targetId);
+    }
+    return ids;
+  }, [items]);
+  const missingPages = pagesToAdd.filter((p) => !usedPageIds.has(p.id));
+
+  return (
+    <div className="space-y-8 pb-24">
+      <header>
+        <h1 className={ui.heading}>Menus</h1>
+        <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
+          The links at the top (Header) and bottom (Footer) of your store. Pick a page, category or product, or paste any web address.
+        </p>
+      </header>
+
+      {error && <p className="rounded-lg border border-[#E7B3B3] bg-[#FBEAEA] px-4 py-3 text-sm text-[#7A1F1F]" role="alert">{error}</p>}
+
+      {menus === null ? (
+        <div className={`${ui.skeleton} h-64 w-full`} />
+      ) : menus.length === 0 ? null : (
+        <>
+          <div role="tablist" aria-label="Menus" className="flex flex-wrap gap-2">
+            {menus.map((m) => (
+              <button
+                key={m.id}
+                role="tab"
+                type="button"
+                aria-selected={m.id === activeId}
+                onClick={() => switchMenu(m.id)}
+                className={`min-h-11 rounded-lg border px-4 text-sm font-semibold ${m.id === activeId ? "border-[#141312] bg-[#141312] text-white" : "border-[#E5E0DA] bg-white hover:bg-[#F5F3F1]"}`}
+              >
+                {m.location === "header" ? "Header menu" : m.location === "footer" ? "Footer menu" : m.title}
+              </button>
+            ))}
+          </div>
+
+          <div className={`${ui.panel} p-4 sm:p-6`}>
+            {items.length === 0 ? (
+              <div className="py-6 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F5F3F1]">
+                  <ListPlus className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h2 className="mt-4 text-xl font-semibold">This menu has no links yet</h2>
+                <p className={`mx-auto mt-2 max-w-[48ch] ${ui.muted}`}>Add a link below. Most shops start with Shop, About and Contact.</p>
+              </div>
+            ) : (
+              <MenuItems items={items} onChange={change} storeId={storeId!} />
+            )}
+
+            {missingPages.length > 0 && (
+              <div className="mt-6 flex flex-wrap items-center gap-3 rounded-lg bg-[#F5F3F1] px-4 py-3 text-sm">
+                <span>
+                  {missingPages.length === 1 ? "1 live page is" : `${missingPages.length} live pages are`} not in this menu.
+                </span>
+                <button
+                  type="button"
+                  className={`${ui.button} min-h-9`}
+                  onClick={() => change([...items, ...missingPages.map((p) => newDraftItem({ label: p.title, linkType: "page", targetId: p.id }))])}
+                >
+                  Add {missingPages.length === 1 ? "it" : "them all"}
+                </button>
+              </div>
+            )}
+
+            <AddLink storeId={storeId!} onAdd={(it) => change([...items, it])} />
+          </div>
+        </>
+      )}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E0DA] bg-white/95 px-4 py-3 backdrop-blur lg:left-64" hidden={!dirty && !saving}>
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium" role="status">
+            {saving ? "Saving..." : "You have changes that are not saved."}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className={ui.button} disabled={saving} onClick={() => storeId && load(storeId, activeId)}>
+              Discard changes
+            </button>
+            <button type="button" className={ui.primary} disabled={saving} onClick={() => void save()}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddLink({ storeId, onAdd }: { storeId: string; onAdd: (item: DraftItem) => void }) {
+  const [label, setLabel] = useState("");
+  const [value, setValue] = useState<StructuredLinkValue | null>(null);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className={`${ui.button} mt-6`} onClick={() => setOpen(true)}>
+        <Plus className="h-4 w-4" /> Add a link
+      </button>
+    );
+  }
+  const ready = Boolean(value && (value.url || value.id) && (label.trim() || value.label));
+  return (
+    <div className="mt-6 space-y-4 rounded-lg border border-[#E5E0DA] p-4">
+      <h3 className="font-semibold">Add a link</h3>
+      <div>
+        <span className={ui.label}>Where should it go?</span>
+        <LinkPicker
+          storeId={storeId}
+          value={value}
+          valueMode="structured"
+          onChange={(v) => {
+            if (typeof v !== "string") setValue(v);
+          }}
+        />
+      </div>
+      <div>
+        <label htmlFor="menu-new-label" className={ui.label}>
+          Name shown in the menu
+        </label>
+        <input
+          id="menu-new-label"
+          className={ui.input}
+          value={label}
+          placeholder={value?.label || "For example: About us"}
+          onChange={(e) => setLabel(e.target.value)}
+        />
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={ui.primary}
+          disabled={!ready}
+          onClick={() => {
+            if (!value) return;
+            onAdd(
+              newDraftItem({
+                label: (label || value.label || "").trim(),
+                linkType: value.type,
+                targetId: value.type === "custom" ? null : value.id ?? null,
+                targetUrl: value.type === "custom" ? value.url : null,
+              })
+            );
+            setLabel("");
+            setValue(null);
+            setOpen(false);
+          }}
+        >
+          Add to menu
+        </button>
+        <button type="button" className={ui.button} onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange: (next: DraftItem[]) => void; storeId: string }) {
+  const drag = useRef<{ parent: string | null; index: number } | null>(null);
+
+  const setTop = (i: number, patch: Partial<DraftItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
+  const moveTop = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  const reorder = (parent: string | null, from: number, to: number) => {
+    if (from === to) return;
+    if (parent === null) {
+      const next = [...items];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      onChange(next);
+    } else {
+      onChange(
+        items.map((it) => {
+          if (it.key !== parent) return it;
+          const kids = [...(it.children || [])];
+          const [m] = kids.splice(from, 1);
+          kids.splice(to, 0, m);
+          return { ...it, children: kids };
+        })
+      );
+    }
+  };
+  // Make a top-level link a dropdown item of the one above it (only one level of dropdown is allowed).
+  const indent = (i: number) => {
+    if (i === 0 || (items[i].children || []).length > 0) return;
+    const parent = items[i - 1];
+    const next = items.filter((_, idx) => idx !== i);
+    next[i - 1] = { ...parent, children: [...(parent.children || []), { ...items[i], children: [] }] };
+    onChange(next);
+  };
+  const outdent = (parentIdx: number, childIdx: number) => {
+    const parent = items[parentIdx];
+    const kids = [...(parent.children || [])];
+    const [child] = kids.splice(childIdx, 1);
+    const next = [...items];
+    next[parentIdx] = { ...parent, children: kids };
+    next.splice(parentIdx + 1, 0, child);
+    onChange(next);
+  };
+
+  return (
+    <ul className="space-y-2">
+      {items.map((item, i) => (
+        <li
+          key={item.key}
+          onDragOver={(e) => drag.current && drag.current.parent === null && e.preventDefault()}
+          onDrop={() => {
+            if (drag.current && drag.current.parent === null) reorder(null, drag.current.index, i);
+            drag.current = null;
+          }}
+        >
+          <Row
+            item={item}
+            storeId={storeId}
+            onDragStart={() => (drag.current = { parent: null, index: i })}
+            onChange={(patch) => setTop(i, patch)}
+            onUp={() => moveTop(i, -1)}
+            onDown={() => moveTop(i, 1)}
+            canUp={i > 0}
+            canDown={i < items.length - 1}
+            onRemove={() => onChange(items.filter((_, idx) => idx !== i))}
+            extra={
+              i > 0 && (item.children || []).length === 0 ? (
+                <button type="button" className={`${ui.button} min-h-9 px-3 text-sm`} onClick={() => indent(i)}>
+                  <CornerDownRight className="h-4 w-4" /> Put under {items[i - 1].label || "the link above"}
+                </button>
+              ) : null
+            }
+          />
+          {(item.children || []).length > 0 && (
+            <ul className="ml-5 mt-2 space-y-2 border-l-2 border-[#E5E0DA] pl-4 sm:ml-8">
+              {(item.children || []).map((child, ci) => (
+                <li
+                  key={child.key}
+                  onDragOver={(e) => drag.current && drag.current.parent === item.key && e.preventDefault()}
+                  onDrop={() => {
+                    if (drag.current && drag.current.parent === item.key) reorder(item.key, drag.current.index, ci);
+                    drag.current = null;
+                  }}
+                >
+                  <Row
+                    item={child}
+                    storeId={storeId}
+                    onDragStart={() => (drag.current = { parent: item.key, index: ci })}
+                    onChange={(patch) =>
+                      onChange(items.map((it, idx) => (idx === i ? { ...it, children: (it.children || []).map((c, k) => (k === ci ? { ...c, ...patch } : c)) } : it)))
+                    }
+                    onUp={() => reorder(item.key, ci, ci - 1)}
+                    onDown={() => reorder(item.key, ci, ci + 1)}
+                    canUp={ci > 0}
+                    canDown={ci < (item.children || []).length - 1}
+                    onRemove={() => onChange(items.map((it, idx) => (idx === i ? { ...it, children: (it.children || []).filter((_, k) => k !== ci) } : it)))}
+                    extra={
+                      <button type="button" className={`${ui.button} min-h-9 px-3 text-sm`} onClick={() => outdent(i, ci)}>
+                        <CornerUpLeft className="h-4 w-4" /> Move out of the dropdown
+                      </button>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Row({
+  item,
+  storeId,
+  onChange,
+  onUp,
+  onDown,
+  canUp,
+  canDown,
+  onRemove,
+  onDragStart,
+  extra,
+}: {
+  item: DraftItem;
+  storeId: string;
+  onChange: (patch: Partial<DraftItem>) => void;
+  onUp: () => void;
+  onDown: () => void;
+  canUp: boolean;
+  canDown: boolean;
+  onRemove: () => void;
+  onDragStart: () => void;
+  extra?: React.ReactNode;
+}) {
+  const [editLink, setEditLink] = useState(false);
+  const where =
+    item.linkType === "custom"
+      ? item.targetUrl || "No address"
+      : `${TYPE_NAME[item.linkType]}${item.resolvedHref ? `: ${item.resolvedHref}` : ""}`;
+  return (
+    <div className="rounded-lg border border-[#E5E0DA] bg-white">
+      <div className="flex items-center gap-2 p-2 sm:p-3">
+        <span draggable onDragStart={onDragStart} className="hidden cursor-grab touch-none p-1 text-[#756D67] sm:block" title="Drag to reorder" aria-hidden="true">
+          <GripVertical className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <label className="sr-only" htmlFor={`label-${item.key}`}>
+            Link name
+          </label>
+          <input
+            id={`label-${item.key}`}
+            className="block min-h-10 w-full rounded-md border border-transparent bg-transparent px-2 font-semibold hover:border-[#E5E0DA] focus:border-[#141312] focus:outline-none"
+            value={item.label}
+            maxLength={80}
+            onChange={(e) => onChange({ label: e.target.value })}
+          />
+          <p className="truncate px-2 text-sm text-[#6B625D]">{where}</p>
+        </div>
+        <div className="flex shrink-0 items-center">
+          <button type="button" aria-label="Move up" disabled={!canUp} onClick={onUp} className="flex h-10 w-10 items-center justify-center rounded-md hover:bg-[#EDE9E5] disabled:opacity-30">
+            <ArrowUp className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label="Move down" disabled={!canDown} onClick={onDown} className="flex h-10 w-10 items-center justify-center rounded-md hover:bg-[#EDE9E5] disabled:opacity-30">
+            <ArrowDown className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label={`Remove ${item.label || "link"}`} onClick={onRemove} className="flex h-10 w-10 items-center justify-center rounded-md text-[#A32929] hover:bg-[#FBEAEA]">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      {item.targetMissing && (
+        <p className="flex items-start gap-2 border-t border-[#E8C46B] bg-[#FFF8E5] px-3 py-2 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {item.missingReason || "This link points to something that is hidden or deleted. Visitors will not see it. Change the link or remove it."}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#EDE9E5] px-3 py-2 text-sm">
+        <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-medium underline-offset-4 hover:underline" onClick={() => setEditLink((v) => !v)} aria-expanded={editLink}>
+          {editLink ? "Done" : "Change link"}
+        </button>
+        <label className="inline-flex min-h-9 items-center gap-2 px-2">
+          <input type="checkbox" checked={item.openInNewTab} onChange={(e) => onChange({ openInNewTab: e.target.checked })} />
+          <span className="inline-flex items-center gap-1">
+            Open in a new tab <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </label>
+        {extra}
+      </div>
+      {editLink && (
+        <div className="border-t border-[#EDE9E5] p-3">
+          <LinkPicker
+            storeId={storeId}
+            valueMode="structured"
+            value={
+              item.linkType === "custom"
+                ? { type: "custom", url: item.targetUrl || "" }
+                : { type: item.linkType, id: item.targetId, url: item.resolvedHref || "", label: item.label }
+            }
+            onChange={(v) => {
+              if (typeof v === "string") return;
+              onChange({
+                linkType: v.type,
+                targetId: v.type === "custom" ? null : v.id ?? null,
+                targetUrl: v.type === "custom" ? v.url : null,
+                resolvedHref: v.url,
+                targetMissing: false,
+              });
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -56,11 +56,14 @@ import { Plus, Pencil, Trash2, Tag, Loader2, ImageIcon } from "lucide-react";
 import type { Category, Store } from "@/types/database";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
+import Link from "next/link";
+import { fetchMenus, menuUsage, type MenuLite } from "@/lib/dashboard/menusClient";
 
 export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [menus, setMenus] = useState<MenuLite[] | null>(null);
   // Form State
   const [formData, setFormData] = useState({
     name: "",
@@ -119,6 +122,7 @@ export default function CategoriesPage() {
       const currentStore = stores[0] as Store;
       setStore(currentStore);
       await loadCategories(currentStore.id);
+      setMenus(await fetchMenus(currentStore.id));
       setLoading(false);
     }
 
@@ -386,8 +390,12 @@ export default function CategoriesPage() {
                 <Tag className="h-6 w-6 text-muted-foreground" />
               </div>
               <p className="text-sm text-muted-foreground">
-                No categories found. Create your first category to get started.
+                You have no categories yet. Categories group your products so customers can browse them.
               </p>
+              <Button className="mt-4" onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create your first category
+              </Button>
             </div>
           ) : (
             <Table>
@@ -416,6 +424,18 @@ export default function CategoriesPage() {
                         </div>
                       )}
                       <span className="max-w-[12rem] break-words">{cat.name}</span>
+                      {(() => {
+                        const used = menus ? menuUsage(menus, "category", cat.id) : [];
+                        return used.length > 0 ? (
+                          <span className="flex flex-wrap gap-1">
+                            {used.map((u) => (
+                              <Link key={u} href="/dashboard/navigation" className="rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
+                                Used in: {u}
+                              </Link>
+                            ))}
+                          </span>
+                        ) : null;
+                      })()}
                     </TableCell>
                     <TableCell className="min-w-32 max-w-[12rem] break-all text-muted-foreground font-mono text-xs">{cat.slug}</TableCell>
                     <TableCell className="max-w-[12rem] break-words text-xs">

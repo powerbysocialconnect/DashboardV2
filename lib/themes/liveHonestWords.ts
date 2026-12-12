@@ -909,6 +909,28 @@ export function getLiveSampleFieldState(
     : { kind: "sample", text: base, canConfirm: true };
 }
 
+/** True when the field still holds sample words the owner has not confirmed (claims are never confirmed). */
+export function isUnconfirmedSample(state: LiveSampleFieldState | null): boolean {
+  return state?.kind === "sample";
+}
+
+/**
+ * One list item on its own: true when it still matches that list's sample items.
+ * The editor uses it to mark closed list rows that hold sample words.
+ */
+export function isLiveSampleListItem(
+  themeCode: string,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string,
+  item: unknown,
+  sectionContext?: Record<string, any>
+): boolean {
+  return isUnconfirmedSample(
+    getLiveSampleFieldState(themeCode, sectionType, sectionId, fieldKey, [item], sectionContext)
+  );
+}
+
 /**
  * Returns a plain-language editor hint when `currentValue` (scalar text or repeater list)
  * contains untouched sample words/items that will be replaced or hidden on the live store.

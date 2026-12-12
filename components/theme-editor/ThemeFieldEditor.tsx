@@ -41,11 +41,31 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
-import { getLiveSampleFieldState, toggleConfirmedSample } from "@/lib/themes/liveHonestWords";
+import {
+  getLiveSampleFieldState,
+  isLiveSampleListItem,
+  isUnconfirmedSample,
+  toggleConfirmedSample,
+} from "@/lib/themes/liveHonestWords";
 
 /** Path segments of a validation error, e.g. "sections.hero.cards[2].title" -> ["sections","hero","cards","2","title"]. */
 function pathSegments(path: string): string[] {
   return path.split(/[.[\]/:]+/).filter(Boolean);
+}
+
+/**
+ * Small plain tag on a closed line (list row or "More options") that hides
+ * sample words the live store will not show as they are.
+ */
+function SampleWordsMarker() {
+  return (
+    <span
+      className="shrink-0 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-900"
+      data-testid="sample-words-marker"
+    >
+      Sample words
+    </span>
+  );
 }
 
 /**
@@ -65,6 +85,7 @@ function RepeaterField({
   sectionId,
   errorPaths = [],
   focus = null,
+  isSampleItem,
 }: {
   field: ThemeFieldDefinition;
   items: Record<string, unknown>[];
@@ -77,6 +98,8 @@ function RepeaterField({
   sectionId: string;
   errorPaths?: string[];
   focus?: { sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null;
+  /** True when this item still holds unconfirmed sample words; its closed row then shows a marker. */
+  isSampleItem?: (item: Record<string, unknown>) => boolean;
 }) {
   const itemFields = field.itemFields ?? [];
   const maxItems = field.maxItems ?? 20;
@@ -204,6 +227,13 @@ function RepeaterField({
         const pic = picOf(item);
         const name = titleOf(item, idx);
         const bodyId = `rep-${sectionId}-${field.key}-${idx}`;
+        const sampleItem = isSampleItem ? isSampleItem(item) : false;
+        // "More options" inside an open row: marked when the item is sample words and a field behind it has text.
+        const sampleInRowMore =
+          sampleItem &&
+          extraFields.some(
+            (sub) => (sub.type === "text" || sub.type === "textarea" || sub.type === "richtext") && String(item[sub.key] ?? "").trim()
+          );
         return (
           <div key={idx} className="rounded-lg border bg-background">
             <div className="flex items-center gap-2 p-2">
@@ -223,7 +253,10 @@ function RepeaterField({
                 ) : (
                   <span className="h-8 w-8 shrink-0 rounded bg-muted" aria-hidden="true" />
                 )}
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                  <span className="w-full min-w-0 truncate text-sm font-medium">{name}</span>
+                  {!isOpen && sampleItem && <SampleWordsMarker />}
+                </span>
                 {isOpen ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 ) : (
@@ -276,6 +309,7 @@ function RepeaterField({
                     >
                       {moreOpen ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
                       More options
+                      {!moreOpen && sampleInRowMore && <SampleWordsMarker />}
                     </button>
                     {moreOpen && extraFields.map((sub) => renderSub(sub, item, idx))}
                   </>
@@ -821,23 +855,20 @@ export function SectionFieldGroup({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errorKey, focusHere?.nonce]);
 
+  const sectionContext = { ...values, id: section.id, type: section.type };
+  const sampleStateOf = (field: ThemeFieldDefinition, value: unknown = values[field.key] ?? field.defaultValue) =>
+    field.type === "text" ||
+    field.type === "textarea" ||
+    field.type === "richtext" ||
+    field.type === "repeater"
+      ? getLiveSampleFieldState(themeCode, section.type, section.id, field.key, value, sectionContext)
+      : null;
+  // A field behind the closed "More options" line that still holds unconfirmed sample words.
+  const moreHasSample = more.some((f) => isUnconfirmedSample(sampleStateOf(f)));
+
   function renderField(field: ThemeFieldDefinition) {
     const currentVal = values[field.key] ?? field.defaultValue;
-    const sectionContext = { ...values, id: section.id, type: section.type };
-    const liveSampleState =
-      field.type === "text" ||
-      field.type === "textarea" ||
-      field.type === "richtext" ||
-      field.type === "repeater"
-        ? getLiveSampleFieldState(
-            themeCode,
-            section.type,
-            section.id,
-            field.key,
-            currentVal,
-            sectionContext
-          )
-        : null;
+    const liveSampleState = sampleStateOf(field, currentVal);
     const liveSampleHint = liveSampleState?.text ?? null;
     // Goes through onChange, so the editor's own undo/redo history records it.
     const setSampleWordsKept = (keep: boolean) =>
@@ -934,6 +965,11 @@ export function SectionFieldGroup({
             sectionId={section.id}
             errorPaths={errorPaths}
             focus={focusHere}
+            isSampleItem={
+              isUnconfirmedSample(liveSampleState)
+                ? (item) => isLiveSampleListItem(themeCode, section.type, section.id, field.key, item, sectionContext)
+                : undefined
+            }
           />
         </div>
       );
@@ -1030,6 +1066,11 @@ export function SectionFieldGroup({
               onClick={() => setMoreOpen((v) => !v)}
             >
               More options
+              {!moreOpen && moreHasSample && (
+                <span className="ml-auto">
+                  <SampleWordsMarker />
+                </span>
+              )}
               {moreOpen ? (
                 <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (

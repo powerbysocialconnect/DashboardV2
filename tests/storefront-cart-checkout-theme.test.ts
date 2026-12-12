@@ -19,7 +19,8 @@ for (const [name, page, client] of [
   ["checkout", checkoutPage, checkoutClient],
 ] as const) {
   test(`${name} page reads the full storefront catalog on the server and passes the shell down`, () => {
-    assert.match(page, /getStorefrontCatalog\(subdomain\)/);
+    assert.match(page, /getStorefrontShell\(subdomain\)/);
+    assert.doesNotMatch(page, /getStorefrontCatalog/);
     assert.doesNotMatch(page, /readStoreThemeConfig/);
     assert.match(page, /themeCode: config\?\.themeConfig\?\.theme_code \|\| "core"/);
     assert.match(page, /settings: config\?\.effectiveThemeSettings/);
@@ -39,4 +40,33 @@ for (const [name, page, client] of [
 test("checkout still shows the paused message for a paused-checkout store", () => {
   assert.match(checkoutClient, /store\.public_status === "paused_checkout"/);
   assert.match(checkoutClient, /Checkout is temporarily paused/);
+});
+
+// Regression: cart and checkout must not count as storefront page views. The catalog read
+// records page weight against the store's monthly bandwidth; the shell read must not.
+const storefrontRequest = read("lib/storefront/storefrontRequest.ts");
+const shellResolver = read("lib/storefront/resolveStoreConfig.ts");
+const shellFn = storefrontRequest.slice(storefrontRequest.indexOf("export const getStorefrontShell"), storefrontRequest.indexOf("export const storefrontNoIndex"));
+const shellResolverFn = shellResolver.slice(shellResolver.indexOf("export async function resolveStorefrontShell"), shellResolver.indexOf("export async function resolveStorefront("));
+
+test("the shell read records no page view and does not load the product list", () => {
+  assert.ok(shellFn.length > 0, "getStorefrontShell exists");
+  assert.doesNotMatch(shellFn, /recordStorefrontPageView/);
+  assert.doesNotMatch(shellFn, /resolveStorefront\(/);
+  assert.doesNotMatch(shellResolverFn, /from\("products"\)/);
+  assert.doesNotMatch(shellResolverFn, /limit\(200\)/);
+});
+
+for (const [name, page] of [["cart", cartPage], ["checkout", checkoutPage]] as const) {
+  test(`${name} page records nothing: no catalog read, no page-view call`, () => {
+    assert.doesNotMatch(page, /getStorefrontCatalog/);
+    assert.doesNotMatch(page, /recordStorefrontPageView/);
+    assert.match(page, /getStorefrontShell/);
+  });
+}
+
+test("checkout empty bag and product image use the same placeholder and page background as cart", () => {
+  assert.doesNotMatch(checkoutClient, /bg-white min-h-screen/);
+  assert.match(checkoutClient, /<ShoppingBag className="w-5 h-5" \/>/);
+  assert.match(checkoutClient, /\{item\.image \? \(\s*<img src=\{item\.image\}/);
 });

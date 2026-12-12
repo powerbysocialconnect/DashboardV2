@@ -8,6 +8,24 @@ import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
 import { storeHasSale } from "@/lib/menus/saleCheck";
 import { buildLiveLinkContext, linksToSalePage, markDeadLinks } from "@/lib/menus/deadLinks";
 
+/**
+ * Theme shell only: config, header and footer pages. Reads no products, so cart and
+ * checkout pages can use it without counting as a storefront page view or loading the catalog.
+ */
+export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: string) {
+  const config = await getStoreConfig(supabase, storeId);
+  if (!config) return null;
+
+  const resolvedMenus = await loadResolvedStoreMenus(supabase, config.store.id);
+  return {
+    config,
+    headerPages: menuItemsToNavPages(resolvedMenus.header) as NavPage[],
+    footerPages: menuItemsToNavPages(
+      resolvedMenus.footer.flatMap((menu) => menu.items)
+    ) as NavPage[],
+  };
+}
+
 export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;

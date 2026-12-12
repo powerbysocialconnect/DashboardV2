@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
+import { getStorefrontRequest, getStorefrontShell } from "@/lib/storefront/storefrontRequest";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import CheckoutPageClient from "./CheckoutPageClient";
 
@@ -14,9 +14,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ subdo
     notFound();
   }
 
-  // Same catalog read the other storefront pages use, so the theme gets the owner's
-  // settings, sections and header/footer pages, not just the theme name.
-  const storefront = await getStorefrontCatalog(subdomain);
+  // Shell only (theme, settings, sections, header/footer pages). Does not count as a
+  // storefront page view and does not load the product list.
+  const storefront = await getStorefrontShell(subdomain);
   const config = storefront?.config;
   const shell = {
     themeCode: config?.themeConfig?.theme_code || "core",

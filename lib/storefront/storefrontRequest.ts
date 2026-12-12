@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { ACCESS_COOKIE, verifyAccessToken } from "./access";
-import { resolveStorefront } from "./resolveStoreConfig";
+import { resolveStorefront, resolveStorefrontShell } from "./resolveStoreConfig";
 import { getStorefrontSessionRole } from "./storefrontSession";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { recordStorefrontPageView } from "@/lib/billing/usage";
@@ -70,7 +70,18 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
   return resolved;
 });
 
-export const storefrontNoIndex = { robots: { index: false, follow: false } };
+/**
+ * Shell for cart and checkout: theme config, header and footer pages.
+ * Deliberately does NOT record a page view (that adds the theme's page weight to the
+ * store's monthly bandwidth) and does NOT load the product list.
+ */
+export const getStorefrontShell = cache(async (subdomain: string) => {
+  const access = await getStorefrontRequest(subdomain);
+  if (!access?.client) return null;
+  return resolveStorefrontShell(access.client, access.store.id);
+});
+
+export const storefrontNoIndex ={ robots: { index: false, follow: false } };
 
 type StorefrontRequest = NonNullable<Awaited<ReturnType<typeof getStorefrontRequest>>>;
 

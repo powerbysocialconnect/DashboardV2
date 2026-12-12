@@ -123,7 +123,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 
   if (items.length === 0) {
     return (
-      <div className="bg-white min-h-screen flex items-center justify-center p-6">
+      <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-8">
            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">&mdash; your bag</h1>
            <p className="text-gray-400 text-lg">Your bag is currently empty.</p>
@@ -136,7 +136,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   }
 
   return (
-    <div className="bg-white min-h-screen pt-20 pb-32">
+    <div className="min-h-screen pt-20 pb-32">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
 
         <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr_350px] gap-12 lg:gap-24">
@@ -415,7 +415,13 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="w-16 h-20 bg-white flex-shrink-0 overflow-hidden border border-black/[0.05]">
-                       <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      {item.image ? (
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-200">
+                          <ShoppingBag className="w-5 h-5" />
+                        </div>
+                      )}
                     </div>
                     <div className="flex-1 space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-tight line-clamp-1">{item.name}</p>

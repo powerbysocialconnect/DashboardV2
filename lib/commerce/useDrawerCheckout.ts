@@ -1,0 +1,122 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
+import { startCheckout } from "./startCheckout";
+import { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
+
+export const PAUSED_MESSAGE = "Checkout is temporarily paused for this store.";
+
+/**
+ * Everything the bag needs to go straight to Stripe: where to ship, which delivery option, the
+ * total including delivery (the same number Stripe will charge) and the pay button's behaviour.
+ * Used by the cart page and both cart drawers so they cannot drift apart.
+ */
+export function useDrawerCheckout(opts: {
+  store: any;
+  subdomain: string;
+  isPreview?: boolean;
+  /** Drawer open (or the cart page shown): the quote is only requested then. */
+  open: boolean;
+  orderNoteOn?: boolean;
+}) {
+  const { items, subtotal, total, discount, discountApplies, orderNote, pricesConfirmed, applyServerPrices } = useCart();
+  const storeId: string | null = opts.isPreview ? null : opts.store?.id || null;
+
+  const [shipCountry, setShipCountry] = useState("");
+  const [postcode, setPostcode] = useState("");
+  const [rateId, setRateId] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const payingRef = useRef(false);
+
+  const quote = useShippingQuote({
+    storeId,
+    items,
+    country: shipCountry || null,
+    postcode: postcode.trim() || null,
+    discountCode: discountApplies ? discount?.code || null : null,
+    enabled: opts.open && items.length > 0,
+  });
+
+  const quotedCountry = shipCountry || quote.destCountry || "";
+  const needsPostcode = Boolean(quotedCountry) && quote.postcodeCountries.includes(quotedCountry.toUpperCase());
+  const options: ClientShippingOption[] = quote.options;
+  const selected = options.find((o) => o.rateId === rateId) ?? options[0] ?? null;
+  const shippingAmount = selected?.amount ?? 0;
+  const grandTotal = Math.round((total + shippingAmount) * 100) / 100;
+  const postcodeMissing = needsPostcode && postcode.trim().length === 0;
+
+  // Whatever the shopper changes after an error makes the old message stale.
+  useEffect(() => {
+    setError(null);
+  }, [quotedCountry, postcode, selected?.rateId, items.length, discount?.code]);
+
+  const paused = opts.store?.public_status === "paused_checkout";
+  const blocked =
+    paused ||
+    Boolean(opts.isPreview) ||
+    items.length === 0 ||
+    !pricesConfirmed ||
+    !quote.settled ||
+    postcodeMissing ||
+    (!quote.nothingToShip && (Boolean(quote.error) || !selected));
+
+  const pay = useCallback(async () => {
+    if (blocked || payingRef.current || !storeId) return;
+    payingRef.current = true;
+    setPaying(true);
+    setError(null);
+    const sentItems = items;
+    const result = await startCheckout({
+      storeId,
+      subdomain: opts.subdomain,
+      origin: window.location.origin,
+      items,
+      orderNote: opts.orderNoteOn ? orderNote || null : null,
+      discountCode: discountApplies ? discount?.code || null : null,
+      expectedSubtotal: subtotal,
+      expectedDiscount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
+      country: quote.nothingToShip ? null : quotedCountry,
+      postcode: needsPostcode ? postcode : null,
+      shippingRateId: quote.nothingToShip ? null : selected?.rateId || null,
+    });
+    if (result.kind === "redirect") {
+      // Stay "paying" while the browser leaves, so a second press cannot start a second session.
+      window.location.href = result.url;
+      return;
+    }
+    if (result.kind === "price_changed") {
+      applyServerPrices(sentItems, result.error, {
+        silentMessage: "Your total has been updated. Check it, then pay again.",
+      });
+      setTimeout(focusPriceCheckNotice, 60);
+    } else {
+      setError(result.message);
+    }
+    payingRef.current = false;
+    setPaying(false);
+  }, [blocked, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
+
+  return {
+    quote,
+    options,
+    selected,
+    setRateId,
+    country: quotedCountry,
+    setCountry: setShipCountry,
+    postcode,
+    setPostcode,
+    needsPostcode,
+    postcodeMissing,
+    shippingAmount,
+    grandTotal,
+    deliverySettled: quote.settled,
+    paying,
+    error: error ?? (paused ? PAUSED_MESSAGE : null),
+    canPay: !blocked && !paying,
+    pay,
+  };
+}
+export type DrawerCheckout = ReturnType<typeof useDrawerCheckout>;

@@ -163,7 +163,6 @@ test("core and glowing headers and storefront routes wire site-mode guards", () 
 
   for (const rel of [
     "app/store/[subdomain]/cart/page.tsx",
-    "app/store/[subdomain]/checkout/page.tsx",
     "app/store/[subdomain]/product/[id]/page.tsx",
     "app/store/[subdomain]/collections/[collection]/page.tsx",
     "app/store/[subdomain]/success/page.tsx",

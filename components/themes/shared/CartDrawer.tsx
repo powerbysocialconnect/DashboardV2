@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
+import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
@@ -13,7 +13,9 @@ import OrderNoteField from "./OrderNoteField";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
-import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
+import DeliveryPicker from "./DeliveryPicker";
+import { vatNote } from "@/lib/stores/brandSettings";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
 
 export interface CartDrawerProps {
@@ -104,21 +106,22 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
   const itemHref = (id: string) => getStoreLink(`/product/${id}`);
 
-  // Free-shipping bar reads the store's real free_over rate (same engine as checkout).
-  const freeBarWanted =
-    Boolean(cartConfig.freeDeliveryEnabled) && (cartConfig.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
-  const shippingQuote = useShippingQuote({
-    storeId: ctx?.isPreview ? null : ctx?.store?.id,
-    items,
-    discountCode: discountApplies ? discount?.code || null : null,
-    enabled: freeBarWanted && isCartOpen && items.length > 0,
+  // One quote serves the free-delivery bar, the delivery choice and the total, and the pay button
+  // asks Stripe for the same delivery option, so the total shown is the total charged.
+  const checkout = useDrawerCheckout({
+    store: ctx?.store,
+    subdomain,
+    isPreview: ctx?.isPreview,
+    open: isCartOpen,
+    orderNoteOn: cartConfig.orderNoteEnabled,
   });
-  const checkoutHref = getStoreLink("/checkout");
+  const shippingQuote = checkout.quote;
 
   if (ctx?.isSiteMode || isSiteModeStore(ctx?.store) || cartConfig.cartType === "page") {
     return null;
   }
 
+  const vatLine = vatNote(ctx?.store?.branding, "cart");
   const drawerTitle = cartConfig.title?.trim() || t.shoppingCart;
   const freeBar = resolveFreeBar({
     config: cartConfig,
@@ -429,34 +432,56 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   </div>
                 )}
+                {!shippingQuote.nothingToShip && checkout.selected && shippingQuote.settled && (
+                  <div className="flex justify-between items-center text-xs" data-testid="drawer-delivery-line">
+                    <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">Delivery</span>
+                    <span className="font-bold text-[var(--pc-text)] tabular-nums">
+                      {checkout.shippingAmount > 0 ? formatPrice(checkout.shippingAmount, currency) : "Free"}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                     {t.total}
                   </span>
-                  <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg">
-                    {formatPrice(total, currency)}
+                  <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg" data-testid="drawer-total">
+                    {!shippingQuote.settled && !ctx?.isPreview
+                      ? "Calculating..."
+                      : formatPrice(checkout.selected || shippingQuote.nothingToShip ? checkout.grandTotal : total, currency)}
                   </span>
                 </div>
+                {vatLine && (
+                  <p
+                    data-testid="drawer-vat-note"
+                    className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] pt-1"
+                  >
+                    {vatLine}
+                  </p>
+                )}
                 {cartConfig.deliveryNoteText && (
                   <p className="text-[11px] text-[var(--pc-muted)] pt-1">
                     {cartConfig.deliveryNoteText}
                   </p>
                 )}
               </div>
+              {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
+              {checkout.error && (
+                <p role="alert" data-testid="drawer-checkout-error" className="text-[12px] font-medium text-[var(--pc-text)]">
+                  {checkout.error}
+                </p>
+              )}
               <button
                 type="button"
-                disabled={Boolean(ctx?.isPreview)}
+                disabled={Boolean(ctx?.isPreview) || !checkout.canPay}
+                aria-busy={checkout.paying}
                 className={cn(
                   "w-full h-14 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] transition-transform active:scale-[0.98] hover:opacity-90",
-                  ctx?.isPreview && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
+                  (ctx?.isPreview || !checkout.canPay) && "opacity-60 cursor-not-allowed active:scale-100 hover:opacity-60"
                 )}
-                onClick={() => {
-                  if (!ctx?.isPreview) {
-                    window.location.href = checkoutHref;
-                  }
-                }}
+                onClick={() => void checkout.pay()}
               >
-                {ctx?.isPreview ? "Preview only" : t.goToCheckout}
+                {checkout.paying && <Loader2 className="inline w-4 h-4 mr-2 animate-spin" aria-hidden />}
+                {ctx?.isPreview ? "Preview only" : checkout.paying ? "Going to payment..." : t.goToCheckout}
               </button>
               <button
                 type="button"

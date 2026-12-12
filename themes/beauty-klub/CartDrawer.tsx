@@ -6,7 +6,9 @@ import { getCardPrice, hasVariants, resolveImage, resolvePrice } from "@/lib/com
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";
-import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
+import DeliveryPicker from "@/components/themes/shared/DeliveryPicker";
+import { vatNote } from "@/lib/stores/brandSettings";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
@@ -24,7 +26,7 @@ import { Icon, bkMoney, cssVars, list, pickProducts, str, useBkSection } from ".
 export default function BeautyKlubCartDrawer() {
   const router = useRouter();
   const s = useBkSection("bk_cart_drawer");
-  const { products, currency, isPreview, store, cartDrawerConfig } = useStorefront();
+  const { products, currency, isPreview, store, cartDrawerConfig, subdomain } = useStorefront();
   const getStoreLink = useStoreLink();
   const { isCartOpen, closeCart } = useUI();
   const {
@@ -58,14 +60,17 @@ export default function BeautyKlubCartDrawer() {
   const cfg = cartDrawerConfig;
   // The section field is the merchant's label; the bag config only fills in when it is missing.
   const noteLabel = s.orderNoteLabel != null ? str(s.orderNoteLabel) : cfg?.orderNoteLabel || "";
-  const freeBarWanted =
-    Boolean(cfg?.freeDeliveryEnabled) && (cfg?.freeDeliverySource ?? "shipping_rates") === "shipping_rates";
-  const shippingQuote = useShippingQuote({
-    storeId: isPreview ? null : store?.id,
-    items,
-    discountCode: discountApplies ? discount?.code || null : null,
-    enabled: freeBarWanted && isCartOpen && items.length > 0,
+  // One quote serves the free-delivery bar, the delivery choice and the total; the pay button asks
+  // Stripe for the same option, so the total shown is the total charged.
+  const checkout = useDrawerCheckout({
+    store,
+    subdomain,
+    isPreview,
+    open: isCartOpen,
+    orderNoteOn: Boolean(cfg?.orderNoteEnabled),
   });
+  const shippingQuote = checkout.quote;
+  const vatLine = vatNote(store?.branding, "cart");
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -349,29 +354,52 @@ export default function BeautyKlubCartDrawer() {
             <strong>{money(subtotal)}</strong>
           </div>
           {discount && grandTotal !== subtotal ? (
-            <>
-              <div className="bk-subtotal bk-discount-line">
-                <span>
-                  {str(s.discountLineLabel)} ({discount.code})
-                </span>
-                <span>-{money(subtotal - grandTotal)}</span>
-              </div>
-              <div className="bk-subtotal">
-                <strong>{str(s.totalLabel)}</strong>
-                <strong>{money(grandTotal)}</strong>
-              </div>
-            </>
+            <div className="bk-subtotal bk-discount-line">
+              <span>
+                {str(s.discountLineLabel)} ({discount.code})
+              </span>
+              <span>-{money(subtotal - grandTotal)}</span>
+            </div>
+          ) : null}
+          {!isPreview ? <DeliveryPicker checkout={checkout} money={money} className="bk-delivery" /> : null}
+          {!shippingQuote.nothingToShip && checkout.selected && shippingQuote.settled ? (
+            <div className="bk-subtotal bk-discount-line" data-testid="drawer-delivery-line">
+              <span>Delivery</span>
+              <span>{checkout.shippingAmount > 0 ? money(checkout.shippingAmount) : "Free"}</span>
+            </div>
+          ) : null}
+          {(discount && grandTotal !== subtotal) || checkout.selected || !isPreview ? (
+            <div className="bk-subtotal">
+              <strong>{str(s.totalLabel)}</strong>
+              <strong data-testid="drawer-total">
+                {!shippingQuote.settled && !isPreview
+                  ? "Calculating..."
+                  : money(checkout.selected || shippingQuote.nothingToShip ? checkout.grandTotal : grandTotal)}
+              </strong>
+            </div>
+          ) : null}
+          {vatLine ? (
+            <div
+              data-testid="drawer-vat-note"
+              style={{ fontSize: 12, margin: "4px 0 8px", color: "color-mix(in srgb, var(--pc-text) 78%, transparent)" }}
+            >
+              {vatLine}
+            </div>
+          ) : null}
+          {checkout.error ? (
+            <div role="alert" data-testid="drawer-checkout-error" style={{ fontSize: 12, fontWeight: 600, margin: "6px 0" }}>
+              {checkout.error}
+            </div>
           ) : null}
           {s.note ? <p>{str(s.note)}</p> : null}
           <button
             type="button"
             className="bk-black-button bk-checkout"
-            disabled={Boolean(isPreview) || items.length === 0}
-            onClick={() => {
-              if (!isPreview) window.location.href = getStoreLink("/checkout");
-            }}
+            disabled={Boolean(isPreview) || items.length === 0 || !checkout.canPay}
+            aria-busy={checkout.paying}
+            onClick={() => void checkout.pay()}
           >
-            {isPreview ? str(s.previewCheckoutLabel) : str(s.checkoutLabel)} <Icon name="right" />
+            {isPreview ? str(s.previewCheckoutLabel) : checkout.paying ? "Going to payment..." : str(s.checkoutLabel)} <Icon name="right" />
           </button>
           <button
             type="button"

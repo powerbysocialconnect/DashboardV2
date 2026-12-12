@@ -1,0 +1,150 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { buildCheckoutBody, startCheckout, CHECKOUT_FALLBACK_MESSAGE } from "../lib/commerce/startCheckout";
+import { deliveryChoiceNeeded } from "../lib/shipping/deliveryChoice";
+import { postcodeCountries, quoteShipping, shippingCountries } from "../lib/shipping/quote";
+import { orderAddressFromSession } from "../lib/orders/stripeOrderAddress";
+
+const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
+
+const ITEM = { id: "l1", product_id: "11111111-1111-4111-8111-111111111111", quantity: 2, price: 10, variant_id: null } as any;
+const BASE = {
+  storeId: "store-1",
+  subdomain: "demo",
+  origin: "http://localhost:5432",
+  items: [ITEM],
+  expectedSubtotal: 20,
+  expectedDiscount: 0,
+};
+const reply = (status: number, body: unknown) => (async () => ({ status, json: async () => body })) as any;
+
+test("the request carries the chosen delivery option, country and postcode, and comes back to the cart", () => {
+  const body: any = buildCheckoutBody({ ...BASE, country: "gb", postcode: " SW1A 1AA ", shippingRateId: "rate-2", orderNote: "Leave at door", discountCode: "SAVE" });
+  assert.equal(body.shipping_rate_id, "rate-2");
+  assert.deepEqual(body.shipping_address, { country: "GB", postcode: "SW1A 1AA" });
+  assert.equal(body.order_note, "Leave at door");
+  assert.equal(body.discount_code, "SAVE");
+  assert.equal(body.expected_subtotal, 20);
+  assert.equal(body.items.length, 1);
+  assert.equal(body.success_url, "http://localhost:5432/store/demo/success?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(body.cancel_url, "http://localhost:5432/store/demo/cart");
+});
+
+test("a bag with nothing to ship sends no destination and no delivery option", () => {
+  const body: any = buildCheckoutBody({ ...BASE, country: null, shippingRateId: null });
+  assert.equal("shipping_address" in body, false);
+  assert.equal("shipping_rate_id" in body, false);
+});
+
+test("Stripe link, changed price, paused store, server error and no network all end in a clear result", async () => {
+  assert.deepEqual(await startCheckout(BASE, reply(200, { url: "https://checkout.stripe.com/c/x" })), { kind: "redirect", url: "https://checkout.stripe.com/c/x" });
+  const changed = await startCheckout(BASE, reply(409, { error: { code: "PRICE_CHANGED", subtotal: 22 } }));
+  assert.equal(changed.kind, "price_changed");
+  const paused = await startCheckout(BASE, reply(403, { error: { code: "CHECKOUT_PAUSED", message: "Checkout is temporarily paused for this store." } }));
+  assert.deepEqual(paused, { kind: "error", message: "Checkout is temporarily paused for this store." });
+  const bad = await startCheckout(BASE, reply(400, { error: { code: "SHIPPING_RATE_INVALID", message: "That delivery option is no longer available." } }));
+  assert.deepEqual(bad, { kind: "error", message: "That delivery option is no longer available." });
+  const nothing = await startCheckout(BASE, reply(500, {}));
+  assert.deepEqual(nothing, { kind: "error", message: CHECKOUT_FALLBACK_MESSAGE });
+  const offline = await startCheckout(BASE, (async () => { throw new Error("offline"); }) as any);
+  assert.deepEqual(offline, { kind: "error", message: CHECKOUT_FALLBACK_MESSAGE });
+});
+
+test("a 100% code still goes to Stripe (the server decides there is nothing to pay)", async () => {
+  const sent: any[] = [];
+  const f = (async (_u: string, init: any) => { sent.push(JSON.parse(init.body)); return { status: 200, json: async () => ({ url: "https://checkout.stripe.com/c/free" }) }; }) as any;
+  const r = await startCheckout({ ...BASE, discountCode: "FREE100", expectedDiscount: 20 }, f);
+  assert.equal(r.kind, "redirect");
+  assert.equal(sent[0].expected_discount, 20);
+  assert.equal(sent[0].discount_code, "FREE100");
+});
+
+const OK = (over: Record<string, unknown> = {}) => ({
+  ok: true,
+  options: [{ rateId: "a" }],
+  countries: ["GB"],
+  postcodeCountries: [],
+  dest: { country: "GB" },
+  ...over,
+});
+
+test("Buy now goes straight to Stripe only when there is nothing to choose", () => {
+  assert.equal(deliveryChoiceNeeded(OK()), false); // one rate, one country
+  assert.equal(deliveryChoiceNeeded({ ok: false, reason: "nothing_to_ship" }), false); // digital only
+  assert.equal(deliveryChoiceNeeded(OK({ options: [{ rateId: "a" }, { rateId: "b" }] })), true); // several rates
+  assert.equal(deliveryChoiceNeeded(OK({ countries: ["GB", "FR"] })), true); // two countries
+  assert.equal(deliveryChoiceNeeded(OK({ postcodeCountries: ["GB"] })), true); // price depends on postcode
+  assert.equal(deliveryChoiceNeeded(OK({ postcodeCountries: ["IE"] })), false); // postcode zone elsewhere only
+  assert.equal(deliveryChoiceNeeded({ ok: false, reason: "no_zone" }), true); // no delivery to that country: show why
+  assert.equal(deliveryChoiceNeeded({ error: { code: "CHECKOUT_PAUSED" } } as any), true);
+  assert.equal(deliveryChoiceNeeded(null), true);
+});
+
+const rate = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id, kind: "flat", amount: 4, min_value: null, max_value: null, free_over_amount: null, estimated_days: null, pickup_location_id: null, active: true, position: 0, ...over });
+const zone = (id: string, countries: string[], rates: any[], postcode_patterns: string[] = []) => ({ id, name: id, countries, postcode_patterns, position: 0, rates });
+const line = { productId: "a", qty: 1, unitPrice: 20, weightKg: 1, requiresShipping: true, profileId: null };
+const quote = (profiles: any[], dest: any, lines: any[] = [line]) => quoteShipping({ lines, discountedSubtotal: 20, dest, profiles, freeShippingCoupon: null });
+
+test("delivery cases the bag has to cope with", () => {
+  // one rate
+  const one = [{ id: "p", is_default: true, zones: [zone("uk", ["GB"], [rate("std")])] }];
+  assert.equal((quote(one, { country: "GB" }) as any).options.length, 1);
+  // several rates, cheapest first, with a pickup option at no charge
+  const many = [{ id: "p", is_default: true, zones: [zone("uk", ["GB"], [rate("exp", { amount: 9 }), rate("std"), rate("pick", { kind: "pickup", amount: 0 })])] }];
+  const q: any = quote(many, { country: "GB" });
+  assert.deepEqual(q.options.map((o: any) => [o.rateId, o.amount]), [["pick", 0], ["std", 4], ["exp", 9]]);
+  // two countries, different prices
+  const two = [{ id: "p", is_default: true, zones: [zone("uk", ["GB"], [rate("uk", { amount: 4 })]), zone("eu", ["FR"], [rate("eu", { amount: 12 })])] }];
+  assert.deepEqual(shippingCountries(two as any), ["FR", "GB"]);
+  assert.equal((quote(two, { country: "GB" }) as any).options[0].amount, 4);
+  assert.equal((quote(two, { country: "FR" }) as any).options[0].amount, 12);
+  // no delivery to that country
+  assert.deepEqual(quote(two, { country: "US" }), { ok: false, reason: "no_zone" });
+  // digital only
+  assert.deepEqual(quote(one, { country: "GB" }, [{ ...line, requiresShipping: false }]), { ok: false, reason: "nothing_to_ship" });
+  // postcode decides the price: the picker asks for it only for that country
+  const pc = [{ id: "p", is_default: true, zones: [zone("isles", ["GB"], [rate("isles", { amount: 15 })], ["IV", "KW"]), zone("uk", ["GB"], [rate("std")]), zone("ie", ["IE"], [rate("ie", { amount: 8 })])] }];
+  assert.deepEqual(postcodeCountries(pc as any), ["GB"]);
+  assert.equal((quote(pc, { country: "GB", postcode: "IV1 1AA" }) as any).options[0].amount, 15);
+  assert.equal((quote(pc, { country: "GB", postcode: "SW1A 1AA" }) as any).options[0].amount, 4);
+});
+
+test("the quote answer says which countries need a postcode, and nothing existing changed", () => {
+  const route = read("app/api/headless/stores/[id]/shipping-quote/route.ts");
+  assert.equal((route.match(/postcodeCountries: postcodeNeeded/g) || []).length, 3);
+  for (const key of ["ok: true", "options: quote.options", "freeShipping: quote.freeShipping", "countries,", "dest: destination", "storeCountry,"]) assert.ok(route.includes(key), key);
+});
+
+test("both drawers and the cart page pay through the shared hook and never go to /checkout", () => {
+  for (const f of ["components/themes/shared/CartDrawer.tsx", "themes/beauty-klub/CartDrawer.tsx", "app/store/[subdomain]/cart/CartPageClient.tsx"]) {
+    const src = read(f);
+    assert.match(src, /useDrawerCheckout\(/, f);
+    assert.match(src, /<DeliveryPicker/, f);
+    assert.doesNotMatch(src, /["'`]\/checkout["'`]/, f);
+  }
+  assert.doesNotMatch(read("app/store/[subdomain]/product/[id]/ProductActions.tsx"), /["'`]\/checkout["'`]/);
+});
+
+test("pay is guarded: one press, preview, paused, no price check, no settled quote, no postcode", () => {
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /payingRef\.current/);
+  for (const g of ["paused ||", "Boolean(opts.isPreview)", "!pricesConfirmed", "!quote.settled", "postcodeMissing"]) assert.ok(hook.includes(g), g);
+  assert.match(hook, /shippingRateId: quote\.nothingToShip \? null : selected\?\.rateId/);
+  assert.match(read("components/themes/shared/CartDrawer.tsx"), /"Preview only"/);
+});
+
+test("order record: delivery orders keep the shipping address and recipient, pickup keeps billing, phone only if given", () => {
+  const addr = { line1: "1 High St", city: "London", postal_code: "N1 1AA", country: "GB" };
+  const delivery = orderAddressFromSession({ shipping_details: { name: "Sam Ship", address: addr }, customer_details: { name: "Pat Pay", email: "p@example.com", phone: "+447000000000", address: { ...addr, line1: "Billing Rd" } } });
+  assert.equal(delivery?.line1, "1 High St");
+  assert.equal(delivery?.name, "Sam Ship");
+  assert.equal(delivery?.phone, "+447000000000");
+  const pickup = orderAddressFromSession({ customer_details: { name: "Pat Pay", address: { ...addr, line1: "Billing Rd" } } });
+  assert.equal(pickup?.line1, "Billing Rd");
+  assert.equal(pickup?.name, "Pat Pay");
+  assert.equal("phone" in (pickup as object), false);
+  assert.equal(orderAddressFromSession({ customer_details: { email: "p@example.com" } }), null);
+  assert.match(read("app/api/webhooks/stripe/route.ts"), /orderAddressFromSession\(fullSession/);
+});

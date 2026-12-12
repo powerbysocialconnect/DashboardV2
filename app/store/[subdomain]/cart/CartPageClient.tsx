@@ -6,18 +6,16 @@ import { useParams, useRouter } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
+import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_STORE_SELECT } from "@/lib/stores/publicStoreFields";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { ShoppingBag, X, Minus, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
-import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
-import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
+import DeliveryPicker from "@/components/themes/shared/DeliveryPicker";
 import { vatNote } from "@/lib/stores/brandSettings";
-import { readErrorMessage } from "@/lib/apiErrorMessage";
 
 /**
  * CART CONTENT COMPONENT
@@ -32,17 +30,14 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
 
   const [isApplyingCode, setIsApplyingCode] = useState(false);
-  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [showPromoInput, setShowPromoInput] = useState(false);
 
-  // Estimate for the store's default destination; checkout charges the same engine's price.
-  // Shoppers pick where to ship before paying, so Stripe is locked to a country we quoted.
-  const [shipCountry, setShipCountry] = useState<string>("");
-  const quote = useShippingQuote({ storeId: store?.id, items, country: shipCountry || null, discountCode: discountApplies ? discount?.code || null : null });
-  const quotedCountry = shipCountry || quote.destCountry || "";
-  const cheapestShipping = quote.options[0]?.amount || 0;
-  const finalTotal = total + cheapestShipping;
+  // Delivery choice, total and pay button are shared with the cart drawers (same quote, same request).
+  const checkout = useDrawerCheckout({ store, subdomain, open: true, orderNoteOn });
+  const quote = checkout.quote;
+  const finalTotal = checkout.grandTotal;
+  const isCheckoutLoading = checkout.paying;
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim() || !store) return;
@@ -54,50 +49,6 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
       setShowPromoInput(false);
     } else {
       toast.error(result.message);
-    }
-  };
-
-  const handleProcessOrder = async () => {
-    if (items.length === 0 || !store || !pricesConfirmed || !quote.settled) return;
-    setIsCheckoutLoading(true);
-    const sentItems = items;
-
-    try {
-      const response = await fetch(`/api/headless/stores/${store.id}/checkout`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((item) => toCheckoutItem(item as any)),
-          order_note: orderNoteOn ? orderNote || null : null,
-          discount_code: discountApplies ? discount?.code || null : null,
-          expected_subtotal: subtotal,
-          expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
-          ...(quotedCountry ? { shipping_address: { country: quotedCountry, postcode: null } } : {}),
-          success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${window.location.origin}/store/${subdomain}/cart`,
-        }),
-      });
-
-      const data = await response.json();
-      if (response.status === 409 && data?.error?.code === "PRICE_CHANGED") {
-        // The server priced the bag differently: show the new total and wait for another press.
-        applyServerPrices(sentItems, data.error, {
-          silentMessage: "Your total has been updated. Check it, then pay again.",
-        });
-        setIsCheckoutLoading(false);
-        // Phone: the notice sits at the top of the page, so bring it into view and focus it.
-        setTimeout(focusPriceCheckNotice, 60);
-        return;
-      }
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        toast.error(readErrorMessage(data, "Failed to initiate checkout"));
-        setIsCheckoutLoading(false);
-      }
-    } catch (err) {
-      toast.error("An error occurred. Please try again.");
-      setIsCheckoutLoading(false);
     }
   };
 
@@ -277,26 +228,14 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                         <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Subtotal</span>
                         <span className="text-[var(--pc-text)] font-bold tabular-nums">{formatPrice(subtotal, store.currency || 'GBP')}</span>
                       </div>
-                      {quote.countries.length > 0 && !quote.nothingToShip && (
-                        <div className="flex justify-between items-center gap-4 text-[14px]">
-                          <label htmlFor="pc-cart-ship-to" className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium shrink-0">Ship to</label>
-                          <ShipToCountrySelect
-                            id="pc-cart-ship-to"
-                            countries={quote.countries}
-                            value={quotedCountry}
-                            onChange={setShipCountry}
-                            className="min-h-[44px] max-w-[60%] bg-transparent text-right font-bold text-[var(--pc-text)] outline-none cursor-pointer"
-                          />
+                      <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, store.currency || 'GBP')} />
+                      {!quote.nothingToShip && (
+                        <div className="flex justify-between items-center text-[14px]">
+                          <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Delivery</span>
+                          <span className="text-[var(--pc-text)] font-bold tabular-nums" data-testid="cart-delivery-amount">
+                            {!quote.settled ? "Calculating..." : checkout.selected ? (checkout.shippingAmount > 0 ? formatPrice(checkout.shippingAmount, store.currency || 'GBP') : "FREE") : "—"}
+                          </span>
                         </div>
-                      )}
-                      <div className="flex justify-between items-center text-[14px]">
-                        <span className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] font-medium">Estimated delivery costs</span>
-                        <span className="text-[var(--pc-text)] font-bold tabular-nums">
-                          {!quote.settled ? "Calculating..." : quote.error ? "—" : quote.options.length > 0 ? (cheapestShipping > 0 ? formatPrice(cheapestShipping, store.currency || 'GBP') : "FREE") : quote.nothingToShip ? "FREE" : "—"}
-                        </span>
-                      </div>
-                      {quote.error && (
-                        <p role="alert" className="text-[13px] font-semibold text-red-600">{quote.error}</p>
                       )}
                       {discount && discountApplies && subtotal - total > 0 && (
                         <div className="flex justify-between items-center text-[14px] text-green-600">
@@ -320,9 +259,12 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     {orderNoteOn && (
                       <OrderNoteField label={orderNoteLabel} value={orderNote} onChange={setOrderNote} />
                     )}
+                    {checkout.error && (
+                      <p role="alert" className="text-[13px] font-semibold text-red-700" data-testid="cart-checkout-error">{checkout.error}</p>
+                    )}
                     <button
-                      onClick={handleProcessOrder}
-                      disabled={isCheckoutLoading || !pricesConfirmed || !quote.settled}
+                      onClick={() => void checkout.pay()}
+                      disabled={!checkout.canPay}
                       className="w-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] py-5 text-[12px] font-black uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
                     >
                       {isCheckoutLoading && <Loader2 className="w-4 h-4 animate-spin" />}

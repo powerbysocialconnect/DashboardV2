@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
@@ -288,7 +289,7 @@ async function handleCheckoutCompleted(
   });
 
   // 5. Extract Best Available Address
-  const addressObj = fullSession.shipping_details?.address || fullSession.customer_details?.address || null;
+  const addressObj = orderAddressFromSession(fullSession as any);
 
   // 6. Resolve or Create Customer if missing
   let customerId = metadata.customer_id || null;

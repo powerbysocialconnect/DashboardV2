@@ -10,6 +10,9 @@ import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
 import { cartLineId } from "@/lib/commerce/cartLine";
+import { startCheckout } from "@/lib/commerce/startCheckout";
+import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { deliveryChoiceNeeded } from "@/lib/shipping/deliveryChoice";
 import ProductModifiers, { type ModifierValues } from "@/components/themes/shared/ProductModifiers";
 
 interface ProductActionsProps {
@@ -50,7 +53,8 @@ export default function ProductActions({
   const router = useRouter();
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
-  const { addItem } = useCart();
+  const { items, addItem, subtotal, total, discount, discountApplies, orderNote } = useCart();
+  const [buyNowLine, setBuyNowLine] = useState<string | null>(null);
   const { openCart } = useUI();
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
@@ -121,11 +125,69 @@ export default function ProductActions({
     }, 300);
   };
 
+  // "Buy now" adds the item, then goes straight to Stripe when there is no delivery choice to make
+  // (one option, one country, no postcode needed, or nothing to ship). Otherwise the bag opens so
+  // the shopper chooses first. Any problem along the way also opens the bag, which explains it.
+  const showBag = () => {
+    if (cartType === "page") router.push(getStoreLink("/cart"));
+    else openCart();
+  };
+
   const handleBuyNow = () => {
     if (isDisabled || ctx?.isPreview) return;
     if (!addSelectionToCart()) return;
-    router.push(getStoreLink("/checkout"));
+    if (!resolvedModifiers.ok) return;
+    setIsAdding(true);
+    setBuyNowLine(cartLineId(product.id, selectedVariant?.id || null, resolvedModifiers.key));
   };
+
+  useEffect(() => {
+    if (!buyNowLine || !items.some((i) => i.id === buyNowLine)) return;
+    setBuyNowLine(null);
+    const storeId = ctx?.store?.id;
+    if (!storeId) {
+      setIsAdding(false);
+      showBag();
+      return;
+    }
+    (async () => {
+      try {
+        const res = await fetch(`/api/headless/stores/${storeId}/shipping-quote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((i) => toCheckoutItem(i as any)),
+            discount_code: discountApplies ? discount?.code || null : null,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!deliveryChoiceNeeded(data)) {
+          const result = await startCheckout({
+            storeId,
+            subdomain: ctx?.subdomain || "",
+            origin: window.location.origin,
+            items: items as any,
+            orderNote: ctx?.cartDrawerConfig?.orderNoteEnabled ? orderNote || null : null,
+            discountCode: discountApplies ? discount?.code || null : null,
+            expectedSubtotal: subtotal,
+            expectedDiscount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
+            country: data?.ok ? data.dest?.country : null,
+            postcode: null,
+            shippingRateId: data?.ok ? data.options?.[0]?.rateId : null,
+          });
+          if (result.kind === "redirect") {
+            window.location.href = result.url;
+            return;
+          }
+        }
+      } catch {
+        // fall through to the bag
+      }
+      setIsAdding(false);
+      showBag();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buyNowLine, items]);
 
   const selectedLabel = (() => {
     const displaySelections =

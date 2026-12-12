@@ -282,7 +282,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
 
   const addr = order.address as Record<string, string | undefined> | null;
   const addressLines = addr
-    ? [addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country].filter(
+    ? [addr.name, addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country, addr.phone].filter(
         Boolean
       )
     : [];

@@ -53,10 +53,10 @@ test("the server checks store ownership before saving", () => {
 
 test("cart, checkout and the product hint have no hard-coded VAT words", () => {
   const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
-  const checkout = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.ok(!/>\s*(Including VAT|Inc\. VAT)\s*</.test(cart + checkout));
+  const drawers = read("components/themes/shared/CartDrawer.tsx") + read("themes/beauty-klub/CartDrawer.tsx");
+  assert.ok(!/>\s*(Including VAT|Inc\. VAT)\s*</.test(cart + drawers));
   assert.ok(cart.includes('vatNote(store?.branding, "cart")'));
-  assert.ok(checkout.includes('vatNote(store?.branding, "checkout")'));
+  assert.ok(drawers.includes('vatNote(ctx?.store?.branding, "cart")') && drawers.includes('vatNote(store?.branding, "cart")'));
   const fields = read("components/dashboard/products/ProductFieldsCards.tsx");
   assert.ok(fields.includes("pricesIncludeVat ?"));
   assert.ok(!/Stored for your records\. Prices are shown including VAT\./.test(fields));
@@ -69,10 +69,14 @@ test("the store page reads branding so the setting reaches the cart and checkout
 test("the VAT lines use the readable theme text mix, not a fixed grey", () => {
   for (const [file, id] of [
     ["app/store/[subdomain]/cart/CartPageClient.tsx", "cart-vat-note"],
-    ["app/store/[subdomain]/checkout/CheckoutPageClient.tsx", "checkout-vat-note"],
+    ["components/themes/shared/CartDrawer.tsx", "drawer-vat-note"],
+    ["themes/beauty-klub/CartDrawer.tsx", "drawer-vat-note"],
   ]) {
-    const line = read(file).split(/\r?\n/).find((l) => l.includes(`data-testid="${id}"`)) ?? "";
-    assert.ok(line.includes("color-mix(in_srgb,var(--pc-text)_78%,transparent)"), id);
-    assert.ok(!/text-gray-\d+/.test(line), id);
+    const lines = read(file).split(/\r?\n/);
+    const at = lines.findIndex((l) => l.includes(`data-testid="${id}"`));
+    assert.ok(at >= 0, `${file} has ${id}`);
+    const block = lines.slice(at, at + 4).join("\n");
+    assert.ok(/color-mix\(in[_ ]srgb,\s*var\(--pc-text\)[_ ]78%,\s*transparent\)/.test(block), file);
+    assert.ok(!/text-gray-\d+/.test(block), file);
   }
 });

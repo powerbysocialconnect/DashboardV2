@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 // Regression: the cart and checkout pages must take the store's theme from the server,
@@ -10,14 +10,9 @@ const root = process.cwd();
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8").replace(/\r\n/g, "\n");
 
 const cartPage = read("app/store/[subdomain]/cart/page.tsx");
-const checkoutPage = read("app/store/[subdomain]/checkout/page.tsx");
 const cartClient = read("app/store/[subdomain]/cart/CartPageClient.tsx");
-const checkoutClient = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
 
-for (const [name, page, client] of [
-  ["cart", cartPage, cartClient],
-  ["checkout", checkoutPage, checkoutClient],
-] as const) {
+for (const [name, page, client] of [["cart", cartPage, cartClient]] as const) {
   test(`${name} page reads the full storefront catalog on the server and passes the shell down`, () => {
     assert.match(page, /getStorefrontShell\(subdomain\)/);
     assert.doesNotMatch(page, /getStorefrontCatalog/);
@@ -37,9 +32,16 @@ for (const [name, page, client] of [
   });
 }
 
-test("checkout still shows the paused message for a paused-checkout store", () => {
-  assert.match(checkoutClient, /store\.public_status === "paused_checkout"/);
-  assert.match(checkoutClient, /Checkout is temporarily paused/);
+test("the old checkout address only redirects to the cart page", () => {
+  const redirectPage = read("app/store/[subdomain]/checkout/page.tsx");
+  assert.match(redirectPage, /redirect\(`\/store\/\$\{subdomain\}\/cart`\)/);
+  assert.equal(existsSync(path.join(root, "app/store/[subdomain]/checkout/CheckoutPageClient.tsx")), false);
+});
+
+test("a paused-checkout store gets a clear message in the bag instead of a payment attempt", () => {
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /public_status === "paused_checkout"/);
+  assert.match(hook, /Checkout is temporarily paused for this store\./);
 });
 
 // Regression: cart and checkout must not count as storefront page views. The catalog read
@@ -57,7 +59,7 @@ test("the shell read records no page view and does not load the product list", (
   assert.doesNotMatch(shellResolverFn, /limit\(200\)/);
 });
 
-for (const [name, page] of [["cart", cartPage], ["checkout", checkoutPage]] as const) {
+for (const [name, page] of [["cart", cartPage]] as const) {
   test(`${name} page records nothing: no catalog read, no page-view call`, () => {
     assert.doesNotMatch(page, /getStorefrontCatalog/);
     assert.doesNotMatch(page, /recordStorefrontPageView/);
@@ -66,7 +68,7 @@ for (const [name, page] of [["cart", cartPage], ["checkout", checkoutPage]] as c
 }
 
 test("cart and checkout take text colour from the theme, not hard-coded black", () => {
-  for (const client of [cartClient, checkoutClient]) {
+  for (const client of [cartClient]) {
     assert.doesNotMatch(client, /\btext-black\b/);
     assert.doesNotMatch(client, /\btext-gray-900\b/);
   }
@@ -86,17 +88,11 @@ test("shell hides dead and Sale menu links through the same helper as the full s
 });
 
 test("cart and checkout use theme surface tokens, not light or black fills", () => {
-  for (const client of [cartClient, checkoutClient]) {
+  for (const client of [cartClient]) {
     assert.doesNotMatch(client, /\bbg-gray-50/);
     assert.doesNotMatch(client, /\bbg-white\b/);
     assert.doesNotMatch(client, /\bbg-black\b/);
     assert.doesNotMatch(client, /\bborder-black\b/);
     assert.doesNotMatch(client, /\btext-white\b/);
   }
-});
-
-test("checkout empty bag and product image use the same placeholder and page background as cart", () => {
-  assert.doesNotMatch(checkoutClient, /bg-white min-h-screen/);
-  assert.match(checkoutClient, /<ShoppingBag className="w-5 h-5" \/>/);
-  assert.match(checkoutClient, /\{item\.image \? \(\s*<img src=\{item\.image\}/);
 });

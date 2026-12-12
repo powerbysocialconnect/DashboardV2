@@ -124,15 +124,21 @@ test("cart state: one request per opening, no made-up price, gated payment", () 
   assert.doesNotMatch(fail.slice(0, 300), /setItems/);
 });
 
-test("cart page and checkout page: pay waits for a confirmed price and handles PRICE_CHANGED", () => {
-  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    const src = read(f);
-    assert.match(src, /usePriceCheckOnOpen\(\)/, f);
-    assert.match(src, /<PriceCheckNotice/, f);
-    assert.match(src, /!pricesConfirmed/, f);
-    assert.match(src, /expected_subtotal: subtotal/, f);
-    assert.match(src, /PRICE_CHANGED[\s\S]{0,200}applyServerPrices[\s\S]{0,500}setIsCheckoutLoading\(false\)/, f);
+test("cart page and both drawers pay through one hook: pay waits for a confirmed price and handles PRICE_CHANGED", () => {
+  const page = read("app/store/[subdomain]/cart/CartPageClient.tsx");
+  assert.match(page, /usePriceCheckOnOpen\(\)/);
+  assert.match(page, /<PriceCheckNotice/);
+  assert.match(page, /checkout\.pay\(\)/);
+  for (const f of ["components/themes/shared/CartDrawer.tsx", "themes/beauty-klub/CartDrawer.tsx"]) {
+    assert.match(read(f), /checkout\.pay\(\)/, f);
   }
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /!pricesConfirmed/);
+  assert.match(hook, /expectedSubtotal: subtotal/);
+  assert.match(hook, /result\.kind === "price_changed"[\s\S]{0,200}applyServerPrices[\s\S]{0,500}setPaying\(false\)/);
+  const start = read("lib/commerce/startCheckout.ts");
+  assert.match(start, /expected_subtotal: input\.expectedSubtotal/);
+  assert.match(start, /response\.status === 409 && data\?\.error\?\.code === "PRICE_CHANGED"/);
 });
 
 test("both drawers check prices when opened and show the notice", () => {
@@ -207,9 +213,7 @@ test("checkout route: a changed discount amount answers 409 with the new numbers
   assert.match(src, /expected_discount: z\.number\(\)[^\n]*optional\(\)/);
   assert.match(src, /subtotalChanged\(expected_discount/);
   assert.match(src, /PRICE_CHANGED[\s\S]{0,500}discount,/);
-  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    assert.match(read(f), /expected_discount:/);
-  }
+  assert.match(read("lib/commerce/startCheckout.ts"), /expected_discount: input\.expectedDiscount/);
 });
 
 test("price request: ten second limit ends in the error state with Try again", () => {
@@ -237,18 +241,16 @@ test("notice names the product, offers Remove, and never shows a raw id message"
 });
 
 test("after a 409 the notice is scrolled into view and focused; no-photo lines get the bag placeholder", () => {
-  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    assert.match(read(f), /applyServerPrices\(sentItems, data\.error,[\s\S]{0,500}focusPriceCheckNotice/);
-  }
-  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.equal((co.match(/<img src=\{item\.image\}/g) || []).length, 2);
-  assert.equal((co.match(/\{item\.image \? \(/g) || []).length, 2);
+  assert.match(read("lib/commerce/useDrawerCheckout.ts"), /applyServerPrices\(sentItems, result\.error,[\s\S]{0,300}focusPriceCheckNotice/);
+  const co = read("app/store/[subdomain]/cart/CartPageClient.tsx");
+  assert.equal((co.match(/<img src=\{item\.image\}/g) || []).length, 1);
+  assert.equal((co.match(/\{item\.image \? \(/g) || []).length, 1);
 });
 
 test("bag size and a rejected code: quantity capped at 99, drawer follows discountApplies", () => {
   assert.match(read("packages/pixeo-theme-sdk/src/hooks/useCart.ts"), /MAX_LINE_QUANTITY = 99/);
   assert.match(read("components/themes/shared/CartDrawer.tsx"), /discount && discountApplies/);
-  assert.match(read("components/themes/shared/CartDrawer.tsx"), /discountApplies \? discount\?\.code/);
+  assert.match(read("lib/commerce/useDrawerCheckout.ts"), /discountApplies \? discount\?\.code/);
 });
 
 // What the page does: whole-penny line sums, the shared discountAmount, total = subtotal - off.
@@ -308,9 +310,7 @@ test("a 409 is never silent and the next press uses the store's amount", () => {
   const hook = read("packages/pixeo-theme-sdk/src/hooks/useCart.ts");
   assert.match(hook, /!changed && opts\?\.silentMessage/);
   assert.match(hook, /serverDiscountFor\.cents === cents\(subtotal\)/);
-  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    assert.match(read(f), /silentMessage: "Your total has been updated\. Check it, then pay again\."/);
-  }
+  assert.match(read("lib/commerce/useDrawerCheckout.ts"), /silentMessage: "Your total has been updated\. Check it, then pay again\."/);
 });
 
 test("bag: one item on two lines flags the line that does not fit, not another product", () => {
@@ -327,41 +327,34 @@ test("bag: one item on two lines flags the line that does not fit, not another p
   assert.equal(r.subtotal, 60);
 });
 
-test("checkout: the notice total includes delivery and a 100% code is not shown at full price", () => {
-  const src = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.match(src, /const finalTotal = total \+ shippingCost;/);
+test("the total in the bag includes the chosen delivery, the same sum Stripe charges", () => {
+  const src = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(src, /const grandTotal = Math\.round\(\(total \+ shippingAmount\) \* 100\) \/ 100;/);
 });
 
-test("409 notice shows no amount on cart or checkout; the page Total (with delivery) is the only number", () => {
-  for (const f of ["app/store/[subdomain]/cart/CartPageClient.tsx", "app/store/[subdomain]/checkout/CheckoutPageClient.tsx"]) {
-    const src = read(f);
-    assert.match(src, /silentMessage: "Your total has been updated\. Check it, then pay again\."/);
-    assert.doesNotMatch(src, /The total is now/);
+test("409 notice shows no amount on cart or drawers; the Total (with delivery) is the only number", () => {
+  for (const f of ["lib/commerce/useDrawerCheckout.ts", "app/store/[subdomain]/cart/CartPageClient.tsx"]) {
+    assert.doesNotMatch(read(f), /The total is now/);
   }
 });
 
 test("pay cannot be pressed on an old delivery quote, and a repriced bag asks for a fresh one", () => {
-  const hook = read("lib/shipping/useShippingQuote.ts");
-  assert.match(hook, /settled: doneFor === key && !state\.loading/);
-  assert.match(hook, /input\.items\.map\(\(i\) => i\.price/);
-  assert.match(hook, /\}, \[input\.storeId, input\.enabled, body, key\]\)/);
-  const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
-  assert.match(cart, /!quote\.settled\) return;/);
-  assert.match(cart, /disabled=\{isCheckoutLoading[^}]*!quote\.settled\}/);
-  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.match(co, /const shippingPending = !quote\.settled \|\|/);
-  assert.match(co, /shippingPending\) return;/);
-  assert.match(co, /disabled=\{isCheckoutLoading[^}]*shippingPending\}/);
+  const quoteHook = read("lib/shipping/useShippingQuote.ts");
+  assert.match(quoteHook, /settled: doneFor === key && !state\.loading/);
+  assert.match(quoteHook, /input\.items\.map\(\(i\) => i\.price/);
+  assert.match(quoteHook, /\}, \[input\.storeId, input\.enabled, body, key\]\)/);
+  const hook = read("lib/commerce/useDrawerCheckout.ts");
+  assert.match(hook, /!quote\.settled/);
+  assert.match(hook, /if \(blocked \|\| payingRef\.current/);
+  assert.match(read("app/store/[subdomain]/cart/CartPageClient.tsx"), /disabled=\{!checkout\.canPay\}/);
 });
 
-test("unsettled delivery quote: 'Calculating...' for delivery and Total on cart and checkout, never FREE or a total without delivery", () => {
+test("unsettled delivery quote: 'Calculating...' for delivery and Total on cart and drawers, never FREE or a total without delivery", () => {
   const cart = read("app/store/[subdomain]/cart/CartPageClient.tsx");
-  assert.match(cart, /!quote\.settled \? "Calculating\.\.\." : quote\.error \? "—"/);
-  assert.match(cart, /quote\.nothingToShip \? "FREE"/);
+  assert.match(cart, /!quote\.settled \? "Calculating\.\.\."/);
   assert.match(cart, /quote\.settled \? formatPrice\(finalTotal[^\n]*Calculating\.\.\./);
-  const co = read("app/store/[subdomain]/checkout/CheckoutPageClient.tsx");
-  assert.match(co, /shippingPending \? 'Calculating\.\.\.' : selectedShippingId/);
-  assert.match(co, /shippingPending \? <span[^\n]*Calculating\.\.\.[^\n]*: formatPrice\(finalTotal/);
+  assert.match(read("components/themes/shared/CartDrawer.tsx"), /!shippingQuote\.settled && !ctx\?\.isPreview\s*\? "Calculating\.\.\."/);
+  assert.match(read("themes/beauty-klub/CartDrawer.tsx"), /!shippingQuote\.settled && !isPreview\s*\? "Calculating\.\.\."/);
 });
 
 const rate = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id, kind: "flat", amount: 4, min_value: null, max_value: null, free_over_amount: null, estimated_days: null, pickup_location_id: null, active: true, position: 0, ...over });

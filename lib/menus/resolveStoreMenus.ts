@@ -259,14 +259,26 @@ export async function loadResolvedStoreMenus(
     const headerMenu = resolvedMenus.find((m) => m.location === "header");
     const footerMenus = resolvedMenus.filter((m) => m.location === "footer");
 
+    // A place that has no menu row yet keeps showing what the page flags show today,
+    // so creating only one menu never blanks the other place.
+    const legacy = !headerMenu || footerMenus.length === 0 ? await loadLegacyPageMenus(client, storeId) : null;
+
     return {
-      header: headerMenu?.items ?? [],
-      footer: footerMenus,
+      header: headerMenu ? headerMenu.items : legacy?.header ?? [],
+      footer: footerMenus.length > 0 ? footerMenus : legacy?.footer ?? [],
       source: "menus",
     };
   }
 
-  // Fallback to legacy store_pages show_in_header / show_in_footer flags
+  const legacy = await loadLegacyPageMenus(client, storeId);
+  return { header: legacy.header, footer: legacy.footer, source: "pages_fallback" };
+}
+
+/** What the store shows from the old page flags (show_in_header / show_in_footer), published pages only. */
+async function loadLegacyPageMenus(
+  client: SupabaseClient,
+  storeId: string
+): Promise<{ header: StoreMenuItem[]; footer: StoreMenu[] }> {
   const { data: pages } = await client
     .from("store_pages")
     .select("id, title, slug, show_in_header, show_in_footer, nav_order, footer_order")
@@ -330,7 +342,6 @@ export async function loadResolvedStoreMenus(
             },
           ]
         : [],
-    source: "pages_fallback",
   };
 }
 

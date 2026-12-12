@@ -127,12 +127,31 @@ export default function NavigationPage() {
       body: JSON.stringify({ title: location === "header" ? "Header menu" : "Footer menu", location }),
     });
     const json = await res.json().catch(() => ({}));
-    setCreating(null);
-    if (!res.ok) {
+    if (!res.ok || !json.menu?.id) {
+      setCreating(null);
       toast.error(json.error || "We could not create this menu.");
       return;
     }
-    await load(storeId, json.menu?.id ?? null);
+    // Start the new menu with the pages your store already shows there, so nothing disappears.
+    try {
+      const pagesRes = await fetch(`/api/dashboard/stores/${storeId}/pages`);
+      const pagesJson = pagesRes.ok ? await pagesRes.json() : { pages: [] };
+      const flag = location === "header" ? "show_in_header" : "show_in_footer";
+      const seed = ((pagesJson.pages || []) as any[])
+        .filter((p) => p[flag])
+        .map((p) => newDraftItem({ label: p.title, linkType: "page", targetId: p.id }));
+      if (seed.length > 0) {
+        await fetch(`/api/dashboard/stores/${storeId}/menus/${json.menu.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: json.menu.title, location, items: itemsToPayload(seed) }),
+        });
+      }
+    } catch {
+      // The empty menu is still created; the owner can add links by hand.
+    }
+    setCreating(null);
+    await load(storeId, json.menu.id);
   }
 
   // Everything that is in this menu already, so "add my pages" never makes doubles.

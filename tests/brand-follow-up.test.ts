@@ -84,8 +84,17 @@ test("broken logo or icon addresses show a placeholder and a plain message", () 
   assert.ok(readdirSync(new URL("../themes", import.meta.url)).length >= 9);
 });
 
-test("Themes page uses one Customise word, and the intro word links to the editor", () => {
-  const page = read("app/dashboard/theme/page.tsx");
+test("Themes page: one Your theme card, no duplicate buttons, no jargon box, gallery without the active theme", () => {
+  const page = read("app/dashboard/theme/page.tsx").replace(/\r/g, "");
   assert.ok(!page.includes("Customise sections"));
-  assert.ok(/href="\/dashboard\/theme\/editor"[^>]*>\s*Customise\s*<\/Link>/.test(page.replace(/\r/g, "")));
+  assert.ok(!page.includes("Preview Live Store"));
+  assert.ok(!page.includes("Active Theme Details"));
+  assert.ok(!page.includes("Design Tokens"));
+  assert.ok(!page.includes("Editable Sections"));
+  assert.ok(page.includes('data-testid="your-theme-card"'));
+  assert.ok(page.includes("View your store"));
+  assert.equal(page.split("Customise\n").length - 1, 1, "exactly one Customise button");
+  assert.ok(page.includes("Other themes"));
+  assert.ok(page.includes("allThemes.filter((t) => t.code !== activeThemeCode)"));
+  assert.ok(page.includes("getPageCount(otherThemes.length"));
 });

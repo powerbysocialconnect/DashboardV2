@@ -100,7 +100,7 @@ function resolveHelpTipKey(sectionId: string): string | null {
   }
   return null;
 }
-import { inferSectionZone, type EditorMode } from "@/lib/themes/fieldFiltering";
+import { inferSectionZone } from "@/lib/themes/fieldFiltering";
 
 type EditorSwitchPage = "home" | "product" | "cart";
 
@@ -248,7 +248,8 @@ export function ThemeEditor({
   // Page switcher: which storefront page the preview shows and which parts are listed.
   const [editorPage, setEditorPage] = useState<EditorSwitchPage>("home");
   // Simple shows the main fields only; Advanced shows the rest (contract 1.3).
-  const [editorMode, setEditorMode] = useState<EditorMode>("simple");
+  // Where a click in the preview points: part, repeater row and field. Opens them in the settings panel.
+  const [editorFocus, setEditorFocus] = useState<{ sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null>(null);
   // Undo / redo / discard. Pure reducer from lib/themes/useEditorHistory (contract 5.3).
   const [historyState, dispatchHistory] = useReducer(
     editorHistoryReducer,
@@ -295,6 +296,13 @@ export function ThemeEditor({
         const id = data.payload?.sectionId;
         if (typeof id === "string" && id.length > 0) {
           setSelectedSectionId(id);
+          setEditorFocus({
+            sectionId: id,
+            repeaterKey: typeof data.payload?.repeaterKey === "string" ? data.payload.repeaterKey : undefined,
+            blockIndex: typeof data.payload?.blockIndex === "number" ? data.payload.blockIndex : undefined,
+            fieldKey: typeof data.payload?.fieldKey === "string" ? data.payload.fieldKey : undefined,
+            nonce: Date.now(),
+          });
           clearMobileTimer();
           if (typeof window !== "undefined" && window.innerWidth < 1024) {
             // If the user clicked a plain text field, wait briefly so a double-click
@@ -1162,28 +1170,6 @@ export function ThemeEditor({
                     )}
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    role="group"
-                    aria-label="Settings detail"
-                    className="inline-flex rounded-md border p-0.5"
-                    data-testid="theme-editor-mode-toggle"
-                  >
-                    {(["simple", "advanced"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        aria-pressed={editorMode === m}
-                        onClick={() => setEditorMode(m)}
-                        className={`rounded px-2.5 py-1 text-xs ${
-                          editorMode === m ? "bg-secondary font-semibold" : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {m === "simple" ? "Simple" : "Advanced"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                 <SectionFieldGroup
                   section={activeSection}
                   values={sections[activeSection.id] || {}}
@@ -1192,7 +1178,8 @@ export function ThemeEditor({
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   tokenValues={tokenValuesWithDefaults}
-                  mode={editorMode}
+                  errorPaths={validationErrors.map((e) => e.path)}
+                  focus={editorFocus}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
                 <div className="border-t pt-3">
@@ -1674,6 +1661,8 @@ export function ThemeEditor({
                           uploadEndpoint={uploadEndpoint}
                           tokenValues={tokenValuesWithDefaults}
                           onReset={() => handleResetSection(section.id)}
+                          errorPaths={validationErrors.map((e) => e.path)}
+                          focus={editorFocus}
                           onChange={(key, val) =>
                             updateSectionField(section.id, key, val)
                           }

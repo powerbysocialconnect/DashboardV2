@@ -134,3 +134,54 @@ export function filterSectionFields(
     hiddenConditionalCount,
   };
 }
+
+/** Controls a part shows when it opens, the "Show this part" switch included. */
+export const MAX_VISIBLE_PART_CONTROLS = 6;
+
+/** Item fields a list row shows when open; the rest sit behind "More options". */
+export const MAX_VISIBLE_ROW_FIELDS = 4;
+
+/** Picture, link and text fields come before other item fields so the owner's core inputs stay on show. */
+const ROW_PRIORITY: Record<string, number> = { image: 0, url: 1, text: 2, textarea: 3, richtext: 3 };
+
+function rowPriority(field: ThemeFieldDefinition): number {
+  return ROW_PRIORITY[field.type] ?? 4;
+}
+
+/**
+ * Splits fields into the ones shown when a list row opens and the ones behind "More options".
+ * Simple fields come first (required fields always count as simple). Advanced fields go behind
+ * "More options". Picture, link and text fields are kept ahead of others before the cap is applied.
+ */
+export function splitRowFields(itemFields: ThemeFieldDefinition[]): {
+  main: ThemeFieldDefinition[];
+  more: ThemeFieldDefinition[];
+} {
+  const simple = itemFields.filter((f) => f.required || inferFieldLevel(f) === "simple");
+  const advanced = itemFields.filter((f) => !(f.required || inferFieldLevel(f) === "simple"));
+  const ordered = simple
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rowPriority(a.f) - rowPriority(b.f) || a.i - b.i)
+    .map((x) => x.f);
+  const main = ordered.slice(0, MAX_VISIBLE_ROW_FIELDS);
+  const overflow = ordered.slice(MAX_VISIBLE_ROW_FIELDS);
+  const more = itemFields.filter((f) => overflow.includes(f) || advanced.includes(f));
+  return { main: main.sort((a, b) => itemFields.indexOf(a) - itemFields.indexOf(b)), more };
+}
+
+/**
+ * Splits a part's visible fields into the controls that show on open (at most `capacity`)
+ * and the ones behind "More options". Required fields always show on open.
+ */
+export function splitPartFields(
+  visible: ThemeFieldDefinition[],
+  capacity: number = MAX_VISIBLE_PART_CONTROLS
+): { main: ThemeFieldDefinition[]; more: ThemeFieldDefinition[] } {
+  const simple = visible.filter((f) => f.required || inferFieldLevel(f) === "simple");
+  const advanced = visible.filter((f) => !(f.required || inferFieldLevel(f) === "simple"));
+  const head = simple.slice(0, Math.max(0, capacity));
+  // A required field never goes behind "More options", even past the cap.
+  const main = visible.filter((f) => head.includes(f) || (f.required && simple.includes(f)));
+  const more = visible.filter((f) => !main.includes(f) && (advanced.includes(f) || simple.includes(f)));
+  return { main, more };
+}

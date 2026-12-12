@@ -25,16 +25,30 @@ import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
 import { SAMPLE_CIRCLES_NOTICE, showSampleCirclesNotice } from "@/lib/theme-editor/sampleCirclesNotice";
-import { filterSectionFields, isOwnerHiddenField, type EditorMode } from "@/lib/themes/fieldFiltering";
+import {
+  MAX_VISIBLE_PART_CONTROLS,
+  isFieldVisibleByCondition,
+  filterSectionFields,
+  isOwnerHiddenField,
+  splitPartFields,
+  splitRowFields,
+  type EditorMode,
+} from "@/lib/themes/fieldFiltering";
 import {
   BUTTON_STYLE_OPTIONS,
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
 
+/** Path segments of a validation error, e.g. "sections.hero.cards[2].title" -> ["sections","hero","cards","2","title"]. */
+function pathSegments(path: string): string[] {
+  return path.split(/[.[\]/:]+/).filter(Boolean);
+}
+
 /**
  * A list field (repeater) shown as closed rows. Only one row is open at a time.
- * The main item fields (first four) show when a row opens; the rest sit behind "More options".
+ * The main item fields show when a row opens; the rest sit behind "More options".
+ * A row or "More options" with an error, or the row a preview click points at, opens by itself.
  */
 function RepeaterField({
   field,
@@ -46,6 +60,8 @@ function RepeaterField({
   productsEndpoint,
   uploadEndpoint,
   sectionId,
+  errorPaths = [],
+  focus = null,
 }: {
   field: ThemeFieldDefinition;
   items: Record<string, unknown>[];
@@ -56,9 +72,13 @@ function RepeaterField({
   productsEndpoint?: string;
   uploadEndpoint?: string;
   sectionId: string;
+  errorPaths?: string[];
+  focus?: { sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null;
 }) {
   const itemFields = field.itemFields ?? [];
   const maxItems = field.maxItems ?? 20;
+  const { main: mainFields, more: extraFields } = splitRowFields(itemFields);
+  const hasPicture = itemFields.some((sub) => sub.type === "image");
   const [openIndex, setOpenIndex] = React.useState<number | null>(null);
   const [moreOpen, setMoreOpen] = React.useState(false);
   const addedRef = React.useRef(false);
@@ -72,8 +92,33 @@ function RepeaterField({
     }
   }, [items.length]);
 
-  const mainFields = itemFields.slice(0, 4);
-  const extraFields = itemFields.slice(4);
+  // A preview click on this list opens its row and, if needed, "More options".
+  React.useEffect(() => {
+    if (!focus || focus.repeaterKey !== field.key) return;
+    if (typeof focus.blockIndex === "number") setOpenIndex(focus.blockIndex);
+    setMoreOpen(extraFields.some((sub) => sub.key === focus.fieldKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.nonce]);
+
+  // An error inside a closed row or closed "More options" opens it.
+  const rowsWithError = items
+    .map((_, idx) => idx)
+    .filter((idx) =>
+      errorPaths.some((p) => {
+        const s = pathSegments(p);
+        return s.includes(field.key) && s.includes(String(idx));
+      })
+    );
+  const moreHasError = extraFields.some((sub) =>
+    errorPaths.some((p) => pathSegments(p).includes(sub.key))
+  );
+  React.useEffect(() => {
+    if (rowsWithError.length > 0) setOpenIndex(rowsWithError[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rowsWithError.join(",")]);
+  React.useEffect(() => {
+    if (moreHasError) setMoreOpen(true);
+  }, [moreHasError]);
 
   const updateItem = (index: number, key: string, val: unknown) => {
     const updated = [...items];
@@ -92,7 +137,7 @@ function RepeaterField({
 
   const removeItem = (index: number) => {
     onChange(items.filter((_, i) => i !== index));
-    setOpenIndex(null);
+    setOpenIndex((cur) => (cur === index ? null : cur !== null && cur > index ? cur - 1 : cur));
     setMoreOpen(false);
   };
 
@@ -102,14 +147,16 @@ function RepeaterField({
     const updated = [...items];
     [updated[index], updated[target]] = [updated[target], updated[index]];
     onChange(updated);
-    setOpenIndex(target);
+    // Keep the open row open at its new place; a closed row stays closed.
+    setOpenIndex((cur) => (cur === index ? target : cur === target ? index : cur));
   };
 
   const titleOf = (item: Record<string, unknown>, idx: number) => {
     const text = itemFields.find(
       (sub) => (sub.type === "text" || sub.type === "textarea") && String(item[sub.key] ?? "").trim()
     );
-    return text ? String(item[text.key]).trim() : `Item ${idx + 1}`;
+    if (text) return String(item[text.key]).trim();
+    return `${hasPicture ? "Picture" : "Item"} ${idx + 1}`;
   };
 
   const picOf = (item: Record<string, unknown>) => {
@@ -152,6 +199,7 @@ function RepeaterField({
       {items.map((item, idx) => {
         const isOpen = openIndex === idx;
         const pic = picOf(item);
+        const name = titleOf(item, idx);
         const bodyId = `rep-${sectionId}-${field.key}-${idx}`;
         return (
           <div key={idx} className="rounded-lg border bg-background">
@@ -172,7 +220,7 @@ function RepeaterField({
                 ) : (
                   <span className="h-8 w-8 shrink-0 rounded bg-muted" aria-hidden="true" />
                 )}
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{titleOf(item, idx)}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
                 {isOpen ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 ) : (
@@ -186,7 +234,7 @@ function RepeaterField({
                 className="h-11 w-11 sm:h-8 sm:w-8"
                 onClick={() => move(idx, -1)}
                 disabled={idx === 0}
-                aria-label={`Move ${titleOf(item, idx)} up`}
+                aria-label={`Move ${name} up`}
               >
                 <ArrowUp className="h-4 w-4" />
               </Button>
@@ -197,7 +245,7 @@ function RepeaterField({
                 className="h-11 w-11 sm:h-8 sm:w-8"
                 onClick={() => move(idx, 1)}
                 disabled={idx === items.length - 1}
-                aria-label={`Move ${titleOf(item, idx)} down`}
+                aria-label={`Move ${name} down`}
               >
                 <ArrowDown className="h-4 w-4" />
               </Button>
@@ -207,7 +255,7 @@ function RepeaterField({
                 size="icon"
                 className="h-11 w-11 sm:h-8 sm:w-8"
                 onClick={() => removeItem(idx)}
-                aria-label={`Remove ${titleOf(item, idx)}`}
+                aria-label={`Remove ${name}`}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -612,8 +660,47 @@ export function TokenFieldGroup({
   );
 }
 
+/** Short fields that can sit side by side: colours, choices, numbers, button text and links. */
+function isPairableField(field: ThemeFieldDefinition): boolean {
+  if (field.type === "color" || field.type === "select" || field.type === "number" || field.type === "url") {
+    return true;
+  }
+  return field.type === "text" && /button|btn|label|cta/i.test(field.key);
+}
+
+/** Groups fields into rows: consecutive pairable fields share one row, everything else takes a full row. */
+function toFieldRows(fields: ThemeFieldDefinition[]): ThemeFieldDefinition[][] {
+  const rows: ThemeFieldDefinition[][] = [];
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i];
+    const next = fields[i + 1];
+    if (isPairableField(field) && next && isPairableField(next)) {
+      rows.push([field, next]);
+      i++;
+    } else {
+      rows.push([field]);
+    }
+  }
+  return rows;
+}
+
+/** Tracks whether the element is wide enough for two columns. Uses the panel's own width, not the window's. */
+function useTwoColumnFit(minWidth = 440) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [wide, setWide] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= minWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [minWidth]);
+  return { ref, wide };
+}
+
 /**
- * Renders all fields for a single section, including an optional enabled toggle.
+ * Renders all fields for one part. At most MAX_VISIBLE_PART_CONTROLS controls show on open;
+ * the rest sit behind one "More options" line. An error or a preview click opens the line.
  */
 export function SectionFieldGroup({
   section,
@@ -628,8 +715,8 @@ export function SectionFieldGroup({
   tokenValues,
   currency = "GBP",
   productsEndpoint,
-  editorMode = "advanced",
-  mode,
+  errorPaths = [],
+  focus = null,
 }: {
   section: ThemeSectionDefinition;
   values: Record<string, unknown>;
@@ -646,16 +733,20 @@ export function SectionFieldGroup({
   currency?: string;
   /** Owner product search endpoint for the picker. */
   productsEndpoint?: string;
+  /** Validation error paths; an error behind a closed line opens it. */
+  errorPaths?: string[];
+  /** A preview click target: opens its row and "More options" when needed. */
+  focus?: { sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null;
+  /** Accepted for the admin editor. Simple/Advanced no longer exists, so it is ignored. */
   editorMode?: EditorMode;
-  /** Alias for editorMode ("simple" hides advanced fields). */
   mode?: EditorMode;
 }) {
-  const activeMode = mode ?? editorMode;
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
     values.enabled !== undefined
       ? Boolean(values.enabled)
       : section.defaultEnabled !== false;
+  const { ref: panelRef, wide } = useTwoColumnFit();
 
   // The section's "Number of products", falling back to its default when unset.
   const limitField = section.fields.find((f) => f.key === "limit");
@@ -670,14 +761,121 @@ export function SectionFieldGroup({
   }
 
   const hasStoreNameField = section.fields.some(isOwnerHiddenField);
-  const filtered = filterSectionFields(
-    section.fields.filter((field) => shouldRenderField(field.key) && !isOwnerHiddenField(field)),
-    values,
-    activeMode
+  const visible = section.fields.filter(
+    (field) => shouldRenderField(field.key) && !isOwnerHiddenField(field) && isFieldVisibleByCondition(field, values)
   );
+  const { main, more } = splitPartFields(visible, MAX_VISIBLE_PART_CONTROLS - (showToggle ? 1 : 0));
+
+  const focusHere = focus && focus.sectionId === section.id ? focus : null;
+  const [moreOpen, setMoreOpen] = React.useState(false);
+
+  // An error or a preview click on a field behind "More options" opens the line.
+  const errorKey = errorPaths.join("|");
+  React.useEffect(() => {
+    const errorInMore = more.some((f) => errorPaths.some((p) => pathSegments(p).includes(f.key)));
+    const focusInMore =
+      !!focusHere && focusHere.repeaterKey === undefined && more.some((f) => f.key === focusHere.fieldKey);
+    if (errorInMore || focusInMore) setMoreOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorKey, focusHere?.nonce]);
+
+  function renderField(field: ThemeFieldDefinition) {
+    const hint = field.hint || field.helpText;
+    if (field.type === "boolean") {
+      return (
+        <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
+          <div className="min-w-0 flex-1 space-y-1">
+            <Label htmlFor={`sw-${section.id}-${field.key}`} className="text-sm font-medium">{field.label}</Label>
+            {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+          </div>
+          <Switch
+            id={`sw-${section.id}-${field.key}`}
+            aria-label={field.label}
+            className="shrink-0"
+            checked={Boolean(values[field.key] ?? field.defaultValue)}
+            onCheckedChange={(checked) => onChange(field.key, checked)}
+          />
+        </div>
+      );
+    }
+    if (field.type === "repeater") {
+      return (
+        <div key={field.key} className="space-y-1.5 mb-4">
+          <Label className="text-sm font-medium">{field.label}</Label>
+          {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+          <RepeaterField
+            field={field}
+            items={Array.isArray(values[field.key]) ? (values[field.key] as Record<string, unknown>[]) : []}
+            onChange={(v) => onChange(field.key, v)}
+            categories={categories}
+            products={products}
+            currency={currency}
+            productsEndpoint={productsEndpoint}
+            uploadEndpoint={uploadEndpoint}
+            sectionId={section.id}
+            errorPaths={errorPaths}
+            focus={focusHere}
+          />
+        </div>
+      );
+    }
+    return (
+      <div key={field.key} className="space-y-1.5 mb-4 min-w-0">
+        <Label className="text-sm font-medium">{field.label}</Label>
+        {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+        <FieldInput
+          field={field}
+          value={values[field.key] ?? field.defaultValue}
+          categories={categories}
+          products={products}
+          contextValues={values}
+          tokenValues={tokenValues}
+          uploadEndpoint={uploadEndpoint}
+          storeId={storeId}
+          sectionId={section.id}
+          currency={currency}
+          productsEndpoint={productsEndpoint}
+          pickerLimit={safePickerLimit}
+          onChange={(v) => onChange(field.key, v)}
+        />
+        {showSampleCirclesNotice(section, values, field.key, categoriesLoaded, categories.length) && (
+          <p
+            className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900"
+            data-testid="sample-circles-notice"
+            role="status"
+          >
+            {SAMPLE_CIRCLES_NOTICE}{" "}
+            <a
+              href="/dashboard/categories"
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
+            >
+              Add categories to your products
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            , or choose My own list.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function renderFieldList(fields: ThemeFieldDefinition[]) {
+    return toFieldRows(fields).map((row) =>
+      row.length === 2 && wide ? (
+        <div key={row[0].key} className="grid grid-cols-2 gap-x-3">
+          {renderField(row[0])}
+          {renderField(row[1])}
+        </div>
+      ) : (
+        row.map((field) => renderField(field))
+      )
+    );
+  }
 
   return (
-    <div className="space-y-4">
+    <div ref={panelRef} className="space-y-4 min-w-0">
       {showToggle && (
         <>
           <div className="flex items-center justify-between">
@@ -702,66 +900,30 @@ export function SectionFieldGroup({
             .
           </p>
         )}
-        {filtered.visible.map((field) => {
-          const hint = field.hint || field.helpText;
-          if (field.type === "boolean") {
-            return (
-              <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <Label htmlFor={`sw-${section.id}-${field.key}`} className="text-sm font-medium">{field.label}</Label>
-                  {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
-                </div>
-                <Switch
-                  id={`sw-${section.id}-${field.key}`}
-                  aria-label={field.label}
-                  className="shrink-0"
-                  checked={Boolean(values[field.key] ?? field.defaultValue)}
-                  onCheckedChange={(checked) => onChange(field.key, checked)}
-                />
-              </div>
-            );
-          }
-          return (
-            <div key={field.key} className="space-y-1.5 mb-4">
-              <Label className="text-sm font-medium">{field.label}</Label>
-              {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
-              <FieldInput
-                field={field}
-                value={values[field.key] ?? field.defaultValue}
-                categories={categories}
-                products={products}
-                contextValues={values}
-                tokenValues={tokenValues}
-                uploadEndpoint={uploadEndpoint}
-                storeId={storeId}
-                sectionId={section.id}
-                currency={currency}
-                productsEndpoint={productsEndpoint}
-                pickerLimit={safePickerLimit}
-                onChange={(v) => onChange(field.key, v)}
-              />
-              {showSampleCirclesNotice(section, values, field.key, categoriesLoaded, categories.length) && (
-                <p
-                  className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900"
-                  data-testid="sample-circles-notice"
-                  role="status"
-                >
-                  {SAMPLE_CIRCLES_NOTICE}{" "}
-                  <a
-                    href="/dashboard/categories"
-                    target="_blank"
-                    rel="noopener"
-                    className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-                  >
-                    Add categories to your products
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                  , or choose My own list.
-                </p>
+        {renderFieldList(main)}
+        {more.length > 0 && (
+          <div className="border-t pt-3">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-1 text-left text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-expanded={moreOpen}
+              aria-controls={`more-${section.id}`}
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              More options
+              {moreOpen ? (
+                <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
-            </div>
-          );
-        })}
+            </button>
+            {moreOpen && (
+              <div id={`more-${section.id}`} className="pt-3">
+                {renderFieldList(more)}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

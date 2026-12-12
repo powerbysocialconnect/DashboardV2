@@ -1,5 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
-import { getPlan, isTrialActive } from "./plans";
+import { isTrialActive } from "./plans";
 import { normalizePlanSlug, resolveStorePlan } from "./resolveStorePlan";
 import type { Store } from "@/types/database";
 
@@ -137,13 +137,26 @@ export async function checkProductLimit(
   storeId: string,
   planName: string | null
 ): Promise<PlanLimitCheck> {
-  const plan = getPlan(planName);
+  // Same rule as the insert trigger: admin override, then the store's plan, else no products.
+  const override = await getAdminOverrideSlug(supabase, storeId);
+  const { plan } = resolveStorePlan({ current_plan_name: override ?? planName });
+
+  if (!plan) {
+    return {
+      allowed: false,
+      code: "plan_limit",
+      limit: 0,
+      currentCount: 0,
+      maxAllowed: 0,
+      message: "Your shop doesn't have a plan that includes products yet. Contact us to choose a plan.",
+    };
+  }
 
   if (plan.maxProducts === null || plan.maxProducts === -1) {
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
   }
 
-  const { count, error } = await supabase
+  const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
     .eq("store_id", storeId);

@@ -41,7 +41,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
@@ -300,6 +300,12 @@ export default function ProductsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" className="min-h-11">
+            <Link href="/dashboard/import">
+              <Upload className="mr-2 h-4 w-4" />
+              Import products
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11">
             <Link href="/dashboard/products/attributes">Attributes</Link>
           </Button>
           {entitlements?.isAtLimit ? (
@@ -418,12 +424,20 @@ export default function ProductsPage() {
                   : "No products yet. Add your first product to get started."}
               </p>
               {!search && categoryFilter === "all" && statusFilter === "all" && (
-                <Button asChild className="mt-4">
-                  <Link href="/dashboard/products/new">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Product
-                  </Link>
-                </Button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Button asChild>
+                    <Link href="/dashboard/products/new">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Product
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href="/dashboard/import">
+                      <Upload className="mr-2 h-4 w-4" />
+                      Import products
+                    </Link>
+                  </Button>
+                </div>
               )}
             </div>
           ) : (

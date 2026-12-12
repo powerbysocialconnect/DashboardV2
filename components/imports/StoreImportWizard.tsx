@@ -14,9 +14,11 @@ import {
   Package,
   Palette,
   RotateCcw,
-  Store,
+  ShoppingBag,
+  ShoppingCart,
   Upload,
 } from "lucide-react";
+import { ui } from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +49,7 @@ const PLATFORM_CARDS: Array<{
   id: ImportSource;
   name: string;
   subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
   supportsLink: boolean;
   exportSteps: string[];
 }> = [
@@ -54,6 +57,7 @@ const PLATFORM_CARDS: Array<{
     id: "shopify",
     name: "Shopify",
     subtitle: "Paste your store link or upload your export file",
+    icon: ShoppingBag,
     supportsLink: true,
     exportSteps: [
       "Open your Shopify admin and click Products.",
@@ -65,6 +69,7 @@ const PLATFORM_CARDS: Array<{
     id: "woocommerce",
     name: "WooCommerce",
     subtitle: "Paste your store link or upload your export file",
+    icon: ShoppingCart,
     supportsLink: true,
     exportSteps: [
       "Open WordPress and go to Products > All Products.",
@@ -76,6 +81,7 @@ const PLATFORM_CARDS: Array<{
     id: "wix",
     name: "Wix",
     subtitle: "Upload your Wix product export file (.csv)",
+    icon: Globe,
     supportsLink: false,
     exportSteps: [
       "Open your Wix dashboard and go to Store Products > Products.",
@@ -87,6 +93,7 @@ const PLATFORM_CARDS: Array<{
     id: "csv",
     name: "Other / Spreadsheet",
     subtitle: "Upload a CSV file from Excel, Google Sheets, or another shop",
+    icon: FileSpreadsheet,
     supportsLink: false,
     exportSteps: [
       "Include columns for Name, Price, Description, Category, Image URL, Size, Colour, SKU, and Stock.",
@@ -254,15 +261,13 @@ export function StoreImportWizard({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Bring your products over
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="max-w-4xl space-y-8">
+      <header>
+        <h1 className={ui.heading}>Bring your products over</h1>
+        <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
           Move your products, photos, and categories from another shop in a few minutes. Passwords, payment details, apps, and theme code are never copied.
         </p>
-      </div>
+      </header>
 
       {error && (
         <div className="flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">
@@ -274,29 +279,32 @@ export function StoreImportWizard({
       {/* Step 1: Choose platform */}
       {step === "platform" && (
         <div className="space-y-4">
-          <p className="text-sm font-medium text-foreground">Where is your store today?</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PLATFORM_CARDS.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => {
-                  setPlatform(card.id);
-                  setMethod(card.supportsLink ? "link" : "csv");
-                  setError(null);
-                  setStep("source");
-                }}
-                className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-primary/60 hover:bg-muted/30"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Store className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">{card.name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{card.subtitle}</p>
-                </div>
-              </button>
-            ))}
+          <p className="text-base font-medium text-[#141312]">Where is your store today?</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {PLATFORM_CARDS.map((card) => {
+              const CardIcon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => {
+                    setPlatform(card.id);
+                    setMethod(card.supportsLink ? "link" : "csv");
+                    setError(null);
+                    setStep("source");
+                  }}
+                  className={`${ui.panel} flex flex-col items-start gap-3 p-5 text-left transition-colors hover:border-[#141312]/40 hover:bg-[#FAF8F6]`}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F5F3F1] text-[#141312]">
+                    <CardIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-base font-semibold text-[#141312]">{card.name}</p>
+                    <p className={`mt-1 text-sm leading-snug ${ui.muted}`}>{card.subtitle}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

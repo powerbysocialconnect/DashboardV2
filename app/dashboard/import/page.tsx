@@ -51,9 +51,5 @@ export default function DashboardImportPage() {
     );
   }
 
-  return (
-    <div className="p-4 sm:p-6">
-      <StoreImportWizard storeId={storeId} resumeImportId={resumeId} />
-    </div>
-  );
+  return <StoreImportWizard storeId={storeId} resumeImportId={resumeId} />;
 }

@@ -21,11 +21,26 @@ export const NO_SALE_NOTE = "Hidden on your store for now: no product is on sale
 export const HIDDEN_SECTION_NOTE = "Hidden on your store for now: that part of your home page is off or empty. It comes back when it is shown again.";
 
 /** Only Beauty Klub names its home sections; for other themes anchors are not judged. */
-export function buildLiveLinkContext(input: { themeCode: string | null; sections: any[]; products: any[] | null }): LiveLinkContext {
+export function buildLiveLinkContext(input: {
+  themeCode: string | null;
+  sections: any[];
+  products: any[] | null;
+  /** Sale answer from a query over ALL products (storeHasSale); undefined = work it out from `products`. */
+  hasSale?: boolean | null;
+}): LiveLinkContext {
   return {
     anchors: input.themeCode === "beauty-klub" && input.products ? renderedAnchors(input.sections, input.products) : null,
-    hasSale: input.products ? input.products.some(isOnSale) : null,
+    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some(isOnSale) : null,
   };
+}
+
+/** True when any saved link (at any depth) points at the sale page. */
+export function linksToSalePage(items: StoreMenuItem[]): boolean {
+  return items.some(
+    (i) =>
+      (i.linkType === "custom" && (i.resolvedHref || "").trim().split("?")[0] === BK_SALE_PATH) ||
+      (Array.isArray(i.children) && linksToSalePage(i.children))
+  );
 }
 
 function deadReason(item: StoreMenuItem, ctx: LiveLinkContext): string | null {

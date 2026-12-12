@@ -5,7 +5,8 @@ import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
-import { buildLiveLinkContext, markDeadLinks } from "@/lib/menus/deadLinks";
+import { storeHasSale } from "@/lib/menus/saleCheck";
+import { buildLiveLinkContext, linksToSalePage, markDeadLinks } from "@/lib/menus/deadLinks";
 
 export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
   const config = await getStoreConfig(supabase, storeId);
@@ -33,10 +34,16 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   }
 
   // A saved Sale link or home-section jump that now leads nowhere is hidden here (the Menus page says why).
+  // The sale answer comes from a query over ALL products (the list above is only the newest 200),
+  // and is only asked when a saved link actually points at the sale page.
+  const hasSale = [resolvedMenus.header, ...resolvedMenus.footer.map((m) => m.items)].some(linksToSalePage)
+    ? await storeHasSale(supabase, config.store.id)
+    : undefined;
   const liveCtx = buildLiveLinkContext({
     themeCode: config.themeConfig?.theme_code ?? null,
     sections: (config.effectiveHomepageLayout as unknown as any[]) ?? [],
     products: (productsRes.data || []) as any[],
+    hasSale,
   });
   const live = (items: typeof resolvedMenus.header) => markDeadLinks(items, liveCtx, { promote: true });
   resolvedMenus.header = live(resolvedMenus.header);

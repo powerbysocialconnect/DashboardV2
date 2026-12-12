@@ -66,6 +66,8 @@ export interface ThemeSeedInput {
   sections: any[];
   /** Live products (with variants) or null when not known. */
   products: any[] | null;
+  /** Sale answer from a query over ALL products; undefined = work it out from `products`. */
+  hasSale?: boolean | null;
   categories: SeedCategory[];
 }
 
@@ -82,7 +84,7 @@ function beautyKlubThemeLinks(input: ThemeSeedInput): SeedItem[] {
   const ctx = {
     anchors: renderedAnchors(sections, input.products),
     pages: input.pages.map((p) => ({ title: p.title, slug: p.slug })),
-    hasSale: input.products ? input.products.some(isOnSale) : null,
+    hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some(isOnSale) : null,
   };
   const out: SeedItem[] = [];
   for (const l of links) {

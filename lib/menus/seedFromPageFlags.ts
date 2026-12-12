@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadLegacyFlaggedPages, pickLegacyPages } from "@/lib/menus/resolveStoreMenus";
 import { replaceStoreMenuAtomic } from "@/lib/menus/menuService";
+import { storeHasSale } from "@/lib/menus/saleCheck";
 import { chooseSeedItems, seedItemsFromPages, type SeedItem } from "@/lib/menus/themeNavSeed";
 
 export { seedItemsFromPages };
@@ -16,6 +17,7 @@ export async function loadSeedItems(admin: SupabaseClient, storeId: string, loca
   let themeCode: string | null = null;
   let sections: any[] = [];
   let products: any[] | null = null;
+  let hasSale: boolean | null | undefined;
   let categories: Array<{ id: string; slug?: string | null; active?: boolean | null }> = [];
 
   // Only a place with no flagged page can be showing theme links.
@@ -25,7 +27,7 @@ export async function loadSeedItems(admin: SupabaseClient, storeId: string, loca
     themeCode = config?.themeConfig?.theme_code ?? null;
     sections = (config?.effectiveHomepageLayout as unknown as any[]) ?? [];
     if (themeCode === "beauty-klub") {
-      const [productsRes, categoriesRes] = await Promise.all([
+      const [productsRes, categoriesRes, saleAnswer] = await Promise.all([
         admin
           .from("products")
           .select("id, price, compare_at_price, category_id, product_categories(category_id), product_variants(price, compare_at_price, active)")
@@ -34,13 +36,15 @@ export async function loadSeedItems(admin: SupabaseClient, storeId: string, loca
           .eq("visibility", "visible")
           .limit(200),
         admin.from("categories").select("id, slug, active").eq("store_id", storeId),
+        storeHasSale(admin, storeId),
       ]);
       if (productsRes.error || categoriesRes.error) throw new Error("Could not read your products to start the menu.");
       products = (productsRes.data ?? []) as any[];
+      hasSale = saleAnswer;
       categories = (categoriesRes.data ?? []) as typeof categories;
     }
   }
-  return chooseSeedItems({ location, themeCode, pages, sections, products, categories });
+  return chooseSeedItems({ location, themeCode, pages, sections, products, hasSale, categories });
 }
 
 /**

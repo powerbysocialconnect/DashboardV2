@@ -81,7 +81,7 @@ export const STORE_PLAN_OFFERS: StorePlanOffer[] = [
 export interface CurrentStorePlan {
   /** null when the store has no plan assigned */
   label: string | null;
-  /** Position on the Starter (1) to Custom (4) ladder; null when not on the ladder. */
+  /** Position on the Starter (1) to Custom (5) ladder; null when not on the ladder. */
   rank: number | null;
   key: StorePlanKey | null;
 }

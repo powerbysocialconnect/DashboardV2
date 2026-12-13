@@ -26,7 +26,8 @@ test("stored plan names map to the right card", () => {
   assert.equal(resolveCurrentStorePlan("Pro Store").key, "pro");
   assert.equal(resolveCurrentStorePlan("custom-store").key, "custom");
   assert.equal(resolveCurrentStorePlan("maintain-store").label, "Store Maintenance");
-  assert.equal(resolveCurrentStorePlan("launch-store").label, "Launch");
+  assert.equal(resolveCurrentStorePlan("launch-store").label, "Launch Store");
+  assert.equal(resolveCurrentStorePlan("growth-store").key, "growth");
 });
 
 test("higher plans upgrade, lower plans switch, own plan is current", () => {
@@ -37,6 +38,7 @@ test("higher plans upgrade, lower plans switch, own plan is current", () => {
   assert.equal(offerAction(pro, offer("premium")), "switch");
   assert.equal(offerAction(pro, offer("custom")), "upgrade");
   const growth = resolveCurrentStorePlan("growth-store");
+  assert.equal(offerAction(growth, offer("growth")), "current");
   assert.equal(offerAction(growth, offer("starter")), "switch");
   assert.equal(offerAction(growth, offer("premium")), "upgrade");
   const launch = resolveCurrentStorePlan("launch-store");
@@ -55,10 +57,27 @@ test("upgrade links open pixeocommerce.com Change plan with that plan", () => {
 
 test("theme lock hand-off highlights a plan that can be bought", () => {
   assert.equal(highlightedOfferKey("premium"), "premium");
-  assert.equal(highlightedOfferKey("growth"), "premium");
+  assert.equal(highlightedOfferKey("growth"), "growth");
+  assert.equal(highlightedOfferKey("growth-store"), "growth");
   assert.equal(highlightedOfferKey("pro-store"), "pro");
   assert.equal(highlightedOfferKey("nonsense"), null);
   assert.equal(highlightedOfferKey(null), null);
+});
+
+test("offers match pixeocommerce.com/pricing", () => {
+  assert.deepEqual(
+    STORE_PLAN_OFFERS.map((o) => [o.name, o.priceMonthly, o.priceYearly]),
+    [
+      ["Entry Online Store", 10, 100],
+      ["Growth Store", 15, 150],
+      ["Premium Store", 20, 200],
+      ["Pro Store", 40, 400],
+      ["Custom Store", 200, 2000],
+    ]
+  );
+  assert.ok(offer("premium").features.includes("Unlimited products"));
+  assert.ok(!offer("premium").features.some((f) => /100 products/.test(f)));
+  assert.ok(!STORE_PLAN_OFFERS.some((o) => o.checkoutSlug === "maintain-store"));
 });
 
 test("prices read like money", () => {

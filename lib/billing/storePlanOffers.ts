@@ -8,7 +8,7 @@ import { getPlan } from "./plans";
  */
 export const PIXEO_ACCOUNT_BILLING_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
 
-export type StorePlanKey = "starter" | "premium" | "pro" | "custom";
+export type StorePlanKey = "starter" | "growth" | "premium" | "pro" | "custom";
 
 export interface StorePlanOffer {
   key: StorePlanKey;
@@ -22,56 +22,61 @@ export interface StorePlanOffer {
   rank: number;
 }
 
+// Mirrors the store plans in pixeocommerce-register lib/pricing-v2.ts (PRICING_PLANS, track "store"):
+// same names, prices, caps (products, pages, storage, bandwidth) and highlights, in the same order.
+// Store Maintenance is retired there (RETIRED_PLAN_SLUGS), so it is not offered here either.
 export const STORE_PLAN_OFFERS: StorePlanOffer[] = [
   {
     key: "starter",
     checkoutSlug: "starter-store",
-    name: "Starter",
+    name: "Entry Online Store",
     description: "For sellers launching their first branded shop.",
     priceMonthly: 10,
     priceYearly: 100,
-    features: ["Up to 50 products", "Free themes", "Custom domain", "Payment gateway setup", "Email support"],
+    features: ["50 products", "5 pages", "1 GB storage", "15 GB/mo bandwidth", "Standard template customisation", "Payment gateway setup", "Email support"],
     rank: 1,
+  },
+  {
+    key: "growth",
+    checkoutSlug: "growth-store",
+    name: "Growth Store",
+    description: "For shops that are outgrowing the entry plan.",
+    priceMonthly: 15,
+    priceYearly: 150,
+    features: ["Unlimited products", "Unlimited pages", "2 GB storage", "25 GB/mo bandwidth", "Premium template selection", "Basic shipping and tax setup", "Priority email support"],
+    rank: 2,
   },
   {
     key: "premium",
     checkoutSlug: "premium-store",
-    name: "Premium",
+    name: "Premium Store",
     description: "For brands growing their product range.",
-    priceMonthly: 14.99,
-    priceYearly: 144,
-    features: ["Up to 100 products", "Every theme, including Premium", "Custom homepage banner", "Shipping and tax setup", "Priority email support"],
-    rank: 2,
+    priceMonthly: 20,
+    priceYearly: 200,
+    features: ["Unlimited products", "Unlimited pages", "10 GB storage", "100 GB/mo bandwidth", "Custom homepage banner", "Premium template selection", "Shipping and tax setup", "Priority email support"],
+    rank: 3,
   },
   {
     key: "pro",
     checkoutSlug: "pro-store",
-    name: "Pro",
-    description: "For established shops with more to add.",
+    name: "Pro Store",
+    description: "For established shops with more features to add.",
     priceMonthly: 40,
     priceYearly: 400,
-    features: ["Unlimited products", "Every theme", "PixeoCommerce checkout page", "Third-party integrations", "Priority support"],
-    rank: 3,
+    features: ["Unlimited products", "Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Customised store layout", "Payment, shipping and tax setup", "Third-party integrations", "2 rounds of revisions"],
+    rank: 4,
   },
   {
     key: "custom",
     checkoutSlug: "custom-store",
-    name: "Custom",
+    name: "Custom Store",
     description: "For shops with a specialist brief.",
     priceMonthly: 200,
     priceYearly: 2000,
-    features: ["Unlimited products", "Fully custom design", "Advanced integrations", "Blog, reviews and forms", "Dedicated account manager"],
-    rank: 4,
+    features: ["Unlimited products", "Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Fully custom design", "Advanced integrations", "Blog, reviews and forms", "Dedicated account manager"],
+    rank: 5,
   },
 ];
-
-export const STORE_MAINTENANCE_OFFER = {
-  checkoutSlug: "maintain-store",
-  name: "Store Maintenance",
-  description: "We look after your shop: monthly product and content updates, monitoring and fixes, priority support.",
-  priceMonthly: 35,
-  priceYearly: 336,
-};
 
 export interface CurrentStorePlan {
   /** null when the store has no plan assigned */
@@ -82,12 +87,12 @@ export interface CurrentStorePlan {
 }
 
 const RANK_BY_PLAN: Record<string, { rank: number; key: StorePlanKey | null; label: string }> = {
-  launch: { rank: 0, key: null, label: "Launch" },
-  starter: { rank: 1, key: "starter", label: "Starter" },
-  "growth-store": { rank: 1.5, key: null, label: "Growth" },
-  premium: { rank: 2, key: "premium", label: "Premium" },
-  pro: { rank: 3, key: "pro", label: "Pro" },
-  custom: { rank: 4, key: "custom", label: "Custom" },
+  launch: { rank: 0, key: null, label: "Launch Store" },
+  starter: { rank: 1, key: "starter", label: "Entry Online Store" },
+  "growth-store": { rank: 2, key: "growth", label: "Growth Store" },
+  premium: { rank: 3, key: "premium", label: "Premium Store" },
+  pro: { rank: 4, key: "pro", label: "Pro Store" },
+  custom: { rank: 5, key: "custom", label: "Custom Store" },
 };
 
 export function resolveCurrentStorePlan(planName: string | null | undefined): CurrentStorePlan {
@@ -113,14 +118,10 @@ export function planChangeUrl(checkoutSlug: string): string {
   return `${PIXEO_ACCOUNT_BILLING_URL}&change=${encodeURIComponent(checkoutSlug)}`;
 }
 
-/**
- * Plan to highlight when an owner arrives from a locked feature (?plan=premium).
- * Growth is not sold on its own, so Growth-level themes point at Premium.
- */
+/** Plan to highlight when an owner arrives from a locked feature (?plan=premium). */
 export function highlightedOfferKey(requested: string | null | undefined): StorePlanKey | null {
   const value = (requested || "").toLowerCase().trim();
   if (!value) return null;
-  if (value.includes("growth")) return "premium";
   const match = STORE_PLAN_OFFERS.find((o) => value === o.key || value === o.checkoutSlug);
   return match ? match.key : null;
 }

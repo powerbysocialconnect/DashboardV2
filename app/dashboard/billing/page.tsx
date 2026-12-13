@@ -9,7 +9,6 @@ import type { Store, StoreBillingSettings } from "@/types/database";
 import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import {
-  STORE_MAINTENANCE_OFFER,
   STORE_PLAN_OFFERS,
   PIXEO_ACCOUNT_BILLING_URL,
   formatGbp,
@@ -20,7 +19,7 @@ import {
   type OfferAction,
   type StorePlanKey,
 } from "@/lib/billing/storePlanOffers";
-import { Check, ExternalLink, Receipt, Wrench } from "lucide-react";
+import { Check, ExternalLink, Receipt } from "lucide-react";
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 
@@ -70,13 +69,9 @@ export default function BillingPage() {
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [requested, setRequested] = useState<StorePlanKey | null>(null);
-  const [requestedGrowth, setRequestedGrowth] = useState(false);
 
   useEffect(() => {
     setRequested(readRequestedPlan());
-    setRequestedGrowth(
-      /growth/i.test(new URLSearchParams(window.location.search).get("plan") || "")
-    );
   }, []);
 
   useEffect(() => {
@@ -124,8 +119,8 @@ export default function BillingPage() {
           <Skeleton className="h-5 w-80" />
         </div>
         <Skeleton className="h-40" />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-5">
+          {Array.from({ length: STORE_PLAN_OFFERS.length }).map((_, i) => (
             <Skeleton key={i} className="h-96" />
           ))}
         </div>
@@ -205,14 +200,9 @@ export default function BillingPage() {
               Prices in GBP. Pay yearly and get about two months free.
             </p>
           </div>
-          {requestedGrowth && (
-            <p className="text-sm text-muted-foreground">
-              Growth themes are included in Premium.
-            </p>
-          )}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-testid="plan-offers">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-5" data-testid="plan-offers">
           {STORE_PLAN_OFFERS.map((offer) => {
             const action = offerAction(current, offer);
             const isCurrent = action === "current";
@@ -292,41 +282,6 @@ export default function BillingPage() {
           email you use here. Your shop updates as soon as the payment goes through.
         </p>
       </section>
-
-      {/* Store Maintenance */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-muted/50">
-              <Wrench className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold">
-                {STORE_MAINTENANCE_OFFER.name}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  {formatGbp(STORE_MAINTENANCE_OFFER.priceMonthly)} / month
-                </span>
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{STORE_MAINTENANCE_OFFER.description}</p>
-            </div>
-          </div>
-          {current.label === "Store Maintenance" ? (
-            <Button variant="outline" className="w-full shrink-0 md:w-auto" disabled>
-              Current plan
-            </Button>
-          ) : (
-            <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
-              <a
-                href={planChangeUrl(STORE_MAINTENANCE_OFFER.checkoutSlug)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Get Store Maintenance
-              </a>
-            </Button>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Invoices */}
       <Card>

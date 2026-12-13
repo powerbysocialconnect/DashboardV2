@@ -155,8 +155,8 @@ export default function DomainPage() {
       const outcome = new URLSearchParams(window.location.search).get("domain_purchase");
       if (outcome) {
         window.history.replaceState(null, "", window.location.pathname);
-        setSetupMode("buy");
         if (outcome === "success") setJustPaid(true);
+        else setSetupMode("buy");
       }
     }
     init();
@@ -428,6 +428,9 @@ export default function DomainPage() {
         </p>
       </div>
 
+      {/* Back from paying: the confirmation goes first, where it can't be missed. */}
+      {justPaid && <div className="rounded-lg bg-card shadow-sm">{purchasePanel}</div>}
+
       {/* Current Subdomain */}
       <Card>
         <CardHeader>
@@ -563,7 +566,7 @@ export default function DomainPage() {
             helpHref={customDomainAllowed && primaryDomains.length > 0 ? "/dashboard/messages" : undefined}
           />
           <DomainBuyingNote />
-          {(paidPending || awaitingPaymentRecord) && !showChooser && purchasePanel}
+          {(paidPending || awaitingPaymentRecord) && !showChooser && !justPaid && purchasePanel}
           {!customDomainAllowed && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border bg-muted/40 p-5">
               <div className="flex items-start gap-3">
@@ -700,7 +703,7 @@ export default function DomainPage() {
               )}
 
               {/* Connect it yourself, or get one from us, while no domain is set up */}
-              {showChooser && (
+              {showChooser && !justPaid && (
                 <div id="domain-setup" className="scroll-mt-24 space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button

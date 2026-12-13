@@ -28,7 +28,7 @@ const DEFAULT_RECORDS: DnsRecordHint[] = [
   { type: "CNAME", host: "www", value: DOMAIN_CNAME_TARGET },
 ];
 
-export function DomainOverview({ onRequestSetup, helpHref }: { onRequestSetup?: () => void; helpHref?: string }) {
+export function DomainOverview({ onBuyDomain, helpHref }: { onBuyDomain?: () => void; helpHref?: string }) {
   return (
     <section className="space-y-4 rounded-lg border bg-muted/30 p-4 sm:p-5" aria-labelledby="domain-guide-title">
       <h3 id="domain-guide-title" className="text-base font-semibold">How connecting your domain works</h3>
@@ -55,15 +55,15 @@ export function DomainOverview({ onRequestSetup, helpHref }: { onRequestSetup?: 
           </div>
         </li>
       </ol>
-      {(onRequestSetup || helpHref) && (
+      {(onBuyDomain || helpHref) && (
         <p className="flex flex-wrap items-center gap-x-1 border-t pt-2 text-sm text-muted-foreground">
-          Prefer us to do it?
-          {onRequestSetup ? (
+          {onBuyDomain ? "Rather not do it yourself?" : "Stuck?"}
+          {onBuyDomain ? (
             <Button asChild variant="link" className="h-auto min-h-10 px-1 py-0 underline">
-              <a href="#domain-setup" onClick={onRequestSetup}>Request free setup</a>
+              <a href="#domain-setup" onClick={onBuyDomain}>Get a domain from us</a>
             </Button>
           ) : (
-            <Button asChild variant="link" className="h-auto min-h-10 px-1 py-0 underline"><a href={helpHref}>Ask for help in Project Messages</a></Button>
+            <Button asChild variant="link" className="h-auto min-h-10 px-1 py-0 underline"><a href={helpHref}>Ask a question in Project Messages</a></Button>
           )}
         </p>
       )}

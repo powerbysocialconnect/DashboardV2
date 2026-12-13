@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DomainPurchase } from "@/components/dashboard/DomainPurchase";
+import { DOMAIN_PRICE_GBP, type DomainOffer } from "@/lib/domains/purchase";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -19,7 +21,6 @@ import type { Store } from "@/types/database";
 import type { DnsRecordHint } from "@/lib/domains/records";
 import { describeDomainError, DOMAIN_STATUSES, getDomainStatus } from "@/lib/domains/guideStatus";
 import {
-  DNS_PROVIDERS,
   DomainBuyingNote,
   DomainOverview,
   DomainProviderGuide,
@@ -34,7 +35,8 @@ import {
   Trash2,
   Lock,
   ShieldCheck,
-  Wrench,
+  ShoppingBag,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -84,7 +86,7 @@ export default function DomainPage() {
   // Custom domains state
   const [domains, setDomains] = useState<StoreDomainRow[]>([]);
   const [customDomainAllowed, setCustomDomainAllowed] = useState(false);
-  const [setupMode, setSetupMode] = useState<"self" | "concierge">("self");
+  const [setupMode, setSetupMode] = useState<"self" | "buy">("self");
   const [domainInput, setDomainInput] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [checkingId, setCheckingId] = useState<string | null>(null);
@@ -94,12 +96,22 @@ export default function DomainPage() {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
-  // Concierge state
-  const [conciergeDomain, setConciergeDomain] = useState("");
-  const [conciergeProvider, setConciergeProvider] = useState("GoDaddy");
-  const [conciergePref, setConciergePref] = useState<"guided_call" | "delegate">("guided_call");
-  const [ownershipConfirmed, setOwnershipConfirmed] = useState(false);
-  const [conciergeSubmitting, setConciergeSubmitting] = useState(false);
+  // Buying a domain from us. null until loaded (or when this viewer can't buy).
+  const [offer, setOffer] = useState<DomainOffer | null>(null);
+  const [justPaid, setJustPaid] = useState(false);
+
+  const loadOffer = useCallback(async (storeId: string) => {
+    try {
+      const res = await fetch(`/api/dashboard/domains/purchase?storeId=${encodeURIComponent(storeId)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setOffer(data.offer ?? null);
+    } catch {
+      // the self-setup flow still works without it
+    }
+  }, []);
 
   const loadDomains = useCallback(async (storeId: string) => {
     try {
@@ -135,11 +147,28 @@ export default function DomainPage() {
       }
 
       setStore(storeData as Store);
-      await loadDomains(storeData.id);
+      await Promise.all([loadDomains(storeData.id), loadOffer(storeData.id)]);
       setLoading(false);
+
+      // Returning from Stripe checkout.
+      const outcome = new URLSearchParams(window.location.search).get("domain_purchase");
+      if (outcome) {
+        window.history.replaceState(null, "", window.location.pathname);
+        setSetupMode("buy");
+        if (outcome === "success") setJustPaid(true);
+      }
     }
     init();
-  }, [supabase, loadDomains]);
+  }, [supabase, loadDomains, loadOffer]);
+
+  // The payment is recorded by a Stripe webhook, which can land a few seconds after the redirect.
+  const awaitingPaymentRecord = justPaid && offer?.state !== "requested" && offer?.state !== "awaiting_name";
+
+  useEffect(() => {
+    if (!store?.id || !awaitingPaymentRecord) return;
+    const timer = setInterval(() => loadOffer(store.id), 4000);
+    return () => clearInterval(timer);
+  }, [store?.id, awaitingPaymentRecord, loadOffer]);
 
   const hasPendingDomain = useMemo(
     () =>
@@ -328,38 +357,6 @@ export default function DomainPage() {
     }
   }
 
-  async function handleConciergeSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!store) return;
-    setConciergeSubmitting(true);
-    try {
-      const res = await fetch("/api/dashboard/domains/concierge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          storeId: store.id,
-          domain: conciergeDomain.trim(),
-          provider: conciergeProvider,
-          contactPreference: conciergePref,
-          ownershipConfirmed,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Failed to submit setup request");
-        return;
-      }
-      setConciergeDomain("");
-      setOwnershipConfirmed(false);
-      toast.success("Setup request sent! We've opened a thread in Project Messages.");
-      await loadDomains(store.id);
-    } catch {
-      toast.error("Network error");
-    } finally {
-      setConciergeSubmitting(false);
-    }
-  }
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -381,6 +378,25 @@ export default function DomainPage() {
   const liveDomain = domains.find(
     (d) => d.is_primary && d.verification_status === "verified" && d.ssl_status === "active"
   );
+  const showChooser = customDomainAllowed && primaryDomains.length === 0;
+  const canBuy = showChooser && (offer?.state === "buy" || offer?.state === "included");
+  // Money already taken: always show where that stands, whatever else is on the page.
+  const paidPending =
+    offer?.state === "awaiting_name" || (offer?.state === "requested" && primaryDomains.length === 0);
+
+  const purchasePanel = awaitingPaymentRecord ? (
+    <div role="status" className="flex items-start gap-3 rounded-lg border p-4">
+      <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
+      <p className="text-sm">Payment received. We are saving your domain request, which can take a minute.</p>
+    </div>
+  ) : offer && store ? (
+    <DomainPurchase
+      storeId={store.id}
+      offer={offer}
+      billingUrl={CHANGE_PLAN_URL}
+      onSent={() => loadOffer(store.id)}
+    />
+  ) : null;
 
   return (
     <div className="space-y-8">
@@ -522,10 +538,11 @@ export default function DomainPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <DomainOverview
-            onRequestSetup={customDomainAllowed && primaryDomains.length === 0 ? () => setSetupMode("concierge") : undefined}
+            onBuyDomain={canBuy ? () => setSetupMode("buy") : undefined}
             helpHref={customDomainAllowed && primaryDomains.length > 0 ? "/dashboard/messages" : undefined}
           />
           <DomainBuyingNote />
+          {(paidPending || awaitingPaymentRecord) && !showChooser && purchasePanel}
           {!customDomainAllowed && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border bg-muted/40 p-5">
               <div className="flex items-start gap-3">
@@ -559,9 +576,6 @@ export default function DomainPage() {
                             <Globe className="h-4 w-4 shrink-0 text-primary" />
                             <span className="min-w-0 break-all font-mono text-sm font-semibold">{d.domain}</span>
                             {d.is_primary && <Badge>Main</Badge>}
-                            {d.requested_via === "concierge" && (
-                              <Badge variant="outline">Concierge</Badge>
-                            )}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
@@ -664,8 +678,8 @@ export default function DomainPage() {
                 </div>
               )}
 
-              {/* Connect / Concierge chooser when no primary domain is configured yet */}
-              {primaryDomains.length === 0 && (
+              {/* Connect it yourself, or get one from us, while no domain is set up */}
+              {showChooser && (
                 <div id="domain-setup" className="scroll-mt-24 space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
@@ -688,19 +702,21 @@ export default function DomainPage() {
 
                     <button
                       type="button"
-                      onClick={() => setSetupMode("concierge")}
+                      onClick={() => setSetupMode("buy")}
                       className={`text-left rounded-lg border p-4 transition-colors ${
-                        setupMode === "concierge"
+                        setupMode === "buy"
                           ? "border-primary bg-primary/5"
                           : "hover:border-primary/40"
                       }`}
                     >
                       <div className="flex items-center gap-2 font-semibold text-sm">
-                        <Wrench className="h-4 w-4" />
-                        Have Pixeo set it up (included)
+                        <ShoppingBag className="h-4 w-4 shrink-0" />
+                        {offer?.state === "included"
+                          ? "Get a domain from us, free with your yearly plan"
+                          : `Get a domain from us, £${DOMAIN_PRICE_GBP} for the first year`}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Our team guides you on a call or via delegate access.
+                        We register it and connect it for you.
                       </p>
                     </button>
                   </div>
@@ -726,69 +742,11 @@ export default function DomainPage() {
                       </p>
                     </form>
                   ) : (
-                    <form onSubmit={handleConciergeSubmit} className="space-y-4 rounded-lg border p-4">
-                      <div className="rounded bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs font-medium">
-                        Never send us your password. We only use a guided call or official
-                        delegate/collaborator access.
-                      </div>
-
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="concierge-domain">Domain</Label>
-                          <Input
-                            id="concierge-domain"
-                            placeholder="www.yourbrand.com"
-                            value={conciergeDomain}
-                            onChange={(e) => setConciergeDomain(e.target.value)}
-                            required
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="concierge-provider">Domain Provider</Label>
-                          <select
-                            id="concierge-provider"
-                            value={conciergeProvider}
-                            onChange={(e) => setConciergeProvider(e.target.value)}
-                            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                          >
-                            {DNS_PROVIDERS.map(({ label }) => <option key={label}>{label}</option>)}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="concierge-pref">Preferred Setup Method</Label>
-                        <select
-                          id="concierge-pref"
-                          value={conciergePref}
-                          onChange={(e) =>
-                            setConciergePref(e.target.value as "guided_call" | "delegate")
-                          }
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                        >
-                          <option value="guided_call">Guided call / screen-share</option>
-                          <option value="delegate">Add Pixeo as delegate / collaborator</option>
-                        </select>
-                      </div>
-
-                      <label className="flex items-start gap-2.5 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={ownershipConfirmed}
-                          onChange={(e) => setOwnershipConfirmed(e.target.checked)}
-                          className="mt-0.5"
-                          required
-                        />
-                        <span>
-                          I own this domain and it&apos;s okay for Pixeo to add the records needed
-                          for my store. Pixeo won&apos;t change my email settings.
-                        </span>
-                      </label>
-
-                      <Button type="submit" disabled={conciergeSubmitting || !ownershipConfirmed}>
-                        {conciergeSubmitting ? "Submitting..." : "Request Free Setup"}
-                      </Button>
-                    </form>
+                    purchasePanel ?? (
+                      <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+                        We couldn&apos;t load this option. Refresh the page to try again.
+                      </p>
+                    )
                   )}
                 </div>
               )}

@@ -64,8 +64,7 @@ export async function GET(request: NextRequest) {
     await admin.from("project_notes").insert({
       store_id: row.store_id,
       sender_role: "admin",
-      sender_name: "PixeoCommerce",
-      body: `[domain] DNS verification for ${row.domain} did not complete within 72 hours. You can request free done-for-you setup from your Domain settings: /dashboard/domain ("Have Pixeo set it up").`,
+      message: `[domain] DNS verification for ${row.domain} did not complete within 72 hours. Check your DNS records against the steps in your Domain settings (/dashboard/domain), then try again.`,
       is_read: false,
       is_urgent: false,
     });
@@ -98,8 +97,7 @@ export async function GET(request: NextRequest) {
         await admin.from("project_notes").insert({
           store_id: row.store_id,
           sender_role: "admin",
-          sender_name: "System Monitor",
-          body: `[domain] Alert: verified domain ${row.domain} reported DNS misconfiguration during daily check (still serving).`,
+          message: `[domain] Alert: verified domain ${row.domain} reported DNS misconfiguration during daily check (still serving).`,
           is_read: false,
           is_urgent: true,
         });

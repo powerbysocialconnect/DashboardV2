@@ -11,6 +11,7 @@ const DOMAIN_ENDINGS = ["co.uk", "com", "uk"];
 export type DomainOffer =
   | { state: "buy" }
   | { state: "included" }
+  | { state: "check_plan" }
   | { state: "needs_plan" }
   | { state: "awaiting_name"; purchaseId: string }
   | { state: "requested"; domain: string | null };
@@ -25,12 +26,14 @@ export function resolveDomainOffer({
   subscriptionPlan,
   subscriptionStatus,
   subscriptionFrequency,
+  subscriptionId,
   purchases,
   includedRequest,
 }: {
   subscriptionPlan: string | null | undefined;
   subscriptionStatus: string | null | undefined;
   subscriptionFrequency: string | null | undefined;
+  subscriptionId?: string | null;
   purchases: DomainPurchaseRow[];
   includedRequest?: string | null;
 }): DomainOffer {
@@ -51,8 +54,11 @@ export function resolveDomainOffer({
     return { state: "needs_plan" };
   }
 
-  if (subscriptionFrequency === "yearly") {
-    return includedRequest ? { state: "requested", domain: includedRequest } : { state: "included" };
+  // A live subscription with no recorded period could be yearly, so the team checks before anyone pays.
+  const unknownPeriod = !subscriptionFrequency && Boolean(subscriptionId);
+  if (subscriptionFrequency === "yearly" || unknownPeriod) {
+    if (includedRequest) return { state: "requested", domain: includedRequest };
+    return { state: unknownPeriod ? "check_plan" : "included" };
   }
 
   return { state: "buy" };

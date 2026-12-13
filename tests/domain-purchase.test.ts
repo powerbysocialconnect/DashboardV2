@@ -23,6 +23,12 @@ test("yearly plans are never charged", () => {
   });
 });
 
+test("a subscription with no recorded period is checked, not charged", () => {
+  const unknown = { ...monthly, subscriptionFrequency: null, subscriptionId: "sub_1" };
+  assert.deepEqual(resolveDomainOffer(unknown), { state: "check_plan" });
+  assert.deepEqual(resolveDomainOffer({ ...unknown, subscriptionId: null }), { state: "buy" });
+});
+
 test("free, one-off, ended and missing subscriptions need a plan", () => {
   for (const plan of [null, "launch-store", "starter-site"]) {
     assert.equal(resolveDomainOffer({ ...monthly, subscriptionPlan: plan }).state, "needs_plan");

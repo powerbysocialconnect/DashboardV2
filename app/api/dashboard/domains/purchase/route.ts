@@ -22,7 +22,7 @@ async function loadOffer(requestedStoreId: string | null) {
   const [profile, purchases, note] = await Promise.all([
     admin
       .from("profiles")
-      .select("subscription_plan, subscription_status, subscription_frequency")
+      .select("subscription_plan, subscription_status, subscription_frequency, stripe_subscription_id")
       .eq("id", user.id)
       .maybeSingle(),
     admin
@@ -51,8 +51,9 @@ async function loadOffer(requestedStoreId: string | null) {
     subscriptionPlan: profile.data?.subscription_plan,
     subscriptionStatus: profile.data?.subscription_status,
     subscriptionFrequency: profile.data?.subscription_frequency,
+    subscriptionId: profile.data?.stripe_subscription_id,
     purchases: (purchases.data || []) as DomainPurchaseRow[],
-    includedRequest: note.data?.[0]?.message?.slice(INCLUDED_DOMAIN_NOTE_PREFIX.length) || null,
+    includedRequest: note.data?.[0]?.message?.slice(INCLUDED_DOMAIN_NOTE_PREFIX.length).split("\n")[0] || null,
   });
 
   return { user, store, admin, offer };
@@ -84,12 +85,16 @@ export async function POST(request: NextRequest) {
       throw new DomainServiceError("We already have your domain request.", 409, "ALREADY_REQUESTED");
     }
 
-    if (offer.state === "included") {
+    if (offer.state === "included" || offer.state === "check_plan") {
       const { error } = await admin.from("project_notes").insert({
         store_id: store.id,
         sender_role: "customer",
         sender_id: user.id,
-        message: `${INCLUDED_DOMAIN_NOTE_PREFIX}${parsed.domain}`,
+        message:
+          `${INCLUDED_DOMAIN_NOTE_PREFIX}${parsed.domain}` +
+          (offer.state === "check_plan"
+            ? "\nBilling period not recorded: check whether the plan includes it before registering."
+            : ""),
         is_read: false,
         is_urgent: false,
       });

@@ -95,6 +95,11 @@ export function DomainPurchase({
       {offer.state === "awaiting_name" && (
         <p className="text-sm font-semibold">Payment received. Which domain would you like?</p>
       )}
+      {offer.state === "check_plan" && (
+        <p className="text-sm font-semibold">
+          Tell us the name. We will check whether your plan includes it before anything is charged.
+        </p>
+      )}
       {offer.state === "included" && (
         <p className="text-sm font-semibold">Your yearly plan includes your first year of a domain, free.</p>
       )}

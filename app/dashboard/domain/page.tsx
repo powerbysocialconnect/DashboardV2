@@ -99,6 +99,7 @@ export default function DomainPage() {
   // Buying a domain from us. null until loaded (or when this viewer can't buy).
   const [offer, setOffer] = useState<DomainOffer | null>(null);
   const [justPaid, setJustPaid] = useState(false);
+  const [paymentDelayed, setPaymentDelayed] = useState(false);
 
   const loadOffer = useCallback(async (storeId: string) => {
     try {
@@ -167,7 +168,14 @@ export default function DomainPage() {
   useEffect(() => {
     if (!store?.id || !awaitingPaymentRecord) return;
     const timer = setInterval(() => loadOffer(store.id), 4000);
-    return () => clearInterval(timer);
+    const giveUp = setTimeout(() => {
+      clearInterval(timer);
+      setPaymentDelayed(true);
+    }, 120000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(giveUp);
+    };
   }, [store?.id, awaitingPaymentRecord, loadOffer]);
 
   const hasPendingDomain = useMemo(
@@ -379,12 +387,25 @@ export default function DomainPage() {
     (d) => d.is_primary && d.verification_status === "verified" && d.ssl_status === "active"
   );
   const showChooser = customDomainAllowed && primaryDomains.length === 0;
-  const canBuy = showChooser && (offer?.state === "buy" || offer?.state === "included");
+  const canBuy =
+    showChooser && (offer?.state === "buy" || offer?.state === "included" || offer?.state === "check_plan");
   // Money already taken: always show where that stands, whatever else is on the page.
   const paidPending =
     offer?.state === "awaiting_name" || (offer?.state === "requested" && primaryDomains.length === 0);
 
-  const purchasePanel = awaitingPaymentRecord ? (
+  // Never fall back to the buy form after a payment, even if the record is late.
+  const purchasePanel = awaitingPaymentRecord && paymentDelayed ? (
+    <div role="status" className="flex items-start gap-3 rounded-lg border p-4">
+      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+      <p className="text-sm">
+        Your payment went through but your request is not showing yet. Please don&apos;t pay again.{" "}
+        <Link href="/dashboard/messages" className="font-medium underline underline-offset-4">
+          Message us
+        </Link>{" "}
+        and we will sort it out.
+      </p>
+    </div>
+  ) : awaitingPaymentRecord ? (
     <div role="status" className="flex items-start gap-3 rounded-lg border p-4">
       <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
       <p className="text-sm">Payment received. We are saving your domain request, which can take a minute.</p>
@@ -713,7 +734,9 @@ export default function DomainPage() {
                         <ShoppingBag className="h-4 w-4 shrink-0" />
                         {offer?.state === "included"
                           ? "Get a domain from us, free with your yearly plan"
-                          : `Get a domain from us, £${DOMAIN_PRICE_GBP} for the first year`}
+                          : offer?.state === "check_plan"
+                            ? "Get a domain from us"
+                            : `Get a domain from us, £${DOMAIN_PRICE_GBP} for the first year`}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
                         We register it and connect it for you.

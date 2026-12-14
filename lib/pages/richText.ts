@@ -10,12 +10,16 @@ import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 import Youtube from "@tiptap/extension-youtube";
 import sanitizeHtml from "sanitize-html";
+import { Column, Columns, ColumnsDocument, MAX_COLUMNS, MIN_COLUMNS } from "./columns";
 
 export function getRichTextExtensions() {
   return [
     StarterKit.configure({
       heading: { levels: [2, 3, 4] },
+      // Replaced by ColumnsDocument, which also lets the page hold a set of columns.
+      document: false,
     }),
+    ColumnsDocument,
     Underline,
     Link.configure({
       openOnClick: false,
@@ -37,6 +41,8 @@ export function getRichTextExtensions() {
     Youtube.configure({
       nocookie: true,
     }),
+    Columns,
+    Column,
   ];
 }
 
@@ -64,6 +70,14 @@ export function tiptapDocToPlainText(doc: any): string {
   function extractText(node: any): string {
     if (!node) return "";
     if (node.type === "text" && typeof node.text === "string") return node.text;
+    if (node.type === "columns" && Array.isArray(node.content)) {
+      // One block of text per column, in reading order.
+      return node.content
+        .flatMap((col: any) => (Array.isArray(col?.content) ? col.content.map(extractText) : []))
+        .map((t: string) => t.trim())
+        .filter(Boolean)
+        .join("\n\n");
+    }
     if (Array.isArray(node.content)) {
       return node.content.map(extractText).join("");
     }
@@ -101,11 +115,32 @@ function isAllowedHref(href: string): boolean {
   }
 }
 
+/**
+ * Columns never nest. The editor refuses to build that, but a saved doc could come from anywhere,
+ * so move the content of any column found inside a column up into the outer column.
+ */
+export function flattenNestedColumns(node: any, insideColumns = false): any {
+  if (!node || typeof node !== "object") return node;
+  if (!Array.isArray(node.content)) return node;
+  const isColumns = node.type === "columns";
+  const content: any[] = [];
+  for (const child of node.content) {
+    if (insideColumns && child?.type === "columns") {
+      for (const col of child.content || []) {
+        for (const inner of col?.content || []) content.push(flattenNestedColumns(inner, true));
+      }
+    } else {
+      content.push(flattenNestedColumns(child, insideColumns || isColumns));
+    }
+  }
+  return { ...node, content };
+}
+
 export function renderSanitizedRichTextHtml(
   doc: Record<string, unknown>,
   resolveStoreLink?: (path: string) => string
 ): string {
-  const rawHtml = generateHTML(doc as any, getRichTextExtensions());
+  const rawHtml = generateHTML(flattenNestedColumns(doc) as any, getRichTextExtensions());
 
   return sanitizeHtml(rawHtml, {
     allowedTags: [
@@ -144,6 +179,14 @@ export function renderSanitizedRichTextHtml(
       td: ["colspan", "rowspan"],
       th: ["colspan", "rowspan"],
       iframe: ["src", "width", "height", "allowfullscreen", "frameborder"],
+      div: [
+        {
+          name: "data-pxc-columns",
+          multiple: false,
+          values: Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, i) => String(MIN_COLUMNS + i)),
+        },
+        "data-pxc-column",
+      ],
     },
     allowedStyles: {
       "*": {

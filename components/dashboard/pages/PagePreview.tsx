@@ -34,7 +34,7 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
   return (
     <div
       className={`mx-auto overflow-hidden rounded-xl border border-[#E5E0DA] bg-white shadow-[0_2px_8px_rgba(20,19,18,0.03)] ${
-        device === "phone" ? "max-w-[390px]" : "max-w-[1000px]"
+        device === "phone" ? "pxc-preview-phone max-w-[390px]" : "max-w-[1000px]"
       }`}
     >
       <div className="space-y-8 px-6 py-10 sm:px-10">

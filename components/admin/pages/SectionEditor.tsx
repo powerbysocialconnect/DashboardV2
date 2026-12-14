@@ -93,6 +93,7 @@ export function SectionEditor({ section, onChange, storeId, storePages }: Sectio
               valueText={section.content}
               storeId={storeId}
               storePages={storePages}
+              enableColumns
               placeholder="Enter your text content..."
               onChange={(doc, plainText) =>
                 update({ content_doc: doc, content: plainText })

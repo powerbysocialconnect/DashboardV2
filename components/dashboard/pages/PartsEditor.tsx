@@ -140,6 +140,8 @@ function PartBody({
         storePages={pages}
         valueDoc={part.content_doc as Record<string, unknown> | undefined}
         valueText={part.content}
+        enableColumns
+        countUploadsTowardsStorage
         placeholder="Start typing. Use the bar above for headings, lists, links and pictures."
         onChange={(doc, plain) => onChange({ ...part, content_doc: doc, content: plain })}
       />

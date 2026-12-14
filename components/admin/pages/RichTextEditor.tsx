@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   Bold,
@@ -123,6 +123,15 @@ export function RichTextEditor({
       const json = ed.getJSON() as Record<string, unknown>;
       const plain = tiptapDocToPlainText(json);
       onChangeRef.current(json, plain);
+    },
+  });
+
+  // Re-render when the cursor moves in or out of a set of columns (a plain cursor move does not re-render the toolbar).
+  const columnsState = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => {
+      const found = enableColumns && ed ? findColumnsAt(ed.state.selection.$from) : null;
+      return { inColumns: Boolean(found), count: found?.node.childCount ?? 0 };
     },
   });
 
@@ -264,9 +273,8 @@ export function RichTextEditor({
     setYoutubeUrl("");
   };
 
-  const columnsAt = enableColumns ? findColumnsAt(editor.state.selection.$from) : null;
-  const inColumns = Boolean(columnsAt);
-  const columnCount = columnsAt?.node.childCount ?? 0;
+  const inColumns = columnsState?.inColumns ?? false;
+  const columnCount = columnsState?.count ?? 0;
 
   const btnCls = (active: boolean) =>
     `h-7 w-7 p-0 ${active ? "bg-muted text-foreground" : "text-muted-foreground"}`;

@@ -16,23 +16,39 @@ export type ActiveStoreTarget =
 
 let pending: Promise<ActiveStoreTarget> | null = null;
 
+async function loadActiveStoreTarget(): Promise<ActiveStoreTarget> {
+  const res = await fetch("/api/dashboard/active-store", { cache: "no-store", credentials: "same-origin" });
+  // Signed out: there is no admin session, and the next sign-in must ask again.
+  if (res.status === 401) {
+    pending = null;
+    return { mode: "owner" };
+  }
+  if (!res.ok) throw new Error("Could not check which store to open.");
+  const body = (await res.json()) as Record<string, unknown> | null;
+  if (body?.mode === "owner") return { mode: "owner" };
+  if (body?.mode === "admin" && typeof body.storeId === "string") {
+    return {
+      mode: "admin",
+      storeId: body.storeId,
+      storeName: String(body.storeName ?? ""),
+      subdomain: String(body.subdomain ?? ""),
+    };
+  }
+  throw new Error("Could not check which store to open.");
+}
+
+/**
+ * Rejects when the server cannot say which store this is. Never guess "owner"
+ * then: an admin's next save would land on their own store. Failures are not
+ * kept, so the next call asks again.
+ */
 export function getActiveStoreTarget(): Promise<ActiveStoreTarget> {
   if (!pending) {
-    pending = fetch("/api/dashboard/active-store", { cache: "no-store", credentials: "same-origin" })
-      .then(async (res) => {
-        if (!res.ok) return { mode: "owner" } as const;
-        const body = (await res.json()) as Partial<ActiveStoreTarget> & Record<string, unknown>;
-        if (body?.mode === "admin" && typeof body.storeId === "string") {
-          return {
-            mode: "admin",
-            storeId: body.storeId,
-            storeName: String(body.storeName ?? ""),
-            subdomain: String(body.subdomain ?? ""),
-          } as ActiveStoreTarget;
-        }
-        return { mode: "owner" } as const;
-      })
-      .catch(() => ({ mode: "owner" }) as const);
+    const request = loadActiveStoreTarget();
+    pending = request;
+    request.catch(() => {
+      if (pending === request) pending = null;
+    });
   }
   return pending;
 }

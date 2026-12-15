@@ -36,7 +36,6 @@ export async function POST(
     if (store.public_status === "trashed") {
       return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
     }
-    await noteNonOwnerSave({ userId: user.id, store, area: "Images", detail: "Uploaded a logo or brand image", admin });
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
@@ -69,6 +68,7 @@ export async function POST(
       skipFieldAllowlist: true,
     });
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Images", detail: "Uploaded a logo or brand image", admin });
     return NextResponse.json(result);
   } catch (err: any) {
     console.error("[dashboard/assets POST]", err);

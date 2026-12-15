@@ -267,6 +267,7 @@ export async function connectDomain(
     storeId,
     "domain.connect",
     {
+      what: `Domain: Connected ${parsed.primaryHost}`,
       primaryHost: parsed.primaryHost,
       bareHost: parsed.bareHost,
       via,
@@ -454,7 +455,7 @@ export async function setPrimaryDomain(domainId: string, actorId: string) {
   await recordDomainAction(
     row.store_id,
     "domain.set_primary",
-    { domain: row.domain },
+    { what: `Domain: Made ${row.domain} the main address`, domain: row.domain },
     actorId
   );
 
@@ -495,7 +496,7 @@ export async function removeDomain(domainId: string, actorId: string) {
   await recordDomainAction(
     row.store_id,
     "domain.remove",
-    { removed: toRemove.map((r) => r.domain) },
+    { what: `Domain: Removed ${row.domain}`, removed: toRemove.map((r) => r.domain) },
     actorId
   );
 

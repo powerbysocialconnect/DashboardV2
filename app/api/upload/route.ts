@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
-import { noteAdminEdit } from "@/lib/admin/editStoreServer";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
     }
 
     const adminSupabase = createAdminClient();
+    let uploadStore: { id: string; owner_id: string | null } | null = null;
 
     if (storeId) {
       const { data: store } = await adminSupabase
@@ -51,13 +52,11 @@ export async function POST(req: NextRequest) {
           .eq("id", user.id)
           .maybeSingle();
         isAdmin = Boolean(profile?.is_admin);
-        if (isAdmin) {
-          await noteAdminEdit({ profile, store, area: "Images", detail: "Uploaded an image", admin: adminSupabase });
-        }
       }
       if (!store || (store.owner_id !== user.id && !isAdmin)) {
         return NextResponse.json({ error: "Forbidden: store not owned by user" }, { status: 403 });
       }
+      uploadStore = store;
       if (store.public_status === "trashed") {
         return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
       }
@@ -104,6 +103,15 @@ export async function POST(req: NextRequest) {
     const { data: { publicUrl } } = adminSupabase.storage
       .from("products")
       .getPublicUrl(filePath);
+
+    // Past the checks above, a non-owner can only be an admin. Logged only once the file is saved.
+    await noteNonOwnerSave({
+      userId: user.id,
+      store: uploadStore,
+      area: "Images",
+      detail: "Uploaded an image",
+      admin: adminSupabase,
+    });
 
     return NextResponse.json({ url: publicUrl });
 

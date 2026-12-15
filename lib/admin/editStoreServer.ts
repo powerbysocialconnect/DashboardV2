@@ -42,15 +42,18 @@ export async function getAdminEditTarget(
   const storeId = parseAdminEditCookie(raw);
   if (!raw) return null;
 
-  const [{ data: profile }, storeRes] = await Promise.all([
+  const [profileRes, storeRes] = await Promise.all([
     admin.from("profiles").select("id, is_admin").eq("id", userId).maybeSingle(),
     storeId
       ? admin.from("stores").select("id, name, subdomain, owner_id").eq("id", storeId).maybeSingle()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  // A failed lookup is not "no admin session": falling back to the admin's own
+  // store here would send the next save to the wrong store.
+  if (profileRes.error || storeRes.error) throw new Error("Could not check which store is being edited.");
 
   const decision = decideActiveStore<AdminEditStore>({
-    profile: profile as { id: string; is_admin?: boolean | null } | null,
+    profile: profileRes.data as { id: string; is_admin?: boolean | null } | null,
     cookieValue: raw,
     store: (storeRes.data as AdminEditStore | null) ?? null,
   });
@@ -75,13 +78,14 @@ export async function resolveDashboardStoreId(
 ): Promise<{ storeId: string | null; adminEdit: AdminEditStore | null }> {
   const target = await getAdminEditTarget(userId, admin);
   if (target) return { storeId: target.id, adminEdit: target };
-  const { data } = await admin
+  const { data, error } = await admin
     .from("stores")
     .select("id")
     .eq("owner_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (error) throw new Error("Could not load your store.");
   return { storeId: (data?.id as string | undefined) ?? null, adminEdit: null };
 }
 
@@ -104,6 +108,31 @@ export async function noteNonOwnerSave(input: {
     detail: input.detail,
     admin: input.admin,
   });
+}
+
+/**
+ * The "logSaved" step of the owner-or-admin guards. Routes wrap their final
+ * response in it: the History line is written only when the save succeeded, so
+ * a rejected or failed save never shows up as a change.
+ */
+export function savedResponseLogger(input: {
+  userId: string;
+  store: { id: string; owner_id: string | null };
+  logAs?: { area: string; detail?: string };
+  admin: SupabaseClient;
+}) {
+  return async function logSaved<R extends Response>(response: R): Promise<R> {
+    if (input.logAs && response.ok) {
+      await noteNonOwnerSave({
+        userId: input.userId,
+        store: input.store,
+        area: input.logAs.area,
+        detail: input.logAs.detail,
+        admin: input.admin,
+      });
+    }
+    return response;
+  };
 }
 
 /**

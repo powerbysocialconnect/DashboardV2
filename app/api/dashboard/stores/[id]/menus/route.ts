@@ -97,7 +97,7 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ success: true, menu: res.menu }, { status: 201 });
+    return access.logSaved(NextResponse.json({ success: true, menu: res.menu }, { status: 201 }));
   } catch (err: unknown) {
     console.error("[dashboard/menus POST]", err);
     return NextResponse.json(

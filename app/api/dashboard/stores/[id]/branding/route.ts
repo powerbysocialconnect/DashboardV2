@@ -190,7 +190,6 @@ export async function PUT(
     }
 
     const { user, admin, store } = access;
-    await noteNonOwnerSave({ userId: user.id, store, area: "Branding", detail: "Saved logo, images or colours", admin });
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors
@@ -467,6 +466,7 @@ export async function PUT(
       revalidatePath(`/store/${store.subdomain}`);
     }
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Branding", detail: "Saved logo, images or colours", admin });
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("[dashboard/branding PUT]", err);

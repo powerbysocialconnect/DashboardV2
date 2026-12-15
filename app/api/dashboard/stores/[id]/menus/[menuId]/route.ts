@@ -52,7 +52,7 @@ export async function PUT(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json({ success: true, result: res.result });
+    return access.logSaved(NextResponse.json({ success: true, result: res.result }));
   } catch (err: unknown) {
     console.error("[dashboard/menus PUT]", err);
     return NextResponse.json(
@@ -86,7 +86,7 @@ export async function DELETE(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json({ success: true });
+    return access.logSaved(NextResponse.json({ success: true }));
   } catch (err: unknown) {
     console.error("[dashboard/menus DELETE]", err);
     return NextResponse.json(

@@ -145,13 +145,14 @@ export default function ThemePage() {
   };
 
   const handleSelectTheme = async (themeCode: string) => {
+    if (!store) return;
     setSavingCode(themeCode);
     setStatusMessage(null);
     try {
       const res = await fetch("/api/dashboard/store/theme", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ themeCode }),
+        body: JSON.stringify({ themeCode, storeId: store.id }),
       });
       const data = await res.json();
       if (!res.ok) {

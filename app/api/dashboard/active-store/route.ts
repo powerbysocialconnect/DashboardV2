@@ -13,7 +13,12 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ mode: "owner" }, { status: 401 });
 
-  const target = await getAdminEditTarget(user.id, createAdminClient());
+  let target;
+  try {
+    target = await getAdminEditTarget(user.id, createAdminClient());
+  } catch {
+    return NextResponse.json({ error: "Could not check which store to open." }, { status: 503 });
+  }
   if (!target) return NextResponse.json({ mode: "owner" });
   return NextResponse.json({
     mode: "admin",

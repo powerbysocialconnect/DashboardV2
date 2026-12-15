@@ -110,7 +110,7 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
       }
     }
 
-    return NextResponse.json({ success: true, fields: plan.fields });
+    return access.logSaved(NextResponse.json({ success: true, fields: plan.fields }));
   } catch (err) {
     console.error("[dashboard/brand PUT]", err);
     return NextResponse.json({ error: "Could not save your brand settings. Please try again." }, { status: 500 });

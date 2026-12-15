@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   adminEditNeedsDbUpdate,
   decideActiveStore,
@@ -7,8 +9,11 @@ import {
   describeAdminEdit,
   isAdminActingOnClientStore,
   isAdminEditOwnerOnlyPath,
+  isStoreOnScreen,
   parseAdminEditCookie,
 } from "@/lib/admin/editStore";
+import { activeStoreFilter, getActiveStoreTarget, resetActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { savedResponseLogger } from "@/lib/admin/editStoreServer";
 import { exitAdminEdit, startAdminEdit } from "@/lib/admin/editStoreRoutes";
 import {
   customHostedRows,
@@ -208,4 +213,103 @@ test("sites list: type from plan, filter, and custom hosted rows", () => {
   assert.equal(hosted[1].host, "zeta.vercel.app");
   assert.equal(hosted[1].updatedAt, new Date(0).toISOString());
   assert.deepEqual(customHostedRows(null), []);
+});
+
+function makeHistoryClient() {
+  const inserts: Record<string, unknown>[] = [];
+  const recent: any = {};
+  for (const m of ["select", "eq", "gte"]) recent[m] = () => recent;
+  recent.limit = async () => ({ data: [], error: null });
+  recent.insert = async (row: Record<string, unknown>) => {
+    inserts.push(row);
+    return { error: null };
+  };
+  return { inserts, client: { from: () => recent } as any };
+}
+
+test("logSaved: only a successful admin save on someone else's store writes a History line", async () => {
+  const logAs = { area: "Menus", detail: "Added a menu link" };
+  const run = async (userId: string, status: number, withLog = true) => {
+    const { client, inserts } = makeHistoryClient();
+    const logSaved = savedResponseLogger({ userId, store: clientStore, logAs: withLog ? logAs : undefined, admin: client });
+    const response = new Response("{}", { status });
+    assert.equal(await logSaved(response), response, "the response is passed through unchanged");
+    return inserts;
+  };
+  for (const status of [400, 403, 404, 409, 500]) {
+    assert.equal((await run(ADMIN_ID, status)).length, 0, `status ${status} must not be logged`);
+  }
+  const saved = await run(ADMIN_ID, 201);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].store_id, STORE_ID);
+  assert.deepEqual(saved[0].action_details, { what: "Menus: Added a menu link", area: "Menus" });
+  assert.equal((await run(OWNER_ID, 200)).length, 0, "owners are never logged");
+  assert.equal((await run(ADMIN_ID, 200, false)).length, 0, "reads are never logged");
+});
+
+test("every route handler that names a History line also returns through logSaved", () => {
+  const files = (readdirSync("app/api", { recursive: true }) as string[]).filter((f) => f.endsWith("route.ts"));
+  let checked = 0;
+  for (const f of files) {
+    const source = readFileSync(join("app/api", f), "utf8");
+    for (const handler of source.split(/(?=export async function )/)) {
+      if (!/assertStoreOwnerOrAdmin\(\s*\w+,/.test(handler)) continue;
+      checked += 1;
+      assert.ok(handler.includes("return access.logSaved("), `${f} logs a save but never calls logSaved`);
+    }
+  }
+  assert.ok(checked >= 12, `expected the known save handlers, found ${checked}`);
+});
+
+test("isStoreOnScreen: only the same store id passes; a missing or different id is refused", () => {
+  assert.equal(isStoreOnScreen(STORE_ID, STORE_ID), true);
+  assert.equal(isStoreOnScreen(STORE_ID.toUpperCase(), STORE_ID), true);
+  for (const wrong of [undefined, null, "", "junk", 5, ADMIN_ID]) assert.equal(isStoreOnScreen(wrong, STORE_ID), false);
+});
+
+test("the theme and address APIs check the store on screen before they write, and the screens send it", () => {
+  for (const name of ["theme", "subdomain"]) {
+    const source = readFileSync(`app/api/dashboard/store/${name}/route.ts`, "utf8");
+    const put = source.slice(source.indexOf("export async function PUT"));
+    const check = put.indexOf("isStoreOnScreen(");
+    const write = put.search(/\.(upsert|update)\(/);
+    assert.ok(check > 0 && write > check, `${name}: the check must come before the write`);
+    assert.match(put, /STORE_CHANGED_ERROR \}, \{ status: 409 \}/);
+  }
+  assert.match(readFileSync("app/dashboard/theme/page.tsx", "utf8"), /JSON\.stringify\(\{ themeCode, storeId: store\.id \}\)/);
+  assert.match(readFileSync("app/dashboard/domain/page.tsx", "utf8"), /subdomain: subdomainValue, storeId: store\.id/);
+});
+
+test("getActiveStoreTarget: only a signed-out answer means owner; failures throw and are asked again", async (t) => {
+  const admin = { mode: "admin", storeId: STORE_ID, storeName: "Axel", subdomain: "axel" };
+  let next: () => Promise<Response> = async () => new Response("{}", { status: 500 });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    return next();
+  });
+  resetActiveStoreTarget();
+
+  await assert.rejects(getActiveStoreTarget());
+  await assert.rejects(activeStoreFilter(ADMIN_ID), "a failed check must never fall back to the admin's own store");
+  next = async () => {
+    throw new TypeError("offline");
+  };
+  await assert.rejects(getActiveStoreTarget());
+  next = async () => Response.json({});
+  await assert.rejects(getActiveStoreTarget(), "an answer without a mode is not trusted");
+
+  next = async () => Response.json({ mode: "owner" }, { status: 401 });
+  assert.deepEqual(await getActiveStoreTarget(), { mode: "owner" });
+
+  next = async () => Response.json(admin);
+  assert.deepEqual(await activeStoreFilter(ADMIN_ID), ["id", STORE_ID]);
+  const before = calls;
+  assert.deepEqual(await getActiveStoreTarget(), admin);
+  assert.equal(calls, before, "a good answer is kept");
+
+  resetActiveStoreTarget();
+  next = async () => Response.json({ mode: "owner" });
+  assert.deepEqual(await activeStoreFilter(OWNER_ID), ["owner_id", OWNER_ID]);
+  resetActiveStoreTarget();
 });

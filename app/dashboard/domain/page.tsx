@@ -140,6 +140,7 @@ export default function DomainPage() {
         .from("stores")
         .select("*")
         .eq(...(await activeStoreFilter(user.id)))
+        .order("created_at", { ascending: false })
         .limit(1)
         .single();
 
@@ -222,7 +223,7 @@ export default function DomainPage() {
       const res = await fetch("/api/dashboard/store/subdomain", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subdomain: subdomainValue }),
+        body: JSON.stringify({ subdomain: subdomainValue, storeId: store.id }),
       });
       const data = await res.json();
       if (!res.ok) {

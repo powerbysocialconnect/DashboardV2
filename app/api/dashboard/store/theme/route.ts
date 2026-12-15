@@ -9,6 +9,7 @@ import { getThemeAccess } from "@/lib/billing/plans";
 import { loadThemeAccessMap, loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
+import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
 /** The owner's newest store, or the client store an admin is editing. */
@@ -77,6 +78,9 @@ export async function PUT(request: NextRequest) {
 
     if (!store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+    if (!isStoreOnScreen(body?.storeId, store.id)) {
+      return NextResponse.json({ error: STORE_CHANGED_ERROR }, { status: 409 });
     }
 
     const entitlements = await getStoreEntitlements(

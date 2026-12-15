@@ -87,9 +87,24 @@ BEGIN
   END IF;
 
   v_row := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
-  v_store := CASE WHEN TG_TABLE_NAME = 'stores'
-                  THEN (v_row ->> 'id')::uuid
-                  ELSE (v_row ->> 'store_id')::uuid END;
+  -- Some rows have no store_id of their own, so their store comes from the parent row.
+  -- When a parent was just deleted too, nothing is found and only the parent's line is kept.
+  CASE TG_TABLE_NAME
+    WHEN 'stores' THEN
+      v_store := (v_row ->> 'id')::uuid;
+    WHEN 'product_categories', 'product_modifiers' THEN
+      SELECT p.store_id INTO v_store FROM public.products p WHERE p.id = (v_row ->> 'product_id')::uuid;
+    WHEN 'store_attribute_values' THEN
+      SELECT a.store_id INTO v_store FROM public.store_attributes a WHERE a.id = (v_row ->> 'attribute_id')::uuid;
+    WHEN 'shipping_zones' THEN
+      SELECT sp.store_id INTO v_store FROM public.shipping_profiles sp WHERE sp.id = (v_row ->> 'profile_id')::uuid;
+    WHEN 'shipping_rates' THEN
+      SELECT sp.store_id INTO v_store
+      FROM public.shipping_zones z JOIN public.shipping_profiles sp ON sp.id = z.profile_id
+      WHERE z.id = (v_row ->> 'zone_id')::uuid;
+    ELSE
+      v_store := (v_row ->> 'store_id')::uuid;
+  END CASE;
   IF v_store IS NULL THEN
     RETURN NULL;
   END IF;

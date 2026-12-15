@@ -44,13 +44,15 @@ export async function PUT(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      hasDraft: true,
-      draftUpdatedAt: result.draftUpdatedAt,
-      themeCode: result.themeCode,
-      sectionOrder: result.sectionOrder,
-    });
+    return access.logSaved(
+      NextResponse.json({
+        success: true,
+        hasDraft: true,
+        draftUpdatedAt: result.draftUpdatedAt,
+        themeCode: result.themeCode,
+        sectionOrder: result.sectionOrder,
+      })
+    );
   } catch (err: unknown) {
     console.error("[dashboard/theme-config/draft PUT]", err);
     return NextResponse.json(
@@ -76,7 +78,7 @@ export async function DELETE(
     }
 
     await discardStoreThemeDraftPayload(access.admin, storeId);
-    return NextResponse.json({ success: true, hasDraft: false });
+    return access.logSaved(NextResponse.json({ success: true, hasDraft: false }));
   } catch (err: unknown) {
     console.error("[dashboard/theme-config/draft DELETE]", err);
     return NextResponse.json(

@@ -27,7 +27,7 @@ export async function POST(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json(res);
+    return access.logSaved(NextResponse.json(res));
   } catch (err: unknown) {
     console.error("[dashboard/imports/publish POST]", err);
     return NextResponse.json(

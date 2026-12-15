@@ -33,7 +33,7 @@ export async function POST(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json({ success: true, item: res.item }, { status: 201 });
+    return access.logSaved(NextResponse.json({ success: true, item: res.item }, { status: 201 }));
   } catch (err: unknown) {
     console.error("[dashboard/menus/items POST]", err);
     return NextResponse.json(

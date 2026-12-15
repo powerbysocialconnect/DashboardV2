@@ -26,6 +26,19 @@ export function parseAdminEditCookie(value: string | null | undefined): string |
   return isStoreId(v) ? v.toLowerCase() : null;
 }
 
+/** Shown when a screen and the server disagree about which store is being edited. */
+export const STORE_CHANGED_ERROR =
+  "You have switched to another store since this page was opened. Nothing was saved. Reload the page and try again.";
+
+/**
+ * APIs that find the store from the session must also be told which store the
+ * screen is showing. A missing or different id means the save would land on the
+ * wrong store, so it is refused.
+ */
+export function isStoreOnScreen(storeIdFromScreen: unknown, resolvedStoreId: string): boolean {
+  return isStoreId(storeIdFromScreen) && storeIdFromScreen.toLowerCase() === resolvedStoreId.toLowerCase();
+}
+
 type ProfileLike = { id: string; is_admin?: boolean | null } | null | undefined;
 
 export type AdminEditStartDecision =

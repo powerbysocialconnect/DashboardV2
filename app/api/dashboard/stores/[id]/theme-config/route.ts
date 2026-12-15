@@ -75,11 +75,13 @@ export async function PUT(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      themeCode: result.themeCode,
-      sectionOrder: result.sectionOrder,
-    });
+    return access.logSaved(
+      NextResponse.json({
+        success: true,
+        themeCode: result.themeCode,
+        sectionOrder: result.sectionOrder,
+      })
+    );
   } catch (err: unknown) {
     console.error("[dashboard/theme-config PUT]", err);
     return NextResponse.json(

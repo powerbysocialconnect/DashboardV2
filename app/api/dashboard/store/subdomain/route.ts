@@ -5,6 +5,7 @@ import {
   validateSubdomain,
   isSubdomainTaken,
 } from "@/lib/stores/subdomain";
+import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
 /**
@@ -21,7 +22,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { subdomain: rawSubdomain } = await request.json();
+    const { subdomain: rawSubdomain, storeId: storeIdFromScreen } = await request.json();
     const subdomain = sanitizeSubdomain(rawSubdomain || "");
 
     const validationError = validateSubdomain(subdomain);
@@ -36,6 +37,9 @@ export async function PUT(request: NextRequest) {
 
     if (!store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
+    }
+    if (!isStoreOnScreen(storeIdFromScreen, store.id)) {
+      return NextResponse.json({ error: STORE_CHANGED_ERROR }, { status: 409 });
     }
 
     const taken = await isSubdomainTaken(adminClient, subdomain, store.id);

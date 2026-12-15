@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { activeStoreFilter, getActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
 import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
 import { adminEditNeedsDbUpdate, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
@@ -37,6 +37,8 @@ export default function DashboardLayout({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // True while a platform admin edits a client's store ("Edit this store" in /admin).
   const [adminEditing, setAdminEditing] = useState(false);
+  // The server could not say which store to open, so no screen is shown (a save could hit the wrong store).
+  const [storeCheckFailed, setStoreCheckFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const isMessagesPage = pathname === "/dashboard/messages";
@@ -53,6 +55,16 @@ export default function DashboardLayout({
         router.push("/login");
         return;
       }
+
+      let target: ActiveStoreTarget;
+      try {
+        target = await getActiveStoreTarget();
+      } catch {
+        setStoreCheckFailed(true);
+        setLoading(false);
+        return;
+      }
+      setStoreCheckFailed(false);
 
       const [{ data: stores }, { data: profile }, { data: visionForms }] = await Promise.all([
         supabase
@@ -76,7 +88,7 @@ export default function DashboardLayout({
       if (profile?.is_admin) {
         setIsAdmin(true);
       }
-      setAdminEditing((await getActiveStoreTarget()).mode === "admin");
+      setAdminEditing(target.mode === "admin");
 
       if (!stores || stores.length === 0) {
         setHasVisionForm(Boolean(visionForms?.length));
@@ -139,6 +151,26 @@ export default function DashboardLayout({
     return (
       <div className="flex h-screen items-center justify-center bg-[#FAFAFA]">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#141312] border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (storeCheckFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
+        <Card className="w-full max-w-md border-[#E5E0DA] text-center">
+          <CardHeader>
+            <CardTitle className="text-2xl text-[#141312]">We could not open the store</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p role="alert" className="text-sm text-[#6B625D]">
+              We could not check which store to show, so nothing was opened or changed. Check your connection and try again.
+            </p>
+            <Button className="min-h-11 w-full bg-[#141312] hover:bg-[#332E2A]" onClick={() => window.location.reload()}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }

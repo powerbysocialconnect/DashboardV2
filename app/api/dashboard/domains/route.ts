@@ -3,7 +3,6 @@ import { domainErrorResponse, requireMerchantStore } from "@/lib/domains/auth";
 import { connectDomain, listStoreDomains } from "@/lib/domains/service";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { noteAdminEdit } from "@/lib/admin/editStoreServer";
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,15 +29,6 @@ export async function POST(request: NextRequest) {
     const { user, store } = await requireMerchantStore(body?.storeId);
     const domain = typeof body?.domain === "string" ? body.domain : "";
     const domains = await connectDomain(store.id, domain, user.id, "self");
-    if (store.owner_id !== user.id) {
-      // requireMerchantStore only lets a non-owner through when they are an admin.
-      await noteAdminEdit({
-        profile: { id: user.id, is_admin: true },
-        store,
-        area: "Domain",
-        detail: `Connected ${domain}`,
-      });
-    }
     return NextResponse.json({ domains }, { status: 201 });
   } catch (err) {
     return domainErrorResponse(err);

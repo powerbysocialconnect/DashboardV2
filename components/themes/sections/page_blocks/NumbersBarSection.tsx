@@ -102,7 +102,7 @@ export function NumbersBarSection({ section }: { section: PageSection & Record<s
 
   return (
     <section ref={ref} className="mx-auto max-w-[1400px] px-6 py-10 md:px-[54px] md:py-14">
-      <div className={cn("grid grid-cols-2 gap-8 text-center", mdCols)}>
+      <div className={cn("grid grid-cols-2 gap-8 text-center [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1", mdCols)}>
         {filled.map((item) => (
           <div key={item.id} className="px-2">
             <p className="pc-heading text-3xl font-black tracking-tight text-[var(--pc-text)] md:text-4xl lg:text-5xl">

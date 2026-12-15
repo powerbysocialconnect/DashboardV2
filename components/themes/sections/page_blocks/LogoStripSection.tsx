@@ -128,7 +128,7 @@ export function LogoStripSection({ section }: { section: PageSection & Record<st
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-6 place-items-center sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-10 md:gap-14">
+          <div className="grid grid-cols-2 gap-6 place-items-center [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-10 md:gap-14">
             {filled.map((item) => (
               <LogoSlot key={item.id} item={item} grayscale={data.grayscale} getStoreLink={getStoreLink} />
             ))}

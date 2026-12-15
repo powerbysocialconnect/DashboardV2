@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
 
 export interface HeroEditorialProps {
   settings?: Record<string, any>;
@@ -76,6 +77,8 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
   const desktopImage = demo && !rawImage ? demo.image : rawImage;
   const mobileImage = settings.mobileImage || desktopImage;
   const hasImage = Boolean(desktopImage || mobileImage);
+  // This button's own colour choice; without one it keeps its look on or off a photo.
+  const ctaColour = buttonColourProps(settings, "ctaLabel", "main", hasImage ? { bg: "var(--pc-bg)", fg: "var(--pc-text)" } : { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" });
   const focus = FOCUS_POSITIONS[String(settings.focusPoint)] ?? FOCUS_POSITIONS.center;
   const [topA, midA, bottomA] = DARKNESS;
 
@@ -173,11 +176,13 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
         {ctaLabel && (
           <Link
             href={resolvedLink}
+            style={ctaColour.style}
             className={cn(
               "inline-flex items-center justify-center gap-2.5 min-h-[46px] px-7 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] transition-transform duration-200 hover:-translate-y-0.5",
               hasImage
                 ? "bg-[var(--pc-bg)] text-[var(--pc-text)] hover:opacity-90"
-                : "bg-[var(--pc-accent)] text-[var(--pc-accent-text)] hover:opacity-85"
+                : "bg-[var(--pc-accent)] text-[var(--pc-accent-text)] hover:opacity-85",
+              ctaColour.className
             )}
           >
             <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>

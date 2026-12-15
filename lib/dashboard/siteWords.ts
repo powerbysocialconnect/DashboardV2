@@ -14,6 +14,10 @@ export interface SiteWords {
   People: string;
   /** "Website" or "Online Store" (dashboard menu group) */
   navGroup: string;
+  /** "shops" or "websites", for "Most ... start with" lines */
+  shops: string;
+  /** The links most owners add first to their menu */
+  menuStarters: string;
 }
 
 const STORE_WORDS: SiteWords = {
@@ -22,6 +26,8 @@ const STORE_WORDS: SiteWords = {
   people: "shoppers",
   People: "Shoppers",
   navGroup: "Online Store",
+  shops: "shops",
+  menuStarters: "Shop, About and Contact",
 };
 
 const WEBSITE_WORDS: SiteWords = {
@@ -30,6 +36,8 @@ const WEBSITE_WORDS: SiteWords = {
   people: "visitors",
   People: "Visitors",
   navGroup: "Website",
+  shops: "websites",
+  menuStarters: "About, Work and Contact",
 };
 
 export function siteWords(isSiteMode: boolean | null | undefined): SiteWords {

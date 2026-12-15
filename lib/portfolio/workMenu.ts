@@ -11,5 +11,5 @@ const isWorkLink = (page: NavPage): boolean =>
  */
 export function withWorkLink(headerPages: NavPage[], hasVisibleProjects: boolean, label: string): NavPage[] {
   if (!hasVisibleProjects || headerPages.some(isWorkLink)) return headerPages;
-  return [...headerPages, { title: label, slug: "work", href: "/work" }];
+  return [...headerPages, { title: label, slug: "work", href: "/work", auto: true }];
 }

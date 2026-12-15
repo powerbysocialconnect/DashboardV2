@@ -37,6 +37,15 @@ test("live website hides buttons with no http link; the editor preview keeps the
   assert.deepEqual(resolveSocialLinks({ hero: {}, footer: {}, saved: {}, isPreview: true }).map((s) => s.key), ["instagram", "linkedin"]);
 });
 
+test("a bad Hero link falls through to a valid Footer or saved link", () => {
+  const urls = (r: ReturnType<typeof resolveSocialLinks>) => Object.fromEntries(r.map((s) => [s.key, s.url]));
+  const bad = { instagram: "instagram.com/x", linkedin: "javascript:alert(1)" };
+  assert.deepEqual(urls(resolveSocialLinks({ hero: bad, footer: { instagram: "https://instagram.com/f" }, saved: { linkedin: "https://linkedin.com/in/s" } })), { instagram: "https://instagram.com/f", linkedin: "https://linkedin.com/in/s" });
+  assert.deepEqual(resolveSocialLinks({ hero: bad, footer: {}, saved: {} }), []);
+  assert.equal(resolveSocialLinks({ hero: bad, footer: {}, saved: {}, isPreview: true }).length, 2);
+  assert.equal(resolveSocialLinks({ hero: { instagram: "http:/x" }, footer: { instagram: "https://i.com/f" } })[0].url, "https://i.com/f");
+});
+
 test("Hero and Footer social link fields show social placeholders, not the shop link hint", () => {
   for (const id of ["hero", "footer"]) {
     const s = (theme.editableSections as any[]).find((x) => x.id === id);

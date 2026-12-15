@@ -10,12 +10,16 @@ export type SocialLinkSources = {
 };
 
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const isWebLink = (v: string) => /^https?:\/\//i.test(v);
 
-/** Order for each button: Hero link, then Footer link, then the website's saved social links. A live button without an http(s) link is hidden. */
+/** Order for each button: the first Hero, Footer or saved link that is a real http(s) link. A live button without one is hidden; the editor preview keeps it. */
 export function resolveSocialLinks({ hero, footer, saved, isPreview }: SocialLinkSources) {
-  const pick = (key: "instagram" | "linkedin") => clean(hero?.[key]) || clean(footer?.[key]) || clean(saved?.[key]);
+  const pick = (key: "instagram" | "linkedin") => {
+    const all = [clean(hero?.[key]), clean(footer?.[key]), clean(saved?.[key])];
+    return all.find(isWebLink) ?? (isPreview ? all.find(Boolean) ?? "" : "");
+  };
   return [
     { key: "instagram" as const, label: "Instagram", url: pick("instagram") },
     { key: "linkedin" as const, label: "LinkedIn", url: pick("linkedin") },
-  ].filter((s) => isPreview || /^https?:/i.test(s.url));
+  ].filter((s) => isPreview || isWebLink(s.url));
 }

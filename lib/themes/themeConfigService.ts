@@ -14,7 +14,7 @@ import {
 } from "@/lib/themes/sectionOrder";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
+import { getThemeAccess, isHeadlessStore, type ThemeAccess } from "@/lib/billing/plans";
 import {
   buildThemeAccessMap,
   readThemePlanRequirements,
@@ -33,11 +33,13 @@ const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
  */
 export async function loadThemeAccessForPlan(
   admin: SupabaseClient,
-  planSlug: string | null | undefined
+  planSlug: string | null | undefined,
+  currentThemeCode?: string | null,
+  headless?: boolean
 ): Promise<{ themeAccess: Record<string, ThemeAccess>; themePlans: Record<string, string | null> }> {
   const themes = getAllThemes();
   const requirements = await readThemePlanRequirements(admin, themes);
-  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes);
+  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes, currentThemeCode, headless);
   const themePlans: Record<string, string | null> = {};
   for (const [code, access] of Object.entries(themeAccess)) {
     themePlans[code] = access.requiredPlan;
@@ -57,7 +59,7 @@ export async function loadStoreThemeEditorPayload(
   ] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency")
+      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency, custom_storefront_url")
       .eq("id", storeId)
       .maybeSingle(),
     admin
@@ -90,7 +92,7 @@ export async function loadStoreThemeEditorPayload(
     resolveStorePlan(store).slug
   );
 
-  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug);
+  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store));
 
   const themeCode = themeConfig?.theme_code || "core";
   const themeDef = getThemeByCode(themeCode) || null;
@@ -169,6 +171,7 @@ export async function loadStoreThemeEditorPayload(
     subdomain: store.subdomain,
     logoUrl: store.logo_url || "",
     planSlug: entitlements.planSlug,
+    headless: isHeadlessStore(store),
     themeAccess,
     themePlans,
     themeConfig,
@@ -228,7 +231,7 @@ export async function saveStoreThemeEditorPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -243,11 +246,19 @@ export async function saveStoreThemeEditorPayload(
       resolveStorePlan(store).slug
     );
     const requirements = await readThemePlanRequirements(admin, getAllThemes());
+    // The saved theme stays editable even in the other lane; switching to another other-lane theme does not.
+    const { data: savedConfig } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
     const access = getThemeAccess(
       entitlements.planSlug,
       themeDef.code,
       requirements[themeDef.code],
-      Boolean(themeDef.websiteOnly)
+      Boolean(themeDef.websiteOnly),
+      savedConfig?.theme_code,
+      isHeadlessStore(store)
     );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";
@@ -443,7 +454,7 @@ export async function saveStoreThemeDraftPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -458,11 +469,19 @@ export async function saveStoreThemeDraftPayload(
       resolveStorePlan(store).slug
     );
     const requirements = await readThemePlanRequirements(admin, getAllThemes());
+    // The saved theme stays editable even in the other lane; switching to another other-lane theme does not.
+    const { data: savedConfig } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
     const access = getThemeAccess(
       entitlements.planSlug,
       themeDef.code,
       requirements[themeDef.code],
-      Boolean(themeDef.websiteOnly)
+      Boolean(themeDef.websiteOnly),
+      savedConfig?.theme_code,
+      isHeadlessStore(store)
     );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";

@@ -853,6 +853,8 @@ export interface ThemeAccess {
   allowed: boolean;
   /** plan name to show ("Premium Store", "Growth Website"), or null when every plan of the lane can use the theme */
   requiredPlan: string | null;
+  /** true when the theme is in the other lane but is the theme the site already uses, so it stays editable */
+  grandfathered?: boolean;
 }
 
 function planThemeRank(planNameOrSlug: string | null | undefined): number {
@@ -882,17 +884,72 @@ export function templatePlanRank(slug: string, lane?: ThemeLane): number | undef
  * The theme's lane decides which plans can ever open it; inside the lane the lowest plan listed in the
  * templates row is the minimum and higher plans also get the theme. `websiteOnly` is the theme
  * definition's flag; leave it out to look the lane up by code.
+ * currentThemeCode is the theme the site has saved: a site keeps editing, saving and publishing it even when it is
+ * in the other lane (grandfathered), but can not switch to any other other-lane theme.
  */
 export function getThemeAccess(
   planNameOrSlug: string | null | undefined,
   themeCode: string | null | undefined,
   requirement?: ThemePlanRequirement,
-  websiteOnly?: boolean
+  websiteOnly?: boolean,
+  currentThemeCode?: string | null,
+  headless?: boolean
+): ThemeAccess {
+  const access = laneThemeAccess(planNameOrSlug, themeCode, requirement, websiteOnly, headless);
+  if (access.allowed || !currentThemeCode) return access;
+  const code = (themeCode || "core").toLowerCase().trim();
+  const wrongLane = !planOpensLane(planNameOrSlug, getThemeLane(code, websiteOnly));
+  if (wrongLane && canonicalThemeCode(currentThemeCode) === canonicalThemeCode(code)) {
+    return { allowed: true, requiredPlan: null, grandfathered: true };
+  }
+  return access;
+}
+
+/** A store with an external storefront URL runs headless: it does not render a PixeoCommerce theme. */
+export function isHeadlessStore(store: { custom_storefront_url?: string | null } | null | undefined): boolean {
+  return Boolean(store?.custom_storefront_url && String(store.custom_storefront_url).trim());
+}
+
+/** Old theme codes that mean the same theme. */
+function canonicalThemeCode(code: string | null | undefined): string {
+  const c = (code || "").toLowerCase().trim();
+  return c === "portfolio" ? "groundwork" : c;
+}
+
+function planOpensLane(planNameOrSlug: string | null | undefined, lane: ThemeLane): boolean {
+  const planLane = getPlanLane(planNameOrSlug);
+  return planLane === "both" || planLane === lane;
+}
+
+/**
+ * Whether the theme picker shows a theme: only themes of a lane the plan opens, plus the site's current theme
+ * (grandfathered, marked as current). Locks with upgrade chips stay inside the same lane.
+ */
+export function isThemeShownForPlan(
+  planNameOrSlug: string | null | undefined,
+  themeCode: string | null | undefined,
+  websiteOnly?: boolean,
+  currentThemeCode?: string | null,
+  headless?: boolean
+): boolean {
+  const code = (themeCode || "core").toLowerCase().trim();
+  if (headless) return true;
+  if (planOpensLane(planNameOrSlug, getThemeLane(code, websiteOnly))) return true;
+  return Boolean(currentThemeCode) && canonicalThemeCode(currentThemeCode) === canonicalThemeCode(code);
+}
+
+function laneThemeAccess(
+  planNameOrSlug: string | null | undefined,
+  themeCode: string | null | undefined,
+  requirement?: ThemePlanRequirement,
+  websiteOnly?: boolean,
+  headless?: boolean
 ): ThemeAccess {
   const code = (themeCode || "core").toLowerCase().trim();
   const lane = getThemeLane(code, websiteOnly);
   const planLane = getPlanLane(planNameOrSlug);
-  const laneOk = planLane === "both" || planLane === lane;
+  // A headless store renders no PixeoCommerce theme, so the lane split never applies to it.
+  const laneOk = headless || planLane === "both" || planLane === lane;
   const rank = laneOk ? planThemeRank(planNameOrSlug) : -1;
   const names = THEME_RANK_PLAN_NAME[lane];
 
@@ -931,9 +988,11 @@ export function canUseTheme(
   planNameOrSlug: string | null | undefined,
   themeCode: string | null | undefined,
   requirement?: ThemePlanRequirement,
-  websiteOnly?: boolean
+  websiteOnly?: boolean,
+  currentThemeCode?: string | null,
+  headless?: boolean
 ): boolean {
-  return getThemeAccess(planNameOrSlug, themeCode, requirement, websiteOnly).allowed;
+  return getThemeAccess(planNameOrSlug, themeCode, requirement, websiteOnly, currentThemeCode, headless).allowed;
 }
 
 export function isTrialExpiringSoon(

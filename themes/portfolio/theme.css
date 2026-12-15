@@ -183,7 +183,7 @@
 [data-pc-theme="portfolio"] .pf .exp-row .label{padding-top:5px;font-size:11px}
 [data-pc-theme="portfolio"] .pf .exp-row h3{font-size:34px}
 [data-pc-theme="portfolio"] .pf .exp-row p{font-size:17px;padding-top:6px;max-width:460px}
-[data-pc-theme="portfolio"] .pf .svc-rows{padding-top:56px}
+[data-pc-theme="portfolio"] .pf .svc-rows{margin-top:56px}
 [data-pc-theme="portfolio"] .pf .svc-row{display:grid;grid-template-columns:560px 1fr;gap:24px;align-items:start;padding:22px 0 26px;border-top:1px solid var(--pc-border)}[data-pc-theme="portfolio"] .pf .svc-row h3{font-size:52px}
 [data-pc-theme="portfolio"] .pf .svc-row:last-child{border-bottom:1px solid var(--pc-border)}
 [data-pc-theme="portfolio"] .pf .svc-row p{font-size:17px;padding-top:8px;max-width:560px}
@@ -451,7 +451,7 @@
  [data-pc-theme="portfolio"] .pf.pg-work .intro .h1{font-size:47px;line-height:1}
  [data-pc-theme="portfolio"] .pf.pg-services .intro-text,[data-pc-theme="portfolio"] .pf.pg-work .intro-text,[data-pc-theme="portfolio"] .pf.pg-contact .intro-text{font-size:16px;line-height:1.45;margin-top:20px}
  
- [data-pc-theme="portfolio"] .pf .svc-rows{padding-top:36px}
+ [data-pc-theme="portfolio"] .pf .svc-rows{margin-top:36px}
  [data-pc-theme="portfolio"] .pf .svc-row{gap:0;padding:16px 0 44px}
  [data-pc-theme="portfolio"] .pf .svc-row:last-child{border-bottom:0}
  [data-pc-theme="portfolio"] .pf .svc-row h3{font-size:37px;line-height:1.1}

@@ -43,6 +43,8 @@ function EnquiryForm() {
           subdomain,
           name: values.name,
           email: values.email,
+          // TODO(kai/portfolio-projects): after Sage passes it, send the choice as `need_option` (must match one of
+          // the owner's options, see loadContactNeed) instead of folding it into the message.
           message: values.need ? `${needLabel}: ${values.need}\n\n${values.message}` : values.message,
           website: values.website,
         }),

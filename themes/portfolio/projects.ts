@@ -67,6 +67,11 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
 
 const NO_PROJECTS: PortfolioProject[] = [];
 
+// TODO(kai/portfolio-projects c4051ef): replace this placeholder with the real loaders once Sage has
+// passed that branch and its migration is on the test DB: loadProjects / loadProject / pickHomeProjects /
+// nextProject / projectCategories (lib/portfolio/loadProjects.ts), and register this theme's Work and
+// Project views in components/portfolio/themeViews.ts (THEME_PORTFOLIO_VIEWS). Also wire the owner's
+// hide toggles to the real project visibility then.
 export function useProjects(isPreview: boolean): PortfolioProject[] {
   return isPreview ? SAMPLE_PROJECTS : NO_PROJECTS;
 }

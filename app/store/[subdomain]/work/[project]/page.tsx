@@ -8,11 +8,11 @@ import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 
 interface PageProps {
-  params: Promise<{ subdomain: string; slug: string }>;
+  params: Promise<{ subdomain: string; project: string }>;
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
-  const { subdomain, slug } = await props.params;
+  const { subdomain, project: slug } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
   if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) return storefrontNoIndex;
@@ -34,7 +34,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 }
 
 export default async function ProjectPage(props: PageProps) {
-  const { subdomain, slug } = await props.params;
+  const { subdomain, project: slug } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
   if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) notFound();

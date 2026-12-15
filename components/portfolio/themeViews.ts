@@ -10,6 +10,8 @@ export interface ProjectViewProps {
 export interface WorkViewProps {
   projects: ProjectSummary[];
   categories: string[];
+  /** False when project pages are off for the plan: cards show without a link. */
+  linked?: boolean;
 }
 
 /**

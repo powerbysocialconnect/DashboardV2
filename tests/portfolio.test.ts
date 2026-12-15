@@ -247,7 +247,7 @@ test("Entry websites get no project pages, bigger websites and shops do", () => 
 
 test("project pages are plan gated and the contact question follows the storefront access rule", async () => {
   const { readFileSync } = await import("node:fs");
-  const slugRoute = readFileSync("app/store/[subdomain]/work/[slug]/page.tsx", "utf8");
+  const slugRoute = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
   assert.match(slugRoute, /projectPagesAllowed\(access\.store\.current_plan_name, access\.isSiteMode\)\) notFound\(\)/);
   const contact = readFileSync("app/api/storefront/contact/route.ts", "utf8");
   assert.match(contact, /verifyAccessToken/);
@@ -255,4 +255,19 @@ test("project pages are plan gated and the contact question follows the storefro
   const ownerPage = readFileSync("app/store/[subdomain]/[slug]/page.tsx", "utf8");
   assert.match(ownerPage, /loadProjects\(supabase, store\.id\)/);
   assert.match(ownerPage, /projects=\{projects\}/);
+  assert.match(ownerPage, /\{GridView && projects && \(/);
+  assert.match(ownerPage, /<GridView[\s\S]*?linked=\{projectPagesAllowed/);
+});
+
+test("the default Work grid renders cards, and without links when project pages are off", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const React = await import("react");
+  const { default: WorkView } = await import("@/components/portfolio/WorkView");
+  const projects = [{ id: "1", title: "Harbour", slug: "harbour", category: "Branding", subtitle: "", coverUrl: "https://x.test/a.jpg" }];
+  const el = (linked: boolean) =>
+    renderToStaticMarkup(React.createElement(WorkView as never, { projects, categories: ["Branding"], linked }));
+  assert.match(el(true), /href="[^"]*\/work\/harbour"/);
+  const off = el(false);
+  assert.match(off, /Harbour/);
+  assert.doesNotMatch(off, /\/work\/harbour/);
 });

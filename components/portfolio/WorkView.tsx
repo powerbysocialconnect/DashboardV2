@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { cn } from "@/lib/utils";
 import type { WorkViewProps } from "./themeViews";
 
-export default function WorkView({ projects, categories }: WorkViewProps) {
+export default function WorkView({ projects, categories, linked = true }: WorkViewProps) {
   const link = useStoreLink();
   const ui = useUIStrings();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function WorkView({ projects, categories }: WorkViewProps) {
         <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2">
           {shown.map((project) => (
             <li key={project.id}>
-              <Link href={link(`/work/${project.slug}`)} className="group block">
+              <Card href={linked ? link(`/work/${project.slug}`) : null}>
                 <span className="block overflow-hidden rounded-[var(--pc-radius)]">
                   <img
                     src={project.coverUrl}
@@ -64,11 +64,20 @@ export default function WorkView({ projects, categories }: WorkViewProps) {
                     {project.category}
                   </span>
                 )}
-              </Link>
+              </Card>
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+function Card({ href, children }: { href: string | null; children: ReactNode }) {
+  if (!href) return <div className="block">{children}</div>;
+  return (
+    <Link href={href} className="group block">
+      {children}
+    </Link>
   );
 }

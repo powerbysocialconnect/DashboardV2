@@ -4,6 +4,7 @@ import StorePageRoute, { generateMetadata as ownerPageMetadata } from "../[slug]
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 import WorkView from "@/components/portfolio/WorkView";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { loadProjects, projectCategories } from "@/lib/portfolio/loadProjects";
 import { DEFAULT_UI_STRINGS } from "@/lib/themes/uiStrings";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
@@ -54,7 +55,11 @@ export default async function WorkPage(props: PageProps) {
     THEME_PORTFOLIO_VIEWS[catalog.config.themeConfig?.theme_code || "core"]?.Work ?? WorkView;
   return (
     <PortfolioShell access={access} catalog={catalog} projects={projects}>
-      <View projects={projects} categories={projectCategories(projects)} />
+      <View
+        projects={projects}
+        categories={projectCategories(projects)}
+        linked={projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)}
+      />
     </PortfolioShell>
   );
 }

@@ -7,6 +7,7 @@ import type { StorePage } from "@/types/database";
 import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 import WorkView from "@/components/portfolio/WorkView";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { loadProjects, projectCategories } from "@/lib/portfolio/loadProjects";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import {
@@ -133,6 +134,13 @@ export default async function StorePageRoute(props: PageProps) {
 
       {/* Page Sections */}
       <PageSectionsRenderer sections={pageSectionsForPlan} />
+      {GridView && projects && (
+        <GridView
+          projects={projects}
+          categories={projectCategories(projects)}
+          linked={projectPagesAllowed(store.current_plan_name, access.isSiteMode)}
+        />
+      )}
     </ThemeShell>
   );
 }

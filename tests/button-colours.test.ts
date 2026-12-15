@@ -97,10 +97,36 @@ test("low-contrast warning sits under its own pair and names it", async () => {
   const src = readFileSync("components/theme-editor/ThemeFieldEditor.tsx", "utf8");
   const main = src.indexOf('data-testid="theme-buttons-warning-main"');
   const second = src.indexOf('data-testid="theme-buttons-warning-second"');
-  const secondFields = src.indexOf('tokens={buttons.filter((t) => t.key.startsWith("button2"))}');
+  const secondFields = src.indexOf(`withAuto(buttons.filter((t) => t.key.startsWith("button2")))`);
   assert.ok(main > 0 && second > main, "both warnings exist, main first");
   assert.ok(main < secondFields, "main warning comes before the second button fields");
   assert.ok(secondFields < second, "second warning comes after the second button fields");
   assert.match(src, /Main button: \{LOW_CONTRAST_WARNING/);
   assert.match(src, /Second button: \{LOW_CONTRAST_WARNING/);
+});
+
+test("Auto swatches and the readability check use the real colours of each theme", async () => {
+  const { autoButtonColours, effectiveButtonPair, buttonLookOf } = await import("../lib/themes/buttonColours");
+  const tokens = { background: "#FFFFFF", surface: "#F3F3EE", text: "#171915", accent: "#D4F56C", accentText: "#141610" };
+  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  // Portfolio second button is dark with light text, not the soft panel colour.
+  assert.deepEqual(autoButtonColours(portfolio.buttonLooks, "second", tokens), { fill: "#171915", text: "#FFFFFF" });
+  assert.deepEqual(autoButtonColours(portfolio.buttonLooks, "main", tokens), { fill: "#D4F56C", text: "#141610" });
+  // Only the fill is Custom: the text half is the real light text, so a light fill is flagged.
+  const light = effectiveButtonPair(portfolio.buttonLooks, "second", { ...tokens, button2Fill: "#F0F0F0" });
+  assert.equal(light.custom, true);
+  assert.equal(light.text, "#FFFFFF");
+  assert.equal(isReadablePair(light.fill, light.text), false);
+  // A dark custom fill is fine, and nothing is flagged while on Auto.
+  const dark = effectiveButtonPair(portfolio.buttonLooks, "second", { ...tokens, button2Fill: "#222222" });
+  assert.equal(isReadablePair(dark.fill, dark.text), true);
+  assert.equal(effectiveButtonPair(portfolio.buttonLooks, "second", tokens).custom, false);
+  // Outline (transparent) takes the page colour behind it.
+  const bk = getAllThemes().find((t) => t.code === "beauty-klub")!;
+  assert.equal(autoButtonColours(bk.buttonLooks, "second", tokens).fill, "#FFFFFF");
+  // Hints differ per theme, and the default says a theme with no second buttons has none.
+  assert.notEqual(buttonLookOf(portfolio.buttonLooks, "second").hint, buttonLookOf(undefined, "second").hint);
+  const core = getAllThemes().find((t) => t.code === "core")!;
+  assert.match(String(core.editableTokens?.find((t: any) => t.key === "button2Fill")?.helpText), /no second-style buttons/);
+  assert.match(String(portfolio.editableTokens?.find((t: any) => t.key === "button2Fill")?.helpText), /header button/);
 });

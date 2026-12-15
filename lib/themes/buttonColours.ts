@@ -13,7 +13,14 @@
  * Nothing in this file is a theme colour: it only reads what the owner picked.
  */
 import type { CSSProperties } from "react";
-import type { ThemeFieldDefinition, ThemeSectionDefinition, ThemeDefinition, ThemeTokenDefinition } from "./types";
+import type {
+  ThemeButtonColourRef,
+  ThemeButtonLook,
+  ThemeFieldDefinition,
+  ThemeSectionDefinition,
+  ThemeDefinition,
+  ThemeTokenDefinition,
+} from "./types";
 
 // ─── Site-wide tokens ───────────────────────────────────────────────────────
 
@@ -37,7 +44,7 @@ export const BUTTON_TOKENS: ThemeTokenDefinition[] = [
     label: "Main button fill",
     type: "color",
     defaultValue: BUTTON_TOKEN_AUTO.buttonFill,
-    helpText: "Most buttons. Leave on Auto to keep the theme's own look.",
+    helpText: "Buttons in the page parts. Leave on Auto to keep the theme's own look.",
   },
   {
     key: "buttonText",
@@ -50,7 +57,7 @@ export const BUTTON_TOKENS: ThemeTokenDefinition[] = [
     label: "Second button fill",
     type: "color",
     defaultValue: BUTTON_TOKEN_AUTO.button2Fill,
-    helpText: "Lighter or outline buttons. Leave on Auto to keep the theme's own look.",
+    helpText: "Second-style buttons, if the theme has any. Leave on Auto to keep the theme's own look.",
   },
   {
     key: "button2Text",
@@ -59,6 +66,69 @@ export const BUTTON_TOKENS: ThemeTokenDefinition[] = [
     defaultValue: BUTTON_TOKEN_AUTO.button2Text,
   },
 ];
+
+/**
+ * What each kind of button looks like on Auto, unless the theme says otherwise (theme.buttonLooks).
+ * The shared sections only have main buttons (accent fill), so by default the second button
+ * controls nothing and the editor says so.
+ */
+export const DEFAULT_BUTTON_LOOKS: Record<"main" | "second", ThemeButtonLook> = {
+  main: {
+    fill: "accent",
+    text: "accentText",
+    hint: "Buttons in the page parts, like the hero and newsletter buttons. Leave on Auto to keep the theme's own look.",
+  },
+  second: {
+    fill: "surface",
+    text: "text",
+    hint: "This theme has no second-style buttons yet, so this changes nothing.",
+  },
+};
+
+/** The look of one kind of button in a theme (theme override, else the default). */
+export function buttonLookOf(
+  looks: ThemeDefinition["buttonLooks"] | undefined,
+  kind: "main" | "second"
+): ThemeButtonLook {
+  return { ...DEFAULT_BUTTON_LOOKS[kind], ...(looks?.[kind] ?? {}) };
+}
+
+function refHex(ref: ThemeButtonColourRef, tokens: Record<string, unknown>): string | undefined {
+  if (ref === "transparent") return undefined;
+  const v = ref === "surface" ? tokens.surface ?? tokens.background : tokens[ref];
+  return typeof v === "string" && parseHex(v) ? v.trim() : undefined;
+}
+
+/**
+ * The fill and text colour a button really has with nothing chosen, in the colours the theme
+ * has right now. A "transparent" fill (outline) takes the page colour behind it.
+ */
+export function autoButtonColours(
+  looks: ThemeDefinition["buttonLooks"] | undefined,
+  kind: "main" | "second",
+  tokens: Record<string, unknown>
+): { fill?: string; text?: string } {
+  const look = buttonLookOf(looks, kind);
+  const fill = look.fill === "transparent" ? refHex("background", tokens) : refHex(look.fill, tokens);
+  return { fill, text: refHex(look.text, tokens) };
+}
+
+/**
+ * The pair a button really ends up with: the owner's pick for each half, else what the theme
+ * uses on Auto. Used for the readability check, so one Custom half is judged against the real other half.
+ */
+export function effectiveButtonPair(
+  looks: ThemeDefinition["buttonLooks"] | undefined,
+  kind: "main" | "second",
+  tokens: Record<string, unknown>
+): { fill?: string; text?: string; custom: boolean } {
+  const fillKey: ButtonTokenKey = kind === "main" ? "buttonFill" : "button2Fill";
+  const textKey: ButtonTokenKey = kind === "main" ? "buttonText" : "button2Text";
+  const ownFill = ownerButtonColour(tokens[fillKey], fillKey);
+  const ownText = ownerButtonColour(tokens[textKey], textKey);
+  const auto = autoButtonColours(looks, kind, tokens);
+  return { fill: ownFill ?? auto.fill, text: ownText ?? auto.text, custom: Boolean(ownFill || ownText) };
+}
 
 export function isButtonToken(key: string): boolean {
   return (BUTTON_TOKEN_KEYS as readonly string[]).includes(key);
@@ -307,7 +377,12 @@ function withSection(section: ThemeSectionDefinition): ThemeSectionDefinition {
 export function withButtonColours(theme: ThemeDefinition): ThemeDefinition {
   if (!theme) return theme;
   const have = new Set((theme.editableTokens ?? []).map((t) => t.key));
-  const tokens = [...(theme.editableTokens ?? []), ...BUTTON_TOKENS.filter((t) => !have.has(t.key))];
+  const hintOf = (key: string) =>
+    key.startsWith("button2") ? buttonLookOf(theme.buttonLooks, "second").hint : buttonLookOf(theme.buttonLooks, "main").hint;
+  const tokens = [
+    ...(theme.editableTokens ?? []),
+    ...BUTTON_TOKENS.filter((t) => !have.has(t.key)).map((t) => (t.helpText ? { ...t, helpText: hintOf(t.key) } : t)),
+  ];
   return {
     ...theme,
     editableTokens: tokens,

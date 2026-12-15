@@ -166,6 +166,20 @@ const beautyKlubBase: ThemeDefinition = {
   // demo's menus. The category menu's "Stores" / "Gift Cards" tabs open the same pages.
   starterPages: [...MENU2_PAGES, ...MENU3_PAGES],
 
+  // What the two button settings control here (see sections.tsx and Footer.tsx).
+  buttonLooks: {
+    main: {
+      fill: "text",
+      text: "background",
+      hint: "Solid buttons in the page sections. Leave on Auto to keep the theme's own look.",
+    },
+    second: {
+      fill: "transparent",
+      text: "text",
+      hint: "Outline buttons in the page sections, and the subscribe button in the footer. Leave on Auto to keep the theme's own look.",
+    },
+  },
+
   editableTokens: [
     { key: "background", label: "Page Background", type: "color", defaultValue: "#FFFFFF" },
     { key: "surface", label: "Card / Tile Background", type: "color", defaultValue: "#F5F5F5" },

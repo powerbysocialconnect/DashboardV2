@@ -17,12 +17,20 @@ import { Separator } from "@/components/ui/separator";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, ExternalLink, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import type {
   ThemeFieldDefinition,
+  ThemeDefinition,
   ThemeTokenDefinition,
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
 import { ButtonColourControl } from "./ButtonColourControl";
-import { BUTTON_TOKEN_KEYS, LOW_CONTRAST_WARNING, isReadablePair, parseHex } from "@/lib/themes/buttonColours";
+import {
+  BUTTON_TOKEN_KEYS,
+  LOW_CONTRAST_WARNING,
+  autoButtonColours,
+  effectiveButtonPair,
+  isReadablePair,
+  parseHex,
+} from "@/lib/themes/buttonColours";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
@@ -507,11 +515,14 @@ function FieldInput({
       );
 
     case "color": {
-      const colorInfo = resolveTokenColorDisplay(
+      const resolved = resolveTokenColorDisplay(
         value,
         field.defaultValue,
         tokenValues ? { ...contextValues, ...tokenValues } : contextValues
       );
+      // A button setting on Auto shows the colour its button really has in this theme.
+      const autoHex = (field as ThemeTokenDefinition).autoSwatchHex;
+      const colorInfo = resolved.isAutoCss && autoHex ? { ...resolved, swatchHex: autoHex } : resolved;
       return (
         <div className="flex flex-wrap items-center gap-2" data-testid={`token-color-${field.key}`}>
           <input
@@ -711,6 +722,7 @@ export function ColourTokenGroups({
   categories = [],
   products = [],
   uploadEndpoint,
+  buttonLooks,
 }: {
   tokens: ThemeTokenDefinition[];
   values: Record<string, unknown>;
@@ -718,23 +730,29 @@ export function ColourTokenGroups({
   categories?: { id: string; name: string }[];
   products?: PickerProduct[];
   uploadEndpoint?: string;
+  /** The theme's own button looks (theme.buttonLooks): what Auto really is for each button. */
+  buttonLooks?: ThemeDefinition["buttonLooks"];
 }) {
   const isButton = (t: ThemeTokenDefinition) => (BUTTON_TOKEN_KEYS as readonly string[]).includes(t.key);
   const plain = tokens.filter((t) => !isButton(t));
   const buttons = tokens.filter(isButton);
-  const owned = (key: string, def?: string) => {
-    const v = values[key];
-    return typeof v === "string" && v.trim() && v.trim() !== def ? v.trim() : "";
+  // Judge each pair on what its buttons will really use: the owner's pick for each half, and for
+  // a half on Auto the colour the theme really uses (so one Custom half is checked against the real other half).
+  const mainPair = effectiveButtonPair(buttonLooks, "main", values);
+  const secondPair = effectiveButtonPair(buttonLooks, "second", values);
+  const mainOk = !mainPair.custom || isReadablePair(mainPair.fill, mainPair.text);
+  const secondOk = !secondPair.custom || isReadablePair(secondPair.fill, secondPair.text);
+  // Auto swatches show the real colour, not a stand-in.
+  const mainAuto = autoButtonColours(buttonLooks, "main", values);
+  const secondAuto = autoButtonColours(buttonLooks, "second", values);
+  const autoHexOf: Record<string, string | undefined> = {
+    buttonFill: mainAuto.fill,
+    buttonText: mainAuto.text,
+    button2Fill: secondAuto.fill,
+    button2Text: secondAuto.text,
   };
-  const defOf = (key: string) => buttons.find((t) => t.key === key)?.defaultValue;
-  // Judge a pair on what the buttons will really use: the owner's pick, else the accent pair.
-  const pair = (fillKey: string, textKey: string, fallbackFill: unknown, fallbackText: unknown) => {
-    const fill = owned(fillKey, defOf(fillKey)) || String(fallbackFill ?? "");
-    const text = owned(textKey, defOf(textKey)) || String(fallbackText ?? "");
-    return !(owned(fillKey, defOf(fillKey)) || owned(textKey, defOf(textKey))) || isReadablePair(fill, text);
-  };
-  const mainOk = pair("buttonFill", "buttonText", values.accent, values.accentText);
-  const secondOk = pair("button2Fill", "button2Text", values.surface ?? values.background, values.text);
+  const withAuto = (list: ThemeTokenDefinition[]) =>
+    list.map((t) => (autoHexOf[t.key] ? { ...t, autoSwatchHex: autoHexOf[t.key] } : t));
   const common = { values, categories, products, uploadEndpoint, onChange };
   return (
     <div className="space-y-6">
@@ -748,13 +766,13 @@ export function ColourTokenGroups({
             </p>
           </div>
           {/* Each pair is followed by its own warning, so it is clear which button is hard to read. */}
-          <TokenFieldGroup tokens={buttons.filter((t) => t.key.startsWith("button") && !t.key.startsWith("button2"))} singleColumn {...common} />
+          <TokenFieldGroup tokens={withAuto(buttons.filter((t) => t.key.startsWith("button") && !t.key.startsWith("button2")))} singleColumn {...common} />
           {!mainOk && (
             <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning-main">
               Main button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}
             </p>
           )}
-          <TokenFieldGroup tokens={buttons.filter((t) => t.key.startsWith("button2"))} singleColumn {...common} />
+          <TokenFieldGroup tokens={withAuto(buttons.filter((t) => t.key.startsWith("button2")))} singleColumn {...common} />
           {!secondOk && (
             <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning-second">
               Second button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}

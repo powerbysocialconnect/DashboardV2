@@ -120,6 +120,19 @@ export interface ThemeTokenDefinition {
   defaultValue?: string;
   helpText?: string;
   options?: ThemeFieldOption[];
+  /** Editor only: the real colour a button setting on Auto shows (set from the theme's button looks). */
+  autoSwatchHex?: string;
+}
+
+/** A theme colour a button uses when its setting is on Auto ("transparent" = outline). */
+export type ThemeButtonColourRef = "background" | "surface" | "text" | "accent" | "accentText" | "transparent";
+
+/** What one kind of button really looks like in a theme, and what to tell the owner about it. */
+export interface ThemeButtonLook {
+  fill: ThemeButtonColourRef;
+  text: ThemeButtonColourRef;
+  /** Which buttons this setting controls, named by place (not by their text, which the owner can change). */
+  hint?: string;
 }
 
 // ─── Section (grouped block of fields) ──────────────────────────────────────
@@ -196,6 +209,8 @@ export interface ThemeDefinition {
   productPage?: Partial<ProductPageConfig>;
   cartDrawer?: Partial<CartDrawerConfig>;
   editableTokens?: ThemeTokenDefinition[];
+  /** What the main and second button look like on Auto, and which buttons each controls. Defaults in lib/themes/buttonColours.ts. */
+  buttonLooks?: { main?: ThemeButtonLook; second?: ThemeButtonLook };
   editableSections: ThemeSectionDefinition[];
   uiStrings?: Partial<UIStrings>;
   brandingSpec?: ThemeBrandingDefinition;

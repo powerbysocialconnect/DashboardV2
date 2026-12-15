@@ -1340,6 +1340,7 @@ export function ThemeEditor({
                   <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
                     <ColourTokenGroups
                       tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      buttonLooks={themeDef.buttonLooks}
                       values={tokenValuesWithDefaults}
                       products={products}
                       uploadEndpoint={uploadEndpoint}
@@ -1593,6 +1594,7 @@ export function ThemeEditor({
                   <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
                     <ColourTokenGroups
                       tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      buttonLooks={themeDef.buttonLooks}
                       values={tokenValuesWithDefaults}
                       products={products}
                       uploadEndpoint={uploadEndpoint}

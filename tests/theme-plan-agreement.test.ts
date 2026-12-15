@@ -130,3 +130,44 @@ test("templates read fails: lock and save both fall back to Premium Store", asyn
     assert.equal(save.ok, allowed, plan);
   }
 });
+
+async function laneSave(planName: string, themeCode: string, templates: Row[]) {
+  resetThemePlanRequirementsCache();
+  const admin = fakeAdmin(planName, templates);
+  const payload = await loadStoreThemeEditorPayload(admin, "store-1");
+  assert.ok(payload, "payload loads");
+  const lock = editorThemeAccess(payload.themeAccess, payload.planSlug, themeCode);
+  const save = await saveStoreThemeEditorPayload(admin, {
+    storeId: "store-1",
+    actorUserId: "user-1",
+    isAdmin: false,
+    themeCode,
+    tokens: {},
+    sections: {},
+  });
+  return { lock, save };
+}
+
+test("theme lanes: lock and save agree across lanes, even when a templates row lists the wrong lane's plan", async () => {
+  const rows = [
+    // a store theme that lists a website plan, and a website theme that lists a store plan
+    { name: "Glowing", required_subscription_plans: ["growth-site", "growth-store"] },
+    { name: "Groundwork", required_subscription_plans: ["growth-store"] },
+  ];
+  const cases: Array<[string, string, boolean]> = [
+    ["growth-site", "glowing", false],
+    ["growth-store", "glowing", true],
+    ["growth-store", "groundwork", false],
+    ["pro", "groundwork", false],
+    ["starter-site", "groundwork", true],
+    ["growth-site", "groundwork", true],
+    ["website-store-blog", "glowing", true],
+    ["custom-site", "groundwork", true],
+  ];
+  for (const [plan, theme, allowed] of cases) {
+    const { lock, save } = await laneSave(plan, theme, rows);
+    assert.equal(lock.allowed, allowed, `lock ${plan} / ${theme}`);
+    assert.equal(save.ok, allowed, `save ${plan} / ${theme}`);
+    if (!save.ok) assert.equal(save.status, 403, `${plan} / ${theme}`);
+  }
+});

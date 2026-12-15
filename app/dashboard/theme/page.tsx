@@ -287,7 +287,7 @@ export default function ThemePage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="other-themes">
           {visibleThemes.map((theme: ThemeDefinition) => {
             // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
-            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code);
+            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code, undefined, theme.websiteOnly);
             const isLocked = !access.allowed;
             const isSaving = savingCode === theme.code;
             const requiredPlanName = access.requiredPlan;

@@ -246,7 +246,8 @@ export async function saveStoreThemeEditorPayload(
     const access = getThemeAccess(
       entitlements.planSlug,
       themeDef.code,
-      requirements[themeDef.code]
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly)
     );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";
@@ -460,7 +461,8 @@ export async function saveStoreThemeDraftPayload(
     const access = getThemeAccess(
       entitlements.planSlug,
       themeDef.code,
-      requirements[themeDef.code]
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly)
     );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";

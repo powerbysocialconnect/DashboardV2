@@ -751,10 +751,11 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
 };
 
 /**
- * Plan order for theme access, by price: Launch / Entry < Growth < Premium < Pro < Website + Blog
- * < Website + Store + Blog < Custom (founder, 15 Dec 2026). Website + Store + Blog therefore also gets every
- * store theme up to Pro Store.
- * Maintenance plans keep the Growth level they always had.
+ * Theme access has two lanes (founder, 15 Dec 2026): a STORE lane and a WEBSITE lane.
+ * - Store plans open store themes only, website plans open website themes only.
+ * - website-store-blog, custom and custom-site open both lanes, every theme.
+ * Inside a lane the ladder is by price: Launch / Entry < Growth < Premium < Pro < Website + Blog
+ * < Website + Store + Blog < Custom. Maintenance plans keep the Growth level they always had.
  */
 const PLAN_THEME_RANK: Record<string, number> = {
   launch: 0,
@@ -776,21 +777,69 @@ const PLAN_THEME_RANK: Record<string, number> = {
   "custom-site": 6,
 };
 
-const THEME_RANK_PLAN_NAME = [
-  "Launch Store",
-  "Growth Store",
-  "Premium Store",
-  "Pro Store",
-  "Website + Blog",
-  "Website + Store + Blog",
-  "Custom Store",
-];
+export type ThemeLane = "store" | "website";
+export type PlanThemeLane = ThemeLane | "both";
+
+/** Plans that open website themes only. Every other plan is a store plan, except the "both" plans below. */
+const WEBSITE_LANE_PLANS = new Set([
+  "starter-site",
+  "basic-site",
+  "growth-site",
+  "maintenance-site",
+  "premium-site",
+  "pro-site",
+  "website-blog",
+  "website-bookings-blog",
+]);
+const BOTH_LANE_PLANS = new Set(["website-store-blog", "custom", "custom-site"]);
+
+/**
+ * Codes of the website themes (`websiteOnly: true` in themes/<code>/definition.ts, plus the old
+ * "portfolio" alias). Callers that hold the theme definition pass its websiteOnly flag; this set is the
+ * default so a caller that only has a code can never skip the lane check. A test keeps it in step with the definitions.
+ */
+export const WEBSITE_THEME_CODES: ReadonlySet<string> = new Set(["groundwork", "portfolio"]);
+
+/** The lane a theme belongs to. */
+export function getThemeLane(themeCode: string | null | undefined, websiteOnly?: boolean): ThemeLane {
+  if (typeof websiteOnly === "boolean") return websiteOnly ? "website" : "store";
+  return WEBSITE_THEME_CODES.has((themeCode || "").toLowerCase().trim()) ? "website" : "store";
+}
+
+/** The lane(s) a plan opens, by its canonical name ("growth-site") or any name getPlan understands. */
+export function getPlanLane(planNameOrSlug: string | null | undefined): PlanThemeLane {
+  const name = getPlan(planNameOrSlug).name;
+  if (BOTH_LANE_PLANS.has(name)) return "both";
+  return WEBSITE_LANE_PLANS.has(name) ? "website" : "store";
+}
+
+/** Plan name shown when a theme needs a higher plan, by rank, in each lane. */
+const THEME_RANK_PLAN_NAME: Record<ThemeLane, string[]> = {
+  store: [
+    "Launch Store",
+    "Growth Store",
+    "Premium Store",
+    "Pro Store",
+    "Website + Blog",
+    "Website + Store + Blog",
+    "Custom Store",
+  ],
+  website: [
+    "Entry Website",
+    "Growth Website",
+    "Premium Website",
+    "Pro Site",
+    "Website + Blog",
+    "Website + Store + Blog",
+    "Custom Site",
+  ],
+};
 
 const KNOWN_PLAN_WORD = /(launch|starter|entry|basic|growth|premium|premuim|maintain|maintenance|pro|custom|blog)/;
 
 /** What the templates table says about one theme. */
 export type ThemePlanRequirement =
-  /** a templates row matched; plans null or empty = open to every plan */
+  /** a templates row matched; plans null or empty = open to every plan of the theme's lane */
   | { source: "template"; plans: string[] | null }
   /** no templates row for this theme */
   | { source: "none" }
@@ -799,49 +848,72 @@ export type ThemePlanRequirement =
 
 export interface ThemeAccess {
   allowed: boolean;
-  /** plan name to show ("Premium Store"), or null when every plan can use the theme */
+  /** plan name to show ("Premium Store", "Growth Website"), or null when every plan of the lane can use the theme */
   requiredPlan: string | null;
 }
 
 function planThemeRank(planNameOrSlug: string | null | undefined): number {
-  return PLAN_THEME_RANK[getPlan(planNameOrSlug).name] ?? 0;
-}
-
-/** Rank of a plan slug written in templates.required_subscription_plans, or undefined if unknown. */
-export function templatePlanRank(slug: string): number | undefined {
-  const normalized = String(slug || "").toLowerCase().trim();
-  if (!normalized || !KNOWN_PLAN_WORD.test(normalized)) return undefined;
-  return PLAN_THEME_RANK[getPlan(normalized).name];
+  const name = getPlan(planNameOrSlug).name;
+  // The "both" plans open every theme of either lane.
+  if (BOTH_LANE_PLANS.has(name)) return Number.MAX_SAFE_INTEGER;
+  return PLAN_THEME_RANK[name] ?? 0;
 }
 
 /**
- * The one theme access rule, used by the dashboard picker, the save route and the admin badges.
- * The lowest plan listed in the templates row is the minimum; higher plans also get the theme.
+ * Rank of a plan slug written in templates.required_subscription_plans, or undefined if unknown.
+ * With `lane`, a plan of the other lane also gives undefined: a plan id only counts for its own lane.
+ */
+export function templatePlanRank(slug: string, lane?: ThemeLane): number | undefined {
+  const normalized = String(slug || "").toLowerCase().trim();
+  if (!normalized || !KNOWN_PLAN_WORD.test(normalized)) return undefined;
+  const name = getPlan(normalized).name;
+  if (lane) {
+    const planLane = getPlanLane(name);
+    if (planLane !== "both" && planLane !== lane) return undefined;
+  }
+  return PLAN_THEME_RANK[name];
+}
+
+/**
+ * The one theme access rule, used by the dashboard picker, the save routes and the admin badges.
+ * The theme's lane decides which plans can ever open it; inside the lane the lowest plan listed in the
+ * templates row is the minimum and higher plans also get the theme. `websiteOnly` is the theme
+ * definition's flag; leave it out to look the lane up by code.
  */
 export function getThemeAccess(
   planNameOrSlug: string | null | undefined,
   themeCode: string | null | undefined,
-  requirement?: ThemePlanRequirement
+  requirement?: ThemePlanRequirement,
+  websiteOnly?: boolean
 ): ThemeAccess {
   const code = (themeCode || "core").toLowerCase().trim();
-  const rank = planThemeRank(planNameOrSlug);
+  const lane = getThemeLane(code, websiteOnly);
+  const planLane = getPlanLane(planNameOrSlug);
+  const laneOk = planLane === "both" || planLane === lane;
+  const rank = laneOk ? planThemeRank(planNameOrSlug) : -1;
+  const names = THEME_RANK_PLAN_NAME[lane];
 
+  // The minimum tier inside the lane: from the templates row, else the built-in fallback.
+  let tier: number | null = null;
   if (requirement?.source === "template") {
     const plans = (requirement.plans || []).filter((p) => typeof p === "string" && p.trim());
-    if (plans.length === 0) return { allowed: true, requiredPlan: null };
-    const ranks = plans.map(templatePlanRank).filter((r): r is number => r !== undefined);
-    if (ranks.length > 0) {
-      const floor = Math.min(...ranks);
-      return { allowed: rank >= floor, requiredPlan: floor === 0 ? null : THEME_RANK_PLAN_NAME[floor] };
+    if (plans.length === 0) {
+      tier = 0;
+    } else {
+      const ranks = plans.map((p) => templatePlanRank(p, lane)).filter((r): r is number => r !== undefined);
+      // Only unknown or other-lane plan names: use the fallback below
+      if (ranks.length > 0) tier = Math.min(...ranks);
     }
-    // only unknown plan names: use the fallback below
+  }
+  if (tier === null && THEME_REQUIRED_TIER[code] !== undefined) tier = THEME_REQUIRED_TIER[code];
+  if (tier === null && code === "core") tier = 0;
+
+  if (tier !== null) {
+    if (laneOk) return { allowed: rank >= tier, requiredPlan: tier === 0 ? null : names[tier] };
+    return { allowed: false, requiredPlan: names[tier] };
   }
 
-  const requiredTier = THEME_REQUIRED_TIER[code];
-  if (requiredTier !== undefined) {
-    return { allowed: rank >= requiredTier, requiredPlan: requiredTier === 0 ? null : THEME_RANK_PLAN_NAME[requiredTier] };
-  }
-  if (code === "core") return { allowed: true, requiredPlan: null };
+  if (!laneOk) return { allowed: false, requiredPlan: names[0] };
   if (requirement?.source === "error") return { allowed: false, requiredPlan: null };
 
   const plan = getPlan(planNameOrSlug);
@@ -855,9 +927,10 @@ export function getThemeAccess(
 export function canUseTheme(
   planNameOrSlug: string | null | undefined,
   themeCode: string | null | undefined,
-  requirement?: ThemePlanRequirement
+  requirement?: ThemePlanRequirement,
+  websiteOnly?: boolean
 ): boolean {
-  return getThemeAccess(planNameOrSlug, themeCode, requirement).allowed;
+  return getThemeAccess(planNameOrSlug, themeCode, requirement, websiteOnly).allowed;
 }
 
 export function isTrialExpiringSoon(

@@ -1,0 +1,225 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, existsSync } from "node:fs";
+import path from "node:path";
+import {
+  PLANS,
+  WEBSITE_THEME_CODES,
+  getPlanLane,
+  getThemeAccess,
+  getThemeLane,
+  canUseTheme,
+  THEME_REQUIRED_TIER,
+  type ThemePlanRequirement,
+} from "@/lib/billing/plans";
+import { buildThemeAccessMap, editorThemeAccess } from "@/lib/billing/themePlanRequirements";
+
+/**
+ * Theme lanes (founder, 15 Dec 2026): a STORE lane and a WEBSITE lane.
+ * Store plans open store themes only, website plans open website themes only,
+ * website-store-blog / custom / custom-site open both lanes, every theme.
+ * This is the full plan x theme matrix, written down independently of the rule in plans.ts.
+ */
+
+const STORE_PLANS = ["launch", "starter", "growth-store", "maintenance", "premium", "pro"];
+const WEBSITE_PLANS = [
+  "starter-site",
+  "basic-site",
+  "growth-site",
+  "maintenance-site",
+  "premium-site",
+  "pro-site",
+  "website-blog",
+  "website-bookings-blog",
+];
+const BOTH_PLANS = ["website-store-blog", "custom", "custom-site"];
+const ALL_PLANS = [...STORE_PLANS, ...WEBSITE_PLANS, ...BOTH_PLANS];
+
+/** Level inside a lane, the same ladder on both sides: 0 entry, 1 growth, 2 premium, 3 pro. */
+const LEVEL: Record<string, number> = {
+  launch: 0,
+  starter: 0,
+  "growth-store": 1,
+  maintenance: 1,
+  premium: 2,
+  pro: 3,
+  "starter-site": 0,
+  "basic-site": 0,
+  "growth-site": 1,
+  "maintenance-site": 1,
+  "premium-site": 2,
+  "pro-site": 3,
+  "website-blog": 4,
+  "website-bookings-blog": 4,
+};
+
+const themesDir = path.join(process.cwd(), "themes");
+const themeFolders = readdirSync(themesDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(path.join(themesDir, d.name, "definition.ts")))
+  .map((d) => d.name);
+
+async function loadWebsiteFlags(): Promise<Record<string, boolean>> {
+  const flags: Record<string, boolean> = {};
+  for (const code of themeFolders) {
+    const mod = await import(`../themes/${code}/definition.ts`);
+    const def = mod.theme ?? mod.default;
+    flags[code] = Boolean(def?.websiteOnly);
+  }
+  return flags;
+}
+
+const template = (plans: string[] | null): ThemePlanRequirement => ({ source: "template", plans });
+
+/** What the rule says for one plan and one theme of a given lane and fallback/table level. */
+function expected(plan: string, lane: "store" | "website", tier: number): boolean {
+  if (BOTH_PLANS.includes(plan)) return true;
+  const planLane = WEBSITE_PLANS.includes(plan) ? "website" : "store";
+  if (planLane !== lane) return false;
+  return LEVEL[plan] >= tier;
+}
+
+test("the plan list in this test is every plan, all 17", () => {
+  assert.equal(ALL_PLANS.length, 17);
+  // PLANS also holds aliases (pro-store, maintain-site ...): compare by canonical name
+  assert.deepEqual([...ALL_PLANS].sort(), [...new Set(Object.values(PLANS).map((p) => p.name))].sort());
+  // every alias lands in the same lane as its canonical plan
+  for (const [key, plan] of Object.entries(PLANS)) assert.equal(getPlanLane(key), getPlanLane(plan.name), key);
+});
+
+test("plan lanes: store plans, website plans and the three both-lane plans", () => {
+  for (const plan of STORE_PLANS) assert.equal(getPlanLane(plan), "store", plan);
+  for (const plan of WEBSITE_PLANS) assert.equal(getPlanLane(plan), "website", plan);
+  for (const plan of BOTH_PLANS) assert.equal(getPlanLane(plan), "both", plan);
+});
+
+test("WEBSITE_THEME_CODES matches the websiteOnly flag in every theme definition", async () => {
+  const flags = await loadWebsiteFlags();
+  for (const code of themeFolders) {
+    assert.equal(getThemeLane(code), flags[code] ? "website" : "store", code);
+    assert.equal(WEBSITE_THEME_CODES.has(code), flags[code], code);
+  }
+  assert.ok(Object.values(flags).some(Boolean), "no website theme found");
+});
+
+test("full matrix, built-in fallback tier: 17 plans x every theme", async () => {
+  const flags = await loadWebsiteFlags();
+  const header = ["plan", ...themeFolders];
+  const rows: string[][] = [];
+  for (const plan of ALL_PLANS) {
+    const row = [plan];
+    for (const code of themeFolders) {
+      const lane = flags[code] ? "website" : "store";
+      const want = expected(plan, lane, THEME_REQUIRED_TIER[code]);
+      assert.equal(canUseTheme(plan, code, undefined, flags[code]), want, `${plan} / ${code}`);
+      // without the flag, the lane comes from the code
+      assert.equal(canUseTheme(plan, code), want, `${plan} / ${code} (no flag)`);
+      // a failed templates read still gives the fallback answer for a known theme
+      assert.equal(canUseTheme(plan, code, { source: "error" }, flags[code]), want, `${plan} / ${code} (error)`);
+      row.push(want ? "yes" : "-");
+    }
+    rows.push(row);
+  }
+  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const line = (r: string[]) => r.map((c, i) => c.padEnd(widths[i])).join("  ");
+  console.log("\nTheme access matrix (fallback tiers):\n" + [line(header), ...rows.map(line)].join("\n"));
+});
+
+test("full matrix with a templates row at every level: own lane levels, other lane never", async () => {
+  const flags = await loadWebsiteFlags();
+  const ids = {
+    store: ["launch", "growth-store", "premium-store", "pro-store"],
+    website: ["starter-site", "growth-site", "premium-site", "pro-site"],
+  };
+  for (const code of themeFolders) {
+    const lane = flags[code] ? "website" : "store";
+    for (let tier = 0; tier <= 3; tier++) {
+      // the row lists the plan of this tier in the right lane
+      const req = template([ids[lane][tier]]);
+      for (const plan of ALL_PLANS) {
+        assert.equal(
+          canUseTheme(plan, code, req, flags[code]),
+          expected(plan, lane, tier),
+          `${plan} / ${code} listing ${ids[lane][tier]}`
+        );
+      }
+    }
+    // empty or null list: open to every plan of the lane, still closed to the other lane
+    for (const req of [template(null), template([])]) {
+      for (const plan of ALL_PLANS) {
+        assert.equal(canUseTheme(plan, code, req, flags[code]), expected(plan, lane, 0), `${plan} / ${code} open row`);
+      }
+    }
+  }
+});
+
+test("a plan id in the templates row only counts for its own lane", async () => {
+  // a store theme listing only website plan ids falls back to its built-in tier
+  assert.equal(canUseTheme("launch", "glowing", template(["growth-site"]), false), false);
+  assert.equal(canUseTheme("growth-store", "glowing", template(["growth-site"]), false), true);
+  assert.equal(canUseTheme("growth-site", "glowing", template(["growth-site"]), false), false);
+  // a store theme listing growth-store does not open to growth-site, and the reverse
+  assert.equal(canUseTheme("growth-site", "motion", template(["growth-store"]), false), false);
+  assert.equal(canUseTheme("growth-store", "groundwork", template(["growth-site"]), true), false);
+  // a website theme listing growth-store: that id is ignored, the fallback (every website plan) applies
+  assert.equal(canUseTheme("starter-site", "groundwork", template(["growth-store"]), true), true);
+  assert.equal(canUseTheme("growth-store", "groundwork", template(["growth-store"]), true), false);
+  // a mixed list: only the ids of the theme's own lane set the minimum
+  assert.equal(canUseTheme("premium-site", "groundwork", template(["pro-store", "premium-site"]), true), true);
+  assert.equal(canUseTheme("growth-site", "groundwork", template(["pro-store", "premium-site"]), true), false);
+});
+
+test("the founder's bug cases are closed", () => {
+  // growth-site no longer unlocks the store themes
+  for (const code of ["morrowfen", "glowing", "northform"]) assert.equal(canUseTheme("growth-site", code), false, code);
+  // basic-site and starter-site no longer unlock core, motion, velune
+  for (const plan of ["basic-site", "starter-site"]) {
+    for (const code of ["core", "motion", "velune"]) assert.equal(canUseTheme(plan, code), false, `${plan} ${code}`);
+  }
+  // premium-site and pro-site open no store theme
+  for (const plan of ["premium-site", "pro-site"]) {
+    for (const code of ["core", "motion", "velune", "morrowfen", "glowing", "northform", "rosethimble", "sableacre", "beauty-klub"]) {
+      assert.equal(canUseTheme(plan, code), false, `${plan} ${code}`);
+    }
+  }
+  // no store plan opens Groundwork
+  for (const plan of STORE_PLANS) assert.equal(canUseTheme(plan, "groundwork"), false, plan);
+  assert.equal(canUseTheme("pro", "portfolio"), false);
+  // every website plan opens Groundwork, and the both-lane plans open it too
+  for (const plan of [...WEBSITE_PLANS, ...BOTH_PLANS]) assert.equal(canUseTheme(plan, "groundwork"), true, plan);
+  assert.equal(canUseTheme("starter-site", "portfolio"), true);
+});
+
+test("locked labels name the plan in the right lane", () => {
+  assert.equal(getThemeAccess("pro", "groundwork").requiredPlan, "Entry Website");
+  assert.equal(getThemeAccess("growth-site", "groundwork", template(["premium-site"]), true).requiredPlan, "Premium Website");
+  assert.equal(getThemeAccess("growth-site", "glowing").requiredPlan, "Growth Store");
+  assert.equal(getThemeAccess("launch", "glowing").requiredPlan, "Growth Store");
+  assert.equal(getThemeAccess("basic-site", "beauty-klub").requiredPlan, "Premium Store");
+  // an allowed theme that is open to every plan shows no label
+  assert.deepEqual(getThemeAccess("starter-site", "groundwork"), { allowed: true, requiredPlan: null });
+});
+
+test("unknown or failed reads stay locked", () => {
+  for (const plan of ALL_PLANS) {
+    assert.equal(canUseTheme(plan, "not-a-theme", { source: "error" }), false, plan);
+  }
+  assert.equal(canUseTheme(null, "groundwork"), false);
+  assert.equal(canUseTheme(undefined, "groundwork"), false);
+});
+
+test("the access map and the editor lock use the theme's lane", () => {
+  const themes = [
+    { code: "core", websiteOnly: false },
+    { code: "groundwork", websiteOnly: true },
+  ];
+  const map = buildThemeAccessMap("growth-site", {}, themes);
+  assert.equal(map.groundwork.allowed, true);
+  assert.equal(map.core.allowed, false);
+  const storeMap = buildThemeAccessMap("growth-store", {}, themes);
+  assert.equal(storeMap.groundwork.allowed, false);
+  assert.equal(storeMap.core.allowed, true);
+  // with no server answer, the editor falls back to the same rule
+  assert.equal(editorThemeAccess(null, "growth-store", "groundwork", true).allowed, false);
+  assert.equal(editorThemeAccess(null, "growth-site", "groundwork", true).allowed, true);
+  assert.equal(editorThemeAccess(null, "growth-site", "core", false).allowed, false);
+});

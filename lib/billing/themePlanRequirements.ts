@@ -86,11 +86,11 @@ export async function readThemePlanRequirements(
 export function buildThemeAccessMap(
   planSlug: string | null | undefined,
   requirements: Record<string, ThemePlanRequirement>,
-  themes: Array<{ code: string }>
+  themes: Array<{ code: string; websiteOnly?: boolean }>
 ): Record<string, ThemeAccess> {
   const map: Record<string, ThemeAccess> = {};
   for (const theme of themes) {
-    map[theme.code] = getThemeAccess(planSlug, theme.code, requirements[theme.code]);
+    map[theme.code] = getThemeAccess(planSlug, theme.code, requirements[theme.code], theme.websiteOnly);
   }
   return map;
 }
@@ -102,7 +102,8 @@ export function buildThemeAccessMap(
 export function editorThemeAccess(
   themeAccess: Record<string, ThemeAccess> | null | undefined,
   planSlug: string | null | undefined,
-  code: string
+  code: string,
+  websiteOnly?: boolean
 ): ThemeAccess {
-  return themeAccess?.[code] ?? getThemeAccess(planSlug, code);
+  return themeAccess?.[code] ?? getThemeAccess(planSlug, code, undefined, websiteOnly);
 }

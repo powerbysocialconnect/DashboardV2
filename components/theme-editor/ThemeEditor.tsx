@@ -740,7 +740,7 @@ export function ThemeEditor({
   function handleThemeSwitch(newCode: string) {
     // "portfolio" and "groundwork" are the same theme, so switching between them is a no-op.
     if (resolveThemeCode(newCode) === resolveThemeCode(themeCode)) return;
-    const switchAccess = editorThemeAccess(themeAccess, planSlug, newCode);
+    const switchAccess = editorThemeAccess(themeAccess, planSlug, newCode, getThemeByCode(newCode)?.websiteOnly);
     if (mode === "merchant" && !switchAccess.allowed) {
       const lockedDef = getThemeByCode(newCode);
       toast.error(
@@ -1716,7 +1716,7 @@ export function ThemeEditor({
                   </SelectTrigger>
                   <SelectContent>
                     {allThemes.map((t) => {
-                      const access = editorThemeAccess(themeAccess, planSlug, t.code);
+                      const access = editorThemeAccess(themeAccess, planSlug, t.code, t.websiteOnly);
                       const locked = mode === "merchant" && !access.allowed;
                       return (
                         <SelectItem key={t.code} value={t.code} disabled={locked}>

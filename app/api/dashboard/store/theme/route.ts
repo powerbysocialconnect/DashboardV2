@@ -90,7 +90,12 @@ export async function PUT(request: NextRequest) {
     );
 
     const requirements = await loadThemePlanRequirements();
-    const access = getThemeAccess(entitlements.planSlug, themeDef.code, requirements[themeDef.code]);
+    const access = getThemeAccess(
+      entitlements.planSlug,
+      themeDef.code,
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly)
+    );
 
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";

@@ -61,3 +61,37 @@ test("Night Session keeps its colours; only muted and the strip are added", () =
   assert.equal(night.accent, "#D6DCD5");
   assert.equal(night.accentText, "#16191A");
 });
+
+test("Night Session colour set writes soft text and the dark strip band", async () => {
+  const { colorSetValues } = await import("@/lib/themes/colorSets");
+  assert.ok(night);
+  const presets = motionTheme.brandingSpec?.colorPresets ?? [];
+  const tokens = motionTheme.editableTokens ?? [];
+  const values = colorSetValues(night, tokens, presets);
+  assert.equal(values.muted, "#9AA39C");
+  assert.equal(values.motion_stripBg, "#222724");
+  assert.equal(values.motion_stripText, "#EDEDEB");
+});
+
+test("Switching to a set without strip colours resets the band and soft text", async () => {
+  const { colorSetValues } = await import("@/lib/themes/colorSets");
+  const presets = motionTheme.brandingSpec?.colorPresets ?? [];
+  const tokens = motionTheme.editableTokens ?? [];
+  const studioWhite = presets.find((p) => p.name === "Studio White");
+  assert.ok(studioWhite);
+  const values = colorSetValues(studioWhite, tokens, presets);
+  assert.equal(values.muted, "");
+  assert.equal(values.motion_stripBg, "");
+  assert.equal(values.motion_stripText, "");
+});
+
+test("Themes whose sets never use these tokens get no extra colour keys", async () => {
+  const { colorSetValues } = await import("@/lib/themes/colorSets");
+  const { veluneTheme: velune } = await import("@/themes/velune/definition");
+  const preset = velune.brandingSpec?.colorPresets[0];
+  assert.ok(preset);
+  const values = colorSetValues(preset, velune.editableTokens ?? [], velune.brandingSpec?.colorPresets);
+  assert.equal("muted" in values, false);
+  assert.equal("motion_stripBg" in values, false);
+  assert.equal("motion_stripText" in values, false);
+});

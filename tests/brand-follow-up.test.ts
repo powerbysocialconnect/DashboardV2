@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { canUndoColorSet, colorSetValues, isColorSetSelected, usableColorSets } from "@/lib/themes/colorSets";
+import {
+  canUndoColorSet,
+  colorSetValues,
+  isColorSetSelected,
+  OPTIONAL_COLOR_SET_KEYS,
+  usableColorSets,
+} from "@/lib/themes/colorSets";
 import { isOwnerHiddenField, OWNER_HIDDEN_FIELD_KEYS } from "@/lib/themes/fieldFiltering";
 import { getThemeByCode } from "@/lib/themes/registry";
 
@@ -20,7 +26,10 @@ test("every theme offers colour sets that only fill real colour settings", () =>
       assert.ok(Object.keys(values).length > 0);
       for (const key of Object.keys(values)) {
         assert.ok(tokenKeys.has(key), `${code}/${set.name} sets only theme colours (${key})`);
-        assert.ok(["background", "surface", "text", "accent", "accentText", "buttonFill", "buttonText", "button2Fill", "button2Text"].includes(key));
+        assert.ok(
+          ["background", "surface", "text", "accent", "accentText", "buttonFill", "buttonText", "button2Fill", "button2Text", ...OPTIONAL_COLOR_SET_KEYS].includes(key as never),
+          `${code}/${set.name} writes an unexpected colour key (${key})`
+        );
       }
     }
   }

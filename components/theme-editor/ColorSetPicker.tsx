@@ -28,7 +28,7 @@ export function ColorSetPicker({
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
 
   function pick(preset: ThemeColorPreset) {
-    const next = colorSetValues(preset, tokens);
+    const next = colorSetValues(preset, tokens, sets);
     const previous: Record<string, string> = {};
     for (const key of Object.keys(next)) {
       previous[key] = String(values[key] ?? defaults.get(key) ?? "");
@@ -47,7 +47,7 @@ export function ColorSetPicker({
       </div>
       <div role="radiogroup" aria-label="Colour sets" className="grid grid-cols-2 gap-2">
         {sets.map((preset) => {
-          const selected = isColorSetSelected(preset, tokens, values);
+          const selected = isColorSetSelected(preset, tokens, values, sets);
           return (
             <button
               key={preset.name}

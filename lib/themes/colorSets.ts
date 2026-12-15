@@ -9,8 +9,27 @@ function isButtonKey(key: string): boolean {
   return (BUTTON_TOKEN_KEYS as readonly string[]).includes(key);
 }
 
+/**
+ * Optional colour settings a set can carry (soft text and the strip band). They are written
+ * only when the theme has the token AND one of its sets uses it. A set that leaves one out
+ * writes an empty value, which returns the theme default, so switching sets never keeps the
+ * last set's band or soft text. Themes whose sets never use them are unaffected.
+ */
+export const OPTIONAL_COLOR_SET_KEYS = ["muted", "motion_stripBg", "motion_stripText"] as const;
+export type OptionalColorSetKey = (typeof OPTIONAL_COLOR_SET_KEYS)[number];
+
 function norm(value: unknown): string {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function optionalKeysInUse(
+  presets: ThemeColorPreset[],
+  tokens: Pick<ThemeTokenDefinition, "key">[]
+): OptionalColorSetKey[] {
+  const has = new Set(tokens.map((t) => t.key));
+  return OPTIONAL_COLOR_SET_KEYS.filter(
+    (key) => has.has(key) && presets.some((p) => typeof p?.[key] === "string" && p[key])
+  );
 }
 
 /**
@@ -20,7 +39,8 @@ function norm(value: unknown): string {
  */
 export function colorSetValues(
   preset: ThemeColorPreset,
-  tokens: Pick<ThemeTokenDefinition, "key">[]
+  tokens: Pick<ThemeTokenDefinition, "key">[],
+  presets: ThemeColorPreset[] = [preset]
 ): Record<string, string> {
   const has = new Set(tokens.map((t) => t.key));
   const all: Record<ColorSetTokenKey, string> = {
@@ -35,6 +55,10 @@ export function colorSetValues(
   // A set also sets the site-wide button colours: back to Auto, so the buttons follow the
   // set's own colours. Colours chosen on single buttons are section content and are not touched.
   for (const key of BUTTON_TOKEN_KEYS) if (has.has(key)) out[key] = BUTTON_TOKEN_AUTO[key];
+  for (const key of optionalKeysInUse(presets, tokens)) {
+    const value = preset[key];
+    out[key] = typeof value === "string" ? value : "";
+  }
   return out;
 }
 
@@ -49,14 +73,20 @@ export function usableColorSets(presets: ThemeColorPreset[] | undefined): ThemeC
 export function isColorSetSelected(
   preset: ThemeColorPreset,
   tokens: ThemeTokenDefinition[],
-  values: Record<string, unknown>
+  values: Record<string, unknown>,
+  presets?: ThemeColorPreset[]
 ): boolean {
-  const wanted = colorSetValues(preset, tokens);
+  const wanted = colorSetValues(preset, tokens, presets);
   // Button colours are the owner's own choice: they never decide whether a set shows as selected.
   const keys = Object.keys(wanted).filter((k) => !isButtonKey(k));
   if (keys.length === 0) return false;
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
-  return keys.every((key) => norm(values[key] ?? defaults.get(key)) === norm(wanted[key]));
+  // An empty wanted value means "theme default": it matches when nothing is saved for it.
+  return keys.every((key) =>
+    wanted[key] === ""
+      ? norm(values[key]) === ""
+      : norm(values[key] ?? defaults.get(key)) === norm(wanted[key])
+  );
 }
 
 /**

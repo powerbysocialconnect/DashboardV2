@@ -287,13 +287,6 @@ export async function PUT(
         nextTokens[key] = rawColors[key];
       }
     }
-    // A preset sends these only when it defines them; an empty value clears the saved
-    // colour so the theme default returns (a preset switch must not keep the last preset's colours).
-    for (const key of ["muted", "motion_stripBg", "motion_stripText"] as const) {
-      if (typeof rawColors[key] !== "string") continue;
-      if (rawColors[key]) nextTokens[key] = rawColors[key];
-      else delete nextTokens[key];
-    }
 
     const hasHero = themeHasHero(themeDef);
     if (body.hero && typeof body.hero === "object" && Object.keys(rawHero).length > 0 && !hasHero) {

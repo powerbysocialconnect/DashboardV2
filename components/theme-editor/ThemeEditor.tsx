@@ -548,7 +548,7 @@ export function ThemeEditor({
     () => themeOwnAddresses(pageTabs.map((p) => String(p.key))),
     [pageTabs]
   );
-  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home")), [ownerPages, themePageSlugs]);
+  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home"), { websiteMode: isWebsite }), [ownerPages, themePageSlugs, isWebsite]);
   const activeOwnerPage = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId) ?? null : null;
 
   const loadOwnerPages = useCallback(async () => {

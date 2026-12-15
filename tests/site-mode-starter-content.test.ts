@@ -147,10 +147,13 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   // Website plans open website themes only (theme lanes): Groundwork yes, every store theme no.
   for (const plan of ["starter-site", "basic-site"]) {
     assert.equal(canUseTheme(plan, "groundwork"), true, plan);
-    assert.equal(canUseTheme(plan, "core"), false, plan);
-    assert.equal(canUseTheme(plan, "motion"), false, plan);
     assert.equal(canUseTheme(plan, "glowing"), false, plan);
   }
+  // Starter Site (the trial) also keeps the basic store themes; Basic Site does not
+  assert.equal(canUseTheme("starter-site", "core"), true);
+  assert.equal(canUseTheme("starter-site", "motion"), true);
+  assert.equal(canUseTheme("basic-site", "core"), false);
+  assert.equal(canUseTheme("basic-site", "motion"), false);
 });
 
 test("createOwnerPage enforces 5-page limit on Starter Site and 3-page limit on Basic Site", async () => {

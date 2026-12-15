@@ -754,6 +754,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
  * Theme access has two lanes (founder, 15 Dec 2026): a STORE lane and a WEBSITE lane.
  * - Store plans open store themes only, website plans open website themes only.
  * - website-store-blog, custom and custom-site open both lanes, every theme.
+ * - starter-site (the 90-day trial: keep it as a website or start selling) opens the basic level of BOTH lanes:
+ *   core, motion and velune, and Groundwork, and nothing higher in either lane.
  * Inside a lane the ladder is by price: Launch / Entry < Growth < Premium < Pro < Website + Blog
  * < Website + Store + Blog < Custom. Maintenance plans keep the Growth level they always had.
  */
@@ -782,7 +784,6 @@ export type PlanThemeLane = ThemeLane | "both";
 
 /** Plans that open website themes only. Every other plan is a store plan, except the "both" plans below. */
 const WEBSITE_LANE_PLANS = new Set([
-  "starter-site",
   "basic-site",
   "growth-site",
   "maintenance-site",
@@ -792,6 +793,8 @@ const WEBSITE_LANE_PLANS = new Set([
   "website-bookings-blog",
 ]);
 const BOTH_LANE_PLANS = new Set(["website-store-blog", "custom", "custom-site"]);
+/** Open to both lanes, but only at the basic level (rank 0) in each. */
+const BASIC_BOTH_LANE_PLANS = new Set(["starter-site"]);
 
 /**
  * Codes of the website themes (`websiteOnly: true` in themes/<code>/definition.ts, plus the old
@@ -809,7 +812,7 @@ export function getThemeLane(themeCode: string | null | undefined, websiteOnly?:
 /** The lane(s) a plan opens, by its canonical name ("growth-site") or any name getPlan understands. */
 export function getPlanLane(planNameOrSlug: string | null | undefined): PlanThemeLane {
   const name = getPlan(planNameOrSlug).name;
-  if (BOTH_LANE_PLANS.has(name)) return "both";
+  if (BOTH_LANE_PLANS.has(name) || BASIC_BOTH_LANE_PLANS.has(name)) return "both";
   return WEBSITE_LANE_PLANS.has(name) ? "website" : "store";
 }
 
@@ -854,7 +857,7 @@ export interface ThemeAccess {
 
 function planThemeRank(planNameOrSlug: string | null | undefined): number {
   const name = getPlan(planNameOrSlug).name;
-  // The "both" plans open every theme of either lane.
+  // The full "both" plans open every theme of either lane; starter-site keeps its rank 0 in each.
   if (BOTH_LANE_PLANS.has(name)) return Number.MAX_SAFE_INTEGER;
   return PLAN_THEME_RANK[name] ?? 0;
 }

@@ -23,7 +23,6 @@ import { buildThemeAccessMap, editorThemeAccess } from "@/lib/billing/themePlanR
 
 const STORE_PLANS = ["launch", "starter", "growth-store", "maintenance", "premium", "pro"];
 const WEBSITE_PLANS = [
-  "starter-site",
   "basic-site",
   "growth-site",
   "maintenance-site",
@@ -33,7 +32,9 @@ const WEBSITE_PLANS = [
   "website-bookings-blog",
 ];
 const BOTH_PLANS = ["website-store-blog", "custom", "custom-site"];
-const ALL_PLANS = [...STORE_PLANS, ...WEBSITE_PLANS, ...BOTH_PLANS];
+/** The 90-day trial: basic level (0) in both lanes, nothing higher. */
+const TRIAL_PLANS = ["starter-site"];
+const ALL_PLANS = [...STORE_PLANS, ...TRIAL_PLANS, ...WEBSITE_PLANS, ...BOTH_PLANS];
 
 /** Level inside a lane, the same ladder on both sides: 0 entry, 1 growth, 2 premium, 3 pro. */
 const LEVEL: Record<string, number> = {
@@ -73,6 +74,7 @@ const template = (plans: string[] | null): ThemePlanRequirement => ({ source: "t
 /** What the rule says for one plan and one theme of a given lane and fallback/table level. */
 function expected(plan: string, lane: "store" | "website", tier: number): boolean {
   if (BOTH_PLANS.includes(plan)) return true;
+  if (TRIAL_PLANS.includes(plan)) return tier === 0;
   const planLane = WEBSITE_PLANS.includes(plan) ? "website" : "store";
   if (planLane !== lane) return false;
   return LEVEL[plan] >= tier;
@@ -89,7 +91,7 @@ test("the plan list in this test is every plan, all 17", () => {
 test("plan lanes: store plans, website plans and the three both-lane plans", () => {
   for (const plan of STORE_PLANS) assert.equal(getPlanLane(plan), "store", plan);
   for (const plan of WEBSITE_PLANS) assert.equal(getPlanLane(plan), "website", plan);
-  for (const plan of BOTH_PLANS) assert.equal(getPlanLane(plan), "both", plan);
+  for (const plan of [...BOTH_PLANS, ...TRIAL_PLANS]) assert.equal(getPlanLane(plan), "both", plan);
 });
 
 test("WEBSITE_THEME_CODES matches the websiteOnly flag in every theme definition", async () => {
@@ -171,9 +173,14 @@ test("a plan id in the templates row only counts for its own lane", async () => 
 test("the founder's bug cases are closed", () => {
   // growth-site no longer unlocks the store themes
   for (const code of ["morrowfen", "glowing", "northform"]) assert.equal(canUseTheme("growth-site", code), false, code);
-  // basic-site and starter-site no longer unlock core, motion, velune
-  for (const plan of ["basic-site", "starter-site"]) {
+  // basic-site no longer unlocks core, motion, velune
+  for (const plan of ["basic-site"]) {
     for (const code of ["core", "motion", "velune"]) assert.equal(canUseTheme(plan, code), false, `${plan} ${code}`);
+  }
+  // starter-site: basic level of both lanes, nothing higher
+  for (const code of ["core", "motion", "velune", "groundwork"]) assert.equal(canUseTheme("starter-site", code), true, code);
+  for (const code of ["morrowfen", "glowing", "northform", "rosethimble", "sableacre", "beauty-klub"]) {
+    assert.equal(canUseTheme("starter-site", code), false, code);
   }
   // premium-site and pro-site open no store theme
   for (const plan of ["premium-site", "pro-site"]) {
@@ -187,6 +194,7 @@ test("the founder's bug cases are closed", () => {
   // every website plan opens Groundwork, and the both-lane plans open it too
   for (const plan of [...WEBSITE_PLANS, ...BOTH_PLANS]) assert.equal(canUseTheme(plan, "groundwork"), true, plan);
   assert.equal(canUseTheme("starter-site", "portfolio"), true);
+  assert.equal(canUseTheme("starter-site", "groundwork"), true);
 });
 
 test("locked labels name the plan in the right lane", () => {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStorefrontUrl } from "../../lib/stores/routing.ts";
+import { getPublicStoreUrl } from "../../lib/dashboard/storeUrl.ts";
 
 test("local dashboard opens a store at <subdomain>.localhost:<port>", () => {
   assert.equal(
@@ -37,4 +38,19 @@ test("production keeps custom domain first, then <subdomain>.pixeocommerce.com",
   );
   assert.equal(buildStorefrontUrl({ subdomain: "aura" }), "https://aura.pixeocommerce.com");
   assert.equal(buildStorefrontUrl({ subdomain: null, customDomain: null, currentHost: "localhost:5423" }), null);
+});
+
+test("getPublicStoreUrl stays local on 127.0.0.1 and localhost", () => {
+  assert.equal(
+    getPublicStoreUrl({ subdomain: "founder-portfolio" }, "127.0.0.1:3000"),
+    "http://founder-portfolio.localhost:3000"
+  );
+  assert.equal(
+    getPublicStoreUrl({ subdomain: "founder-portfolio" }, "localhost:3000"),
+    "http://founder-portfolio.localhost:3000"
+  );
+  assert.equal(
+    getPublicStoreUrl({ subdomain: "founder-portfolio" }, "dashboard.pixeocommerce.com"),
+    "https://founder-portfolio.pixeocommerce.com"
+  );
 });

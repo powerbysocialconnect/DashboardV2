@@ -146,7 +146,7 @@ export default function BillingPage() {
   } else if (trialActive && trialEnd) {
     detail = `Free trial ends ${formatDate(trialEnd)}.`;
   } else if (status.tone === "bad") {
-    detail = `Update your payment details to keep your ${w.site} open.`;
+    detail = `Update your payment details to keep your ${w.site === "website" ? "website" : "shop"} open.`;
   } else if (renewsAt && status.tone === "ok") {
     detail = `${frequency === "yearly" ? "Renews yearly" : frequency === "monthly" ? "Renews monthly" : "Renews"} on ${formatDate(renewsAt)}.`;
   } else {

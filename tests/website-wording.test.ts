@@ -138,3 +138,10 @@ test("page editor placeholders: websites get website examples, stores keep shop 
   const all = [site.buttonExample, site.imageButtonExample, ...site.faqExamples, ...site.iconRowExamples].join(" ");
   assert.doesNotMatch(all, /shop|store|deliver|return/i);
 });
+
+test("billing failed-payment line: shops keep 'shop', websites say 'website'", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("app/dashboard/billing/page.tsx", "utf8");
+  assert.ok(src.includes('keep your ${w.site === "website" ? "website" : "shop"} open.'));
+  assert.ok(!src.includes("keep your ${w.site} open"));
+});

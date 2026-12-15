@@ -68,13 +68,30 @@ export default function PortfolioHeader({
     children: l.children.map(toItem).filter((c) => c.href),
   });
   const menu: NavItem[] = followed
-    ? followed.map(toItem).filter((l) => l.href)
+    ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
         ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
       ];
   const active = page === "project" ? "work" : page;
   const [logoFailed, setLogoFailed] = useState(false);
+  // Touch screens have no hover: the first tap on a link with a dropdown opens it, the second follows the link.
+  const [dropKey, setDropKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dropKey) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return;
+      } else if ((e.target as Element | null)?.closest?.(".nav-drop.is-open")) return;
+      setDropKey(null);
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("pointerdown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("pointerdown", close);
+    };
+  }, [dropKey]);
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
 
@@ -166,15 +183,45 @@ export default function PortfolioHeader({
           }
           // One level of links under this one: opens on hover and on keyboard focus.
           return (
-            <div key={item.key} className="nav-drop">
-              <Link href={item.href} className={isActive ? "is-active" : ""} aria-haspopup="true" {...newTabProps(item)}>
+            <div
+              key={item.key}
+              className={`nav-drop${dropKey === item.key ? " is-open" : ""}`}
+              onKeyDown={(e) => {
+                // Esc closes the dropdown and leaves focus on its link.
+                if (e.key !== "Escape") return;
+                const parent = e.currentTarget.querySelector("a");
+                setDropKey(null);
+                e.currentTarget.classList.add("is-closed");
+                parent?.focus();
+              }}
+              onMouseLeave={(e) => e.currentTarget.classList.remove("is-closed")}
+              onFocus={(e) => {
+                if ((e.target as Element) === e.currentTarget.querySelector("a")) return;
+                e.currentTarget.classList.remove("is-closed");
+              }}
+            >
+              <Link
+                href={item.href}
+                className={isActive ? "is-active" : ""}
+                aria-haspopup="true"
+                aria-expanded={dropKey === item.key}
+                onClick={(e) => {
+                  if (dropKey === item.key || !window.matchMedia("(hover: none)").matches) return;
+                  e.preventDefault();
+                  setDropKey(item.key);
+                }}
+                {...newTabProps(item)}
+              >
                 {item.label}
                 <ChevronDown className="nav-caret" aria-hidden />
               </Link>
               <div className="nav-drop-panel">
                 {item.children.map((child) => (
-                  <Link key={child.key} href={child.href} className={child.key === active ? "is-active" : ""} {...newTabProps(child)}>
-                    {child.label}
+                  <Link key={child.key} href={child.href} className={child.key === active ? "is-active" : ""} onClick={() => setDropKey(null)} {...newTabProps(child)}>
+                    <span>{child.label}</span>
+                    <span className="nav-drop-chip" aria-hidden>
+                      <ArrowUpRight className="ic" />
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -203,12 +250,16 @@ export default function PortfolioHeader({
                   <span>{item.label}</span>
                   <ArrowUpRight className="ic ic-sm" aria-hidden />
                 </Link>
-                {item.children?.map((child) => (
-                  <Link key={child.key} href={child.href} className={`menu-sub${child.key === active ? " is-active" : ""}`} onClick={() => setOpen(false)} {...newTabProps(child)}>
-                    <span>{child.label}</span>
-                    <ArrowUpRight className="ic ic-sm" aria-hidden />
-                  </Link>
-                ))}
+                {item.children?.length ? (
+                  <div className="menu-subs">
+                    {item.children.map((child) => (
+                      <Link key={child.key} href={child.href} className={`menu-sub${child.key === active ? " is-active" : ""}`} onClick={() => setOpen(false)} {...newTabProps(child)}>
+                        <span>{child.label}</span>
+                        <ArrowUpRight className="ic ic-sm" aria-hidden />
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
               </React.Fragment>
             ))}
           </nav>

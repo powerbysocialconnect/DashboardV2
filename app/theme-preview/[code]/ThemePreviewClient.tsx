@@ -157,10 +157,15 @@ function useEditorDraft(themeCode: string, enabled: boolean, waitForDraft: boole
       return;
     }
     const origin = window.location.origin;
+    let askTimer = 0;
+    let giveUp = 0;
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== origin || event.source !== window.parent) return;
       const next = parseEditorDraftMessage(event.data, themeCode);
       if (!next) return;
+      // The first draft has arrived, so stop asking for it.
+      window.clearInterval(askTimer);
+      window.clearTimeout(giveUp);
       // A transition keeps typing smooth: a newer edit replaces a render that has not finished.
       startTransition(() => {
         setDraft(next);
@@ -168,8 +173,17 @@ function useEditorDraft(themeCode: string, enabled: boolean, waitForDraft: boole
       });
     };
     window.addEventListener("message", onMessage);
-    window.parent.postMessage({ type: EDITOR_MESSAGE_TYPES.READY }, origin);
-    return () => window.removeEventListener("message", onMessage);
+    // The editor may not be listening yet when this preview starts, so ask again until a draft comes.
+    const ask = () => window.parent.postMessage({ type: EDITOR_MESSAGE_TYPES.READY }, origin);
+    ask();
+    askTimer = window.setInterval(ask, 500);
+    // Never wait forever: after 8 s show the saved settings. A draft that arrives later still replaces them.
+    giveUp = window.setTimeout(() => setWaiting(false), 8000);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearInterval(askTimer);
+      window.clearTimeout(giveUp);
+    };
   }, [themeCode, enabled]);
 
   return { draft, waiting };

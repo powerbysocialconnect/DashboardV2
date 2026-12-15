@@ -89,3 +89,18 @@ test("the editor keeps the draft out of the preview address, so typing never rel
   assert.doesNotMatch(deps, /\b(tokens|sections|sectionOrder|logoUrl)\b/);
   assert.doesNotMatch(memo, /params\.set\("(tokens|sections|order|logoUrl)"/);
 });
+
+test("a draft saved under the legacy code 'portfolio' reaches the Groundwork preview", () => {
+  // The editor keeps the saved code ("portfolio"); the preview route renders the canonical code.
+  const legacy: EditorDraft = { ...empty, themeCode: "portfolio", tokens: { accentColor: "#123456" } };
+  const parsed = parseEditorDraftMessage(structuredClone(buildEditorDraftMessage(legacy)), "groundwork");
+  assert.ok(parsed, "the draft must not be dropped by a code mismatch");
+  assert.equal(parsed.themeCode, "groundwork");
+  assert.deepEqual(parsed.tokens, { accentColor: "#123456" });
+});
+
+test("a canonical draft still reaches a legacy-coded preview, and other themes stay ignored", () => {
+  const canonical: EditorDraft = { ...empty, themeCode: "groundwork" };
+  assert.ok(parseEditorDraftMessage(buildEditorDraftMessage(canonical), "portfolio"));
+  assert.equal(parseEditorDraftMessage(buildEditorDraftMessage({ ...empty, themeCode: "portfolio" }), "core"), null);
+});

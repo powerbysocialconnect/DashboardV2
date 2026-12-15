@@ -1451,6 +1451,7 @@ export function ThemeEditor({
                 </div>
                 <NewsletterAwareSectionFieldGroup
                   key={`${activeSection.id}:${editorPage}`}
+                  storeId={storeId}
                   section={filterSectionFieldsForPage(activeSection, editorPage)}
                   values={sections[activeSection.id] || {}}
                   categories={categories}
@@ -2054,6 +2055,7 @@ export function ThemeEditor({
 
                         <NewsletterAwareSectionFieldGroup
                           section={section}
+                          storeId={storeId}
                           values={sectionValues}
                           categories={categories}
                           categoriesLoaded={categoriesLoaded}

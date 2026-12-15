@@ -11,3 +11,10 @@ export function formatPostDate(iso: string): string {
 export function fillText(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
 }
+
+/** A category name worth showing: none for a missing category or one literally called "Uncategorised". */
+export function realCategoryName(category: { name: string } | null | undefined): string | null {
+  const name = category?.name?.trim() ?? "";
+  if (!name || /^uncategori[sz]ed$/i.test(name)) return null;
+  return name;
+}

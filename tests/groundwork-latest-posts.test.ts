@@ -199,3 +199,11 @@ test("the link picker offers Blog on blog plans, matches a search, and saves a p
   assert.equal(blogLinkTarget("website-blog", "contact"), null);
   assert.equal(blogLinkTarget("starter-site"), null);
 });
+
+test("a post with no real category shows no category label", async () => {
+  const { realCategoryName } = await import("../lib/blog/format");
+  assert.equal(realCategoryName(null), null);
+  assert.equal(realCategoryName({ name: "Uncategorised" }), null);
+  assert.equal(realCategoryName({ name: " uncategorized " }), null);
+  assert.equal(realCategoryName({ name: "News" }), "News");
+});

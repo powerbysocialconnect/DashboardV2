@@ -71,6 +71,12 @@ export default function DashboardMessagesPage() {
     load();
   }, [supabase]);
 
+  // The home card links to #website-enquiries. The browser scrolls before the list loads and the page grows, so scroll again once it has.
+  useEffect(() => {
+    if (loadingContacts || window.location.hash !== "#website-enquiries") return;
+    document.getElementById("website-enquiries")?.scrollIntoView({ block: "start" });
+  }, [loadingContacts]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -81,7 +87,7 @@ export default function DashboardMessagesPage() {
       </div>
       <ProjectChatWidget mode="embedded" />
 
-      <Card>
+      <Card id="website-enquiries" className="scroll-mt-24">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Mail className="h-4 w-4" />

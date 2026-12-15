@@ -9,6 +9,7 @@ test("siteWords: a website says website and visitors, a shop says store and shop
     Site: "Website",
     people: "visitors",
     People: "Visitors",
+    person: "visitor",
     navGroup: "Website",
     shops: "websites",
     menuStarters: "About, Work and Contact",

@@ -22,10 +22,14 @@ export function NewMessagesCard({ count, words }: { count: number; words: SiteWo
           <h2 id="new-messages-title" className={ui.subheading}>
             You have {count} new {count === 1 ? "message" : "messages"} from your {site}
           </h2>
-          <p className={`mt-1 text-sm ${ui.muted}`}>{words.People} sent these through your {site} contact form.</p>
+          <p className={`mt-1 text-sm ${ui.muted}`}>
+            {count === 1
+              ? `A ${words.person} sent this through your ${site} contact form.`
+              : `${words.People} sent these through your ${site} contact form.`}
+          </p>
         </div>
       </div>
-      <Link href="/dashboard/messages" className={`${ui.primary} shrink-0`}>
+      <Link href="/dashboard/messages#website-enquiries" className={`${ui.primary} shrink-0`}>
         Read messages
       </Link>
     </section>

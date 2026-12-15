@@ -20,7 +20,7 @@ test("a website owner sees the card with the website wording and a link to the m
   const html = render(3, true);
   assert.match(html, /You have 3 new messages from your website/);
   assert.match(html, /Read messages/);
-  assert.match(html, /href="\/dashboard\/messages"/);
+  assert.match(html, /href="\/dashboard\/messages#website-enquiries"/);
   assert.match(html, /Visitors sent these through your website contact form\./);
   assert.doesNotMatch(html, /store/i, "a website never says store");
 });
@@ -32,5 +32,15 @@ test("a shop owner sees the card with the shop wording", () => {
 });
 
 test("one enquiry reads in the singular", () => {
-  assert.match(render(1, true), /You have 1 new message from your website/);
+  const html = render(1, true);
+  assert.match(html, /You have 1 new message from your website/);
+  assert.match(html, /A visitor sent this through your website contact form\./);
+  assert.doesNotMatch(html, /Visitors sent these/);
+});
+
+test("two or more enquiries read in the plural", () => {
+  const html = render(2, true);
+  assert.match(html, /You have 2 new messages from your website/);
+  assert.match(html, /Visitors sent these through your website contact form\./);
+  assert.doesNotMatch(html, /A visitor sent this/);
 });

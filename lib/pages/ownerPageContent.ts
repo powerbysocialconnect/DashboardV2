@@ -38,6 +38,10 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "reviews";
     case "gallery":
       return "gallery";
+    case "logo_strip":
+      return "logo_strip";
+    case "numbers_bar":
+      return "numbers_bar";
     default:
       return "other";
   }
@@ -78,6 +82,18 @@ export function pagePlainText(sections: PageSection[]): string {
     if (typeof any.title_text === "string") bits.push(any.title_text);
     if (typeof any.review_heading === "string") bits.push(any.review_heading);
     if (Array.isArray(any.review_items)) for (const r of any.review_items) if (r && typeof r.quote === "string") bits.push(r.quote);
+    if (typeof any.logo_label === "string") bits.push(any.logo_label);
+    if (Array.isArray(any.logos)) {
+      for (const l of any.logos) {
+        if (l && typeof l.name === "string") bits.push(l.name);
+      }
+    }
+    if (Array.isArray(any.numbers)) {
+      for (const n of any.numbers) {
+        if (n && typeof n.value === "string") bits.push(n.value);
+        if (n && typeof n.label === "string") bits.push(n.label);
+      }
+    }
   }
   return bits.join(" ").replace(/\s+/g, " ").trim();
 }

@@ -23,6 +23,8 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   faq_rows: "FAQ",
   reviews: "Reviews",
   gallery: "Photo Gallery",
+  logo_strip: "Logo strip",
+  numbers_bar: "Numbers bar",
 };
 
 /** Description for each section type */
@@ -39,6 +41,8 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   faq_rows: "Questions that open to show an answer, used by the page editor FAQ part",
   reviews: "Quotes from real customers, with optional stars. Hidden until a quote is added",
   gallery: "Grid or swipeable slider of up to 12 photos",
+  logo_strip: "Partner, press or brand logos in a row",
+  numbers_bar: "Key numbers or milestones with short labels",
 };
 
 /** 
@@ -57,6 +61,8 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "title",
   "reviews",
   "gallery",
+  "logo_strip",
+  "numbers_bar",
 ];
 
 /**
@@ -162,6 +168,20 @@ export function createBlankSection(type: PageSectionType): PageSection {
       };
     case "reviews":
       return { ...base, review_heading: "", review_items: [] };
+    case "logo_strip":
+      return {
+        ...base,
+        logo_label: "",
+        logo_layout: "row",
+        logo_grayscale: false,
+        logos: [],
+      };
+    case "numbers_bar":
+      return {
+        ...base,
+        numbers_count_up: true,
+        numbers: [],
+      };
     default:
       return base;
   }
@@ -247,6 +267,33 @@ export function validateSection(section: PageSection): true | string {
     case "title": {
       const titleCheck = validateTitleFields(section as any);
       if (titleCheck !== true) return titleCheck;
+      break;
+    }
+    case "logo_strip": {
+      if (section.logos !== undefined && !Array.isArray(section.logos)) {
+        return "Logo strip requires a logos list";
+      }
+      if (Array.isArray(section.logos) && section.logos.length > 8) {
+        return "Logo strip can have up to 8 logos";
+      }
+      if (Array.isArray(section.logos)) {
+        for (const item of section.logos) {
+          if (!item || typeof item !== "object") return "Each logo must be an object";
+          const img = (item as any).image_url;
+          if (typeof img === "string" && img && !/^(\/|https:\/\/)/i.test(img)) {
+            return "A logo picture address is not allowed";
+          }
+        }
+      }
+      break;
+    }
+    case "numbers_bar": {
+      if (section.numbers !== undefined && !Array.isArray(section.numbers)) {
+        return "Numbers bar requires a numbers list";
+      }
+      if (Array.isArray(section.numbers) && section.numbers.length > 4) {
+        return "Numbers bar can have up to 4 items";
+      }
       break;
     }
   }

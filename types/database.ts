@@ -534,7 +534,9 @@ export type PageSectionType =
   | "spacer"
   | "title"
   | "reviews"
-  | "gallery";
+  | "gallery"
+  | "logo_strip"
+  | "numbers_bar";
 
 export interface PageSection {
   id: string;
@@ -587,6 +589,14 @@ export interface PageSection {
   // Reviews
   review_heading?: string;
   review_items?: { quote: string; name?: string; role?: string; stars?: number }[];
+  // Logo strip
+  logo_label?: string;
+  logo_layout?: "row" | "scroll";
+  logo_grayscale?: boolean;
+  logos?: { id: string; name: string; image_url: string; link: string }[];
+  // Numbers bar
+  numbers_count_up?: boolean;
+  numbers?: { id: string; value: string; label: string }[];
 }
 
 export interface StorePage {

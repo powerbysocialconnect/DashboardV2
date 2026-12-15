@@ -9,6 +9,8 @@ import { FaqEditor } from "./FaqEditor";
 import { GalleryEditor } from "./GalleryEditor";
 import { SpaceEditor } from "./SpaceEditor";
 import { ReviewsEditor } from "./ReviewsEditor";
+import { LogoStripEditor } from "./LogoStripEditor";
+import { NumbersBarEditor } from "./NumbersBarEditor";
 
 /** The editor form for each part kind. Add one line here when you add a part. */
 export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
@@ -18,6 +20,8 @@ export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
   button: ButtonEditor,
   faq: FaqEditor,
   gallery: GalleryEditor,
+  logo_strip: LogoStripEditor,
+  numbers_bar: NumbersBarEditor,
   space: SpaceEditor,
   reviews: ReviewsEditor,
 };

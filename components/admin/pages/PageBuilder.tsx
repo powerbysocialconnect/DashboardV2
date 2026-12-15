@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Heading, Images } from "lucide-react";
+import { Award, Hash, Heading, Images } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +59,8 @@ const SECTION_ICONS: Record<PageSectionType, React.ReactNode> = {
   title: <Heading className="h-4 w-4" />,
   reviews: <Quote className="h-4 w-4" />,
   gallery: <Images className="h-4 w-4" />,
+  logo_strip: <Award className="h-4 w-4" />,
+  numbers_bar: <Hash className="h-4 w-4" />,
 };
 
 export function PageBuilder({ sections, onChange, storeId, storePages }: PageBuilderProps) {

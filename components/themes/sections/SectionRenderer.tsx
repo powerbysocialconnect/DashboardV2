@@ -29,6 +29,8 @@ import { GalleryBlock } from "./page_blocks/GalleryBlock";
 import { TitleSection } from "./page_blocks/TitleSection";
 import { FaqBlock } from "./page_blocks/FaqBlock";
 import { ReviewsSection } from "./page_blocks/ReviewsSection";
+import { LogoStripSection } from "./page_blocks/LogoStripSection";
+import { NumbersBarSection } from "./page_blocks/NumbersBarSection";
 
 export function SectionRenderer({
   section,
@@ -125,6 +127,12 @@ export function SectionRenderer({
       break;
     case "reviews":
       content = <ReviewsSection section={section as PageSection} />;
+      break;
+    case "logo_strip":
+      content = <LogoStripSection section={section as PageSection} />;
+      break;
+    case "numbers_bar":
+      content = <NumbersBarSection section={section as PageSection} />;
       break;
     case "header":
     case "footer":

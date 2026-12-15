@@ -9,13 +9,15 @@ import { faqPart } from "./faq";
 import { galleryPart } from "./gallery";
 import { spacePart } from "./space";
 import { reviewsPart } from "./reviews";
+import { logoStripPart } from "./logo_strip";
+import { numbersBarPart } from "./numbers_bar";
 import type { PartDef, PartKind } from "./types";
 
 export type { PartDef, PartKind } from "./types";
 export type { PartLook } from "./look";
 
 /** One line per part. Order here is the order of the "Add to this page" buttons. */
-export const PART_DEFS: PartDef[] = [titlePart, textPart, imagePart, buttonPart, faqPart, reviewsPart, galleryPart, spacePart];
+export const PART_DEFS: PartDef[] = [titlePart, textPart, imagePart, buttonPart, faqPart, reviewsPart, galleryPart, logoStripPart, numbersBarPart, spacePart];
 
 export function partDef(kind: PartKind): PartDef {
   const def = PART_DEFS.find((d) => d.kind === kind);

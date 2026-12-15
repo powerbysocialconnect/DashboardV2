@@ -28,6 +28,19 @@ test("parts list is grouped into header, page and footer", () => {
   assert.match(src, /title: `\$\{pageLabel\} page`/);
 });
 
+test("logo label says Website logo on a website and Store logo on a store", () => {
+  const logo = readFileSync(
+    path.join(process.cwd(), "components/theme-editor/StoreLogoLink.tsx"),
+    "utf8"
+  );
+  assert.match(logo, /isWebsite \? "Website logo" : "Store logo"/);
+  assert.match(src, /const isWebsite = isSitePlanName\(planSlug\) \|\| Boolean\(themeDef\?\.websiteOnly\)/);
+  assert.match(src, /\{logoLabel\(isWebsite\)\}/);
+  assert.doesNotMatch(src, />Store logo</);
+  assert.doesNotMatch(src, /Store Logo\n/);
+  assert.match(src, /across the whole \{isWebsite \? "website" : "store"\}/);
+});
+
 test("row controls stay reachable on touch and keyboard", () => {
   assert.match(src, /group-focus-within:flex/);
   assert.match(src, /\[@media\(hover:none\)\]:flex/);

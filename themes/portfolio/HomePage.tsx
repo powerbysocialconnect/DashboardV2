@@ -33,12 +33,38 @@ function HeroName({ first, last }: { first: string; last: string }) {
     };
     fit();
     document.fonts?.ready.then(fit);
+    // Refit when the column changes size (editor Desktop/Phone switch, panel resize)
+    // and when a font finishes loading (owner picks a new heading font in the editor).
+    let lastWidth = 0;
+    const ro =
+      typeof ResizeObserver !== "undefined" && h.parentElement
+        ? new ResizeObserver((entries) => {
+            const w = Math.round(entries[0]?.contentRect.width || 0);
+            if (w && w !== lastWidth) {
+              lastWidth = w;
+              fit();
+            }
+          })
+        : null;
+    if (ro && h.parentElement) ro.observe(h.parentElement);
+    document.fonts?.addEventListener?.("loadingdone", fit);
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    return () => {
+      ro?.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", fit);
+      window.removeEventListener("resize", fit);
+    };
   }, [first, last]);
 
+  // First-paint size (before the script above runs): the longest word sets the
+  // size in CSS, so the name never runs under the photo while the page loads.
+  const longest = Math.max(
+    1,
+    ...`${first} ${last}`.split(/[\s-]+/).map((w) => w.length)
+  );
+
   return (
-    <h1 className="hero-name" ref={ref}>
+    <h1 className="hero-name" ref={ref} style={{ ["--chars" as string]: longest } as React.CSSProperties}>
       <span className="n1">{first}</span> <span className="n2 tone2">{last}</span>
     </h1>
   );

@@ -85,7 +85,8 @@ import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
 import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
-import { StoreLogoLink } from "./StoreLogoLink";
+import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
+import { isSitePlanName } from "@/lib/themes/siteMode";
 import { ColorSetPicker } from "./ColorSetPicker";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { FirstVisitTour } from "./FirstVisitTour";
@@ -491,6 +492,9 @@ export function ThemeEditor({
       ),
     [orderedSections, editorPage]
   );
+
+  // A website plan (no products) or a website-only theme is a website, so the editor says "website".
+  const isWebsite = isSitePlanName(planSlug) || Boolean(themeDef?.websiteOnly);
 
   // A website has no Product or Cart page, so its tabs are the theme's own pages.
   const pageTabs = useMemo(
@@ -1306,12 +1310,12 @@ export function ThemeEditor({
                     />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Colours and fonts used across the whole store.
+                    Colours and fonts used across the whole {isWebsite ? "website" : "store"}.
                   </p>
                 </div>
                 <div className="space-y-1.5 rounded-lg border bg-background p-3">
-                  <Label className="text-sm font-medium">Store logo</Label>
-                  <StoreLogoLink logoUrl={logoUrl} />
+                  <Label className="text-sm font-medium">{logoLabel(isWebsite)}</Label>
+                  <StoreLogoLink logoUrl={logoUrl} isWebsite={isWebsite} />
                 </div>
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <ColorSetPicker
@@ -1531,14 +1535,14 @@ export function ThemeEditor({
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-primary" />
-              Store Logo
+              {logoLabel(isWebsite)}
             </CardTitle>
             <CardDescription>
               Used in your header and footer. Change it in Brand and logo.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <StoreLogoLink logoUrl={logoUrl} />
+            <StoreLogoLink logoUrl={logoUrl} isWebsite={isWebsite} />
           </CardContent>
         </Card>
       </div>
@@ -1764,7 +1768,7 @@ export function ThemeEditor({
                             <Label className="text-sm font-medium">
                               Header &amp; Footer Logo
                             </Label>
-                            <StoreLogoLink logoUrl={logoUrl} />
+                            <StoreLogoLink logoUrl={logoUrl} isWebsite={isWebsite} />
                           </div>
                         )}
 

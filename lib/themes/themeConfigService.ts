@@ -14,7 +14,7 @@ import {
 } from "@/lib/themes/sectionOrder";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getThemeAccess, isHeadlessStore, type ThemeAccess } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getThemeAccess, isHeadlessStore, type ThemeAccess } from "@/lib/billing/plans";
 import {
   buildThemeAccessMap,
   readThemePlanRequirements,
@@ -94,7 +94,7 @@ export async function loadStoreThemeEditorPayload(
 
   const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store));
 
-  const themeCode = themeConfig?.theme_code || "core";
+  const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(entitlements.planSlug);
   const themeDef = getThemeByCode(themeCode) || null;
 
   if (!themeDef) {
@@ -550,7 +550,7 @@ export async function saveStoreThemeDraftPayload(
   } else {
     const { error } = await admin.from("store_theme_configs").insert({
       store_id: storeId,
-      theme_code: "core",
+      theme_code: defaultThemeCodeForPlan(resolveStorePlan(store).slug),
       theme_settings: {},
       homepage_layout: [],
       draft_theme_code: themeDef.code,

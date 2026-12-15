@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import {
@@ -80,7 +80,7 @@ export async function GET(
         .order("nav_order", { ascending: true }),
     ]);
 
-    const themeCode = themeConfig?.theme_code || "core";
+    const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(store.current_plan_name);
     const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
     if (!themeDef) {
       return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });
@@ -267,7 +267,7 @@ export async function PUT(
       .eq("store_id", storeId)
       .maybeSingle();
 
-    const themeCode = themeConfig?.theme_code || "core";
+    const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(store.current_plan_name);
     const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
     if (!themeDef) {
       return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });

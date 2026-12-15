@@ -7,7 +7,15 @@ import {
   saveStoreThemeEditorPayload,
 } from "@/lib/themes/themeConfigService";
 import { resetThemePlanRequirementsCache } from "@/lib/billing/themePlanRequirements";
-import { getThemeAccess, isHeadlessStore, isThemeShownForPlan } from "@/lib/billing/plans";
+import {
+  PLANS,
+  defaultThemeCodeForPlan,
+  getPlanLane,
+  getThemeAccess,
+  isHeadlessStore,
+  isThemeShownForPlan,
+} from "@/lib/billing/plans";
+import { WEBSITE_PLANS_LIVE } from "@/lib/billing/websitePlans";
 
 /**
  * Founder decisions, 15 Dec 2026:
@@ -19,7 +27,7 @@ import { getThemeAccess, isHeadlessStore, isThemeShownForPlan } from "@/lib/bill
 
 type Row = Record<string, unknown>;
 
-function fakeAdmin(opts: { plan: string; savedTheme: string; customStorefrontUrl?: string | null }) {
+function fakeAdmin(opts: { plan: string; savedTheme: string | null; customStorefrontUrl?: string | null }) {
   const store: Row = {
     id: "store-1",
     name: "Demo",
@@ -30,7 +38,7 @@ function fakeAdmin(opts: { plan: string; savedTheme: string; customStorefrontUrl
     public_status: "live",
     custom_storefront_url: opts.customStorefrontUrl ?? null,
   };
-  const config: Row = {
+  const config: Row | null = opts.savedTheme === null ? null : {
     id: "cfg-1",
     store_id: "store-1",
     theme_code: opts.savedTheme,
@@ -168,4 +176,45 @@ test("headless store: the lane rule never blocks save, draft, publish or the edi
   assert.equal(payload.headless, true);
   assert.equal(payload.themeAccess.motion.allowed, true);
   assert.equal(isThemeShownForPlan("basic-site", "motion", false, "core", true), true);
+});
+
+test("a website with no saved theme row starts on groundwork, and saving it is allowed", async () => {
+  for (const plan of ["starter-site", "basic-site", "growth-site", "pro-site", "website-blog"]) {
+    resetThemePlanRequirementsCache();
+    const admin = fakeAdmin({ plan, savedTheme: null });
+    const payload = await loadStoreThemeEditorPayload(admin, "store-1");
+    assert.ok(payload);
+    assert.equal(payload.themeCode, "groundwork", plan);
+    assert.equal((await save(plan, null as any, "groundwork")).ok, true, `save groundwork ${plan}`);
+    assert.equal((await draft(plan, null as any, "groundwork")).ok, true, `draft groundwork ${plan}`);
+  }
+  // Core is a store-lane theme: it is not grandfathered for a website with no row
+  const core = await save("basic-site", null as any, "core");
+  assert.equal(core.ok, false);
+  if (!core.ok) assert.equal(core.status, 403);
+  assert.equal(getThemeAccess("basic-site", "core", undefined, false, undefined).allowed, false);
+});
+
+test("a store with no saved theme row still starts on core", async () => {
+  for (const plan of ["launch", "growth-store", "premium", "website-store-blog", "custom"]) {
+    resetThemePlanRequirementsCache();
+    const payload = await loadStoreThemeEditorPayload(fakeAdmin({ plan, savedTheme: null }), "store-1");
+    assert.ok(payload);
+    assert.equal(payload.themeCode, plan === "website-store-blog" || plan === "custom" ? "core" : "core", plan);
+    assert.equal((await save(plan, null as any, "core")).ok, true, plan);
+  }
+});
+
+test("default theme follows the plan's lane for every plan", () => {
+  for (const plan of Object.values(PLANS)) {
+    const lane = getPlanLane(plan.name);
+    const want = lane === "website" || plan.name === "starter-site" ? "groundwork" : "core";
+    assert.equal(defaultThemeCodeForPlan(plan.name), want, plan.name);
+  }
+});
+
+test("the website lock text names Pro Website with the plans switch on, Pro Site off", () => {
+  const access = getThemeAccess("basic-site", "groundwork", { source: "template", plans: ["pro-site"] } as any, true);
+  assert.equal(access.allowed, false);
+  assert.equal(access.requiredPlan, WEBSITE_PLANS_LIVE ? "Pro Website" : "Pro Site");
 });

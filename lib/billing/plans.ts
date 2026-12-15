@@ -816,6 +816,15 @@ export function getPlanLane(planNameOrSlug: string | null | undefined): PlanThem
   return WEBSITE_LANE_PLANS.has(name) ? "website" : "store";
 }
 
+/**
+ * The theme a site shows before it has a saved theme row. Website plans start on Groundwork (the website lane's
+ * entry theme), every other plan on Core, so a first save never trips the lane rule.
+ */
+export function defaultThemeCodeForPlan(planNameOrSlug: string | null | undefined): string {
+  const name = getPlan(planNameOrSlug).name;
+  return WEBSITE_LANE_PLANS.has(name) || BASIC_BOTH_LANE_PLANS.has(name) ? "groundwork" : "core";
+}
+
 /** Plan name shown when a theme needs a higher plan, by rank, in each lane. */
 const THEME_RANK_PLAN_NAME: Record<ThemeLane, string[]> = {
   store: [
@@ -831,7 +840,8 @@ const THEME_RANK_PLAN_NAME: Record<ThemeLane, string[]> = {
     "Entry Website",
     "Growth Website",
     "Premium Website",
-    "Pro Site",
+    // Owners see "Pro Website" once the website plans switch is on, so the lock text follows it.
+    WEBSITE_PLANS_LIVE ? "Pro Website" : "Pro Site",
     "Website + Blog",
     "Website + Store + Blog",
     "Custom Site",

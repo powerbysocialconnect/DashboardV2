@@ -25,6 +25,7 @@ import {
   TextSection,
 } from "./page_blocks/index";
 import { TitleSection } from "./page_blocks/TitleSection";
+import { ReviewsSection } from "./page_blocks/ReviewsSection";
 
 export function SectionRenderer({
   section,
@@ -112,6 +113,9 @@ export function SectionRenderer({
       break;
     case "title":
       content = <TitleSection section={section as PageSection} />;
+      break;
+    case "reviews":
+      content = <ReviewsSection section={section as PageSection} />;
       break;
     case "header":
     case "footer":

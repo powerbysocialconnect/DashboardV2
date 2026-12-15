@@ -30,6 +30,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "space";
     case "title":
       return "title";
+    case "reviews":
+      return "reviews";
     default:
       return "other";
   }
@@ -68,6 +70,8 @@ export function pagePlainText(sections: PageSection[]): string {
     if (typeof any.heading === "string") bits.push(any.heading);
     if (typeof any.cta_heading === "string") bits.push(any.cta_heading);
     if (typeof any.title_text === "string") bits.push(any.title_text);
+    if (typeof any.review_heading === "string") bits.push(any.review_heading);
+    if (Array.isArray(any.review_items)) for (const r of any.review_items) if (r && typeof r.quote === "string") bits.push(r.quote);
   }
   return bits.join(" ").replace(/\s+/g, " ").trim();
 }

@@ -6,6 +6,7 @@ import { TextEditor } from "./TextEditor";
 import { ImageEditor } from "./ImageEditor";
 import { ButtonEditor } from "./ButtonEditor";
 import { SpaceEditor } from "./SpaceEditor";
+import { ReviewsEditor } from "./ReviewsEditor";
 
 /** The editor form for each part kind. Add one line here when you add a part. */
 export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
@@ -14,4 +15,5 @@ export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
   image: ImageEditor,
   button: ButtonEditor,
   space: SpaceEditor,
+  reviews: ReviewsEditor,
 };

@@ -531,7 +531,8 @@ export type PageSectionType =
   | "cta_banner"
   | "testimonials"
   | "spacer"
-  | "title";
+  | "title"
+  | "reviews";
 
 export interface PageSection {
   id: string;
@@ -576,6 +577,9 @@ export interface PageSection {
   title_subtitle?: string;
   title_align?: "left" | "center";
   title_level?: "h1" | "h2";
+  // Reviews
+  review_heading?: string;
+  review_items?: { quote: string; name?: string; role?: string; stars?: number }[];
 }
 
 export interface StorePage {

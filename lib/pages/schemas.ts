@@ -5,6 +5,7 @@
 
 import type { PageSection, PageSectionType } from "@/types/database";
 import { validateTitleFields } from "./titlePart";
+import { validateReviewFields } from "./reviewsPart";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -17,6 +18,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   testimonials: "Testimonials",
   spacer: "Spacer",
   title: "Title",
+  reviews: "Reviews",
 };
 
 /** Description for each section type */
@@ -30,6 +32,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
   title: "A big title with an optional small label and second line",
+  reviews: "Quotes from real customers, with optional stars. Hidden until a quote is added",
 };
 
 /** 
@@ -46,6 +49,7 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "testimonials",
   "spacer",
   "title",
+  "reviews",
 ];
 
 /** Generate a unique ID for a new section */
@@ -129,6 +133,8 @@ export function createBlankSection(type: PageSectionType): PageSection {
         title_align: "left",
         title_level: "h2",
       };
+    case "reviews":
+      return { ...base, review_heading: "", review_items: [] };
     default:
       return base;
   }
@@ -186,6 +192,11 @@ export function validateSection(section: PageSection): true | string {
         return "Spacer height must be a number between 0 and 500";
       }
       break;
+    case "reviews": {
+      const reviewCheck = validateReviewFields(section as any);
+      if (reviewCheck !== true) return reviewCheck;
+      break;
+    }
     case "title": {
       const titleCheck = validateTitleFields(section as any);
       if (titleCheck !== true) return titleCheck;

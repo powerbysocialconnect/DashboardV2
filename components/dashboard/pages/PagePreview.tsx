@@ -5,6 +5,8 @@ import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
+import { readReviews } from "@/lib/pages/reviewsPart";
+import { ReviewStars } from "@/components/themes/sections/page_blocks/ReviewStars";
 
 type Part = PageSection & Record<string, any>;
 
@@ -53,6 +55,36 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
                 {t.label && <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#6B625D]">{t.label}</p>}
                 {t.text && <Heading className={`font-black uppercase tracking-tight text-[#141312] ${titleSizeClass(t.size)}`}>{t.text}</Heading>}
                 {t.subtitle && <p className="mt-4 text-[16px] leading-[1.7] text-[#6B625D]">{t.subtitle}</p>}
+              </div>
+            );
+          }
+          if (kind === "reviews") {
+            const r = readReviews(p);
+            if (r.items.length === 0) {
+              return (
+                <p key={p.id} className="rounded-lg border border-dashed border-[#B8AEA7] p-4 text-sm text-[#6B625D]">
+                  Reviews: add a customer quote to show it here. This part stays hidden on your store until you do.
+                </p>
+              );
+            }
+            return (
+              <div key={p.id} className="space-y-4">
+                {r.heading && <h2 className="text-2xl font-bold">{r.heading}</h2>}
+                <div className={`grid gap-4 ${device === "phone" ? "" : "sm:grid-cols-2"}`}>
+                  {r.items.map((it, i) => (
+                    <figure key={i} className="rounded-xl border border-[#E5E0DA] bg-white p-5">
+                      {it.stars > 0 && <ReviewStars stars={it.stars} className="mb-3" />}
+                      <blockquote className="text-[15px] leading-[1.7] text-[#3d3733]">&ldquo;{it.quote}&rdquo;</blockquote>
+                      {(it.name || it.role) && (
+                        <figcaption className="mt-4 text-sm">
+                          {it.name && <span className="font-semibold">{it.name}</span>}
+                          {it.name && it.role ? ", " : ""}
+                          {it.role && <span className="text-[#6B625D]">{it.role}</span>}
+                        </figcaption>
+                      )}
+                    </figure>
+                  ))}
+                </div>
               </div>
             );
           }

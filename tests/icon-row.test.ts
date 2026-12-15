@@ -15,6 +15,13 @@ import type { PageSection } from "@/types/database";
 
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
+type Row = { icon: string; title: string; text: string };
+
+/** The stored section is a loose record, so read its rows the way the block does. */
+function rowsOf(section: unknown): Row[] {
+  return ((section as Record<string, any>).items ?? []) as Row[];
+}
+
 test("the icon picker has 30 unique Lucide ids and no emojis", () => {
   assert.equal(ICON_ROW_ICONS.length, 30);
   assert.equal(new Set(ICON_ROW_ICONS.map((i) => i.id)).size, 30);
@@ -30,8 +37,9 @@ test("a new part has three empty rows and valid icons", () => {
   const part = iconRowPart.defaults("part-1") as PageSection & Record<string, any>;
   assert.equal(part.id, "part-1");
   assert.equal(part.type, "icon_row");
-  assert.equal(part.items.length, 3);
-  for (const item of part.items) {
+  const items = rowsOf(part);
+  assert.equal(items.length, 3);
+  for (const item of items) {
     assert.ok(isIconRowIcon(item.icon));
     assert.equal(item.title, "");
     assert.equal(item.text, "");
@@ -52,23 +60,24 @@ test("clean keeps known fields, strips tags and control characters, and caps len
   assert.equal(cleaned.id, "p1");
   assert.equal(cleaned.type, "icon_row");
   assert.equal((cleaned as any).evil, undefined);
-  assert.equal(cleaned.items.length, 2);
-  assert.equal(cleaned.items[0].title, "Free delivery");
-  assert.ok(cleaned.items[0].text.length <= ICON_ROW_TEXT_MAX);
-  assert.doesNotMatch(cleaned.items[0].text, /[<>]/);
-  assert.equal(cleaned.items[1].icon, "star", "an unknown icon falls back to a safe one");
-  assert.ok(cleaned.items[1].title.length <= ICON_ROW_TITLE_MAX);
+  const items = rowsOf(cleaned);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].title, "Free delivery");
+  assert.ok(items[0].text.length <= ICON_ROW_TEXT_MAX);
+  assert.doesNotMatch(items[0].text, /[<>]/);
+  assert.equal(items[1].icon, "star", "an unknown icon falls back to a safe one");
+  assert.ok(items[1].title.length <= ICON_ROW_TITLE_MAX);
 });
 
 test("clean pads up to two rows and trims down to four", () => {
-  const one = iconRowPart.clean({ id: "p2", items: [{ icon: "leaf", title: "One", text: "" }] }) as PageSection & Record<string, any>;
-  assert.equal(one.items.length, 2);
+  const one = iconRowPart.clean({ id: "p2", items: [{ icon: "leaf", title: "One", text: "" }] });
+  assert.equal(rowsOf(one).length, 2);
 
   const many = iconRowPart.clean({
     id: "p3",
     items: Array.from({ length: 9 }, (_, i) => ({ icon: "star", title: `T${i}`, text: "" })),
-  }) as PageSection & Record<string, any>;
-  assert.equal(many.items.length, ICON_ROW_MAX_ITEMS);
+  });
+  assert.equal(rowsOf(many).length, ICON_ROW_MAX_ITEMS);
 });
 
 test("readIconRow always returns 2 to 4 safe rows", () => {

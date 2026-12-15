@@ -94,7 +94,7 @@ export function IconRowBlock({ section }: { section: PageSection & Record<string
   if (visible.length === 0) return null;
 
   return (
-    <section className="w-full bg-[var(--pc-bg,#ffffff)]">
+    <section className="w-full bg-[var(--pc-bg)]">
       <div className="mx-auto max-w-[1400px] px-6 py-12 md:px-[54px] md:py-16">
         <ul
           role="list"
@@ -107,13 +107,13 @@ export function IconRowBlock({ section }: { section: PageSection & Record<string
               data-editor-block={isPreview ? String(index) : undefined}
               className="flex min-w-0 flex-col items-center text-center"
             >
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--pc-accent,#141312)_12%,transparent)] text-[var(--pc-accent,#141312)]">
+              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--pc-accent)_12%,transparent)] text-[var(--pc-accent)]">
                 <IconRowGlyph id={item.icon} className="h-6 w-6" />
               </span>
               {item.title && (
                 <h3
                   data-editor-field={isPreview ? "title" : undefined}
-                  className="pc-heading break-words text-xs font-bold uppercase tracking-[0.14em] text-[var(--pc-text,#1a1a1a)]"
+                  className="pc-heading break-words text-xs font-bold uppercase tracking-[0.14em] text-[var(--pc-text)]"
                 >
                   {item.title}
                 </h3>
@@ -121,7 +121,7 @@ export function IconRowBlock({ section }: { section: PageSection & Record<string
               {item.text && (
                 <p
                   data-editor-field={isPreview ? "text" : undefined}
-                  className="mt-1.5 max-w-[22rem] break-words text-sm leading-relaxed text-[var(--pc-muted,#6B625D)]"
+                  className="mt-1.5 max-w-[22rem] break-words text-sm leading-relaxed text-[var(--pc-muted)]"
                 >
                   {item.text}
                 </p>

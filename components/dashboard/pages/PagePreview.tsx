@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
@@ -67,7 +67,22 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
                 </p>
               );
             }
-            return <IconRowBlock key={p.id} section={p} />;
+            return (
+              <div
+                key={p.id}
+                style={
+                  {
+                    "--pc-bg": "#ffffff",
+                    "--pc-text": "#141312",
+                    "--pc-muted": "#6B625D",
+                    "--pc-accent": "#141312",
+                    "--pc-accent-text": "#ffffff",
+                  } as CSSProperties
+                }
+              >
+                <IconRowBlock section={p} />
+              </div>
+            );
           }
           if (kind === "image") {
             const right = p.image_position === "right";

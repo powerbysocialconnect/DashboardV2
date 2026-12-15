@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useCallback, useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -27,6 +28,7 @@ interface OwnerPageRow {
 }
 
 export default function OwnerPagesPage() {
+  const w = useSiteWords();
   const siteMode = useDashboardSiteMode();
   const supabase = createClient();
   const [store, setStore] = useState<Store | null>(null);
@@ -88,7 +90,7 @@ export default function OwnerPagesPage() {
       toast.error("We could not change this page.");
       return;
     }
-    toast.success(p.is_published ? "Page hidden from your store." : "Page is live.");
+    toast.success(p.is_published ? `Page hidden from your ${w.site}.` : "Page is live.");
     await load(store.id);
   }
 
@@ -223,7 +225,7 @@ export default function OwnerPagesPage() {
           <DialogHeader>
             <DialogTitle>Delete &ldquo;{toDelete?.title}&rdquo;?</DialogTitle>
             <DialogDescription>
-              The page disappears from your store. Any menu link to it will stop working. This cannot be undone. To keep it, hide it instead.
+              The page disappears from your {w.site}. Any menu link to it will stop working. This cannot be undone. To keep it, hide it instead.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap justify-end gap-2">

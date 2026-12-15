@@ -164,7 +164,7 @@ export default function ThemePage() {
         setActiveThemeCode(data.themeCode);
         setStatusMessage({
           type: "success",
-          text: "Theme updated! Your live storefront now uses the new layout.",
+          text: `Theme updated! Your live ${isSiteMode ? "website" : "store"} now uses the new layout.`,
         });
       }
     } catch {
@@ -204,7 +204,7 @@ export default function ThemePage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Theme &amp; Design</h1>
           <p className="text-muted-foreground">
-            Switch your storefront theme anytime without losing products or orders.
+            {isSiteMode ? "Switch your website theme anytime without losing your pages or projects." : "Switch your storefront theme anytime without losing products or orders."}
           </p>
         </div>
       </div>
@@ -268,7 +268,7 @@ export default function ThemePage() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Your store name, logo and browser icon are in{" "}
+        Your {isSiteMode ? "website" : "store"} name, logo and browser icon are in{" "}
         <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
           Settings, Brand and logo
         </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CreditCard, LockKeyhole, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
@@ -50,6 +51,7 @@ function formatShortDate(value: string | null | undefined): string | null {
 }
 
 export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerProps) {
+  const w = useSiteWords();
   const [busy, setBusy] = useState(false);
   const storeId = store?.id;
 
@@ -77,19 +79,19 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Could not update store status.");
+        throw new Error(data.error || `Could not update ${w.site} status.`);
       }
       if (action === "enable") {
         const patch = { is_disabled: false, disabled_reason: null, disabled_at: null };
         publishStoreStatusChange(store.id, patch);
-        toast.success("Store re-opened.");
+        toast.success(`${w.Site} re-opened.`);
       } else {
         const patch = { public_status: "active" as const, trashed_at: null, purge_after: null };
         publishStoreStatusChange(store.id, patch);
-        toast.success("Store restored from trash.");
+        toast.success(`${w.Site} restored from trash.`);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update store.");
+      toast.error(err instanceof Error ? err.message : `Failed to update ${w.site}.`);
     } finally {
       setBusy(false);
     }
@@ -106,7 +108,7 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
             <p className="text-xs text-amber-800">
               {deadline
                 ? `Update your payment method by ${deadline} to keep your store online.`
-                : "Update your payment method to keep your store online."}
+                : `Update your payment method to keep your ${w.site} online.`}
             </p>
           </div>
         </div>
@@ -123,9 +125,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         <div className="flex items-start gap-3">
           <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
           <div className="text-sm">
-            <p className="font-medium">Store offline — payment required</p>
+            <p className="font-medium">{w.Site} offline: payment required</p>
             <p className="text-xs text-red-800">
-              Your store is currently unavailable to shoppers because your subscription payment is overdue. Pay or update your card to restore it immediately.
+              Your {w.site} is currently unavailable to {w.people} because your subscription payment is overdue. Pay or update your card to restore it immediately.
             </p>
           </div>
         </div>
@@ -144,11 +146,11 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
           <div className="text-sm">
-            <p className="font-medium">Store disabled</p>
+            <p className="font-medium">{w.Site} disabled</p>
             <p className="text-xs text-red-800">
               {ownerCanReopen
-                ? "You disabled this store. Shoppers see the Store Unavailable page until you re-open it."
-                : "This store has been disabled by PixeoCommerce support. Contact support for assistance."}
+                ? `You disabled this ${w.site}. ${w.People} see the ${w.Site} Unavailable page until you re-open it.`
+                : `This ${w.site} has been disabled by PixeoCommerce support. Contact support for assistance.`}
             </p>
           </div>
         </div>
@@ -161,7 +163,7 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
             onClick={() => handleOwnerAction("enable")}
           >
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            {busy ? "Re-opening..." : "Re-open Store"}
+            {busy ? "Re-opening..." : `Re-open ${w.site}`}
           </Button>
         ) : (
           <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
@@ -182,11 +184,11 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         <div className="flex items-start gap-3">
           <Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
           <div className="text-sm">
-            <p className="font-medium">Store closed (in Trash)</p>
+            <p className="font-medium">{w.Site} closed (in Trash)</p>
             <p className="text-xs text-red-800">
               {purgeDate
-                ? `Your store is closed and eligible for permanent removal after ${purgeDate}. Export your data or restore it before then.`
-                : "Your store is closed. Export your data or restore it from Settings."}
+                ? `Your ${w.site} is closed and eligible for permanent removal after ${purgeDate}. Export your data or restore it before then.`
+                : `Your ${w.site} is closed. Export your data or restore it from Settings.`}
             </p>
           </div>
         </div>
@@ -200,7 +202,7 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
               onClick={() => handleOwnerAction("restore")}
             >
               <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              {busy ? "Restoring..." : "Restore Store"}
+              {busy ? "Restoring..." : `Restore ${w.site}`}
             </Button>
           )}
           <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
@@ -217,11 +219,11 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         <div className="flex min-w-0 items-start gap-3">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm font-medium">
-            Password protected: only people with the password can see your store
+            Password protected: only people with the password can see your {w.site}
           </p>
         </div>
         <Button asChild variant="outline" className="min-h-12 bg-background">
-          <Link href="/dashboard/settings#store-access">Manage store access</Link>
+          <Link href="/dashboard/settings#store-access">Manage {w.site} access</Link>
         </Button>
       </div>
     );
@@ -234,13 +236,13 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         <PauseCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
         <div className="text-sm">
           <p className="font-medium">
-            {state === "paused_full" ? "Storefront paused" : "Checkout paused (browse-only)"}
+            {state === "paused_full" ? `${w.Site} paused` : "Checkout paused (browse-only)"}
           </p>
           <p className="text-xs text-amber-800">
             {store.pause_reason
               ? store.pause_reason
               : state === "paused_full"
-              ? "Your storefront is showing a Back Soon notice to shoppers."
+              ? `Your ${w.site} is showing a Back Soon notice to ${w.people}.`
               : "Shoppers can browse products, but checkout is temporarily disabled."}
           </p>
         </div>

@@ -25,6 +25,7 @@ import {
   type RenderedEmail,
 } from "@/lib/email/render";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
@@ -82,7 +83,7 @@ async function deliver(
 async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
   const { data: store, error } = await admin
     .from("stores")
-    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url")
+    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url, current_plan_name, branding")
     .eq("id", storeId)
     .maybeSingle();
   if (error) console.warn("[email] store lookup failed:", error.message);
@@ -131,7 +132,7 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
     : null;
 
   const brand: EmailStoreBrand = {
-    name: store?.name || "Your store",
+    name: store?.name || (store && isSiteModeStore(store) ? "Your website" : "Your store"),
     logoUrl: store?.logo_url,
     accent,
     helpEmail: signupEmail || safeEmail(store?.contact_email),
@@ -468,6 +469,14 @@ export async function sendStoreReadyWelcomeEmail(opts: {
           getPrimaryStoreOrigin(opts.admin, { id: opts.storeId, subdomain: opts.subdomain as string })
         )
       : null;
+    const isWebsite = await optional("site mode", async () => {
+      const { data } = await opts.admin
+        .from("stores")
+        .select("current_plan_name, branding")
+        .eq("id", opts.storeId)
+        .maybeSingle();
+      return isSiteModeStore(data);
+    });
     await deliver(
       "store-ready welcome",
       renderWelcome({
@@ -475,6 +484,7 @@ export async function sendStoreReadyWelcomeEmail(opts: {
         firstName: String(profile?.full_name || "").trim().split(/\s+/)[0] || null,
         dashboardUrl: `${dashboardBase()}/dashboard`,
         storefrontUrl,
+        isWebsite: Boolean(isWebsite),
       }),
       { to, fromName: "PixeoCommerce", idempotencyKey: `store-welcome/${opts.storeId}/${opts.ownerId}` }
     );

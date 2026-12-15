@@ -1,5 +1,6 @@
 "use client";
 
+import { siteWords } from "@/lib/dashboard/siteWords";
 import { applySectionFieldEdit } from "@/lib/themes/sampleClaims";
 import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
@@ -500,6 +501,7 @@ export function ThemeEditor({
 
   // A website plan (no products) or a website-only theme is a website, so the editor says "website".
   const isWebsite = isSitePlanName(planSlug) || Boolean(themeDef?.websiteOnly);
+  const w = siteWords(isWebsite);
 
   // A website has no Product or Cart page, so its tabs are the theme's own pages.
   const pageTabs = useMemo(
@@ -685,7 +687,7 @@ export function ThemeEditor({
         >
           <AlertTriangle className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
-            We couldn&apos;t load your store. Please try again.
+            We couldn&apos;t load your {w.site}. Please try again.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={retryLoad}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -700,7 +702,7 @@ export function ThemeEditor({
         className={`${className} flex flex-col items-center justify-center gap-3 p-6 text-center`}
       >
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">Loading your store preview…</p>
+        <p className="text-sm text-muted-foreground">Loading your {w.site} preview…</p>
       </div>
     );
   }
@@ -790,7 +792,7 @@ export function ThemeEditor({
     setValidationErrors([]);
     const label =
       themeDef.editableSections.find((s) => s.id === sectionId)?.label || sectionId;
-    toast.success(`Reset "${label}" to default. Click Publish changes to put it on your store.`, TOAST_OPTS);
+    toast.success(`Reset "${label}" to default. Click Publish changes to put it on your ${w.site}.`, TOAST_OPTS);
   }
 
   function moveBodySection(fromId: string, toId: string) {
@@ -881,11 +883,11 @@ export function ThemeEditor({
       });
       setSaved(true);
       setDirty(false);
-      toast.success("Published. Your store is updated.", TOAST_OPTS);
+      toast.success(`Published. Your ${w.site} is updated.`, TOAST_OPTS);
       window.setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error(err);
-      toast.error("We lost the connection, so we can't tell if your changes were published. Check your store, then try again.", TOAST_OPTS);
+      toast.error(`We lost the connection, so we can't tell if your changes were published. Check your ${w.site}, then try again.`, TOAST_OPTS);
     } finally {
       setSaving(false);
     }
@@ -896,7 +898,7 @@ export function ThemeEditor({
       <div className={embedded ? "space-y-6" : "max-w-5xl mx-auto p-4 sm:p-6 space-y-6"}>
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading your store preview…
+          Loading your {w.site} preview…
         </p>
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-44 w-full" />
@@ -1408,7 +1410,7 @@ export function ThemeEditor({
                     />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Colours and fonts used across the whole {isWebsite ? "website" : "store"}.
+                    Colours and fonts used across the whole {w.site}.
                   </p>
                 </div>
                 <div className="space-y-1.5 rounded-lg border bg-background p-3">
@@ -1585,7 +1587,7 @@ export function ThemeEditor({
                 ? mode === "merchant"
                   ? "Switch between themes included in your plan"
                   : "Switch theme or edit the current theme's fields"
-                : "Editing the store's currently active theme"}
+                : `Editing the ${w.site}'s currently active theme`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -1875,7 +1877,7 @@ export function ThemeEditor({
                             sectionValues.text ?? sectionValues.title ?? ""
                           ).trim() && (
                             <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-                              Add announcement text to show the bar on your storefront.
+                              Add announcement text to show the bar on your {w.site}.
                             </p>
                           )}
 
@@ -1986,10 +1988,10 @@ export function ThemeEditor({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Switch store theme to {themeDef?.name || themeCode}?
+              Switch {w.site} theme to {themeDef?.name || themeCode}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Saving will replace your store&apos;s current active theme and its saved customisations with{" "}
+              Saving will replace your {w.site}&apos;s current active theme and its saved customisations with{" "}
               {themeDef?.name || themeCode}. You can switch back in the editor before saving without losing your current edits.
             </AlertDialogDescription>
           </AlertDialogHeader>

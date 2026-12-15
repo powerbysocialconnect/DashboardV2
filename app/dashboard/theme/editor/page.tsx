@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { NewsletterPlanProvider } from "@/components/theme-editor/NewsletterPlan
 import { isNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
 
 export default function MerchantThemeEditorPage() {
+  const w = useSiteWords();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export default function MerchantThemeEditorPage() {
         </Button>
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No store found for your account yet.
+            No {w.site} found for your account yet.
           </CardContent>
         </Card>
       </div>

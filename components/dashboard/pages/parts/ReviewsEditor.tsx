@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { Plus, Star, Trash2 } from "lucide-react";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import {
@@ -14,6 +15,7 @@ import {
 import { Field, PICKED, type PartEditorProps } from "./shared";
 
 export function ReviewsEditor({ part, onChange }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   const items = cleanReviewItems(part.review_items);
   const setItems = (next: ReviewItem[]) => onChange({ ...part, review_items: next });
@@ -22,7 +24,7 @@ export function ReviewsEditor({ part, onChange }: PartEditorProps) {
   return (
     <div className="space-y-5">
       <p className="rounded-lg bg-[#F5F3F1] p-3 text-sm text-[#3d3733]">
-        Only add words your customers really said, with their permission. This part stays hidden on your store until you add a quote.
+        Only add words your customers really said, with their permission. This part stays hidden on your {w.site} until you add a quote.
       </p>
       <Field label="Heading (optional)" htmlFor={`${pid}-rh`}>
         <input id={`${pid}-rh`} className={ui.input} value={part.review_heading || ""} maxLength={REVIEW_HEADING_MAX} placeholder="What customers say" onChange={(e) => onChange({ ...part, review_heading: e.target.value })} />

@@ -692,28 +692,35 @@ export interface WelcomeInput {
   firstName?: string | null;
   dashboardUrl: string;
   storefrontUrl?: string | null;
+  /** Site-mode (website plan or Portfolio): say "website" and drop shop steps. */
+  isWebsite?: boolean;
 }
 
 export function renderWelcome(input: WelcomeInput): RenderedEmail {
   // Colours of www.pixeocommerce.com: warm cream, peach and near-black.
   const palette: EmailPalette = { tint: "#F7F3EE", accent: "#F4B6A6", action: "#111111", darkAccent: "#F4B6A6" };
-  const subject = "Your PixeoCommerce store is ready";
+  const site = input.isWebsite ? "website" : "store";
+  const subject = `Your PixeoCommerce ${site} is ready`;
   const intro = `Welcome${input.firstName ? `, ${input.firstName}` : ""}. ${input.storeName} is ready to set up in PixeoCommerce.`;
   const dashboard = safeUrl(input.dashboardUrl);
   const storefront = safeUrl(input.storefrontUrl);
-  const steps: [string, string][] = [
-    ["Set up your branding", "Add your logo, store colours and contact details."],
-    ["Add your first product", "Upload images and set its price and stock."],
-    ["Connect payments", "Connect Stripe in Settings so you can take orders."],
-    ["Set up shipping", "Add delivery methods and rates before sharing your store."],
+  const allSteps: [string, string, boolean][] = [
+    ["Set up your branding", `Add your logo, ${site} colours and contact details.`, true],
+    ["Add your first product", "Upload images and set its price and stock.", false],
+    ["Connect payments", "Connect Stripe in Settings so you can take orders.", false],
+    ["Set up shipping", "Add delivery methods and rates before sharing your store.", false],
   ];
+  // One email for both: websites skip the shop-only steps (products, payments, shipping).
+  const steps: [string, string][] = allSteps
+    .filter(([, , forWebsite]) => !input.isWebsite || forWebsite)
+    .map(([title, detail]) => [title, detail]);
 
   const html = shell({
     palette,
     subject,
     preheader: "Your dashboard is ready for setup.",
     header: `${pixeoLogo(144)}<div class="wordmark" style="margin-top:-20px;font:700 22px/28px ${FONT};color:${palette.action};">PixeoCommerce</div>`,
-    headline: "Your store is ready",
+    headline: `Your ${site} is ready`,
     intro,
     cta: dashboard ? { label: "Open your dashboard", url: dashboard } : null,
     body: card(
@@ -721,17 +728,17 @@ export function renderWelcome(input: WelcomeInput): RenderedEmail {
         steps
           .map(([title, detail]) => `<p style="margin:13px 0 0;"><strong>${e(title)}</strong><br><span ${MUTED}">${e(detail)}</span></p>`)
           .join("") +
-        (storefront ? `<p style="margin:16px 0 0;">Your storefront: ${textLink(storefront, storefront)}</p>` : "")
+        (storefront ? `<p style="margin:16px 0 0;">${input.isWebsite ? "View website" : "Visit store"}: ${textLink(storefront, storefront)}</p>` : "")
     ),
     footer: `Need help? ${textLink("Contact PixeoCommerce", PIXEO_HELP_URL)}`,
   });
 
   const text = textBody([
-    "Your store is ready",
+    `Your ${site} is ready`,
     intro,
     "",
     dashboard && `Open your dashboard: ${dashboard}`,
-    storefront && `Your storefront: ${storefront}`,
+    storefront && `${input.isWebsite ? "View website" : "Visit store"}: ${storefront}`,
     "",
     "Get started:",
     ...steps.map(([title, detail], i) => `${i + 1}. ${title}: ${detail}`),

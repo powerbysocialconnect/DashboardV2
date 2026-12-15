@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -35,6 +36,7 @@ interface LoadedPage {
 const backupKey = (storeId: string, pageId: string) => `pixeo:page-backup:${storeId}:${pageId}`;
 
 export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageId?: string; initialTitle?: string }) {
+  const w = useSiteWords();
   const supabase = createClient();
   const router = useRouter();
 
@@ -218,7 +220,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
           if (used.length === 0) setMenuPrompt(true);
           toast.success("Your page is live.");
         } else if (!opts.quiet) {
-          toast.success(opts.hide ? "Page hidden from your store." : "Saved.");
+          toast.success(opts.hide ? `Page hidden from your ${w.site}.` : "Saved.");
         }
         return true;
       } catch (e) {
@@ -318,7 +320,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
 
       {restore && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E8C46B] bg-[#FFF8E5] px-4 py-3 text-sm" role="alert">
-          <span>We kept some changes on this device that never reached your store.</span>
+          <span>We kept some changes on this device that never reached your {w.site}.</span>
           <span className="flex gap-2">
             <button
               type="button"
@@ -361,7 +363,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
       {mode === "preview" ? (
         <div>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <p className={`text-sm ${ui.muted}`}>This is a quick preview. Your store adds your theme&apos;s fonts and colours.</p>
+            <p className={`text-sm ${ui.muted}`}>This is a quick preview. Your {w.site} adds your theme&apos;s fonts and colours.</p>
             <div className="inline-flex rounded-lg border border-[#E5E0DA] bg-white p-0.5" role="group" aria-label="Preview size">
               <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm ${device === "desktop" ? "bg-[#141312] text-white" : ""}`}>
                 <Monitor className="h-3.5 w-3.5" /> Computer
@@ -452,7 +454,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
               </div>
               {pageId && published && pageUrl && (
                 <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-medium underline underline-offset-4">
-                  View this page on your store
+                  View this page on your {w.site}
                 </a>
               )}
               {pageId && published && (

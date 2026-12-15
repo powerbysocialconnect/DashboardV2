@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { ArrowDown, ArrowUp, Hash, Plus, Trash2 } from "lucide-react";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import {
@@ -27,6 +28,7 @@ const SAMPLE_PLACEHOLDERS = [
 ];
 
 export function NumbersBarEditor({ part, onChange }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   const data = readNumbersBar(part);
   const items = data.items.length >= NUMBERS_BAR_MIN ? data.items : [
@@ -150,7 +152,7 @@ export function NumbersBarEditor({ part, onChange }: PartEditorProps) {
             <div className="flex flex-col items-center justify-center py-4 text-center text-[#756D67]">
               <Hash className="mb-2 h-5 w-5" aria-hidden="true" />
               <p className="text-sm">Fill in at least one number or label above to show this bar.</p>
-              <p className="mt-1 text-xs">Hidden on your live store until you add your own numbers.</p>
+              <p className="mt-1 text-xs">Hidden on your live {w.site} until you add your own numbers.</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-6 text-center sm:grid-cols-4">

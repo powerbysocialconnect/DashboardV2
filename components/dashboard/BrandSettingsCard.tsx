@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -72,6 +73,7 @@ function SectionHeading({
 }
 
 export function BrandSettingsCard({ storeId }: { storeId: string }) {
+  const w = useSiteWords();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Loaded | null>(null);
@@ -178,7 +180,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not save. Please try again.");
       await load();
-      setMessage({ type: "success", text: "Saved. Your store now shows these changes." });
+      setMessage({ type: "success", text: `Saved. Your ${w.site} now shows these changes.` });
     } catch (err) {
       setMessage({
         type: "error",
@@ -214,7 +216,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
 
   const iconPreview = values.faviconUrl || values.logoUrl;
   const iconIsFallback = !values.faviconUrl && Boolean(values.logoUrl);
-  const shownName = nameTrimmed || "Your store";
+  const shownName = nameTrimmed || `Your ${w.site}`;
 
   return (
     <div className="space-y-6 pb-28">
@@ -224,12 +226,12 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         <SectionHeading
           id="brand-name-heading"
           icon={<Store className="h-5 w-5" aria-hidden="true" />}
-          title="Store name"
-          hint="Shown in your store header when there is no logo, in emails and in browser tabs."
+          title={`${w.Site} name`}
+          hint={`Shown in your ${w.site} header when there is no logo, in emails and in browser tabs.`}
         />
         <div>
           <label htmlFor="brand-store-name" className={ui.label}>
-            Store name
+            {w.Site} name
           </label>
           <input
             id="brand-store-name"
@@ -239,7 +241,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
             onChange={(e) => patch({ name: e.target.value })}
             aria-invalid={!nameValid}
             aria-describedby={!nameValid ? "brand-name-error" : undefined}
-            placeholder="My store"
+            placeholder={`My ${w.site}`}
           />
           {!nameValid && (
             <p id="brand-name-error" className={ui.error}>
@@ -338,7 +340,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
           id="brand-logo-heading"
           icon={<ImageIcon className="h-5 w-5" aria-hidden="true" />}
           title="Logo"
-          hint="Shown in your store header and footer. PNG, JPEG or WebP, up to 5 MB. A wide picture around 500 × 200 px works best."
+          hint={`Shown in your ${w.site} header and footer. PNG, JPEG or WebP, up to 5 MB. A wide picture around 500 × 200 px works best.`}
         />
         <div className="grid gap-4 lg:grid-cols-2 lg:items-center">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -415,7 +417,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
           id="brand-social-heading"
             icon={<Globe className="h-5 w-5" aria-hidden="true" />}
             title="Social links"
-            hint="Paste a full link or an @username. The icons show in your store footer. Leave a box empty to remove it."
+            hint={`Paste a full link or an @username. The icons show in your ${w.site} footer. Leave a box empty to remove it.`}
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SOCIAL_PLATFORMS.map((platform) => (

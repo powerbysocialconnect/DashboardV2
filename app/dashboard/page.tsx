@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState, useCallback } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
@@ -209,6 +210,7 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const w = useSiteWords();
   const siteMode = useDashboardSiteMode();
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
@@ -498,7 +500,7 @@ export default function DashboardPage() {
         <div>
           <h1 className={ui.heading}>Dashboard Overview</h1>
           <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-            A clear view of your store, all in one place.
+            A clear view of your {w.site}, all in one place.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -573,7 +575,7 @@ export default function DashboardPage() {
 
       {!siteMode && (
         <section
-          aria-label="Store metrics"
+          aria-label={`${w.Site} metrics`}
           className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           {cards.map(([label, value, helper]) => (
@@ -705,7 +707,7 @@ export default function DashboardPage() {
         <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-[#141312]" />
-            <h2 className={ui.subheading}>Setup Your Store</h2>
+            <h2 className={ui.subheading}>Set up your {w.site}</h2>
           </div>
           <OnboardingChecklist
             tasks={tasks}

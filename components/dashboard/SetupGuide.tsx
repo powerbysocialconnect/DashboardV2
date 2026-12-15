@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import Link from "next/link";
 import { useState } from "react";
 import { Check, ChevronDown, ArrowRight } from "lucide-react";
@@ -7,6 +8,7 @@ import { ui } from "@/components/dashboard/dashboard-shell";
 import type { SetupStep } from "@/lib/dashboard/setupSteps";
 
 export function SetupGuide({ steps }: { steps: SetupStep[] }) {
+  const w = useSiteWords();
   const doneCount = steps.filter((s) => s.done).length;
   const allDone = doneCount === steps.length;
   const [open, setOpen] = useState(!allDone);
@@ -17,7 +19,7 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 id="setup-guide-title" className={ui.subheading}>
-            {allDone ? "Your store is set up" : "Set up your store"}
+            {allDone ? `Your ${w.site} is set up` : `Set up your ${w.site}`}
           </h2>
           <p className={`mt-1 text-sm ${ui.muted}`}>
             {allDone ? "All five steps are done." : `${doneCount} of ${steps.length} done. ${next ? `Next: ${next.title.toLowerCase()}.` : ""}`}

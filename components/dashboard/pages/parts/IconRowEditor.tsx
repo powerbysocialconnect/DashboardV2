@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { ui } from "@/components/dashboard/dashboard-shell";
@@ -24,6 +25,7 @@ const COUNT_OPTIONS: { value: string; label: string }[] = [
 const SUGGESTED = ["truck", "rotate-ccw", "headphones", "shield-check"];
 
 export function IconRowEditor({ part, onChange }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   const items = readIconRow(part);
   const [openPicker, setOpenPicker] = useState<number | null>(null);
@@ -47,7 +49,7 @@ export function IconRowEditor({ part, onChange }: PartEditorProps) {
   return (
     <div className="space-y-5">
       <p className={ui.muted}>
-        Write your own words. The grey text in the boxes is only an example and is never saved or shown on your store.
+        Write your own words. The grey text in the boxes is only an example and is never saved or shown on your {w.site}.
       </p>
       <ChoiceRow
         legend="How many icons?"

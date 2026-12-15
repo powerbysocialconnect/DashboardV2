@@ -1,0 +1,273 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { validateContactNeedSettings, validateProject, slugify, storePhotoPrefix } from "@/lib/portfolio/model";
+import {
+  loadContactNeed,
+  loadProject,
+  loadProjects,
+  pickHomeProjects,
+  projectCategories,
+} from "@/lib/portfolio/loadProjects";
+import { createProject, deleteProject, reorderProjects, updateProject } from "@/lib/portfolio/projectsService";
+import { processStorefrontContact, resetContactRateLimitsForTest } from "@/lib/storefront/contactSubmit";
+import { withWorkLink } from "@/lib/portfolio/workMenu";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
+import { flattenNav } from "@/lib/dashboard/navigation";
+
+const URL_BASE = "https://test.supabase.co";
+const STORE = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const prefix = storePhotoPrefix(URL_BASE, STORE);
+const photo = (name: string) => `${prefix}${name}.jpg`;
+
+const visible = (extra: Record<string, unknown> = {}) => ({
+  title: "Harbour Studio",
+  cover_url: photo("cover"),
+  gallery: [{ url: photo("one"), alt: "" }],
+  is_visible: true,
+  ...extra,
+});
+
+/** Small in-memory stand-in for the Supabase query builder. */
+function fakeDb(tables: Record<string, any[]>) {
+  let nextId = 0;
+  return {
+    tables,
+    from(table: string) {
+      const rows = (tables[table] ||= []);
+      const filters: Array<[string, unknown]> = [];
+      const orders: string[] = [];
+      let op: { kind: "select" | "insert" | "update" | "delete"; value?: any } = { kind: "select" };
+      const run = () => {
+        const match = (row: any) => filters.every(([k, v]) => row[k] === v);
+        if (op.kind === "insert") {
+          const row = { id: `id-${++nextId}`, ...op.value };
+          rows.push(row);
+          return [row];
+        }
+        const found = rows.filter(match);
+        if (op.kind === "update") found.forEach((row) => Object.assign(row, op.value));
+        if (op.kind === "delete") tables[table] = rows.filter((row) => !match(row));
+        return [...found].sort((a, b) =>
+          orders.reduce((d, k) => d || (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0), 0)
+        );
+      };
+      const q: any = {
+        select: () => q,
+        eq: (k: string, v: unknown) => (filters.push([k, v]), q),
+        order: (k: string) => (orders.push(k), q),
+        insert: (value: any) => ((op = { kind: "insert", value }), q),
+        update: (value: any) => ((op = { kind: "update", value }), q),
+        delete: () => ((op = { kind: "delete" }), q),
+        single: async () => ({ data: run()[0] ?? null, error: null }),
+        maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+        then: (resolve: any, reject: any) => Promise.resolve({ data: run(), error: null }).then(resolve, reject),
+      };
+      return q;
+    },
+  } as any;
+}
+
+test("project validation is strict", () => {
+  const ok = validateProject(visible({ body_html: '<p>Hi<script>alert(1)</script></p>' }), prefix);
+  assert.ok(ok.ok);
+  assert.equal(ok.value.slug, "harbour-studio");
+  assert.equal(ok.value.body_html, "<p>Hi</p>");
+  assert.equal(slugify("  Café & Bar: Łódź!  "), "cafe-and-bar-odz");
+
+  const bad: Array<[Record<string, unknown>, RegExp]> = [
+    [{ title: " " }, /title/i],
+    [{ title: "x".repeat(121) }, /120/],
+    [{ cover_url: "" }, /before showing/],
+    [{ gallery: [] }, /before showing/],
+    [{ gallery: Array(9).fill({ url: photo("one") }) }, /up to 8/],
+    [{ gallery: [{ url: "https://evil.example/x.jpg" }] }, /gallery photo again/],
+    [{ cover_url: `${storePhotoPrefix(URL_BASE, OTHER)}a.jpg` }, /cover photo again/],
+    [{ cover_url: `${prefix}../x.jpg` }, /cover photo again/],
+    [{ is_visible: "yes" }, /on or off/],
+    [{ slug: "!!!" }, /web address/],
+    [{ category: 5 }, /must be text/],
+  ];
+  for (const [patch, expected] of bad) {
+    const result = validateProject(visible(patch), prefix);
+    assert.equal(result.ok, false, JSON.stringify(patch));
+    if (!result.ok) assert.match(result.error, expected);
+  }
+  // Drafts can be saved without photos.
+  assert.ok(validateProject({ title: "Draft" }, prefix).ok);
+});
+
+test("dashboard create, edit, reorder and delete stay inside the store", async () => {
+  const db = fakeDb({});
+  const first = await createProject(db, STORE, visible(), URL_BASE);
+  const second = await createProject(db, STORE, visible(), URL_BASE);
+  assert.ok(first.ok && second.ok);
+  assert.equal(second.value.slug, "harbour-studio-2");
+  assert.equal(second.value.sort_order, 1);
+
+  const clash = await createProject(db, STORE, visible({ slug: "harbour-studio" }), URL_BASE);
+  assert.deepEqual([clash.ok, !clash.ok && clash.status], [false, 409]);
+
+  const hidden = await updateProject(db, STORE, first.value.id, { is_visible: false }, URL_BASE);
+  assert.ok(hidden.ok);
+  assert.equal(hidden.value.title, "Harbour Studio");
+  assert.equal(hidden.value.is_visible, false);
+
+  const foreign = await updateProject(db, OTHER, first.value.id, { title: "Taken over" }, URL_BASE);
+  assert.equal(!foreign.ok && foreign.status, 404);
+  const foreignDelete = await deleteProject(db, OTHER, first.value.id);
+  assert.equal(!foreignDelete.ok && foreignDelete.status, 404);
+
+  assert.equal((await reorderProjects(db, STORE, [second.value.id])).ok, false);
+  assert.equal((await reorderProjects(db, STORE, [second.value.id, second.value.id])).ok, false);
+  assert.ok((await reorderProjects(db, STORE, [second.value.id, first.value.id])).ok);
+  assert.deepEqual(
+    db.tables.store_projects.map((p: any) => [p.id, p.sort_order]),
+    [[first.value.id, 1], [second.value.id, 0]]
+  );
+  assert.ok((await deleteProject(db, STORE, first.value.id)).ok);
+  assert.equal(db.tables.store_projects.length, 1);
+});
+
+test("storefront loader shows visible projects only, with a wrapping next project", async () => {
+  const row = (id: string, sort_order: number, category: string, is_visible = true) => ({
+    id,
+    store_id: STORE,
+    title: id,
+    slug: id,
+    category,
+    subtitle: "",
+    cover_url: photo(id),
+    body_html: '<p onclick="x()">Text</p>',
+    gallery: [{ url: photo(id), alt: "A" }, { url: "javascript:alert(1)" }],
+    sort_order,
+    is_visible,
+  });
+  const db = fakeDb({
+    store_projects: [row("b", 1, "Branding"), row("a", 0, "web"), row("c", 2, "Web"), row("secret", 3, "Web", false)],
+  });
+
+  const all = await loadProjects(db, STORE);
+  assert.deepEqual(all.map((p) => p.id), ["a", "b", "c"]);
+  assert.deepEqual(projectCategories(all), ["web", "Branding"]);
+  assert.equal(pickHomeProjects([...all, ...all], 9).length, 4);
+  assert.equal(pickHomeProjects(all, 1).length, 2);
+
+  const last = await loadProject(db, STORE, "c");
+  assert.equal(last?.next?.id, "a");
+  assert.equal(last?.project.bodyHtml, "<p>Text</p>");
+  assert.equal(last?.project.gallery.length, 1);
+  assert.equal(await loadProject(db, STORE, "secret"), null);
+  assert.equal(await loadProject(db, OTHER, "a"), null);
+
+  const single = fakeDb({ store_projects: [row("only", 0, "")] });
+  assert.equal((await loadProject(single, STORE, "only"))?.next, null);
+});
+
+test("contact choices: owner settings are validated", async () => {
+  const ok = validateContactNeedSettings({ label: " Need ", options: ["Website", " ", "Logo"] });
+  assert.deepEqual(ok, { ok: true, value: { label: "Need", options: ["Website", "Logo"] } });
+  assert.equal(validateContactNeedSettings({ options: ["a", "A"] }).ok, false);
+  assert.equal(validateContactNeedSettings({ options: "a" }).ok, false);
+  assert.equal(validateContactNeedSettings({ options: Array.from({ length: 13 }, (_, i) => `${i}`) }).ok, false);
+  assert.equal(validateContactNeedSettings({ options: ["x".repeat(81)] }).ok, false);
+  assert.equal(await loadContactNeed(fakeDb({}), STORE), null);
+});
+
+test("contact form accepts only the owner's choices and stays optional", async () => {
+  resetContactRateLimitsForTest();
+  const db = fakeDb({
+    stores: [
+      {
+        id: STORE,
+        name: "Studio",
+        subdomain: "studio",
+        public_status: "active",
+        billing_status: "active",
+        is_disabled: false,
+        access_mode: "public",
+        current_plan_name: "Basic Site",
+        created_at: new Date().toISOString(),
+      },
+    ],
+    store_contact_settings: [{ store_id: STORE, need_label: "", need_options: ["Website"] }],
+  });
+  const send = (need: unknown) =>
+    processStorefrontContact(
+      db,
+      { storeId: STORE, name: "Ada", email: "ada@example.com", message: "Hello", need },
+      { sendEmailFn: (async () => ({ ok: true })) as any }
+    );
+
+  for (const bad of ["Something else", "website", 4, ["Website"]]) {
+    const result = await send(bad);
+    assert.equal(!result.ok && result.status, 400, String(bad));
+  }
+  assert.ok((await send("Website")).ok);
+  assert.ok((await send(undefined)).ok);
+  assert.ok((await send("")).ok);
+  assert.deepEqual(
+    db.tables.contact_messages.map((m: any) => m.need_option),
+    ["Website", undefined, undefined]
+  );
+});
+
+test("Projects is a website-plan screen", () => {
+  const hrefs = (siteMode: boolean) => flattenNav(siteMode).map((item) => item.href);
+  assert.ok(hrefs(true).includes("/dashboard/projects"));
+  assert.ok(!hrefs(false).includes("/dashboard/projects"));
+});
+
+test("row level security and table rules (migration dry run)", () => {
+  const out = execFileSync(
+    process.execPath,
+    ["scripts/db-dryrun.mjs", "sql/migrations/20261217_portfolio_projects.sql"],
+    { encoding: "utf8", timeout: 180_000 }
+  );
+  assert.match(out, /Checks passed/);
+});
+
+test("the header gets a Work link only when there are visible projects and no Work link yet", () => {
+  const home = [{ title: "Home", slug: "", href: "/" }];
+  assert.deepEqual(withWorkLink(home, false, "Work"), home);
+  assert.deepEqual(withWorkLink(home, true, "Work").map((p) => p.href), ["/", "/work"]);
+  assert.equal(withWorkLink([...home, { title: "My work", slug: "work", href: "/work" }], true, "Work").length, 2);
+  assert.equal(withWorkLink([...home, { title: "Custom", slug: "", href: "/work/" }], true, "Work").length, 2);
+  const nested = [{ title: "More", slug: "", children: [{ title: "Work", slug: "", href: "/work?x=1" }] }];
+  assert.equal(withWorkLink(nested, true, "Work").length, 1);
+});
+
+test("Entry websites get no project pages, bigger websites and shops do", () => {
+  assert.equal(projectPagesAllowed("basic-site", true), false);
+  assert.equal(projectPagesAllowed("starter-site", true), true);
+  assert.equal(projectPagesAllowed("pro-site", true), true);
+  assert.equal(projectPagesAllowed("basic-site", false), true);
+});
+
+test("project pages are plan gated and the contact question follows the storefront access rule", async () => {
+  const { readFileSync } = await import("node:fs");
+  const slugRoute = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
+  assert.match(slugRoute, /projectPagesAllowed\(access\.store\.current_plan_name, access\.isSiteMode\)\) notFound\(\)/);
+  const contact = readFileSync("app/api/storefront/contact/route.ts", "utf8");
+  assert.match(contact, /verifyAccessToken/);
+  assert.doesNotMatch(contact, /createServerSupabaseClient/);
+  const ownerPage = readFileSync("app/store/[subdomain]/[slug]/page.tsx", "utf8");
+  assert.match(ownerPage, /loadProjects\(supabase, store\.id\)/);
+  assert.match(ownerPage, /projects=\{projects\}/);
+  assert.match(ownerPage, /\{GridView && projects && \(/);
+  assert.match(ownerPage, /<GridView[\s\S]*?linked=\{projectPagesAllowed/);
+});
+
+test("the default Work grid renders cards, and without links when project pages are off", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const React = await import("react");
+  const { default: WorkView } = await import("@/components/portfolio/WorkView");
+  const projects = [{ id: "1", title: "Harbour", slug: "harbour", category: "Branding", subtitle: "", coverUrl: "https://x.test/a.jpg" }];
+  const el = (linked: boolean) =>
+    renderToStaticMarkup(React.createElement(WorkView as never, { projects, categories: ["Branding"], linked }));
+  assert.match(el(true), /href="[^"]*\/work\/harbour"/);
+  const off = el(false);
+  assert.match(off, /Harbour/);
+  assert.doesNotMatch(off, /\/work\/harbour/);
+});

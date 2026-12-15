@@ -215,13 +215,16 @@ export function imageSizeFromBytes(b: Uint8Array): { width: number; height: numb
 }
 
 /**
- * False only for a route that cannot show anything: it ends in notFound() or a redirect and
- * never returns a value (the [slug]/[...rest] catch-all). Every other route counts as drawing a page.
+ * False only for a route that cannot show anything: it calls notFound() or a redirect, has no
+ * JSX-like tag, no arrow function and never returns a value (the [slug]/[...rest] catch-all).
+ * Anything else counts as drawing a page, so a doubtful file is checked, never skipped.
  */
 function rendersPage(src: string): boolean {
   const endsOnly = /\b(notFound|redirect|permanentRedirect)\s*\(/.test(src);
-  const returnsValue = /\breturn\s+(?!(?:null|undefined|notFound|redirect|permanentRedirect)\b)[^\s;}]/.test(src) || /=>\s*\(?\s*</.test(src);
-  return !endsOnly || returnsValue;
+  const returnsValue = /\breturn\b\s*(?!(?:null|undefined|notFound|redirect|permanentRedirect)\b|[;}])\S/.test(src);
+  const hasTag = /<\/?[A-Za-z]/.test(src);
+  const hasArrow = /=>/.test(src);
+  return !endsOnly || returnsValue || hasTag || hasArrow;
 }
 
 /** Every pc-allow line in the theme's code, for theme:contract to print; lines without a reason fail. */

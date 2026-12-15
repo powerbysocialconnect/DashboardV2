@@ -215,6 +215,7 @@
 [data-pc-theme="portfolio"] .pf .gallery{padding-top:62px}
 
 [data-pc-theme="portfolio"] .pf .gal-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;margin-top:26px}
+[data-pc-theme="portfolio"] .pf .gal-grid .photo:last-child:nth-child(odd){grid-column:span 12}
 [data-pc-theme="portfolio"] .pf .gal-grid .photo{border-radius:calc(var(--pc-radius)*0.8)}
 [data-pc-theme="portfolio"] .pf .g1{grid-column:span 7;height:426px}[data-pc-theme="portfolio"] .pf .g2{grid-column:span 5;height:426px}[data-pc-theme="portfolio"] .pf .g3{grid-column:span 5;height:485px}[data-pc-theme="portfolio"] .pf .g4{grid-column:span 7;height:485px}
 [data-pc-theme="portfolio"] .pf .next{margin-top:58px;background:var(--pc-surface);border-radius:var(--pc-radius);padding:34px 44px 38px;display:flex;justify-content:space-between;align-items:center;gap:24px}

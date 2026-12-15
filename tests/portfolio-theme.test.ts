@@ -157,3 +157,11 @@ test("portfolio: loading the owner's choices clears an earlier pick from the the
   const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
   assert.match(form, /setOwned\([\s\S]{0,300}setValues\(\(now\) => \(\{ \.\.\.now, need: "" \}\)\)/);
 });
+
+test("portfolio: Entry project links go to /work, odd galleries fill the last row, the cover is not repeated", () => {
+  const route = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
+  assert.match(route, /redirect\(`\$\{onStoreHost \? "" : `\/store\/\$\{subdomain\}`\}\/work`\)/);
+  assert.match(readFileSync("themes/portfolio/theme.css", "utf8"), /\.gal-grid \.photo:last-child:nth-child\(odd\)\{grid-column:span 12\}/);
+  const card = fromSummary({ id: "1", title: "A", slug: "a", category: "", subtitle: "", coverUrl: "https://x.test/c.jpg", gallery: [{ url: "https://x.test/c.jpg", alt: "" }, { url: "https://x.test/d.jpg", alt: "" }] });
+  assert.deepEqual(card.gallery.map((g) => g.src), ["https://x.test/d.jpg"]);
+});

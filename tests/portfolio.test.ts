@@ -255,7 +255,7 @@ test("Entry websites get no project pages, bigger websites and shops do", () => 
 test("project pages are plan gated and the contact question follows the storefront access rule", async () => {
   const { readFileSync } = await import("node:fs");
   const slugRoute = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
-  assert.match(slugRoute, /projectPagesAllowed\(access\.store\.current_plan_name, access\.isSiteMode\)\) notFound\(\)/);
+  assert.match(slugRoute, /projectPagesAllowed\(access\.store\.current_plan_name, access\.isSiteMode\)\) \{[\s\S]*?redirect\(/);
   const contact = readFileSync("app/api/storefront/contact/route.ts", "utf8");
   assert.match(contact, /verifyAccessToken/);
   assert.doesNotMatch(contact, /createServerSupabaseClient/);

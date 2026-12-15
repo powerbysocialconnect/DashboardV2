@@ -80,7 +80,9 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
     homeImage: image,
     listImage: image,
     cover: image,
-    gallery: (p.gallery ?? []).map((g, i) => ({ src: g.url, alt: g.alt || `${p.title} ${i + 1}` })),
+    gallery: (p.gallery ?? [])
+      .filter((g) => g.url !== p.coverUrl)
+      .map((g, i) => ({ src: g.url, alt: g.alt || `${p.title} ${i + 1}` })),
   };
 }
 

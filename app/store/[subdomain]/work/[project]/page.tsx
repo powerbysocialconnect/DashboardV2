@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import ProjectView from "@/components/portfolio/ProjectView";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
@@ -37,7 +38,11 @@ export default async function ProjectPage(props: PageProps) {
   const { subdomain, project: slug } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
-  if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) notFound();
+  if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) {
+    // Entry has no project pages: an old or shared link goes to the Work page, where the pictures are.
+    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    redirect(`${onStoreHost ? "" : `/store/${subdomain}`}/work`);
+  }
   const catalog = await getStorefrontCatalog(subdomain);
   if (!catalog) notFound();
   const found = await loadProject(access.client, access.store.id, slug);

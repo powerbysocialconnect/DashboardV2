@@ -11,6 +11,7 @@ import type { PageSection } from "@/types/database";
 import { generateSectionId } from "@/lib/pages/schemas";
 import { plainTextToTiptapDoc } from "@/lib/pages/richText";
 import { slugFromTitle } from "@/lib/pages/ownerPageContent";
+import { isUntouchedShopStarterDraft } from "@/lib/themes/starterCopy";
 
 export type PageStartKind = "blank" | "text" | "gallery";
 
@@ -169,16 +170,12 @@ export interface OwnerPageRow {
   [key: string]: unknown;
 }
 
-/** Starter pages that only make sense for a shop. */
-export const SHOP_ONLY_PAGE_SLUGS: readonly string[] = ["shipping-and-returns", "privacy-policy"];
-
 /**
- * A shop-only starter page that is still an unpublished draft. A website has no shipping and no
- * privacy link, so its tab is hidden; a page the owner has already published stays editable.
+ * Older websites still have the shop-only drafts the generic starter used to make (Shipping &
+ * Returns, Privacy Policy). Website mode hides those tabs only while they are untouched starter
+ * drafts; an owner's own page at that address, or one they wrote in or published, keeps its tab.
  */
-export function isShopOnlyDraft(p: { slug?: unknown; is_published?: boolean }): boolean {
-  return SHOP_ONLY_PAGE_SLUGS.includes(String(p.slug)) && p.is_published !== true;
-}
+export { isUntouchedShopStarterDraft } from "@/lib/themes/starterCopy";
 
 /** Tabs for owner pages, in the order the server lists them. A page whose address is a theme page is skipped. */
 export function ownerPageTabs(
@@ -189,7 +186,7 @@ export function ownerPageTabs(
   const taken = new Set(themePageSlugs);
   return (pages ?? [])
     .filter((p) => p && p.id && p.slug && !taken.has(String(p.slug)))
-    .filter((p) => !(opts.websiteMode && isShopOnlyDraft(p)))
+    .filter((p) => !(opts.websiteMode && isUntouchedShopStarterDraft(p)))
     .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug), hidden: p.is_published === false }));
 }
 

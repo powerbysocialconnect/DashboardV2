@@ -60,7 +60,7 @@ const SECTION_SOURCES: Record<string, string[]> = {
   spacer: [PAGE_BLOCKS, SPACER_BLOCK],
 };
 
-function evaluateDefinition(defPath: string): Record<string, any> {
+function evaluateModule(defPath: string): Record<string, any> {
   const source = fs.readFileSync(defPath, "utf8");
   const transpiled = ts.transpileModule(source, {
     compilerOptions: {
@@ -110,7 +110,53 @@ function evaluateDefinition(defPath: string): Record<string, any> {
   ).runInThisContext();
   fn(mod.exports, localRequire, mod);
 
-  return mod.exports.theme || mod.exports.default || mod.exports;
+  return mod.exports;
+}
+
+function evaluateDefinition(defPath: string): Record<string, any> {
+  const exp = evaluateModule(defPath);
+  return exp.theme || exp.default || exp;
+}
+
+// Website theme rules (lib/themes/websiteContract.ts); loaded like a definition so its `@/` imports resolve.
+const website = evaluateModule(path.join(ROOT, "lib/themes/websiteContract.ts")) as {
+  validateWebsiteTheme: (def: Record<string, any>, files: Record<string, any>) => string[];
+  imageSizeFromBytes: (b: Uint8Array) => { width: number; height: number } | null;
+};
+
+function listFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    return e.isDirectory() ? listFiles(full) : [full];
+  });
+}
+
+const rel = (full: string) => path.relative(ROOT, full).split(path.sep).join("/");
+
+function websiteFiles(code: string) {
+  const at = (p: string) => path.join(ROOT, p);
+  return {
+    exists: (p: string) => fs.existsSync(at(p)),
+    read: (p: string) => (fs.existsSync(at(p)) ? fs.readFileSync(at(p), "utf8") : null),
+    imageSize: (p: string) => {
+      try {
+        const fd = fs.openSync(at(p), "r");
+        const buf = Buffer.alloc(256 * 1024);
+        const n = fs.readSync(fd, buf, 0, buf.length, 0);
+        fs.closeSync(fd);
+        return website.imageSizeFromBytes(buf.subarray(0, n));
+      } catch {
+        return null;
+      }
+    },
+    themeImages: listFiles(at(`public/themes/${code}`))
+      .filter((f) => /\.(jpe?g|png|webp|avif|gif)$/i.test(f))
+      .map(rel),
+    themeSources: listFiles(at(`themes/${code}`))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/[\\/](definition|showcase|liveRules)\.ts$/.test(f))
+      .map((f) => ({ file: rel(f), text: fs.readFileSync(f, "utf8") })),
+  };
 }
 
 function readSource(files: string[]): string {
@@ -228,10 +274,12 @@ function main() {
       brandingSpec: def.brandingSpec || null,
     });
     issues.push(...themeIssues);
+    if (def.websiteOnly) issues.push(...website.validateWebsiteTheme(def, websiteFiles(code)));
 
     summaries.push(
       `${code}: ${sections.length} sections, ${fieldCount} fields` +
-        `${def.brandingSpec?.hero ? ", hero branding" : ", no hero"}`
+        `${def.brandingSpec?.hero ? ", hero branding" : ", no hero"}` +
+        `${def.websiteOnly ? ", website rules" : ""}`
     );
   }
 

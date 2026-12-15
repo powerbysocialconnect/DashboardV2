@@ -58,6 +58,8 @@ export function createAnnouncementBarSection(
     marquee?: boolean;
     marqueeDefault?: boolean;
     marqueeSecondText?: string;
+    /** A website theme: the examples talk about a website, not a shop. */
+    website?: boolean;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -75,7 +77,7 @@ export function createAnnouncementBarSection(
           type: "text",
           maxLength: 120,
           defaultValue: opts.defaultText ?? "",
-          placeholder: "e.g. Free UK delivery this weekend",
+          placeholder: opts.website ? "e.g. Booking new projects for spring" : "e.g. Free UK delivery this weekend",
         },
         {
           key: "linkLabel",
@@ -83,14 +85,14 @@ export function createAnnouncementBarSection(
           type: "text",
           maxLength: 30,
           defaultValue: opts.defaultLinkLabel ?? "",
-          placeholder: "e.g. Shop now",
+          placeholder: opts.website ? "e.g. Get in touch" : "e.g. Shop now",
         },
         {
           key: "linkUrl",
           label: "Link URL",
           type: "url",
           defaultValue: opts.defaultLinkUrl ?? "",
-          placeholder: "/collections/all",
+          placeholder: opts.website ? "/contact" : "/collections/all",
         },
         {
           key: "backgroundColor",

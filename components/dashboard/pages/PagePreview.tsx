@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
@@ -8,6 +8,8 @@ import { GalleryBlock } from "@/components/themes/sections/page_blocks/GalleryBl
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
 import { readReviews } from "@/lib/pages/reviewsPart";
 import { ReviewStars } from "@/components/themes/sections/page_blocks/ReviewStars";
+import { readIconRow } from "@/lib/pages/parts/iconRow";
+import { IconRowBlock } from "@/components/themes/sections/page_blocks/IconRowBlock";
 
 type Part = PageSection & Record<string, any>;
 
@@ -86,6 +88,32 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
                     </figure>
                   ))}
                 </div>
+              </div>
+            );
+          }
+          if (kind === "icon_row") {
+            const visible = readIconRow(p).filter((item) => item.title || item.text);
+            if (visible.length === 0) {
+              return (
+                <p key={p.id} className="rounded-lg border border-dashed border-[#E5E0DA] bg-[#FAFAFA] p-4 text-sm text-[#6B625D]">
+                  Add 2 to 4 icons with a short title and a line of text.
+                </p>
+              );
+            }
+            return (
+              <div
+                key={p.id}
+                style={
+                  {
+                    "--pc-bg": "#ffffff",
+                    "--pc-text": "#141312",
+                    "--pc-muted": "#6B625D",
+                    "--pc-accent": "#141312",
+                    "--pc-accent-text": "#ffffff",
+                  } as CSSProperties
+                }
+              >
+                <IconRowBlock section={p} />
               </div>
             );
           }

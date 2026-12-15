@@ -25,6 +25,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   gallery: "Photo Gallery",
   logo_strip: "Logo strip",
   numbers_bar: "Numbers bar",
+  icon_row: "Icons with text",
 };
 
 /** Description for each section type */
@@ -43,6 +44,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   gallery: "Grid or swipeable slider of up to 12 photos",
   logo_strip: "Partner, press or brand logos in a row",
   numbers_bar: "Key numbers or milestones with short labels",
+  icon_row: "Two to four icons with a short title and a line of text",
 };
 
 /** 
@@ -195,7 +197,7 @@ export function validateSection(section: PageSection): true | string {
   if (!section.id || typeof section.id !== "string") {
     return "Section must have a valid id";
   }
-  if (!ALLOWED_SECTION_TYPES.includes(section.type) && !PART_ONLY_SECTION_TYPES.includes(section.type)) {
+  if (!ALLOWED_SECTION_TYPES.includes(section.type) && !PART_ONLY_SECTION_TYPES.includes(section.type) && section.type !== "icon_row") {
     return `Invalid section type: ${section.type}`;
   }
 
@@ -283,6 +285,18 @@ export function validateSection(section: PageSection): true | string {
           if (typeof img === "string" && img && !/^(\/|https:\/\/)/i.test(img)) {
             return "A logo picture address is not allowed";
           }
+        }
+      }
+      break;
+    }
+    case "icon_row": {
+      const any = section as Record<string, any>;
+      if (!Array.isArray(any.items)) return "Icons with text needs a list of items";
+      if (any.items.length < 2 || any.items.length > 4) return "Icons with text needs 2 to 4 items";
+      for (const item of any.items) {
+        if (!item || typeof item !== "object") return "Each icon row must have an icon, a title and a line of text";
+        if (typeof item.icon !== "string" || typeof item.title !== "string" || typeof item.text !== "string") {
+          return "Each icon row must have an icon, a title and a line of text";
         }
       }
       break;

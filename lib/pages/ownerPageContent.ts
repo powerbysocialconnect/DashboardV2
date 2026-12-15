@@ -26,6 +26,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "text";
     case "image_text":
       return "image";
+    case "icon_row":
+      return "icon_row";
     case "cta_banner":
       return "button";
     case "spacer":

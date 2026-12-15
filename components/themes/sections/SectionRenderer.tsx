@@ -31,6 +31,7 @@ import { FaqBlock } from "./page_blocks/FaqBlock";
 import { ReviewsSection } from "./page_blocks/ReviewsSection";
 import { LogoStripSection } from "./page_blocks/LogoStripSection";
 import { NumbersBarSection } from "./page_blocks/NumbersBarSection";
+import { IconRowBlock } from "./page_blocks/IconRowBlock";
 
 export function SectionRenderer({
   section,
@@ -133,6 +134,9 @@ export function SectionRenderer({
       break;
     case "numbers_bar":
       content = <NumbersBarSection section={section as PageSection} />;
+      break;
+    case "icon_row":
+      content = <IconRowBlock section={section as PageSection} />;
       break;
     case "header":
     case "footer":

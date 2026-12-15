@@ -536,7 +536,8 @@ export type PageSectionType =
   | "reviews"
   | "gallery"
   | "logo_strip"
-  | "numbers_bar";
+  | "numbers_bar"
+  | "icon_row";
 
 export interface PageSection {
   id: string;

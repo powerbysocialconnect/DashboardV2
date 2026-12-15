@@ -178,10 +178,10 @@ export const theme: ThemeDefinition = {
         key: "limit",
         label: "How many to show",
         type: "select",
-        defaultValue: "3",
+        defaultValue: "4",
         options: [
-          { value: "3", label: "Show 3 projects" },
-          { value: "6", label: "Show 6 projects" },
+          { value: "4", label: "Show 4 projects" },
+          { value: "8", label: "Show 8 projects" },
           { value: "all", label: "Show all projects" },
         ],
         hint: "Shows your visible projects, in the order you set in Dashboard > Projects.",

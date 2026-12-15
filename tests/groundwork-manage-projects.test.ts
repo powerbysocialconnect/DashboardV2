@@ -11,24 +11,24 @@ import {
 
 const list = (n: number) => Array.from({ length: n }, (_, i) => ({ slug: `p${i + 1}` }));
 
-test("Selected work has a 'How many to show' setting with 3, 6 and All, default 3", () => {
+test("Selected work has a 'How many to show' setting with 4, 8 and All, default 4", () => {
   const section = theme.editableSections.find((s: any) => s.id === "selected_work");
   const field = section?.fields?.find((f: any) => f.key === "limit");
   assert.ok(field, "limit field exists");
   assert.equal(field.label, "How many to show");
   assert.equal(field.type, "select");
-  assert.equal(field.defaultValue, "3");
-  assert.deepEqual(field.options?.map((o: any) => o.value), ["3", "6", "all"]);
-  assert.equal((defaultContent() as any).selected_work.limit, "3");
+  assert.equal(field.defaultValue, "4");
+  assert.deepEqual(field.options?.map((o: any) => o.value), ["4", "8", "all"]);
+  assert.equal((defaultContent() as any).selected_work.limit, "4");
 });
 
 test("the website shows that many visible projects, in the saved order", () => {
-  assert.deepEqual(homeProjects(list(10), "3").map((p) => p.slug), ["p1", "p2", "p3"]);
-  assert.equal(homeProjects(list(10), "6").length, 6);
+  assert.deepEqual(homeProjects(list(10), "4").map((p) => p.slug), ["p1", "p2", "p3", "p4"]);
+  assert.equal(homeProjects(list(10), "8").length, 8);
   assert.equal(homeProjects(list(10), "all").length, 10);
-  assert.equal(homeProjects(list(2), "6").length, 2);
-  assert.equal(homeProjects(list(10), undefined).length, 3);
-  assert.equal(homeProjects(list(10), "banana").length, 3);
+  assert.equal(homeProjects(list(2), "8").length, 2);
+  assert.equal(homeProjects(list(10), undefined).length, 4);
+  assert.equal(homeProjects(list(10), "banana").length, 4);
   assert.equal(homeProjectCount("ALL"), Infinity);
 });
 

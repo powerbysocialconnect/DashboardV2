@@ -315,6 +315,23 @@ test("broken: a child route, the catch-all or a commented-out call without the s
   assert.equal(issues.length, 3, issues.join("\n"));
 });
 
+test("broken: a route that 404s on one path but draws a page on another still needs the shared draft rule", () => {
+  const files = realFiles("portfolio");
+  const variants: Record<string, string> = {
+    "return(<Page/>) with no space": "export default async function P() { const p = await load(); if (!p) notFound(); return(<Page p={p}/>); }",
+    "an expression arrow => renderPage(p)": "const P = async () => (await load()) ?? notFound();\nexport default async (props) => renderPage(await P());",
+    "return renderPage(p) with no JSX": "export default async function P() { const p = await load(); if (!p) redirect('/'); return renderPage(p); }",
+  };
+  for (const [name, src] of Object.entries(variants)) {
+    const routes: Record<string, string> = { "app/store/[subdomain]/[slug]/[...rest]/page.tsx": src };
+    const issues = check(portfolio as any, {
+      read: (p) => (p in routes ? routes[p] : files.read(p)),
+      list: (dir) => (dir.endsWith("[slug]") ? Object.keys(routes) : []),
+    });
+    assert.deepEqual(rules(issues), ["route-gate"], `${name}:\n${issues.join("\n")}`);
+  }
+});
+
 test("comments are blanked out without moving lines; strings with // stay", () => {
   const src = 'const u = "https://x.test"; // note\n/* a\nb */ call();';
   const out = stripComments(src);

@@ -2,6 +2,7 @@ import { ImageIcon } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import type { PartDef } from "./types";
 import { applyLook, keepText } from "./look";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 
 export const imagePart: PartDef = {
   kind: "image",
@@ -24,6 +25,8 @@ export const imagePart: PartDef = {
     }
     if (raw.image_position !== undefined) out.image_position = raw.image_position === "right" ? "right" : "left";
     applyLook(out, raw);
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

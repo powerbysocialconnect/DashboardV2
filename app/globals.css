@@ -91,6 +91,15 @@
   50% { opacity: 0; }
 }
 
+/* Page part text fonts and colours (part.text_style, see components/themes/shared/TextStyleScope).
+   Only present when an owner picked a style, so older pages are unchanged. The values are
+   theme variables set on the wrapper, never owner-written CSS. Unlayered, so these beat the
+   theme utility classes inside the part. Links and buttons keep their own colours. */
+[data-pc-ts][data-pc-ts-fonts] { font-family: var(--pc-font-body), ui-sans-serif, system-ui; }
+[data-pc-ts][data-pc-ts-fonts] :is(h1, h2, h3, h4, .pc-heading) { font-family: var(--pc-font-heading), ui-serif, serif; }
+[data-pc-ts][data-pc-ts-heading] :is(h1, h2, h3, h4) { color: var(--pcs-heading); }
+[data-pc-ts][data-pc-ts-body] :is(p, li, blockquote, td) { color: var(--pcs-body); }
+
 /* Merchant rich text (product description + tabs). Tailwind typography isn't installed, so
    `prose` was a no-op; these follow the theme's own colour/font variables. */
 .pc-prose > * + * { margin-top: 0.75em; }

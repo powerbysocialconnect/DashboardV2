@@ -2,6 +2,7 @@ import { MousePointerClick } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import type { PartDef } from "./types";
 import { applyLook, keepText } from "./look";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 import { readButtonStyle } from "./buttonStyle";
 
 export const buttonPart: PartDef = {
@@ -36,6 +37,8 @@ export const buttonPart: PartDef = {
       out.cta_button_arrow = bs.arrow;
     }
     applyLook(out, raw);
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

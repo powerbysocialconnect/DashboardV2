@@ -4,6 +4,7 @@ import { generateSectionId } from "@/lib/pages/schemas";
 import { readTitle } from "@/lib/pages/titlePart";
 import type { PartDef } from "./types";
 import { applyLook } from "./look";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 
 export const titlePart: PartDef = {
   kind: "title",
@@ -37,6 +38,8 @@ export const titlePart: PartDef = {
       title_level: t.level,
     };
     applyLook(out, raw);
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

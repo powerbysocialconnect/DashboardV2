@@ -8,6 +8,12 @@ import { PART_ADDERS, PART_DEFS, partDef } from "@/lib/pages/parts";
 import { PART_EDITORS } from "./parts";
 import { LookField } from "./parts/LookField";
 import type { Part } from "./parts/shared";
+import { PresetPicker } from "./PresetPicker";
+import { TextStyleFields } from "./style/TextStyleFields";
+import { useThemeColours } from "./style/useThemeColours";
+
+/** Parts that get "Text fonts and colours". The button banner gets fonts only. */
+const STYLED_KINDS = new Set(["title", "text", "image", "button"]);
 
 export interface PageChoice {
   slug: string;
@@ -43,6 +49,7 @@ export function PartsEditor({
     onChange(next);
   };
   const add = (make: () => PageSection) => onChange([...parts, make() as Part]);
+  const themeColours = useThemeColours(storeId);
 
   return (
     <div className="space-y-4">
@@ -91,6 +98,14 @@ export function PartsEditor({
                     pages={pages}
                     onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))}
                   />
+                  {STYLED_KINDS.has(kind) && (
+                    <TextStyleFields
+                      part={part}
+                      tokens={themeColours}
+                      coloursAllowed={kind !== "button"}
+                      onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))}
+                    />
+                  )}
                   <LookField part={part} onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))} />
                 </div>
               ) : (
@@ -113,6 +128,7 @@ export function PartsEditor({
             );
           })}
         </div>
+        <PresetPicker onAdd={(made) => onChange([...parts, ...(made as Part[])])} />
       </div>
     </div>
   );

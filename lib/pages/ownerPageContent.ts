@@ -4,6 +4,7 @@ import { isSafeLinkUrl } from "@/lib/themes/linkValue";
 import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 import { partDef, type PartKind } from "@/lib/pages/parts";
 import { isSafeBackgroundImage } from "@/lib/pages/parts/look";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
@@ -107,8 +108,14 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
   // Parts from the theme ("other") are not touched.
   const list = (parts as unknown[]).map((p) => {
     if (!p || typeof p !== "object") return p;
+    const raw = p as Record<string, unknown>;
     const kind = partKind(p as PageSection);
-    return kind === "other" ? p : partDef(kind).clean(p as Record<string, unknown>);
+    if (kind === "other") return p;
+    const cleaned = partDef(kind).clean(raw) as unknown as Record<string, unknown>;
+    if ("text_style" in raw && !("text_style" in cleaned)) {
+      cleaned.text_style = raw.text_style;
+    }
+    return cleaned;
   }) as PageSection[];
   for (const p of list) {
     if (!p || typeof p !== "object") return { ok: false, error: "A part of the page is not valid." };
@@ -124,6 +131,14 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
     if (typeof any.image_url === "string" && any.image_url && !/^(\/|https:\/\/)/i.test(any.image_url)) {
       return { ok: false, error: "A picture address is not allowed." };
     }
+  }
+  // Text fonts and colours: keep only known names, drop anything else.
+  for (const p of list) {
+    const any = p as Record<string, any>;
+    if (!("text_style" in any)) continue;
+    const ts = cleanTextStyle(any.text_style);
+    if (ts) any.text_style = ts;
+    else delete any.text_style;
   }
   const valid = validateContentJson(list);
   if (valid !== true) return { ok: false, error: valid };

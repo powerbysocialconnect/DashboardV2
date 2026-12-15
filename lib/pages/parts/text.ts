@@ -3,6 +3,7 @@ import type { PageSection } from "@/types/database";
 import { plainTextToTiptapDoc } from "@/lib/pages/richText";
 import type { PartDef } from "./types";
 import { applyLook, keepText } from "./look";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 
 export const textPart: PartDef = {
   kind: "text",
@@ -17,6 +18,8 @@ export const textPart: PartDef = {
     const out: Record<string, unknown> = { ...raw, type: "text" };
     keepText(out, raw, "content", 20000);
     applyLook(out, raw);
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

@@ -32,6 +32,7 @@ import { ReviewsSection } from "./page_blocks/ReviewsSection";
 import { LogoStripSection } from "./page_blocks/LogoStripSection";
 import { NumbersBarSection } from "./page_blocks/NumbersBarSection";
 import { IconRowBlock } from "./page_blocks/IconRowBlock";
+import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
 
 export function SectionRenderer({
   section,
@@ -163,7 +164,7 @@ export function SectionRenderer({
       label={typeof section.label === "string" ? section.label : undefined}
       isPreview={Boolean(ctx?.isPreview)}
     >
-      {content}
+      <TextStyleScope section={section}>{content}</TextStyleScope>
     </EditorSectionMarker>
   );
 }

@@ -1,4 +1,5 @@
 import { generateHTML } from "@tiptap/html";
+import { isSafeRelativePath } from "@/lib/safeAssetUrl";
 import { Mark } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -105,7 +106,7 @@ export function tiptapDocToPlainText(doc: any): string {
 }
 
 function isAllowedImageSrc(src: string): boolean {
-  if (src.startsWith("/")) return true;
+  if (isSafeRelativePath(src)) return true;
   try {
     const url = new URL(src);
     return (
@@ -119,7 +120,7 @@ function isAllowedImageSrc(src: string): boolean {
 }
 
 function isAllowedHref(href: string): boolean {
-  if (href.startsWith("/")) return true;
+  if (isSafeRelativePath(href)) return true;
   try {
     const url = new URL(href);
     return ["https:", "http:", "mailto:", "tel:"].includes(url.protocol);

@@ -20,7 +20,7 @@ export interface PartLook {
   spaceBelow?: LookSpace;
 }
 
-const SAFE_IMAGE = /^(\/|https:\/\/)[^"'()\\\s<>]*$/i;
+const SAFE_IMAGE = /^(\/(?![\/\\])|https:\/\/)[^"'()\\\s<>]*$/i;
 
 export function isSafeBackgroundImage(url: string): boolean {
   return url.length <= 2000 && SAFE_IMAGE.test(url);

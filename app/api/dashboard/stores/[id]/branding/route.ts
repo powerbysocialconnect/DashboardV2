@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import {
   extractRawSiteContent,
   sanitizeSitePageContent,
@@ -192,9 +193,8 @@ export async function PUT(
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors
-    const SAFE_ASSET_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
     const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl.trim() : undefined;
-    if (logoUrl && !SAFE_ASSET_URL_RE.test(logoUrl)) {
+    if (logoUrl && !isSafeAssetUrl(logoUrl)) {
       return NextResponse.json({ error: "Invalid logoUrl" }, { status: 400 });
     }
     const rawColors = (body.colors && typeof body.colors === "object" ? body.colors : {}) as Record<
@@ -207,7 +207,7 @@ export async function PUT(
     >;
     for (const heroKey of ["desktopImage", "mobileImage"] as const) {
       const v = rawHero[heroKey];
-      if (typeof v === "string" && v.trim() && !SAFE_ASSET_URL_RE.test(v.trim())) {
+      if (typeof v === "string" && v.trim() && !isSafeAssetUrl(v.trim())) {
         return NextResponse.json({ error: `Invalid ${heroKey} URL` }, { status: 400 });
       }
     }
@@ -219,7 +219,7 @@ export async function PUT(
     ) as Record<string, unknown> | null;
     if (rawAnnouncement && typeof rawAnnouncement.linkUrl === "string") {
       const linkTrimmed = rawAnnouncement.linkUrl.trim();
-      if (linkTrimmed && !SAFE_ASSET_URL_RE.test(linkTrimmed)) {
+      if (linkTrimmed && !isSafeAssetUrl(linkTrimmed)) {
         return NextResponse.json({ error: "Invalid announcement linkUrl" }, { status: 400 });
       }
     }

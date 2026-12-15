@@ -128,7 +128,7 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
     if (any.look && typeof any.look === "object" && typeof any.look.backgroundImage === "string" && !isSafeBackgroundImage(any.look.backgroundImage)) {
       return { ok: false, error: "A background picture address is not allowed." };
     }
-    if (typeof any.image_url === "string" && any.image_url && !/^(\/|https:\/\/)/i.test(any.image_url)) {
+    if (typeof any.image_url === "string" && any.image_url && !/^(\/(?![\/\\])|https:\/\/)/i.test(any.image_url)) {
       return { ok: false, error: "A picture address is not allowed." };
     }
   }

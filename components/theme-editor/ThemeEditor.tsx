@@ -230,6 +230,10 @@ export function ThemeEditor({
   const [ownerDirty, setOwnerDirty] = useState(false);
   const ownerPanelRef = useRef<OwnerPagePanelHandle>(null);
   const [pendingLeave, setPendingLeave] = useState<{ run: () => void; kind: "switch" | "publish" } | null>(null);
+  // Part waiting for the Reset part confirm dialog (null when closed).
+  const [resetPartId, setResetPartId] = useState<string | null>(null);
+  // Discard draft confirm dialog (closed when false).
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [leaveSaving, setLeaveSaving] = useState(false);
   useUnsavedChangesWarning(dirty || ownerDirty);
   /** Runs `run` now, or asks first when the open page has edits that are not saved. */
@@ -674,7 +678,12 @@ export function ThemeEditor({
   function handleDiscard() {
     const saved = savedByThemeRef.current[themeCode];
     if (!saved) return;
-    if (!window.confirm("Discard your unsaved changes and go back to the last published version?")) return;
+    setDiscardOpen(true);
+  }
+
+  function discardDraft() {
+    const saved = savedByThemeRef.current[themeCode];
+    if (!saved) return;
     applyHistorySnapshot(saved);
     dispatchHistory({ type: "replaceAll", snapshot: saved });
     setValidationErrors([]);
@@ -811,8 +820,9 @@ export function ThemeEditor({
     setSaved(false);
     setDirty(true);
     setValidationErrors([]);
-    const label =
-      themeDef.editableSections.find((s) => s.id === sectionId)?.label || sectionId;
+    const label = shortPartLabel(
+      themeDef.editableSections.find((s) => s.id === sectionId)?.label || sectionId
+    );
     toast.success(`Reset "${label}" to default. Click Publish changes to put it on your ${w.site}.`, TOAST_OPTS);
   }
 
@@ -1424,15 +1434,7 @@ export function ThemeEditor({
                     variant="ghost"
                     size="sm"
                     className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Reset "${activeSection.label}" to the theme's default? Your changes to this part will be lost.`
-                        )
-                      ) {
-                        handleResetSection(activeSection.id);
-                      }
-                    }}
+                    onClick={() => setResetPartId(activeSection.id)}
                   >
                     <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                     Reset part
@@ -2095,6 +2097,55 @@ export function ThemeEditor({
           )}
         </>
       )}
+      <AlertDialog
+        open={resetPartId !== null}
+        onOpenChange={(open) => {
+          if (!open) setResetPartId(null);
+        }}
+      >
+        <AlertDialogContent data-testid="reset-part-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Reset “{shortPartLabel(themeDef?.editableSections.find((s) => s.id === resetPartId)?.label || "this part")}” to the theme&apos;s default?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Your changes to this part will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (resetPartId) handleResetSection(resetPartId);
+                setResetPartId(null);
+              }}
+            >
+              Reset part
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent data-testid="discard-draft-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The editor goes back to the last published version of this website.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                discardDraft();
+                setDiscardOpen(false);
+              }}
+            >
+              Discard changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={confirmThemeSwitchOpen}
         onOpenChange={setConfirmThemeSwitchOpen}

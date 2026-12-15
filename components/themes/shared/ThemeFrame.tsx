@@ -47,7 +47,7 @@ export interface ThemeLayoutProps {
   isSiteMode?: boolean;
   /** Visible portfolio projects in the owner's order (website plans). */
   projects?: ProjectSummary[];
-  /** Newest published blog posts (up to 6), for a website theme's "Latest posts" section. */
+  /** Published blog posts, for a website theme's "Latest posts" section. */
   posts?: PostSummary[];
   children?: React.ReactNode;
 }

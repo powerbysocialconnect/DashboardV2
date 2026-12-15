@@ -124,6 +124,30 @@ export async function loadLatestPosts(client: SupabaseClient, storeId: string, c
   return data.map((row: any) => toSummary(row, categories));
 }
 
+/** Visible posts by id (the owner's chosen posts), in no particular order. Empty on any error. */
+export async function loadPostsByIds(client: SupabaseClient, storeId: string, ids: string[], now = new Date()): Promise<PostSummary[]> {
+  const wanted = Array.from(new Set(ids.filter((id) => typeof id === "string" && id))).slice(0, 50);
+  if (wanted.length === 0) return [];
+  const { data, error } = await visible(
+    client.from("blog_posts").select(SUMMARY_COLUMNS).eq("store_id", storeId).in("id", wanted),
+    now
+  );
+  if (error || !data) return [];
+  const categories = new Map((await loadBlogCategories(client, storeId)).map((c) => [c.id, c]));
+  return data.map((row: any) => toSummary(row, categories));
+}
+
+/** Up to `max` visible posts, newest first: the pool the editor preview picks from. */
+export async function loadPostPool(client: SupabaseClient, storeId: string, max = 60, now = new Date()): Promise<PostSummary[]> {
+  const { data, error } = await visible(
+    client.from("blog_posts").select(SUMMARY_COLUMNS).eq("store_id", storeId).order("published_at", { ascending: false }).limit(max),
+    now
+  );
+  if (error || !data) return [];
+  const categories = new Map((await loadBlogCategories(client, storeId)).map((c) => [c.id, c]));
+  return data.map((row: any) => toSummary(row, categories));
+}
+
 export type PostLookup =
   | { kind: "post"; post: Post; more: PostSummary[] }
   | { kind: "moved"; slug: string }

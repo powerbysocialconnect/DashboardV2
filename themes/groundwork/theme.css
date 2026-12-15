@@ -608,7 +608,16 @@
 [data-pc-theme="groundwork"] .pf .posts-home .sec-head{margin-bottom:36px}
 [data-pc-theme="groundwork"] .pf .posts-intro{margin-top:14px;max-width:460px;font-size:18px;line-height:26px;color:var(--pc-muted)}
 [data-pc-theme="groundwork"] .pf .posts-note{margin:0 0 22px;padding:12px 16px;border:1px dashed var(--pc-border);border-radius:calc(var(--pc-radius)*0.8);font:600 13px/1.5 var(--pc-font-body),system-ui,sans-serif;color:var(--pc-muted)}
-[data-pc-theme="groundwork"] .pf .posts-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
+[data-pc-theme="groundwork"] .pf .posts-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:40px 24px}
+[data-pc-theme="groundwork"] .pf .posts-grid>li{grid-column:span 2}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="3"]{grid-column:span 3}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"]{grid-column:1/-1}
+/* a lone card on its own row sits beside its photo */
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]>a,[data-pc-theme="groundwork"] .pf .posts-grid>li[data-wide][data-cover]>a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:40px}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]>a>span:first-child,[data-pc-theme="groundwork"] .pf .posts-grid>li[data-wide][data-cover]>a>span:first-child{grid-column:1;grid-row:1/-1}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]>a>:nth-child(n+2),[data-pc-theme="groundwork"] .pf .posts-grid>li[data-wide][data-cover]>a>:nth-child(n+2){grid-column:2}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]>a>:nth-child(2),[data-pc-theme="groundwork"] .pf .posts-grid>li[data-wide][data-cover]>a>:nth-child(2){grid-row:2}
+[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover] .pc-heading{font-size:32px;line-height:1.08}
 [data-pc-theme="groundwork"] .pf .posts-grid>li{min-width:0}
 [data-pc-theme="groundwork"] .pf .posts-grid>li>a>span:first-child img{border-radius:calc(var(--pc-radius)*0.8)}
 [data-pc-theme="groundwork"] .pf .posts-grid>li>a>span:first-child{border-radius:calc(var(--pc-radius)*0.8)}
@@ -618,9 +627,19 @@
  [data-pc-theme="groundwork"] .pf .posts-home{padding-top:44px}
  [data-pc-theme="groundwork"] .pf .posts-home .sec-head{margin-bottom:22px}
  [data-pc-theme="groundwork"] .pf .posts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li,[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="3"],[data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"]{grid-column:auto}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd){grid-column:1/-1}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:32px}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a>span:first-child{grid-column:1;grid-row:1/-1}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a>:nth-child(n+2){grid-column:2}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a>:nth-child(2){grid-row:2}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]:not(:last-child:nth-child(odd))>a{display:block}
 }
 @media (max-width:720px){
  [data-pc-theme="groundwork"] .pf .posts-grid{grid-template-columns:minmax(0,1fr);gap:32px}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li,[data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd){grid-column:auto}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li[data-cover]>a,[data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a{display:block}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover] .pc-heading{font-size:22px;line-height:1.12}
  [data-pc-theme="groundwork"] .pf .posts-intro{margin-top:10px;font-size:16px;line-height:24px}
  [data-pc-theme="groundwork"] .pf .posts-grid .pc-heading{font-size:22px}
 }

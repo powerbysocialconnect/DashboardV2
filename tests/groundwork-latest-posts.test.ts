@@ -8,8 +8,11 @@ import { loadLatestPosts, type PostSummary } from "@/lib/blog/loadPosts";
 import {
   LATEST_POSTS_NOTE_EMPTY,
   LATEST_POSTS_NOTE_PLAN,
+  LATEST_POSTS_NOTE_NONE_CHOSEN,
   latestPostCount,
   latestPostsAllowed,
+  latestPostsSettings,
+  latestPostsSpans,
   latestPostsView,
 } from "@/lib/blog/latestPosts";
 import { sampleSummaries } from "@/lib/blog/samplePosts";
@@ -57,13 +60,58 @@ test("Latest posts shows published posts only, newest first, never drafts or pos
   assert.deepEqual(got.map((p) => p.slug), ["new", "old"]);
 });
 
-test("the section asks for the newest 3 by default or 6, and no more", async () => {
+test("the typed number is 1 to 12, 3 by default, and old saved 3 or 6 still work", async () => {
   assert.equal(latestPostCount(undefined), 3);
   assert.equal(latestPostCount("3"), 3);
   assert.equal(latestPostCount("6"), 6);
-  assert.equal(latestPostCount("99"), 3);
-  const rows = Array.from({ length: 9 }, (_, i) => post(`p${i}`, "published", `2026-12-0${i + 1}T00:00:00Z`));
-  assert.equal((await loadLatestPosts(fakeClient(rows), "s1", 6, NOW)).length, 6);
+  assert.equal(latestPostCount(5), 5);
+  assert.equal(latestPostCount(1), 1);
+  assert.equal(latestPostCount(0), 1);
+  assert.equal(latestPostCount(99), 12);
+  assert.equal(latestPostCount(-4), 1);
+  assert.equal(latestPostCount(4.9), 4);
+  assert.equal(latestPostCount("abc"), 3);
+  assert.equal(latestPostCount(""), 3);
+  const rows = Array.from({ length: 15 }, (_, i) => post(`p${i}`, "published", `2026-12-${String(i + 1).padStart(2, "0")}T00:00:00Z`));
+  assert.equal((await loadLatestPosts(fakeClient(rows), "s1", 12, NOW)).length, 12);
+});
+
+test("every count from 1 to 12 gets a planned card layout", () => {
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  assert.deepEqual(latestPostsSpans(1), [6]);
+  assert.deepEqual(latestPostsSpans(2), [3, 3]);
+  assert.deepEqual(latestPostsSpans(3), [2, 2, 2]);
+  assert.deepEqual(latestPostsSpans(4), [3, 3, 3, 3]);
+  assert.deepEqual(latestPostsSpans(5), [2, 2, 2, 3, 3]);
+  assert.deepEqual(latestPostsSpans(7), [2, 2, 2, 2, 2, 2, 6]);
+  for (let n = 1; n <= 12; n++) {
+    const spans = latestPostsSpans(n);
+    assert.equal(spans.length, n);
+    // rows are filled exactly: the spans add up to whole rows of 6 columns
+    assert.equal(sum(spans) % 6, 0, `n=${n}`);
+  }
+});
+
+test("Choose posts: the owner's list in the owner's order; posts no longer published are skipped", () => {
+  const base = { setting: 3, planName: "website-blog", isPreview: false, order: "chosen" };
+  const got = latestPostsView({ ...base, posts: real, chosen: ["a", "d", "b"] });
+  assert.deepEqual(got.posts.map((p) => p.slug), ["a", "d", "b"]);
+  // a chosen id that is not in the published list (a draft or deleted post) never shows
+  assert.deepEqual(latestPostsView({ ...base, posts: real, chosen: ["draft-id", "c"] }).posts.map((p) => p.slug), ["c"]);
+  // the typed number does not cut a hand-picked list
+  assert.equal(latestPostsView({ ...base, setting: 1, posts: real, chosen: ["a", "b", "c"] }).posts.length, 3);
+  // nothing chosen: newest posts show, and the editor says so
+  assert.deepEqual(latestPostsView({ ...base, posts: real, chosen: [] }).posts.map((p) => p.slug), ["d", "c", "b"]);
+  const editor = latestPostsView({ ...base, isPreview: true, planName: undefined, posts: real, chosen: [] });
+  assert.equal(editor.note, LATEST_POSTS_NOTE_NONE_CHOSEN);
+  // newest first ignores any chosen list
+  assert.deepEqual(latestPostsView({ ...base, order: "newest", posts: real, chosen: ["a"] }).posts.map((p) => p.slug), ["d", "c", "b"]);
+});
+
+test("the live page reads the section settings from the saved home sections", () => {
+  assert.deepEqual(latestPostsSettings(undefined), { order: "newest", ids: [], count: 3 });
+  const s = latestPostsSettings([{ id: "hero" }, { id: "latest_posts", order: "chosen", chosen: ["x", "x", "y", 4], limit: 5 }]);
+  assert.deepEqual(s, { order: "chosen", ids: ["x", "y"], count: 5 });
 });
 
 const summary = (slug: string, publishedAt: string): PostSummary => ({
@@ -122,13 +170,19 @@ test("Groundwork lists 'Latest posts' as a Home part with the settings the owner
   assert.equal(section.type, "groundwork_latest_posts");
   assert.equal(isPortfolioSection(section.type), true);
   const keys = section.fields.map((f: any) => f.key);
-  for (const k of ["eyebrow", "title", "intro", "limit", "buttonLabel"]) assert.ok(keys.includes(k), k);
+  for (const k of ["eyebrow", "title", "intro", "order", "limit", "chosen", "buttonLabel"]) assert.ok(keys.includes(k), k);
   const limit = section.fields.find((f: any) => f.key === "limit");
-  assert.deepEqual(limit.options.map((o: any) => o.value), ["3", "6"]);
+  assert.deepEqual([limit.type, limit.min, limit.max, limit.defaultValue], ["number", 1, 12, 3]);
+  const order = section.fields.find((f: any) => f.key === "order");
+  assert.deepEqual(order.options.map((o: any) => o.value), ["newest", "chosen"]);
+  const chosen = section.fields.find((f: any) => f.key === "chosen");
+  assert.equal(chosen.type, "post_multi");
   const content = (defaultContent() as any).latest_posts;
   assert.equal(content.title, "Latest posts");
   assert.equal(content.buttonLabel, "View all posts");
-  assert.equal(content.limit, "3");
+  assert.equal(content.limit, 3);
+  assert.equal(content.order, "newest");
+  assert.deepEqual(content.chosen, []);
   assert.equal(content.enabled, true);
   assert.ok(DEFAULT_HOME_ORDER.includes("latest_posts" as any));
 });

@@ -13,8 +13,7 @@ import {
   type PreviewAccess,
 } from "@/lib/themes/previewAccess";
 import { loadProjects, type ProjectSummary } from "@/lib/portfolio/loadProjects";
-import { loadLatestPosts, type PostSummary } from "@/lib/blog/loadPosts";
-import { LATEST_POSTS_MAX } from "@/lib/blog/latestPosts";
+import { loadPostPool, type PostSummary } from "@/lib/blog/loadPosts";
 import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
@@ -185,7 +184,7 @@ export default async function ThemePreviewPage({
         if (themeDef.websiteOnly) {
           projects = await loadProjects(access.client, storefront.config.store.id);
           // Real published posts for "Latest posts"; the section falls back to samples when there are none.
-          posts = await loadLatestPosts(access.client, storefront.config.store.id, LATEST_POSTS_MAX);
+          posts = await loadPostPool(access.client, storefront.config.store.id);
         }
       }
     } catch {

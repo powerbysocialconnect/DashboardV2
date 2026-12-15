@@ -28,6 +28,7 @@ export type ThemeFieldType =
   | "color"
   | "category"
   | "product_multi"
+  | "post_multi"
   | "repeater";
 
 export type FieldLevel = "simple" | "advanced";

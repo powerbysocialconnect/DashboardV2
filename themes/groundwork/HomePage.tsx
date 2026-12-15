@@ -9,7 +9,7 @@ import { homePartOrder, type HomePartId } from "./homeOrder";
 import { usePortfolio } from "./usePortfolio";
 import { homeProjects } from "./projects";
 import PostCard from "@/components/blog/PostCard";
-import { latestPostsView } from "@/lib/blog/latestPosts";
+import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 
 /** The longest word (or hyphen part) of the name fills the column, up to the design size. */
@@ -102,6 +102,8 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
   const latestView = latestPostsView({
     posts,
     setting: latest.limit,
+    order: latest.order,
+    chosen: latest.chosen,
     planName: store?.current_plan_name,
     isPreview,
     themeCode,
@@ -322,8 +324,8 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
             </p>
           ) : null}
           <ul className="posts-grid">
-            {latestView.posts.map((post) => (
-              <li key={post.id}>
+            {latestView.posts.map((post, i) => (
+              <li key={post.id} data-span={latestPostsSpans(latestView.posts.length)[i]} data-cover={post.coverUrl ? "1" : undefined}>
                 <PostCard post={post} />
               </li>
             ))}

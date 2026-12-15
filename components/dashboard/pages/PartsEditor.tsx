@@ -6,6 +6,7 @@ import { partKind, type OwnerPartKind } from "@/lib/pages/ownerPageContent";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { PART_ADDERS, PART_DEFS, partDef } from "@/lib/pages/parts";
 import { PART_EDITORS } from "./parts";
+import { LookField } from "./parts/LookField";
 import type { Part } from "./parts/shared";
 
 export interface PageChoice {
@@ -83,12 +84,15 @@ export function PartsEditor({
             </header>
             <div className="p-4 sm:p-5">
               {Editor ? (
-                <Editor
-                  part={part}
-                  storeId={storeId}
-                  pages={pages}
-                  onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))}
-                />
+                <div className="space-y-5">
+                  <Editor
+                    part={part}
+                    storeId={storeId}
+                    pages={pages}
+                    onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))}
+                  />
+                  <LookField part={part} onChange={(p) => onChange(parts.map((x) => (x.id === part.id ? p : x)))} />
+                </div>
               ) : (
                 <p className={ui.muted}>This part comes from your theme. You can move it or remove it, but not edit it here.</p>
               )}

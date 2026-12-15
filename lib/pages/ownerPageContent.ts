@@ -3,6 +3,7 @@ import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText
 import { isSafeLinkUrl } from "@/lib/themes/linkValue";
 import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 import { partDef, type PartKind } from "@/lib/pages/parts";
+import { isSafeBackgroundImage } from "@/lib/pages/parts/look";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
@@ -83,6 +84,9 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
       if (typeof any[key] === "string" && !isSafeLinkUrl(any[key])) {
         return { ok: false, error: "A button link is not allowed. Use a page address starting with / or a full https:// link." };
       }
+    }
+    if (any.look && typeof any.look === "object" && typeof any.look.backgroundImage === "string" && !isSafeBackgroundImage(any.look.backgroundImage)) {
+      return { ok: false, error: "A background picture address is not allowed." };
     }
     if (typeof any.image_url === "string" && any.image_url && !/^(\/|https:\/\/)/i.test(any.image_url)) {
       return { ok: false, error: "A picture address is not allowed." };

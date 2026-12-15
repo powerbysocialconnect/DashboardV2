@@ -3,6 +3,7 @@
 import React from "react";
 import type { PageSection } from "@/types/database";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import { lookRender, type PartLook } from "@/lib/pages/parts/look";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { HeroSection } from "./hero/index";
 import { FeaturedProductsSection } from "./featured_products/index";
@@ -119,6 +120,16 @@ export function SectionRenderer({
       return null;
     default:
       return null;
+  }
+
+  // Owner parts with a look set get a wrapper; parts without one render as before.
+  const look = lookRender((section as PageSection).look as PartLook | undefined);
+  if (look) {
+    content = (
+      <div className={look.className || undefined} style={look.style}>
+        {content}
+      </div>
+    );
   }
 
   const sectionId = String(section.id || section.type || "").trim();

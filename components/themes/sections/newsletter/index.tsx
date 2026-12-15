@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
@@ -39,6 +40,8 @@ export function NewsletterSection({
   const buttonStyle = colours.button
     ? { backgroundColor: colours.button.background, color: colours.button.color }
     : undefined;
+  const bc = buttonColourProps(settings, "buttonLabel", "main", MAIN_LOOK);
+  const bcStyle = readButtonColour(settings, "buttonLabel").custom ? bc.style : { ...bc.style, ...buttonStyle };
   const quote = settings.quote ?? "";
   const quoteCaption = settings.quoteCaption ?? "";
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -83,8 +86,8 @@ export function NewsletterSection({
               {buttonLabel && (
                 <button
                   type="submit"
-                  style={buttonStyle}
-                  className="pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity"
+                  style={bcStyle}
+                  className={cn("pc-btn min-h-[44px] h-12 px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold hover:opacity-85 transition-opacity", bc.className)}
                 >
                   <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{buttonLabel}</span>
                 </button>
@@ -135,8 +138,8 @@ export function NewsletterSection({
           {buttonLabel && (
             <button
               type="submit"
-              style={buttonStyle}
-              className="min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+              style={bcStyle}
+              className={cn("min-h-[44px] h-14 px-10 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[12px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity", bc.className)}
             >
               <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{buttonLabel}</span>
             </button>

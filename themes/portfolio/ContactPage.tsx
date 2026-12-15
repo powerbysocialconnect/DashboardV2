@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { Mark, Photo, TwoTone, useSocials } from "./parts";
+import { Mark, Photo, TwoTone, pillColour, useSocials } from "./parts";
 import { usePortfolio } from "./usePortfolio";
 
 /**
@@ -14,6 +14,7 @@ import { usePortfolio } from "./usePortfolio";
 function EnquiryForm() {
   const { content } = usePortfolio();
   const s = content.contact_page;
+  const pc = pillColour(s as Record<string, unknown>, "buttonLabel", "dark");
   const { store, subdomain, isPreview } = useStorefront();
   const [values, setValues] = useState({ name: "", email: "", need: "", message: "", website: "" });
   const [owned, setOwned] = useState<{ label: string; options: string[] } | null>(null);
@@ -117,9 +118,9 @@ function EnquiryForm() {
             <textarea name="message" required maxLength={3800} value={values.message} onChange={set("message")} />
           </label>
           {error ? <p className="form-note" role="alert">{error}</p> : null}
-          <button className="pill pill-dark" type="submit" disabled={state === "sending"}>
+          <button className={`pill pill-dark${pc.className}`} style={pc.style} type="submit" disabled={state === "sending"}>
             <span>{s.buttonLabel}</span>
-            <span className="pill-dot">
+            <span className="pill-dot" style={pc.dotStyle}>
               <ArrowUpRight className="ic ic-sm" aria-hidden />
             </span>
           </button>

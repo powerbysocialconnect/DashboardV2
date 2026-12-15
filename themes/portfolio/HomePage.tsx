@@ -97,7 +97,7 @@ export default function HomePage() {
             <p className="label">{hero.eyebrow}</p>
             <HeroName first={hero.firstName} last={hero.lastName} />
             <p className="hero-intro">{hero.intro}</p>
-            <Pill href={link(hero.buttonUrl)} label={hero.buttonLabel} tone="accent" arrow="right" />
+            <Pill href={link(hero.buttonUrl)} label={hero.buttonLabel} data={hero} labelKey="buttonLabel" tone="accent" arrow="right" />
           </div>
           <div className="hero-photo">
             <Photo className="portrait" src={hero.photo} alt={hero.photoAlt} />
@@ -172,7 +172,7 @@ export default function HomePage() {
                 <TwoTone first={about.title} second={about.titleAccent} />
               </h2>
               <p className="lede">{about.text}</p>
-              {aboutAction ? <Pill href={aboutAction.href} label={aboutAction.label} /> : null}
+              {aboutAction ? <Pill href={aboutAction.href} label={aboutAction.label} data={about} labelKey="buttonLabel" /> : null}
             </div>
             <Photo className="wide" src={about.photo} alt={about.photoAlt} />
           </section>
@@ -188,7 +188,7 @@ export default function HomePage() {
                 <h2 className="h2">{work.title}</h2>
               </div>
               <span className="head-pill">
-                <Pill href={link("/work")} label={work.buttonLabel} arrow="right" />
+                <Pill href={link("/work")} label={work.buttonLabel} data={work} labelKey="buttonLabel" arrow="right" />
               </span>
             </div>
             <div className="grid-4">
@@ -208,7 +208,7 @@ export default function HomePage() {
               ))}
             </div>
             <div className="work-more">
-              <Pill href={link("/work")} label={work.buttonLabel} arrow="right" />
+              <Pill href={link("/work")} label={work.buttonLabel} data={work} labelKey="buttonLabel" arrow="right" />
             </div>
           </section>
         </Mark>

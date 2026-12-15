@@ -79,7 +79,7 @@ export default function PortfolioHeader({
         ))}
       </nav>
       <div className="header-cta">
-        <Pill href={link(s.ctaUrl)} label={s.ctaLabel} />
+        <Pill href={link(s.ctaUrl)} label={s.ctaLabel} data={s} labelKey="ctaLabel" />
       </div>
       <button
         className="menu-btn"
@@ -101,7 +101,7 @@ export default function PortfolioHeader({
             ))}
           </nav>
           <div className="menu-cta">
-            <Pill href={link(s.ctaUrl)} label={s.ctaLabel} />
+            <Pill href={link(s.ctaUrl)} label={s.ctaLabel} data={s} labelKey="ctaLabel" />
           </div>
           <div className="menu-foot">
             <p className="label">{hero.eyebrow}</p>

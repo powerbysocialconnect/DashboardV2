@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  BUTTON_TOKEN_AUTO,
+  BUTTON_TOKENS,
+  MAIN_LOOK,
+  buttonColourProps,
+  buttonColourStyle,
+  contrastRatio,
+  hoverColour,
+  isReadablePair,
+  readButtonColour,
+  siteButtonVars,
+  withButtonColours,
+} from "../lib/themes/buttonColours";
+import { colorSetValues } from "../lib/themes/colorSets";
+import { inferSectionZone } from "../lib/themes/fieldFiltering";
+import { getAllThemes } from "../lib/themes/registry.generated";
+
+test("old data (no button fields) keeps today's look", () => {
+  assert.deepEqual(siteButtonVars({}), {});
+  assert.deepEqual(siteButtonVars(BUTTON_TOKEN_AUTO), {});
+  const style = buttonColourStyle({ ctaLabel: "Shop" }, "ctaLabel", "main", MAIN_LOOK) as Record<string, string>;
+  assert.equal(style["--pc-btn-bg"], undefined);
+  assert.equal(style["--pc-bc-bg"], "var(--pc-btn-bg, var(--pc-accent))");
+});
+
+test("a custom choice sets fill, text and an automatic hover", () => {
+  const data = { ctaLabelColour: "custom", ctaLabelColourFill: "#112233", ctaLabelColourText: "#ffffff" };
+  assert.equal(readButtonColour(data, "ctaLabel").custom, true);
+  const style = buttonColourStyle(data, "ctaLabel", "main", MAIN_LOOK) as Record<string, string>;
+  assert.equal(style["--pc-btn-bg"], "#112233");
+  assert.equal(style["--pc-btn-fg"], "#ffffff");
+  assert.ok(style["--pc-btn-bg-hover"]);
+  assert.notEqual(style["--pc-btn-bg-hover"], "#112233");
+  assert.equal(buttonColourProps(data, "ctaLabel", "main", MAIN_LOOK).className, "pc-bc");
+});
+
+test("fill and text saved but mode not Custom are ignored", () => {
+  const data = { ctaLabelColour: "", ctaLabelColourFill: "#112233", ctaLabelColourText: "#ffffff" };
+  assert.equal(readButtonColour(data, "ctaLabel").custom, false);
+});
+
+test("hover is darker on a light fill and lighter on a dark fill", () => {
+  const light = hoverColour("#f0f0f0")!;
+  const dark = hoverColour("#101010")!;
+  assert.ok(contrastRatio(light, "#000000")! < contrastRatio("#f0f0f0", "#000000")!);
+  assert.ok(contrastRatio(dark, "#000000")! > contrastRatio("#101010", "#000000")!);
+});
+
+test("contrast under 4.5 is flagged, readable pairs are not", () => {
+  assert.equal(isReadablePair("#ffffff", "#fefefe"), false);
+  assert.equal(isReadablePair("#000000", "#ffffff"), true);
+});
+
+test("site-wide button colours only appear once the owner sets them", () => {
+  const vars = siteButtonVars({ buttonFill: "#aa0000", buttonText: "#ffffff" });
+  assert.equal(vars["--pc-btn-bg"], "#aa0000");
+  assert.equal(vars["--pc-btn-fg"], "#ffffff");
+  assert.equal(vars["--pc-btn2-bg"], undefined);
+});
+
+test("withButtonColours adds the site-wide group and companion fields to every theme", () => {
+  for (const theme of getAllThemes()) {
+    const keys = (theme.editableTokens ?? []).map((t: any) => t.key);
+    for (const t of BUTTON_TOKENS) assert.ok(keys.includes(t.key), `${theme.code} has ${t.key}`);
+    const again = withButtonColours(theme);
+    assert.equal(again.editableTokens?.length, theme.editableTokens?.length, "does not add twice");
+  }
+  const hero = getAllThemes().find((t) => t.code === "core")!.editableSections.find((s) => s.fields.some((f) => f.buttonColour))!;
+  const label = hero.fields.find((f) => f.buttonColour)!.key;
+  const fieldKeys = hero.fields.map((f) => f.key);
+  assert.ok(fieldKeys.includes(`${label}Colour`));
+  assert.ok(fieldKeys.includes(`${label}ColourFill`));
+  assert.ok(fieldKeys.includes(`${label}ColourText`));
+});
+
+test("colour sets reset site-wide button colours but have no way to touch per-button choices", () => {
+  const core = getAllThemes().find((t) => t.code === "core")!;
+  const values = colorSetValues(
+    { name: "x", background: "#fff", surface: "#eee", text: "#111", accent: "#c00", accentText: "#fff" } as any,
+    core.editableTokens ?? []
+  );
+  assert.equal(values.buttonFill, BUTTON_TOKEN_AUTO.buttonFill);
+  assert.equal(values.accent, "#c00");
+  assert.equal(Object.keys(values).some((k) => k.endsWith("ColourFill")), false);
+});
+
+test("announcement bar sits in the header zone", () => {
+  assert.equal(inferSectionZone({ id: "announcement_bar", type: "announcement_bar" }), "header");
+  assert.equal(inferSectionZone({ id: "site_footer", type: "footer" }), "footer");
+  assert.equal(inferSectionZone({ id: "hero", type: "hero" }), "page");
+});

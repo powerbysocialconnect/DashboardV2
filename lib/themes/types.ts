@@ -101,6 +101,14 @@ export interface ThemeFieldDefinition {
 
   /** Max items for a repeater field */
   maxItems?: number;
+
+  /**
+   * On a button's text field: the editor adds a "Button colour" choice under it
+   * (Use theme colours / Custom). The matching fields are added by withButtonColours.
+   */
+  buttonColour?: boolean;
+  /** Set on the fields withButtonColours adds; the editor draws them as one compact control. */
+  isButtonColourField?: boolean;
 }
 
 // ─── Token (global design variable) ─────────────────────────────────────────

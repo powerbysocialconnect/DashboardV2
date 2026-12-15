@@ -57,7 +57,8 @@ export function inferSectionZone(section: Pick<ThemeSectionDefinition, "id" | "t
   if (section.zone === "header" || section.zone === "page" || section.zone === "footer") {
     return section.zone;
   }
-  const idLower = `${section.id} ${section.type}`.toLowerCase();
+  // Underscores and hyphens count as word breaks, so announcement_bar and site-footer are found.
+  const idLower = `${section.id} ${section.type}`.toLowerCase().replace(/[_-]+/g, " ");
   if (/\b(header|navbar|announcement|topbar|nav)\b/.test(idLower)) {
     return "header";
   }

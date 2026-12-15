@@ -112,7 +112,7 @@ const imageTextSection: ThemeSectionDefinition = {
     },
     { key: "heading", label: "Heading", type: "text", defaultValue: "The evening routine" },
     { key: "body", label: "Text", type: "textarea", defaultValue: "Cleanse, then smooth on a pump of Petal Milk." },
-    { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: "Shop the ritual →" },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: "Shop the ritual →" },
     { key: "ctaLink", label: "Button Link", type: "url", defaultValue: "/collections/all" },
   ],
 };

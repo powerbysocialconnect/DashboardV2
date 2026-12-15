@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -13,6 +14,7 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
   const imageUrl = section.image_url ?? section.image;
   const body = section.content ?? section.body ?? "";
   const ctaLabel = section.ctaLabel;
+  const bc = buttonColourProps(section, "ctaLabel", "main", MAIN_LOOK);
   const ctaLink = section.ctaLink || "/collections/all";
 
   if (section.variant === "banner") {
@@ -40,7 +42,8 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
               <Link
                 href={String(ctaLink).startsWith("http") ? ctaLink : getStoreLink(ctaLink)}
                 data-pc-button
-                className="inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
+                className={cn("inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity", bc.className)}
+                style={bc.style}
               >
                 <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, Mountain, Sunset, Waves } from "lucide-react";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
+import { buttonColourProps, readButtonColour, type ButtonColourLook } from "@/lib/themes/buttonColours";
 import theme from "./definition";
 import { usePortfolio } from "./usePortfolio";
 
@@ -34,23 +35,47 @@ export const CLIENT_MARKS: Record<string, React.ComponentType<{ className?: stri
   sunset: Sunset,
 };
 
+const PILL_LOOKS: Record<"dark" | "accent", ButtonColourLook> = {
+  dark: { bg: "var(--pc-text)", fg: "var(--pc-bg)" },
+  accent: { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" },
+};
+
+/** The pill's button colour: accent pills are the main button, dark pills the second. */
+export function pillColour(data: Record<string, unknown> | undefined, labelKey: string | undefined, tone: "dark" | "accent") {
+  if (!data || !labelKey) return { className: "", style: undefined, dotStyle: undefined };
+  const bc = buttonColourProps(data, labelKey, tone === "accent" ? "main" : "second", PILL_LOOKS[tone]);
+  const custom = readButtonColour(data, labelKey).custom;
+  return {
+    className: ` ${bc.className}`,
+    style: bc.style,
+    // The little circle swaps the two colours so it stays visible on a custom fill.
+    dotStyle: custom ? { backgroundColor: "var(--pc-bc-fg)", color: "var(--pc-bc-bg)" } : undefined,
+  };
+}
+
 export function Pill({
   href,
   label,
   tone = "dark",
   arrow = "up",
+  data,
+  labelKey,
 }: {
   href: string;
   label: string;
   tone?: "dark" | "accent";
   arrow?: "up" | "right";
+  /** Section settings and the label's key, so the owner's button colour applies. */
+  data?: Record<string, unknown>;
+  labelKey?: string;
 }) {
   if (!href || !label) return null;
   const Arrow = arrow === "up" ? ArrowUpRight : ArrowRight;
+  const colour = pillColour(data, labelKey, tone);
   return (
-    <Link className={`pill pill-${tone}`} href={href}>
+    <Link className={`pill pill-${tone}${colour.className}`} href={href} style={colour.style}>
       <span>{label}</span>
-      <span className="pill-dot">
+      <span className="pill-dot" style={colour.dotStyle}>
         <Arrow className="ic ic-sm" aria-hidden />
       </span>
     </Link>
@@ -116,7 +141,7 @@ export function ContactBox() {
             {s.titleAccent}
           </h2>
         </div>
-        <Pill href={link(s.buttonUrl)} label={s.buttonLabel} />
+        <Pill href={link(s.buttonUrl)} label={s.buttonLabel} data={s} labelKey="buttonLabel" />
       </section>
     </Mark>
   );

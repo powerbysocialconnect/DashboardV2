@@ -481,7 +481,7 @@ const beautyKlubBase: ThemeDefinition = {
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        text("label", "Button label", "View the entire catalog"),
+        { ...text("label", "Button label", "View the entire catalog"), buttonColour: true },
         url("url", "Button link", "/collections/all"),
         select("style", "Button style", [["outline-pill", "Outline pill"], ["solid-pill", "Solid pill"], ["outline", "Outline"]], "outline-pill"),
       ],
@@ -730,7 +730,7 @@ const beautyKlubBase: ThemeDefinition = {
         text("newsletterHeading", "Newsletter heading", "", "Empty = Get <store name> news"),
         text("emailLabel", "Email label (screen readers)", "Email address"),
         text("newsletterPlaceholder", "Email placeholder", "Enter your email"),
-        text("newsletterButton", "Button label", "Subscribe to our news"),
+        { ...text("newsletterButton", "Button label", "Subscribe to our news"), buttonColour: true },
         text("newsletterConsent", "Consent note", "By subscribing, you agree to our Privacy Policy."),
         text("newsletterInvalid", "Invalid email message", "Enter a valid email address."),
         text("newsletterPreviewText", "Message in theme preview", "Preview only: sign-ups are not sent."),

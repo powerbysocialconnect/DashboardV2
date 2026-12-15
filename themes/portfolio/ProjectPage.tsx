@@ -82,7 +82,7 @@ export default function ProjectPage({ slug, live }: { slug?: string; live?: Live
               <p className="label">{s.nextLabel}</p>
               <h2 className="h2">{next.title}</h2>
             </div>
-            <Pill href={projectLink(next)} label={s.nextButton} />
+            <Pill href={projectLink(next)} label={s.nextButton} data={s} labelKey="nextButton" />
           </section>
         </Mark>
       ) : null}

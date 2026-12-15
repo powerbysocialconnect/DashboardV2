@@ -82,7 +82,7 @@ export const theme: ThemeDefinition = {
     section("header", "Header and menu", [
       text("brandName", "Name in the header", "NINA CALDER"),
       text("tagline", "Line under the name", "Independent designer"),
-      text("ctaLabel", "Header button", "Start a project"),
+      text("ctaLabel", "Header button", "Start a project", { buttonColour: true }),
       url("ctaUrl", "Header button link", "/contact"),
       text("navHome", "Menu: Home", "Home"),
       text("navAbout", "Menu: About", "About"),
@@ -95,7 +95,7 @@ export const theme: ThemeDefinition = {
       text("firstName", "First name (large)", "NINA"),
       text("lastName", "Last name (large)", "CALDER"),
       area("intro", "Introduction", "Visual identities, packaging and digital design for people building something with a point of view."),
-      text("buttonLabel", "Button", "Explore my work"),
+      text("buttonLabel", "Button", "Explore my work", { buttonColour: true }),
       url("buttonUrl", "Button link", "/work"),
       img("photo", "Portrait", `${IMG}/portrait.jpg`, { helpText: "Recommended: 960×960px, head and shoulders with space above" }),
       text("photoAlt", "Portrait description", "Portrait of Nina Calder"),
@@ -145,7 +145,7 @@ export const theme: ThemeDefinition = {
       text("title", "Heading, first line", "Good design starts"),
       text("titleAccent", "Heading, second line", "with a point."),
       area("text", "Text", "I’m Nina, an independent designer. I turn a clear idea into a visual identity that makes sense on a shelf, on a screen and everywhere in between."),
-      text("buttonLabel", "Button", "Work with me"),
+      text("buttonLabel", "Button", "Work with me", { buttonColour: true }),
       url("buttonUrl", "Button link", "/about"),
       img("photo", "Photo", `${IMG}/about-desk.jpg`, { helpText: "Recommended: 1200×720px" }),
       text("photoAlt", "Photo description", "Nina at her desk"),
@@ -153,7 +153,7 @@ export const theme: ThemeDefinition = {
     section("selected_work", "Home: selected work", [
       text("eyebrow", "Label", "Selected work"),
       text("title", "Heading", "Work in the wild."),
-      text("buttonLabel", "Button", "See all work"),
+      text("buttonLabel", "Button", "See all work", { buttonColour: true }),
     ], true),
     section("services", "Services (home and Services page)", [
       text("eyebrow", "Home label", "Services"),
@@ -207,7 +207,7 @@ export const theme: ThemeDefinition = {
       text("eyebrow", "Label", "Contact"),
       text("title", "Heading, first line", "Let’s make"),
       text("titleAccent", "Heading, second line", "something good."),
-      text("buttonLabel", "Button", "Start a project"),
+      text("buttonLabel", "Button", "Start a project", { buttonColour: true }),
       url("buttonUrl", "Button link", "/contact"),
     ], true),
     section("about_page", "About page", [
@@ -305,7 +305,7 @@ export const theme: ThemeDefinition = {
       text("galleryLabel", "Gallery label", "Gallery"),
       text("galleryTitle", "Gallery heading", "The details."),
       text("nextLabel", "Next project label", "Next project"),
-      text("nextButton", "Next project button", "View project"),
+      text("nextButton", "Next project button", "View project", { buttonColour: true }),
     ]),
     section("contact_page", "Contact page", [
       text("eyebrow", "Label", "Contact"),
@@ -332,7 +332,7 @@ export const theme: ThemeDefinition = {
         { label: "Something else" },
       ], 8),
       text("messageLabel", "Message field", "Tell me about your project"),
-      text("buttonLabel", "Send button", "Send enquiry"),
+      text("buttonLabel", "Send button", "Send enquiry", { buttonColour: true }),
       text("successText", "After a message is sent", "Thank you. Your message has been sent."),
     ]),
     section("footer", "Footer and social links", [

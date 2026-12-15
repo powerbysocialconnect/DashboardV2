@@ -5,6 +5,7 @@ export { ImageTextSection } from "./ImageTextBlock";
 export { CTABannerSection } from "./CTABlock";
 export { SpacerSection } from "./SpacerBlock";
 
+import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
@@ -550,6 +551,7 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
   const subtitleFieldKey = section.subtitle !== undefined && section.description === undefined ? "subtitle" : "description";
   const ctaFieldKey = section.ctaLabel !== undefined && section.buttonLabel === undefined ? "ctaLabel" : "buttonLabel";
   const rawUrl = section.ctaUrl ?? section.buttonLink ?? "/collections/all";
+  const bc = buttonColourProps(section, ctaFieldKey, "main", MAIN_LOOK);
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawUrl));
   const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
   const imageLeft = section.imageSide === "left";
@@ -594,7 +596,8 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
             <div>
               <Link
                 href={href}
-                className="pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+                className={cn("pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity", bc.className)}
+                style={bc.style}
               >
                 <span data-editor-field={isPreview ? ctaFieldKey : undefined}>{ctaLabel}</span>
               </Link>
@@ -794,6 +797,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
           const rawLink = tile.buttonLink || "/collections/all";
           const showButton =
             Boolean(tile.buttonLabel) && !(isSiteMode && isCommerceHref(rawLink));
+          const tileBc = buttonColourProps(tile, "buttonLabel", "main", MAIN_LOOK);
           return (
             <div
               key={idx}
@@ -812,7 +816,8 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 {showButton && (
                   <Link
                     href={getStoreLink(rawLink)}
-                    className="inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
+                    className={cn("inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest", tileBc.className)}
+                    style={tileBc.style}
                   >
                     <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{tile.buttonLabel}</span>
                   </Link>

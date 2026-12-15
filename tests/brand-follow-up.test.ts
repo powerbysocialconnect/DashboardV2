@@ -20,7 +20,7 @@ test("every theme offers colour sets that only fill real colour settings", () =>
       assert.ok(Object.keys(values).length > 0);
       for (const key of Object.keys(values)) {
         assert.ok(tokenKeys.has(key), `${code}/${set.name} sets only theme colours (${key})`);
-        assert.ok(["background", "surface", "text", "accent", "accentText"].includes(key));
+        assert.ok(["background", "surface", "text", "accent", "accentText", "buttonFill", "buttonText", "button2Fill", "button2Text"].includes(key));
       }
     }
   }

@@ -444,3 +444,8 @@
   .bk-drawer input, .bk-drawer textarea, .bk-discount-form button, .bk-cart-extra-toggle { min-height: 44px; }
   .bk-quick-add { min-height: 44px; min-width: 44px; padding: 6px 12px; justify-content: center; }
 }
+
+/* Site-wide button colours (Theme settings > Buttons); the old look until the owner sets them. */
+.bk-black-button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }
+.bk-black-button:hover:not(:disabled) { background: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-text))); }
+.bk-discount-form button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }

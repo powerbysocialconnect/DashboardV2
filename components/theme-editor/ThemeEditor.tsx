@@ -82,7 +82,8 @@ import {
 import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
-import { TokenFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
+import { isButtonToken } from "@/lib/themes/buttonColours";
+import { TokenFieldGroup, SingleColoursDisclosure, ColourTokenGroups } from "./ThemeFieldEditor";
 import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
 import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
@@ -1336,10 +1337,10 @@ export function ThemeEditor({
                   />
                 )}
                 {themeDef.editableTokens && themeDef.editableTokens.some((t) => t.type === "color") && (
-                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color").length}>
-                    <TokenFieldGroup
+                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
+                    <ColourTokenGroups
                       tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
-                      values={tokens}
+                      values={tokenValuesWithDefaults}
                       products={products}
                       uploadEndpoint={uploadEndpoint}
                       onChange={updateToken}
@@ -1589,10 +1590,10 @@ export function ThemeEditor({
                   onChange={updateToken}
                 />
                 {themeDef.editableTokens.some((t) => t.type === "color") && (
-                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color").length}>
-                    <TokenFieldGroup
+                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
+                    <ColourTokenGroups
                       tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
-                      values={tokens}
+                      values={tokenValuesWithDefaults}
                       products={products}
                       uploadEndpoint={uploadEndpoint}
                       onChange={updateToken}

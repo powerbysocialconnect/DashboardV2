@@ -57,8 +57,12 @@ export default function PortfolioHeader({
       // Measure the full row first; the header only stays compact while the row overflows.
       el.setAttribute("data-compact", "false");
       const overflow = el.scrollWidth > el.clientWidth + 1;
-      el.setAttribute("data-compact", overflow ? "true" : "false");
-      setCompact(overflow);
+      // Phones hide the row by CSS, so a hidden row also needs the menu button.
+      const row = el.querySelector(".nav");
+      const rowHidden = row ? getComputedStyle(row).display === "none" : false;
+      const isCompact = overflow || rowHidden;
+      el.setAttribute("data-compact", isCompact ? "true" : "false");
+      setCompact(isCompact);
     };
     check();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;

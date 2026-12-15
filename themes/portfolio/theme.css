@@ -354,7 +354,7 @@
  [data-pc-theme="portfolio"] .pf.menu-is-open .menu-panel{display:block;position:absolute;left:0;right:0;top:74px;background:var(--pc-bg);z-index:4;padding:14px 0 28px}
  [data-pc-theme="portfolio"] .pf.menu-is-open .site-header{border-bottom:1px solid var(--pc-border)}
  [data-pc-theme="portfolio"] .pf .menu-nav{display:flex;flex-direction:column}
- [data-pc-theme="portfolio"] .pf .menu-nav a{display:flex;justify-content:space-between;align-items:center;height:54px;padding:0 12px;font:750 19px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);border-bottom:1px solid var(--pc-border);border-radius:0}
+ [data-pc-theme="portfolio"] .pf .menu-nav a{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 12px;font:750 19px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);border-bottom:1px solid var(--pc-border);border-radius:0}
  [data-pc-theme="portfolio"] .pf .menu-nav a.is-active{background:var(--pc-surface);border-radius:calc(var(--pc-radius)*0.6);border-bottom-color:transparent}
  [data-pc-theme="portfolio"] .pf .menu-nav a .ic{width:15px;height:15px}
  [data-pc-theme="portfolio"] .pf .menu-cta{margin-top:20px}
@@ -374,7 +374,7 @@
 [data-pc-theme="portfolio"] .pf.menu-is-open .site-header[data-compact="true"] .menu-panel{display:block;position:fixed;top:calc(var(--frame) + 82px);bottom:var(--frame);left:var(--frame);right:var(--frame);overflow:auto;padding:12px var(--pad) 28px;background:var(--pc-bg);z-index:4}
 /* Menu panel layout: the same rules as the phone menu, also used by the compact header above 720px. */
 [data-pc-theme="portfolio"] .pf .menu-nav{display:flex;flex-direction:column}
-[data-pc-theme="portfolio"] .pf .menu-nav a{display:flex;justify-content:space-between;align-items:center;height:54px;padding:0 12px;font:750 19px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);border-bottom:1px solid var(--pc-border);border-radius:0}
+[data-pc-theme="portfolio"] .pf .menu-nav a{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 12px;font:750 19px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);border-bottom:1px solid var(--pc-border);border-radius:0}
 [data-pc-theme="portfolio"] .pf .menu-nav a.is-active{background:var(--pc-surface);border-radius:calc(var(--pc-radius)*0.6);border-bottom-color:transparent}
 [data-pc-theme="portfolio"] .pf .menu-nav a .ic{width:17px;height:17px;color:var(--pc-muted)}
 [data-pc-theme="portfolio"] .pf .menu-cta{margin-top:20px}

@@ -25,6 +25,7 @@ import {
   TextSection,
 } from "./page_blocks/index";
 import { TitleSection } from "./page_blocks/TitleSection";
+import { FaqBlock } from "./page_blocks/FaqBlock";
 
 export function SectionRenderer({
   section,
@@ -97,6 +98,9 @@ export function SectionRenderer({
     case "faq_accordion":
     case "faq":
       content = <FAQSection section={section as PageSection} />;
+      break;
+    case "faq_rows":
+      content = <FaqBlock section={section as PageSection} />;
       break;
     case "contact_form":
       content = <ContactSection section={section as PageSection} />;

@@ -49,6 +49,7 @@ const SECTION_SOURCES: Record<string, string[]> = {
   image_with_text: [PAGE_BLOCKS],
   faq: [PAGE_BLOCKS],
   faq_accordion: [PAGE_BLOCKS],
+  faq_rows: [PAGE_BLOCKS],
   contact_form: [PAGE_BLOCKS],
   cta_banner: [PAGE_BLOCKS],
   testimonials: [PAGE_BLOCKS],

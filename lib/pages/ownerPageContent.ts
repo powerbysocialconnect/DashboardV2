@@ -6,12 +6,13 @@ import { partDef, type PartKind } from "@/lib/pages/parts";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
- * (the same column the storefront renders). Owners see four kinds of part:
+ * (the same column the storefront renders). Owners see these kinds of part:
  *   text   -> type "text"        (rich text: headings, bold, lists, links, images, dividers)
  *   image  -> type "image_text"  (picture next to a short text, optional button)
  *   button -> type "cta_banner"  (a heading, a line of text and one button)
  *   space  -> type "spacer"      (empty space)
  *   title  -> type "title"       (big title, optional label and second line)
+ *   faq    -> type "faq_rows"    (questions that open to show an answer)
  */
 export const MAX_PAGE_PARTS = 60;
 export const MAX_PAGE_BYTES = 400_000;
@@ -30,6 +31,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "space";
     case "title":
       return "title";
+    case "faq_rows":
+      return "faq";
     default:
       return "other";
   }
@@ -75,7 +78,10 @@ export function pagePlainText(sections: PageSection[]): string {
 export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSection[] } | { ok: false; error: string } {
   if (!Array.isArray(parts)) return { ok: false, error: "Page content must be a list." };
   if (parts.length > MAX_PAGE_PARTS) return { ok: false, error: `A page can have up to ${MAX_PAGE_PARTS} parts.` };
-  const list = parts as PageSection[];
+  // Clean the FAQ part on save: keep only known fields and cut long text. Other parts are unchanged.
+  const list = (parts as PageSection[]).map((p) =>
+    p && typeof p === "object" && (p as PageSection).type === "faq_rows" ? partDef("faq").clean(p as unknown as Record<string, unknown>) : p,
+  );
   for (const p of list) {
     if (!p || typeof p !== "object") return { ok: false, error: "A part of the page is not valid." };
     const any = p as Record<string, any>;

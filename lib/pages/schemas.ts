@@ -5,6 +5,7 @@
 
 import type { PageSection, PageSectionType } from "@/types/database";
 import { validateTitleFields } from "./titlePart";
+import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS } from "@/lib/pages/parts/faq";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -17,6 +18,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   testimonials: "Testimonials",
   spacer: "Spacer",
   title: "Title",
+  faq_rows: "FAQ",
 };
 
 /** Description for each section type */
@@ -30,6 +32,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
   title: "A big title with an optional small label and second line",
+  faq_rows: "Questions that open to show an answer, used by the page editor FAQ part",
 };
 
 /** 
@@ -47,6 +50,12 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "spacer",
   "title",
 ];
+
+/**
+ * Types that only the page editor parts make (not offered in the admin page builder list),
+ * but that the store and the save check must accept.
+ */
+export const PART_ONLY_SECTION_TYPES: PageSectionType[] = ["faq_rows"];
 
 /** Generate a unique ID for a new section */
 export function generateSectionId(): string {
@@ -119,6 +128,11 @@ export function createBlankSection(type: PageSectionType): PageSection {
         ...base,
         height: 64,
       };
+    case "faq_rows":
+      return {
+        ...base,
+        items: [],
+      };
     case "title":
       return {
         ...base,
@@ -142,7 +156,7 @@ export function validateSection(section: PageSection): true | string {
   if (!section.id || typeof section.id !== "string") {
     return "Section must have a valid id";
   }
-  if (!ALLOWED_SECTION_TYPES.includes(section.type)) {
+  if (!ALLOWED_SECTION_TYPES.includes(section.type) && !PART_ONLY_SECTION_TYPES.includes(section.type)) {
     return `Invalid section type: ${section.type}`;
   }
 
@@ -186,6 +200,21 @@ export function validateSection(section: PageSection): true | string {
         return "Spacer height must be a number between 0 and 500";
       }
       break;
+    case "faq_rows": {
+      if (!Array.isArray(section.items)) return "FAQ requires a list of questions";
+      if (section.items.length > FAQ_MAX_ROWS) return `A FAQ can have up to ${FAQ_MAX_ROWS} questions`;
+      for (const row of section.items) {
+        if (!row || typeof row !== "object") return "Each FAQ question must be a question and answer";
+        const r = row as Record<string, unknown>;
+        if (typeof r.question !== "string" || typeof r.answer !== "string") {
+          return "Each FAQ question must have a question and an answer";
+        }
+        if (r.question.length > FAQ_MAX_QUESTION || r.answer.length > FAQ_MAX_ANSWER) {
+          return "A FAQ question or answer is too long";
+        }
+      }
+      break;
+    }
     case "title": {
       const titleCheck = validateTitleFields(section as any);
       if (titleCheck !== true) return titleCheck;

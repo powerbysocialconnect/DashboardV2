@@ -5,9 +5,10 @@ import { normalizePlanName } from "@/lib/plans/normalizePlanName";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { normalizeInspirationUrls, normalizeSocialLinks } from "@/lib/vision/socialLinks";
-import { resolveVisionTarget } from "@/lib/stores/visionTarget";
+import { resolveVisionTarget, visionPlanMismatch } from "@/lib/stores/visionTarget";
 import { siteWords } from "@/lib/dashboard/siteWords";
 import { isSiteModeStore, isSitePlanName } from "@/lib/themes/siteMode";
 import type {
@@ -129,6 +130,8 @@ export default function VisionFormDetailPage() {
   const mustChoose = target?.kind === "choose";
   const inTrash = target?.kind === "trashed";
   const openSites = ownerSites.filter((site) => site.public_status !== "trashed");
+  const mismatch =
+    form && target?.kind === "site" ? visionPlanMismatch(form, target.site, ownerSites) : null;
   const words = siteWords(
     associatedStore ? isSiteModeStore(associatedStore) : isSitePlanName(form?.plan_name)
   );
@@ -162,6 +165,10 @@ export default function VisionFormDetailPage() {
     }
     if (newStatus === "launched" && inTrash) {
       alert(`This ${words.site} is in the trash. Restore it before you launch it.`);
+      return;
+    }
+    if (newStatus === "launched" && mismatch) {
+      alert(mismatch);
       return;
     }
     setStatusUpdating(true);
@@ -415,11 +422,27 @@ export default function VisionFormDetailPage() {
 
             <Separator />
 
+            {mismatch && (
+              <div id="vision-plan-mismatch" role="alert" className="flex gap-2.5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-medium">{mismatch}</p>
+                  <p className="mt-0.5 break-words text-muted-foreground">
+                    {associatedStore?.name} is a {words.site}, so building this form on it is blocked.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <Dialog open={generateDialogOpen} onOpenChange={(open) => {
               if (!generating) setGenerateDialogOpen(open);
             }}>
               <DialogTrigger asChild>
-                <Button className="w-full" disabled={mustChoose || inTrash || siteUpdating}>
+                <Button
+                  className="w-full"
+                  disabled={mustChoose || inTrash || Boolean(mismatch) || siteUpdating}
+                  aria-describedby={mismatch ? "vision-plan-mismatch" : undefined}
+                >
                   Generate {words.Site} Setup
                 </Button>
               </DialogTrigger>

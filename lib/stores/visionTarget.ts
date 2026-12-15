@@ -4,10 +4,15 @@
  * Plain logic (no Next or Supabase imports) so it can be unit tested.
  */
 
+import { isRecognizedPlanName } from "@/lib/billing/plans";
+import { isSiteModeStore, isSitePlanName } from "@/lib/themes/siteMode";
+
 export type VisionSite = {
   id: string;
   subdomain: string | null;
   public_status?: string | null;
+  current_plan_name?: string | null;
+  branding?: Record<string, unknown> | null;
 };
 
 export type VisionTarget<S extends VisionSite> =
@@ -43,6 +48,26 @@ export function resolveVisionTarget<S extends VisionSite>(
   return sites.length ? { kind: "trashed", site: sites[0] } : { kind: "new" };
 }
 
+/**
+ * Why this form must not be built on this site, or null when it may. A website plan never
+ * replaces a store, and a store plan never replaces a website. An older form without a known
+ * plan says nothing about the kind of site, so it is not stopped here.
+ */
+export function visionPlanMismatch(
+  form: { plan_name?: string | null },
+  site: VisionSite | null,
+  ownSites: VisionSite[]
+): string | null {
+  if (!site || !isRecognizedPlanName(form.plan_name)) return null;
+  const wantsWebsite = isSitePlanName(form.plan_name);
+  if (wantsWebsite === isSiteModeStore(site)) return null;
+  const kind = wantsWebsite ? "website" : "store";
+  const canChoose = ownSites.some((s) => !isTrashed(s) && isSiteModeStore(s) === wantsWebsite);
+  return canChoose
+    ? `This is a ${kind} plan, choose a ${kind}.`
+    : `This is a ${kind} plan, but this owner has no ${kind}.`;
+}
+
 /** A build that cannot go ahead until the admin does something. `status` is the HTTP status. */
 export class VisionTargetError extends Error {
   readonly status: 403 | 409;
@@ -55,7 +80,7 @@ export class VisionTargetError extends Error {
 
 /** The site to build on, or null to create one. `storeId` is the site the admin confirmed. */
 export function requireBuildSite<S extends VisionSite>(
-  form: { store_id?: string | null; subdomain: string | null },
+  form: { store_id?: string | null; subdomain: string | null; plan_name?: string | null },
   ownSites: S[],
   storeId?: string | null
 ): S | null {
@@ -69,5 +94,8 @@ export function requireBuildSite<S extends VisionSite>(
   if (target.kind === "trashed") {
     throw new VisionTargetError("That site is in the trash. Restore it before you build on it.", 409);
   }
-  return target.kind === "site" ? target.site : null;
+  const site = target.kind === "site" ? target.site : null;
+  const mismatch = visionPlanMismatch(form, site, ownSites);
+  if (mismatch) throw new VisionTargetError(mismatch, 409);
+  return site;
 }

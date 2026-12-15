@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { generateStoreConfigFromVision } from "../lib/stores/generateStoreConfigFromVision";
-import { VisionTargetError, requireBuildSite, resolveVisionTarget } from "../lib/stores/visionTarget";
+import { VisionTargetError, requireBuildSite, resolveVisionTarget, visionPlanMismatch } from "../lib/stores/visionTarget";
 
 // The website is older, the store is the newest site: the old rule always took the store.
 const web = { id: "web", subdomain: "lena-studio", public_status: "active" };
@@ -49,7 +49,7 @@ test("the admin's choice must be one of the owner's sites", () => {
 
 type Write = { table: string; method: string; fields: Record<string, unknown>; where: Record<string, unknown> };
 
-function fakeDb(form: Record<string, unknown>) {
+function fakeDb(form: Record<string, unknown>, sites: object[] = both) {
   const writes: Write[] = [];
   const db = {
     from(table: string) {
@@ -71,7 +71,7 @@ function fakeDb(form: Record<string, unknown>) {
           if (table === "vision_forms" && call.method === "select") data = form;
           if (table === "stores" && call.method === "select") {
             assert.equal(call.where.owner_id, "owner", "only the form owner's sites are read");
-            data = both.map((s) => ({ ...s, access_mode: "public" }));
+            data = sites.map((s) => ({ ...s, access_mode: "public" }));
           }
           if (table === "store_theme_configs") data = { id: "config" };
           resolve({ data, error: null });
@@ -98,5 +98,37 @@ test("an unclear or foreign site stops the build before anything is written", as
     const { db, writes } = fakeDb({ id: "vision", user_id: "owner", brand_name: "Lena", subdomain: null });
     await assert.rejects(generateStoreConfigFromVision(db, "vision", "admin", choice), refuses(status));
     assert.deepEqual(writes, []);
+  }
+});
+
+const website = { ...web, current_plan_name: "Pro Site" };
+const store = { ...shop, current_plan_name: "Premium Store" };
+
+test("a website plan is never built on a store, and a store plan never on a website", async () => {
+  for (const [plan_name, storeId, message] of [
+    ["Pro Site", "shop", "This is a website plan, choose a website."],
+    ["Premium Store", "web", "This is a store plan, choose a store."],
+  ]) {
+    const { db, writes } = fakeDb({ id: "vision", user_id: "owner", brand_name: "Lena", subdomain: null, plan_name }, [store, website]);
+    await assert.rejects(
+      generateStoreConfigFromVision(db, "vision", "admin", storeId),
+      (e: unknown) => refuses(409)(e) && (e as Error).message === message
+    );
+    assert.deepEqual(writes, []);
+  }
+});
+
+test("a plan that matches the site builds, and a form without a known plan is not stopped", () => {
+  const sites = [store, website];
+  assert.equal(requireBuildSite({ subdomain: null, plan_name: "Pro Site" }, sites, "web"), website);
+  assert.equal(requireBuildSite({ subdomain: null, plan_name: "Premium Store" }, sites, "shop"), store);
+  assert.equal(requireBuildSite({ subdomain: null, plan_name: null }, sites, "web"), website);
+  assert.equal(requireBuildSite({ subdomain: null, plan_name: "Pro Site" }, []), null);
+});
+
+test("an owner without a matching site is not told to choose one", () => {
+  const trashed = { ...website, public_status: "trashed" };
+  for (const sites of [[store], [store, trashed]]) {
+    assert.equal(visionPlanMismatch({ plan_name: "Pro Site" }, store, sites), "This is a website plan, but this owner has no website.");
   }
 });

@@ -7,6 +7,8 @@ import {
   imageSizeFromBytes,
   isKnownPagePath,
   validateWebsiteTheme,
+  allowedSourceLines,
+  stripComments,
   visibleSourceTexts,
   type WebsiteThemeFiles,
 } from "@/lib/themes/websiteContract";
@@ -38,8 +40,9 @@ function realFiles(code: string, patch: Partial<WebsiteThemeFiles> = {}): Websit
     imageSize: (p) => imageSizeFromBytes(fs.readFileSync(path.join(ROOT, p))),
     themeImages: list(`public/themes/${code}`).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)),
     themeSources: list(`themes/${code}`)
-      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\/(definition|showcase|liveRules)\.ts$/.test(f))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\/(definition|liveRules)\.ts$/.test(f))
       .map((file) => ({ file, text: fs.readFileSync(path.join(ROOT, file), "utf8") })),
+    list: (dir) => list(dir),
   };
   return { ...base, ...patch };
 }
@@ -219,4 +222,105 @@ test("links to shared site routes such as the blog count as real pages", () => {
   for (const bad of ["/pricing", "/about/team", "/blog/category/news/extra", "/cart"]) {
     assert.ok(!isKnownPagePath(bad, slugs, files), bad);
   }
+});
+
+// Gaps Sage found in the first version: each broken sample below passed before and must fail now.
+
+const extraSource = (file: string, text: string): Partial<WebsiteThemeFiles> => {
+  const files = realFiles("portfolio");
+  return { themeSources: [...files.themeSources, { file, text }] };
+};
+
+test("broken: pc-allow with no reason fails, and every allowed line is listed with its reason", () => {
+  const src = [
+    'const a = "Visit the shop"; // pc-allow:',
+    'const b = "Open the cart"; // pc-allow: test fixture, never shown',
+  ].join("\n");
+  const issues = check(portfolio as any, extraSource("themes/portfolio/Extra.tsx", src));
+  assert.ok(issues.some((i) => /\[website\/pc-allow\] themes\/portfolio\/Extra\.tsx:1 has "pc-allow:" with no reason/.test(i)), issues.join("\n"));
+  // The line with no reason is scanned like any other line, so its shop word fails too.
+  assert.ok(issues.some((i) => /\[website\/shop-words\] themes\/portfolio\/Extra\.tsx:1 shows "shop"/.test(i)), issues.join("\n"));
+  assert.ok(!issues.some((i) => /Extra\.tsx:2/.test(i)), "a line with a reason is skipped");
+  const listed = allowedSourceLines({ themeSources: [{ file: "x.tsx", text: src }] });
+  assert.deepEqual(listed, [
+    { file: "x.tsx", line: 1, reason: "" },
+    { file: "x.tsx", line: 2, reason: "test fixture, never shown" },
+  ]);
+  assert.deepEqual(allowedSourceLines({ themeSources: [{ file: "y.tsx", text: "{/* pc-allow: code name */}" }] })[0].reason, "code name");
+});
+
+test("broken: JSX text wrapped over lines, quoted one-word shop words, CSS content and the theme name fail", () => {
+  const wrapped = ["export function Promo() {", "  return (", "    <p>", "      Visit our shop today", "    </p>", "  );", "}"].join("\n");
+  assert.deepEqual(visibleSourceTexts(wrapped), [{ line: 4, text: "Visit our shop today" }]);
+
+  const issues = check(
+    { ...clone(portfolio), name: "Portfolio Store", description: "A portfolio shop theme." } as any,
+    {
+      themeSources: [
+        ...realFiles("portfolio").themeSources,
+        { file: "themes/portfolio/Promo.tsx", text: wrapped },
+        { file: "themes/portfolio/Label.tsx", text: 'const label = "cart";\nconst title = "shop";' },
+        { file: "themes/portfolio/extra.css", text: '.x::after{content:"Visit the shop"}\n.y{justify-content:space-between}' },
+      ],
+    }
+  );
+  for (const want of [
+    /Promo\.tsx:4 shows "shop": "Visit our shop today"/,
+    /Label\.tsx:1 shows "cart"/,
+    /Label\.tsx:2 shows "shop"/,
+    /extra\.css:1 CSS content shows "shop"/,
+    /theme name says "Store"/,
+    /theme description says "shop"/,
+  ]) {
+    assert.ok(issues.some((i) => want.test(i)), `${want}\n${issues.join("\n")}`);
+  }
+  assert.equal(issues.filter((i) => /extra\.css/.test(i)).length, 1, "justify-content is not visible text");
+});
+
+test("the wording scan still skips code: arrows, comparisons, type keys and comments", () => {
+  const src = [
+    "const ok = items.filter((i) => i.kind !== x);",
+    "if (a > b && c < d) run();",
+    'const mode = { type: "cart", kind: "shop" };',
+    "// Visit the shop (a comment)",
+    "/* The cart",
+    "   is a comment too */",
+  ].join("\n");
+  assert.deepEqual(visibleSourceTexts(src), []);
+});
+
+test("broken: a child route, the catch-all or a commented-out call without the shared draft rule fails", () => {
+  const files = realFiles("portfolio");
+  const gated = "import { pageIsVisible } from '@/lib/stores/pageVisibility';\nexport default function P() { if (!pageIsVisible(page, false)) notFound(); return <main />; }";
+  const ungated = "export default function P() { return <main>{page.title}</main>; }";
+  const commented = "export default function P() {\n  // if (!pageIsVisible(page, false)) notFound();\n  /* applyPageVisibility(query, false); */\n  return <main />;\n}";
+  const redirectOnly = "export default async function P() { const to = await find(); if (to) permanentRedirect(to); notFound(); }";
+  const routes: Record<string, string> = {
+    "app/store/[subdomain]/work/page.tsx": gated,
+    "app/store/[subdomain]/work/[project]/page.tsx": ungated,
+    "app/store/[subdomain]/[slug]/page.tsx": commented,
+    "app/store/[subdomain]/[slug]/[...rest]/page.tsx": ungated,
+    "app/store/[subdomain]/about/page.tsx": redirectOnly,
+  };
+  const issues = check(portfolio as any, {
+    read: (p) => (p in routes ? routes[p] : files.read(p)),
+    list: (dir) => Object.keys(routes).filter((r) => r.startsWith(`${dir}/`)),
+  });
+  const failed = issues.filter((i) => /\[website\/route-gate\]/.test(i)).map((i) => i.match(/(app\/\S+page\.tsx)/)![1]);
+  assert.deepEqual(failed, [
+    "app/store/[subdomain]/work/[project]/page.tsx",
+    "app/store/[subdomain]/[slug]/[...rest]/page.tsx",
+    "app/store/[subdomain]/[slug]/page.tsx",
+  ]);
+  assert.equal(issues.length, 3, issues.join("\n"));
+});
+
+test("comments are blanked out without moving lines; strings with // stay", () => {
+  const src = 'const u = "https://x.test"; // note\n/* a\nb */ call();';
+  const out = stripComments(src);
+  assert.equal(out.length, src.length);
+  assert.equal(out.split("\n").length, 3);
+  assert.match(out, /"https:\/\/x\.test";\s+\n/);
+  assert.match(out, /call\(\);$/);
+  assert.doesNotMatch(out, /note|a\nb/);
 });

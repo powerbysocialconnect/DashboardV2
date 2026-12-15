@@ -122,6 +122,7 @@ function evaluateDefinition(defPath: string): Record<string, any> {
 const website = evaluateModule(path.join(ROOT, "lib/themes/websiteContract.ts")) as {
   validateWebsiteTheme: (def: Record<string, any>, files: Record<string, any>) => string[];
   imageSizeFromBytes: (b: Uint8Array) => { width: number; height: number } | null;
+  allowedSourceLines: (files: Record<string, any>) => Array<{ file: string; line: number; reason: string }>;
 };
 
 function listFiles(dir: string): string[] {
@@ -154,8 +155,9 @@ function websiteFiles(code: string) {
       .filter((f) => /\.(jpe?g|png|webp|avif|gif)$/i.test(f))
       .map(rel),
     themeSources: listFiles(at(`themes/${code}`))
-      .filter((f) => /\.(tsx?|css)$/.test(f) && !/[\\/](definition|showcase|liveRules)\.ts$/.test(f))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/[\\/](definition|liveRules)\.ts$/.test(f))
       .map((f) => ({ file: rel(f), text: fs.readFileSync(f, "utf8") })),
+    list: (dir: string) => listFiles(at(dir)).map(rel),
   };
 }
 
@@ -241,6 +243,7 @@ function contractSection(
 function main() {
   const issues: string[] = [];
   const summaries: string[] = [];
+  const allowed: string[] = [];
   const rendererSource = readSource([SECTION_RENDERER]);
 
   if (!fs.existsSync(THEMES_DIR)) {
@@ -274,7 +277,13 @@ function main() {
       brandingSpec: def.brandingSpec || null,
     });
     issues.push(...themeIssues);
-    if (def.websiteOnly) issues.push(...website.validateWebsiteTheme(def, websiteFiles(code)));
+    if (def.websiteOnly) {
+      const files = websiteFiles(code);
+      issues.push(...website.validateWebsiteTheme(def, files));
+      for (const a of website.allowedSourceLines(files)) {
+        allowed.push(`${a.file}:${a.line} ${a.reason ? `(${a.reason})` : "(NO REASON: fails)"}`);
+      }
+    }
 
     summaries.push(
       `${code}: ${sections.length} sections, ${fieldCount} fields` +
@@ -285,6 +294,9 @@ function main() {
 
   console.log(`theme:contract checked ${summaries.length} themes`);
   for (const summary of summaries) console.log(`  ${summary}`);
+  // Every line a website theme keeps out of the wording and link checks, so a review sees each one.
+  console.log(`website pc-allow lines: ${allowed.length}`);
+  for (const line of allowed) console.log(`  ${line}`);
 
   if (issues.length > 0) {
     console.error("Theme contract failures:");

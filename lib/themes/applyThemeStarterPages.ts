@@ -9,9 +9,10 @@ import { DEFAULT_STARTER_PAGES, ensureThemeStarterPages } from "@/lib/themes/sta
  * Never throws; a failure is logged and the theme switch still succeeds.
  */
 export async function applyThemeStarterPages(admin: SupabaseClient, storeId: string, themeCode: string) {
-  const own = getThemeByCode(themeCode)?.starterPages;
+  const theme = getThemeByCode(themeCode);
+  const own = theme?.starterPages;
   const result = own?.length
-    ? await ensureThemeStarterPages(admin, storeId, own)
+    ? await ensureThemeStarterPages(admin, storeId, own, { publish: theme?.publishStarterPages })
     : await ensureThemeStarterPages(admin, storeId, DEFAULT_STARTER_PAGES, { unlimitedPlansOnly: true });
   if (result.error) console.error("[starter pages]", themeCode, storeId, result.error);
   return result;

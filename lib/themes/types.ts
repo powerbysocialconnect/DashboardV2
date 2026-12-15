@@ -197,6 +197,11 @@ export interface ThemeDefinition {
    * (lib/themes/starterPages.ts). Labels must have starter text there.
    */
   starterPages?: readonly string[];
+  /**
+   * Create the starter pages that have live wording published instead of as drafts, so a fresh
+   * store's menu matches the demo. Only for themes whose pages carry honest text on their own.
+   */
+  publishStarterPages?: boolean;
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

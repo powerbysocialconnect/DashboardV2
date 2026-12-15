@@ -24,6 +24,22 @@ export type ThemeEditorHelpKey =
   | "section.newsletter"
   | "section.social_gallery"
   | "section.footer"
+  | "section.clients"
+  | "section.about_intro"
+  | "section.selected_work"
+  | "section.services"
+  | "section.band"
+  | "section.reviews"
+  | "section.cta"
+  | "section.about_page"
+  | "section.skills"
+  | "section.experience"
+  | "section.services_page"
+  | "section.process"
+  | "section.faq"
+  | "section.work_page"
+  | "section.project_page"
+  | "section.contact_page"
   | "section.promotional_banner"
   | "section.testimonials"
   | "section.category_circles"
@@ -189,6 +205,70 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.footer": {
     title: "Bottom of the page",
     text: "Add useful links and current contact details at the bottom of your store pages.",
+  },
+  "section.clients": {
+    title: "Client strip",
+    text: "Show the names or logos of clients you have really worked with. Turn this part off if you have none to show yet.",
+  },
+  "section.about_intro": {
+    title: "About, on the home page",
+    text: "A short introduction to you and your work, with a picture and a button to your About page.",
+  },
+  "section.selected_work": {
+    title: "Selected work",
+    text: "Pick the projects to feature on the home page. Each one needs a picture, a title and a short line.",
+  },
+  "section.services": {
+    title: "Services, on the home page",
+    text: "List what you offer in a few words. Each service links to your Services page.",
+  },
+  "section.band": {
+    title: "Dark band",
+    text: "A bold statement with a picture and a few numbers. Only add numbers that are true, or turn the numbers off.",
+  },
+  "section.reviews": {
+    title: "Reviews",
+    text: "Quote kind words from real clients, with their permission. Turn this part off until you have some.",
+  },
+  "section.cta": {
+    title: "Contact box",
+    text: "A closing invitation to get in touch, with one button.",
+  },
+  "section.about_page": {
+    title: "About page",
+    text: "Your story: a heading, a picture and a few paragraphs about how you work.",
+  },
+  "section.skills": {
+    title: "Skills",
+    text: "The tools and strengths you want people to know about.",
+  },
+  "section.experience": {
+    title: "Experience",
+    text: "Where you have worked and what you did. Only list real roles.",
+  },
+  "section.services_page": {
+    title: "Services page",
+    text: "Describe each service you offer, what it includes and how it helps.",
+  },
+  "section.process": {
+    title: "How you work",
+    text: "The steps from first message to finished project.",
+  },
+  "section.faq": {
+    title: "Questions and answers",
+    text: "Answer the questions clients ask most, in your own words.",
+  },
+  "section.work_page": {
+    title: "Work page",
+    text: "The heading and filter labels for your list of projects.",
+  },
+  "section.project_page": {
+    title: "Project page",
+    text: "Labels and buttons shown on every project page.",
+  },
+  "section.contact_page": {
+    title: "Contact page",
+    text: "Your contact details and the enquiry form. Enquiries are emailed to your store email address.",
   },
   "section.promotional_banner": {
     title: "Offer banner",

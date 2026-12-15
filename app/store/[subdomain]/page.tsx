@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import { loadProjects } from "@/lib/portfolio/loadProjects";
 import ThemeRenderer from "@/components/themes/ThemeRenderer";
 import { sanitizeLiveMetadataDescription } from "@/lib/themes/liveHonestWords";
 
@@ -38,6 +39,8 @@ export default async function StorefrontPage(props: PageProps) {
 
   const themeToUse = config.themeConfig?.theme_code || "core";
 
+  const projects = access.isSiteMode ? await loadProjects(access.client, access.store.id) : [];
+
   return (
     <ThemeRenderer
       themeCode={themeToUse}
@@ -54,6 +57,7 @@ export default async function StorefrontPage(props: PageProps) {
       headerPages={headerPages}
       footerPages={footerPages}
       isSiteMode={access.isSiteMode}
+      projects={projects}
     />
   );
 }

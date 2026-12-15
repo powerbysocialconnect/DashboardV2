@@ -5,6 +5,7 @@ import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { isWishlistEnabled } from "@/lib/wishlist/enabled";
+import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
 import { hidesShopOverlays, isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import {
@@ -43,6 +44,8 @@ export interface ThemeLayoutProps {
   sectionOverrides?: any[];
   isPreview?: boolean;
   isSiteMode?: boolean;
+  /** Visible portfolio projects in the owner's order (website plans). */
+  projects?: ProjectSummary[];
   children?: React.ReactNode;
 }
 
@@ -60,6 +63,7 @@ export interface StorefrontContextValue {
   store: any;
   products: any[];
   categories: any[];
+  projects: ProjectSummary[];
   headerPages: NavPage[];
   footerPages: NavPage[];
   currency: string;
@@ -82,6 +86,8 @@ export interface StorefrontContextValue {
   /** Pro or Custom store whose owner turned on the checkout page: the bag goes to /checkout, not straight to Stripe. */
   checkoutPageActive?: boolean;
 }
+
+const NO_PROJECTS: ProjectSummary[] = [];
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
@@ -135,6 +141,7 @@ export function ThemeFrame({
   store,
   products = [],
   categories = [],
+  projects = NO_PROJECTS,
   headerPages = [],
   footerPages = [],
   settings = {},
@@ -223,6 +230,7 @@ export function ThemeFrame({
       store,
       products,
       categories,
+      projects,
       headerPages,
       footerPages,
       currency,
@@ -250,6 +258,7 @@ export function ThemeFrame({
       store,
       products,
       categories,
+      projects,
       headerPages,
       footerPages,
       currency,

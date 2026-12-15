@@ -21,6 +21,8 @@ export interface NavChild {
   href: string;
   /** Hidden for sites that have no shop (site mode). */
   commerceOnly?: boolean;
+  /** Shown only for sites without a shop (website plans). */
+  siteOnly?: boolean;
   /** Link only; never highlighted (used for hash links into a page). */
   noActive?: boolean;
 }
@@ -56,6 +58,7 @@ export const DASHBOARD_NAV: NavItem[] = [
     children: [
       { label: "Themes", href: "/dashboard/theme" },
       { label: "Pages", href: "/dashboard/pages" },
+      { label: "Projects", href: "/dashboard/projects", siteOnly: true },
       { label: "Menus", href: "/dashboard/navigation" },
     ],
   },
@@ -77,7 +80,7 @@ export const DASHBOARD_NAV: NavItem[] = [
 export function getNavTree(isSiteMode = false): NavItem[] {
   return DASHBOARD_NAV.filter((item) => !(isSiteMode && item.commerceOnly)).map((item) => ({
     ...item,
-    children: item.children?.filter((c) => !(isSiteMode && c.commerceOnly)),
+    children: item.children?.filter((c) => !(isSiteMode && c.commerceOnly) && !(!isSiteMode && c.siteOnly)),
   }));
 }
 

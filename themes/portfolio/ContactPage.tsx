@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { Photo, TwoTone, useSocials } from "./parts";
@@ -8,16 +8,36 @@ import { usePortfolio } from "./usePortfolio";
 
 /**
  * Sends to the owner's inbox through the storefront contact route.
- * The "What do you need?" choice is folded into the message text, so the route needs no change.
+ * "What do you need?": the owner's own choices (dashboard, read from the contact route) are sent as `need`.
+ * Without those, the theme's editable choices are folded into the message text.
  */
 function EnquiryForm() {
   const { content } = usePortfolio();
   const s = content.contact_page;
-  const needLabel = String(s.needLabel ?? "").trim();
-  const needOptions: string[] = (Array.isArray(s.needOptions) ? s.needOptions : [])
+  const { store, subdomain, isPreview } = useStorefront();
+  const [owned, setOwned] = useState<{ label: string; options: string[] } | null>(null);
+  useEffect(() => {
+    if (isPreview || !store?.id) return;
+    let cancelled = false;
+    fetch(`/api/storefront/contact?storeId=${encodeURIComponent(store.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const need = data?.need;
+        if (!cancelled && need && Array.isArray(need.options) && need.options.length > 0) {
+          setOwned({ label: String(need.label || ""), options: need.options.map(String) });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isPreview, store?.id]);
+  const themeNeedLabel = String(s.needLabel ?? "").trim();
+  const themeNeedOptions: string[] = (Array.isArray(s.needOptions) ? s.needOptions : [])
     .map((o: { label?: string }) => String(o?.label ?? "").trim())
     .filter(Boolean);
-  const { store, subdomain, isPreview } = useStorefront();
+  const needLabel = owned ? owned.label || themeNeedLabel : themeNeedLabel;
+  const needOptions = owned ? owned.options : themeNeedOptions;
   const [values, setValues] = useState({ name: "", email: "", need: "", message: "", website: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
@@ -43,9 +63,9 @@ function EnquiryForm() {
           subdomain,
           name: values.name,
           email: values.email,
-          // TODO(kai/portfolio-projects): after Sage passes it, send the choice as `need_option` (must match one of
-          // the owner's options, see loadContactNeed) instead of folding it into the message.
-          message: values.need ? `${needLabel}: ${values.need}\n\n${values.message}` : values.message,
+          // The owner's own choices go in `need`; the theme's own choices stay in the message text.
+          ...(owned && values.need ? { need: values.need } : {}),
+          message: !owned && values.need ? `${needLabel}: ${values.need}\n\n${values.message}` : values.message,
           website: values.website,
         }),
       });

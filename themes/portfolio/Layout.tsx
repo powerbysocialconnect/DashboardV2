@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { resolveContent } from "./content";
 import Footer from "./Footer";
@@ -33,6 +33,7 @@ function isDeep(colour: string) {
 function Site({ children }: { children?: React.ReactNode }) {
   const params = useParams<{ slug?: string; project?: string }>();
   const search = useSearchParams();
+  const pathname = usePathname() ?? "";
   const { isPreview, isEntry, hasPage } = usePortfolio();
   const { tokens } = useStorefront();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,10 +41,14 @@ function Site({ children }: { children?: React.ReactNode }) {
 
   // Theme pages are the store's own "about", "services", "work" and "contact" pages.
   // The preview has no real pages, so it picks one with ?pf=<page>.
-  const asked = (isPreview ? search?.get("pf") : params?.project ? "project" : params?.slug) as PageKey | undefined;
+  // /work with no owner page of its own has no slug, so its address says which page it is.
+  const workRoute = !params?.slug && !params?.project && /\/work\/?$/.test(pathname);
+  const asked = (isPreview ? search?.get("pf") : params?.project ? "project" : workRoute ? "work" : params?.slug) as
+    | PageKey
+    | undefined;
   const known = asked && PAGES.includes(asked) ? asked : null;
   // A plan's missing pages fall back to the page's own content.
-  const offered = known === "project" ? Boolean(isPreview) && !isEntry : known !== null && (!isEntry || hasPage(known));
+  const offered = known === "project" ? (Boolean(isPreview) ? !isEntry : Boolean(children)) : known !== null && (!isEntry || hasPage(known));
   const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";
 
   return (
@@ -62,7 +67,7 @@ function Site({ children }: { children?: React.ReactNode }) {
           {page === "about" ? <AboutPage /> : null}
           {page === "services" ? <ServicesPage /> : null}
           {page === "work" ? <WorkPage /> : null}
-          {page === "project" ? <ProjectPage slug={params?.project ?? search?.get("project") ?? undefined} /> : null}
+          {page === "project" ? children ?? <ProjectPage slug={params?.project ?? search?.get("project") ?? undefined} /> : null}
           {page === "contact" ? <ContactPage /> : null}
           {page === "other" ? children : null}
         </div>

@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { getPlan } from "@/lib/billing/plans";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import type { Content } from "./content";
 import { useProjects, type PortfolioProject } from "./projects";
 import { pageAvailable, type MenuKey } from "./menu";
@@ -23,9 +24,9 @@ export const ContentProvider = ContentContext.Provider;
 
 export function usePortfolio() {
   const content = useContext(ContentContext);
-  const { store, headerPages, footerPages, isPreview, isSiteMode } = useStorefront();
+  const { store, headerPages, footerPages, isPreview, isSiteMode, projects: owned } = useStorefront();
   const storeLink = useStoreLink();
-  const projects: PortfolioProject[] = useProjects(Boolean(isPreview));
+  const projects: PortfolioProject[] = useProjects(Boolean(isPreview), owned);
 
   const maxPages = getPlan(store?.current_plan_name).maxPages;
   /** Entry Website: 3 pages (Home, Work, Contact). Bigger plans show all six. */
@@ -44,10 +45,9 @@ export function usePortfolio() {
     return storeLink(value);
   };
 
-  // TODO(kai/portfolio-projects): once the /work/<project> route is wired and Sage has passed it, set this
-  // to `!isEntry` so Premium and above open real project pages. Until then no live card links to a route
-  // that does not exist: cards open the picture viewer on the Work page. The preview keeps the demo's pages.
-  const projectPages = Boolean(isPreview) && !isEntry;
+  // Project pages (/work/<project>) start above the Entry plan, the same rule the platform route uses.
+  // Entry cards open the picture viewer on the Work page instead, so no card links to a 404.
+  const projectPages = projectPagesAllowed(store?.current_plan_name, Boolean(isSiteMode));
   const projectLink = (project: PortfolioProject) =>
     projectPages ? storeLink(`/work/${project.slug}`) : storeLink(`/work#${project.slug}`);
 

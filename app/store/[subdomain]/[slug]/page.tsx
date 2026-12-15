@@ -5,6 +5,10 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
 import type { StorePage } from "@/types/database";
 import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
+import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
+import WorkView from "@/components/portfolio/WorkView";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
+import { loadProjects, projectCategories } from "@/lib/portfolio/loadProjects";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import {
   resolveNewsletterAllowed,
@@ -93,6 +97,12 @@ export default async function StorePageRoute(props: PageProps) {
 
   const page = pageData as StorePage;
 
+  // The "work" page of a website shows the owner's projects. Themes get them through the shell; a
+  // theme with no Work view of its own gets the default grid under the page.
+  const themeCode = config.themeConfig?.theme_code || "core";
+  const projects = access.isSiteMode && params.slug === "work" ? await loadProjects(supabase, store.id) : undefined;
+  const GridView = projects?.length && !THEME_PORTFOLIO_VIEWS[themeCode]?.Work ? WorkView : null;
+
   // Newsletter in saved page content follows the same plan lock as the homepage.
   const newsletterAllowed = await resolveNewsletterAllowed(store);
   const pageSectionsForPlan = newsletterAllowed
@@ -113,6 +123,7 @@ export default async function StorePageRoute(props: PageProps) {
       headerPages={headerPages}
       footerPages={footerPages}
       isSiteMode={access.isSiteMode}
+      projects={projects}
     >
       {/* Draft Preview Banner */}
       {!page.is_published && isPreview && (
@@ -123,6 +134,13 @@ export default async function StorePageRoute(props: PageProps) {
 
       {/* Page Sections */}
       <PageSectionsRenderer sections={pageSectionsForPlan} />
+      {GridView && projects && (
+        <GridView
+          projects={projects}
+          categories={projectCategories(projects)}
+          linked={projectPagesAllowed(store.current_plan_name, access.isSiteMode)}
+        />
+      )}
     </ThemeShell>
   );
 }

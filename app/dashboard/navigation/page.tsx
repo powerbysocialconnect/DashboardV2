@@ -178,7 +178,7 @@ export default function NavigationPage() {
       <header>
         <h1 className={ui.heading}>Menus</h1>
         <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-          The links at the top (Header) and bottom (Footer) of your {w.site}. {isSite ?"Pick a page or paste any web address." : "Pick a page, category or product, or paste any web address."}
+          The links at the top (Header) and bottom (Footer) of your {w.site}. {isSite ? "Pick a page or paste any web address." : "Pick a page, category or product, or paste any web address."}
         </p>
       </header>
 
@@ -422,7 +422,10 @@ function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange:
       if (!row) return;
       const to = Number(row.dataset.dragIndex);
       if (!Number.isInteger(to) || to === d.index) return;
-      onChangeRef.current(reorderItems(itemsRef.current, d.parent, d.index, to));
+      // update the ref now: a second move before the next render must reorder the new list
+      const next = reorderItems(itemsRef.current, d.parent, d.index, to);
+      itemsRef.current = next;
+      onChangeRef.current(next);
       d.index = to;
     };
     const end = () => {

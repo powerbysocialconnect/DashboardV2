@@ -10,7 +10,11 @@ import { useEffect, useState } from "react";
 export const SAVE_BAR_ATTR = "data-save-bar";
 
 /** Height in px of the save bar now covering the bottom of the screen, 0 if none. */
-export function measureSaveBarOffset(doc: Document = document, viewportHeight = window.innerHeight): number {
+export function measureSaveBarOffset(
+  doc: Document = document,
+  viewportHeight = window.innerHeight,
+  viewportWidth = window.innerWidth
+): number {
   let offset = 0;
   doc.querySelectorAll<HTMLElement>(`[${SAVE_BAR_ATTR}]`).forEach((el) => {
     if (el.hidden || el.closest("[hidden]")) return;
@@ -18,6 +22,8 @@ export function measureSaveBarOffset(doc: Document = document, viewportHeight = 
     if (rect.height <= 0) return;
     // only a bar that reaches the bottom edge (fixed or stuck) can sit under the button
     if (rect.bottom < viewportHeight - 4 || rect.top >= viewportHeight) return;
+    // a narrow bar on the left (editor side panel) never reaches the button on the right
+    if (rect.right < viewportWidth - 120) return;
     offset = Math.max(offset, Math.ceil(viewportHeight - rect.top));
   });
   return offset;

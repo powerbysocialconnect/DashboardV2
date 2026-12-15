@@ -242,6 +242,15 @@ export const PORTFOLIO_LIVE_RULES: Record<string, Record<string, Record<string, 
     },
     "emptyText": {
       "projects are on their way.": "Projects are on their way."
+    },
+    "closeLabel": {
+      "close": "Close"
+    },
+    "previousLabel": {
+      "previous picture": "Previous picture"
+    },
+    "nextLabel": {
+      "next picture": "Next picture"
     }
   },
   "project_page": {

@@ -269,6 +269,9 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "A closer look at the brands, packaging and campaigns I’ve designed."),
       text("filterAll", "Filter: show everything", "All work"),
       text("emptyText", "Shown when there are no projects", "Projects are on their way."),
+      text("closeLabel", "Picture viewer: close button (read by screen readers)", "Close"),
+      text("previousLabel", "Picture viewer: previous button (read by screen readers)", "Previous picture"),
+      text("nextLabel", "Picture viewer: next button (read by screen readers)", "Next picture"),
     ]),
     section("project_page", "Project page", [
       text("eyebrow", "Label before the category", "Work"),

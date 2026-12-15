@@ -3,13 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import Lightbox from "./Lightbox";
 import { ContactBox, Photo } from "./parts";
+import type { PortfolioProject } from "./projects";
 import { usePortfolio } from "./usePortfolio";
 
 export default function WorkPage() {
   const { content, projects, isEntry, projectLink } = usePortfolio();
   const s = content.work_page;
   const [filter, setFilter] = useState("");
+  const [open, setOpen] = useState<PortfolioProject | null>(null);
   const categories = Array.from(new Set(projects.map((p) => p.category).filter(Boolean)));
   const shown = filter ? projects.filter((p) => p.category === filter) : projects;
 
@@ -55,15 +58,33 @@ export default function WorkPage() {
                 </div>
               </>
             );
-            // Entry Website has no project pages: the card is the project.
+            // Entry Website has no project pages: the card opens the pictures in a lightbox.
             return isEntry ? (
-              <div key={project.slug} id={project.slug} className="work-card wp">{body}</div>
+              <button
+                key={project.slug}
+                type="button"
+                id={project.slug}
+                className="work-card wp work-card-btn"
+                aria-haspopup="dialog"
+                onClick={() => setOpen(project)}
+              >
+                {body}
+              </button>
             ) : (
               <Link key={project.slug} id={project.slug} className="work-card wp" href={projectLink(project)}>{body}</Link>
             );
           })}
         </div>
       </section>
+      {open ? (
+        <Lightbox
+          title={open.title}
+          caption={open.category}
+          images={open.gallery.length > 0 ? [open.cover, ...open.gallery] : [open.cover]}
+          labels={{ close: s.closeLabel, previous: s.previousLabel, next: s.nextLabel }}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
       <ContactBox />
     </>
   );

@@ -66,7 +66,7 @@ export function FirstVisitTour() {
       aria-modal="false"
       aria-label="Editor tour"
       data-testid="editor-tour"
-      className="fixed bottom-4 right-4 z-[60] w-[min(360px,calc(100vw-2rem))] rounded-xl border bg-background p-5 shadow-lg"
+      className="absolute bottom-4 left-1/2 z-[60] w-[min(360px,calc(100%-2rem))] -translate-x-1/2 rounded-xl border bg-background p-5 shadow-lg"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">

@@ -36,3 +36,12 @@ test("live website hides buttons with no http link; the editor preview keeps the
   assert.deepEqual(resolveSocialLinks({ hero: { instagram: "javascript:alert(1)", linkedin: "instagram.com/x" } }), []);
   assert.deepEqual(resolveSocialLinks({ hero: {}, footer: {}, saved: {}, isPreview: true }).map((s) => s.key), ["instagram", "linkedin"]);
 });
+
+test("Hero and Footer social link fields show social placeholders, not the shop link hint", () => {
+  for (const id of ["hero", "footer"]) {
+    const s = (theme.editableSections as any[]).find((x) => x.id === id);
+    const get = (key: string) => s.fields.find((f: any) => f.key === key);
+    assert.equal(get("instagramUrl").placeholder, "Paste your Instagram link, e.g. https://instagram.com/yourname");
+    assert.equal(get("linkedinUrl").placeholder, "Paste your LinkedIn link, e.g. https://linkedin.com/in/yourname");
+  }
+});

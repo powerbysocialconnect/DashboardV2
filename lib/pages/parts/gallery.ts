@@ -30,7 +30,7 @@ export function isSafeGalleryImageUrl(url: unknown): url is string {
   if (typeof url !== "string") return false;
   const trimmed = url.trim();
   if (!trimmed) return false;
-  return /^(\/|https:\/\/)/i.test(trimmed);
+  return /^(\/(?![\/\\])|https:\/\/)/i.test(trimmed);
 }
 
 function cleanPhotoId(value: unknown, fallbackIndex: number): string {

@@ -29,7 +29,7 @@ function cleanLogoItem(raw: unknown, index: number): LogoStripItem | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const rawImg = cleanText(r.image_url, 2000).trim();
-  const image_url = /^(\/|https:\/\/)/i.test(rawImg) ? rawImg : "";
+  const image_url = /^(\/(?![\/\\])|https:\/\/)/i.test(rawImg) ? rawImg : "";
   const rawLink = cleanText(r.link, 2000).trim();
   const link = isSafeLinkUrl(rawLink) ? rawLink : "";
   const id = typeof r.id === "string" && r.id.trim() ? r.id.slice(0, 60) : `logo_${index}`;

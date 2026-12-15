@@ -74,8 +74,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AddPageDialog } from "./AddPageDialog";
-import { OwnerPagePanel } from "./OwnerPagePanel";
-import { normalizeOwnerPageRow, ownerPageTabs, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
+import { OwnerPagePanel, type OwnerPagePanelHandle } from "./OwnerPagePanel";
+import { normalizeOwnerPageRow, ownerPageTabs, themeOwnAddresses, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
 
 import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
@@ -225,7 +225,20 @@ export function ThemeEditor({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useUnsavedChangesWarning(dirty);
+  // Edits to an owner page (Save page) are kept apart from the theme draft, so they get their own guard.
+  const [ownerDirty, setOwnerDirty] = useState(false);
+  const ownerPanelRef = useRef<OwnerPagePanelHandle>(null);
+  const [pendingLeave, setPendingLeave] = useState<{ run: () => void; kind: "switch" | "publish" } | null>(null);
+  const [leaveSaving, setLeaveSaving] = useState(false);
+  useUnsavedChangesWarning(dirty || ownerDirty);
+  /** Runs `run` now, or asks first when the open page has edits that are not saved. */
+  function guardOwnerEdits(run: () => void, kind: "switch" | "publish" = "switch") {
+    if (ownerDirty) {
+      setPendingLeave({ run, kind });
+      return;
+    }
+    run();
+  }
 
   const [storeName, setStoreName] = useState(initialStoreName || "");
   const [subdomain, setSubdomain] = useState<string>("");
@@ -532,10 +545,10 @@ export function ThemeEditor({
 
   // The theme's own page addresses; an owner page never takes one of these tabs.
   const themePageSlugs = useMemo(
-    () => [...pageTabs.map((p) => (p.key === "home" ? "" : String(p.key))), "about", "services", "work", "contact", "product", "cart"],
+    () => themeOwnAddresses(pageTabs.map((p) => String(p.key))),
     [pageTabs]
   );
-  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs), [ownerPages, themePageSlugs]);
+  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home")), [ownerPages, themePageSlugs]);
   const activeOwnerPage = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId) ?? null : null;
 
   const loadOwnerPages = useCallback(async () => {
@@ -825,6 +838,11 @@ export function ThemeEditor({
   function handleSaveClick() {
     // After a failed load the draft is only the default theme, so saving could overwrite the store.
     if (loadFailed || loading) return;
+    guardOwnerEdits(publishAfterGuard, "publish");
+  }
+
+  function publishAfterGuard() {
+    if (loadFailed || loading) return;
     if (savedThemeCode && themeCode !== savedThemeCode) {
       setConfirmThemeSwitchOpen(true);
       return;
@@ -1071,11 +1089,13 @@ export function ThemeEditor({
                   type="button"
                   role="tab"
                   aria-selected={editorPage === key && !activeOwnerPage}
-                  onClick={() => {
-                    setEditorPage(key);
-                    setOwnerPageId(null);
-                    setSelectedSectionId(null);
-                  }}
+                  onClick={() =>
+                    guardOwnerEdits(() => {
+                      setEditorPage(key);
+                      setOwnerPageId(null);
+                      setSelectedSectionId(null);
+                    })
+                  }
                   className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[13px] ${
                     editorPage === key && !activeOwnerPage
                       ? "bg-secondary font-semibold text-foreground"
@@ -1093,27 +1113,30 @@ export function ThemeEditor({
                   role="tab"
                   aria-selected={ownerPageId === tab.id}
                   data-testid={`owner-page-tab-${tab.slug}`}
-                  onClick={() => {
-                    setOwnerPageId(tab.id);
-                    setSelectedSectionId(null);
-                    setMobilePane("settings");
-                  }}
-                  title={tab.label}
+                  onClick={() =>
+                    guardOwnerEdits(() => {
+                      setOwnerPageId(tab.id);
+                      setSelectedSectionId(null);
+                      setMobilePane("settings");
+                    })
+                  }
+                  title={tab.hidden ? `${tab.label} (hidden from visitors)` : tab.label}
                   className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[13px] ${
                     ownerPageId === tab.id
                       ? "bg-secondary font-semibold text-foreground"
                       : "text-foreground/80 hover:bg-muted/60"
                   }`}
                 >
-                  <FileText className="h-4 w-4" />
+                  {tab.hidden ? <EyeOff className="h-4 w-4" aria-hidden /> : <FileText className="h-4 w-4" aria-hidden />}
                   <span className="max-w-full truncate">{tab.label}</span>
+                  {tab.hidden && <span className="sr-only">(hidden from visitors)</span>}
                 </button>
               ))}
             </div>
             <button
               type="button"
               data-testid="add-page-button"
-              onClick={() => setAddPageOpen(true)}
+              onClick={() => guardOwnerEdits(() => setAddPageOpen(true))}
               className="-mt-1.5 mb-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed text-[13px] font-medium text-foreground/80 hover:bg-muted/60 hover:text-foreground"
             >
               <Plus className="h-4 w-4" />
@@ -1136,11 +1159,13 @@ export function ThemeEditor({
             >
               <button
                 type="button"
-                onClick={() => {
-                  setOwnerPageId(null);
-                  setSelectedSectionId(null);
-                  setMobilePane("settings");
-                }}
+                onClick={() =>
+                  guardOwnerEdits(() => {
+                    setOwnerPageId(null);
+                    setSelectedSectionId(null);
+                    setMobilePane("settings");
+                  })
+                }
                 className={`flex h-full min-w-0 flex-1 items-center gap-2.5 px-3 text-left text-sm ${
                   selectedSectionId === null ? "font-semibold" : "font-medium"
                 }`}
@@ -1189,11 +1214,13 @@ export function ThemeEditor({
                         >
                           <button
                             type="button"
-                            onClick={() => {
-                              setOwnerPageId(null);
-                              setSelectedSectionId(section.id);
-                              setMobilePane("settings");
-                            }}
+                            onClick={() =>
+                              guardOwnerEdits(() => {
+                                setOwnerPageId(null);
+                                setSelectedSectionId(section.id);
+                                setMobilePane("settings");
+                              })
+                            }
                             title={section.label}
                             className={`flex min-h-9 min-w-0 flex-1 items-center py-1.5 pl-2.5 pr-1 text-left text-sm ${
                               isSelected ? "font-semibold" : ""
@@ -1326,12 +1353,14 @@ export function ThemeEditor({
 
           {/* Right: settings for the one part you picked */}
           <aside
-            className={`w-full shrink-0 overflow-y-auto border-t p-4 lg:block lg:w-[380px] lg:border-l lg:border-t-0 ${
+            className={`w-full shrink-0 border-t p-4 lg:block lg:w-[380px] lg:overflow-y-auto lg:border-l lg:border-t-0 ${
               mobilePane === "settings" ? "block" : "hidden"
             }`}
           >
             {activeOwnerPage ? (
               <OwnerPagePanel
+                ref={ownerPanelRef}
+                onDirtyChange={setOwnerDirty}
                 storeId={storeId}
                 page={activeOwnerPage}
                 pageChoices={ownerPages.map((p) => ({ slug: p.slug, title: p.title }))}
@@ -1339,11 +1368,13 @@ export function ThemeEditor({
                   setOwnerPages((list) => list.map((p) => (p.id === page.id ? { ...p, ...normalizeOwnerPageRow(page) } : p)));
                   setPreviewNonce((n) => n + 1);
                 }}
-                onDeleted={(id) => {
+                onDeleted={(id, menuNote) => {
                   setOwnerPages((list) => list.filter((p) => p.id !== id));
                   setOwnerPageId(null);
+                  setOwnerDirty(false);
                   setMobilePane("parts");
-                  toast.success("Page deleted.");
+                  if (menuNote) toast.error(`Page deleted, but its menu link is still there. ${menuNote}`);
+                  else toast.success("Page deleted. Its menu link was removed too.");
                 }}
               />
             ) : activeSection ? (
@@ -1452,10 +1483,85 @@ export function ThemeEditor({
           </aside>
         </div>
 
+        <AlertDialog
+          open={pendingLeave !== null}
+          onOpenChange={(o) => {
+            if (!o && !leaveSaving) setPendingLeave(null);
+          }}
+        >
+          <AlertDialogContent data-testid="owner-page-unsaved-dialog">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Unsaved changes on “{activeOwnerPage?.title ?? "this page"}”</AlertDialogTitle>
+              <AlertDialogDescription>
+                {pendingLeave?.kind === "publish"
+                  ? "Publish changes does not include edits to your own pages. They are saved with Save page, and they are not saved yet."
+                  : "Your edits to this page are not saved yet. If you leave now, they are lost."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={leaveSaving}>Keep editing</AlertDialogCancel>
+              {pendingLeave?.kind === "publish" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={leaveSaving}
+                  onClick={() => {
+                    const run = pendingLeave.run;
+                    // The page edits stay as they are, still unsaved. Only the theme goes out.
+                    setPendingLeave(null);
+                    run();
+                  }}
+                >
+                  Publish without them
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={leaveSaving}
+                  data-testid="owner-page-discard"
+                  onClick={() => {
+                    const run = pendingLeave?.run;
+                    ownerPanelRef.current?.discard();
+                    setOwnerDirty(false);
+                    setPendingLeave(null);
+                    run?.();
+                  }}
+                >
+                  Discard changes
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={leaveSaving}
+                data-testid="owner-page-save-and-continue"
+                onClick={async () => {
+                  const run = pendingLeave?.run;
+                  setLeaveSaving(true);
+                  const ok = (await ownerPanelRef.current?.save()) === true;
+                  setLeaveSaving(false);
+                  if (!ok) {
+                    // The panel shows the reason. Stay here so nothing is lost.
+                    setPendingLeave(null);
+                    return;
+                  }
+                  setOwnerDirty(false);
+                  setPendingLeave(null);
+                  run?.();
+                }}
+              >
+                {leaveSaving ? "Saving…" : "Save page and continue"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <AddPageDialog
           open={addPageOpen}
           onOpenChange={setAddPageOpen}
           storeId={storeId}
+          blockedSlugs={themePageSlugs}
+          siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"}
           onCreated={(page, menuNote) => {
             setOwnerPages((list) => [...list.filter((p) => p.id !== page.id), normalizeOwnerPageRow(page)]);
             setOwnerPageId(page.id);

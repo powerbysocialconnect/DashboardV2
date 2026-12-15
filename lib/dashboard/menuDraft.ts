@@ -66,3 +66,30 @@ export function itemsToPayload(items: DraftItem[]): StoreMenuItemInput[] {
     })),
   }));
 }
+
+/**
+ * Take every link to one page out of a menu and change nothing else. A top-level link that had a
+ * dropdown hands its dropdown links up, in place, so no other link is lost. `removed` counts the
+ * links taken out (0 means the menu does not use the page).
+ */
+export function removePageFromDraft(items: DraftItem[], pageId: string): { items: DraftItem[]; removed: number } {
+  const isLink = (i: DraftItem) => i.linkType === "page" && i.targetId === pageId;
+  let removed = 0;
+  const out: DraftItem[] = [];
+  for (const top of items) {
+    const keptKids = (top.children || []).filter((c) => {
+      if (isLink(c)) {
+        removed += 1;
+        return false;
+      }
+      return true;
+    });
+    if (isLink(top)) {
+      removed += 1;
+      for (const kid of keptKids) out.push({ ...kid, children: [] });
+      continue;
+    }
+    out.push({ ...top, children: keptKids });
+  }
+  return { items: out, removed };
+}

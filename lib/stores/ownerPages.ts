@@ -180,6 +180,8 @@ export async function createOwnerPage(
     showInHeader?: boolean;
     showInFooter?: boolean;
     isPublished?: boolean;
+    /** Addresses the theme's own pages use. A new page there would never show, so it is refused. */
+    blockedSlugs?: readonly string[];
   }
 ): Promise<
   | { ok: true; page: any }
@@ -201,6 +203,16 @@ export async function createOwnerPage(
   const slugRes = normalizePageSlug(opts.slug);
   if (!slugRes.ok) {
     return { ok: false, status: 400, error: slugRes.error };
+  }
+
+  if (opts.blockedSlugs?.includes(slugRes.slug)) {
+    return {
+      ok: false,
+      status: 400,
+      code: "theme_address",
+      error:
+        "This web address is already used by one of your theme's own pages, so a new page there would never show. Choose another address.",
+    };
   }
 
   const { count } = await admin
@@ -248,6 +260,10 @@ export async function createOwnerPage(
     .single();
 
   if (error) {
+    // A double click can pass the check above twice; the database's unique (store_id, slug) stops the second.
+    if ((error as { code?: string }).code === "23505") {
+      return { ok: false, status: 409, error: `A page with slug "${slugRes.slug}" already exists.` };
+    }
     return { ok: false, status: 500, error: error.message };
   }
 

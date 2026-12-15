@@ -1,3 +1,6 @@
+import type { StoreMenuItem, StoreMenuItemInput } from "@/lib/menus/types";
+import { itemsToPayload, removePageFromDraft, toDraft } from "@/lib/dashboard/menuDraft";
+
 /**
  * Menu helpers for the owner dashboard.
  *
@@ -127,4 +130,47 @@ export async function addPageToMenu(
   } catch {
     return { ok: false, via: "menus", error: couldNot };
   }
+}
+
+export interface MenuCleanupStep {
+  menuId: string;
+  title: string;
+  location: "header" | "footer" | "custom";
+  items: StoreMenuItemInput[];
+}
+
+/**
+ * Work out, before a page is deleted, how each menu looks without its links. Nothing is changed
+ * here. Returns null when the menus could not be read (the caller then says so honestly).
+ */
+export async function planMenuCleanup(storeId: string, pageId: string): Promise<MenuCleanupStep[] | null> {
+  const menus = await fetchMenus(storeId);
+  if (!menus) return null;
+  const steps: MenuCleanupStep[] = [];
+  for (const menu of menus) {
+    const draft = toDraft((menu.items ?? []) as unknown as StoreMenuItem[]);
+    const { items, removed } = removePageFromDraft(draft, pageId);
+    if (removed > 0) steps.push({ menuId: menu.id, title: menu.title, location: menu.location, items: itemsToPayload(items) });
+  }
+  return steps;
+}
+
+/** Save each planned menu through the existing menu update (PUT replaces the whole list). */
+export async function applyMenuCleanup(storeId: string, steps: MenuCleanupStep[]): Promise<{ ok: boolean; error?: string }> {
+  for (const step of steps) {
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/menus/${step.menuId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: step.title, location: step.location, items: step.items }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        return { ok: false, error: (json as { error?: string })?.error || `We could not update the ${step.title}.` };
+      }
+    } catch {
+      return { ok: false, error: `We could not reach the server to update the ${step.title}.` };
+    }
+  }
+  return { ok: true };
 }

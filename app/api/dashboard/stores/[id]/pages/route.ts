@@ -6,6 +6,8 @@ import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
 import { checkPageLimit, createOwnerPage, listOwnerPages } from "@/lib/stores/ownerPages";
 import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
+import { getThemeByCode } from "@/lib/themes/registry.generated";
+import { themeOwnAddresses } from "@/lib/themes/ownerPageStarts";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -98,7 +100,17 @@ export async function POST(
       sections = checked.parts;
     }
 
+    // The store's theme uses some web addresses for its own pages; a new page there would never show.
+    const { data: themeRow } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    const themeDef = themeRow?.theme_code ? getThemeByCode(themeRow.theme_code) : undefined;
+    const blockedSlugs = themeOwnAddresses((themeDef?.editorPages ?? []).map((p) => String(p.key)));
+
     const result = await createOwnerPage(admin, {
+      blockedSlugs,
       storeId,
       planSlug: entitlements.planSlug,
       title: String(body?.title || ""),

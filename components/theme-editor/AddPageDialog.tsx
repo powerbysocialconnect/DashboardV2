@@ -15,6 +15,7 @@ import {
   createPageBody,
   suggestedSlug,
   type OwnerPageRow,
+  type SiteWord,
   type PageStartKind,
 } from "@/lib/themes/ownerPageStarts";
 
@@ -27,11 +28,17 @@ export function AddPageDialog({
   open,
   onOpenChange,
   storeId,
+  blockedSlugs,
+  siteWord = "site",
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeId: string;
+  /** Web addresses the theme's own pages use; a new page cannot take one. */
+  blockedSlugs?: readonly string[];
+  /** "website", "store" or "site" (type unknown), for plain messages. */
+  siteWord?: SiteWord;
   /** Called once the page exists. `menuNote` is set when the page was made but the menu link failed. */
   onCreated: (page: OwnerPageRow, menuNote: string | null) => void;
 }) {
@@ -58,7 +65,7 @@ export function AddPageDialog({
     e.preventDefault();
     if (busy) return;
     const input = { name, slug, start, addToMenu };
-    const formError = addPageFormError(input);
+    const formError = addPageFormError(input, blockedSlugs);
     if (formError) {
       setError(formError);
       return;
@@ -80,7 +87,7 @@ export function AddPageDialog({
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.page?.id) {
       setBusy(false);
-      setError(addPageErrorMessage({ status: res.status, json }));
+      setError(addPageErrorMessage({ status: res.status, json }, siteWord));
       return;
     }
     const page = json.page as OwnerPageRow;
@@ -100,7 +107,9 @@ export function AddPageDialog({
         <form onSubmit={submit} className="space-y-4" noValidate>
           <DialogHeader>
             <DialogTitle>Add a page</DialogTitle>
-            <DialogDescription>It opens here straight away, with sample content for you to replace.</DialogDescription>
+            <DialogDescription>
+              It opens here straight away, with sample content for you to replace. Only you can see it until you show it to visitors.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-1.5">
@@ -162,6 +171,9 @@ export function AddPageDialog({
               Add to menu
             </Label>
           </div>
+          {addToMenu && (
+            <p className="-mt-2 text-[11px] text-muted-foreground">The link appears in your menu once you show the page to visitors.</p>
+          )}
 
           {error && (
             <p

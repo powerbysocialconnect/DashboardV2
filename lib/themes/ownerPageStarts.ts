@@ -73,7 +73,7 @@ export function startingParts(kind: PageStartKind, name: string): PageSection[] 
       titlePart(title, "A short line that says what this page is about."),
       textPart([
         "This is sample text. Click it and write about your business, your story or the thing you want visitors to know.",
-        "Add a second paragraph, a list or a link. You can also add pictures, buttons and more parts from the page editor.",
+        "Add a second paragraph, a list or a link. Use the Add to this page buttons below to add pictures, buttons and more parts.",
       ]),
     ];
   }
@@ -94,12 +94,36 @@ export interface AddPageInput {
   addToMenu: boolean;
 }
 
+/** What to call the owner's site in a message: "website", "store", or "site" when the type is not known. */
+export type SiteWord = "website" | "store" | "site";
+
+/** The web addresses a theme's own pages already use ("home" and the page tabs, plus the fixed ones). */
+const FIXED_THEME_ADDRESSES = ["about", "services", "work", "contact", "product", "cart"] as const;
+export function themeOwnAddresses(pageKeys: readonly string[] = []): string[] {
+  const all = ["", "home", ...pageKeys.map((k) => (k === "home" ? "" : String(k))), ...FIXED_THEME_ADDRESSES];
+  return Array.from(new Set(all));
+}
+
+/** Plain message for a web address that one of the theme's own pages already uses. */
+export const THEME_ADDRESS_MESSAGE =
+  "This web address is already used by one of your theme's own pages, so a new page there would never show. Choose another address.";
+
+/** True when the address is one the theme's own pages use. */
+export function isThemeAddress(slug: string, blocked: readonly string[] | undefined): boolean {
+  const clean = slug.trim().toLowerCase().replace(/^\/+/, "");
+  return Boolean(blocked && blocked.includes(clean));
+}
+
 /** Why a form cannot be sent yet, in plain words, or null when it can. */
-export function addPageFormError(input: Pick<AddPageInput, "name" | "slug">): string | null {
+export function addPageFormError(
+  input: Pick<AddPageInput, "name" | "slug">,
+  blockedSlugs?: readonly string[]
+): string | null {
   if (!input.name.trim()) return "Give your page a name.";
   const slug = input.slug.trim().toLowerCase();
   if (!slug) return "The web address is empty. Use letters or numbers.";
   if (!/^[a-z0-9-]+$/.test(slug)) return "The web address can only use lowercase letters, numbers and hyphens.";
+  if (isThemeAddress(slug, blockedSlugs)) return THEME_ADDRESS_MESSAGE;
   return null;
 }
 
@@ -114,13 +138,15 @@ export function createPageBody(input: AddPageInput) {
     sections: startingParts(input.start, input.name),
     show_in_header: false,
     show_in_footer: false,
-    is_published: true,
+    // Hidden until the owner shows it: visitors never see sample text.
+    is_published: false,
   };
 }
 
 /** Plain words for a failed create. Nothing here says "created". */
 export function addPageErrorMessage(
-  result: { status: number; json?: { error?: string; code?: string } | null } | { networkFailed: true }
+  result: { status: number; json?: { error?: string; code?: string } | null } | { networkFailed: true },
+  site: SiteWord = "site"
 ): string {
   if ("networkFailed" in result) {
     return "We could not reach the server, so the page was not created. Check your connection and try again.";
@@ -130,7 +156,7 @@ export function addPageErrorMessage(
     return json.error || "Your plan has reached its page limit. Upgrade your plan to add more pages.";
   }
   if (status === 409) return "Another page already uses this web address. Change the address and try again.";
-  if (status === 401 || status === 403) return "You are not allowed to add pages to this store. Sign in again and retry.";
+  if (status === 401 || status === 403) return `You are not allowed to add pages to this ${site}. Sign in again and retry.`;
   return json?.error || "We could not create this page. Nothing was added.";
 }
 
@@ -148,7 +174,7 @@ export function ownerPageTabs(pages: OwnerPageRow[] | null | undefined, themePag
   const taken = new Set(themePageSlugs);
   return (pages ?? [])
     .filter((p) => p && p.id && p.slug && !taken.has(String(p.slug)))
-    .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug) }));
+    .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug), hidden: p.is_published === false }));
 }
 
 /**

@@ -5,7 +5,7 @@ import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { isWishlistEnabled } from "@/lib/wishlist/enabled";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { hidesShopOverlays, isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import {
   resolveCartDrawerConfig,
@@ -175,6 +175,7 @@ export function ThemeFrame({
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
+  const noShopOverlays = hidesShopOverlays(isSiteMode, themeDef);
 
   const honestProps = useMemo(
     () =>
@@ -310,11 +311,11 @@ export function ThemeFrame({
                 <HeaderComponent />
               </EditorSectionMarker>
             ) : null}
-            {!isSiteMode &&
+            {!noShopOverlays &&
               cartDrawerConfig.cartType !== "page" &&
               (CartDrawerComponent ? <CartDrawerComponent /> : <CartDrawer />)}
-            {!isSiteMode && (SearchPanelComponent ? <SearchPanelComponent /> : <SearchOverlay />)}
-            <NavSidebar />
+            {!noShopOverlays && (SearchPanelComponent ? <SearchPanelComponent /> : <SearchOverlay />)}
+            {!themeDef?.websiteOnly ? <NavSidebar /> : null}
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? (
               <EditorSectionMarker sectionId="footer" isPreview={isPreview}>

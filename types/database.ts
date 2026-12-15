@@ -531,7 +531,9 @@ export type PageSectionType =
   | "cta_banner"
   | "testimonials"
   | "spacer"
-  | "title";
+  | "title"
+  | "logo_strip"
+  | "numbers_bar";
 
 export interface PageSection {
   id: string;
@@ -576,6 +578,14 @@ export interface PageSection {
   title_subtitle?: string;
   title_align?: "left" | "center";
   title_level?: "h1" | "h2";
+  // Logo strip
+  logo_label?: string;
+  logo_layout?: "row" | "scroll";
+  logo_grayscale?: boolean;
+  logos?: { id: string; name: string; image_url: string; link: string }[];
+  // Numbers bar
+  numbers_count_up?: boolean;
+  numbers?: { id: string; value: string; label: string }[];
 }
 
 export interface StorePage {

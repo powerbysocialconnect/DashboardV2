@@ -25,6 +25,8 @@ import {
   TextSection,
 } from "./page_blocks/index";
 import { TitleSection } from "./page_blocks/TitleSection";
+import { LogoStripSection } from "./page_blocks/LogoStripSection";
+import { NumbersBarSection } from "./page_blocks/NumbersBarSection";
 
 export function SectionRenderer({
   section,
@@ -112,6 +114,12 @@ export function SectionRenderer({
       break;
     case "title":
       content = <TitleSection section={section as PageSection} />;
+      break;
+    case "logo_strip":
+      content = <LogoStripSection section={section as PageSection} />;
+      break;
+    case "numbers_bar":
+      content = <NumbersBarSection section={section as PageSection} />;
       break;
     case "header":
     case "footer":

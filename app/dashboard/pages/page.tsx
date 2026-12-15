@@ -124,7 +124,7 @@ export default function OwnerPagesPage() {
         <div>
           <h1 className={ui.heading}>Pages</h1>
           <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-            Pages like About us, Contact or Delivery. Add a page, then put it in your menu so visitors can find it.
+            Pages like {siteMode ? "About me, My work or Contact" : "About us, Contact or Delivery"}. Add a page, then put it in your menu so visitors can find it.
           </p>
         </div>
         {!loading && addButton}

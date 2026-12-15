@@ -200,3 +200,36 @@ test("/work and /work/[project] gate on pageIsVisible so draft or missing work p
   assert.match(slugSrc, /applyPageVisibility\(query, isPreview\)/);
   assert.match(slugSrc, /notFound\(\)/);
 });
+
+test("portfolio editor page mapping: Contact box omitted on Contact, Project page previews project without arrows, Services fields scoped, Contact box last", async () => {
+  const { filterSectionFieldsForPage, isSectionReorderable } = await import("@/lib/themes/sectionOrder");
+  const byId = new Map(theme.editableSections.map((s) => [s.id, s]));
+
+  // 2a: Contact box is not on the Contact tab (ContactPage renders no ContactBox).
+  const cta = byId.get("cta")!;
+  assert.ok(!(cta.pages ?? ["home"]).includes("contact"));
+
+  // 2b: Project page opens the project preview and cannot be reordered.
+  const projectPage = byId.get("project_page")!;
+  assert.equal(projectPage.previewPage, "project");
+  assert.equal(projectPage.reorderable, false);
+  assert.equal(isSectionReorderable(projectPage), false);
+
+  // 2c: Services hides Home-only fields on the Services tab and Services-only item text on Home.
+  const services = byId.get("services")!;
+  const onServices = filterSectionFieldsForPage(services, "services");
+  assert.deepEqual(onServices.fields.map((f) => f.key), ["items"]);
+  assert.deepEqual(onServices.fields[0].itemFields?.map((f) => f.key), ["title", "detail", "tags"]);
+  const onHome = filterSectionFieldsForPage(services, "home");
+  assert.deepEqual(onHome.fields.map((f) => f.key), ["eyebrow", "title", "items"]);
+  assert.deepEqual(onHome.fields[2].itemFields?.map((f) => f.key), ["title", "text", "tags"]);
+
+  // 2d: Contact box is listed last on Home, About, Services and Work tabs.
+  for (const page of ["home", "about", "services", "work"] as const) {
+    const pageBody = theme.editableSections
+      .filter((s) => s.id !== "announcement_bar" && s.id !== "header" && s.id !== "footer")
+      .filter((s) => (s.pages ?? ["home"]).includes(page))
+      .map((s) => s.id);
+    assert.equal(pageBody[pageBody.length - 1], "cta", `${page} tab should end with cta`);
+  }
+});

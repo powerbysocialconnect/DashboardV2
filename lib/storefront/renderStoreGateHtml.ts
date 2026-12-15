@@ -36,6 +36,35 @@ const GATE_COPY: Record<
   },
 };
 
+/** Website (site-mode) copy: visitors, not shoppers; no orders. */
+const WEBSITE_GATE_COPY: typeof GATE_COPY = {
+  disabled: {
+    title: "Website Unavailable | PixeoCommerce",
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  suspended_unpaid: {
+    // Intentionally identical to disabled: never expose unpaid status publicly
+    title: "Website Unavailable | PixeoCommerce",
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  paused_full: {
+    title: "Back Soon | PixeoCommerce",
+    pill: "BACK SOON",
+    heading: "This website is taking a short break",
+    body: "We\u2019re making a few updates behind the scenes. Please check back soon.",
+  },
+  trashed: {
+    title: "Website Closed | PixeoCommerce",
+    pill: "WEBSITE CLOSED",
+    heading: "This website has closed",
+    body: "This website is no longer online.",
+  },
+};
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -48,10 +77,12 @@ function escapeHtml(text: string): string {
 export function renderStoreGateHtml(opts: {
   state?: StoreGateState;
   publicNoticeCopy?: string | null;
+  isWebsite?: boolean;
 }): string {
   const state: StoreGateState =
     opts.state && opts.state in GATE_COPY ? opts.state : "disabled";
-  const copy = GATE_COPY[state];
+  const copy = (opts.isWebsite ? WEBSITE_GATE_COPY : GATE_COPY)[state];
+  const site = opts.isWebsite ? "website" : "store";
   const rawBody =
     state === "paused_full" && opts.publicNoticeCopy?.trim()
       ? opts.publicNoticeCopy.trim()
@@ -232,8 +263,8 @@ export function renderStoreGateHtml(opts: {
       <p class="subtext">${escapeHtml(rawBody)}</p>
       <hr />
       <div>
-        <p class="owner-label">Store owner?</p>
-        <a href="https://dashboard.pixeocommerce.com/login" class="owner-link">Sign in to manage your store</a>
+        <p class="owner-label">${opts.isWebsite ? "Website owner?" : "Store owner?"}</p>
+        <a href="https://dashboard.pixeocommerce.com/login" class="owner-link">Sign in to manage your ${site}</a>
       </div>
     </div>
   </main>

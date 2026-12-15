@@ -42,3 +42,42 @@ test("menu: a website shows Website and Website details, a shop keeps Online Sto
   assert.ok(childLabels(getNavTree(false)).includes("Store details"));
   assert.ok(!flattenNav(true).some((l) => /store/i.test(l.label)));
 });
+
+test("welcome email: one email, words and steps picked by the site's mode", async () => {
+  const { renderWelcome } = await import("@/lib/email/render");
+  const base = { storeName: "Ana", dashboardUrl: "https://dashboard.example.com/dashboard", storefrontUrl: "https://ana.example.com" };
+  const site = renderWelcome({ ...base, isWebsite: true });
+  const shop = renderWelcome({ ...base, isWebsite: false });
+
+  assert.equal(site.subject, "Your PixeoCommerce website is ready");
+  assert.match(site.html, /Your website is ready/);
+  assert.match(site.text, /View website: https:\/\/ana\.example\.com/);
+  for (const out of [site.subject, site.html, site.text]) {
+    assert.doesNotMatch(out, /\bstores?\b|storefront|shipping|Stripe|product/i);
+  }
+
+  assert.equal(shop.subject, "Your PixeoCommerce store is ready");
+  assert.match(shop.text, /Visit store: /);
+  assert.match(shop.text, /Set up shipping/);
+  assert.match(shop.text, /Connect payments/);
+  assert.equal(renderWelcome(base).subject, shop.subject);
+});
+
+test("gate page: website and store wording, same page", async () => {
+  const { renderStoreGateHtml } = await import("@/lib/storefront/renderStoreGateHtml");
+  for (const state of ["disabled", "suspended_unpaid", "paused_full", "trashed"] as const) {
+    const site = renderStoreGateHtml({ state, isWebsite: true });
+    assert.doesNotMatch(site, /\bstores?\b|storefront|shop/i, state);
+    assert.match(site, /Website owner\?/);
+    assert.match(renderStoreGateHtml({ state }), /Store owner\?/);
+  }
+});
+
+test("send.ts and gate route pass the site's mode", async () => {
+  const fs = await import("node:fs");
+  const send = fs.readFileSync("lib/email/send.ts", "utf8");
+  assert.match(send, /isWebsite: Boolean\(isWebsite\)/);
+  assert.match(send, /isSiteModeStore\(store\) \? "Your website" : "Your store"/);
+  const route = fs.readFileSync("app/store-gate/[subdomain]/route.ts", "utf8");
+  assert.match(route, /isWebsite: await lookupIsWebsite\(subdomain\)/);
+});

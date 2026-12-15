@@ -47,7 +47,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { getContentSchema } from "@/lib/custom-storefront/registry";
-import { getPlan } from "@/lib/billing/plans";
+import { getPlan, isRecognizedPlanName } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -251,17 +251,20 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight">{w.Site} details</h1>
           <p className="text-muted-foreground">
-            Your {w.site} description, currency, contact details and how customers pay you
+            {siteMode
+              ? "Your website description, contact details and brand"
+              : "Your store description, currency, contact details and how customers pay you"}
           </p>
         </div>
         <Button
           type="button"
           onClick={handleSave}
           disabled={saving}
+          className="w-full shrink-0 sm:w-auto"
         >
           {saved ? (
             <>
@@ -361,7 +364,7 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle>Plan &amp; usage</CardTitle>
             <CardDescription>
-              {store.current_plan_name ? `You're on ${store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
+              {store.current_plan_name ? `You're on ${isRecognizedPlanName(store.current_plan_name) ? getPlan(store.current_plan_name).displayName : store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -407,6 +410,8 @@ export default function SettingsPage() {
             />
           </div>
 
+          {/* A website sells nothing, so currency does nothing there. The saved value is kept. */}
+          {!siteMode && (
           <div className="space-y-2">
             <Label htmlFor="currency">Currency</Label>
             <Select
@@ -428,6 +433,7 @@ export default function SettingsPage() {
               </SelectContent>
             </Select>
           </div>
+          )}
         </CardContent>
       </Card>
 

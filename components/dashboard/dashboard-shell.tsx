@@ -347,7 +347,7 @@ export default function DashboardShell({
                 {storeNameProp || (isSiteMode ? "My website" : "My Store")}
               </span>
               <span className="block text-sm text-[#A8A29E]">
-                Merchant Dashboard
+                {isSiteMode ? "Website dashboard" : "Merchant Dashboard"}
               </span>
             </div>
           </div>

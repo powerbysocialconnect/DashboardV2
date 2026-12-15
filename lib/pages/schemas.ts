@@ -17,6 +17,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   testimonials: "Testimonials",
   spacer: "Spacer",
   title: "Title",
+  icon_row: "Icons with text",
 };
 
 /** Description for each section type */
@@ -30,6 +31,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
   title: "A big title with an optional small label and second line",
+  icon_row: "Two to four icons with a short title and a line of text",
 };
 
 /** 
@@ -142,7 +144,7 @@ export function validateSection(section: PageSection): true | string {
   if (!section.id || typeof section.id !== "string") {
     return "Section must have a valid id";
   }
-  if (!ALLOWED_SECTION_TYPES.includes(section.type)) {
+  if (!ALLOWED_SECTION_TYPES.includes(section.type) && section.type !== "icon_row") {
     return `Invalid section type: ${section.type}`;
   }
 
@@ -189,6 +191,18 @@ export function validateSection(section: PageSection): true | string {
     case "title": {
       const titleCheck = validateTitleFields(section as any);
       if (titleCheck !== true) return titleCheck;
+      break;
+    }
+    case "icon_row": {
+      const any = section as Record<string, any>;
+      if (!Array.isArray(any.items)) return "Icons with text needs a list of items";
+      if (any.items.length < 2 || any.items.length > 4) return "Icons with text needs 2 to 4 items";
+      for (const item of any.items) {
+        if (!item || typeof item !== "object") return "Each icon row must have an icon, a title and a line of text";
+        if (typeof item.icon !== "string" || typeof item.title !== "string" || typeof item.text !== "string") {
+          return "Each icon row must have an icon, a title and a line of text";
+        }
+      }
       break;
     }
   }

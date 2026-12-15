@@ -531,7 +531,8 @@ export type PageSectionType =
   | "cta_banner"
   | "testimonials"
   | "spacer"
-  | "title";
+  | "title"
+  | "icon_row";
 
 export interface PageSection {
   id: string;

@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { PageSection } from "@/types/database";
 
-/** The five part kinds an owner can add. Each maps to one stored section type. */
-export type PartKind = "title" | "text" | "image" | "button" | "space";
+/** The part kinds an owner can add. Each maps to one stored section type. */
+export type PartKind = "title" | "text" | "image" | "icon_row" | "button" | "space";
 
 /**
  * One part definition. Every part lives in lib/pages/parts/<kind>.ts and is

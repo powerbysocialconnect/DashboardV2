@@ -26,6 +26,7 @@ import {
   Quote,
   Minus,
   LayoutTemplate,
+  LayoutGrid,
   Eye,
   Pencil,
 } from "lucide-react";
@@ -56,6 +57,7 @@ const SECTION_ICONS: Record<PageSectionType, React.ReactNode> = {
   testimonials: <Quote className="h-4 w-4" />,
   spacer: <Minus className="h-4 w-4" />,
   title: <Heading className="h-4 w-4" />,
+  icon_row: <LayoutGrid className="h-4 w-4" />,
 };
 
 export function PageBuilder({ sections, onChange, storeId, storePages }: PageBuilderProps) {

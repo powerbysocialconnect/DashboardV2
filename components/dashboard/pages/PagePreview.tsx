@@ -5,6 +5,8 @@ import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
+import { readIconRow } from "@/lib/pages/parts/iconRow";
+import { IconRowBlock } from "@/components/themes/sections/page_blocks/IconRowBlock";
 
 type Part = PageSection & Record<string, any>;
 
@@ -55,6 +57,17 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
                 {t.subtitle && <p className="mt-4 text-[16px] leading-[1.7] text-[#6B625D]">{t.subtitle}</p>}
               </div>
             );
+          }
+          if (kind === "icon_row") {
+            const visible = readIconRow(p).filter((item) => item.title || item.text);
+            if (visible.length === 0) {
+              return (
+                <p key={p.id} className="rounded-lg border border-dashed border-[#E5E0DA] bg-[#FAFAFA] p-4 text-sm text-[#6B625D]">
+                  Add 2 to 4 icons with a short title and a line of text.
+                </p>
+              );
+            }
+            return <IconRowBlock key={p.id} section={p} />;
           }
           if (kind === "image") {
             const right = p.image_position === "right";

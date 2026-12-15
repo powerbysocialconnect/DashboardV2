@@ -25,6 +25,7 @@ import {
   TextSection,
 } from "./page_blocks/index";
 import { TitleSection } from "./page_blocks/TitleSection";
+import { IconRowBlock } from "./page_blocks/IconRowBlock";
 
 export function SectionRenderer({
   section,
@@ -112,6 +113,9 @@ export function SectionRenderer({
       break;
     case "title":
       content = <TitleSection section={section as PageSection} />;
+      break;
+    case "icon_row":
+      content = <IconRowBlock section={section as PageSection} />;
       break;
     case "header":
     case "footer":

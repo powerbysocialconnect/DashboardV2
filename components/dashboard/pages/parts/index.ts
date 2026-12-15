@@ -4,6 +4,7 @@ import type { PartEditorProps } from "./shared";
 import { TitleEditor } from "./TitleEditor";
 import { TextEditor } from "./TextEditor";
 import { ImageEditor } from "./ImageEditor";
+import { IconRowEditor } from "./IconRowEditor";
 import { ButtonEditor } from "./ButtonEditor";
 import { SpaceEditor } from "./SpaceEditor";
 
@@ -12,6 +13,7 @@ export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
   title: TitleEditor,
   text: TextEditor,
   image: ImageEditor,
+  icon_row: IconRowEditor,
   button: ButtonEditor,
   space: SpaceEditor,
 };

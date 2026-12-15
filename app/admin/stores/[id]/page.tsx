@@ -47,6 +47,7 @@ import { StorefrontPasswordCard } from "@/components/admin/StorefrontPasswordCar
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
 import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
 import { getEffectiveState } from "@/lib/stores/storeState";
@@ -1668,6 +1669,7 @@ export default function StoreDetailPage() {
           <StoreLifecycleCard
             storeId={store.id}
             subdomain={store.subdomain}
+            isWebsite={isSiteModeStore(store)}
             publicStatus={(store as any).public_status}
             billingStatus={(store as any).billing_status}
             isDisabled={store.is_disabled}

@@ -4,7 +4,10 @@
  * delete from either one): keep the two the same.
  *
  * - Moved to Trash: the subscription does not renew. A restore turns the renewal back on.
- * - Deleted for good: the subscription ends now.
+ * - Deleted for good: the same, without a way back. The owner gets no refund, so the plan runs to
+ *   the end of the time they paid for. The subscription then names the deleted site, so that no
+ *   other site can use it up.
+ * - Not paid for (a failed payment): the subscription ends now.
  * - A subscription that also pays for another open site is left running.
  *
  * Every function throws BillingStopError when Stripe or the database does not answer. Callers must
@@ -21,6 +24,10 @@ type Subscription = {
   cancel_at_period_end: boolean;
   schedule?: string | { id: string } | null;
   metadata?: Record<string, string> | null;
+  cancel_at?: number | null;
+  /** Older Stripe versions have the date here, newer ones on the items. */
+  current_period_end?: number;
+  items?: { data: { id: string; current_period_end?: number }[] };
 };
 
 /** The few Stripe calls used here; the two apps have different versions of the Stripe package. */
@@ -145,19 +152,42 @@ async function payingSubscription(
   };
 }
 
-async function endNow(stripe: StripeForClosing, sub: Subscription, siteId?: string) {
-  // The webhook must not move an ended plan to another site of the owner, so name the site on it.
-  if (siteId && !sub.metadata?.storeId) {
-    await stripe.subscriptions.update(sub.id, { metadata: { storeId: siteId } });
-  }
-  await stripe.subscriptions.cancel(sub.id);
+/** "none": nothing to stop. "kept": another open site uses it. "stopped": no renewal. "ended": over now. */
+export type CloseResult = "none" | "kept" | "stopped" | "ended";
+
+type Decision =
+  | { result: "none" | "kept" }
+  | { result: "stopped" | "ended"; sub: Subscription; sharedWithTrashed: boolean };
+
+/** What closing this site does to its subscription. Changes nothing. */
+async function decideClose(db: Db, stripe: StripeForClosing, siteId: string): Promise<Decision> {
+  const paying = await payingSubscription(db, siteId);
+  if (!paying) return { result: "none" };
+  if (paying.otherOpen) return { result: "kept" };
+  const sub = await readSubscription(stripe, paying.id);
+  if (!sub || ENDED.has(sub.status)) return { result: "none" };
+  if (paying.after !== null && sub.created * 1000 > paying.after) return { result: "none" };
+  // Not paid for: there is no paid time to keep.
+  return { result: PAID.has(sub.status) ? "stopped" : "ended", sub, sharedWithTrashed: paying.otherTrashed };
 }
 
-/**
- * "none": nothing to stop. "kept": another open site uses it. "stopped": no renewal, can be turned
- * back on. "ended": over now.
- */
-export type CloseResult = "none" | "kept" | "stopped" | "ended";
+function paidUntil(sub: Subscription): string | null {
+  const ends = (sub.items?.data ?? []).map((item) => item.current_period_end).filter((end): end is number => Boolean(end));
+  const end = sub.cancel_at ?? (ends.length ? Math.min(...ends) : sub.current_period_end);
+  return end ? new Date(end * 1000).toISOString() : null;
+}
+
+/** For the delete dialog: what deleting this site for good does to its plan, and until when that plan runs. */
+export function previewSiteDelete(
+  db: Db,
+  stripe: StripeForClosing,
+  siteId: string
+): Promise<{ result: CloseResult; endsAt: string | null }> {
+  return orStop(async () => {
+    const decision = await decideClose(db, stripe, siteId);
+    return { result: decision.result, endsAt: "sub" in decision && decision.result === "stopped" ? paidUntil(decision.sub) : null };
+  });
+}
 
 /** Call before the site is moved to the Trash ("trash") or deleted for good ("delete"). */
 export function stopSiteSubscription(
@@ -169,21 +199,24 @@ export function stopSiteSubscription(
   droppedPlanChange = false
 ): Promise<CloseResult> {
   return orStop(async () => {
-    const paying = await payingSubscription(db, siteId);
-    if (!paying) return "none";
-    if (paying.otherOpen) return "kept";
-    const sub = await readSubscription(stripe, paying.id);
-    if (!sub || ENDED.has(sub.status)) return "none";
-    if (paying.after !== null && sub.created * 1000 > paying.after) return "none";
+    const decision = await decideClose(db, stripe, siteId);
+    if (!("sub" in decision)) return decision.result;
+    const { sub, sharedWithTrashed } = decision;
 
-    // Nothing is paid for, so there is no paid time to keep.
-    const unpaid = !PAID.has(sub.status);
-    // Other sites in the Trash share it and can still be restored.
-    if (unpaid || (mode === "delete" && !paying.otherTrashed)) {
-      await endNow(stripe, sub, mode === "delete" ? siteId : undefined);
+    // The webhook must not move what is left of a deleted site's plan to another site of the owner,
+    // so name the site on it. Not when a site in the Trash shares the plan: that one can come back.
+    const name: Record<string, string> =
+      mode === "delete" && !sharedWithTrashed && !sub.metadata?.storeId ? { storeId: siteId } : {};
+    if (decision.result === "ended") {
+      if (name.storeId) await stripe.subscriptions.update(sub.id, { metadata: name });
+      await stripe.subscriptions.cancel(sub.id);
       return "ended";
     }
-    if (sub.cancel_at_period_end) return "stopped";
+    if (sub.cancel_at_period_end) {
+      // Usual for a delete: the site comes from the Trash, where the renewal stopped already.
+      if (name.storeId) await stripe.subscriptions.update(sub.id, { metadata: name });
+      return "stopped";
+    }
     const schedule = typeof sub.schedule === "string" ? sub.schedule : sub.schedule?.id;
     if (schedule) {
       // Noted first: if a later step fails, the next try finds no schedule but still knows of it.
@@ -192,10 +225,44 @@ export function stopSiteSubscription(
     }
     await stripe.subscriptions.update(sub.id, {
       cancel_at_period_end: true,
-      metadata: { [CLOSED_MARK]: siteId, ...(droppedPlanChange ? { [DROPPED_CHANGE_MARK]: "yes" } : {}) },
+      metadata: { [CLOSED_MARK]: siteId, ...name, ...(droppedPlanChange ? { [DROPPED_CHANGE_MARK]: "yes" } : {}) },
     });
     return "stopped";
   });
+}
+
+/**
+ * Call after a site was deleted for good. Its plan still runs to the end of the paid time, and an
+ * owner's account can hold a copy of it: without this, the owner's other sites would use that plan
+ * and a new site could not get its own. Never throws: the site is gone, and the nightly billing
+ * check does the same for a subscription that names a deleted site.
+ */
+export async function releaseDeletedSite(
+  db: Db,
+  stripe: StripeForClosing,
+  site: { id: string; owner_id: string | null }
+): Promise<void> {
+  if (!site.owner_id) return;
+  try {
+    const account = await rows<{ stripe_subscription_id: string | null } | null>(
+      db.from("profiles").select("stripe_subscription_id").eq("id", site.owner_id).maybeSingle()
+    );
+    if (!account?.stripe_subscription_id) return;
+    const checkedAt = new Date().toISOString();
+    const sub = await readSubscription(stripe, account.stripe_subscription_id);
+    if (sub?.metadata?.storeId !== site.id) return;
+    await rows(
+      db.rpc("sync_site_stripe_billing", {
+        p_subscription_id: sub.id,
+        p_checked_at: checkedAt,
+        p_status: sub.status,
+        p_period_end: paidUntil(sub),
+        p_store_id: site.id,
+      })
+    );
+  } catch (error) {
+    console.error("[close-billing] the account still holds the plan of deleted site", site.id, error);
+  }
 }
 
 export type ResumeResult = {

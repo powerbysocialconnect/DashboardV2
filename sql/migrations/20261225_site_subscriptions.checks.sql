@@ -158,6 +158,20 @@ BEGIN
   IF (SELECT is_disabled FROM public.stores WHERE id = v.late_site) THEN RAISE EXCEPTION 'FAIL paid but closed'; END IF;
   RAISE NOTICE 'PASS paying opens it again';
 
+  -- A site deleted for good: the rest of its paid time is not for the owner's other sites
+  DELETE FROM public.stores WHERE id = v.solo;
+  INSERT INTO public.stores (id, name, subdomain, owner_id, public_status) VALUES (gen_random_uuid(), 'zz next', 'zz-next-' || left(v.one::text, 8), v.one, 'active');
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_solo', t + interval '1 s', 'active', period_end, NULL, NULL, NULL, NULL, NULL, v.solo);
+  SELECT * INTO p FROM public.profiles WHERE id = v.one;
+  IF r.user_id <> v.one OR r.store_ids <> '{}' OR p.stripe_subscription_id IS NOT NULL OR p.subscription_status <> 'canceled'
+     OR p.subscription_plan <> 'basic-site' OR p.stripe_customer_id <> 'cus_solo' THEN RAISE EXCEPTION 'FAIL deleted site % %', r, p; END IF;
+  IF public.get_effective_access_plan(v.one) IS NOT NULL
+     OR EXISTS (SELECT 1 FROM public.stores st JOIN public.store_billing_settings sb ON sb.store_id = st.id
+                WHERE st.owner_id = v.one AND sb.stripe_subscription_id IS NOT NULL) THEN RAISE EXCEPTION 'FAIL another site uses a deleted site''s plan'; END IF;
+  PERFORM public.sync_site_stripe_billing('sub_zz_solo', t + interval '2 s', 'canceled', now(), 'cus_solo', created, v.one, 'basic-site', 'monthly', v.solo);
+  IF (SELECT stripe_subscription_id FROM public.profiles WHERE id = v.one) IS NOT NULL THEN RAISE EXCEPTION 'FAIL the account took the plan back'; END IF;
+  RAISE NOTICE 'PASS the account lets go of the plan of a site that was deleted for good';
+
   IF has_function_privilege('authenticated', 'public.link_account_subscriptions()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.link_account_subscriptions()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.site_open_without_plan(uuid)', 'EXECUTE')

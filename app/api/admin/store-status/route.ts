@@ -9,6 +9,8 @@ import {
 import { stripe } from "@/lib/stripe";
 import {
   BillingStopError,
+  previewSiteDelete,
+  releaseDeletedSite,
   resumeSiteSubscription,
   stopSiteSubscription,
 } from "@/lib/billing/closeSiteSubscription";
@@ -28,6 +30,26 @@ const VALID_DISABLED_REASONS = new Set([
   "owner_request",
   "unpaid",
 ]);
+
+/** For the delete dialog: what deleting this site for good does to its plan. */
+export async function GET(request: NextRequest) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", user.id).single();
+  if (!profile?.is_admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const storeId = request.nextUrl.searchParams.get("storeId");
+  if (!storeId) return NextResponse.json({ error: "storeId is required" }, { status: 400 });
+  try {
+    return NextResponse.json(await previewSiteDelete(createAdminClient(), stripe, storeId));
+  } catch (error) {
+    if (error instanceof BillingStopError) return NextResponse.json({ error: error.message }, { status: 502 });
+    throw error;
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -394,7 +416,7 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // End the subscription while we still know which one pays for this site.
+        // Stop the renewal while we still know which subscription pays for this site.
         const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "delete");
 
         // Remove custom domains from Vercel before deleting DB rows
@@ -483,6 +505,7 @@ export async function POST(request: NextRequest) {
           await writeAudit("permanent_delete", notes, { subdomain: storeRow.subdomain }, "failed");
           throw delStoreErr;
         }
+        await releaseDeletedSite(adminClient, stripe, storeRow);
 
         if (purgeJob?.id) {
           await adminClient

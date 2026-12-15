@@ -7,10 +7,13 @@ import assert from "node:assert/strict";
 import {
   BillingStopError,
   endAccountSubscriptions,
+  previewSiteDelete,
+  releaseDeletedSite,
   resumeSiteSubscription,
   stopSiteSubscription,
   type StripeForClosing,
 } from "../lib/billing/closeSiteSubscription";
+import { deletePlanNote } from "../lib/billing/deletePlanNote";
 
 type Row = Record<string, unknown>;
 type Sub = Awaited<ReturnType<StripeForClosing["subscriptions"]["retrieve"]>> & { customer: string };
@@ -19,6 +22,7 @@ let tables: Record<string, Row[]>;
 let covered: string[];
 let subs: Record<string, Sub>;
 let calls: string[];
+let synced: Row[];
 let failOn: string | null;
 let brokenTable: string | null;
 let missingMessage: string;
@@ -46,6 +50,7 @@ beforeEach(() => {
   covered = [];
   subs = {};
   calls = [];
+  synced = [];
   failOn = null;
   brokenTable = null;
   missingMessage = "No such subscription";
@@ -69,7 +74,11 @@ const db = {
     };
     return q;
   },
-  rpc: async () => ({ data: covered, error: null }),
+  rpc: async (name: string, args: Row) => {
+    if (name !== "sync_site_stripe_billing") return { data: covered, error: null };
+    synced.push(args);
+    return { data: [], error: null };
+  },
 } as never;
 
 async function stripeCall(name: string, id: string) {
@@ -114,18 +123,93 @@ const stripe: StripeForClosing = {
 const stop = (id: string, mode: "trash" | "delete", dropped?: boolean) => stopSiteSubscription(db, stripe, id, mode, dropped);
 const resume = (id: string, options?: { closeFailed: boolean }) => resumeSiteSubscription(db, stripe, id, options);
 
-test("deleting a site ends its own subscription and leaves the owner's other site alone", async () => {
+const END = day("2027-01-14T12:00:00Z");
+const preview = (id: string) => previewSiteDelete(db, stripe, id);
+
+test("deleting a site: its plan runs to the end of the paid time and does not renew, the owner's other site is left alone", async () => {
   site("web", "sub_web");
   site("shop", "sub_shop");
   sub("sub_web");
   sub("sub_shop");
-  assert.equal(await stop("web", "delete"), "ended");
-  assert.equal(subs.sub_web.status, "canceled");
-  // Named on the ended plan, so the webhook cannot move it to the other site.
+  assert.equal(await stop("web", "delete"), "stopped");
+  assert.deepEqual([subs.sub_web.status, subs.sub_web.cancel_at_period_end], ["active", true]);
+  // Named on the plan, so the webhook cannot move the rest of it to the other site.
   assert.equal(subs.sub_web.metadata?.storeId, "web");
   assert.equal(subs.sub_shop.status, "active");
   assert.equal(subs.sub_shop.cancel_at_period_end, false);
-  assert.deepEqual(calls, ["update sub_web", "cancel sub_web"]);
+  assert.deepEqual(calls, ["update sub_web"]);
+});
+
+test("deleting from the Trash, where the renewal stopped already, still names the site on the plan", async () => {
+  site("web", "sub_web");
+  sub("sub_web");
+  await stop("web", "trash");
+  assert.equal(subs.sub_web.metadata?.storeId, undefined);
+  tables.stores[0].public_status = "trashed";
+  assert.equal(await stop("web", "delete"), "stopped");
+  assert.equal(subs.sub_web.metadata?.storeId, "web");
+  assert.deepEqual([subs.sub_web.status, subs.sub_web.cancel_at_period_end], ["active", true]);
+  calls = [];
+  assert.equal(await stop("web", "delete"), "stopped", "safe to repeat");
+  assert.deepEqual(calls, []);
+});
+
+test("deleting a site drops a booked plan change, so that cannot start a new period", async () => {
+  site("web", "sub_web");
+  sub("sub_web", { schedule: "sched_1" });
+  assert.equal(await stop("web", "delete"), "stopped");
+  assert.deepEqual(calls, ["update sub_web", "release sched_1", "update sub_web"]);
+  assert.deepEqual([subs.sub_web.schedule, subs.sub_web.cancel_at_period_end], [null, true]);
+});
+
+test("the delete dialog says what happens to the plan, and asking changes nothing", async () => {
+  site("web", "sub_web");
+  sub("sub_web", { items: { data: [{ id: "si_1", current_period_end: END }] } });
+  assert.deepEqual(await preview("web"), { result: "stopped", endsAt: "2027-01-14T12:00:00.000Z" });
+  sub("sub_web", { current_period_end: END });
+  const seen = await preview("web");
+  assert.equal(seen.endsAt, "2027-01-14T12:00:00.000Z", "older Stripe version");
+  assert.equal(deletePlanNote(seen), "Its plan stays active until 14 January 2027 and won't renew. No refund for the remaining time.");
+
+  sub("sub_web", { status: "past_due", current_period_end: END });
+  assert.deepEqual(await preview("web"), { result: "ended", endsAt: null });
+  site("shop", "sub_web");
+  assert.deepEqual(await preview("web"), { result: "kept", endsAt: null });
+  site("free", null);
+  assert.deepEqual(await preview("free"), { result: "none", endsAt: null });
+  const notes = ["kept", "ended", "none"].map((result) => deletePlanNote({ result, endsAt: null } as never));
+  assert.match(notes[0], /keeps running/);
+  assert.match(notes[1], /ends now/);
+  assert.match(notes[2], /nothing to cancel/);
+  assert.match(deletePlanNote("failed"), /could not check.*No refund/);
+  assert.deepEqual(calls, []);
+});
+
+test("after a delete the owner's account lets go of that plan, and only of that one", async () => {
+  tables.profiles[0].stripe_subscription_id = "sub_web";
+  sub("sub_web", { cancel_at_period_end: true, current_period_end: END, metadata: { storeId: "web" } });
+  const release = (id: string) => releaseDeletedSite(db, stripe, { id, owner_id: "owner" });
+  await release("web");
+  assert.equal(synced.length, 1);
+  const { p_checked_at, ...args } = synced[0];
+  assert.ok(p_checked_at);
+  assert.deepEqual(args, {
+    p_subscription_id: "sub_web", p_status: "active", p_period_end: "2027-01-14T12:00:00.000Z", p_store_id: "web",
+  });
+  // The account holds the plan of another site, or of none.
+  await release("shop");
+  subs.sub_web.metadata = {};
+  await release("web");
+  tables.profiles[0].stripe_subscription_id = null;
+  await release("web");
+  assert.equal(synced.length, 1);
+  // The site is gone already: a billing error is for the nightly check, not for the admin.
+  tables.profiles[0].stripe_subscription_id = "sub_web";
+  failOn = "retrieve";
+  const log = console.error;
+  console.error = () => {};
+  try { await release("web"); } finally { console.error = log; }
+  assert.deepEqual(calls, []);
 });
 
 test("closing stops the renewal, restoring turns it back on", async () => {
@@ -213,9 +297,10 @@ test("a subscription that also pays for another open site keeps running", async 
   assert.equal(await stop("web", "delete"), "stopped");
   assert.equal(subs.sub_both.status, "active");
   assert.equal(subs.sub_both.cancel_at_period_end, true);
+  assert.equal(subs.sub_both.metadata?.storeId, undefined, "the other one can still come back to it");
 });
 
-test("an older plan on the account: ends with its only site, kept while it covers two", async () => {
+test("an older plan on the account: stops with its only site, kept while it covers two", async () => {
   site("web", null);
   site("shop", null);
   tables.profiles[0].stripe_subscription_id = "sub_old";
@@ -225,7 +310,7 @@ test("an older plan on the account: ends with its only site, kept while it cover
   covered = ["shop"];
   assert.equal(await stop("web", "delete"), "none", "pays for the other site only");
   covered = ["web"];
-  assert.equal(await stop("web", "delete"), "ended");
+  assert.equal(await stop("web", "delete"), "stopped");
 });
 
 test("the account's plan belongs to another site: never touched", async () => {
@@ -238,7 +323,7 @@ test("the account's plan belongs to another site: never touched", async () => {
   assert.deepEqual(calls, []);
 });
 
-test("a site in the Trash: its old plan ends on delete, a plan bought later does not", async () => {
+test("a site in the Trash: its old plan stops on delete, a plan bought later does not", async () => {
   site("web", null, "trashed", "2026-06-01T00:00:00Z");
   tables.profiles[0].stripe_subscription_id = "sub_old";
   sub("sub_old", { created: day("2026-07-01") });
@@ -248,7 +333,8 @@ test("a site in the Trash: its old plan ends on delete, a plan bought later does
   site("shop", null, "trashed", "2026-06-02T00:00:00Z");
   assert.equal(await stop("web", "delete"), "stopped", "the other trashed site can still be restored");
   tables.stores.pop();
-  assert.equal(await stop("web", "delete"), "ended");
+  assert.equal(await stop("web", "delete"), "stopped");
+  assert.equal(subs.sub_old.metadata?.storeId, "web");
 });
 
 test("nothing to stop: no plan, already ended, or unknown to Stripe", async () => {
@@ -268,7 +354,7 @@ test("no answer from Stripe or the database throws, so the caller deletes nothin
   try {
     site("web", "sub_web");
     sub("sub_web");
-    for (const step of ["retrieve", "cancel"]) {
+    for (const step of ["retrieve", "update"]) {
       failOn = step;
       await assert.rejects(stop("web", "delete"), BillingStopError, step);
     }

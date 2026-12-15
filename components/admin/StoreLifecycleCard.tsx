@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   CreditCard,
 } from "lucide-react";
+import { deletePlanNote, type DeletePreview } from "@/lib/billing/deletePlanNote";
 import { getEffectiveState } from "@/lib/stores/storeState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import {
 interface StoreLifecycleCardProps {
   storeId: string;
   subdomain: string;
+  isWebsite?: boolean;
   publicStatus?: string | null;
   billingStatus?: string | null;
   isDisabled?: boolean | null;
@@ -57,6 +59,7 @@ interface StoreLifecycleCardProps {
 export function StoreLifecycleCard({
   storeId,
   subdomain,
+  isWebsite = false,
   publicStatus = "active",
   billingStatus = "active",
   isDisabled = false,
@@ -77,6 +80,27 @@ export function StoreLifecycleCard({
     graceEndsAt ? graceEndsAt.slice(0, 10) : ""
   );
   const [confirmSubdomain, setConfirmSubdomain] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePreview, setDeletePreview] = useState<DeletePreview | "loading" | "failed">("loading");
+  const noun = isWebsite ? "website" : "store";
+
+  useEffect(() => {
+    if (!deleteOpen) return;
+    let current = true;
+    fetch(`/api/admin/store-status?storeId=${encodeURIComponent(storeId)}`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("No preview");
+        const preview: DeletePreview = await res.json();
+        if (current) setDeletePreview(preview);
+      })
+      .catch(() => {
+        if (current) setDeletePreview("failed");
+      });
+    return () => {
+      current = false;
+      setDeletePreview("loading");
+    };
+  }, [deleteOpen, storeId]);
 
   const callLifecycle = async (payload: Record<string, unknown>, redirectToList = false) => {
     setLoading(true);
@@ -266,7 +290,7 @@ export function StoreLifecycleCard({
           )}
 
           {publicStatus === "trashed" && (
-            <AlertDialog>
+            <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
               <AlertDialogTrigger asChild>
                 <Button size="sm" variant="destructive" disabled={loading}>
                   <ShieldAlert className="mr-1.5 h-4 w-4" />
@@ -275,13 +299,22 @@ export function StoreLifecycleCard({
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Permanently delete {subdomain}?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This removes the store, products, pages, and Vercel domains while preserving
-                    order financial snapshots. Its Stripe subscription ends now, without a refund. Type <strong>{subdomain}</strong> to confirm.
+                  <AlertDialogTitle className="break-words">Permanently delete {subdomain}?</AlertDialogTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-3">
+                      <p>
+                        The {noun}, its {isWebsite ? "pages" : "products, pages"} and domains are deleted straight
+                        away. This can&apos;t be undone.{isWebsite ? "" : " Order records are kept."}
+                      </p>
+                      <p aria-live="polite">{deletePlanNote(deletePreview)}</p>
+                      <p>
+                        Type <strong className="break-all">{subdomain}</strong> to confirm.
+                      </p>
+                    </div>
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <Input
+                  aria-label={`Type ${subdomain} to confirm`}
                   placeholder={subdomain}
                   value={confirmSubdomain}
                   onChange={(e) => setConfirmSubdomain(e.target.value)}

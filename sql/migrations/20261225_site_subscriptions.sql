@@ -10,6 +10,8 @@
 -- 3) sync_site_stripe_billing: the main site's webhook and nightly check call this. It writes a
 --    Stripe result to only the sites that the subscription pays for and returns their ids.
 --    The profile keeps a copy when it already holds the subscription or the owner has one site.
+--    A site that is deleted for good has paid time left on its subscription. The profile lets go of
+--    such a subscription, so that the owner's other sites do not use it.
 -- 4) sync_profile_stripe_billing no longer opens or closes a site that another subscription pays for.
 -- 5) site_open_without_plan: a site in its payment grace period, in time already paid for or given
 --    free by our team. The two sync functions never switch such a site off.
@@ -217,6 +219,21 @@ BEGIN
   IF v_owner IS NULL THEN RETURN; END IF;
   -- One result at a time per owner, so two events cannot both claim a site.
   PERFORM 1 FROM public.profiles p WHERE p.id = v_owner FOR UPDATE;
+
+  -- The site was deleted for good and nothing else uses its subscription. For the owner the plan is
+  -- over now, whatever Stripe says until the paid time ends. subscription_plan stays: the one-pound
+  -- trial is for new customers only.
+  IF p_store_id IS NOT NULL AND v_holder IS NOT NULL AND v_targets = '{}'
+     AND NOT EXISTS (SELECT 1 FROM public.stores s WHERE s.id = p_store_id) THEN
+    v_synced := public.sync_profile_stripe_billing(p_subscription_id, p_checked_at, 'canceled', p_period_end,
+      p_customer_id, p_subscription_created_at, v_holder, p_plan, p_frequency);
+    IF v_synced IS NULL THEN RETURN; END IF;
+    UPDATE public.profiles p SET stripe_subscription_id = NULL, stripe_subscription_created_at = NULL WHERE p.id = v_holder;
+    user_id := v_holder;
+    store_ids := '{}';
+    RETURN NEXT;
+    RETURN;
+  END IF;
 
   IF p_store_id IS NOT NULL THEN
     -- The site named on the subscription must belong to the person who pays.

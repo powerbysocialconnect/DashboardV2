@@ -4,6 +4,7 @@
  */
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
 
 type Row = Record<string, unknown>;
 let store: Row | null;
@@ -31,6 +32,13 @@ mock.module("@/lib/billing/closeSiteSubscription", {
     resumeSiteSubscription: async (_db: unknown, _stripe: unknown, _id: string, options?: { closeFailed?: boolean }) => {
       billing(options?.closeFailed ? "resume:closeFailed" : "resume");
       return resumed;
+    },
+    previewSiteDelete: async (_db: unknown, _stripe: unknown, id: string) => {
+      billing(`preview:${id}`);
+      return { result: "stopped", endsAt: "2027-01-14T12:00:00.000Z" };
+    },
+    releaseDeletedSite: async (_db: unknown, _stripe: unknown, site: Row) => {
+      steps.push(`release:${site.id}:${site.owner_id}`);
     },
   },
 });
@@ -81,7 +89,7 @@ mock.module("@/lib/supabase/server", {
 });
 
 const { POST: ownerRoute } = await import("../app/api/dashboard/stores/[id]/disable/route");
-const { POST: adminRoute } = await import("../app/api/admin/store-status/route");
+const { POST: adminRoute, GET: previewRoute } = await import("../app/api/admin/store-status/route");
 
 async function call(route: typeof adminRoute | typeof ownerRoute, body: object) {
   const request = new Request("http://localhost/test", { method: "POST", body: JSON.stringify(body) }) as never;
@@ -198,12 +206,30 @@ test("someone else's site: no billing call at all", async () => {
   assert.deepEqual(steps, []);
 });
 
-test("permanent delete: the subscription ends, then the site is deleted", async () => {
+test("permanent delete: the renewal stops, the site is deleted, then the account lets go of its plan", async () => {
   reset({ public_status: "trashed" });
   assert.equal((await admin("permanent_delete")).status, 200);
-  assert.deepEqual(steps, ["stop:delete", "site:delete"]);
+  assert.deepEqual(steps, ["stop:delete", "site:delete", "release:web:owner"]);
+  reset({ public_status: "trashed" });
+  dbFails = true;
+  assert.equal((await admin("permanent_delete")).status, 500);
+  assert.deepEqual(steps, ["stop:delete"], "still there: it keeps its plan");
   // A site that is not in the Trash is refused before billing.
   reset();
   assert.equal((await admin("permanent_delete")).status, 409);
   assert.deepEqual(steps, []);
+});
+
+test("the delete dialog asks what happens to the plan: admins only, 502 without an answer", async () => {
+  const ask = async (query = "?storeId=web") => {
+    const res = await previewRoute(new NextRequest(`http://localhost/test${query}`));
+    return { status: res.status, body: await res.json() };
+  };
+  assert.equal((await ask()).status, 403);
+  userId = "admin";
+  assert.equal((await ask("")).status, 400);
+  assert.deepEqual(await ask(), { status: 200, body: { result: "stopped", endsAt: "2027-01-14T12:00:00.000Z" } });
+  assert.deepEqual(steps, ["preview:web"]);
+  down = true;
+  assert.equal((await ask()).status, 502);
 });

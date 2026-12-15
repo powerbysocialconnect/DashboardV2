@@ -551,3 +551,14 @@
 [data-pc-theme="portfolio"] .pf .proj-body{margin-top:12px;overflow-wrap:anywhere}
 [data-pc-theme="portfolio"] .pf .proj-body a{text-decoration:underline}
 [data-pc-theme="portfolio"] .pf .proj-body img,[data-pc-theme="portfolio"] .pf .proj-body iframe{max-width:100%;height:auto}
+
+/* Phone: a long website name wraps to two lines, and the menu button always keeps its 44px tap area. */
+@media (max-width:720px){
+ [data-pc-theme="portfolio"] .pf .site-header .brand{min-width:0;flex:1 1 0;padding-right:10px}
+ [data-pc-theme="portfolio"] .pf .site-header .brand-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+ [data-pc-theme="portfolio"] .pf .site-header .menu-btn{flex:none;width:44px;height:44px}
+}
+/* Phone: footer links and contact email/phone get a 44px tap area; negative margins keep the layout spacing. */
+@media (max-width:720px){
+ [data-pc-theme="portfolio"] .pf .foot-nav a,[data-pc-theme="portfolio"] .pf .foot-social a,[data-pc-theme="portfolio"] .pf .info-v a{display:inline-flex;align-items:center;min-height:44px;margin-block:-14px}
+}

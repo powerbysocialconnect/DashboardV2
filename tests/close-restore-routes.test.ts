@@ -24,12 +24,12 @@ const billing = (step: string) => {
 mock.module("@/lib/billing/closeSiteSubscription", {
   namedExports: {
     BillingStopError,
-    stopSiteSubscription: async (_db: unknown, _stripe: unknown, _id: string, mode: string) => {
-      billing(`stop:${mode}`);
+    stopSiteSubscription: async (_db: unknown, _stripe: unknown, _id: string, mode: string, dropped?: boolean) => {
+      billing(`stop:${mode}${dropped ? ":dropped" : ""}`);
       return stopResult;
     },
-    resumeSiteSubscription: async () => {
-      billing("resume");
+    resumeSiteSubscription: async (_db: unknown, _stripe: unknown, _id: string, options?: { closeFailed?: boolean }) => {
+      billing(options?.closeFailed ? "resume:closeFailed" : "resume");
       return resumed;
     },
   },
@@ -149,16 +149,17 @@ test("the site could not be saved: the billing step is undone", async () => {
     reset();
     dbFails = true;
     assert.equal((await who(closeWord(who))).status, 500);
-    assert.deepEqual(steps, ["stop:trash", "resume"]);
+    assert.deepEqual(steps, ["stop:trash", "resume:closeFailed"]);
     reset({ public_status: "trashed" });
     dbFails = true;
+    resumed.droppedPlanChange = true;
     assert.equal((await who("restore")).status, 500);
-    assert.deepEqual(steps, ["resume", "stop:trash"]);
+    assert.deepEqual(steps, ["resume", "stop:trash:dropped"]);
   }
   reset();
   changedMeanwhile = true;
   assert.equal((await admin("trash")).status, 409);
-  assert.deepEqual(steps, ["stop:trash", "resume"]);
+  assert.deepEqual(steps, ["stop:trash", "resume:closeFailed"]);
 });
 
 test("restore after the plan ended: the site is back, but offline until a plan is paid", async () => {

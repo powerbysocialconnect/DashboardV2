@@ -370,7 +370,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <UsageMeters storeId={store.id} variant="plan" />
+            <UsageMeters storeId={store.id} variant="plan" isWebsite={siteMode} />
           </CardContent>
         </Card>
       )}

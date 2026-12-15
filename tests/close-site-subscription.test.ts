@@ -22,6 +22,7 @@ let calls: string[];
 let failOn: string | null;
 let brokenTable: string | null;
 let missingMessage: string;
+let afterRelease: () => void;
 
 const day = (iso: string) => Date.parse(iso) / 1000;
 
@@ -48,6 +49,7 @@ beforeEach(() => {
   failOn = null;
   brokenTable = null;
   missingMessage = "No such subscription";
+  afterRelease = () => {};
 });
 
 const db = {
@@ -100,11 +102,17 @@ const stripe: StripeForClosing = {
       return { data: all.slice(start, start + 1), has_more: start + 1 < all.length };
     },
   },
-  subscriptionSchedules: { release: async (id) => stripeCall("release", id) },
+  subscriptionSchedules: {
+    release: async (id) => {
+      await stripeCall("release", id);
+      for (const s of Object.values(subs)) if (s.schedule === id) s.schedule = null;
+      afterRelease();
+    },
+  },
 };
 
-const stop = (id: string, mode: "trash" | "delete") => stopSiteSubscription(db, stripe, id, mode);
-const resume = (id: string) => resumeSiteSubscription(db, stripe, id);
+const stop = (id: string, mode: "trash" | "delete", dropped?: boolean) => stopSiteSubscription(db, stripe, id, mode, dropped);
+const resume = (id: string, options?: { closeFailed: boolean }) => resumeSiteSubscription(db, stripe, id, options);
 
 test("deleting a site ends its own subscription and leaves the owner's other site alone", async () => {
   site("web", "sub_web");
@@ -144,8 +152,43 @@ test("a booked plan change is dropped on close, and a restore says so", async ()
   site("web", "sub_web");
   sub("sub_web", { schedule: "sched_1" });
   await stop("web", "trash");
-  assert.deepEqual(calls, ["release sched_1", "update sub_web"]);
+  assert.deepEqual(calls, ["update sub_web", "release sched_1", "update sub_web"]);
   assert.deepEqual(await resume("web"), { state: "running", droppedPlanChange: true });
+  assert.deepEqual(subs.sub_web.metadata, {});
+});
+
+test("a dropped plan change is still known when the close fails halfway and is tried again", async () => {
+  const log = console.error;
+  console.error = () => {};
+  try {
+    site("web", "sub_web");
+    sub("sub_web", { schedule: "sched_1" });
+    // Stripe releases the schedule, then stops answering.
+    afterRelease = () => { failOn = "update"; };
+    await assert.rejects(stop("web", "trash"), BillingStopError);
+    assert.deepEqual([subs.sub_web.schedule, subs.sub_web.cancel_at_period_end], [null, false]);
+    failOn = null;
+    assert.equal(await stop("web", "trash"), "stopped");
+    assert.equal((await resume("web")).droppedPlanChange, true);
+  } finally {
+    console.error = log;
+  }
+});
+
+test("a dropped plan change is still known when the site itself could not be saved", async () => {
+  site("web", "sub_web");
+  sub("sub_web", { schedule: "sched_1" });
+  await stop("web", "trash");
+  await resume("web", { closeFailed: true });
+  assert.equal(subs.sub_web.cancel_at_period_end, false, "renews again");
+  await stop("web", "trash");
+  const restored = await resume("web");
+  assert.equal(restored.droppedPlanChange, true);
+  // The restore could not be saved either: closed again, with the note.
+  await stop("web", "trash", restored.droppedPlanChange);
+  assert.equal((await resume("web")).droppedPlanChange, true);
+  await stop("web", "trash");
+  assert.equal((await resume("web")).droppedPlanChange, false, "told once");
 });
 
 test("an unpaid subscription ends at once: there is no paid time left to keep", async () => {

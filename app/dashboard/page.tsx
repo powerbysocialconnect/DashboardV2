@@ -592,7 +592,7 @@ export default function DashboardPage() {
 
       {store && (
         <div className="mb-6">
-          <UsageMeters storeId={store.id} variant="home" />
+          <UsageMeters storeId={store.id} variant="home" isWebsite={siteMode} />
         </div>
       )}
 

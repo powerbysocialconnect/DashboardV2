@@ -11,14 +11,18 @@
 --    Stripe result to only the sites that the subscription pays for and returns their ids.
 --    The profile keeps a copy when it already holds the subscription or the owner has one site.
 -- 4) sync_profile_stripe_billing no longer opens or closes a site that another subscription pays for.
--- 5) Existing account subscriptions are linked to the sites they cover.
+-- 5) site_open_without_plan: a site in its payment grace period, in time already paid for or given
+--    free by our team. The two sync functions never switch such a site off.
+-- 6) link_account_subscriptions: links existing account subscriptions to the sites they cover. Run once
+--    here. Safe to run again: it only touches sites without a subscription.
 --
 -- Needs: 20261224_vision_form_site.sql
 -- Apply BEFORE the main site code that calls sync_site_stripe_billing. Safe with the old code.
 -- Roll back: restore sync_profile_stripe_billing from the main site's
 -- 20261203_stripe_subscription_reconciliation.sql, then
 --   DROP FUNCTION public.sync_site_stripe_billing(text, timestamptz, text, timestamptz, text, timestamptz, uuid, text, text, uuid),
---                 public.account_subscription_site_ids(uuid, text, text);
+--                 public.account_subscription_site_ids(uuid, text, text),
+--                 public.site_open_without_plan(uuid), public.link_account_subscriptions();
 --   DROP INDEX public.store_billing_settings_stripe_subscription_idx, public.store_billing_settings_reconciliation_idx;
 --   ALTER TABLE public.store_billing_settings DROP COLUMN stripe_billing_checked_at, DROP COLUMN stripe_subscription_created_at;
 
@@ -67,7 +71,27 @@ $function$;
 REVOKE ALL ON FUNCTION public.account_subscription_site_ids(uuid, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.account_subscription_site_ids(uuid, text, text) TO service_role;
 
--- Same as before, except that a site with its own subscription is left alone.
+-- The main site clears a plan name when Stripe reports a problem. That alone must not close a site
+-- that still has days left. The daily lifecycle job suspends it when grace_ends_at has passed.
+CREATE OR REPLACE FUNCTION public.site_open_without_plan(p_store_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.stores s
+    WHERE s.id = p_store_id
+      AND (s.billing_status = 'free'
+           OR (s.billing_status IN ('past_due', 'grace', 'canceled') AND s.grace_ends_at > now()))
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.site_open_without_plan(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.site_open_without_plan(uuid) TO service_role;
+
+-- Same as before, except that it leaves alone a site with its own subscription, with its own plan or
+-- in its grace period.
 CREATE OR REPLACE FUNCTION public.sync_profile_stripe_billing(
   p_subscription_id text,
   p_checked_at timestamptz,
@@ -125,13 +149,19 @@ BEGIN
     AND b.stripe_subscription_id <> p_subscription_id;
 
   IF public.get_effective_access_plan(target.id) IS NULL THEN
-    UPDATE public.stores SET is_disabled = true, stripe_profile_billing_disabled = true
-    WHERE owner_id = target.id AND NOT is_disabled
-      AND public_status IN ('active', 'paused_checkout')
-      AND id <> ALL (v_elsewhere);
-    UPDATE public.vision_forms SET is_disabled = true, stripe_profile_billing_disabled = true
-    WHERE user_id = target.id AND is_launched AND NOT COALESCE(is_disabled, false)
-      AND (store_id IS NULL OR store_id <> ALL (v_elsewhere));
+    UPDATE public.stores s SET is_disabled = true, stripe_profile_billing_disabled = true
+    WHERE s.owner_id = target.id AND NOT s.is_disabled
+      AND s.public_status IN ('active', 'paused_checkout')
+      AND s.id <> ALL (v_elsewhere)
+      AND public.get_effective_access_plan(target.id, s.id) IS NULL
+      AND NOT public.site_open_without_plan(s.id);
+    UPDATE public.vision_forms f SET is_disabled = true, stripe_profile_billing_disabled = true
+    WHERE f.user_id = target.id AND f.is_launched AND NOT COALESCE(f.is_disabled, false)
+      AND (f.store_id IS NULL OR (
+        f.store_id <> ALL (v_elsewhere)
+        AND public.get_effective_access_plan(target.id, f.store_id) IS NULL
+        AND NOT public.site_open_without_plan(f.store_id)
+      ));
   ELSE
     UPDATE public.stores SET is_disabled = false, stripe_profile_billing_disabled = false
     WHERE owner_id = target.id AND stripe_profile_billing_disabled
@@ -241,6 +271,7 @@ BEGIN
 
     -- A paid site is open at once: the caller writes stores.current_plan_name only after this.
     IF p_status NOT IN ('active', 'trialing')
+       AND NOT public.site_open_without_plan(v_site)
        AND public.get_effective_access_plan((SELECT s.owner_id FROM public.stores s WHERE s.id = v_site), v_site) IS NULL THEN
       UPDATE public.stores s SET is_disabled = true, stripe_profile_billing_disabled = true
       WHERE s.id = v_site AND NOT s.is_disabled AND s.public_status IN ('active', 'paused_checkout');
@@ -266,25 +297,53 @@ REVOKE ALL ON FUNCTION public.sync_site_stripe_billing(text, timestamptz, text, 
 GRANT EXECUTE ON FUNCTION public.sync_site_stripe_billing(text, timestamptz, text, timestamptz, text, timestamptz, uuid, text, text, uuid) TO service_role;
 
 -- Link today's account subscriptions to the sites they cover. Plans and site status stay as they are.
-INSERT INTO public.store_billing_settings AS b (
-  store_id, stripe_subscription_id, plan_name, subscription_plan, subscription_frequency, subscription_status,
-  billing_status, subscription_current_period_end, stripe_billing_checked_at, stripe_subscription_created_at
-)
-SELECT site.id, p.stripe_subscription_id, p.subscription_plan, p.subscription_plan, p.subscription_frequency, p.subscription_status,
-       CASE WHEN p.subscription_status = 'trialing' THEN 'active' ELSE p.subscription_status END, p.subscription_current_period_end, p.stripe_billing_checked_at, p.stripe_subscription_created_at
-FROM public.profiles p
-CROSS JOIN LATERAL unnest(public.account_subscription_site_ids(p.id, p.stripe_subscription_id, p.subscription_plan)) AS site(id)
-WHERE p.stripe_subscription_id IS NOT NULL
-ON CONFLICT (store_id) DO UPDATE SET
-  stripe_subscription_id = EXCLUDED.stripe_subscription_id,
-  subscription_plan = EXCLUDED.subscription_plan,
-  subscription_frequency = EXCLUDED.subscription_frequency,
-  subscription_status = EXCLUDED.subscription_status,
-  billing_status = EXCLUDED.billing_status,
-  subscription_current_period_end = EXCLUDED.subscription_current_period_end,
-  stripe_billing_checked_at = EXCLUDED.stripe_billing_checked_at,
-  stripe_subscription_created_at = EXCLUDED.stripe_subscription_created_at,
-  updated_at = now()
-WHERE b.stripe_subscription_id IS NULL;
+-- A site that already says suspended, canceled, past_due or anything else but free or trial keeps its
+-- own status: it only gets the subscription id, and stays unread so that the nightly check asks Stripe first.
+CREATE OR REPLACE FUNCTION public.link_account_subscriptions()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  r record;
+  v_count integer := 0;
+BEGIN
+  FOR r IN
+    SELECT site.id AS store_id, p.stripe_subscription_id, p.subscription_plan, p.subscription_frequency, p.subscription_status,
+           p.subscription_current_period_end, p.stripe_billing_checked_at, p.stripe_subscription_created_at
+    FROM public.profiles p
+    CROSS JOIN LATERAL unnest(public.account_subscription_site_ids(p.id, p.stripe_subscription_id, p.subscription_plan)) AS site(id)
+    WHERE p.stripe_subscription_id IS NOT NULL
+  LOOP
+    INSERT INTO public.store_billing_settings (store_id, plan_name, subscription_status)
+    VALUES (r.store_id, r.subscription_plan, NULL) ON CONFLICT (store_id) DO NOTHING;
+
+    UPDATE public.store_billing_settings b SET
+      subscription_plan = r.subscription_plan,
+      subscription_frequency = r.subscription_frequency,
+      subscription_status = r.subscription_status,
+      billing_status = CASE WHEN r.subscription_status = 'trialing' THEN 'active' ELSE r.subscription_status END,
+      subscription_current_period_end = r.subscription_current_period_end,
+      stripe_billing_checked_at = r.stripe_billing_checked_at
+    WHERE b.store_id = r.store_id AND b.stripe_subscription_id IS NULL
+      AND COALESCE(b.billing_status, 'free') IN ('free', 'trial')
+      -- 'active' is this column's default, so next to an empty billing_status it says nothing.
+      AND COALESCE(b.subscription_status, 'active') IN ('active', 'free', 'trial');
+
+    UPDATE public.store_billing_settings b SET
+      stripe_subscription_id = r.stripe_subscription_id,
+      stripe_subscription_created_at = r.stripe_subscription_created_at,
+      updated_at = now()
+    WHERE b.store_id = r.store_id AND b.stripe_subscription_id IS NULL;
+    IF FOUND THEN v_count := v_count + 1; END IF;
+  END LOOP;
+  RETURN v_count;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.link_account_subscriptions() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.link_account_subscriptions() TO service_role;
+
+SELECT public.link_account_subscriptions();
 
 COMMIT;

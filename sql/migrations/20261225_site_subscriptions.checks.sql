@@ -5,14 +5,15 @@ CREATE TEMP TABLE _v (two uuid DEFAULT gen_random_uuid(), one uuid DEFAULT gen_r
                       legacy uuid DEFAULT gen_random_uuid(), fresh uuid DEFAULT gen_random_uuid(),
                       web uuid DEFAULT gen_random_uuid(), shop uuid DEFAULT gen_random_uuid(),
                       solo uuid DEFAULT gen_random_uuid(), leg_a uuid DEFAULT gen_random_uuid(),
-                      leg_b uuid DEFAULT gen_random_uuid(), leg_other uuid DEFAULT gen_random_uuid());
+                      leg_b uuid DEFAULT gen_random_uuid(), leg_other uuid DEFAULT gen_random_uuid(),
+                      late uuid DEFAULT gen_random_uuid(), late_site uuid DEFAULT gen_random_uuid());
 INSERT INTO _v DEFAULT VALUES;
 -- The webhook writes as the server.
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
 
-INSERT INTO auth.users (id, email) SELECT u, 'zz-bill-' || u || '@example.test' FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh]) u;
+INSERT INTO auth.users (id, email) SELECT u, 'zz-bill-' || u || '@example.test' FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh, late]) u;
 INSERT INTO public.profiles (id, email, full_name, is_admin)
-  SELECT u, 'zz-' || u || '@example.test', 'zz test', false FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh]) u
+  SELECT u, 'zz-' || u || '@example.test', 'zz test', false FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh, late]) u
   ON CONFLICT (id) DO UPDATE SET is_admin = false;
 INSERT INTO public.stores (id, name, subdomain, owner_id, current_plan_name, public_status, created_at)
   SELECT web, 'zz web', 'zz-web-' || left(web::text, 8), two, 'pro-site', 'active', now() - interval '30 days' FROM _v
@@ -20,12 +21,14 @@ INSERT INTO public.stores (id, name, subdomain, owner_id, current_plan_name, pub
   UNION ALL SELECT solo, 'zz solo', 'zz-solo-' || left(solo::text, 8), one, NULL, 'active', now() FROM _v
   UNION ALL SELECT leg_a, 'zz a', 'zz-a-' || left(leg_a::text, 8), legacy, 'premium-store', 'active', now() - interval '9 days' FROM _v
   UNION ALL SELECT leg_b, 'zz b', 'zz-b-' || left(leg_b::text, 8), legacy, 'Premium Store', 'active', now() - interval '8 days' FROM _v
-  UNION ALL SELECT leg_other, 'zz other', 'zz-o-' || left(leg_other::text, 8), legacy, 'basic-site', 'active', now() FROM _v;
+  UNION ALL SELECT leg_other, 'zz other', 'zz-o-' || left(leg_other::text, 8), legacy, 'basic-site', 'active', now() FROM _v
+  UNION ALL SELECT late_site, 'zz late', 'zz-late-' || left(late_site::text, 8), late, 'pro-site', 'active', now() FROM _v;
 UPDATE public.profiles SET stripe_subscription_id = 'sub_zz_legacy', subscription_status = 'active', subscription_plan = 'premium-store',
   subscription_current_period_end = now() + interval '20 days' WHERE id = (SELECT legacy FROM _v);
 
 DO $$
 DECLARE v record; r record; b public.store_billing_settings; s public.stores; p public.profiles;
+        st text; want text; kept boolean;
         t timestamptz := now(); created timestamptz := now() - interval '1 day'; period_end timestamptz := now() + interval '20 days';
 BEGIN
   SELECT * INTO v FROM _v;
@@ -109,7 +112,57 @@ BEGIN
   IF NOT (SELECT is_disabled FROM public.stores WHERE id = v.leg_a) OR (SELECT is_disabled FROM public.stores WHERE id = v.leg_b) THEN RAISE EXCEPTION 'FAIL old code path'; END IF;
   RAISE NOTICE 'PASS the old code path skips a site with its own subscription';
 
-  IF has_function_privilege('authenticated', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
+  -- Linking an account subscription: what a site already says about its billing
+  FOREACH st IN ARRAY ARRAY['none', 'free', 'trial', 'suspended', 'canceled', 'past_due'] LOOP
+    DELETE FROM public.store_billing_settings WHERE store_id = v.late_site;
+    UPDATE public.profiles SET stripe_subscription_id = 'sub_zz_late', subscription_status = 'active', subscription_plan = 'pro-site',
+      stripe_billing_checked_at = t - interval '1 hour' WHERE id = v.late;
+    -- subscription_status gets its default, 'active', as on real rows.
+    INSERT INTO public.store_billing_settings (store_id, billing_status) VALUES (v.late_site, NULLIF(st, 'none'));
+    IF st IN ('canceled', 'past_due') THEN
+      UPDATE public.store_billing_settings SET subscription_status = st WHERE store_id = v.late_site;
+    END IF;
+    PERFORM public.link_account_subscriptions();
+    kept := st IN ('suspended', 'canceled', 'past_due');
+    want := CASE WHEN kept THEN st ELSE 'active' END;
+    SELECT * INTO b FROM public.store_billing_settings WHERE store_id = v.late_site;
+    IF b.stripe_subscription_id IS DISTINCT FROM 'sub_zz_late' OR b.billing_status IS DISTINCT FROM want
+       OR (st IN ('canceled', 'past_due') AND b.subscription_status <> st)
+       OR (b.stripe_billing_checked_at IS NULL) IS DISTINCT FROM kept THEN
+      RAISE EXCEPTION 'FAIL linking a % site: %', st, b;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS linking keeps suspended, canceled and past_due; only empty, free and trial are filled in';
+  UPDATE public.store_billing_settings SET billing_status = 'suspended' WHERE store_id = v.late_site;
+  IF public.link_account_subscriptions() <> 0 OR (SELECT billing_status FROM public.store_billing_settings WHERE store_id = v.late_site) <> 'suspended' THEN
+    RAISE EXCEPTION 'FAIL linking again changed something';
+  END IF;
+  RAISE NOTICE 'PASS linking again changes nothing';
+
+  -- A failed payment: seven days of grace, whatever the number of Stripe results
+  UPDATE public.stores SET billing_status = 'past_due', grace_ends_at = now() + interval '3 days', current_plan_name = NULL WHERE id = v.late_site;
+  PERFORM public.sync_site_stripe_billing('sub_zz_late', t + interval '1 s', 'past_due', now(), 'cus_late', created, NULL, 'pro-site', 'monthly');
+  PERFORM public.sync_site_stripe_billing('sub_zz_late', t + interval '2 s', 'unpaid', now(), 'cus_late', created, NULL, 'pro-site', 'monthly');
+  PERFORM public.sync_profile_stripe_billing('sub_zz_late', t + interval '3 s', 'past_due', now(), 'cus_late', created);
+  IF (SELECT is_disabled FROM public.stores WHERE id = v.late_site) THEN RAISE EXCEPTION 'FAIL closed in its grace period'; END IF;
+  RAISE NOTICE 'PASS a site in its grace period stays open on every later result';
+  UPDATE public.stores SET is_disabled = true, stripe_profile_billing_disabled = true WHERE id = v.late_site;
+  PERFORM public.sync_site_stripe_billing('sub_zz_late', t + interval '4 s', 'past_due', now(), 'cus_late', created, NULL, 'pro-site', 'monthly');
+  IF (SELECT is_disabled FROM public.stores WHERE id = v.late_site) THEN RAISE EXCEPTION 'FAIL not opened again in its grace period'; END IF;
+  RAISE NOTICE 'PASS a site that was closed too early opens again';
+  UPDATE public.stores SET grace_ends_at = now() - interval '1 minute' WHERE id = v.late_site;
+  PERFORM public.sync_site_stripe_billing('sub_zz_late', t + interval '5 s', 'past_due', now(), 'cus_late', created, NULL, 'pro-site', 'monthly');
+  IF NOT (SELECT is_disabled FROM public.stores WHERE id = v.late_site) THEN RAISE EXCEPTION 'FAIL open after its grace period'; END IF;
+  RAISE NOTICE 'PASS after the grace period the site closes';
+  PERFORM public.sync_site_stripe_billing('sub_zz_late', t + interval '6 s', 'active', period_end, 'cus_late', created, NULL, 'pro-site', 'monthly');
+  IF (SELECT is_disabled FROM public.stores WHERE id = v.late_site) THEN RAISE EXCEPTION 'FAIL paid but closed'; END IF;
+  RAISE NOTICE 'PASS paying opens it again';
+
+  IF has_function_privilege('authenticated', 'public.link_account_subscriptions()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.link_account_subscriptions()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.site_open_without_plan(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.site_open_without_plan(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.account_subscription_site_ids(uuid,text,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.sync_profile_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text)', 'EXECUTE')

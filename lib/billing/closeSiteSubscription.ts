@@ -164,7 +164,9 @@ export function stopSiteSubscription(
   db: Db,
   stripe: StripeForClosing,
   siteId: string,
-  mode: "trash" | "delete"
+  mode: "trash" | "delete",
+  /** A restore that failed dropped the note about a booked plan change: write it again. */
+  droppedPlanChange = false
 ): Promise<CloseResult> {
   return orStop(async () => {
     const paying = await payingSubscription(db, siteId);
@@ -183,10 +185,14 @@ export function stopSiteSubscription(
     }
     if (sub.cancel_at_period_end) return "stopped";
     const schedule = typeof sub.schedule === "string" ? sub.schedule : sub.schedule?.id;
-    if (schedule) await stripe.subscriptionSchedules.release(schedule);
+    if (schedule) {
+      // Noted first: if a later step fails, the next try finds no schedule but still knows of it.
+      await stripe.subscriptions.update(sub.id, { metadata: { [DROPPED_CHANGE_MARK]: "yes" } });
+      await stripe.subscriptionSchedules.release(schedule);
+    }
     await stripe.subscriptions.update(sub.id, {
       cancel_at_period_end: true,
-      metadata: { [CLOSED_MARK]: siteId, ...(schedule ? { [DROPPED_CHANGE_MARK]: "yes" } : {}) },
+      metadata: { [CLOSED_MARK]: siteId, ...(droppedPlanChange ? { [DROPPED_CHANGE_MARK]: "yes" } : {}) },
     });
     return "stopped";
   });
@@ -199,8 +205,17 @@ export type ResumeResult = {
   droppedPlanChange: boolean;
 };
 
-/** Call before a site comes back from the Trash. Only undoes what stopSiteSubscription did. */
-export function resumeSiteSubscription(db: Db, stripe: StripeForClosing, siteId: string): Promise<ResumeResult> {
+/**
+ * Call before a site comes back from the Trash. Only undoes what stopSiteSubscription did.
+ * `closeFailed`: the site could not be moved to the Trash. The dropped plan change stays noted, so
+ * the owner still hears of it after the next close and restore.
+ */
+export function resumeSiteSubscription(
+  db: Db,
+  stripe: StripeForClosing,
+  siteId: string,
+  { closeFailed = false } = {}
+): Promise<ResumeResult> {
   return orStop(async () => {
     const paying = await payingSubscription(db, siteId);
     if (!paying) return { state: "none", droppedPlanChange: false };
@@ -210,7 +225,7 @@ export function resumeSiteSubscription(db: Db, stripe: StripeForClosing, siteId:
     if (!sub.metadata?.[CLOSED_MARK]) return { state: "running", droppedPlanChange: false };
     await stripe.subscriptions.update(sub.id, {
       cancel_at_period_end: false,
-      metadata: { [CLOSED_MARK]: "", [DROPPED_CHANGE_MARK]: "" },
+      metadata: { [CLOSED_MARK]: "", ...(closeFailed ? {} : { [DROPPED_CHANGE_MARK]: "" }) },
     });
     return { state: "running", droppedPlanChange: Boolean(sub.metadata[DROPPED_CHANGE_MARK]) };
   });

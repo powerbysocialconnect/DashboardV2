@@ -186,7 +186,9 @@ export async function POST(
       .eq("id", storeId);
 
     if (updateError) {
-      if (subscription === "stopped") await billing(() => resumeSiteSubscription(admin, stripe, storeId));
+      if (subscription === "stopped") {
+        await billing(() => resumeSiteSubscription(admin, stripe, storeId, { closeFailed: true }));
+      }
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
@@ -237,7 +239,7 @@ export async function POST(
 
   if (updateError) {
     // Still in the Trash, so it must not renew.
-    await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash"));
+    await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash", resumed.droppedPlanChange));
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 

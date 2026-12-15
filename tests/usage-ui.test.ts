@@ -39,6 +39,13 @@ test("site plans hide the Products meter", () => {
   assert.deepEqual(visibleMeters(usage({ products: { used: 0, limit: 0 } })), ["pages", "storageMb", "bandwidthGb"]);
 });
 
+test("a website without a website plan hides Products too, also in the warnings", () => {
+  const full = usage({ products: { used: 50, limit: 50 } });
+  assert.deepEqual(visibleMeters(full, true), ["pages", "storageMb", "bandwidthGb"]);
+  assert.deepEqual(alertsFor(full, true), []);
+  assert.equal(alertsFor(full).length, 1);
+});
+
 test("alert copy follows the spec wording; 100% sorts first", () => {
   assert.equal(alertCopy("products", 85, "Entry Online Store"), "You've used 85% of your products on Entry Online Store.");
   const list = alertsFor(usage({ products: { used: 43, limit: 50 }, bandwidthGb: { used: 15, limit: 15, estimated: true } }));

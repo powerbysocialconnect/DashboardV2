@@ -312,7 +312,9 @@ export async function POST(request: NextRequest) {
         // First the subscription: a closed site must never keep charging its owner.
         const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "trash");
         const undo = () =>
-          subscription === "stopped" ? resumeSiteSubscription(adminClient, stripe, storeId) : null;
+          subscription === "stopped"
+            ? resumeSiteSubscription(adminClient, stripe, storeId, { closeFailed: true })
+            : null;
         const now = new Date();
         const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
         const conflict = await updateLifecycle({
@@ -337,7 +339,8 @@ export async function POST(request: NextRequest) {
 
       case "restore": {
         const resumed = await resumeSiteSubscription(adminClient, stripe, storeId);
-        const undo = () => stopSiteSubscription(adminClient, stripe, storeId, "trash");
+        const undo = () =>
+          stopSiteSubscription(adminClient, stripe, storeId, "trash", resumed.droppedPlanChange);
         const offline = await needsPlanAfterRestore(adminClient, lifecycleStore!.data!, resumed);
         const conflict = await updateLifecycle({
           public_status: "active",

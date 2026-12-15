@@ -111,9 +111,14 @@ export function getSitePlanLabel(store?: SiteModeStoreLike | null): string {
 }
 
 /**
- * Whether the frame must leave out the shop overlays (cart drawer, search panel, store menu):
- * a website plan store, or a theme that is website-only.
+ * Whether the frame must leave out the shop overlays (cart drawer, search panel, store menu): a website
+ * plan store, or a website-only theme in the editor preview. A website-only theme on a selling store
+ * keeps them, so the cart still works.
  */
-export function hidesShopOverlays(isSiteMode: boolean, themeDef?: { websiteOnly?: boolean } | null): boolean {
-  return isSiteMode || Boolean(themeDef?.websiteOnly);
+export function hidesShopOverlays(
+  isSiteMode: boolean,
+  themeDef?: { websiteOnly?: boolean } | null,
+  isPreview = false
+): boolean {
+  return isSiteMode || (Boolean(themeDef?.websiteOnly) && isPreview);
 }

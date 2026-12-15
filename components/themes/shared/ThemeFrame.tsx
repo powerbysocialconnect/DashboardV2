@@ -175,7 +175,7 @@ export function ThemeFrame({
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
   const isSiteMode = propSiteMode ?? isSiteModeStore(store);
-  const noShopOverlays = hidesShopOverlays(isSiteMode, themeDef);
+  const noShopOverlays = hidesShopOverlays(isSiteMode, themeDef, Boolean(isPreview));
 
   const honestProps = useMemo(
     () =>
@@ -315,7 +315,7 @@ export function ThemeFrame({
               cartDrawerConfig.cartType !== "page" &&
               (CartDrawerComponent ? <CartDrawerComponent /> : <CartDrawer />)}
             {!noShopOverlays && (SearchPanelComponent ? <SearchPanelComponent /> : <SearchOverlay />)}
-            {!themeDef?.websiteOnly ? <NavSidebar /> : null}
+            {!(themeDef?.websiteOnly && (isSiteMode || isPreview)) ? <NavSidebar /> : null}
             <main className="flex-1">{children ?? home ?? null}</main>
             {FooterComponent ? (
               <EditorSectionMarker sectionId="footer" isPreview={isPreview}>

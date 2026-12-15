@@ -224,7 +224,7 @@ export default function DashboardProjectsPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 md:flex md:flex-wrap">
                 <button
                   type="button"
                   className={iconButton}
@@ -245,13 +245,13 @@ export default function DashboardProjectsPage() {
                 </button>
                 <button
                   type="button"
-                  className={`${ui.button} min-w-20`}
+                  className={`${ui.button} justify-center px-2 md:min-w-20 md:px-4`}
                   onClick={() => void toggleVisible(project)}
                   disabled={busy}
                 >
                   {project.is_visible ? "Hide" : "Show"}
                 </button>
-                <button type="button" className={ui.button} onClick={() => open(project)} disabled={busy}>
+                <button type="button" className={`${ui.button} justify-center px-2 md:px-4`} onClick={() => open(project)} disabled={busy}>
                   <Pencil aria-hidden="true" className="h-4 w-4" />
                   Edit
                 </button>
@@ -443,8 +443,9 @@ function ProjectForm({
               onChange={(e) => set("slug", e.target.value)}
               aria-describedby="project-slug-help"
             />
-            <p id="project-slug-help" className={`mt-2 break-all text-sm ${ui.muted}`}>
-              Your project opens at /work/{slugify(draft.slug || draft.title)}
+            <p id="project-slug-help" className={`mt-2 text-sm ${ui.muted}`}>
+              Your project opens at{" "}
+              <span className="break-all">/work/{slugify(draft.slug || draft.title)}</span>
             </p>
           </div>
         </div>

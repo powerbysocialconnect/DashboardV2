@@ -25,6 +25,8 @@ function EnquiryForm() {
         const need = data?.need;
         if (!cancelled && need && Array.isArray(need.options) && need.options.length > 0) {
           setOwned({ label: String(need.label || ""), options: need.options.map(String) });
+          // A pick made from the theme's own choices may not be one of the owner's, so start again.
+          setValues((now) => ({ ...now, need: "" }));
         }
       })
       .catch(() => undefined);

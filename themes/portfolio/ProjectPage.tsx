@@ -21,7 +21,6 @@ export default function ProjectPage({ slug, live }: { slug?: string; live?: Live
   const project: PortfolioProject | undefined = live
     ? {
         ...fromSummary(live.project),
-        gallery: live.project.gallery.map((g, i) => ({ src: g.url, alt: g.alt || `${live.project.title} ${i + 1}` })),
       }
     : projects[index];
   if (!project) return null;

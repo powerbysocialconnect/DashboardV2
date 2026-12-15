@@ -67,7 +67,7 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
 
 const NO_PROJECTS: PortfolioProject[] = [];
 
-/** A project the owner added in the dashboard. Only the cover is known until the project page loads. */
+/** A project the owner added in the dashboard. The list carries the cover and the gallery; the project text loads on the project page. */
 export function fromSummary(p: ProjectSummary): PortfolioProject {
   const image = { src: p.coverUrl, alt: p.title };
   return {
@@ -80,7 +80,7 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
     homeImage: image,
     listImage: image,
     cover: image,
-    gallery: [],
+    gallery: (p.gallery ?? []).map((g, i) => ({ src: g.url, alt: g.alt || `${p.title} ${i + 1}` })),
   };
 }
 

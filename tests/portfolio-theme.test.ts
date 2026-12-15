@@ -128,12 +128,12 @@ import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 
 test("portfolio: an owner's project maps onto the theme's cards", () => {
-  const card = fromSummary({ id: "1", title: "Harbour", slug: "harbour", category: "Branding", subtitle: "A new look", coverUrl: "https://x.test/a.jpg" });
+  const card = fromSummary({ id: "1", title: "Harbour", slug: "harbour", category: "Branding", subtitle: "A new look", coverUrl: "https://x.test/a.jpg", gallery: [{ url: "https://x.test/b.jpg", alt: "" }] });
   assert.equal(card.slug, "harbour");
   assert.equal(card.summary, "A new look");
   assert.equal(card.listImage.src, "https://x.test/a.jpg");
   assert.equal(card.homeImage.alt, "Harbour");
-  assert.deepEqual(card.gallery, []);
+  assert.deepEqual(card.gallery, [{ src: "https://x.test/b.jpg", alt: "Harbour 1" }]);
 });
 
 test("portfolio: the theme registers its own Work and Project views", () => {
@@ -152,4 +152,9 @@ test("portfolio: the contact form sends the owner's choice as `need`", () => {
   const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
   assert.match(form, /need: values\.need/);
   assert.match(form, /\/api\/storefront\/contact\?storeId=/);
+});
+
+test("portfolio: loading the owner's choices clears an earlier pick from the theme's own choices", () => {
+  const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
+  assert.match(form, /setOwned\([^)]*\);[\s\S]{0,200}setValues\(\(now\) => \(\{ \.\.\.now, need: "" \}\)\)/);
 });

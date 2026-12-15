@@ -405,7 +405,8 @@ export default function ThemePage() {
         )}
       </div>
 
-      {store && isSiteMode && (
+      {/* Groundwork edits its home page in the visual editor; this old form would overwrite its layout. */}
+      {store && isSiteMode && activeCode !== "groundwork" && (
         <SitePageContentCard
           storeId={store.id}
           storeName={store.name}

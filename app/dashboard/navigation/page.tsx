@@ -406,34 +406,103 @@ function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange:
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  // Smooth drag (founder, 15 Dec 2026: "needs to be more smooth"): the list order stays put while
+  // dragging. The grabbed row follows the pointer and the other rows glide out of its way, then the
+  // new order is saved to the draft once, on drop. No swapping mid-drag, so rows of different
+  // heights can't flicker back and forth.
   const startDrag = (parent: string | null, index: number, key: string) => (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (drag.current) return;
     e.preventDefault();
+    const group = parent ?? "top";
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(`[data-drag-group="${CSS.escape(group)}"]`));
+    const self = rows[index];
+    if (!self) return;
     drag.current = { parent, index, key };
     setDragKey(key);
-    const group = parent ?? "top";
+    const sy0 = window.scrollY;
+    const rects = rows.map((r) => {
+      const b = r.getBoundingClientRect();
+      return { top: b.top + sy0, h: b.height };
+    });
+    const step = rects[index].h + (rows.length > 1 ? Math.max(0, (rects[1].top - rects[0].top) - rects[0].h) : 8);
+    const startY = e.clientY + sy0;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const glide = reduce ? "none" : "transform 200ms cubic-bezier(.2,.8,.2,1)";
+    rows.forEach((r, j) => {
+      r.style.transition = j === index ? "none" : glide;
+      r.style.willChange = "transform";
+    });
+    self.style.position = "relative";
+    self.style.zIndex = "20";
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
+
+    let lastY = e.clientY;
+    let target = index;
+    let raf = 0;
+    const update = () => {
+      const dy = lastY + window.scrollY - startY;
+      self.style.transform = `translate3d(0, ${dy}px, 0) scale(1.01)`;
+      const centre = rects[index].top + rects[index].h / 2 + dy;
+      let t = index;
+      for (let j = 0; j < rects.length; j++) {
+        if (j === index) continue;
+        const mid = rects[j].top + rects[j].h / 2;
+        if (j > index && centre > mid) t = Math.max(t, j);
+        if (j < index && centre < mid) t = Math.min(t, j);
+      }
+      target = t;
+      rows.forEach((r, j) => {
+        if (j === index) return;
+        const shift = j > index && j <= t ? -step : j < index && j >= t ? step : 0;
+        r.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : "";
+      });
+    };
+    // keep scrolling while the pointer rests near the top or bottom edge
+    const tick = () => {
+      const edge = 80;
+      const speed = lastY < edge ? -(edge - lastY) / 5 : lastY > window.innerHeight - edge ? (lastY - (window.innerHeight - edge)) / 5 : 0;
+      if (speed) {
+        window.scrollBy(0, speed);
+        update();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
     const move = (ev: PointerEvent) => {
-      const d = drag.current;
-      if (!d) return;
-      if (ev.clientY < 80) window.scrollBy(0, -12);
-      else if (ev.clientY > window.innerHeight - 80) window.scrollBy(0, 12);
-      const hit = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
-      const row = hit?.closest<HTMLElement>(`[data-drag-group="${CSS.escape(group)}"]`);
-      if (!row) return;
-      const to = Number(row.dataset.dragIndex);
-      if (!Number.isInteger(to) || to === d.index) return;
-      // update the ref now: a second move before the next render must reorder the new list
-      const next = reorderItems(itemsRef.current, d.parent, d.index, to);
-      itemsRef.current = next;
-      onChangeRef.current(next);
-      d.index = to;
+      lastY = ev.clientY;
+      update();
     };
     const end = () => {
-      drag.current = null;
-      setDragKey(null);
+      cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      const finish = () => {
+        rows.forEach((r) => {
+          r.style.transition = "";
+          r.style.transform = "";
+          r.style.willChange = "";
+          r.style.position = "";
+          r.style.zIndex = "";
+        });
+        const d = drag.current;
+        drag.current = null;
+        setDragKey(null);
+        if (d && target !== d.index) onChangeRef.current(reorderItems(itemsRef.current, d.parent, d.index, target));
+      };
+      // settle the grabbed row into its new slot, then commit the order
+      let slot = 0;
+      if (target > index) for (let j = index + 1; j <= target; j++) slot += rects[j].h + (step - rects[index].h);
+      else for (let j = target; j < index; j++) slot -= rects[j].h + (step - rects[index].h);
+      if (reduce) return finish();
+      self.style.transition = "transform 160ms cubic-bezier(.2,.8,.2,1)";
+      self.style.transform = `translate3d(0, ${slot}px, 0)`;
+      window.setTimeout(finish, 170);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);

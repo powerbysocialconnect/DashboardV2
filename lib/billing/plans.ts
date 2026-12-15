@@ -1,3 +1,23 @@
+import {
+  BUNDLE_NUMBERS,
+  PREMIUM_WEBSITE_NUMBERS,
+  PRICES_NEW,
+  WEBSITE_PLANS_LIVE,
+  proWebsiteNumbers,
+  switchedPrice,
+} from "./websitePlans";
+
+/** Price of a plan on the switched price list (lib/billing/websitePlans.ts). */
+function listPrice(slug: string): { priceMonthly: number; priceYearly: number } {
+  const price = switchedPrice(slug, WEBSITE_PLANS_LIVE);
+  if (!price) throw new Error(`No list price for ${slug}`);
+  return { priceMonthly: price.monthly, priceYearly: price.yearly };
+}
+
+function bundlePrice(slug: string): { priceMonthly: number; priceYearly: number } {
+  return { priceMonthly: PRICES_NEW[slug].monthly, priceYearly: PRICES_NEW[slug].yearly };
+}
+
 export interface PlanDefinition {
   name: string;
   displayName: string;
@@ -10,6 +30,8 @@ export interface PlanDefinition {
   customDomain: boolean;
   includesDomainOnAnnual: boolean;
   sellable: boolean;
+  /** Shown to owners as "Coming soon": never sold, previewed or changed to. */
+  comingSoon?: boolean;
   features: {
     customDomain: boolean;
     themeCustomization: boolean;
@@ -25,6 +47,8 @@ export interface PlanDefinition {
     contactEmailNotify: boolean;
     blogSupport?: boolean;
     customDesign?: boolean;
+    /** Quote requests, booking calendar and deposits. Not built yet, so never true. */
+    bookings?: boolean;
   };
   priceMonthly: number;
   priceYearly: number;
@@ -130,8 +154,7 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
     },
-    priceMonthly: 15,
-    priceYearly: 150,
+    ...listPrice("growth-store"),
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 50,
@@ -163,8 +186,7 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
     },
-    priceMonthly: 20,
-    priceYearly: 200,
+    ...listPrice("premium-store"),
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 100,
@@ -230,8 +252,7 @@ const planDefinitions = {
       contactEmailNotify: true,
       blogSupport: true,
     },
-    priceMonthly: 40,
-    priceYearly: 400,
+    ...listPrice("pro-store"),
     trialDays: 14,
     transactionFeePercent: 0,
     projectMessagesPerMonth: null,
@@ -365,8 +386,7 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
     },
-    priceMonthly: 15,
-    priceYearly: 150,
+    ...listPrice("growth-site"),
     trialDays: 0,
     transactionFeePercent: 0,
     projectMessagesPerMonth: 50,
@@ -406,18 +426,50 @@ const planDefinitions = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
+  "premium-site": {
+    name: "premium-site",
+    displayName: "Premium Website",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: PREMIUM_WEBSITE_NUMBERS.storageGb * 1024,
+    maxBandwidthGbMonthly: PREMIUM_WEBSITE_NUMBERS.bandwidthGbMonthly,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: WEBSITE_PLANS_LIVE,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: false,
+      contactEmailNotify: true,
+    },
+    ...listPrice("premium-site"),
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 15,
+    replyTimePromise: "1–2 business days",
+  },
   "pro-site": {
     name: "pro-site",
     displayName: "Pro Site",
     maxProducts: 0,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 2048,
-    maxBandwidthGbMonthly: 25,
+    maxStorageMb: proWebsiteNumbers(WEBSITE_PLANS_LIVE).storageGb * 1024,
+    maxBandwidthGbMonthly: proWebsiteNumbers(WEBSITE_PLANS_LIVE).bandwidthGbMonthly,
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,
-    sellable: false,
+    sellable: WEBSITE_PLANS_LIVE,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -432,9 +484,113 @@ const planDefinitions = {
       contactEmailNotify: true,
       blogSupport: true,
     },
-    priceMonthly: 30,
-    priceYearly: 300,
+    ...listPrice("pro-site"),
     trialDays: 14,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "website-blog": {
+    name: "website-blog",
+    displayName: "Website + Blog",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: BUNDLE_NUMBERS.storageGb * 1024,
+    maxBandwidthGbMonthly: BUNDLE_NUMBERS.bandwidthGbMonthly,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: WEBSITE_PLANS_LIVE,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: false,
+      contactEmailNotify: true,
+      blogSupport: true,
+      bookings: false,
+    },
+    ...bundlePrice("website-blog"),
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "website-bookings-blog": {
+    name: "website-bookings-blog",
+    displayName: "Website + Bookings + Blog",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: BUNDLE_NUMBERS.storageGb * 1024,
+    maxBandwidthGbMonthly: BUNDLE_NUMBERS.bandwidthGbMonthly,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    // Coming soon: quote requests, booking calendar and deposits are not built. Never sold, with the switch on or off.
+    sellable: false,
+    comingSoon: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: false,
+      contactEmailNotify: true,
+      blogSupport: true,
+      bookings: false,
+    },
+    ...bundlePrice("website-bookings-blog"),
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: null,
+    projectAttachmentsPerMonth: null,
+    replyTimePromise: "Priority, same day",
+  },
+  "website-store-blog": {
+    name: "website-store-blog",
+    displayName: "Website + Store + Blog",
+    maxProducts: null,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: BUNDLE_NUMBERS.storageGb * 1024,
+    maxBandwidthGbMonthly: BUNDLE_NUMBERS.bandwidthGbMonthly,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: WEBSITE_PLANS_LIVE,
+    // Store features match Pro Store. No bookings.
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: true,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: true,
+      contactEmailNotify: true,
+      blogSupport: true,
+      bookings: false,
+    },
+    ...bundlePrice("website-store-blog"),
+    trialDays: 0,
     transactionFeePercent: 0,
     projectMessagesPerMonth: null,
     projectAttachmentsPerMonth: null,
@@ -498,6 +654,7 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
   const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
   if (!normalized) return false;
   if (normalized in PLANS) return true;
+  if (bundleSlug(normalized)) return true;
   return (
     normalized.includes("launch") ||
     normalized.includes("starter") ||
@@ -512,10 +669,25 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
   );
 }
 
+/**
+ * Website bundle for a plan name ("Website + Blog", "website-store-blog"), or null. Checked before the other
+ * words because the bundle names also contain "website" and "store".
+ */
+function bundleSlug(normalized: string): "website-blog" | "website-bookings-blog" | "website-store-blog" | null {
+  if (!/\bblog\b/.test(normalized.replace(/[^a-z]+/g, " "))) return null;
+  if (!normalized.includes("website")) return null;
+  if (normalized.includes("booking")) return "website-bookings-blog";
+  if (normalized.includes("store")) return "website-store-blog";
+  return "website-blog";
+}
+
 export function getPlan(planName: string | null | undefined): PlanDefinition {
   if (!planName) return PLANS.starter;
 
   const normalized = planName.toLowerCase().replace(/premuim/g, "premium").trim();
+
+  const bundle = bundleSlug(normalized);
+  if (bundle) return PLANS[bundle];
 
   if (normalized.includes("site") || normalized.includes("website")) {
     if (normalized.includes("basic") || normalized.includes("entry")) return PLANS["basic-site"];
@@ -523,6 +695,7 @@ export function getPlan(planName: string | null | undefined): PlanDefinition {
     if (normalized.includes("maintain") || normalized.includes("maintenance")) {
       return PLANS["maintenance-site"];
     }
+    if (normalized.includes("premium")) return PLANS["premium-site"];
     if (normalized.includes("pro")) return PLANS["pro-site"];
     if (normalized.includes("custom")) return PLANS["custom-site"];
     if (normalized.includes("starter")) return PLANS["starter-site"];
@@ -578,7 +751,9 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
 };
 
 /**
- * Plan order for theme access, by price: Launch / Entry < Growth < Premium < Pro < Custom.
+ * Plan order for theme access, by price: Launch / Entry < Growth < Premium < Pro < Website + Blog
+ * < Website + Store + Blog < Custom (founder, 15 Dec 2026). Website + Store + Blog therefore also gets every
+ * store theme up to Pro Store.
  * Maintenance plans keep the Growth level they always had.
  */
 const PLAN_THEME_RANK: Record<string, number> = {
@@ -592,14 +767,26 @@ const PLAN_THEME_RANK: Record<string, number> = {
   "maintenance-site": 1,
   premium: 2,
   pro: 3,
+  "premium-site": 2,
   "pro-site": 3,
-  custom: 4,
-  "custom-site": 4,
+  "website-blog": 4,
+  "website-bookings-blog": 4,
+  "website-store-blog": 5,
+  custom: 6,
+  "custom-site": 6,
 };
 
-const THEME_RANK_PLAN_NAME = ["Launch Store", "Growth Store", "Premium Store", "Pro Store", "Custom Store"];
+const THEME_RANK_PLAN_NAME = [
+  "Launch Store",
+  "Growth Store",
+  "Premium Store",
+  "Pro Store",
+  "Website + Blog",
+  "Website + Store + Blog",
+  "Custom Store",
+];
 
-const KNOWN_PLAN_WORD = /(launch|starter|entry|basic|growth|premium|premuim|maintain|maintenance|pro|custom)/;
+const KNOWN_PLAN_WORD = /(launch|starter|entry|basic|growth|premium|premuim|maintain|maintenance|pro|custom|blog)/;
 
 /** What the templates table says about one theme. */
 export type ThemePlanRequirement =

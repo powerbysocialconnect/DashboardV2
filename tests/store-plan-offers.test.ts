@@ -8,6 +8,7 @@ import {
   planChangeUrl,
   resolveCurrentStorePlan,
 } from "../lib/billing/storePlanOffers";
+import { WEBSITE_PLANS_LIVE } from "../lib/billing/websitePlans";
 
 const offer = (key: string) => STORE_PLAN_OFFERS.find((o) => o.key === key)!;
 
@@ -52,7 +53,9 @@ test("upgrade links open pixeocommerce.com Change plan with that plan", () => {
     planChangeUrl("premium-store"),
     "https://www.pixeocommerce.com/dashboard?tab=billing&change=premium-store"
   );
-  for (const o of STORE_PLAN_OFFERS) assert.match(o.checkoutSlug, /-store$/);
+  // With the website plans switch on, Website + Store + Blog is also offered to stores.
+  const bundles = STORE_PLAN_OFFERS.filter((o) => !/-store$/.test(o.checkoutSlug)).map((o) => o.checkoutSlug);
+  assert.deepEqual(bundles, WEBSITE_PLANS_LIVE ? ["website-store-blog"] : []);
 });
 
 test("theme lock hand-off highlights a plan that can be bought", () => {
@@ -67,7 +70,14 @@ test("theme lock hand-off highlights a plan that can be bought", () => {
 test("offers match pixeocommerce.com/pricing", () => {
   assert.deepEqual(
     STORE_PLAN_OFFERS.map((o) => [o.name, o.priceMonthly, o.priceYearly]),
-    [
+    WEBSITE_PLANS_LIVE ? [
+      ["Entry Online Store", 10, 100],
+      ["Growth Store", 25, 250],
+      ["Premium Store", 40, 400],
+      ["Pro Store", 50, 500],
+      ["Website + Store + Blog", 89, 890],
+      ["Custom Store", 200, 2000],
+    ] : [
       ["Entry Online Store", 10, 100],
       ["Growth Store", 15, 150],
       ["Premium Store", 20, 200],

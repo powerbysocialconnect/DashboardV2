@@ -12,8 +12,12 @@ export type CanonicalPlanSlug =
   | "basic-site"
   | "growth-site"
   | "maintain-site"
+  | "premium-site"
   | "pro-site"
-  | "custom-site";
+  | "custom-site"
+  | "website-blog"
+  | "website-store-blog"
+  | "website-bookings-blog";
 
 const SLUG_ALIASES: Record<string, CanonicalPlanSlug> = {
   launch: "launch-store",
@@ -45,8 +49,16 @@ const SLUG_ALIASES: Record<string, CanonicalPlanSlug> = {
   "maintain-site": "maintain-site",
   "maintenance-site": "maintain-site",
   "maintain-site-maintenance-plan": "maintain-site",
+  "premium-site": "premium-site",
+  "premium-website": "premium-site",
   "pro-site": "pro-site",
+  "pro-website": "pro-site",
   "custom-site": "custom-site",
+  "website-blog": "website-blog",
+  "website-and-blog": "website-blog",
+  "website-store-blog": "website-store-blog",
+  "website-and-store-and-blog": "website-store-blog",
+  "website-bookings-blog": "website-bookings-blog",
 };
 
 /**

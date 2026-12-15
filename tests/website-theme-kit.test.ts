@@ -37,8 +37,9 @@ function filesFor(out: string, code: string): WebsiteThemeFiles {
     imageSize: (p) => imageSizeFromBytes(fs.readFileSync(abs(p))),
     themeImages: list(out, `public/themes/${code}`).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)),
     themeSources: list(out, `themes/${code}`)
-      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\/(definition|showcase|liveRules)\.ts$/.test(f))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/\/(definition|liveRules)\.ts$/.test(f))
       .map((file) => ({ file, text: fs.readFileSync(path.join(out, file), "utf8") })),
+    list: (dir) => list(where(`${dir}/`), dir),
   };
 }
 

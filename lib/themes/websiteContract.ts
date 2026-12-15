@@ -32,8 +32,10 @@ export interface WebsiteThemeFiles {
   imageSize(rel: string): { width: number; height: number } | null;
   /** Image files shipped for the theme (public/themes/<code>/...), relative to the project root. */
   themeImages: string[];
-  /** The theme's own source files (themes/<code>/*.ts(x) and *.css except the definition), with text. */
+  /** The theme's own source files (themes/<code>/*.ts(x) and *.css except the definition and live rules), with text. */
   themeSources: Array<{ file: string; text: string }>;
+  /** Every file under a folder (relative paths). Without it only `<folder>/page.tsx` is route-checked. */
+  list?(relDir: string): string[];
 }
 
 type AnyRecord = Record<string, any>;
@@ -62,22 +64,83 @@ function fieldTexts(field: AnyRecord, at: string, out: Array<{ at: string; text:
   return out;
 }
 
-/** Text a visitor reads in a source file: JSX text and quoted strings, minus imports, class names and code-only strings. */
+/**
+ * The source with comments blanked out (same length and line breaks), so a commented-out call or
+ * word does not count. Strings are kept; a quote opened in JSX text ("Don't") closes at the line end.
+ */
+export function stripComments(source: string): string {
+  const out = source.split("");
+  let quote = "";
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote || (c === "\n" && quote !== "`")) quote = "";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "/" && source[i + 1] === "/") {
+      while (i < source.length && source[i] !== "\n") out[i++] = " ";
+    } else if (c === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end < 0 ? source.length : end + 2;
+      for (; i < stop; i++) if (source[i] !== "\n") out[i] = " ";
+      i--;
+    }
+  }
+  return out.join("");
+}
+
+/** A line marked `pc-allow: <reason>` is skipped by the wording and link scans. The reason is required. */
+const PC_ALLOW = /pc-allow:[ \t]*([^\s*][^\n]*?)[ \t]*(?:\*\/[ \t]*\}?)?[ \t]*\r?$/;
+
+export interface AllowedLine {
+  line: number;
+  /** The reason written after "pc-allow:", or "" when there is none (which fails the contract). */
+  reason: string;
+}
+
+/** Every line with a pc-allow marker, with its reason. */
+export function allowMarkers(source: string): AllowedLine[] {
+  const out: AllowedLine[] = [];
+  source.split("\n").forEach((raw, i) => {
+    if (!raw.includes("pc-allow:")) return;
+    out.push({ line: i + 1, reason: raw.match(PC_ALLOW)?.[1]?.trim() ?? "" });
+  });
+  return out;
+}
+
+const allowedLineSet = (source: string) => new Set(allowMarkers(source).filter((a) => a.reason).map((a) => a.line));
+
+/** Lower-case one-word strings are code (keys, modes) unless they are a shop word, which a visitor could read. */
+const codeLikeString = (text: string) =>
+  !/\s/.test(text) && (/[./:_#()[\]=]/.test(text) || (/^[a-z][a-zA-Z0-9-]*$/.test(text) && !SHOP_WORDS.test(text)));
+
+/** Text a visitor reads in a source file: JSX text (also when it wraps over lines) and quoted strings, minus comments, imports, class names and code-only strings. */
 export function visibleSourceTexts(source: string): Array<{ line: number; text: string }> {
   const out: Array<{ line: number; text: string }> = [];
-  source.split("\n").forEach((raw, i) => {
+  const allowed = allowedLineSet(source);
+  const code = stripComments(source);
+  const lineAt = (index: number) => code.slice(0, index).split("\n").length;
+  // JSX text between tags, on one line or wrapped: >Some words< or >\n  Some words\n<
+  // The ">" must close a tag (not "=>" or "a > b"), and the text must not look like code.
+  for (const m of code.matchAll(/(?<![=\-\s])>([^<>{}]*[A-Za-z][^<>{}]*)</g)) {
+    const text = m[1].replace(/\s+/g, " ").trim();
+    if (!text || /=|;|&&|\|\||\b(const|let|return|if|function)\b/.test(text)) continue;
+    const line = lineAt(m.index! + 1 + m[1].search(/\S/));
+    if (!allowed.has(line)) out.push({ line, text });
+  }
+  code.split("\n").forEach((raw, i) => {
     const line = raw.trim();
-    if (!line || /^(import|export \* from|\/\/|\*|\/\*)/.test(line) || line.includes("pc-allow:")) return;
+    if (!line || /^(import|export \* from)\b/.test(line) || allowed.has(i + 1)) return;
     const texts: string[] = [];
-    // JSX text between tags: >Some words<
-    for (const m of raw.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) texts.push(m[1]);
     // Quoted strings, except attribute values that are never shown (className, href, key, id, data-*, style keys).
     for (const m of raw.matchAll(/(\b[\w-]+\s*[=:]\s*)?(["'`])((?:(?!\2)[^\\]|\\.)*)\2/g)) {
       const attr = (m[1] ?? "").replace(/\s*[=:]\s*$/, "");
       if (/^(className|class|href|src|key|id|type|rel|target|role|name|htmlFor|data-[\w-]+|as|variant|tone|mode|code|slug|kind|testid)$/i.test(attr)) continue;
       const text = m[3];
-      // Skip code-ish strings: no space and contains . / : _ or is a single lower-case identifier.
-      if (!/\s/.test(text) && (/[./:_#()[\]=]/.test(text) || /^[a-z][a-zA-Z0-9-]*$/.test(text))) continue;
+      // Skip code-ish strings: no space and contains . / : _, or a lower-case identifier that is not a shop word.
+      if (codeLikeString(text)) continue;
       texts.push(text);
     }
     for (const t of texts) if (t.trim()) out.push({ line: i + 1, text: t.trim() });
@@ -88,8 +151,9 @@ export function visibleSourceTexts(source: string): Array<{ line: number; text: 
 /** Internal page paths in a theme's own code: link("/x"), href="/x", "/x" in a page map. */
 export function sourceLinks(source: string): Array<{ line: number; path: string }> {
   const out: Array<{ line: number; path: string }> = [];
-  source.split("\n").forEach((raw, i) => {
-    if (raw.includes("pc-allow:")) return;
+  const allowed = allowedLineSet(source);
+  stripComments(source).split("\n").forEach((raw, i) => {
+    if (allowed.has(i + 1)) return;
     for (const m of raw.matchAll(/(?:\blink\(\s*|\bhref\s*=\s*\{?\s*|\bhref\s*:\s*)["'`](\/[^"'`$]*)["'`]/g)) {
       out.push({ line: i + 1, path: m[1] });
     }
@@ -150,6 +214,21 @@ export function imageSizeFromBytes(b: Uint8Array): { width: number; height: numb
   return null;
 }
 
+/**
+ * False only for a route that cannot show anything: it ends in notFound() or a redirect and
+ * never returns a value (the [slug]/[...rest] catch-all). Every other route counts as drawing a page.
+ */
+function rendersPage(src: string): boolean {
+  const endsOnly = /\b(notFound|redirect|permanentRedirect)\s*\(/.test(src);
+  const returnsValue = /\breturn\s+(?!(?:null|undefined|notFound|redirect|permanentRedirect)\b)[^\s;}]/.test(src) || /=>\s*\(?\s*</.test(src);
+  return !endsOnly || returnsValue;
+}
+
+/** Every pc-allow line in the theme's code, for theme:contract to print; lines without a reason fail. */
+export function allowedSourceLines(files: Pick<WebsiteThemeFiles, "themeSources">): Array<AllowedLine & { file: string }> {
+  return files.themeSources.flatMap((f) => allowMarkers(f.text).map((a) => ({ ...a, file: f.file })));
+}
+
 export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): string[] {
   const code = String(def?.code ?? "?");
   const issues: string[] = [];
@@ -182,16 +261,25 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
     } else if (!new RegExp(`\\b${field}\\b`).test(allSource)) {
       fail("starter-menu", `page "${key}" is not in the menu: the header code never reads "${field}"`);
     }
-    // A dedicated route must hide a draft page the same way as every other page (one shared rule).
-    const route = `app/store/[subdomain]/${key}/page.tsx`;
-    const routeSrc = files.read(route);
-    if (routeSrc !== null && !/\b(applyPageVisibility|pageIsVisible)\s*\(/.test(routeSrc)) {
-      fail("route-gate", `${route} shows the page without the shared draft rule (applyPageVisibility or pageIsVisible), so it disagrees with the menu`);
-    }
   }
-  const slugRoute = files.read("app/store/[subdomain]/[slug]/page.tsx");
-  if (slugRoute !== null && !/\bapplyPageVisibility\s*\(/.test(slugRoute)) {
-    fail("route-gate", "app/store/[subdomain]/[slug]/page.tsx no longer uses applyPageVisibility");
+  // Every route that draws a page (the page's own folder, its child routes such as work/[project],
+  // the [slug] route and its catch-all) must hide a draft the same way: one shared rule, so the
+  // menu and the address always agree. A route that only redirects or 404s draws nothing.
+  const routeDirs = [
+    ...pageKeys.filter((k) => k && k !== "home" && !SHOP_PAGE_KEYS.includes(k)).map((k) => `app/store/[subdomain]/${k}`),
+    "app/store/[subdomain]/[slug]",
+  ];
+  for (const dir of routeDirs) {
+    const routes = files.list ? files.list(dir).filter((f) => /\/page\.tsx$/.test(f)) : [`${dir}/page.tsx`];
+    for (const route of routes.sort()) {
+      const raw = files.read(route);
+      if (raw === null) continue;
+      const src = stripComments(raw);
+      if (!rendersPage(src)) continue;
+      if (!/\b(applyPageVisibility|pageIsVisible)\s*\(/.test(src)) {
+        fail("route-gate", `${route} shows the page without the shared draft rule (applyPageVisibility or pageIsVisible), so it disagrees with the menu`);
+      }
+    }
   }
 
   const { labels } = starterLabelsFor(def);
@@ -216,6 +304,18 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
   }
 
   // 2. Shop wording in everything the owner and visitors read.
+  for (const a of allowedSourceLines(files)) {
+    if (!a.reason) fail("pc-allow", `${a.file}:${a.line} has "pc-allow:" with no reason (write why the line is not shown, e.g. // pc-allow: code name)`);
+  }
+  // The theme picker reads the name and description; uiStrings are words visitors read.
+  for (const t of [
+    { at: "name", text: String(def.name ?? "") },
+    { at: "description", text: String(def.description ?? "") },
+    ...strings(def.uiStrings, "uiStrings"),
+  ]) {
+    const m = t.text.match(SHOP_WORDS);
+    if (m) fail("shop-words", `theme ${t.at} says "${m[0]}": "${t.text.slice(0, 80)}"`);
+  }
   for (const p of editorPages) {
     if (SHOP_WORDS.test(String(p?.label ?? ""))) fail("shop-words", `editor tab "${p.label}" uses shop wording`);
   }
@@ -235,7 +335,17 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
     }
   }
   for (const f of files.themeSources) {
-    if (f.file.endsWith(".css")) continue;
+    if (f.file.endsWith(".css")) {
+      // CSS can put words on screen too: content: "Visit the shop".
+      const allowed = allowedLineSet(f.text);
+      const css = stripComments(f.text);
+      for (const m of css.matchAll(/(?<![-\w])content\s*:\s*(["'])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
+        const line = css.slice(0, m.index).split("\n").length;
+        const w = m[2].match(SHOP_WORDS);
+        if (w && !allowed.has(line)) fail("shop-words", `${f.file}:${line} CSS content shows "${w[0]}": "${m[2].slice(0, 80)}"`);
+      }
+      continue;
+    }
     for (const t of visibleSourceTexts(f.text)) {
       const m = t.text.match(SHOP_WORDS);
       if (m) fail("shop-words", `${f.file}:${t.line} shows "${m[0]}": "${t.text.slice(0, 80)}" (mark a line that is not shown with // pc-allow: <reason>)`);

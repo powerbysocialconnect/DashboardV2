@@ -2,6 +2,7 @@ import type { PageSection } from "@/types/database";
 import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText";
 import { isSafeLinkUrl } from "@/lib/themes/linkValue";
 import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
+import { partDef, type PartKind } from "@/lib/pages/parts";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
@@ -15,7 +16,7 @@ import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 export const MAX_PAGE_PARTS = 60;
 export const MAX_PAGE_BYTES = 400_000;
 
-export type OwnerPartKind = "text" | "image" | "button" | "space" | "title";
+export type OwnerPartKind = PartKind;
 
 export function partKind(section: PageSection): OwnerPartKind | "other" {
   switch (section.type) {
@@ -35,44 +36,7 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
 }
 
 export function newPart(kind: OwnerPartKind): PageSection {
-  const id = generateSectionId();
-  switch (kind) {
-    case "text":
-      return { id, type: "text", content: "", content_doc: plainTextToTiptapDoc("") } as PageSection;
-    case "image":
-      return {
-        id,
-        type: "image_text",
-        heading: "",
-        content: "",
-        image_url: "",
-        image_alt: "",
-        image_position: "left",
-      } as PageSection;
-    case "button":
-      return {
-        id,
-        type: "cta_banner",
-        cta_heading: "",
-        cta_description: "",
-        cta_button_text: "",
-        cta_button_url: "",
-        cta_background_color: "",
-      } as PageSection;
-    case "space":
-      return { id, type: "spacer", height: 48 } as PageSection;
-    case "title":
-      return {
-        id,
-        type: "title",
-        title_text: "",
-        title_size: "l",
-        title_label: "",
-        title_subtitle: "",
-        title_align: "left",
-        title_level: "h2",
-      } as PageSection;
-  }
+  return partDef(kind).defaults(generateSectionId());
 }
 
 /** Older pages (and the old 5-line box) kept plain text; turn it into one text part. */

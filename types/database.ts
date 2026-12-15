@@ -542,6 +542,8 @@ export interface PageSection {
   button_text?: string;
   button_url?: string;
   background_image_url?: string;
+  // Shared look for every owner part (see lib/pages/parts/look.ts). Absent = unchanged rendering.
+  look?: { background?: string; spaceAbove?: string; spaceBelow?: string };
   // Text
   content?: string;
   content_doc?: Record<string, unknown>;

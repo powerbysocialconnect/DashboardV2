@@ -24,6 +24,7 @@ import {
   TestimonialsSection,
   TextSection,
 } from "./page_blocks/index";
+import { TitleSection } from "./page_blocks/TitleSection";
 
 export function SectionRenderer({
   section,
@@ -108,6 +109,9 @@ export function SectionRenderer({
       break;
     case "spacer":
       content = <SpacerSection section={section as PageSection} />;
+      break;
+    case "title":
+      content = <TitleSection section={section as PageSection} />;
       break;
     case "header":
     case "footer":

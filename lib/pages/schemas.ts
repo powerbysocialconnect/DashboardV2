@@ -4,6 +4,7 @@
  */
 
 import type { PageSection, PageSectionType } from "@/types/database";
+import { validateTitleFields } from "./titlePart";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -15,6 +16,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   cta_banner: "CTA Banner",
   testimonials: "Testimonials",
   spacer: "Spacer",
+  title: "Title",
 };
 
 /** Description for each section type */
@@ -27,6 +29,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   cta_banner: "Call-to-action banner with button",
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
+  title: "A big title with an optional small label and second line",
 };
 
 /** 
@@ -42,6 +45,7 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "cta_banner",
   "testimonials",
   "spacer",
+  "title",
 ];
 
 /** Generate a unique ID for a new section */
@@ -115,6 +119,16 @@ export function createBlankSection(type: PageSectionType): PageSection {
         ...base,
         height: 64,
       };
+    case "title":
+      return {
+        ...base,
+        title_text: "",
+        title_size: "l",
+        title_label: "",
+        title_subtitle: "",
+        title_align: "left",
+        title_level: "h2",
+      };
     default:
       return base;
   }
@@ -172,6 +186,11 @@ export function validateSection(section: PageSection): true | string {
         return "Spacer height must be a number between 0 and 500";
       }
       break;
+    case "title": {
+      const titleCheck = validateTitleFields(section as any);
+      if (titleCheck !== true) return titleCheck;
+      break;
+    }
   }
 
   return true;

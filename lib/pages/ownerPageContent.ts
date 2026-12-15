@@ -10,11 +10,12 @@ import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
  *   image  -> type "image_text"  (picture next to a short text, optional button)
  *   button -> type "cta_banner"  (a heading, a line of text and one button)
  *   space  -> type "spacer"      (empty space)
+ *   title  -> type "title"       (big title, optional label and second line)
  */
 export const MAX_PAGE_PARTS = 60;
 export const MAX_PAGE_BYTES = 400_000;
 
-export type OwnerPartKind = "text" | "image" | "button" | "space";
+export type OwnerPartKind = "text" | "image" | "button" | "space" | "title";
 
 export function partKind(section: PageSection): OwnerPartKind | "other" {
   switch (section.type) {
@@ -26,6 +27,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "button";
     case "spacer":
       return "space";
+    case "title":
+      return "title";
     default:
       return "other";
   }
@@ -58,6 +61,17 @@ export function newPart(kind: OwnerPartKind): PageSection {
       } as PageSection;
     case "space":
       return { id, type: "spacer", height: 48 } as PageSection;
+    case "title":
+      return {
+        id,
+        type: "title",
+        title_text: "",
+        title_size: "l",
+        title_label: "",
+        title_subtitle: "",
+        title_align: "left",
+        title_level: "h2",
+      } as PageSection;
   }
 }
 
@@ -89,6 +103,7 @@ export function pagePlainText(sections: PageSection[]): string {
     else if (typeof any.content === "string") bits.push(any.content);
     if (typeof any.heading === "string") bits.push(any.heading);
     if (typeof any.cta_heading === "string") bits.push(any.cta_heading);
+    if (typeof any.title_text === "string") bits.push(any.title_text);
   }
   return bits.join(" ").replace(/\s+/g, " ").trim();
 }

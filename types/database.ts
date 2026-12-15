@@ -530,7 +530,8 @@ export type PageSectionType =
   | "contact_form"
   | "cta_banner"
   | "testimonials"
-  | "spacer";
+  | "spacer"
+  | "title";
 
 export interface PageSection {
   id: string;
@@ -566,6 +567,13 @@ export interface PageSection {
   testimonials?: { name: string; role?: string; quote: string; avatar_url?: string }[];
   // Spacer
   height?: number;
+  // Title
+  title_text?: string;
+  title_size?: "s" | "m" | "l" | "xl";
+  title_label?: string;
+  title_subtitle?: string;
+  title_align?: "left" | "center";
+  title_level?: "h1" | "h2";
 }
 
 export interface StorePage {

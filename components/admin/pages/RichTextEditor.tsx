@@ -10,6 +10,8 @@ import {
   Strikethrough,
   Heading2,
   Heading3,
+  Heading4,
+  Tag,
   List,
   ListOrdered,
   Quote,
@@ -304,6 +306,27 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         >
           <Heading3 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          title="Heading 4"
+          className={btnCls(editor.isActive("heading", { level: 4 }))}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+        >
+          <Heading4 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          title="Label: small capitals above a heading"
+          aria-label="Label style"
+          className={btnCls(editor.isActive("pxcLabel"))}
+          onClick={() => editor.chain().focus().toggleMark("pxcLabel").run()}
+        >
+          <Tag className="h-3.5 w-3.5" />
         </Button>
 
         <div className="w-px h-4 bg-border mx-1" />

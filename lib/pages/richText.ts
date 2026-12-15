@@ -1,4 +1,5 @@
 import { generateHTML } from "@tiptap/html";
+import { Mark } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -12,6 +13,17 @@ import Youtube from "@tiptap/extension-youtube";
 import sanitizeHtml from "sanitize-html";
 import { Column, Columns, ColumnsDocument, MAX_COLUMNS, MIN_COLUMNS } from "./columns";
 
+/** "Label" style: small, uppercase, tracked text. Renders as a span with one fixed class. */
+export const LabelMark = Mark.create({
+  name: "pxcLabel",
+  parseHTML() {
+    return [{ tag: "span.pxc-label" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", { ...HTMLAttributes, class: "pxc-label" }, 0];
+  },
+});
+
 export function getRichTextExtensions() {
   return [
     StarterKit.configure({
@@ -20,6 +32,7 @@ export function getRichTextExtensions() {
       document: false,
     }),
     ColumnsDocument,
+    LabelMark,
     Underline,
     Link.configure({
       openOnClick: false,
@@ -197,6 +210,7 @@ export function renderSanitizedRichTextHtml(
       "br",
       "div",
       "iframe",
+      "span",
     ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
@@ -205,6 +219,7 @@ export function renderSanitizedRichTextHtml(
       h2: ["style"],
       h3: ["style"],
       h4: ["style"],
+      span: [{ name: "class", multiple: false, values: ["pxc-label"] }],
       td: ["colspan", "rowspan"],
       th: ["colspan", "rowspan"],
       iframe: ["src", "width", "height", "allowfullscreen", "frameborder"],

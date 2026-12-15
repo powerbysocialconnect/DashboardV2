@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
+import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
 
 type Part = PageSection & Record<string, any>;
 
@@ -21,7 +22,7 @@ function RichHtml({ doc, fallback }: { doc?: Record<string, unknown> | null; fal
   if (html) {
     return (
       <div
-        className="space-y-4 text-[15px] leading-[1.8] text-[#3d3733] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mt-6 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:text-xl [&_h3]:font-bold [&_hr]:my-6 [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+        className="space-y-4 text-[15px] leading-[1.8] text-[#3d3733] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h4]:mt-4 [&_h4]:text-base [&_h4]:font-bold [&_.pxc-label]:block [&_.pxc-label]:text-[11px] [&_.pxc-label]:font-bold [&_.pxc-label]:uppercase [&_.pxc-label]:tracking-[0.22em] [&_h2]:mt-6 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:text-xl [&_h3]:font-bold [&_hr]:my-6 [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -43,6 +44,18 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
         {parts.map((p) => {
           const kind = partKind(p);
           if (kind === "text") return <RichHtml key={p.id} doc={p.content_doc} fallback={p.content} />;
+          if (kind === "title") {
+            const t = readTitle(p);
+            if (!t.text && !t.label && !t.subtitle) return null;
+            const Heading = t.level;
+            return (
+              <div key={p.id} className={t.align === "center" ? "text-center" : ""}>
+                {t.label && <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#6B625D]">{t.label}</p>}
+                {t.text && <Heading className={`font-black uppercase tracking-tight text-[#141312] ${titleSizeClass(t.size)}`}>{t.text}</Heading>}
+                {t.subtitle && <p className="mt-4 text-[16px] leading-[1.7] text-[#6B625D]">{t.subtitle}</p>}
+              </div>
+            );
+          }
           if (kind === "image") {
             const right = p.image_position === "right";
             return (

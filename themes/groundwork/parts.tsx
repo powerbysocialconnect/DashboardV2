@@ -7,6 +7,7 @@ import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMar
 import { buttonColourProps, readButtonColour, type ButtonColourLook } from "@/lib/themes/buttonColours";
 import theme from "./definition";
 import { usePortfolio } from "./usePortfolio";
+import { resolveSocialLinks } from "./socials";
 
 const LABELS: Record<string, string> = Object.fromEntries(theme.editableSections.map((s) => [s.id, s.label]));
 
@@ -108,12 +109,13 @@ export function TwoTone({ first, second, tone = "tone2" }: { first?: string; sec
 
 export function useSocials(urls?: { instagram?: unknown; linkedin?: unknown }) {
   const { content, store, isPreview } = usePortfolio();
-  const footer = { instagramUrl: urls?.instagram ?? content.footer?.instagramUrl, linkedinUrl: urls?.linkedin ?? content.footer?.linkedinUrl };
-  const saved = (store?.social_links ?? {}) as Record<string, string>;
-  return [
-    { key: "instagram", label: "Instagram", Icon: Instagram, url: String(footer.instagramUrl || saved.instagram || "") },
-    { key: "linkedin", label: "LinkedIn", Icon: Linkedin, url: String(footer.linkedinUrl || saved.linkedin || "") },
-  ].filter((s) => isPreview || /^https?:/i.test(s.url));
+  const links = resolveSocialLinks({
+    hero: urls,
+    footer: { instagram: content.footer?.instagramUrl, linkedin: content.footer?.linkedinUrl },
+    saved: (store?.social_links ?? {}) as Record<string, string>,
+    isPreview,
+  });
+  return links.map((s) => ({ ...s, Icon: s.key === "instagram" ? Instagram : Linkedin }));
 }
 
 /** Click-to-edit in the editor preview: stamps the section's id on its first element. Live sites render it untouched. */

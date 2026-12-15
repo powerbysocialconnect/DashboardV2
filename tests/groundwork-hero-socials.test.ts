@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import theme from "@/themes/groundwork/definition";
+import { resolveSocialLinks } from "@/themes/groundwork/socials";
+
+const hero = (theme.editableSections as any[]).find((s) => s.id === "hero");
+const field = (key: string) => hero.fields.find((f: any) => f.key === key);
+
+test("Hero part has Instagram and LinkedIn link fields with the fallback help text", () => {
+  for (const [key, label] of [["instagramUrl", "Instagram link"], ["linkedinUrl", "LinkedIn link"]]) {
+    const f = field(key);
+    assert.ok(f, key);
+    assert.equal(f.type, "url");
+    assert.equal(f.label, label);
+    assert.match(f.helpText, /Footer links, then the website's social links/);
+  }
+});
+
+test("portrait buttons: Hero link wins, then Footer link, then the website's saved links", () => {
+  const saved = { instagram: "https://instagram.com/saved", linkedin: "https://linkedin.com/in/saved" };
+  const footer = { instagram: "https://instagram.com/footer", linkedin: "https://linkedin.com/in/footer" };
+  const h = { instagram: "https://instagram.com/hero", linkedin: "" };
+  const urls = (r: ReturnType<typeof resolveSocialLinks>) => Object.fromEntries(r.map((s) => [s.key, s.url]));
+  assert.deepEqual(urls(resolveSocialLinks({ hero: h, footer, saved })), { instagram: "https://instagram.com/hero", linkedin: "https://linkedin.com/in/footer" });
+  assert.deepEqual(urls(resolveSocialLinks({ hero: {}, footer: { instagram: " ", linkedin: "" }, saved })), saved);
+  assert.deepEqual(urls(resolveSocialLinks({ hero: {}, footer, saved: null })), footer);
+});
+
+test("a link set only in the Footer fills the portrait buttons too", () => {
+  const r = resolveSocialLinks({ hero: { instagram: "", linkedin: "" }, footer: { instagram: "https://instagram.com/f" }, saved: {} });
+  assert.deepEqual(r.map((s) => s.key), ["instagram"]);
+});
+
+test("live website hides buttons with no http link; the editor preview keeps them", () => {
+  assert.deepEqual(resolveSocialLinks({ hero: {}, footer: {}, saved: {} }), []);
+  assert.deepEqual(resolveSocialLinks({ hero: { instagram: "javascript:alert(1)", linkedin: "instagram.com/x" } }), []);
+  assert.deepEqual(resolveSocialLinks({ hero: {}, footer: {}, saved: {}, isPreview: true }).map((s) => s.key), ["instagram", "linkedin"]);
+});

@@ -122,6 +122,8 @@ export const theme: ThemeDefinition = {
       img("photo", "Portrait", `${IMG}/portrait.jpg`, { helpText: "Recommended: 960×960px, head and shoulders with space above" }),
       text("photoAlt", "Portrait description", "Portrait of Nina Calder"),
       bool("showSocials", "Show social buttons on the portrait", true),
+      url("instagramUrl", "Instagram link", "", { helpText: "Empty = uses the Footer links, then the website's social links" }),
+      url("linkedinUrl", "LinkedIn link", "", { helpText: "Empty = uses the Footer links, then the website's social links" }),
       bool("showAvailability", "Show availability line", true),
       text("availability", "Availability line", "Available for new projects"),
       text("role1", "Role, first line", "Independent"),

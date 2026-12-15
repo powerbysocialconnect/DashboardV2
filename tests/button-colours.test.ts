@@ -91,3 +91,16 @@ test("announcement bar sits in the header zone", () => {
   assert.equal(inferSectionZone({ id: "site_footer", type: "footer" }), "footer");
   assert.equal(inferSectionZone({ id: "hero", type: "hero" }), "page");
 });
+
+test("low-contrast warning sits under its own pair and names it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("components/theme-editor/ThemeFieldEditor.tsx", "utf8");
+  const main = src.indexOf('data-testid="theme-buttons-warning-main"');
+  const second = src.indexOf('data-testid="theme-buttons-warning-second"');
+  const secondFields = src.indexOf('tokens={buttons.filter((t) => t.key.startsWith("button2"))}');
+  assert.ok(main > 0 && second > main, "both warnings exist, main first");
+  assert.ok(main < secondFields, "main warning comes before the second button fields");
+  assert.ok(secondFields < second, "second warning comes after the second button fields");
+  assert.match(src, /Main button: \{LOW_CONTRAST_WARNING/);
+  assert.match(src, /Second button: \{LOW_CONTRAST_WARNING/);
+});

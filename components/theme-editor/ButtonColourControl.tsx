@@ -47,7 +47,7 @@ function ColourRow({
         className="h-11 w-11 shrink-0 cursor-pointer rounded border bg-background p-0.5 md:h-9 md:w-11"
       />
       <div className="min-w-0 flex-1">
-        <label htmlFor={id} className="block text-[11px] text-muted-foreground">
+        <label htmlFor={id} className="mb-1.5 block text-[11px] text-muted-foreground">
           {label}
         </label>
         <Input

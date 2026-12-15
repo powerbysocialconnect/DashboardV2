@@ -82,11 +82,11 @@ function HeroName({ first, last }: { first: string; last: string }) {
 export default function HomePage({ order }: { order?: readonly unknown[] | null }) {
   const { content, projects, posts, store, isPreview, isEntry, link, projectLink } = usePortfolio();
   const { themeCode } = useStorefront();
-  const socials = useSocials();
   const { hero, clients, about_intro: about, selected_work: work, services, band, reviews } = content;
   const clientItems: any[] = clients.items ?? [];
   const reviewItems: any[] = reviews.items ?? [];
   const serviceItems: any[] = services.items ?? [];
+  const socials = useSocials({ instagram: hero.instagramUrl, linkedin: hero.linkedinUrl });
   const stats: any[] = !isEntry && band.showStats !== false ? band.stats ?? [] : [];
   const servicesLink = link("/services") || link("/contact");
   // The About button falls back to Contact, with the contact box's wording, while About is not published.

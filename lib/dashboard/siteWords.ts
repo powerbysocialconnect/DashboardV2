@@ -12,6 +12,8 @@ export interface SiteWords {
   people: string;
   /** "Visitors" or "Shoppers" */
   People: string;
+  /** "visitor" or "shopper", for one person ("A visitor sent this") */
+  person: string;
   /** "Website" or "Online Store" (dashboard menu group) */
   navGroup: string;
   /** "shops" or "websites", for "Most ... start with" lines */
@@ -33,6 +35,7 @@ const STORE_WORDS: SiteWords = {
   Site: "Store",
   people: "shoppers",
   People: "Shoppers",
+  person: "shopper",
   navGroup: "Online Store",
   shops: "shops",
   menuStarters: "Shop, About and Contact",
@@ -47,6 +50,7 @@ const WEBSITE_WORDS: SiteWords = {
   Site: "Website",
   people: "visitors",
   People: "Visitors",
+  person: "visitor",
   navGroup: "Website",
   shops: "websites",
   menuStarters: "About, Work and Contact",

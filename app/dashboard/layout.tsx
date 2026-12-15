@@ -19,6 +19,7 @@ import type { Store } from "@/types/database";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
+import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 export default function DashboardLayout({
@@ -34,6 +35,8 @@ export default function DashboardLayout({
   const [noStore, setNoStore] = useState(false);
   const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  // Unread website contact enquiries; added to the Messages badge in the menu.
+  const [unreadEnquiries, setUnreadEnquiries] = useState(0);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // True while a platform admin edits a client's store ("Edit this store" in /admin).
   const [adminEditing, setAdminEditing] = useState(false);
@@ -43,6 +46,23 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const isMessagesPage = pathname === "/dashboard/messages";
   const isThemeEditorPage = pathname === "/dashboard/theme/editor";
+  const storeIdForAlerts = store?.id;
+
+  useEffect(() => {
+    if (!storeIdForAlerts) return;
+    let cancelled = false;
+    const refresh = () => {
+      fetchUnreadEnquiryCount(storeIdForAlerts).then((n) => {
+        if (!cancelled) setUnreadEnquiries(n);
+      });
+    };
+    refresh();
+    window.addEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    };
+  }, [storeIdForAlerts, pathname]);
   const supabase = createClient();
 
   useEffect(() => {
@@ -225,7 +245,7 @@ export default function DashboardLayout({
       storeName={store?.name}
       isAdmin={isAdmin}
       isSiteMode={siteMode}
-      unreadMessagesCount={unreadMessages}
+      unreadMessagesCount={unreadMessages + unreadEnquiries}
       storeUrl={storeUrl}
       onSignOut={handleSignOut}
       topBanner={adminEditing ? <AdminEditBanner storeName={store?.name ?? ""} /> : undefined}

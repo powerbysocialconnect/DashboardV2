@@ -107,6 +107,7 @@ function resolveHelpTipKey(sectionId: string): string | null {
   return null;
 }
 import { inferSectionZone } from "@/lib/themes/fieldFiltering";
+import { shortPartLabel } from "@/lib/themes/partLabel";
 
 type EditorSwitchPage = EditorPageType;
 
@@ -501,6 +502,17 @@ export function ThemeEditor({
           : EDITOR_SWITCH_PAGES,
     [themeDef]
   );
+
+  // The parts list is grouped: header parts, this page's own parts, then footer parts.
+  const partGroups = useMemo(() => {
+    const zoneOf = (s: (typeof visibleSections)[number]) => s.zone ?? inferSectionZone(s);
+    const pageLabel = pageTabs.find((p) => p.key === editorPage)?.label ?? "This";
+    return [
+      { key: "header", title: "Header", items: visibleSections.filter((s) => zoneOf(s) === "header") },
+      { key: "page", title: `${pageLabel} page`, items: visibleSections.filter((s) => zoneOf(s) === "page") },
+      { key: "footer", title: "Footer", items: visibleSections.filter((s) => zoneOf(s) === "footer") },
+    ];
+  }, [visibleSections, pageTabs, editorPage]);
 
   const reorderableIds = useMemo(
     () => orderedSections.filter(isSectionReorderable).map((s) => s.id),
@@ -1023,137 +1035,144 @@ export function ThemeEditor({
                 </button>
               ))}
             </div>
-            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Parts of the page
-            </p>
-            <div className="mb-1 flex items-center gap-1">
+            {/* Theme settings: the whole-site colours and fonts, always first. */}
+            <div
+              className={`group mb-2 flex h-10 items-center rounded-lg border ${
+                selectedSectionId === null ? "border-foreground/15 bg-secondary" : "hover:bg-muted/60"
+              }`}
+              data-testid="theme-parts-theme-settings"
+            >
               <button
                 type="button"
                 onClick={() => {
                   setSelectedSectionId(null);
                   setMobilePane("settings");
                 }}
-                className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${
-                  selectedSectionId === null ? "bg-muted font-semibold" : "hover:bg-muted/60"
+                className={`flex h-full min-w-0 flex-1 items-center gap-2.5 px-3 text-left text-sm ${
+                  selectedSectionId === null ? "font-semibold" : "font-medium"
                 }`}
               >
                 <Palette className="h-4 w-4 shrink-0 text-primary" />
-                Theme settings
+                <span className="truncate">Theme settings</span>
               </button>
               <ThemeHelpTip
                 tipKey="panel.theme_settings"
-                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                className="mr-1 h-7 w-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
               />
             </div>
-            <ul className="space-y-1">
-              {visibleSections.map((section) => {
-                const sectionValues = sections[section.id] || {};
-                const isEnabled =
-                  sectionValues.enabled !== undefined
-                    ? Boolean(sectionValues.enabled)
-                    : section.defaultEnabled !== false;
-                const showToggle = section.supportsToggle !== false;
-                const canReorder = isSectionReorderable(section);
-                const bodyIndex = canReorder ? reorderableIds.indexOf(section.id) : -1;
-                const isFirstBody = bodyIndex === 0;
-                const isLastBody =
-                  bodyIndex !== -1 && bodyIndex === reorderableIds.length - 1;
-                const isSelected = selectedSectionId === section.id;
-                const helpKey = resolveHelpTipKey(section.id);
+            {partGroups.map((group) =>
+              group.items.length === 0 ? null : (
+                <div key={group.key} data-testid={`theme-parts-group-${group.key}`}>
+                  <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {group.title}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {group.items.map((section) => {
+                      const sectionValues = sections[section.id] || {};
+                      const isEnabled =
+                        sectionValues.enabled !== undefined
+                          ? Boolean(sectionValues.enabled)
+                          : section.defaultEnabled !== false;
+                      const showToggle = section.supportsToggle !== false;
+                      const canReorder = isSectionReorderable(section) && reorderableIds.length > 1;
+                      const bodyIndex = canReorder ? reorderableIds.indexOf(section.id) : -1;
+                      const isFirstBody = bodyIndex === 0;
+                      const isLastBody = bodyIndex !== -1 && bodyIndex === reorderableIds.length - 1;
+                      const isSelected = selectedSectionId === section.id;
+                      const helpKey = resolveHelpTipKey(section.id);
+                      const name = shortPartLabel(section.label);
+                      // Controls stay out of the way until the row is hovered, focused or open; touch screens always show them.
+                      const reveal = isSelected
+                        ? "flex"
+                        : "hidden group-hover:flex group-focus-within:flex [@media(hover:none)]:flex";
 
-                return (
-                  <li
-                    key={section.id}
-                    data-testid={`theme-section-${section.id}`}
-                    className={`flex items-center gap-1 rounded-md pr-1 ${
-                      isSelected ? "bg-muted" : "hover:bg-muted/60"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedSectionId(section.id);
-                        setMobilePane("settings");
-                      }}
-                      title={section.label}
-                      className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-sm ${
-                        isSelected ? "font-semibold" : ""
-                      } ${isEnabled ? "" : "text-muted-foreground"}`}
-                    >
-                      <span className="min-w-0 flex-1">
-                        {/* Names wrap only between words; "Hidden" sits under the name so the name keeps the full row. */}
-                        <span className="block [overflow-wrap:normal] break-normal leading-snug">{section.label}</span>
-                        {!isEnabled && (
-                          <span className="block text-[10px] text-muted-foreground">Hidden</span>
-                        )}
-                        {partSubtitles[section.id] && (
-                          <span className="block truncate text-xs font-normal text-muted-foreground">
-                            {partSubtitles[section.id]}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                    {helpKey ? (
-                      <ThemeHelpTip
-                        tipKey={helpKey}
-                        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
-                      />
-                    ) : (
-                      <span aria-hidden="true" className="h-7 w-7 shrink-0" />
-                    )}
-                    {/* Three fixed control slots, so every row lines up. */}
-                    {canReorder && reorderableIds.length > 1 ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          disabled={isFirstBody}
-                          onClick={() => shiftBodySection(section.id, -1)}
-                          aria-label={`Move ${section.label} up`}
-                          title="Move up"
+                      return (
+                        <li
+                          key={section.id}
+                          data-testid={`theme-section-${section.id}`}
+                          className={`group flex min-h-9 items-center rounded-md ${
+                            isSelected ? "bg-secondary" : "hover:bg-muted/60"
+                          }`}
                         >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          disabled={isLastBody}
-                          onClick={() => shiftBodySection(section.id, 1)}
-                          aria-label={`Move ${section.label} down`}
-                          title="Move down"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <span aria-hidden="true" className="h-7 w-7 shrink-0" />
-                        <span aria-hidden="true" className="h-7 w-7 shrink-0" />
-                      </>
-                    )}
-                    {showToggle ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                        onClick={() => updateSectionField(section.id, "enabled", !isEnabled)}
-                        aria-label={isEnabled ? `Hide ${section.label}` : `Show ${section.label}`}
-                        title={isEnabled ? "Hide this part" : "Show this part"}
-                      >
-                        {isEnabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                      </Button>
-                    ) : (
-                      <span aria-hidden="true" className="h-7 w-7 shrink-0" />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedSectionId(section.id);
+                              setMobilePane("settings");
+                            }}
+                            title={section.label}
+                            className={`flex min-h-9 min-w-0 flex-1 items-center py-1.5 pl-2.5 pr-1 text-left text-sm ${
+                              isSelected ? "font-semibold" : ""
+                            } ${isEnabled ? "text-foreground" : "text-muted-foreground"}`}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate">{name}</span>
+                              {partSubtitles[section.id] && (
+                                <span className="block truncate text-xs font-normal text-muted-foreground">
+                                  {partSubtitles[section.id]}
+                                </span>
+                              )}
+                            </span>
+                            {!isEnabled && <span className="sr-only"> (hidden)</span>}
+                          </button>
+                          <div className={`${reveal} shrink-0 items-center`}>
+                            {helpKey ? (
+                              <ThemeHelpTip
+                                tipKey={helpKey}
+                                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                              />
+                            ) : null}
+                            {canReorder ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                  disabled={isFirstBody}
+                                  onClick={() => shiftBodySection(section.id, -1)}
+                                  aria-label={`Move ${name} up`}
+                                  title="Move up"
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                  disabled={isLastBody}
+                                  onClick={() => shiftBodySection(section.id, 1)}
+                                  aria-label={`Move ${name} down`}
+                                  title="Move down"
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </Button>
+                              </>
+                            ) : null}
+                          </div>
+                          {showToggle ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className={`mr-0.5 h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground ${
+                                isEnabled ? reveal : "flex"
+                              }`}
+                              onClick={() => updateSectionField(section.id, "enabled", !isEnabled)}
+                              aria-label={isEnabled ? `Hide ${name}` : `Show ${name}`}
+                              title={isEnabled ? "Hide this part" : "Hidden. Click to show"}
+                            >
+                              {isEnabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                            </Button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )
+            )}
           </aside>
 
           {/* Middle: live preview */}
@@ -1228,7 +1247,9 @@ export function ThemeEditor({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
-                      <h2 className="text-sm font-semibold">{activeSection.label}</h2>
+                      <h2 className="text-sm font-semibold" title={activeSection.label}>
+                        {shortPartLabel(activeSection.label)}
+                      </h2>
                       <ThemeHelpTip
                         tipKey={`section.${activeSection.id}`}
                         className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"

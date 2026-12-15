@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
@@ -46,6 +46,35 @@ export default function PortfolioHeader({
   const menu = useMenu();
   const active = page === "project" ? "work" : page;
   const [logoFailed, setLogoFailed] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+
+  // When the links do not fit the row (any width, any link or website name), show the menu button instead.
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const check = () => {
+      // Measure the full row first; the header only stays compact while the row overflows.
+      el.setAttribute("data-compact", "false");
+      const overflow = el.scrollWidth > el.clientWidth + 1;
+      el.setAttribute("data-compact", overflow ? "true" : "false");
+      setCompact(overflow);
+    };
+    check();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    ro?.observe(el);
+    Array.from(el.children).forEach((child) => ro?.observe(child));
+    document.fonts?.addEventListener?.("loadingdone", check);
+    return () => {
+      ro?.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", check);
+    };
+  }, []);
+
+  // Leaving compact mode while the menu is open would leave it open with no button to close it.
+  useEffect(() => {
+    if (!compact && open) setOpen(false);
+  }, [compact, open, setOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +89,7 @@ export default function PortfolioHeader({
   }, [open, setOpen]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef} data-compact={compact ? "true" : "false"}>
       <Link className="brand" href={link("/")}>
         {store?.logo_url && !logoFailed ? (
           <img className="brand-logo" src={store.logo_url} alt={s.brandName || store.name} onError={() => setLogoFailed(true)} />

@@ -96,3 +96,12 @@ test("portfolio: other themes keep their starter pages as drafts", () => {
   const made = planStarterPages(["About", "Contact", "Work"], [], { name: "Shop", contact_email: "" }, null, false);
   assert.ok(made.every((p) => p.draft));
 });
+
+import { aboutButton } from "@/themes/portfolio/menu";
+
+test("portfolio: the Home About button never says 'Read more' and opens Contact", () => {
+  const base = { label: "Read more", contactLabel: "Start a project" };
+  assert.deepEqual(aboutButton({ ...base, aboutHref: "/about", contactHref: "/contact" }), { href: "/about", label: "Read more" });
+  assert.deepEqual(aboutButton({ ...base, aboutHref: "", contactHref: "/contact" }), { href: "/contact", label: "Start a project" });
+  assert.equal(aboutButton({ ...base, aboutHref: "", contactHref: "" }), null);
+});

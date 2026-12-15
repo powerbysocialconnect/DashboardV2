@@ -360,6 +360,48 @@ test("applySampleProjects seeds 4 valid projects for Portfolio only when empty",
   const seeded = await applySampleProjects(fakeAdmin(0), "s1", { themeCode: "portfolio" });
   assert.deepEqual(seeded, { created: 4 });
   assert.equal(insertedRows.length, 4);
+  // Legacy code "portfolio" seeds the Groundwork photo folder, since the old folder is gone.
+  const photoUrls = (rows: any[]) =>
+    rows.flatMap((r) => [r.cover_url, ...r.gallery.map((g: { url: string }) => g.url)]);
+  assert.ok(photoUrls(insertedRows as any[]).length > 0);
+  assert.ok(photoUrls(insertedRows as any[]).every((u) => u.startsWith("/themes/groundwork/")));
+  assert.ok(!photoUrls(insertedRows as any[]).some((u) => u.includes("/themes/portfolio/")));
+});
+
+test("the sample projects use Groundwork photo paths for both saved codes", async () => {
+  const { applySampleProjects } = await import("@/lib/portfolio/applySampleProjects");
+  const { PORTFOLIO_SAMPLE_PROJECT_SEEDS } = await import("@/lib/portfolio/sampleProjects");
+  const { PORTFOLIO_SAMPLE_PHOTO } = await import("@/lib/portfolio/model");
+
+  for (const seed of PORTFOLIO_SAMPLE_PROJECT_SEEDS) {
+    for (const url of [seed.cover_url, ...seed.gallery.map((g) => g.url)]) {
+      assert.ok(url.startsWith("/themes/groundwork/"), `${seed.slug} photo ${url}`);
+      assert.ok(PORTFOLIO_SAMPLE_PHOTO.test(url), `${url} is a sample photo`);
+    }
+  }
+  // Old rows that still point at the legacy folder keep validating.
+  assert.ok(PORTFOLIO_SAMPLE_PHOTO.test("/themes/portfolio/lowtide-cover.jpg"));
+
+  for (const code of ["portfolio", "groundwork"]) {
+    const rows: any[] = [];
+    const admin = {
+      from() {
+        return {
+          select: () => ({ eq: async () => ({ count: 0, error: null }) }),
+          upsert(v: any[]) {
+            rows.push(...v);
+            return { select: async () => ({ data: v.map((_, i) => ({ id: `id-${i}` })), error: null }) };
+          },
+        };
+      },
+    } as never;
+    assert.deepEqual(await applySampleProjects(admin, "s1", { themeCode: code }), { created: 4 }, code);
+    assert.equal(rows.length, 4, code);
+    for (const r of rows) {
+      assert.ok(r.cover_url.startsWith("/themes/groundwork/"), `${code}: ${r.cover_url}`);
+      for (const g of r.gallery) assert.ok(g.url.startsWith("/themes/groundwork/"), `${code}: ${g.url}`);
+    }
+  }
 });
 
 test("Portfolio header follows the saved Menus list, and falls back when the owner has no links", async () => {

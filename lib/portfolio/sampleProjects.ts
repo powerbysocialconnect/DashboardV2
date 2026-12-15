@@ -25,14 +25,14 @@ export const PORTFOLIO_SAMPLE_PROJECT_SEEDS: SampleProjectSeed[] = [
     slug: "low-tide",
     category: "Packaging",
     subtitle: "A crisp new look for a sparkling drinks concept.",
-    cover_url: "/themes/portfolio/lowtide-cover.jpg",
+    cover_url: "/themes/groundwork/lowtide-cover.jpg",
     body_html:
       "<p>Low Tide is a concept for a sparkling drink with a simple brief: feel refreshing before someone even opens the can.</p><p>Cobalt blue and a cream curve give the range a clear shelf presence. A simple circle ties the cans together, and a cobalt tray lets the design show through.</p>",
     gallery: [
-      { url: "/themes/portfolio/lowtide-g1.jpg", alt: "Can detail" },
-      { url: "/themes/portfolio/lowtide-g2.jpg", alt: "Can with glass" },
-      { url: "/themes/portfolio/lowtide-g3.jpg", alt: "Cans in a tray" },
-      { url: "/themes/portfolio/lowtide-g4.jpg", alt: "Two cans" },
+      { url: "/themes/groundwork/lowtide-g1.jpg", alt: "Can detail" },
+      { url: "/themes/groundwork/lowtide-g2.jpg", alt: "Can with glass" },
+      { url: "/themes/groundwork/lowtide-g3.jpg", alt: "Cans in a tray" },
+      { url: "/themes/groundwork/lowtide-g4.jpg", alt: "Two cans" },
     ],
     sort_order: 0,
     is_visible: true,
@@ -42,11 +42,11 @@ export const PORTFOLIO_SAMPLE_PROJECT_SEEDS: SampleProjectSeed[] = [
     slug: "fieldline-press",
     category: "Editorial",
     subtitle: "A calm editorial system for an independent publisher.",
-    cover_url: "/themes/portfolio/fieldline.jpg",
+    cover_url: "/themes/groundwork/fieldline.jpg",
     body_html:
       "<p>Fieldline Press publishes essays and monographs on architecture and craft. The brief was to build a restrained grid that lets photography and type breathe.</p><p>Warm off-white paper stocks and generous margins keep long-form reading comfortable across print and screen.</p>",
     gallery: [
-      { url: "/themes/portfolio/work-fieldline.jpg", alt: "Fieldline Press spread" },
+      { url: "/themes/groundwork/work-fieldline.jpg", alt: "Fieldline Press spread" },
     ],
     sort_order: 1,
     is_visible: true,
@@ -56,11 +56,11 @@ export const PORTFOLIO_SAMPLE_PROJECT_SEEDS: SampleProjectSeed[] = [
     slug: "sundown-coffee",
     category: "Brand identity",
     subtitle: "A warm brand identity for a small-batch coffee roaster.",
-    cover_url: "/themes/portfolio/sundown.jpg",
+    cover_url: "/themes/groundwork/sundown.jpg",
     body_html:
       "<p>Sundown Coffee roasts seasonal single-origin beans in small batches. The identity pairs bold colour blocks with clear tasting notes so bags stand out on a busy shelf.</p><p>Simple geometric stamps adapt cleanly from retail pouches to takeaway cups and menus.</p>",
     gallery: [
-      { url: "/themes/portfolio/work-sundown.jpg", alt: "Sundown Coffee packaging" },
+      { url: "/themes/groundwork/work-sundown.jpg", alt: "Sundown Coffee packaging" },
     ],
     sort_order: 2,
     is_visible: true,
@@ -70,11 +70,11 @@ export const PORTFOLIO_SAMPLE_PROJECT_SEEDS: SampleProjectSeed[] = [
     slug: "soft-circuit",
     category: "Art direction",
     subtitle: "Art direction for a studio exploring tactile digital objects.",
-    cover_url: "/themes/portfolio/softcircuit.jpg",
+    cover_url: "/themes/groundwork/softcircuit.jpg",
     body_html:
       "<p>Soft Circuit brings together industrial design and quiet digital interfaces. The art direction focuses on matte surfaces, soft shadows, and unhurried motion.</p><p>Every frame was lit to highlight texture over gloss so the objects feel approachable and everyday.</p>",
     gallery: [
-      { url: "/themes/portfolio/work-softcircuit.jpg", alt: "Soft Circuit study" },
+      { url: "/themes/groundwork/work-softcircuit.jpg", alt: "Soft Circuit study" },
     ],
     sort_order: 3,
     is_visible: true,
@@ -86,10 +86,15 @@ export interface SampleProjectsResult {
   skipped?: "has-projects" | "not-portfolio" | "error";
 }
 
+/**
+ * Seeds write the Groundwork photo folder for every saved theme code. The legacy code
+ * "portfolio" is an alias of Groundwork, and its old folder no longer exists on disk, so
+ * it must not get its own paths. The parameter is kept so existing callers still compile.
+ */
 export async function ensureSampleProjects(
   admin: SupabaseClient,
   storeId: string,
-  themeCode: "portfolio" | "groundwork" = "groundwork"
+  _themeCode: "portfolio" | "groundwork" = "groundwork"
 ): Promise<SampleProjectsResult> {
   const existing = await admin
     .from("store_projects")
@@ -101,19 +106,15 @@ export async function ensureSampleProjects(
   }
   if ((existing.count ?? 0) > 0) return { created: 0, skipped: "has-projects" };
 
-  const folder = themeCode === "portfolio" ? "portfolio" : "groundwork";
   const rows = PORTFOLIO_SAMPLE_PROJECT_SEEDS.map((p) => ({
     store_id: storeId,
     title: p.title,
     slug: p.slug,
     category: p.category,
     subtitle: p.subtitle,
-    cover_url: p.cover_url.replace("/themes/portfolio/", `/themes/${folder}/`),
+    cover_url: p.cover_url,
     body_html: p.body_html,
-    gallery: p.gallery.map((g) => ({
-      ...g,
-      url: g.url.replace("/themes/portfolio/", `/themes/${folder}/`),
-    })),
+    gallery: p.gallery.map((g) => ({ ...g })),
     sort_order: p.sort_order,
     is_visible: p.is_visible,
   }));

@@ -178,7 +178,11 @@ function useEditorDraft(themeCode: string, enabled: boolean, waitForDraft: boole
     ask();
     askTimer = window.setInterval(ask, 500);
     // Never wait forever: after 8 s show the saved settings. A draft that arrives later still replaces them.
-    giveUp = window.setTimeout(() => setWaiting(false), 8000);
+    giveUp = window.setTimeout(() => {
+      // Nobody answered in time: stop asking, so the timer does not run for as long as the page is open.
+      window.clearInterval(askTimer);
+      setWaiting(false);
+    }, 8000);
     return () => {
       window.removeEventListener("message", onMessage);
       window.clearInterval(askTimer);

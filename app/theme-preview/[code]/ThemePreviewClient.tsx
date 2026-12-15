@@ -259,6 +259,7 @@ export function ThemePreviewClient({
         settings={settings}
         sections={sections}
         projects={fixture.projects}
+        posts={fixture.posts}
         isPreview
       />
     );
@@ -275,6 +276,7 @@ export function ThemePreviewClient({
       settings={settings}
       sections={sections}
       projects={fixture.projects}
+      posts={fixture.posts}
       isPreview
     >
       {page === "product" && selectedProduct && (

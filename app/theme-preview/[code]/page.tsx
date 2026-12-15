@@ -13,6 +13,8 @@ import {
   type PreviewAccess,
 } from "@/lib/themes/previewAccess";
 import { loadProjects, type ProjectSummary } from "@/lib/portfolio/loadProjects";
+import { loadLatestPosts, type PostSummary } from "@/lib/blog/loadPosts";
+import { LATEST_POSTS_MAX } from "@/lib/blog/latestPosts";
 import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
@@ -146,6 +148,7 @@ export default async function ThemePreviewPage({
   if (storeSubdomain) {
     let storefront = null;
     let projects: ProjectSummary[] = [];
+    let posts: PostSummary[] = [];
     let customPageRow: {
       title: string;
       slug: string;
@@ -179,7 +182,11 @@ export default async function ThemePreviewPage({
           .maybeSingle();
         customPageRow = data;
         // The owner's visible projects, so the editor preview shows the real ones (Dashboard > Projects).
-        if (themeDef.websiteOnly) projects = await loadProjects(access.client, storefront.config.store.id);
+        if (themeDef.websiteOnly) {
+          projects = await loadProjects(access.client, storefront.config.store.id);
+          // Real published posts for "Latest posts"; the section falls back to samples when there are none.
+          posts = await loadLatestPosts(access.client, storefront.config.store.id, LATEST_POSTS_MAX);
+        }
       }
     } catch {
       storefront = null;
@@ -226,6 +233,7 @@ export default async function ThemePreviewPage({
       headerPages: storefront.headerPages,
       footerPages: storefront.footerPages,
       projects,
+      posts,
       customPage: {
         title: customPageRow?.title || realStore.name,
         slug: customPageRow?.slug || "about",

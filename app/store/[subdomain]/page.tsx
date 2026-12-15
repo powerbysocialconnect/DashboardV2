@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
+import { loadLatestPosts } from "@/lib/blog/loadPosts";
+import { latestPostsAllowed, LATEST_POSTS_MAX } from "@/lib/blog/latestPosts";
 import ThemeRenderer from "@/components/themes/ThemeRenderer";
 import { sanitizeLiveMetadataDescription } from "@/lib/themes/liveHonestWords";
 
@@ -40,6 +42,11 @@ export default async function StorefrontPage(props: PageProps) {
   const themeToUse = config.themeConfig?.theme_code || "core";
 
   const projects = access.isSiteMode ? await loadProjects(access.client, access.store.id) : [];
+  // Published posts for a website's "Latest posts" section; only on plans that include the blog.
+  const posts =
+    access.isSiteMode && latestPostsAllowed(access.store.current_plan_name)
+      ? await loadLatestPosts(access.client, access.store.id, LATEST_POSTS_MAX)
+      : [];
 
   return (
     <ThemeRenderer
@@ -60,6 +67,7 @@ export default async function StorefrontPage(props: PageProps) {
       footerPages={footerPages}
       isSiteMode={access.isSiteMode}
       projects={projects}
+      posts={posts}
     />
   );
 }

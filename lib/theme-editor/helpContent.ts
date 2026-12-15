@@ -30,6 +30,7 @@ export type ThemeEditorHelpKey =
   | "section.services"
   | "section.band"
   | "section.reviews"
+  | "section.latest_posts"
   | "section.cta"
   | "section.about_page"
   | "section.skills"
@@ -229,6 +230,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.reviews": {
     title: "Reviews",
     text: "Quote kind words from real clients, with their permission. Turn this part off until you have some.",
+  },
+  "section.latest_posts": {
+    title: "Latest posts",
+    text: "Your newest blog posts, newest first. It only shows posts you have published, and it stays hidden on your website until you have one. Write posts in Blog.",
   },
   "section.cta": {
     title: "Contact box",

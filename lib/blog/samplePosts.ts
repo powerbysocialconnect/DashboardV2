@@ -14,6 +14,7 @@
  * Self-contained (relative imports only) so scripts and tests can load it directly.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PostSummary } from "./loadPosts";
 
 export type SampleKind = "website" | "store";
 
@@ -170,3 +171,24 @@ export async function ensureSamplePosts(
 }
 
 export const SAMPLE_POST_SLUGS = (kind: SampleKind) => copy(kind).map((p) => p.slug);
+
+/**
+ * The same three sample posts as plain list cards, for the editor preview and the demo of the
+ * "Latest posts" section, so a section never looks empty before the owner has a post. Nothing is saved.
+ */
+export function sampleSummaries(kind: SampleKind, themeCode?: string | null, now: Date = new Date()): PostSummary[] {
+  const photos = samplePhotosFor(themeCode);
+  const names = new Map<string, string>(CATEGORIES.map((c) => [c.slug, c.name]));
+  return copy(kind).map((p) => ({
+    id: `sample-${p.slug}`,
+    title: p.title,
+    slug: p.slug,
+    summary: p.summary,
+    coverUrl: photos[p.picture],
+    coverAlt: p.alt,
+    category: { id: `sample-${p.category}`, slug: p.category, name: names.get(p.category) ?? p.category },
+    authorName: "",
+    publishedAt: new Date(now.getTime() - p.daysAgo * 864e5).toISOString(),
+    readingMinutes: Math.max(1, Math.ceil(`${p.paragraphs.join(" ")} ${p.list.join(" ")}`.split(/\s+/).length / 200)),
+  }));
+}

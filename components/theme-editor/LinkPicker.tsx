@@ -27,6 +27,8 @@ export interface LinkTargetOption {
   href: string;
   subtitle?: string;
   imageUrl?: string | null;
+  /** A built-in address (such as Blog): saved as a plain link to that address. */
+  fixed?: boolean;
 }
 
 export interface LinkPickerProps {
@@ -274,12 +276,11 @@ export function LinkPicker({
                         <button
                           type="button"
                           onClick={() =>
-                            emitSelection({
-                              type: item.type,
-                              id: item.id,
-                              url: item.href,
-                              label: item.label,
-                            })
+                            emitSelection(
+                              item.fixed
+                                ? { type: "custom", id: null, url: item.href, label: item.label }
+                                : { type: item.type, id: item.id, url: item.href, label: item.label }
+                            )
                           }
                           className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted"
                         >

@@ -241,6 +241,23 @@ export const theme: ThemeDefinition = {
         4
       ),
     ], true),
+    section("latest_posts", "Home: latest posts", [
+      text("eyebrow", "Label", "From the blog"),
+      text("title", "Heading", "Latest posts"),
+      text("intro", "Short intro (optional)", "News, ideas and updates from us."),
+      {
+        key: "limit",
+        label: "How many to show",
+        type: "select",
+        defaultValue: "3",
+        options: [
+          { value: "3", label: "Show 3 posts" },
+          { value: "6", label: "Show 6 posts" },
+        ],
+        hint: "Shows your newest published posts. Write them in Blog; drafts and scheduled posts never show.",
+      },
+      text("buttonLabel", "Button (links to your blog)", "View all posts", { buttonColour: true }),
+    ], true),
     section("about_page", "About page", [
       text("eyebrow", "Label", "About"),
       text("title", "Heading, first line", "Hi, I’m Nina."),

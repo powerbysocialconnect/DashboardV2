@@ -602,3 +602,25 @@
 [data-pc-theme="groundwork"][data-pc-button="outline"] .pf .pill:hover,[data-pc-theme="groundwork"][data-pc-button="outline"] .pf .pill.pc-bc:hover{background:color-mix(in srgb,var(--pf-line) 12%,transparent)}
 [data-pc-theme="groundwork"][data-pc-button="outline"] .pf .pill .pill-dot,[data-pc-theme="groundwork"][data-pc-button="outline"] .pf.pf-deep .pill-dark .pill-dot{background:var(--pf-line);color:var(--pc-bg)}
 [data-pc-theme="groundwork"][data-pc-button="outline"] .pf .cta-box .pill .pill-dot{color:var(--pc-accent)}
+
+/* Home: latest posts (uses the platform's post card, restyled to match the Work cards) */
+[data-pc-theme="groundwork"] .pf .posts-home{padding-top:74px}
+[data-pc-theme="groundwork"] .pf .posts-home .sec-head{margin-bottom:36px}
+[data-pc-theme="groundwork"] .pf .posts-intro{margin-top:14px;max-width:460px;font-size:18px;line-height:26px;color:var(--pc-muted)}
+[data-pc-theme="groundwork"] .pf .posts-note{margin:0 0 22px;padding:12px 16px;border:1px dashed var(--pc-border);border-radius:calc(var(--pc-radius)*0.8);font:600 13px/1.5 var(--pc-font-body),system-ui,sans-serif;color:var(--pc-muted)}
+[data-pc-theme="groundwork"] .pf .posts-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
+[data-pc-theme="groundwork"] .pf .posts-grid>li{min-width:0}
+[data-pc-theme="groundwork"] .pf .posts-grid>li>a>span:first-child img{border-radius:calc(var(--pc-radius)*0.8)}
+[data-pc-theme="groundwork"] .pf .posts-grid>li>a>span:first-child{border-radius:calc(var(--pc-radius)*0.8)}
+[data-pc-theme="groundwork"] .pf .posts-grid .pc-heading{font:750 24px/1.12 var(--pc-font-heading),system-ui,sans-serif;letter-spacing:-.01em;color:var(--pc-text)}
+[data-pc-theme="groundwork"] .pf .posts-grid time{font:600 13px/1.4 var(--pc-font-body),system-ui,sans-serif;letter-spacing:.02em}
+@media (max-width:1100px){
+ [data-pc-theme="groundwork"] .pf .posts-home{padding-top:44px}
+ [data-pc-theme="groundwork"] .pf .posts-home .sec-head{margin-bottom:22px}
+ [data-pc-theme="groundwork"] .pf .posts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+ [data-pc-theme="groundwork"] .pf .posts-grid{grid-template-columns:minmax(0,1fr);gap:32px}
+ [data-pc-theme="groundwork"] .pf .posts-intro{margin-top:10px;font-size:16px;line-height:24px}
+ [data-pc-theme="groundwork"] .pf .posts-grid .pc-heading{font-size:22px}
+}

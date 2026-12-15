@@ -236,7 +236,7 @@ const motionThemeBase: ThemeDefinition = {
       { name: "Studio White", background: "#FFFFFF", surface: "#EDEDEB", text: "#1F2421", accent: "#222724", accentText: "#FFFFFF" },
       { name: "Sage", background: "#F4F6F3", surface: "#D6DCD5", text: "#1F2421", accent: "#4F6150", accentText: "#FFFFFF" },
       { name: "Stone", background: "#FAF7F2", surface: "#EAE3D8", text: "#2A2622", accent: "#2A2622", accentText: "#FAF7F2" },
-      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A" },
+      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A", muted: "#9AA39C" },
     ],
   },
 };

@@ -174,6 +174,8 @@ export interface ThemeColorPreset {
   accent: string;
   surface?: string;
   accentText?: string;
+  /** Grey secondary text. A preset without it clears any saved muted colour. */
+  muted?: string;
 }
 
 export interface ThemeBrandingSpec {

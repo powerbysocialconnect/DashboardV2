@@ -287,6 +287,12 @@ export async function PUT(
         nextTokens[key] = rawColors[key];
       }
     }
+    // A preset sends muted only when it defines one; an empty value clears the saved
+    // muted colour so the theme default returns (a preset switch must not leave dark grey text on a light store).
+    if (typeof rawColors.muted === "string") {
+      if (rawColors.muted) nextTokens.muted = rawColors.muted;
+      else delete nextTokens.muted;
+    }
 
     const hasHero = themeHasHero(themeDef);
     if (body.hero && typeof body.hero === "object" && Object.keys(rawHero).length > 0 && !hasHero) {

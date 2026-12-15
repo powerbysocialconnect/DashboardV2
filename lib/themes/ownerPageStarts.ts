@@ -169,11 +169,27 @@ export interface OwnerPageRow {
   [key: string]: unknown;
 }
 
+/** Starter pages that only make sense for a shop. */
+export const SHOP_ONLY_PAGE_SLUGS: readonly string[] = ["shipping-and-returns", "privacy-policy"];
+
+/**
+ * A shop-only starter page that is still an unpublished draft. A website has no shipping and no
+ * privacy link, so its tab is hidden; a page the owner has already published stays editable.
+ */
+export function isShopOnlyDraft(p: { slug?: unknown; is_published?: boolean }): boolean {
+  return SHOP_ONLY_PAGE_SLUGS.includes(String(p.slug)) && p.is_published !== true;
+}
+
 /** Tabs for owner pages, in the order the server lists them. A page whose address is a theme page is skipped. */
-export function ownerPageTabs(pages: OwnerPageRow[] | null | undefined, themePageSlugs: readonly string[] = []) {
+export function ownerPageTabs(
+  pages: OwnerPageRow[] | null | undefined,
+  themePageSlugs: readonly string[] = [],
+  opts: { websiteMode?: boolean } = {}
+) {
   const taken = new Set(themePageSlugs);
   return (pages ?? [])
     .filter((p) => p && p.id && p.slug && !taken.has(String(p.slug)))
+    .filter((p) => !(opts.websiteMode && isShopOnlyDraft(p)))
     .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug), hidden: p.is_published === false }));
 }
 

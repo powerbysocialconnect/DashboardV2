@@ -110,7 +110,7 @@ export function IconRowEditor({ part, onChange }: PartEditorProps) {
                     className={ui.input}
                     value={item.title}
                     maxLength={ICON_ROW_TITLE_MAX}
-                    placeholder={index === 0 ? "Free delivery" : index === 1 ? "Easy returns" : "Here to help"}
+                    placeholder={w.iconRowExamples[Math.min(index, 2)]}
                     onChange={(e) => patchItem(index, { title: e.target.value })}
                   />
                 </Field>

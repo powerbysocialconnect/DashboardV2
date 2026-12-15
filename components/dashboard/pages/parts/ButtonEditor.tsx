@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { LinkPicker } from "@/components/theme-editor/LinkPicker";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { BUTTON_SHAPES, BUTTON_SIZES, BUTTON_STYLES, buttonStyleClasses, readButtonStyle, type ButtonShape, type ButtonSize, type ButtonStyle } from "@/lib/pages/parts/buttonStyle";
 import { ChoiceRow, Field, type PartEditorProps } from "./shared";
@@ -11,6 +12,7 @@ const SHAPE_LABELS: Record<ButtonShape, string> = { square: "Square", rounded: "
 const SIZE_LABELS: Record<ButtonSize, string> = { s: "Small", m: "Medium", l: "Large" };
 
 export function ButtonEditor({ part, onChange, storeId }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   const style = readButtonStyle(part);
   const set = (patch: Record<string, unknown>) => onChange({ ...part, ...patch });
@@ -24,7 +26,7 @@ export function ButtonEditor({ part, onChange, storeId }: PartEditorProps) {
       </Field>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Button words" htmlFor={`${pid}-bl`}>
-          <input id={`${pid}-bl`} className={ui.input} value={part.cta_button_text || ""} placeholder="Shop now" onChange={(e) => onChange({ ...part, cta_button_text: e.target.value })} />
+          <input id={`${pid}-bl`} className={ui.input} value={part.cta_button_text || ""} placeholder={w.buttonExample} onChange={(e) => onChange({ ...part, cta_button_text: e.target.value })} />
         </Field>
         <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
           <LinkPicker storeId={storeId} value={part.cta_button_url || ""} onChange={(v) => onChange({ ...part, cta_button_url: String(typeof v === "string" ? v : v.url) })} />

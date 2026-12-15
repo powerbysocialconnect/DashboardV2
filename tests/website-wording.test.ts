@@ -12,6 +12,10 @@ test("siteWords: a website says website and visitors, a shop says store and shop
     navGroup: "Website",
     shops: "websites",
     menuStarters: "About, Work and Contact",
+    buttonExample: "View my work",
+    imageButtonExample: "Get in touch",
+    faqExamples: ["How long does a project take?", "What do you need from me to start?"],
+    iconRowExamples: ["Fast replies", "Clear pricing", "Here to help"],
   });
   assert.equal(siteWords(false).site, "store");
   assert.equal(siteWords(undefined).People, "Shoppers");
@@ -122,4 +126,15 @@ test("starter page ideas: websites get no delivery or returns page", async () =>
   assert.ok(shop.includes("Delivery and returns"));
   assert.ok(!site.some((t) => /delivery|returns|shop|store/i.test(t)));
   assert.ok(site.includes("About me") && site.includes("Contact"));
+});
+
+test("page editor placeholders: websites get website examples, stores keep shop ones", () => {
+  const site = siteWords(true);
+  const shop = siteWords(false);
+  assert.equal(shop.buttonExample, "Shop now");
+  assert.equal(shop.imageButtonExample, "Shop now");
+  assert.equal(shop.faqExamples[0], "How long does delivery take?");
+  assert.deepEqual(shop.iconRowExamples, ["Free delivery", "Easy returns", "Here to help"]);
+  const all = [site.buttonExample, site.imageButtonExample, ...site.faqExamples, ...site.iconRowExamples].join(" ");
+  assert.doesNotMatch(all, /shop|store|deliver|return/i);
 });

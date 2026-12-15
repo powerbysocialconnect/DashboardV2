@@ -18,6 +18,14 @@ export interface SiteWords {
   shops: string;
   /** The links most owners add first to their menu */
   menuStarters: string;
+  /** Grey example in a button label box */
+  buttonExample: string;
+  /** Grey example in the picture-with-text button label box */
+  imageButtonExample: string;
+  /** Grey examples in FAQ question boxes (first row, other rows) */
+  faqExamples: [string, string];
+  /** Grey examples in the three icon row title boxes */
+  iconRowExamples: [string, string, string];
 }
 
 const STORE_WORDS: SiteWords = {
@@ -28,6 +36,10 @@ const STORE_WORDS: SiteWords = {
   navGroup: "Online Store",
   shops: "shops",
   menuStarters: "Shop, About and Contact",
+  buttonExample: "Shop now",
+  imageButtonExample: "Shop now",
+  faqExamples: ["How long does delivery take?", "How long does delivery take?"],
+  iconRowExamples: ["Free delivery", "Easy returns", "Here to help"],
 };
 
 const WEBSITE_WORDS: SiteWords = {
@@ -38,6 +50,10 @@ const WEBSITE_WORDS: SiteWords = {
   navGroup: "Website",
   shops: "websites",
   menuStarters: "About, Work and Contact",
+  buttonExample: "View my work",
+  imageButtonExample: "Get in touch",
+  faqExamples: ["How long does a project take?", "What do you need from me to start?"],
+  iconRowExamples: ["Fast replies", "Clear pricing", "Here to help"],
 };
 
 export function siteWords(isSiteMode: boolean | null | undefined): SiteWords {

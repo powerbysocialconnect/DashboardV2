@@ -1,7 +1,7 @@
 import type React from "react";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { isValidCssColor } from "@/lib/themes/validateThemeConfig";
-import { BUTTON_TOKEN_KEYS, ownerButtonColour, siteButtonVars, type ButtonTokenKey } from "@/lib/themes/buttonColours";
+import { BUTTON_TOKEN_KEYS, ownerButtonColour, siteButtonVars, themeHasSecondButtons, type ButtonTokenKey } from "@/lib/themes/buttonColours";
 import type { ThemeSettings } from "@/types/database";
 
 export const PC_TOKEN_KEYS = [
@@ -141,14 +141,18 @@ export function resolveTokens(
     bodyFont: coerceFont(raw.bodyFont, defaults.bodyFont),
     radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
     buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
-    buttons: resolveButtonColours(raw),
+    buttons: resolveButtonColours(raw, themeDef),
   };
 }
 
 /** Only colours the owner really chose (valid, and not the "Auto" value) are kept. */
-function resolveButtonColours(raw: Record<string, unknown>): ResolvedTokens["buttons"] {
+function resolveButtonColours(raw: Record<string, unknown>, themeDef?: ThemeDefinition): ResolvedTokens["buttons"] {
   const out: Partial<Record<ButtonTokenKey, string>> = {};
+  // A theme with no second-style buttons hides the Second button fields, so a value saved earlier
+  // must not apply (it stays saved, and applies again if a theme with second buttons is used).
+  const noSecond = Boolean(themeDef) && !themeHasSecondButtons(themeDef?.buttonLooks);
   for (const key of BUTTON_TOKEN_KEYS) {
+    if (noSecond && key.startsWith("button2")) continue;
     const v = ownerButtonColour(raw[key], key);
     if (v && isValidCssColor(v)) out[key] = v;
   }

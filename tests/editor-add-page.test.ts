@@ -309,3 +309,33 @@ test("the pages route passes the store's theme addresses to the create call, and
   const editor = readFileSync("components/theme-editor/ThemeEditor.tsx", "utf8");
   assert.ok(editor.includes("blockedSlugs={themePageSlugs}"));
 });
+
+test("website mode hides untouched shop-only draft tabs; stores and published pages keep theirs", () => {
+  const pages = [
+    { id: "1", title: "Prices", slug: "prices", is_published: true },
+    { id: "2", title: "Shipping & Returns", slug: "shipping-and-returns", is_published: false },
+    { id: "3", title: "Privacy Policy", slug: "privacy-policy", is_published: false },
+    { id: "4", title: "Privacy Policy", slug: "privacy-policy", is_published: true },
+  ];
+  const site = ownerPageTabs(pages, [], { websiteMode: true }).map((t) => t.id);
+  assert.deepEqual(site, ["1", "4"]);
+  const store = ownerPageTabs(pages, []).map((t) => t.id);
+  assert.deepEqual(store, ["1", "2", "3", "4"]);
+  assert.equal(ownerPageTabs(pages, [], { websiteMode: false }).length, 4);
+});
+
+test("saved second-button colours do not apply in a theme with no second buttons, and stay saved", async () => {
+  const { resolveTokens, tokenStyle } = await import("../components/themes/shared/tokens");
+  const { getAllThemes } = await import("../lib/themes/registry.generated");
+  const core = getAllThemes().find((t) => t.code === "core")!;
+  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  const saved = { buttonFill: "#aa0000", button2Fill: "#00aa00", button2Text: "#ffffff" };
+  const noSecond = tokenStyle(resolveTokens(saved, core)) as Record<string, string>;
+  assert.equal(noSecond["--pc-btn-bg"], "#aa0000", "main button colour still applies");
+  assert.equal(noSecond["--pc-btn2-bg"], undefined);
+  assert.equal(noSecond["--pc-btn2-fg"], undefined);
+  const withSecond = tokenStyle(resolveTokens(saved, portfolio)) as Record<string, string>;
+  assert.equal(withSecond["--pc-btn2-bg"], "#00aa00");
+  assert.equal(withSecond["--pc-btn2-fg"], "#ffffff");
+  assert.equal(saved.button2Fill, "#00aa00", "the saved value is untouched");
+});

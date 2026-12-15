@@ -76,7 +76,13 @@ export function pagePlainText(sections: PageSection[]): string {
 export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSection[] } | { ok: false; error: string } {
   if (!Array.isArray(parts)) return { ok: false, error: "Page content must be a list." };
   if (parts.length > MAX_PAGE_PARTS) return { ok: false, error: `A page can have up to ${MAX_PAGE_PARTS} parts.` };
-  const list = parts as PageSection[];
+  // Clean each known part on save (keeps saved fields, cuts long text, drops unsafe look values).
+  // Parts from the theme ("other") are not touched.
+  const list = (parts as unknown[]).map((p) => {
+    if (!p || typeof p !== "object") return p;
+    const kind = partKind(p as PageSection);
+    return kind === "other" ? p : partDef(kind).clean(p as Record<string, unknown>);
+  }) as PageSection[];
   for (const p of list) {
     if (!p || typeof p !== "object") return { ok: false, error: "A part of the page is not valid." };
     const any = p as Record<string, any>;

@@ -2,7 +2,7 @@ import { Type } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import { plainTextToTiptapDoc } from "@/lib/pages/richText";
 import type { PartDef } from "./types";
-import { cleanLook, cleanText } from "./look";
+import { applyLook, keepText } from "./look";
 
 export const textPart: PartDef = {
   kind: "text",
@@ -14,11 +14,9 @@ export const textPart: PartDef = {
     return { id, type: "text", content: "", content_doc: plainTextToTiptapDoc("") } as PageSection;
   },
   clean(raw) {
-    const content = cleanText(raw.content, 20000);
-    const doc = raw.content_doc && typeof raw.content_doc === "object" ? raw.content_doc : plainTextToTiptapDoc(content);
-    const out: Record<string, unknown> = { id: raw.id, type: "text", content, content_doc: doc };
-    const look = cleanLook(raw.look);
-    if (look) out.look = look;
+    const out: Record<string, unknown> = { ...raw, type: "text" };
+    keepText(out, raw, "content", 20000);
+    applyLook(out, raw);
     return out as unknown as PageSection;
   },
 };

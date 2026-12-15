@@ -36,7 +36,8 @@ export function cleanLook(raw: unknown): PartLook | undefined {
   const look: PartLook = {};
   const background = pick(r.background, LOOK_BACKGROUNDS);
   if (background) look.background = background;
-  if (typeof r.backgroundImage === "string" && isSafeBackgroundImage(r.backgroundImage)) look.backgroundImage = r.backgroundImage;
+  // Kept even when unsafe, so the save refuses it visibly; lookRender never draws an unsafe address.
+  if (typeof r.backgroundImage === "string") look.backgroundImage = r.backgroundImage.slice(0, 2000);
   if (typeof r.darkness === "number" && Number.isFinite(r.darkness)) {
     look.darkness = Math.min(80, Math.max(0, Math.round(r.darkness / 5) * 5));
   }
@@ -99,4 +100,19 @@ export function lookRender(look: PartLook | undefined): LookRender | null {
     };
   }
   return spacing ? { className: spacing, style: {}, veil: 0, dark: false } : null;
+}
+
+/**
+ * Sanitises one text field in place, only when the saved part has it as a string.
+ * Missing fields stay missing, so old pages keep their exact stored values.
+ */
+export function keepText(out: Record<string, unknown>, raw: Record<string, unknown>, key: string, max: number): void {
+  if (typeof raw[key] === "string") out[key] = (raw[key] as string).slice(0, max);
+}
+
+/** Applies the look to the output: a valid look is kept, anything else is removed. */
+export function applyLook(out: Record<string, unknown>, raw: Record<string, unknown>): void {
+  const look = cleanLook(raw.look);
+  if (look) out.look = look;
+  else delete out.look;
 }

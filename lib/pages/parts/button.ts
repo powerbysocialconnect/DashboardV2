@@ -1,7 +1,7 @@
 import { MousePointerClick } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import type { PartDef } from "./types";
-import { cleanLook, cleanText } from "./look";
+import { applyLook, keepText } from "./look";
 import { readButtonStyle } from "./buttonStyle";
 
 export const buttonPart: PartDef = {
@@ -22,16 +22,12 @@ export const buttonPart: PartDef = {
     } as PageSection;
   },
   clean(raw) {
-    const out: Record<string, unknown> = {
-      id: raw.id,
-      type: "cta_banner",
-      cta_heading: cleanText(raw.cta_heading, 200),
-      cta_description: cleanText(raw.cta_description, 1000),
-      cta_button_text: cleanText(raw.cta_button_text, 80),
-      cta_button_url: cleanText(raw.cta_button_url, 2000),
-      cta_background_color: "",
-    };
-    // Keep the style fields only when the part already has them, so older parts stay unchanged.
+    const out: Record<string, unknown> = { ...raw, type: "cta_banner" };
+    keepText(out, raw, "cta_heading", 200);
+    keepText(out, raw, "cta_description", 1000);
+    keepText(out, raw, "cta_button_text", 80);
+    keepText(out, raw, "cta_button_url", 2000);
+    // Button style fields are kept only when the part already has them, so older parts stay unchanged.
     if (raw.cta_button_style !== undefined || raw.cta_button_shape !== undefined || raw.cta_button_size !== undefined) {
       const bs = readButtonStyle(raw);
       out.cta_button_style = bs.style;
@@ -39,8 +35,7 @@ export const buttonPart: PartDef = {
       out.cta_button_size = bs.size;
       out.cta_button_arrow = bs.arrow;
     }
-    const look = cleanLook(raw.look);
-    if (look) out.look = look;
+    applyLook(out, raw);
     return out as unknown as PageSection;
   },
 };

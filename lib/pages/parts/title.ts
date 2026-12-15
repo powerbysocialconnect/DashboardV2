@@ -3,7 +3,7 @@ import type { PageSection } from "@/types/database";
 import { generateSectionId } from "@/lib/pages/schemas";
 import { readTitle } from "@/lib/pages/titlePart";
 import type { PartDef } from "./types";
-import { cleanLook } from "./look";
+import { applyLook } from "./look";
 
 export const titlePart: PartDef = {
   kind: "title",
@@ -26,6 +26,7 @@ export const titlePart: PartDef = {
   clean(raw) {
     const t = readTitle(raw as Parameters<typeof readTitle>[0]);
     const out: Record<string, unknown> = {
+      ...raw,
       id: typeof raw.id === "string" ? raw.id : generateSectionId(),
       type: "title",
       title_text: t.text,
@@ -35,9 +36,7 @@ export const titlePart: PartDef = {
       title_align: t.align,
       title_level: t.level,
     };
-    const look = cleanLook(raw.look);
-    if (look) out.look = look;
+    applyLook(out, raw);
     return out as unknown as PageSection;
   },
 };
-

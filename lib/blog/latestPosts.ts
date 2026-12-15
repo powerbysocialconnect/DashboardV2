@@ -122,10 +122,9 @@ export function latestPostsView(opts: {
     real = byNewest(opts.posts).slice(0, count);
   }
 
-  if (!allowed) return { show: false, posts: [], note: null };
-  if (!opts.isPreview) return { show: real.length > 0, posts: real, note: null };
   // A plan without the blog never draws the section, in the editor preview too.
   if (!allowed) return { show: false, posts: [], note: null };
+  if (!opts.isPreview) return { show: real.length > 0, posts: real, note: null };
   if (opts.posts.length === 0) return { show: true, posts: sampleSummaries("website", opts.themeCode).slice(0, count), note: LATEST_POSTS_NOTE_EMPTY };
   return { show: true, posts: real, note };
 }

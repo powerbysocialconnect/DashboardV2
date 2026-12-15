@@ -279,6 +279,131 @@ test("the default Work grid renders cards, and without links when project pages 
   assert.doesNotMatch(off, /\/work\/harbour/);
 });
 
+test("validateProject and readGallery accept Portfolio sample photos but reject other local paths", async () => {
+  const { readGallery, validateProject } = await import("@/lib/portfolio/model");
+  const prefix = "https://db.test/storage/v1/object/public/products/stores/s1/";
+  const ok = validateProject(
+    {
+      title: "Low Tide",
+      slug: "low-tide",
+      cover_url: "/themes/portfolio/lowtide-cover.jpg",
+      gallery: [{ url: "/themes/portfolio/lowtide-g1.jpg", alt: "Can detail" }],
+      is_visible: true,
+    },
+    prefix
+  );
+  assert.equal(ok.ok, true);
+
+  const badTheme = validateProject(
+    {
+      title: "Other",
+      cover_url: "/themes/motion/hero.jpg",
+      gallery: [],
+      is_visible: false,
+    },
+    prefix
+  );
+  assert.equal(badTheme.ok, false);
+
+  const gallery = readGallery([
+    { url: "/themes/portfolio/lowtide-g1.jpg", alt: "Sample" },
+    { url: "/themes/motion/hero.jpg", alt: "Wrong theme" },
+    { url: "https://x.test/photo.jpg", alt: "Uploaded" },
+  ]);
+  assert.deepEqual(gallery, [
+    { url: "/themes/portfolio/lowtide-g1.jpg", alt: "Sample" },
+    { url: "https://x.test/photo.jpg", alt: "Uploaded" },
+  ]);
+});
+
+test("applySampleProjects seeds 4 valid projects for Portfolio only when empty", async () => {
+  const { applySampleProjects } = await import("@/lib/portfolio/applySampleProjects");
+  const { PORTFOLIO_SAMPLE_PROJECT_SEEDS } = await import("@/lib/portfolio/sampleProjects");
+  const { validateProject } = await import("@/lib/portfolio/model");
+
+  const prefix = "https://db.test/storage/v1/object/public/products/stores/s1/";
+  assert.equal(PORTFOLIO_SAMPLE_PROJECT_SEEDS.length, 4);
+  for (const seed of PORTFOLIO_SAMPLE_PROJECT_SEEDS) {
+    const v = validateProject(seed, prefix);
+    assert.equal(v.ok, true, `${seed.slug} should validate`);
+  }
+
+  let insertedRows: unknown[] = [];
+  const fakeAdmin = (existingCount: number) =>
+    ({
+      from(table: string) {
+        assert.equal(table, "store_projects");
+        return {
+          select() {
+            return {
+              eq: async () => ({ count: existingCount, error: null }),
+            };
+          },
+          upsert(rows: unknown[]) {
+            insertedRows = rows;
+            return {
+              select: async () => ({ data: rows.map((_, i) => ({ id: `id-${i}` })), error: null }),
+            };
+          },
+        };
+      },
+    }) as never;
+
+  const nonPortfolio = await applySampleProjects(fakeAdmin(0), "s1", { themeCode: "velune" });
+  assert.deepEqual(nonPortfolio, { created: 0, skipped: "not-portfolio" });
+  assert.equal(insertedRows.length, 0);
+
+  const hasExisting = await applySampleProjects(fakeAdmin(1), "s1", { themeCode: "portfolio" });
+  assert.deepEqual(hasExisting, { created: 0, skipped: "has-projects" });
+  assert.equal(insertedRows.length, 0);
+
+  const seeded = await applySampleProjects(fakeAdmin(0), "s1", { themeCode: "portfolio" });
+  assert.deepEqual(seeded, { created: 4 });
+  assert.equal(insertedRows.length, 4);
+  // Legacy code "portfolio" seeds the Groundwork photo folder, since the old folder is gone.
+  const photoUrls = (rows: any[]) =>
+    rows.flatMap((r) => [r.cover_url, ...r.gallery.map((g: { url: string }) => g.url)]);
+  assert.ok(photoUrls(insertedRows as any[]).length > 0);
+  assert.ok(photoUrls(insertedRows as any[]).every((u) => u.startsWith("/themes/groundwork/")));
+  assert.ok(!photoUrls(insertedRows as any[]).some((u) => u.includes("/themes/portfolio/")));
+});
+
+test("the sample projects use Groundwork photo paths for both saved codes", async () => {
+  const { applySampleProjects } = await import("@/lib/portfolio/applySampleProjects");
+  const { PORTFOLIO_SAMPLE_PROJECT_SEEDS } = await import("@/lib/portfolio/sampleProjects");
+  const { PORTFOLIO_SAMPLE_PHOTO } = await import("@/lib/portfolio/model");
+
+  for (const seed of PORTFOLIO_SAMPLE_PROJECT_SEEDS) {
+    for (const url of [seed.cover_url, ...seed.gallery.map((g) => g.url)]) {
+      assert.ok(url.startsWith("/themes/groundwork/"), `${seed.slug} photo ${url}`);
+      assert.ok(PORTFOLIO_SAMPLE_PHOTO.test(url), `${url} is a sample photo`);
+    }
+  }
+  // Old rows that still point at the legacy folder keep validating.
+  assert.ok(PORTFOLIO_SAMPLE_PHOTO.test("/themes/portfolio/lowtide-cover.jpg"));
+
+  for (const code of ["portfolio", "groundwork"]) {
+    const rows: any[] = [];
+    const admin = {
+      from() {
+        return {
+          select: () => ({ eq: async () => ({ count: 0, error: null }) }),
+          upsert(v: any[]) {
+            rows.push(...v);
+            return { select: async () => ({ data: v.map((_, i) => ({ id: `id-${i}` })), error: null }) };
+          },
+        };
+      },
+    } as never;
+    assert.deepEqual(await applySampleProjects(admin, "s1", { themeCode: code }), { created: 4 }, code);
+    assert.equal(rows.length, 4, code);
+    for (const r of rows) {
+      assert.ok(r.cover_url.startsWith("/themes/groundwork/"), `${code}: ${r.cover_url}`);
+      for (const g of r.gallery) assert.ok(g.url.startsWith("/themes/groundwork/"), `${code}: ${g.url}`);
+    }
+  }
+});
+
 test("Portfolio header follows the saved Menus list, and falls back when the owner has no links", async () => {
   const { followMenuLinks } = await import("@/themes/groundwork/menu");
   const defaults = { home: "Home", about: "About", services: "Services", work: "Work", contact: "Contact" } as const;

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { applySamplePosts } from "@/lib/blog/applySamplePosts";
 import { starterLabelsFor } from "@/lib/themes/starterCopy";
 import { ensureThemeStarterPages } from "@/lib/themes/starterPages";
 
@@ -19,5 +20,6 @@ export async function applyThemeStarterPages(admin: SupabaseClient, storeId: str
     website: Boolean(theme?.websiteOnly),
   });
   if (result.error) console.error("[starter pages]", themeCode, storeId, result.error);
+  await applySamplePosts(admin, storeId, { themeCode });
   return result;
 }

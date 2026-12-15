@@ -28,7 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     primaryDomain: resolved.primary_domain,
   });
 
-  const [{ data: products }, { data: categories }, { data: pages }] = await Promise.all([
+  const nowIso = new Date().toISOString();
+  const [{ data: products }, { data: categories }, { data: pages }, { data: posts }, { data: blogCategories }] = await Promise.all([
     supabase
       .from("products")
       .select("id, handle, updated_at")
@@ -47,6 +48,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .eq("store_id", resolved.store_id)
       .eq("is_published", true)
       .limit(100),
+    supabase
+      .from("blog_posts")
+      .select("slug, updated_at, category_id")
+      .eq("store_id", resolved.store_id)
+      .in("status", ["published", "scheduled"])
+      .lte("published_at", nowIso)
+      .order("published_at", { ascending: false })
+      .limit(500),
+    supabase.from("blog_categories").select("id, slug").eq("store_id", resolved.store_id).limit(100),
   ]);
 
   const entries: MetadataRoute.Sitemap = [
@@ -70,6 +80,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${origin}/product/${prod.handle || prod.id}`,
       lastModified: prod.updated_at ? new Date(prod.updated_at) : undefined,
     });
+  }
+
+  if ((posts || []).length > 0) {
+    entries.push({ url: `${origin}/blog`, lastModified: new Date() });
+    const usedCategories = new Set((posts || []).map((p) => p.category_id));
+    for (const c of blogCategories || []) {
+      if (c.slug && usedCategories.has(c.id)) entries.push({ url: `${origin}/blog/category/${c.slug}` });
+    }
+    for (const post of posts || []) {
+      entries.push({
+        url: `${origin}/blog/${post.slug}`,
+        lastModified: post.updated_at ? new Date(post.updated_at) : undefined,
+      });
+    }
   }
 
   return entries;

@@ -1298,7 +1298,7 @@ export function ThemeEditor({
 
           {/* Middle: live preview */}
           <section
-            className={`min-h-[420px] min-w-0 flex-1 flex-col bg-muted/30 ${
+            className={`relative min-h-[420px] min-w-0 flex-1 flex-col bg-muted/30 ${
               mobilePane === "preview" ? "flex" : "hidden"
             } lg:flex`}
           >
@@ -1349,6 +1349,7 @@ export function ThemeEditor({
                 )
               )}
             </div>
+            <FirstVisitTour />
           </section>
 
           {/* Right: settings for the one part you picked */}
@@ -1601,7 +1602,6 @@ export function ThemeEditor({
             </button>
           ))}
         </nav>
-        <FirstVisitTour />
       </div>
     );
   }

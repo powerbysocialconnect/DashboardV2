@@ -49,6 +49,8 @@
 [data-pc-theme="portfolio"] .pf .nav a.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--label)}
 [data-pc-theme="portfolio"] .pf .header-cta{justify-self:end;min-width:0;max-width:280px}
 [data-pc-theme="portfolio"] .pf .header-cta .pill{width:max-content;max-width:100%}
+/* Header button label: at most 2 lines, ends with an ellipsis, and never breaks inside a word. */
+[data-pc-theme="portfolio"] .pf .header-cta .pill>span:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal;word-break:normal;text-overflow:ellipsis}
 [data-pc-theme="portfolio"] .pf .menu-btn{display:none}
 [data-pc-theme="portfolio"] .pf .menu-panel{display:none}
 
@@ -369,12 +371,12 @@
 @media (min-width:721px){[data-pc-theme="portfolio"] .pf .site-header:not([data-compact="true"]) .menu-panel{display:none!important}}
 
 /* Compact header: set by Header.tsx when the links do not fit the row at this width. */
-[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"]{display:flex;justify-content:space-between;height:82px;align-items:center;gap:12px}
+[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"]{display:flex;justify-content:space-between;min-height:82px;height:auto;padding-bottom:12px;align-items:center;gap:12px}
 [data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .nav,[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .header-cta{display:none}
 [data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .menu-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--pc-border);background:var(--pc-bg);color:var(--pc-text);cursor:pointer;z-index:5;flex:none}
 [data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .menu-btn .menu-close-ic{display:none}
-[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .brand{min-width:0;flex:1 1 0;padding-right:8px}
-[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .brand-name{white-space:normal;overflow-wrap:anywhere}
+[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .brand{min-width:0;max-width:none;flex:1 1 0;padding-right:8px}
+[data-pc-theme="portfolio"] .pf .site-header[data-compact="true"] .brand-name{white-space:normal;overflow-wrap:normal;word-break:normal}
 [data-pc-theme="portfolio"] .pf.menu-is-open .site-header[data-compact="true"] .menu-panel{display:block;position:fixed;top:calc(var(--frame) + 82px);bottom:var(--frame);left:var(--frame);right:var(--frame);overflow:auto;padding:12px var(--pad) 28px;background:var(--pc-bg);z-index:4}
 /* Menu panel layout: the same rules as the phone menu, also used by the compact header above 720px. */
 [data-pc-theme="portfolio"] .pf .menu-nav{display:flex;flex-direction:column}
@@ -559,7 +561,7 @@
 /* Phone: a long website name wraps to two lines, and the menu button always keeps its 44px tap area. */
 @media (max-width:720px){
  [data-pc-theme="portfolio"] .pf .site-header .brand{min-width:0;flex:1 1 0;padding-right:10px}
- [data-pc-theme="portfolio"] .pf .site-header .brand-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+ [data-pc-theme="portfolio"] .pf .site-header .brand-name{white-space:normal;overflow-wrap:normal;word-break:normal}
  [data-pc-theme="portfolio"] .pf .site-header .menu-btn{flex:none;width:44px;height:44px}
 }
 /* Phone: footer links and contact email/phone get a 44px tap area; negative margins keep the layout spacing. */

@@ -24,7 +24,7 @@ export function PortfolioShell({
       themeCode={config.themeConfig?.theme_code || "core"}
       settings={config.effectiveThemeSettings}
       sections={config.effectiveHomepageLayout}
-      store={{ ...config.store, isSiteMode: access.isSiteMode, currency: config.store.currency || "GBP" }}
+      store={{ ...config.store, current_plan_name: access.store.current_plan_name, isSiteMode: access.isSiteMode, currency: config.store.currency || "GBP" }}
       products={access.isSiteMode ? [] : products}
       headerPages={headerPages}
       footerPages={footerPages}

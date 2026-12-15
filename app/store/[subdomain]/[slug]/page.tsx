@@ -116,6 +116,7 @@ export default async function StorePageRoute(props: PageProps) {
       sections={config.effectiveHomepageLayout}
       store={{
         ...store,
+        current_plan_name: access.store.current_plan_name,
         isSiteMode: access.isSiteMode,
         currency: store.currency || "GBP",
       }}
@@ -138,7 +139,7 @@ export default async function StorePageRoute(props: PageProps) {
         <GridView
           projects={projects}
           categories={projectCategories(projects)}
-          linked={projectPagesAllowed(store.current_plan_name, access.isSiteMode)}
+          linked={projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)}
         />
       )}
     </ThemeShell>

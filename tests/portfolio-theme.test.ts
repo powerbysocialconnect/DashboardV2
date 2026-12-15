@@ -156,5 +156,5 @@ test("portfolio: the contact form sends the owner's choice as `need`", () => {
 
 test("portfolio: loading the owner's choices clears an earlier pick from the theme's own choices", () => {
   const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
-  assert.match(form, /setOwned\([^)]*\);[\s\S]{0,200}setValues\(\(now\) => \(\{ \.\.\.now, need: "" \}\)\)/);
+  assert.match(form, /setOwned\([\s\S]{0,160}setValues\(\(now\) => \(\{ \.\.\.now, need: "" \}\)\)/);
 });

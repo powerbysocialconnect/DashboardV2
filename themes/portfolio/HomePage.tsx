@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, useSocials } from "./parts";
+import { homePartOrder, type HomePartId } from "./homeOrder";
 import { usePortfolio } from "./usePortfolio";
 
 /** The longest word (or hyphen part) of the name fills the column, up to the design size. */
@@ -70,7 +71,11 @@ function HeroName({ first, last }: { first: string; last: string }) {
   );
 }
 
-export default function HomePage() {
+/**
+ * The Home page parts, drawn in the order the owner saved in the editor (`order` is the section
+ * ids as the storefront passes them). Each part keeps its own show or hide rule.
+ */
+export default function HomePage({ order }: { order?: readonly unknown[] | null }) {
   const { content, projects, isEntry, link, projectLink } = usePortfolio();
   const socials = useSocials();
   const { hero, clients, about_intro: about, selected_work: work, services, band, reviews } = content;
@@ -89,8 +94,8 @@ export default function HomePage() {
   const featured = projects.slice(0, 4);
   const slots = ["g-a", "g-b", "g-c", "g-d"];
 
-  return (
-    <>
+  const parts: Record<HomePartId, React.ReactNode> = {
+    hero: (
       <Mark id="hero">
         <section className="hero">
           <div className="hero-left">
@@ -137,154 +142,162 @@ export default function HomePage() {
           </div>
         </section>
       </Mark>
+    ),
 
-      {!isEntry && clients.enabled !== false && clientItems.length > 0 ? (
-        <Mark id="clients">
-          <section className="clients">
-            <p className="label">{clients.label}</p>
-            <ul>
-              {clientItems.map((client, i) => {
-                const Mark = CLIENT_MARKS[client.icon];
-                return (
-                  <li key={i} className={`client ${client.capitals ? "uc" : "lc"}`}>
-                    {client.logo ? (
-                      <img className="client-logo" src={client.logo} alt={client.name} />
-                    ) : (
-                      <>
-                        {Mark ? <Mark className="ic" /> : null}
-                        <span>{client.name}</span>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </Mark>
-      ) : null}
+    clients: !isEntry && clients.enabled !== false && clientItems.length > 0 ? (
+      <Mark id="clients">
+        <section className="clients">
+          <p className="label">{clients.label}</p>
+          <ul>
+            {clientItems.map((client, i) => {
+              const Mark = CLIENT_MARKS[client.icon];
+              return (
+                <li key={i} className={`client ${client.capitals ? "uc" : "lc"}`}>
+                  {client.logo ? (
+                    <img className="client-logo" src={client.logo} alt={client.name} />
+                  ) : (
+                    <>
+                      {Mark ? <Mark className="ic" /> : null}
+                      <span>{client.name}</span>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </Mark>
+    ) : null,
 
-      {about.enabled !== false ? (
-        <Mark id="about_intro">
-          <section className="split about-split">
-            <div className="split-text">
-              <p className="label">{about.eyebrow}</p>
-              <h2 className="h2">
-                <TwoTone first={about.title} second={about.titleAccent} />
-              </h2>
-              <p className="lede">{about.text}</p>
-              {aboutAction ? <Pill href={aboutAction.href} label={aboutAction.label} data={about} labelKey="buttonLabel" /> : null}
-            </div>
-            <Photo className="wide" src={about.photo} alt={about.photoAlt} />
-          </section>
-        </Mark>
-      ) : null}
+    about_intro: about.enabled !== false ? (
+      <Mark id="about_intro">
+        <section className="split about-split">
+          <div className="split-text">
+            <p className="label">{about.eyebrow}</p>
+            <h2 className="h2">
+              <TwoTone first={about.title} second={about.titleAccent} />
+            </h2>
+            <p className="lede">{about.text}</p>
+            {aboutAction ? <Pill href={aboutAction.href} label={aboutAction.label} data={about} labelKey="buttonLabel" /> : null}
+          </div>
+          <Photo className="wide" src={about.photo} alt={about.photoAlt} />
+        </section>
+      </Mark>
+    ) : null,
 
-      {work.enabled !== false && featured.length > 0 ? (
-        <Mark id="selected_work">
-          <section className="work-home">
-            <div className="sec-head">
-              <div>
-                <p className="label">{work.eyebrow}</p>
-                <h2 className="h2">{work.title}</h2>
-              </div>
-              <span className="head-pill">
-                <Pill href={link("/work")} label={work.buttonLabel} data={work} labelKey="buttonLabel" arrow="right" />
-              </span>
+    selected_work: work.enabled !== false && featured.length > 0 ? (
+      <Mark id="selected_work">
+        <section className="work-home">
+          <div className="sec-head">
+            <div>
+              <p className="label">{work.eyebrow}</p>
+              <h2 className="h2">{work.title}</h2>
             </div>
-            <div className="grid-4">
-              {featured.map((project, i) => (
-                <Link key={project.slug} className={`work-card ${slots[i]}`} href={projectLink(project)}>
-                  <Photo src={project.homeImage.src} alt={project.homeImage.alt} />
-                  <div className="work-meta">
-                    <div>
-                      <h3>{project.title}</h3>
-                      <p>{project.category}</p>
-                    </div>
-                    <span className="round-link">
-                      <ArrowUpRight className="ic ic-sm" aria-hidden />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-            <div className="work-more">
+            <span className="head-pill">
               <Pill href={link("/work")} label={work.buttonLabel} data={work} labelKey="buttonLabel" arrow="right" />
-            </div>
-          </section>
-        </Mark>
-      ) : null}
+            </span>
+          </div>
+          <div className="grid-4">
+            {featured.map((project, i) => (
+              <Link key={project.slug} className={`work-card ${slots[i]}`} href={projectLink(project)}>
+                <Photo src={project.homeImage.src} alt={project.homeImage.alt} />
+                <div className="work-meta">
+                  <div>
+                    <h3>{project.title}</h3>
+                    <p>{project.category}</p>
+                  </div>
+                  <span className="round-link">
+                    <ArrowUpRight className="ic ic-sm" aria-hidden />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="work-more">
+            <Pill href={link("/work")} label={work.buttonLabel} data={work} labelKey="buttonLabel" arrow="right" />
+          </div>
+        </section>
+      </Mark>
+    ) : null,
 
-      {services.enabled !== false && serviceItems.length > 0 ? (
-        <Mark id="services">
-          <section className="svc-home">
-            <p className="label">{services.eyebrow}</p>
-            <h2 className="h2">{services.title}</h2>
-            <div className="svc-grid">
-              {serviceItems.map((service, i) => {
-                const body = (
-                  <>
-                    <div className="svc-top">
-                      <h3>{service.title}</h3>
-                      {servicesLink ? <ArrowUpRight className="ic ic-sm" aria-hidden /> : null}
+    services: services.enabled !== false && serviceItems.length > 0 ? (
+      <Mark id="services">
+        <section className="svc-home">
+          <p className="label">{services.eyebrow}</p>
+          <h2 className="h2">{services.title}</h2>
+          <div className="svc-grid">
+            {serviceItems.map((service, i) => {
+              const body = (
+                <>
+                  <div className="svc-top">
+                    <h3>{service.title}</h3>
+                    {servicesLink ? <ArrowUpRight className="ic ic-sm" aria-hidden /> : null}
+                  </div>
+                  <p>{service.text}</p>
+                </>
+              );
+              return servicesLink ? (
+                <Link key={i} className="svc" href={servicesLink}>{body}</Link>
+              ) : (
+                <div key={i} className="svc">{body}</div>
+              );
+            })}
+          </div>
+        </section>
+      </Mark>
+    ) : null,
+
+    band: band.enabled !== false ? (
+      <Mark id="band">
+        <section className="band">
+          <div className="band-in">
+            <div className="band-text">
+              <p className="label label-lime">{band.eyebrow}</p>
+              <h2 className="h2">
+                <TwoTone first={band.title} second={band.titleAccent} tone="tone2d" />
+              </h2>
+              {stats.length > 0 ? (
+                <dl className="stats">
+                  {stats.map((stat, i) => (
+                    <div key={i}>
+                      <dt>{stat.value}</dt>
+                      <dd>{stat.label}</dd>
                     </div>
-                    <p>{service.text}</p>
-                  </>
-                );
-                return servicesLink ? (
-                  <Link key={i} className="svc" href={servicesLink}>{body}</Link>
-                ) : (
-                  <div key={i} className="svc">{body}</div>
-                );
-              })}
+                  ))}
+                </dl>
+              ) : null}
             </div>
-          </section>
-        </Mark>
-      ) : null}
+            <Photo className="band-photo" src={band.photo} alt={band.photoAlt} />
+          </div>
+        </section>
+      </Mark>
+    ) : null,
 
-      {band.enabled !== false ? (
-        <Mark id="band">
-          <section className="band">
-            <div className="band-in">
-              <div className="band-text">
-                <p className="label label-lime">{band.eyebrow}</p>
-                <h2 className="h2">
-                  <TwoTone first={band.title} second={band.titleAccent} tone="tone2d" />
-                </h2>
-                {stats.length > 0 ? (
-                  <dl className="stats">
-                    {stats.map((stat, i) => (
-                      <div key={i}>
-                        <dt>{stat.value}</dt>
-                        <dd>{stat.label}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-              </div>
-              <Photo className="band-photo" src={band.photo} alt={band.photoAlt} />
-            </div>
-          </section>
-        </Mark>
-      ) : null}
+    reviews: !isEntry && reviews.enabled !== false && reviewItems.length > 0 ? (
+      <Mark id="reviews">
+        <section className="reviews">
+          <p className="label">{reviews.eyebrow}</p>
+          <h2 className="h2">{reviews.title}</h2>
+          <div className="rev-grid">
+            {reviewItems.map((review, i) => (
+              <figure key={i} className="rev">
+                <blockquote>{review.quote}</blockquote>
+                <figcaption>{review.by}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      </Mark>
+    ) : null,
 
-      {!isEntry && reviews.enabled !== false && reviewItems.length > 0 ? (
-        <Mark id="reviews">
-          <section className="reviews">
-            <p className="label">{reviews.eyebrow}</p>
-            <h2 className="h2">{reviews.title}</h2>
-            <div className="rev-grid">
-              {reviewItems.map((review, i) => (
-                <figure key={i} className="rev">
-                  <blockquote>{review.quote}</blockquote>
-                  <figcaption>{review.by}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-        </Mark>
-      ) : null}
+    cta: <ContactBox />,
+  };
 
-      <ContactBox />
+  return (
+    <>
+      {homePartOrder(order).map((id) => (
+        <React.Fragment key={id}>{parts[id]}</React.Fragment>
+      ))}
     </>
   );
 }

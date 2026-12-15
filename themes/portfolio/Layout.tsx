@@ -31,7 +31,7 @@ function isDeep(colour: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 50;
 }
 
-function Site({ children }: { children?: React.ReactNode }) {
+function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
   const params = useParams<{ slug?: string; project?: string }>();
   const search = useSearchParams();
   const pathname = usePathname() ?? "";
@@ -66,7 +66,7 @@ function Site({ children }: { children?: React.ReactNode }) {
           <Header page={page} open={menuOpen} setOpen={setMenuOpen} />
         </Mark>
         <div className="pf-main">
-          {page === "home" ? <HomePage /> : null}
+          {page === "home" ? <HomePage order={homeOrder} /> : null}
           {page === "about" ? <AboutPage /> : null}
           {page === "services" ? <ServicesPage /> : null}
           {page === "work" ? <WorkPage /> : null}
@@ -89,11 +89,16 @@ export default function PortfolioThemeLayout(props: ThemeLayoutProps) {
   );
   // The frame only draws the announcement bar; the theme draws everything else.
   const frameSections = useMemo(() => [content.announcement_bar], [content]);
+  // The sections arrive in the owner's saved order (published and editor preview alike).
+  const homeOrder = useMemo(
+    () => (Array.isArray(props.sections) ? props.sections.map((s) => (s && typeof s === "object" ? s.id : undefined)) : []),
+    [props.sections]
+  );
 
   return (
     <ThemeFrame {...props} sections={frameSections}>
       <ContentProvider value={content}>
-        <Site>{props.children}</Site>
+        <Site homeOrder={homeOrder}>{props.children}</Site>
       </ContentProvider>
     </ThemeFrame>
   );

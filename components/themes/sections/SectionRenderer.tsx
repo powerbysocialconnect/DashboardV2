@@ -25,6 +25,7 @@ import {
   TestimonialsSection,
   TextSection,
 } from "./page_blocks/index";
+import { GalleryBlock } from "./page_blocks/GalleryBlock";
 import { TitleSection } from "./page_blocks/TitleSection";
 import { FaqBlock } from "./page_blocks/FaqBlock";
 import { ReviewsSection } from "./page_blocks/ReviewsSection";
@@ -112,6 +113,9 @@ export function SectionRenderer({
       break;
     case "testimonials":
       content = <TestimonialsSection section={section as PageSection} />;
+      break;
+    case "gallery":
+      content = <GalleryBlock section={section as PageSection} />;
       break;
     case "spacer":
       content = <SpacerSection section={section as PageSection} />;

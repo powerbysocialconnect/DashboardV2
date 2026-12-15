@@ -7,6 +7,7 @@ import type { PageSection, PageSectionType } from "@/types/database";
 import { validateTitleFields } from "./titlePart";
 import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS } from "@/lib/pages/parts/faq";
 import { validateReviewFields } from "./reviewsPart";
+import { validateGallerySection } from "@/lib/pages/parts/gallery";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -21,7 +22,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   title: "Title",
   faq_rows: "FAQ",
   reviews: "Reviews",
-};
+  gallery: "Photo Gallery",
 };
 
 /** Description for each section type */
@@ -37,7 +38,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   title: "A big title with an optional small label and second line",
   faq_rows: "Questions that open to show an answer, used by the page editor FAQ part",
   reviews: "Quotes from real customers, with optional stars. Hidden until a quote is added",
-};
+  gallery: "Grid or swipeable slider of up to 12 photos",
 };
 
 /** 
@@ -55,6 +56,7 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "spacer",
   "title",
   "reviews",
+  "gallery",
 ];
 
 /**
@@ -128,6 +130,15 @@ export function createBlankSection(type: PageSectionType): PageSection {
         testimonials: [
           { name: "Jane Doe", role: "Customer", quote: "Amazing experience!", avatar_url: "" },
         ],
+      };
+    case "gallery":
+      return {
+        ...base,
+        heading: "",
+        layout: "grid",
+        columns: 3,
+        lightbox: true,
+        photos: [{ id: "photo_1", url: "", alt: "", caption: "" }],
       };
     case "spacer":
       return {
@@ -203,6 +214,11 @@ export function validateSection(section: PageSection): true | string {
         }
       }
       break;
+    case "gallery": {
+      const galleryCheck = validateGallerySection(section as unknown as Record<string, unknown>);
+      if (galleryCheck !== true) return galleryCheck;
+      break;
+    }
     case "spacer":
       if (section.height !== undefined && (typeof section.height !== "number" || section.height < 0 || section.height > 500)) {
         return "Spacer height must be a number between 0 and 500";

@@ -36,6 +36,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "faq";
     case "reviews":
       return "reviews";
+    case "gallery":
+      return "gallery";
     default:
       return "other";
   }

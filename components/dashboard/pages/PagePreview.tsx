@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
+import { GalleryBlock } from "@/components/themes/sections/page_blocks/GalleryBlock";
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
 import { readReviews } from "@/lib/pages/reviewsPart";
 import { ReviewStars } from "@/components/themes/sections/page_blocks/ReviewStars";
@@ -116,6 +117,7 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
               </div>
             );
           }
+          if (kind === "gallery") return <GalleryBlock key={p.id} section={p} showEmptyPlaceholder />;
           if (kind === "space") return <div key={p.id} style={{ height: p.height ?? 48 }} aria-hidden="true" />;
           return (
             <p key={p.id} className="rounded-lg bg-[#F5F3F1] p-4 text-sm text-[#6B625D]">

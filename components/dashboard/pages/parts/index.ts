@@ -6,6 +6,7 @@ import { TextEditor } from "./TextEditor";
 import { ImageEditor } from "./ImageEditor";
 import { ButtonEditor } from "./ButtonEditor";
 import { FaqEditor } from "./FaqEditor";
+import { GalleryEditor } from "./GalleryEditor";
 import { SpaceEditor } from "./SpaceEditor";
 import { ReviewsEditor } from "./ReviewsEditor";
 
@@ -16,6 +17,7 @@ export const PART_EDITORS: Record<PartKind, ComponentType<PartEditorProps>> = {
   image: ImageEditor,
   button: ButtonEditor,
   faq: FaqEditor,
+  gallery: GalleryEditor,
   space: SpaceEditor,
   reviews: ReviewsEditor,
 };

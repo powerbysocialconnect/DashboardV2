@@ -236,6 +236,7 @@ test("portfolio editor page mapping: Contact box omitted on Contact, Project pag
 
 test("normalizeSectionOrder keeps non-reorderable parts (reorderable: false) at their fixed schema index", async () => {
   const { normalizeSectionOrder } = await import("@/lib/themes/sectionOrder");
+  const { getThemeByCode } = await import("@/lib/themes/registry");
   const defaultOrder = normalizeSectionOrder(theme);
   const fixedIndex = defaultOrder.indexOf("project_page");
   assert.ok(fixedIndex > 0);
@@ -243,4 +244,9 @@ test("normalizeSectionOrder keeps non-reorderable parts (reorderable: false) at 
   const custom = normalizeSectionOrder(theme, ["project_page", "cta", "hero"]);
   assert.equal(custom.indexOf("project_page"), fixedIndex);
   assert.equal(custom.indexOf("cta") < custom.indexOf("hero"), true);
+
+  // A theme without fixed parts (core) gets its saved order back unchanged.
+  const core = getThemeByCode("core")!;
+  const coreSaved = ["announcement_bar", "header", "newsletter", "featured_products", "footer"];
+  assert.deepEqual(normalizeSectionOrder(core, coreSaved), coreSaved);
 });

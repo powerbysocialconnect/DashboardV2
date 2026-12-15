@@ -29,6 +29,7 @@ import {
   LOW_CONTRAST_WARNING,
   autoButtonColours,
   effectiveButtonPair,
+  themeHasSecondButtons,
   isReadablePair,
   parseHex,
 } from "@/lib/themes/buttonColours";
@@ -741,6 +742,8 @@ export function ColourTokenGroups({
   // a half on Auto the colour the theme really uses (so one Custom half is checked against the real other half).
   const mainPair = effectiveButtonPair(buttonLooks, "main", values);
   const secondPair = effectiveButtonPair(buttonLooks, "second", values);
+  // Themes without second-style buttons do not show the Second button fields (saved values are kept).
+  const hasSecond = themeHasSecondButtons(buttonLooks);
   const mainOk = !mainPair.custom || isReadablePair(mainPair.fill, mainPair.text);
   const secondOk = !secondPair.custom || isReadablePair(secondPair.fill, secondPair.text);
   // Auto swatches show the real colour, not a stand-in.
@@ -773,8 +776,10 @@ export function ColourTokenGroups({
               Main button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}
             </p>
           )}
-          <TokenFieldGroup tokens={withAuto(buttons.filter((t) => t.key.startsWith("button2")))} singleColumn {...common} />
-          {!secondOk && (
+          {hasSecond && (
+            <TokenFieldGroup tokens={withAuto(buttons.filter((t) => t.key.startsWith("button2")))} singleColumn {...common} />
+          )}
+          {hasSecond && !secondOk && (
             <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning-second">
               Second button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}
             </p>

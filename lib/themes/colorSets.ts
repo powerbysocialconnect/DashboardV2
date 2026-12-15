@@ -5,6 +5,10 @@ import { BUTTON_TOKEN_AUTO, BUTTON_TOKEN_KEYS } from "./buttonColours";
 export const COLOR_SET_TOKEN_KEYS = ["background", "surface", "text", "accent", "accentText"] as const;
 export type ColorSetTokenKey = (typeof COLOR_SET_TOKEN_KEYS)[number];
 
+function isButtonKey(key: string): boolean {
+  return (BUTTON_TOKEN_KEYS as readonly string[]).includes(key);
+}
+
 function norm(value: unknown): string {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
@@ -48,7 +52,8 @@ export function isColorSetSelected(
   values: Record<string, unknown>
 ): boolean {
   const wanted = colorSetValues(preset, tokens);
-  const keys = Object.keys(wanted);
+  // Button colours are the owner's own choice: they never decide whether a set shows as selected.
+  const keys = Object.keys(wanted).filter((k) => !isButtonKey(k));
   if (keys.length === 0) return false;
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
   return keys.every((key) => norm(values[key] ?? defaults.get(key)) === norm(wanted[key]));
@@ -63,7 +68,8 @@ export function canUndoColorSet(
   tokens: ThemeTokenDefinition[],
   values: Record<string, unknown>
 ): boolean {
-  const keys = Object.keys(applied);
+  // Only the colours themselves count: the owner's button colours do not block undo.
+  const keys = Object.keys(applied).filter((k) => !isButtonKey(k));
   if (keys.length === 0) return false;
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
   return keys.every((key) => norm(values[key] ?? defaults.get(key)) === norm(applied[key]));

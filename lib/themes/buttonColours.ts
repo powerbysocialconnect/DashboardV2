@@ -76,7 +76,7 @@ export const DEFAULT_BUTTON_LOOKS: Record<"main" | "second", ThemeButtonLook> = 
   main: {
     fill: "accent",
     text: "accentText",
-    hint: "Buttons in the page parts, like the hero and newsletter buttons. Leave on Auto to keep the theme's own look.",
+    hint: "Buttons in the page sections. Some theme buttons keep their own colour.",
   },
   second: {
     fill: "surface",
@@ -84,6 +84,11 @@ export const DEFAULT_BUTTON_LOOKS: Record<"main" | "second", ThemeButtonLook> = 
     hint: "This theme has no second-style buttons yet, so this changes nothing.",
   },
 };
+
+/** True when the theme says it has second-style buttons (it describes them in buttonLooks.second). */
+export function themeHasSecondButtons(looks: ThemeDefinition["buttonLooks"] | undefined): boolean {
+  return Boolean(looks?.second);
+}
 
 /** The look of one kind of button in a theme (theme override, else the default). */
 export function buttonLookOf(

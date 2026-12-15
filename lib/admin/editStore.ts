@@ -28,7 +28,7 @@ export function parseAdminEditCookie(value: string | null | undefined): string |
 
 /** Shown when a screen and the server disagree about which store is being edited. */
 export const STORE_CHANGED_ERROR =
-  "You have switched to another store since this page was opened. Nothing was saved. Reload the page and try again.";
+  "You have switched to another store or website since this page was opened. Nothing was saved. Reload the page and try again.";
 
 /**
  * APIs that find the store from the session must also be told which store the

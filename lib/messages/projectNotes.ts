@@ -243,8 +243,10 @@ export async function assertThreadAccess(
 
 function applyThreadFilter(query: any, target: ThreadTarget) {
   if (target.storeId && target.visionFormId) {
+    // A note that names a store belongs to that store only: an owner's second
+    // site can share the same vision form.
     return query.or(
-      `store_id.eq.${target.storeId},vision_form_id.eq.${target.visionFormId}`
+      `store_id.eq.${target.storeId},and(store_id.is.null,vision_form_id.eq.${target.visionFormId})`
     );
   }
   if (target.storeId) {

@@ -78,15 +78,23 @@ export function ProjectChatWidget({
     onUnreadChange?.(unreadCount);
   }, [unreadCount, onUnreadChange]);
 
+  // Without a storeId the server opens the active site. Stay on that one, so a
+  // switch in another tab never swaps the thread under the reader.
+  const openedStoreId = useRef<string | null>(null);
+
   const fetchThread = useCallback(async () => {
     try {
-      const qs = storeId ? `?storeId=${encodeURIComponent(storeId)}` : "";
+      const threadStoreId = storeId ?? openedStoreId.current;
+      const qs = threadStoreId ? `?storeId=${encodeURIComponent(threadStoreId)}` : "";
       const res = await fetch(`/api/dashboard/messages${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       setNotes(Array.isArray(data.notes) ? data.notes : []);
       setUsage(data.usage || null);
-      if (data.storeId) setResolvedStoreId(data.storeId);
+      if (data.storeId) {
+        openedStoreId.current = data.storeId;
+        setResolvedStoreId(data.storeId);
+      }
     } catch {
       // Keep polling silently
     } finally {

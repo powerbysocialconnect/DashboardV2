@@ -352,6 +352,8 @@ export interface Customer {
 export interface VisionForm {
   id: string;
   user_id: string;
+  /** The owner's site this form is for. The database keeps it to the owner's own sites. */
+  store_id?: string | null;
   brand_name: string;
   subdomain: string | null;
   brand_style: string | null;

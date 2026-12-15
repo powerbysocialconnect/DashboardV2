@@ -157,7 +157,17 @@ function previewPart(p: Part, device: "desktop" | "phone") {
       </div>
     );
   }
-  if (kind === "gallery") return <GalleryBlock key={p.id} section={p} showEmptyPlaceholder />;
+  if (kind === "gallery") {
+    const hasPhoto = Array.isArray(p.photos) && p.photos.some((ph: any) => ph && typeof ph.url === "string" && ph.url.trim());
+    if (!hasPhoto) {
+      return (
+        <div key={p.id} className="rounded-xl border border-dashed border-[#E5E0DA] bg-[#FAFAFA] px-6 py-10 text-center text-sm text-[#6B625D]">
+          Add photos to see your gallery here.
+        </div>
+      );
+    }
+    return <GalleryBlock key={p.id} section={p} />;
+  }
   if (kind === "space") return <div key={p.id} style={{ height: p.height ?? 48 }} aria-hidden="true" />;
   return (
     <p key={p.id} className="rounded-lg bg-[#F5F3F1] p-4 text-sm text-[#6B625D]">

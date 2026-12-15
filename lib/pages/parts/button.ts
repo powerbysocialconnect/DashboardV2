@@ -39,6 +39,7 @@ export const buttonPart: PartDef = {
     applyLook(out, raw);
     const textStyle = cleanTextStyle(raw.text_style);
     if (textStyle) out.text_style = textStyle;
+    else delete out.text_style;
     return out as unknown as PageSection;
   },
 };

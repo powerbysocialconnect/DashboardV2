@@ -27,7 +27,6 @@ export const titlePart: PartDef = {
   clean(raw) {
     const t = readTitle(raw as Parameters<typeof readTitle>[0]);
     const out: Record<string, unknown> = {
-      ...raw,
       id: typeof raw.id === "string" ? raw.id : generateSectionId(),
       type: "title",
       title_text: t.text,

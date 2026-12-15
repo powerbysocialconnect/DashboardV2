@@ -29,7 +29,7 @@ function PhotoCard({
           type="button"
           onClick={onOpen}
           aria-label={photo.caption ? `Enlarge photo: ${photo.caption}` : photo.alt ? `Enlarge photo: ${photo.alt}` : "Enlarge photo"}
-          className="group relative block w-full overflow-hidden rounded-[var(--pc-radius,12px)] bg-[var(--pc-surface,#F5F3F1)] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-text,#141312)]"
+          className="group relative block w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-text)]"
         >
           <div className="aspect-[4/3] w-full overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -41,19 +41,19 @@ function PhotoCard({
           </div>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--pc-text)] text-[var(--pc-bg)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
           >
             <ZoomIn className="h-4 w-4" />
           </span>
         </button>
       ) : (
-        <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--pc-radius,12px)] bg-[var(--pc-surface,#F5F3F1)]">
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt={photo.alt || photo.caption || ""} className="h-full w-full object-cover" />
         </div>
       )}
       {photo.caption && (
-        <figcaption className="mt-2 text-sm leading-snug text-[var(--pc-muted,#6B625D)]">
+        <figcaption className="mt-2 text-sm leading-snug text-[var(--pc-muted)]">
           {photo.caption}
         </figcaption>
       )}
@@ -63,10 +63,8 @@ function PhotoCard({
 
 export function GalleryBlock({
   section,
-  showEmptyPlaceholder = false,
 }: {
   section: GalleryPart | PageSection | Record<string, unknown>;
-  showEmptyPlaceholder?: boolean;
 }) {
   const gallery = cleanGallery(section as unknown as Record<string, unknown>);
   const photos = gallery.photos.filter((p) => Boolean(p.url));
@@ -85,14 +83,7 @@ export function GalleryBlock({
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, photos.length]);
 
-  if (photos.length === 0) {
-    if (!showEmptyPlaceholder) return null;
-    return (
-      <div className="rounded-xl border border-dashed border-[#E5E0DA] bg-[#FAFAFA] px-6 py-10 text-center text-sm text-[#6B625D]">
-        Add photos to see your gallery here.
-      </div>
-    );
-  }
+  if (photos.length === 0) return null;
 
   const scrollToSlide = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(photos.length - 1, nextIdx));
@@ -110,7 +101,7 @@ export function GalleryBlock({
   return (
     <section className="mx-auto w-full max-w-[1400px] overflow-hidden px-4 py-10 sm:px-6 md:py-16">
       {gallery.heading && (
-        <h2 className="pc-heading mb-6 text-2xl font-bold tracking-tight text-[var(--pc-text,#141312)] md:mb-8 md:text-3xl">
+        <h2 className="pc-heading mb-6 text-2xl font-bold tracking-tight text-[var(--pc-text)] md:mb-8 md:text-3xl">
           {gallery.heading}
         </h2>
       )}
@@ -159,8 +150,8 @@ export function GalleryBlock({
                     onClick={() => scrollToSlide(idx)}
                     className={`h-2 rounded-full transition-all ${
                       idx === slideIndex
-                        ? "w-6 bg-[var(--pc-text,#141312)]"
-                        : "w-2 bg-[var(--pc-border,#D6D0C8)]"
+                        ? "w-6 bg-[var(--pc-text)]"
+                        : "w-2 bg-[var(--pc-border)]"
                     }`}
                   />
                 ))}
@@ -171,7 +162,7 @@ export function GalleryBlock({
                   aria-label="Previous photo"
                   disabled={slideIndex <= 0}
                   onClick={() => scrollToSlide(slideIndex - 1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pc-border,#E5E0DA)] bg-[var(--pc-bg,#FFFFFF)] text-[var(--pc-text,#141312)] disabled:opacity-35"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pc-border)] bg-[var(--pc-bg)] text-[var(--pc-text)] disabled:opacity-35"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -180,7 +171,7 @@ export function GalleryBlock({
                   aria-label="Next photo"
                   disabled={slideIndex >= photos.length - 1}
                   onClick={() => scrollToSlide(slideIndex + 1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pc-border,#E5E0DA)] bg-[var(--pc-bg,#FFFFFF)] text-[var(--pc-text,#141312)] disabled:opacity-35"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pc-border)] bg-[var(--pc-bg)] text-[var(--pc-text)] disabled:opacity-35"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -206,7 +197,7 @@ export function GalleryBlock({
           role="dialog"
           aria-modal="true"
           aria-label="Enlarged photo"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--pc-text)_88%,transparent)] p-4"
           onClick={() => setActiveIndex(null)}
         >
           <div
@@ -217,7 +208,7 @@ export function GalleryBlock({
               type="button"
               aria-label="Close photo"
               onClick={() => setActiveIndex(null)}
-              className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--pc-bg)] text-[var(--pc-text)] opacity-90 hover:opacity-100"
             >
               <X className="h-5 w-5" />
             </button>
@@ -229,7 +220,7 @@ export function GalleryBlock({
               className="max-h-[78vh] max-w-[90vw] rounded-lg object-contain"
             />
 
-            <div className="mt-3 flex w-full items-center justify-between gap-4 text-sm text-white/90">
+            <div className="mt-3 flex w-full items-center justify-between gap-4 text-sm text-[var(--pc-bg)]">
               <p className="min-w-0 flex-1 truncate">{activePhoto.caption || activePhoto.alt || ""}</p>
               {photos.length > 1 && (
                 <div className="flex shrink-0 items-center gap-2">
@@ -237,18 +228,18 @@ export function GalleryBlock({
                     type="button"
                     aria-label="Previous enlarged photo"
                     onClick={() => setActiveIndex((i) => (i === null ? 0 : (i - 1 + photos.length) % photos.length))}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--pc-bg)] text-[var(--pc-text)] opacity-90 hover:opacity-100"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="tabular-nums text-xs text-white/75">
+                  <span className="tabular-nums text-xs text-[var(--pc-bg)] opacity-85">
                     {(activeIndex ?? 0) + 1} / {photos.length}
                   </span>
                   <button
                     type="button"
                     aria-label="Next enlarged photo"
                     onClick={() => setActiveIndex((i) => (i === null ? 0 : (i + 1) % photos.length))}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--pc-bg)] text-[var(--pc-text)] opacity-90 hover:opacity-100"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>

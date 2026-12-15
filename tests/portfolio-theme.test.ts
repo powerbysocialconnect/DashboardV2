@@ -41,3 +41,14 @@ test("portfolio: every declared section has a renderer entry and every default i
   }
   assert.equal(theme.minPlan, "Entry Website");
 });
+
+test("portfolio: a sample client or review with one small field changed is still dropped live", () => {
+  const demo: any = resolveContent(undefined, { isPreview: true, store });
+  const stored = [
+    { id: "clients", items: demo.clients.items.map((c: any) => ({ ...c, capitals: !c.capitals })) },
+    { id: "reviews", items: demo.reviews.items.map((r: any) => ({ ...r, by: "Someone else" })) },
+  ];
+  const live: any = resolveContent(stored, { isPreview: false, store });
+  assert.equal(live.clients.items.length, 0);
+  assert.equal(live.reviews.items.length, 0);
+});

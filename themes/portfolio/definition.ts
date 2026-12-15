@@ -35,7 +35,8 @@ export const theme: ThemeDefinition = {
   version: 1,
   description: "A portfolio website for independent designers and small studios.",
   minPlan: "Entry Website",
-  starterPages: ["About", "Contact"],
+  // Order matters: Entry has room for two, so it gets Work and Contact. All are made as drafts (owner publishes).
+  starterPages: ["Work", "Contact", "About", "Services"],
 
   editableTokens: [
     { key: "background", label: "Page Card Colour", type: "color", defaultValue: "#FFFFFF" },

@@ -97,6 +97,16 @@ const STARTER_COPY: Record<string, StarterCopy> = {
     contactForm: true,
     draft: true,
   },
+  Work: {
+    slug: "work",
+    body: ({ name }) => [`Show the projects ${name} has delivered here. Then publish this page.`],
+    draft: true,
+  },
+  Services: {
+    slug: "services",
+    body: () => ["Describe your services here, then publish this page."],
+    draft: true,
+  },
   "Shipping & Returns": {
     slug: "shipping-and-returns",
     body: () => ["Add your delivery and returns details here, then publish this page."],

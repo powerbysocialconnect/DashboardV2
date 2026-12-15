@@ -78,7 +78,7 @@ export default function Lightbox({
   const current = images[index];
   return (
     <div className="lb" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="lb-box" role="dialog" aria-modal="true" aria-label={title} ref={dialog} onKeyDown={onKeyDown}>
+      <div className="lb-box" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
         <button type="button" className="lb-btn lb-close" onClick={onClose} aria-label={labels.close}>
           <X className="ic" aria-hidden />
         </button>

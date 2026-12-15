@@ -153,7 +153,7 @@ test("starter text makes no claims and falls back to the store name", () => {
   for (const label of STARTER_PAGE_LABELS) {
     const draft = starterPageDraft(label, STORE)!;
     const isOffer = label === "Gift Card" || label === "Loyalty Program";
-    assert.equal(Boolean(draft.draft), isOffer || DEFAULT_STARTER_PAGES.includes(label), label);
+    assert.equal(Boolean(draft.draft), isOffer || label === "Work" || label === "Services" || DEFAULT_STARTER_PAGES.includes(label), label);
     if (isOffer) assert.match(draft.content, /^Add your .* details here, then publish this page\.$/);
   }
   // Contacts: the public email shows once (the form's Email block), never in the text; without

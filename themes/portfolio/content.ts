@@ -85,8 +85,19 @@ const LIVE_ITEMS: Record<string, Record<string, Array<Record<string, unknown> | 
   },
 };
 
-const sameItem = (item: Record<string, unknown>, sample: Record<string, unknown>) =>
-  Object.keys(sample).every((k) => (item[k] ?? "") === (sample[k] ?? ""));
+/**
+ * Lists whose sample items are dropped on a live site match on the words only, so changing a switch or
+ * a small field on a sample client, review or figure never puts the fake one on the live site.
+ */
+const MATCH_KEYS: Record<string, string[]> = {
+  "clients.items": ["name"],
+  "band.stats": ["value", "label"],
+  "reviews.items": ["quote"],
+  "experience.items": ["years", "title"],
+};
+
+const sameItem = (item: Record<string, unknown>, sample: Record<string, unknown>, keys?: string[]) =>
+  (keys ?? Object.keys(sample)).every((k) => (item[k] ?? "") === (sample[k] ?? ""));
 
 export function resolveContent(
   stored: unknown[] | undefined,
@@ -109,7 +120,7 @@ export function resolveContent(
     for (const [key, replacements] of Object.entries(lists)) {
       const samples: Section[] = demo[id]?.[key] ?? [];
       content[id][key] = (content[id][key] ?? []).flatMap((item: Section) => {
-        const index = samples.findIndex((sample) => sameItem(item, sample));
+        const index = samples.findIndex((sample) => sameItem(item, sample, MATCH_KEYS[`${id}.${key}`]));
         if (index < 0) return [item];
         const replacement = replacements[index];
         return replacement ? [replacement] : [];

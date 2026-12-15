@@ -89,6 +89,7 @@ import {
 import { EDITOR_MESSAGE_TYPES, previewSourceState } from "@/lib/themes/editorPreviewBridge";
 import { buildEditorDraftMessage } from "@/lib/themes/previewDraft";
 import type { ThemeAccess } from "@/lib/billing/plans";
+import { isThemeShownForPlan } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { isButtonToken } from "@/lib/themes/buttonColours";
 import { TokenFieldGroup, SingleColoursDisclosure, ColourTokenGroups } from "./ThemeFieldEditor";
@@ -251,6 +252,7 @@ export function ThemeEditor({
   // Per-theme access from the config GET (templates.required_subscription_plans),
   // the same rule the save route enforces.
   const [themeAccess, setThemeAccess] = useState<Record<string, ThemeAccess> | null>(null);
+  const [headless, setHeadless] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string>("");
 
   const [validationErrors, setValidationErrors] = useState<
@@ -435,6 +437,7 @@ export function ThemeEditor({
       if (typeof data.subdomain === "string") setSubdomain(data.subdomain);
       setLoadFailed(typeof data.subdomain !== "string" || data.subdomain.trim() === "");
       if (typeof data.planSlug === "string") setPlanSlug(data.planSlug);
+      setHeadless(data.headless === true);
       if (data.themeAccess && typeof data.themeAccess === "object") {
         setThemeAccess(data.themeAccess as Record<string, ThemeAccess>);
       }
@@ -740,7 +743,7 @@ export function ThemeEditor({
   function handleThemeSwitch(newCode: string) {
     // "portfolio" and "groundwork" are the same theme, so switching between them is a no-op.
     if (resolveThemeCode(newCode) === resolveThemeCode(themeCode)) return;
-    const switchAccess = editorThemeAccess(themeAccess, planSlug, newCode);
+    const switchAccess = editorThemeAccess(themeAccess, planSlug, newCode, getThemeByCode(newCode)?.websiteOnly, savedThemeCode, headless);
     if (mode === "merchant" && !switchAccess.allowed) {
       const lockedDef = getThemeByCode(newCode);
       toast.error(
@@ -1715,8 +1718,16 @@ export function ThemeEditor({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {allThemes.map((t) => {
-                      const access = editorThemeAccess(themeAccess, planSlug, t.code);
+                    {allThemes
+                      // The owner sees only the lane their plan opens, plus the theme the site already uses.
+                      .filter(
+                        (t) =>
+                          mode !== "merchant" ||
+                          t.code === themeCode ||
+                          isThemeShownForPlan(planSlug, t.code, t.websiteOnly, savedThemeCode, headless)
+                      )
+                      .map((t) => {
+                      const access = editorThemeAccess(themeAccess, planSlug, t.code, t.websiteOnly, savedThemeCode, headless);
                       const locked = mode === "merchant" && !access.allowed;
                       return (
                         <SelectItem key={t.code} value={t.code} disabled={locked}>
@@ -1725,6 +1736,9 @@ export function ThemeEditor({
                             <span>
                               {t.name} (v{t.version})
                             </span>
+                            {mode === "merchant" && t.code === savedThemeCode && (
+                              <span className="text-[10px] text-muted-foreground">· Current</span>
+                            )}
                             {locked && (
                               <span className="text-[10px] text-muted-foreground">
                                 · {access.requiredPlan || "Upgrade"}

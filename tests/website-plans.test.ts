@@ -154,14 +154,18 @@ test("a theme lock highlights the matching website plan on a website", () => {
   assert.equal(highlightedOfferKey("website + blog", offers), "website-blog");
 });
 
-test("template unlock: bundles above Pro, below Custom; Website + Store + Blog opens store templates up to Pro Store", () => {
+test("template unlock is per lane: the bundles above Pro open website themes in order; the both-lane plans open every theme", () => {
   const needs = (slug: string): ThemePlanRequirement => ({ source: "template", plans: [slug] });
-  for (const slug of ["growth-store", "premium-store", "pro-store", "pro-site", "website-blog"]) {
+  // a website theme (groundwork): only website plans and the both-lane plans count
+  assert.equal(canUseTheme("website-blog", "groundwork", needs("pro-site")), true);
+  assert.equal(canUseTheme("website-blog", "groundwork", needs("website-store-blog")), false);
+  assert.equal(canUseTheme("pro-site", "groundwork", needs("website-blog")), false);
+  // a store theme (motion): website plans never open it, whatever the table says
+  for (const plan of ["website-blog", "pro-site"]) assert.equal(canUseTheme(plan, "motion", needs("pro-site")), false, plan);
+  // the both-lane plans open every theme, whatever the table says
+  for (const slug of ["growth-store", "premium-store", "pro-store", "pro-site", "website-blog", "custom-site"]) {
     assert.equal(canUseTheme("website-store-blog", "motion", needs(slug)), true, slug);
+    assert.equal(canUseTheme("website-store-blog", "groundwork", needs(slug)), true, slug);
+    assert.equal(canUseTheme("custom-site", "motion", needs(slug)), true, slug);
   }
-  assert.equal(canUseTheme("website-blog", "motion", needs("pro-site")), true);
-  assert.equal(canUseTheme("website-blog", "motion", needs("website-store-blog")), false);
-  assert.equal(canUseTheme("pro-site", "motion", needs("website-blog")), false);
-  assert.equal(canUseTheme("website-store-blog", "motion", needs("custom-site")), false);
-  assert.equal(canUseTheme("custom-site", "motion", needs("website-store-blog")), true);
 });

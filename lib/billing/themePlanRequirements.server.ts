@@ -14,6 +14,10 @@ export async function loadThemePlanRequirements(): Promise<Record<string, ThemeP
 }
 
 /** Access to every installed theme for one plan, using the same rule as the save routes. */
-export async function loadThemeAccessMap(planSlug: string | null | undefined): Promise<Record<string, ThemeAccess>> {
-  return buildThemeAccessMap(planSlug, await loadThemePlanRequirements(), getAllThemes());
+export async function loadThemeAccessMap(
+  planSlug: string | null | undefined,
+  currentThemeCode?: string | null,
+  headless?: boolean
+): Promise<Record<string, ThemeAccess>> {
+  return buildThemeAccessMap(planSlug, await loadThemePlanRequirements(), getAllThemes(), currentThemeCode, headless);
 }

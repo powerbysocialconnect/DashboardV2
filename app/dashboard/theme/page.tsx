@@ -26,7 +26,7 @@ import {
 import type { Store } from "@/types/database";
 import { getAllThemes, resolveThemeCode } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
+import { getPlan, getThemeAccess, isHeadlessStore, isThemeShownForPlan, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { useCurrentHost } from "@/lib/stores/useCurrentHost";
@@ -65,7 +65,12 @@ export default function ThemePage() {
   const activeCode = resolveThemeCode(activeThemeCode);
   const activeDef = allThemes.find((t) => t.code === activeCode) ?? null;
   // The theme in use has its own card at the top, so the gallery only lists the others.
-  const otherThemes = allThemes.filter((t) => t.code !== activeCode);
+  // Only themes of the lane the plan opens are listed; other-lane themes are hidden, not locked.
+  const headless = isHeadlessStore(store);
+  const notActiveThemes = allThemes.filter((t) => t.code !== activeCode);
+  const otherThemes = notActiveThemes.filter((t) =>
+    isThemeShownForPlan(planSlug, t.code, t.websiteOnly, activeCode, headless)
+  );
   const pageCount = getPageCount(otherThemes.length, OTHER_THEMES_PER_PAGE);
   const currentPage = clampPage(page, otherThemes.length, OTHER_THEMES_PER_PAGE);
   const visibleThemes = pageSlice(otherThemes, currentPage, OTHER_THEMES_PER_PAGE);
@@ -287,7 +292,7 @@ export default function ThemePage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="other-themes">
           {visibleThemes.map((theme: ThemeDefinition) => {
             // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
-            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code);
+            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code, undefined, theme.websiteOnly, activeCode, headless);
             const isLocked = !access.allowed;
             const isSaving = savingCode === theme.code;
             const requiredPlanName = access.requiredPlan;

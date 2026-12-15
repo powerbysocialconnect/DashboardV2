@@ -5,7 +5,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getThemeAccess } from "@/lib/billing/plans";
+import { getThemeAccess, isHeadlessStore } from "@/lib/billing/plans";
 import { loadThemeAccessMap, loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
@@ -19,7 +19,7 @@ async function findOwnedStore(userId: string) {
   if (!storeId) return { adminClient, store: null, adminEdit };
   const { data: store } = await adminClient
     .from("stores")
-    .select("id, owner_id, subdomain, current_plan_name")
+    .select("id, owner_id, subdomain, current_plan_name, custom_storefront_url")
     .eq("id", storeId)
     .maybeSingle();
   return { adminClient, store, adminEdit };
@@ -47,7 +47,12 @@ export async function GET() {
       store.id,
       resolveStorePlan(store).slug
     );
-    const themes = await loadThemeAccessMap(entitlements.planSlug);
+    const { data: savedConfig } = await adminClient
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", store.id)
+      .maybeSingle();
+    const themes = await loadThemeAccessMap(entitlements.planSlug, savedConfig?.theme_code, isHeadlessStore(store));
 
     return NextResponse.json({ planSlug: entitlements.planSlug, themes });
   } catch {
@@ -90,7 +95,19 @@ export async function PUT(request: NextRequest) {
     );
 
     const requirements = await loadThemePlanRequirements();
-    const access = getThemeAccess(entitlements.planSlug, themeDef.code, requirements[themeDef.code]);
+    const { data: savedConfig } = await adminClient
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", store.id)
+      .maybeSingle();
+    const access = getThemeAccess(
+      entitlements.planSlug,
+      themeDef.code,
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly),
+      savedConfig?.theme_code,
+      isHeadlessStore(store)
+    );
 
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";

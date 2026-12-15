@@ -45,6 +45,9 @@ test("Starter Store (starter-store) can do everything in its plan", async () => 
   assert.equal(canUseTheme("pro-store", "glowing"), true);
   assert.equal(canUseTheme("pro-store", "rosethimble"), true);
   assert.equal(canUseTheme("premium-store", "rosethimble"), true);
+  // a store plan never opens a website theme
+  assert.equal(canUseTheme("starter-store", "groundwork"), false);
+  assert.equal(canUseTheme("pro-store", "groundwork"), false);
 
   // 4. Discounts, multiple images, section editing, remove branding, contact email, custom domain
   assert.equal(resolved.plan.features.discountCodes, true);

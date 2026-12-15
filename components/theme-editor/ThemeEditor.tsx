@@ -1762,7 +1762,7 @@ export function ThemeEditor({
                             sectionValues.text ?? sectionValues.title ?? ""
                           ).trim() && (
                             <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-                              Add announcement text to show the bar on your storefront.
+                              Add announcement text to show the bar on your {w.site}.
                             </p>
                           )}
 

@@ -81,3 +81,11 @@ test("send.ts and gate route pass the site's mode", async () => {
   const route = fs.readFileSync("app/store-gate/[subdomain]/route.ts", "utf8");
   assert.match(route, /isWebsite: await lookupIsWebsite\(subdomain\)/);
 });
+
+test("theme editor toasts and hints follow the site's mode", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync("components/theme-editor/ThemeEditor.tsx", "utf8");
+  assert.doesNotMatch(src, /on your store|your storefront\.|Your store is updated/);
+  assert.match(src, /put it on your \$\{w\.site\}/);
+  assert.match(src, /show the bar on your \{w\.site\}/);
+});

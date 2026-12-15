@@ -388,7 +388,7 @@ export default function OrdersPage() {
                       <TableHead>Order ID</TableHead>
                       <TableHead>Customer</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Fulfillment</TableHead>
+                      <TableHead>Fulfilment</TableHead>
                       <TableHead className="text-right">Total</TableHead>
                       <TableHead className="text-center">Items</TableHead>
                       <TableHead>Date</TableHead>

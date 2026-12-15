@@ -5,6 +5,7 @@ import { Editor, getSchema } from "@tiptap/core";
 import { generateHTML, generateJSON } from "@tiptap/html/server";
 import {
   flattenNestedColumns,
+  unwrapColumnsHtml,
   getRichTextExtensions,
   plainTextToTiptapDoc,
   renderSanitizedRichTextHtml,
@@ -225,4 +226,33 @@ test("pasted HTML with columns inside columns cannot nest", () => {
   const text = tiptapDocToPlainText(doc);
   for (const t of ["a", "deep", "deeper", "b"]) assert.match(text, new RegExp(t));
   ed.destroy();
+});
+
+test("columns saved inside a list or a quote are flattened and keep their content in order", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      { type: "bulletList", content: [{ type: "listItem", content: [p("item"), { type: "columns", content: [col(p("L1")), col(p("L2"))] }] }] },
+      { type: "blockquote", content: [{ type: "columns", content: [col(p("Q1")), col(p("Q2"))] }] },
+    ],
+  };
+  const flat = flattenNestedColumns(doc);
+  assert.equal(JSON.stringify(flat).includes('"columns"'), false);
+  const html = renderSanitizedRichTextHtml(doc as any);
+  assert.equal((html.match(/data-pxc-columns/g) || []).length, 0);
+  const order = ["item", "L1", "L2", "Q1", "Q2"].map((t) => html.indexOf(`<p>${t}</p>`));
+  assert.ok(order.every((i) => i >= 0), html);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+});
+
+test("top level columns are still kept", () => {
+  const html = renderSanitizedRichTextHtml({ type: "doc", content: [{ type: "columns", content: [col(p("a")), col(p("b"))] }] } as any);
+  assert.equal((html.match(/data-pxc-columns="2"/g) || []).length, 1);
+});
+
+test("pasting columns HTML where columns are off gives plain blocks in order", () => {
+  const pasted = '<p>before</p><div data-pxc-columns="2"><div data-pxc-column><p>one</p><div class="keep">x</div></div><div data-pxc-column><p>two</p></div></div><p>after</p>';
+  const out = unwrapColumnsHtml(pasted);
+  assert.equal(out, '<p>before</p><p>one</p><div class="keep">x</div><p>two</p><p>after</p>');
+  assert.equal(unwrapColumnsHtml("<p>plain</p>"), "<p>plain</p>");
 });

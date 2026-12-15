@@ -190,6 +190,8 @@ Returns published `store_pages` plus `header_menu` and `footer_menu`. Pass `?slu
 }
 ```
 
+`content_json` is raw rich text. A `columns` node holds 2 to 4 `column` nodes, each with normal block content; a renderer that does not know these nodes should render the `column` children one after another, in order.
+
 ### `GET /shipping-methods`
 Returns `{ "shippingMethods": [...] }` for active shipping methods sorted by `rate`.
 

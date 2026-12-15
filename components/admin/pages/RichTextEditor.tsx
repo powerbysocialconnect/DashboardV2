@@ -35,6 +35,7 @@ import {
   getRichTextExtensions,
   plainTextToTiptapDoc,
   tiptapDocToPlainText,
+  unwrapColumnsHtml,
 } from "@/lib/pages/richText";
 import { findColumnsAt, MAX_COLUMNS, MIN_COLUMNS } from "@/lib/pages/columns";
 
@@ -112,7 +113,8 @@ export function RichTextEditor({
     extensions: [...getRichTextExtensions(), Placeholder.configure({ placeholder })],
     content: initialContent,
     editorProps: {
-      transformPastedHTML: cleanPastedHtml,
+      transformPastedHTML: (html: string) =>
+        cleanPastedHtml(enableColumns ? html : unwrapColumnsHtml(html)),
       attributes: {
         class:
           "prose prose-sm max-w-none min-h-[220px] p-4 focus:outline-none text-foreground [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-muted-foreground/40 [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:p-2 [&_th]:bg-muted/50 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_img]:rounded-md [&_img]:my-3",

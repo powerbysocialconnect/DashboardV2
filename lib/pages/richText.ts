@@ -116,24 +116,53 @@ function isAllowedHref(href: string): boolean {
 }
 
 /**
- * Columns never nest. The editor refuses to build that, but a saved doc could come from anywhere,
- * so move the content of any column found inside a column up into the outer column.
+ * Columns only live at the top level of a page. The editor refuses to build them anywhere else,
+ * but a saved doc could come from anywhere, so a "columns" block found inside a column, a list,
+ * a quote or any other block is replaced by its column contents, in order. Nothing is lost.
  */
-export function flattenNestedColumns(node: any, insideColumns = false): any {
+export function flattenNestedColumns(node: any, parentIsDoc = true): any {
   if (!node || typeof node !== "object") return node;
   if (!Array.isArray(node.content)) return node;
-  const isColumns = node.type === "columns";
+  const isDoc = node.type === "doc";
   const content: any[] = [];
   for (const child of node.content) {
-    if (insideColumns && child?.type === "columns") {
+    if (child?.type === "columns" && !isDoc) {
       for (const col of child.content || []) {
-        for (const inner of col?.content || []) content.push(flattenNestedColumns(inner, true));
+        for (const inner of col?.content || []) content.push(flattenNestedColumns(inner, false));
       }
     } else {
-      content.push(flattenNestedColumns(child, insideColumns || isColumns));
+      content.push(flattenNestedColumns(child, false));
     }
   }
   return { ...node, content };
+}
+
+/**
+ * For editors that have no columns (product text, custom fields): turns pasted columns HTML
+ * into plain blocks by dropping the two wrapper divs and keeping what is inside, in order.
+ */
+export function unwrapColumnsHtml(html: string): string {
+  if (!html.includes("data-pxc-column")) return html;
+  const token = /<div\b[^>]*>|<\/div\s*>/gi;
+  const stack: boolean[] = [];
+  let out = "";
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = token.exec(html))) {
+    const t = m[0];
+    if (t.startsWith("</")) {
+      const wrapper = stack.pop();
+      out += html.slice(last, m.index);
+      if (!wrapper) out += t;
+    } else {
+      const wrapper = /\bdata-pxc-columns?\b/i.test(t);
+      stack.push(wrapper);
+      out += html.slice(last, m.index);
+      if (!wrapper) out += t;
+    }
+    last = m.index + t.length;
+  }
+  return out + html.slice(last);
 }
 
 export function renderSanitizedRichTextHtml(

@@ -93,3 +93,17 @@ export function removePageFromDraft(items: DraftItem[], pageId: string): { items
   }
   return { items: out, removed };
 }
+
+/** Move one item (top-level when parent is null, else a child of `parent`) from one index to another. */
+export function reorderItems(items: DraftItem[], parent: string | null, from: number, to: number): DraftItem[] {
+  if (from === to) return items;
+  const move = (list: DraftItem[]) => {
+    if (from < 0 || from >= list.length || to < 0 || to >= list.length) return list;
+    const next = [...list];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    return next;
+  };
+  if (parent === null) return move(items);
+  return items.map((it) => (it.key === parent ? { ...it, children: move(it.children || []) } : it));
+}

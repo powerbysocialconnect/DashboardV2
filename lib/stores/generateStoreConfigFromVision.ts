@@ -100,7 +100,7 @@ export async function generateStoreConfigFromVision(
 
   // An upgrade or partial retry must build on the owner's existing site, and on the right one.
   const { data: ownSites, error: lookupError } = await supabase.from("stores")
-    .select("id, subdomain, public_status, access_mode")
+    .select("id, subdomain, public_status, access_mode, current_plan_name, branding")
     .eq("owner_id", vision.user_id);
   if (lookupError) throw new Error("Could not check the owner's existing sites");
   const existingStore = requireBuildSite(vision, ownSites ?? [], targetStoreId);

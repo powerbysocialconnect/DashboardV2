@@ -6,6 +6,7 @@
 import type { PageSection, PageSectionType } from "@/types/database";
 import { validateTitleFields } from "./titlePart";
 import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS } from "@/lib/pages/parts/faq";
+import { validateReviewFields } from "./reviewsPart";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -19,6 +20,8 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   spacer: "Spacer",
   title: "Title",
   faq_rows: "FAQ",
+  reviews: "Reviews",
+};
 };
 
 /** Description for each section type */
@@ -33,6 +36,8 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   spacer: "Vertical spacing between sections",
   title: "A big title with an optional small label and second line",
   faq_rows: "Questions that open to show an answer, used by the page editor FAQ part",
+  reviews: "Quotes from real customers, with optional stars. Hidden until a quote is added",
+};
 };
 
 /** 
@@ -49,6 +54,7 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "testimonials",
   "spacer",
   "title",
+  "reviews",
 ];
 
 /**
@@ -143,6 +149,8 @@ export function createBlankSection(type: PageSectionType): PageSection {
         title_align: "left",
         title_level: "h2",
       };
+    case "reviews":
+      return { ...base, review_heading: "", review_items: [] };
     default:
       return base;
   }
@@ -213,6 +221,11 @@ export function validateSection(section: PageSection): true | string {
           return "A FAQ question or answer is too long";
         }
       }
+      break;
+    }
+    case "reviews": {
+      const reviewCheck = validateReviewFields(section as any);
+      if (reviewCheck !== true) return reviewCheck;
       break;
     }
     case "title": {

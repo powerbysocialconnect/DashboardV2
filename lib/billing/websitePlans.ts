@@ -9,8 +9,8 @@
  * old caps (2 GB storage, 25 GB bandwidth).
  * On: Premium Website is sellable and Pro Website gets 50 GB / 250 GB.
  *
- * The bandwidth numbers (100 GB Premium, 250 GB Pro) are a proposal that the
- * founder has NOT approved. Change them here, in this one place.
+ * The bandwidth numbers (100 GB Premium, 250 GB Pro) are approved by the
+ * founder. Change them here, in this one place.
  */
 export function isWebsitePlansLive(value: string | undefined): boolean {
   return value === "true";

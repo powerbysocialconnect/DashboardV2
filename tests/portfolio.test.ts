@@ -278,3 +278,86 @@ test("the default Work grid renders cards, and without links when project pages 
   assert.match(off, /Harbour/);
   assert.doesNotMatch(off, /\/work\/harbour/);
 });
+
+test("validateProject and readGallery accept Portfolio sample photos but reject other local paths", async () => {
+  const { readGallery, validateProject } = await import("@/lib/portfolio/model");
+  const prefix = "https://db.test/storage/v1/object/public/products/stores/s1/";
+  const ok = validateProject(
+    {
+      title: "Low Tide",
+      slug: "low-tide",
+      cover_url: "/themes/portfolio/lowtide-cover.jpg",
+      gallery: [{ url: "/themes/portfolio/lowtide-g1.jpg", alt: "Can detail" }],
+      is_visible: true,
+    },
+    prefix
+  );
+  assert.equal(ok.ok, true);
+
+  const badTheme = validateProject(
+    {
+      title: "Other",
+      cover_url: "/themes/motion/hero.jpg",
+      gallery: [],
+      is_visible: false,
+    },
+    prefix
+  );
+  assert.equal(badTheme.ok, false);
+
+  const gallery = readGallery([
+    { url: "/themes/portfolio/lowtide-g1.jpg", alt: "Sample" },
+    { url: "/themes/motion/hero.jpg", alt: "Wrong theme" },
+    { url: "https://x.test/photo.jpg", alt: "Uploaded" },
+  ]);
+  assert.deepEqual(gallery, [
+    { url: "/themes/portfolio/lowtide-g1.jpg", alt: "Sample" },
+    { url: "https://x.test/photo.jpg", alt: "Uploaded" },
+  ]);
+});
+
+test("applySampleProjects seeds 4 valid projects for Portfolio only when empty", async () => {
+  const { applySampleProjects } = await import("@/lib/portfolio/applySampleProjects");
+  const { PORTFOLIO_SAMPLE_PROJECT_SEEDS } = await import("@/lib/portfolio/sampleProjects");
+  const { validateProject } = await import("@/lib/portfolio/model");
+
+  const prefix = "https://db.test/storage/v1/object/public/products/stores/s1/";
+  assert.equal(PORTFOLIO_SAMPLE_PROJECT_SEEDS.length, 4);
+  for (const seed of PORTFOLIO_SAMPLE_PROJECT_SEEDS) {
+    const v = validateProject(seed, prefix);
+    assert.equal(v.ok, true, `${seed.slug} should validate`);
+  }
+
+  let insertedRows: unknown[] = [];
+  const fakeAdmin = (existingCount: number) =>
+    ({
+      from(table: string) {
+        assert.equal(table, "store_projects");
+        return {
+          select() {
+            return {
+              eq: async () => ({ count: existingCount, error: null }),
+            };
+          },
+          upsert(rows: unknown[]) {
+            insertedRows = rows;
+            return {
+              select: async () => ({ data: rows.map((_, i) => ({ id: `id-${i}` })), error: null }),
+            };
+          },
+        };
+      },
+    }) as never;
+
+  const nonPortfolio = await applySampleProjects(fakeAdmin(0), "s1", { themeCode: "velune" });
+  assert.deepEqual(nonPortfolio, { created: 0, skipped: "not-portfolio" });
+  assert.equal(insertedRows.length, 0);
+
+  const hasExisting = await applySampleProjects(fakeAdmin(1), "s1", { themeCode: "portfolio" });
+  assert.deepEqual(hasExisting, { created: 0, skipped: "has-projects" });
+  assert.equal(insertedRows.length, 0);
+
+  const seeded = await applySampleProjects(fakeAdmin(0), "s1", { themeCode: "portfolio" });
+  assert.deepEqual(seeded, { created: 4 });
+  assert.equal(insertedRows.length, 4);
+});

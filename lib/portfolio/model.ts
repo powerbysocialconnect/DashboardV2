@@ -56,6 +56,9 @@ export function slugify(value: string): string {
     .replace(/-+$/g, "");
 }
 
+/** Sample projects use the demo photos shipped with the Groundwork (formerly Portfolio) theme. */
+export const PORTFOLIO_SAMPLE_PHOTO = /^\/themes\/(?:portfolio|groundwork)\/[a-z0-9._-]+\.(?:jpe?g|webp|png)$/i;
+
 /** Photos must be files uploaded for this store (which is also what counts towards its storage). */
 export function storePhotoPrefix(supabaseUrl: string, storeId: string): string {
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/products/stores/${storeId}/`;
@@ -74,6 +77,7 @@ function text(raw: unknown, max: number, name: string): Result<string> {
 }
 
 function isStorePhoto(url: string, photoPrefix: string): boolean {
+  if (PORTFOLIO_SAMPLE_PHOTO.test(url) && !url.includes("..")) return true;
   if (!url.startsWith(photoPrefix) || url.length > 1000) return false;
   const file = url.slice(photoPrefix.length);
   return /^[a-z0-9._-]+$/i.test(file) && !file.includes("..");
@@ -149,11 +153,16 @@ export function validateProject(raw: unknown, photoPrefix: string): Result<Proje
   };
 }
 
-/** Stored JSON is never trusted: keep well-formed web photos only. */
+/** Stored JSON is never trusted: keep well-formed web photos or Portfolio sample photos only. */
 export function readGallery(raw: unknown): ProjectPhoto[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((p) => typeof p?.url === "string" && /^https?:\/\//.test(p.url))
+    .filter(
+      (p) =>
+        typeof p?.url === "string" &&
+        !p.url.includes("..") &&
+        (/^https?:\/\//.test(p.url) || PORTFOLIO_SAMPLE_PHOTO.test(p.url))
+    )
     .slice(0, PROJECT_LIMITS.galleryMax)
     .map((p) => ({ url: p.url, alt: typeof p.alt === "string" ? p.alt : "" }));
 }

@@ -10,6 +10,12 @@ test("siteWords: a website says website and visitors, a shop says store and shop
     people: "visitors",
     People: "Visitors",
     navGroup: "Website",
+    shops: "websites",
+    menuStarters: "About, Work and Contact",
+    buttonExample: "View my work",
+    imageButtonExample: "Get in touch",
+    faqExamples: ["How long does a project take?", "What do you need from me to start?"],
+    iconRowExamples: ["Fast replies", "Clear pricing", "Here to help"],
   });
   assert.equal(siteWords(false).site, "store");
   assert.equal(siteWords(undefined).People, "Shoppers");
@@ -98,4 +104,44 @@ test("gate page: globe icon for websites, shop icon for stores", async () => {
   assert.doesNotMatch(site, /M15 21v-5/);
   assert.match(shop, /M15 21v-5/);
   assert.match(site, /src="\/pimain2\.png"/);
+});
+
+test("Menus and Messages: websites get website wording, shops keep theirs", async () => {
+  const { readFileSync } = await import("node:fs");
+  const menus = readFileSync("app/dashboard/navigation/page.tsx", "utf8");
+  const chat = readFileSync("components/dashboard/ProjectChatWidget.tsx", "utf8");
+  assert.match(menus, /Most \{w\.shops\} start with \{w\.menuStarters\}\./);
+  assert.doesNotMatch(menus, /Most shops start with Shop/);
+  assert.match(chat, /Need a \{w\.site\} tweak, page update, or help\?/);
+  assert.equal(`Most ${siteWords(true).shops} start with ${siteWords(true).menuStarters}.`, "Most websites start with About, Work and Contact.");
+  assert.equal(`Most ${siteWords(false).shops} start with ${siteWords(false).menuStarters}.`, "Most shops start with Shop, About and Contact.");
+  assert.equal(`Need a ${siteWords(true).site} tweak, page update, or help?`, "Need a website tweak, page update, or help?");
+  assert.equal(`Need a ${siteWords(false).site} tweak, page update, or help?`, "Need a store tweak, page update, or help?");
+});
+
+test("starter page ideas: websites get no delivery or returns page", async () => {
+  const { starterPageIdeas } = await import("@/lib/pages/starterPageIdeas");
+  const shop = starterPageIdeas(false).map((i) => i.title);
+  const site = starterPageIdeas(true).map((i) => i.title);
+  assert.ok(shop.includes("Delivery and returns"));
+  assert.ok(!site.some((t) => /delivery|returns|shop|store/i.test(t)));
+  assert.ok(site.includes("About me") && site.includes("Contact"));
+});
+
+test("page editor placeholders: websites get website examples, stores keep shop ones", () => {
+  const site = siteWords(true);
+  const shop = siteWords(false);
+  assert.equal(shop.buttonExample, "Shop now");
+  assert.equal(shop.imageButtonExample, "Shop now");
+  assert.equal(shop.faqExamples[0], "How long does delivery take?");
+  assert.deepEqual(shop.iconRowExamples, ["Free delivery", "Easy returns", "Here to help"]);
+  const all = [site.buttonExample, site.imageButtonExample, ...site.faqExamples, ...site.iconRowExamples].join(" ");
+  assert.doesNotMatch(all, /shop|store|deliver|return/i);
+});
+
+test("billing failed-payment line: shops keep 'shop', websites say 'website'", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("app/dashboard/billing/page.tsx", "utf8");
+  assert.ok(src.includes('keep your ${w.site === "website" ? "website" : "shop"} open.'));
+  assert.ok(!src.includes("keep your ${w.site} open"));
 });

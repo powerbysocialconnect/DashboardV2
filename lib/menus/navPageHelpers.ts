@@ -9,6 +9,8 @@ export interface NavPage {
   /** Resolved storefront path or external URL (e.g. "/about", "/collections/skincare", "https://...") */
   href?: string;
   openInNewTab?: boolean;
+  /** Added by the platform (for example the website Work link), not chosen by the owner in Menus. */
+  auto?: boolean;
   children?: NavPage[];
 }
 

@@ -278,3 +278,38 @@ test("the default Work grid renders cards, and without links when project pages 
   assert.match(off, /Harbour/);
   assert.doesNotMatch(off, /\/work\/harbour/);
 });
+
+test("Portfolio header follows the saved Menus list, and falls back when the owner has no links", async () => {
+  const { followMenuLinks } = await import("@/themes/portfolio/menu");
+  const defaults = { home: "Home", about: "About", services: "Services", work: "Work", contact: "Contact" } as const;
+  const labels = { ...defaults };
+  // Empty menu, or only the Work link the platform adds: no owner links, fall back to the theme's five.
+  assert.equal(followMenuLinks([], labels, defaults), null);
+  assert.equal(followMenuLinks([{ title: "Work", slug: "work", href: "/work", auto: true }], labels, defaults), null);
+  // Rename and reorder in Menus show in the header, in the saved order.
+  const saved = [
+    { title: "Contact me", slug: "contact", href: "/contact" },
+    { title: "Home", slug: "", href: "/" },
+    { title: "My projects", slug: "work", href: "/work" },
+    { title: "Prices", slug: "prices", href: "/prices" },
+    { title: "Instagram", slug: "", href: "https://example.com/me", openInNewTab: true },
+  ];
+  const out = followMenuLinks(saved, labels, defaults)!;
+  assert.deepEqual(out.map((l) => l.label), ["Contact me", "Home", "My projects", "Prices", "Instagram"]);
+  assert.deepEqual(out.map((l) => l.key), ["contact", "home", "work", "owner:prices", "menu:4"]);
+  assert.equal(out[2].themeKey, "work");
+  assert.equal(out[3].href, "/prices");
+  assert.equal(out[4].openInNewTab, true);
+  // Not in the saved menu, not in the header: a page left out of Menus is simply absent (hidden pages never arrive).
+  assert.ok(!out.some((l) => l.key === "about"));
+  // The editor's "Menu: Work" name still wins when it was changed from the default.
+  const edited = followMenuLinks(saved, { ...labels, work: "Portfolio" }, defaults)!;
+  assert.equal(edited[2].label, "Portfolio");
+  // The same address twice shows once.
+  assert.equal(followMenuLinks([...saved, { title: "Work again", slug: "work", href: "/work/" }], labels, defaults)!.length, 5);
+});
+
+test("withWorkLink marks the Work link it adds as the platform's, not the owner's", () => {
+  const added = withWorkLink([], true, "Work");
+  assert.equal(added[0].auto, true);
+});

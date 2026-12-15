@@ -274,10 +274,12 @@ export default function DashboardLayout({
         )}
       </SiteModeContext.Provider>
       {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
-        <ProjectChatWidget
-          storeId={store?.id}
-          onUnreadChange={setUnreadMessages}
-        />
+        <SiteModeContext.Provider value={siteMode}>
+          <ProjectChatWidget
+            storeId={store?.id}
+            onUnreadChange={setUnreadMessages}
+          />
+        </SiteModeContext.Provider>
       )}
     </DashboardShell>
   );

@@ -50,3 +50,55 @@ export function ownerHeaderLinks(
   }
   return out;
 }
+
+const THEME_PATHS: Record<string, MenuKey> = { "": "home", "/": "home", "/about": "about", "/services": "services", "/work": "work", "/contact": "contact" };
+
+export interface FollowedLink {
+  /** A theme page key, or "owner:<slug>" / "menu:<n>" for any other link. */
+  key: string;
+  label: string;
+  /** The saved link: a path on this website or a full address. */
+  href: string;
+  /** Set for one of the theme's own pages, so the caller can check the plan and the published pages. */
+  themeKey?: MenuKey;
+  openInNewTab: boolean;
+}
+
+/**
+ * The header links as the owner set them in Dashboard > Menus, in that order.
+ * Returns null when the owner has no links of their own there (an empty menu, or only the Work link the
+ * platform adds when there are visible projects): the header then falls back to the theme's own five links.
+ * Pages that are hidden or still drafts never arrive here, because the saved menu is resolved without them.
+ *
+ * Names: the link's own name from Menus wins, except for a theme page whose "Menu: ..." name in the editor
+ * was changed from the theme default; that editor name wins then, so both places keep working.
+ */
+export function followMenuLinks(
+  headerPages: ReadonlyArray<{ title?: string; slug?: string; href?: string; openInNewTab?: boolean; auto?: boolean }> | undefined,
+  editorLabels: Partial<Record<MenuKey, string>>,
+  themeDefaults: Partial<Record<MenuKey, string>>
+): FollowedLink[] | null {
+  const pages = (headerPages ?? []).filter((p) => String(p?.href ?? "").trim() && String(p?.title ?? "").trim());
+  if (!pages.some((p) => !p.auto)) return null;
+  const seen = new Set<string>();
+  const out: FollowedLink[] = [];
+  pages.forEach((p, i) => {
+    const raw = String(p.href).trim();
+    const external = /^(https?:|mailto:|tel:)/i.test(raw);
+    const path = external ? raw : "/" + raw.split(/[?#]/)[0].replace(/^\/+/, "").replace(/\/+$/, "");
+    const themeKey = external ? undefined : THEME_PATHS[path === "/" ? "/" : path];
+    const dedupe = themeKey ?? raw;
+    if (seen.has(dedupe)) return;
+    seen.add(dedupe);
+    const editorLabel = themeKey ? String(editorLabels[themeKey] ?? "").trim() : "";
+    const changed = Boolean(themeKey && editorLabel && editorLabel !== themeDefaults[themeKey]);
+    out.push({
+      key: themeKey ?? (external ? `menu:${i}` : `owner:${path.slice(1)}`),
+      label: changed ? editorLabel : String(p.title).trim(),
+      href: themeKey ? "" : raw,
+      themeKey,
+      openInNewTab: Boolean(p.openInNewTab),
+    });
+  });
+  return out;
+}

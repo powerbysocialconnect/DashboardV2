@@ -300,7 +300,7 @@ export default function AdminStoresPage() {
                       <TableHead>Owner</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Plan</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden 2xl:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -393,7 +393,7 @@ export default function AdminStoresPage() {
                             {store.billing?.plan_name || "No plan"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground 2xl:table-cell">
                           {new Date(store.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="text-right">
@@ -403,10 +403,13 @@ export default function AdminStoresPage() {
                               label="Edit"
                               size="sm"
                             />
-                            <Button variant="ghost" size="sm" asChild>
-                              <Link href={`/admin/stores/${store.id}`}>
-                                <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                                View
+                            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                              <Link
+                                href={`/admin/stores/${store.id}`}
+                                aria-label={`View ${store.name} details`}
+                                title="View details"
+                              >
+                                <ExternalLink className="h-4 w-4" />
                               </Link>
                             </Button>
                             <DropdownMenu>

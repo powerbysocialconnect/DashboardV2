@@ -29,3 +29,24 @@ export function aboutButton(opts: {
   if (opts.contactHref) return { href: opts.contactHref, label: opts.contactLabel };
   return null;
 }
+
+/**
+ * Pages the owner added (Online Store > Pages, or "Add page" in the theme editor) and put in the
+ * header menu. They follow the theme's own five links. A page whose address is one of the theme's
+ * pages, or that has no address, is skipped so nothing shows twice.
+ */
+export function ownerHeaderLinks(
+  headerPages: ReadonlyArray<{ title?: string; slug?: string; href?: string }> | undefined,
+  themeSlugs: readonly string[]
+): Array<{ key: string; label: string; path: string }> {
+  const seen = new Set<string>(themeSlugs);
+  const out: Array<{ key: string; label: string; path: string }> = [];
+  for (const p of headerPages ?? []) {
+    const slug = String(p?.slug || "").replace(/^\/+/, "");
+    const label = String(p?.title || "").trim();
+    if (!slug || !label || seen.has(slug) || !/^[a-z0-9-]+$/.test(slug)) continue;
+    seen.add(slug);
+    out.push({ key: `owner:${slug}`, label, path: `/${slug}` });
+  }
+  return out;
+}

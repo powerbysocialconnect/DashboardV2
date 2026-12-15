@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
+import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { PAGE_PATHS, usePortfolio, type MenuKey, type PageKey } from "./usePortfolio";
+import { ownerHeaderLinks } from "./menu";
 
 const MENU: Array<[MenuKey, string]> = [
   ["home", "navHome"],
@@ -43,7 +45,13 @@ export default function PortfolioHeader({
   const { content, store, link } = usePortfolio();
   const s = content.header;
   const hero = content.hero;
-  const menu = useMenu();
+  const { headerPages } = useStorefront();
+  const themeMenu = useMenu();
+  // Pages the owner added and put in the header menu follow the theme's own links.
+  const menu = [
+    ...themeMenu,
+    ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
+  ];
   const active = page === "project" ? "work" : page;
   const [logoFailed, setLogoFailed] = useState(false);
 

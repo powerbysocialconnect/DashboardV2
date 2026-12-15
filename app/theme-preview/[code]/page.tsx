@@ -178,15 +178,26 @@ export default async function ThemePreviewPage({
       content: string | null;
     } | null = null;
 
+    // ?pageSlug=<address> previews one owner page (theme editor "Add page"); drafts only for people who may edit.
+    const wantedPageSlug =
+      page === "page" && typeof sp.pageSlug === "string" && /^[a-z0-9-]{1,80}$/.test(sp.pageSlug) ? sp.pageSlug : "";
+    const mayPreviewDrafts = access.isAdmin || access.canEditDraft;
     try {
       const access = await getStorefrontRequest(storeSubdomain);
       storefront = await getStorefrontCatalog(storeSubdomain);
       if (access?.client && storefront) {
-        const { data } = await access.client
+        let pageQuery = access.client
           .from("store_pages")
-          .select("title, slug, content_json, content")
-          .eq("store_id", storefront.config.store.id)
-          .eq("is_published", true)
+          // store_pages has no text column: the parts live in content_json.
+          .select("title, slug, content_json")
+          .eq("store_id", storefront.config.store.id);
+        if (wantedPageSlug) {
+          pageQuery = pageQuery.eq("slug", wantedPageSlug);
+          if (!mayPreviewDrafts) pageQuery = pageQuery.eq("is_published", true);
+        } else {
+          pageQuery = pageQuery.eq("is_published", true);
+        }
+        const { data } = await pageQuery
           .order("nav_order", { ascending: true })
           .order("created_at", { ascending: true })
           .limit(1)
@@ -213,7 +224,7 @@ export default async function ThemePreviewPage({
               id: "preview-page-richtext",
               type: "rich_text",
               heading: customPageRow.title,
-              body: customPageRow.content || "",
+              body: "",
             },
           ]
       : [];

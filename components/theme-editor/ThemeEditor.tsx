@@ -78,7 +78,7 @@ import { OwnerPagePanel, type OwnerPagePanelHandle } from "./OwnerPagePanel";
 import { normalizeOwnerPageRow, ownerPageTabs, themeOwnAddresses, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
 
 import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
-import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
+import { getAllThemes, getThemeByCode, resolveThemeCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import {
   filterSectionFieldsForPage,
@@ -738,7 +738,8 @@ export function ThemeEditor({
   }
 
   function handleThemeSwitch(newCode: string) {
-    if (newCode === themeCode) return;
+    // "portfolio" and "groundwork" are the same theme, so switching between them is a no-op.
+    if (resolveThemeCode(newCode) === resolveThemeCode(themeCode)) return;
     const switchAccess = editorThemeAccess(themeAccess, planSlug, newCode);
     if (mode === "merchant" && !switchAccess.allowed) {
       const lockedDef = getThemeByCode(newCode);

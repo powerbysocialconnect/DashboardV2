@@ -24,7 +24,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { Store } from "@/types/database";
-import { getAllThemes } from "@/lib/themes/registry";
+import { getAllThemes, resolveThemeCode } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -61,9 +61,11 @@ export default function ThemePage() {
 
   const allThemes = getAllThemes();
   const currentHost = useCurrentHost();
-  const activeDef = allThemes.find((t) => t.code === activeThemeCode) ?? null;
+  // A saved legacy code (e.g. "portfolio") is an alias of its theme, so compare the resolved code.
+  const activeCode = resolveThemeCode(activeThemeCode);
+  const activeDef = allThemes.find((t) => t.code === activeCode) ?? null;
   // The theme in use has its own card at the top, so the gallery only lists the others.
-  const otherThemes = allThemes.filter((t) => t.code !== activeThemeCode);
+  const otherThemes = allThemes.filter((t) => t.code !== activeCode);
   const pageCount = getPageCount(otherThemes.length, OTHER_THEMES_PER_PAGE);
   const currentPage = clampPage(page, otherThemes.length, OTHER_THEMES_PER_PAGE);
   const visibleThemes = pageSlice(otherThemes, currentPage, OTHER_THEMES_PER_PAGE);

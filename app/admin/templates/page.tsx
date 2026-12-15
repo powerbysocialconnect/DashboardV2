@@ -1,7 +1,7 @@
 "use client";
 
 import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
-import { getThemeCodes } from "@/lib/themes/registry";
+import { getThemeCodes, resolveThemeCode } from "@/lib/themes/registry";
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
@@ -779,14 +779,14 @@ export default function TemplatesPage() {
                   <div className="space-y-2">
                     <label className="text-sm font-semibold">Theme Code (SDK Type)</label>
                     <Select
-                      value={formData.theme_code}
+                      value={resolveThemeCode(formData.theme_code)}
                       onValueChange={(v) => setFormData({ ...formData, theme_code: v })}
                     >
                       <SelectTrigger className="h-11">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {formData.theme_code && !getThemeCodes().includes(formData.theme_code) && (
+                        {formData.theme_code && !getThemeCodes().includes(resolveThemeCode(formData.theme_code)) && (
                           <SelectItem value={formData.theme_code}>{formData.theme_code} (existing)</SelectItem>
                         )}
                         {getThemeCodes().map((code) => (

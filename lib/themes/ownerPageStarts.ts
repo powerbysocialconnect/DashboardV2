@@ -73,7 +73,7 @@ export function startingParts(kind: PageStartKind, name: string): PageSection[] 
       titlePart(title, "A short line that says what this page is about."),
       textPart([
         "This is sample text. Click it and write about your business, your story or the thing you want visitors to know.",
-        "Add a second paragraph, a list or a link. You can also add pictures, buttons and more parts from the page editor.",
+        "Add a second paragraph, a list or a link. Use the Add to this page buttons below to add pictures, buttons and more parts.",
       ]),
     ];
   }
@@ -114,7 +114,8 @@ export function createPageBody(input: AddPageInput) {
     sections: startingParts(input.start, input.name),
     show_in_header: false,
     show_in_footer: false,
-    is_published: true,
+    // Hidden until the owner shows it: visitors never see sample text.
+    is_published: false,
   };
 }
 
@@ -148,7 +149,7 @@ export function ownerPageTabs(pages: OwnerPageRow[] | null | undefined, themePag
   const taken = new Set(themePageSlugs);
   return (pages ?? [])
     .filter((p) => p && p.id && p.slug && !taken.has(String(p.slug)))
-    .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug) }));
+    .map((p) => ({ id: String(p.id), label: String(p.title || p.slug), slug: String(p.slug), hidden: p.is_published === false }));
 }
 
 /**

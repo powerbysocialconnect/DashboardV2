@@ -100,7 +100,9 @@ export function AddPageDialog({
         <form onSubmit={submit} className="space-y-4" noValidate>
           <DialogHeader>
             <DialogTitle>Add a page</DialogTitle>
-            <DialogDescription>It opens here straight away, with sample content for you to replace.</DialogDescription>
+            <DialogDescription>
+              It opens here straight away, with sample content for you to replace. Only you can see it until you show it to visitors.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-1.5">
@@ -162,6 +164,9 @@ export function AddPageDialog({
               Add to menu
             </Label>
           </div>
+          {addToMenu && (
+            <p className="-mt-2 text-[11px] text-muted-foreground">The link appears in your menu once you show the page to visitors.</p>
+          )}
 
           {error && (
             <p

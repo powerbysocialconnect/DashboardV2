@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { applyPageVisibility } from "@/lib/stores/pageVisibility";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
@@ -36,9 +37,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     .eq("store_id", store.id)
     .eq("slug", params.slug);
 
-  if (!isPreview) {
-    query.eq("is_published", true);
-  }
+  applyPageVisibility(query, isPreview);
 
   const { data: page } = await query.maybeSingle();
 
@@ -79,10 +78,8 @@ export default async function StorePageRoute(props: PageProps) {
     .eq("store_id", store.id)
     .eq("slug", params.slug);
 
-  // Only show published pages to non-admin visitors
-  if (!isPreview) {
-    query.eq("is_published", true);
-  }
+  // Hidden pages are "not found" for visitors (one shared rule).
+  applyPageVisibility(query, isPreview);
 
   const { data: pageData } = await query.maybeSingle();
 

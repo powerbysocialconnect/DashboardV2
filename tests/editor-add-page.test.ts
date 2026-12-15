@@ -53,7 +53,7 @@ test("create body goes to the shared endpoint shape and leaves menu flags to the
   assert.equal(body.slug, "prices");
   assert.equal(body.show_in_header, false);
   assert.equal(body.show_in_footer, false);
-  assert.equal(body.is_published, true);
+  assert.equal(body.is_published, false, "new pages start hidden from visitors");
   assert.ok(Array.isArray(body.sections) && body.sections.length > 0);
 });
 
@@ -103,4 +103,148 @@ test("page rows from list/create ('sections') and save ('content_json') both kee
   assert.deepEqual(normalizeOwnerPageRow({ id: "1", title: "T", slug: "t", sections: parts }).content_json, parts);
   assert.deepEqual(normalizeOwnerPageRow({ id: "1", title: "T", slug: "t", content_json: parts }).content_json, parts);
   assert.deepEqual(normalizeOwnerPageRow({ id: "1", title: "T", slug: "t" }).content_json, []);
+});
+
+// ── Hidden by default, visitors get "not found", deleting removes only its own link ─────────────
+
+test("a new page is created hidden, and the sample text no longer points at a made-up editor", () => {
+  assert.equal(createPageBody({ name: "A", slug: "a", start: "text", addToMenu: false }).is_published, false);
+  const text = JSON.stringify(startingParts("text", "A"));
+  assert.doesNotMatch(text, /from the page editor/);
+  assert.match(text, /Add to this page/);
+});
+
+test("owner page tabs know which pages are hidden", () => {
+  const tabs = ownerPageTabs([
+    { id: "1", title: "Prices", slug: "prices", is_published: false },
+    { id: "2", title: "Faq", slug: "faq", is_published: true },
+  ]);
+  assert.deepEqual(tabs.map((t) => t.hidden), [true, false]);
+});
+
+test("visitors get 'not found' for a hidden page; the owner's preview still finds it", async () => {
+  const { applyPageVisibility, pageIsVisible } = await import("@/lib/stores/pageVisibility");
+  const rows = [
+    { slug: "prices", is_published: false },
+    { slug: "faq", is_published: true },
+  ];
+  // A tiny stand-in for the database query the public page route builds.
+  const makeQuery = (slug: string) => {
+    const filters: Array<[string, unknown]> = [];
+    const q = {
+      eq(col: string, v: unknown) {
+        filters.push([col, v]);
+        return q;
+      },
+      async maybeSingle() {
+        const row = rows.find((r) => r.slug === slug && filters.every(([c, v]) => (r as any)[c] === v));
+        return { data: row ?? null };
+      },
+    };
+    return q;
+  };
+  const visitorHidden = await applyPageVisibility(makeQuery("prices"), false).maybeSingle();
+  assert.equal(visitorHidden.data, null, "the route sees no row, so it calls notFound()");
+  const ownerHidden = await applyPageVisibility(makeQuery("prices"), true).maybeSingle();
+  assert.equal(ownerHidden.data?.slug, "prices");
+  const visitorShown = await applyPageVisibility(makeQuery("faq"), false).maybeSingle();
+  assert.equal(visitorShown.data?.slug, "faq");
+  assert.equal(pageIsVisible({ is_published: false }, false), false);
+  assert.equal(pageIsVisible({ is_published: false }, true), true);
+  assert.equal(pageIsVisible(null, true), false);
+});
+
+test("the public page route and its title lookup use that one rule", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("app/store/[subdomain]/[slug]/page.tsx", "utf8");
+  assert.equal((src.match(/applyPageVisibility\(query, isPreview\)/g) ?? []).length, 2);
+  assert.doesNotMatch(src, /query\.eq\("is_published", true\)/);
+});
+
+test("menus and the sitemap leave a hidden page out until it is shown", async () => {
+  const { buildResolvedMenuItems } = await import("@/lib/menus/resolveStoreMenus");
+  const row = (id: string, target: string, position: number) => ({
+    id, menu_id: "m", parent_id: null, label: id, link_type: "page" as const, target_id: target, target_url: null, open_in_new_tab: false, position,
+  });
+  const lookup = (published: boolean) => ({
+    pages: new Map([["p-hidden", { slug: "prices", is_published: published }]]),
+    categories: new Map(),
+    products: new Map(),
+  });
+  const rows = [row("Prices", "p-hidden", 0)];
+  assert.equal(buildResolvedMenuItems(rows, lookup(false), { omitMissing: true }).length, 0);
+  assert.equal(buildResolvedMenuItems(rows, lookup(true), { omitMissing: true }).length, 1);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync("app/sitemap.ts", "utf8"), /eq\("is_published", true\)/);
+});
+
+test("deleting a page removes only its own link and keeps every other link and sub-link", async () => {
+  const { removePageFromDraft, toDraft, itemsToPayload } = await import("@/lib/dashboard/menuDraft");
+  const mk = (id: string, label: string, linkType: string, targetId: string | null, position: number, children: any[] = [], url: string | null = null) => ({
+    id, menuId: "m", parentId: null, label, linkType, targetId, targetUrl: url, resolvedHref: "", openInNewTab: false, position, children,
+  });
+  const menu = toDraft([
+    mk("1", "Home", "custom", null, 0, [], "/"),
+    mk("2", "Prices", "page", "gone", 1),
+    mk("3", "Work", "page", "work", 2, [mk("4", "Prices again", "page", "gone", 0), mk("5", "Case study", "page", "cs", 1)]),
+    mk("6", "More", "page", "gone", 3, [mk("7", "Shipping", "page", "ship", 0), mk("8", "Returns", "page", "ret", 1)]),
+  ] as any);
+  const { items, removed } = removePageFromDraft(menu, "gone");
+  assert.equal(removed, 3);
+  const payload = itemsToPayload(items);
+  assert.deepEqual(
+    payload.map((i) => [i.label, (i.children ?? []).map((c) => c.label)]),
+    [
+      ["Home", []],
+      ["Work", ["Case study"]],
+      ["Shipping", []],
+      ["Returns", []],
+    ],
+    "the dropdown of a removed link is handed up, nothing else moves",
+  );
+  assert.equal(payload[0].linkType, "custom");
+  assert.equal(payload[0].targetUrl, "/");
+  // A menu that does not use the page is reported as untouched.
+  assert.equal(removePageFromDraft(menu, "nobody").removed, 0);
+});
+
+test("delete cleanup sends one whole-list update per menu that used the page, and says so honestly when it fails", async () => {
+  const { planMenuCleanup, applyMenuCleanup } = await import("@/lib/dashboard/menusClient");
+  const calls: Array<{ url: string; method: string; body: any }> = [];
+  const menus = [
+    { id: "h", title: "Header menu", location: "header", items: [
+      { id: "1", menuId: "h", parentId: null, label: "Home", linkType: "custom", targetId: null, targetUrl: "/", resolvedHref: "/", openInNewTab: false, position: 0 },
+      { id: "2", menuId: "h", parentId: null, label: "Prices", linkType: "page", targetId: "pg", targetUrl: null, resolvedHref: "", openInNewTab: false, position: 1 },
+    ] },
+    { id: "f", title: "Footer menu", location: "footer", items: [
+      { id: "3", menuId: "f", parentId: null, label: "Terms", linkType: "page", targetId: "terms", targetUrl: null, resolvedHref: "", openInNewTab: false, position: 0 },
+    ] },
+  ];
+  const realFetch = globalThis.fetch;
+  let failPut = false;
+  globalThis.fetch = (async (url: any, init?: any) => {
+    const method = init?.method ?? "GET";
+    if (method === "GET") return new Response(JSON.stringify({ menus }), { status: 200 });
+    calls.push({ url: String(url), method, body: JSON.parse(init.body) });
+    return failPut ? new Response(JSON.stringify({ error: "nope" }), { status: 500 }) : new Response("{}", { status: 200 });
+  }) as typeof fetch;
+  try {
+    const plan = await planMenuCleanup("s1", "pg");
+    assert.equal(plan?.length, 1, "only the header menu used the page");
+    assert.equal(calls.length, 0, "planning changes nothing");
+    const ok = await applyMenuCleanup("s1", plan!);
+    assert.equal(ok.ok, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "PUT");
+    assert.match(calls[0].url, /\/menus\/h$/);
+    assert.deepEqual(calls[0].body.items.map((i: any) => i.label), ["Home"]);
+    failPut = true;
+    const bad = await applyMenuCleanup("s1", plan!);
+    assert.equal(bad.ok, false);
+    assert.equal(bad.error, "nope");
+    globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
+    assert.equal(await planMenuCleanup("s1", "pg"), null, "unreadable menus are reported, not assumed clean");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

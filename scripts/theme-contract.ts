@@ -23,6 +23,10 @@ const ROOT = process.cwd();
 const THEMES_DIR = path.join(ROOT, "themes");
 const PAGE_BLOCKS = "components/themes/sections/page_blocks/index.tsx";
 const FRAME = "components/themes/shared/ThemeFrame.tsx";
+const TEXT_BLOCK = "components/themes/sections/page_blocks/TextBlock.tsx";
+const IMAGE_TEXT_BLOCK = "components/themes/sections/page_blocks/ImageTextBlock.tsx";
+const CTA_BLOCK = "components/themes/sections/page_blocks/CTABlock.tsx";
+const SPACER_BLOCK = "components/themes/sections/page_blocks/SpacerBlock.tsx";
 const SECTION_RENDERER = "components/themes/sections/SectionRenderer.tsx";
 
 /** Section type -> files whose source must read its fields. */
@@ -43,16 +47,16 @@ const SECTION_SOURCES: Record<string, string[]> = {
   promotional_banner: [PAGE_BLOCKS],
   social_grid: [PAGE_BLOCKS],
   social_gallery: [PAGE_BLOCKS],
-  text: [PAGE_BLOCKS],
-  rich_text: [PAGE_BLOCKS],
-  image_text: [PAGE_BLOCKS],
-  image_with_text: [PAGE_BLOCKS],
+  text: [PAGE_BLOCKS, TEXT_BLOCK],
+  rich_text: [PAGE_BLOCKS, TEXT_BLOCK],
+  image_text: [PAGE_BLOCKS, IMAGE_TEXT_BLOCK],
+  image_with_text: [PAGE_BLOCKS, IMAGE_TEXT_BLOCK],
   faq: [PAGE_BLOCKS],
   faq_accordion: [PAGE_BLOCKS],
   contact_form: [PAGE_BLOCKS],
-  cta_banner: [PAGE_BLOCKS],
+  cta_banner: [PAGE_BLOCKS, CTA_BLOCK],
   testimonials: [PAGE_BLOCKS],
-  spacer: [PAGE_BLOCKS],
+  spacer: [PAGE_BLOCKS, SPACER_BLOCK],
 };
 
 function evaluateDefinition(defPath: string): Record<string, any> {

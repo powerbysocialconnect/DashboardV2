@@ -61,6 +61,7 @@ export const DASHBOARD_NAV: NavItem[] = [
       { label: "Themes", href: "/dashboard/theme" },
       { label: "Pages", href: "/dashboard/pages" },
       { label: "Projects", href: "/dashboard/projects", siteOnly: true },
+      { label: "Blog", href: "/dashboard/blog" },
       { label: "Menus", href: "/dashboard/navigation" },
     ],
   },

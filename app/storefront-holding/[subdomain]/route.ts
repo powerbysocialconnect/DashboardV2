@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getStorefrontRequest, getPasswordPageStore } from "@/lib/storefront/storefrontRequest";
 import { sanitizeReturnTo } from "@/lib/storefront/unlockHandler";
+import { isSafeRelativePath } from "@/lib/safeAssetUrl";
 
 const responseHeaders = {
   "Content-Type": "text/html; charset=utf-8",
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const error = rawError === "incorrect" ? "Incorrect password. Please try again."
     : rawError === "rate_limited" ? "Too many attempts. Please wait and try again." : "";
   const accent = /^#[\da-f]{6}$/i.test(store.accentColor ?? "") ? store.accentColor : "#18181B";
-  const logo = store.logoUrl && /^(https:\/\/|\/(?!\/))/.test(store.logoUrl)
+  const logo = store.logoUrl && (isSafeRelativePath(store.logoUrl) || /^https:\/\//.test(store.logoUrl))
     ? `<img src="${escapeHtml(store.logoUrl)}" alt="${escapeHtml(store.name)}">`
     : `<p><strong>${escapeHtml(store.name)}</strong></p>`;
 

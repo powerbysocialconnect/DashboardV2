@@ -1,3 +1,4 @@
+import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -16,7 +17,6 @@ export const MERCHANT_EDITABLE_FIELD_TYPES = new Set<ThemeFieldType>([
   "repeater",
 ]);
 
-const SAFE_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
 
 export interface MerchantEditableSection {
   id: string;
@@ -190,7 +190,7 @@ function sanitizeScalarInput(
         return { ok: false, error: `"${field.label}" in ${sectionLabel} must be a URL` };
       }
       const trimmed = typeof raw === "string" ? raw.trim() : "";
-      if (trimmed && !SAFE_URL_RE.test(trimmed)) {
+      if (trimmed && !isSafeAssetUrl(trimmed)) {
         return {
           ok: false,
           error: `"${field.label}" in ${sectionLabel} must start with / or http(s)://`,

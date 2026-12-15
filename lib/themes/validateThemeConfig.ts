@@ -6,6 +6,7 @@
  */
 
 import { sanitizeConfirmedSamples } from "./sampleClaims";
+import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -34,7 +35,6 @@ export interface ValidationResult {
 export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 export const PC_VAR_COLOR_RE = /^var\(--pc-[a-z0-9-]+\)$/i;
 const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
-const SAFE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export function isValidCssColor(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -90,7 +90,7 @@ function validateScalarField(
         errors.push({ path, message: `"${field.label}" must be a string URL` });
         return undefined;
       }
-      if (value.length > 0 && !SAFE_URL_RE.test(value)) {
+      if (value.length > 0 && !isSafeAssetUrl(value)) {
         errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or http)` });
         return undefined;
       }

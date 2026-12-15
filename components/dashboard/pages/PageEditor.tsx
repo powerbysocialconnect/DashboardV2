@@ -370,7 +370,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
               </button>
             </div>
           </div>
-          <PagePreview title={title} parts={parts} device={device} />
+          <PagePreview title={title} parts={parts} device={device} storeId={storeId ?? undefined} />
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">

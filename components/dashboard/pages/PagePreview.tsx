@@ -11,6 +11,8 @@ import { ReviewStars } from "@/components/themes/sections/page_blocks/ReviewStar
 import { readIconRow } from "@/lib/pages/parts/iconRow";
 import { IconRowBlock } from "@/components/themes/sections/page_blocks/IconRowBlock";
 import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
+import { tokenStyle } from "@/components/themes/shared/tokens";
+import { useThemeColours } from "@/components/dashboard/pages/style/useThemeColours";
 
 type Part = PageSection & Record<string, any>;
 
@@ -37,10 +39,13 @@ function RichHtml({ doc, fallback }: { doc?: Record<string, unknown> | null; fal
 }
 
 /** Simple on-brand preview of a page while editing. The store itself restyles it with the theme. */
-export function PagePreview({ title, parts, device }: { title: string; parts: Part[]; device: "desktop" | "phone" }) {
+export function PagePreview({ title, parts, device, storeId }: { title: string; parts: Part[]; device: "desktop" | "phone"; storeId?: string }) {
+  // The live store's colours, so brand and text colour picks show here as they do on the store.
+  const colours = useThemeColours(storeId ?? "");
   return (
     <div
-      className={`mx-auto overflow-hidden rounded-xl border border-[#E5E0DA] bg-white shadow-[0_2px_8px_rgba(20,19,18,0.03)] ${
+      style={colours ? tokenStyle(colours) : undefined}
+      className={`mx-auto overflow-hidden rounded-xl border border-[#E5E0DA] bg-[var(--pc-bg,#ffffff)] text-[var(--pc-text,#141312)] shadow-[0_2px_8px_rgba(20,19,18,0.03)] ${
         device === "phone" ? "pxc-preview-phone max-w-[390px]" : "max-w-[1000px]"
       }`}
     >

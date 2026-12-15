@@ -34,8 +34,9 @@ export function filterSectionFieldsForPage(
 /**
  * Normalizes a requested section order for a theme definition.
  * - Pinned top sections (announcement_bar, header) stay at the top in schema order.
+ * - Fixed body sections (`reorderable: false`) stay at their fixed schema positions.
  * - Reorderable body sections follow the requested order (valid, unique IDs only),
- *   with any omitted body sections appended in schema order.
+ *   with any omitted reorderable sections appended in schema order.
  * - Pinned bottom sections (footer) stay at the bottom in schema order.
  */
 export function normalizeSectionOrder(
@@ -43,7 +44,7 @@ export function normalizeSectionOrder(
   requestedOrder?: unknown
 ): string[] {
   const topIds: string[] = [];
-  const bodyIds: string[] = [];
+  const middleSections: ThemeSectionDefinition[] = [];
   const bottomIds: string[] = [];
 
   for (const s of themeDef.editableSections) {
@@ -52,31 +53,37 @@ export function normalizeSectionOrder(
     } else if (PINNED_BOTTOM_TYPES.has(s.type)) {
       bottomIds.push(s.id);
     } else {
-      bodyIds.push(s.id);
+      middleSections.push(s);
     }
   }
 
-  const bodySet = new Set(bodyIds);
-  const orderedBody: string[] = [];
+  const reorderableIds = middleSections.filter(isSectionReorderable).map((s) => s.id);
+  const reorderableSet = new Set(reorderableIds);
+  const orderedReorderable: string[] = [];
   const seen = new Set<string>();
 
   if (Array.isArray(requestedOrder)) {
     for (const raw of requestedOrder) {
       if (typeof raw !== "string") continue;
-      if (bodySet.has(raw) && !seen.has(raw)) {
-        orderedBody.push(raw);
+      if (reorderableSet.has(raw) && !seen.has(raw)) {
+        orderedReorderable.push(raw);
         seen.add(raw);
       }
     }
   }
 
-  for (const id of bodyIds) {
+  for (const id of reorderableIds) {
     if (!seen.has(id)) {
-      orderedBody.push(id);
+      orderedReorderable.push(id);
     }
   }
 
-  return [...topIds, ...orderedBody, ...bottomIds];
+  let nextReorderable = 0;
+  const orderedMiddle = middleSections.map((s) =>
+    isSectionReorderable(s) ? orderedReorderable[nextReorderable++] : s.id
+  );
+
+  return [...topIds, ...orderedMiddle, ...bottomIds];
 }
 
 /**

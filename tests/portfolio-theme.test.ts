@@ -233,3 +233,14 @@ test("portfolio editor page mapping: Contact box omitted on Contact, Project pag
     assert.equal(pageBody[pageBody.length - 1], "cta", `${page} tab should end with cta`);
   }
 });
+
+test("normalizeSectionOrder keeps non-reorderable parts (reorderable: false) at their fixed schema index", async () => {
+  const { normalizeSectionOrder } = await import("@/lib/themes/sectionOrder");
+  const defaultOrder = normalizeSectionOrder(theme);
+  const fixedIndex = defaultOrder.indexOf("project_page");
+  assert.ok(fixedIndex > 0);
+  // Even if a saved custom order tries to move project_page to the front, it stays at fixedIndex.
+  const custom = normalizeSectionOrder(theme, ["project_page", "cta", "hero"]);
+  assert.equal(custom.indexOf("project_page"), fixedIndex);
+  assert.equal(custom.indexOf("cta") < custom.indexOf("hero"), true);
+});

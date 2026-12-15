@@ -4,6 +4,10 @@ export const EDITOR_MESSAGE_TYPES = {
   SELECT: "pixeo:editor:select",
   INLINE_EDIT: "pixeo:editor:inline-edit",
   HIGHLIGHT: "pixeo:editor:highlight",
+  /** Editor to preview: the owner's unsaved changes, sent on every edit. */
+  DRAFT: "pixeo:editor:draft",
+  /** Preview to editor: the preview has started and needs the draft and the open part. */
+  READY: "pixeo:editor:ready",
 } as const;
 
 export interface EditorTarget {

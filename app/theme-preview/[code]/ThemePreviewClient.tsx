@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { startTransition, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ThemeRenderer, { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
@@ -9,6 +9,10 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { formatPrice } from "@/lib/currency";
 import ProductDetailView from "@/app/store/[subdomain]/product/[id]/ProductDetailView";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { EDITOR_MESSAGE_TYPES, isEditorPreviewContext } from "@/lib/themes/editorPreviewBridge";
+import { parseEditorDraftMessage, resolvePreviewDraft, type EditorDraft } from "@/lib/themes/previewDraft";
+import { sanitizePreviewLogoUrl } from "@/lib/themes/previewAccess";
 import WishlistView from "@/app/store/[subdomain]/wishlist/WishlistView";
 
 function PreviewProductPage({ product }: { product: any }) {
@@ -139,13 +143,48 @@ function PreviewCollectionPage({ products }: { products: any[] }) {
   );
 }
 
+/**
+ * The theme editor's unsaved changes. Each one arrives as a message and renders in place, so the
+ * preview never reloads. Only works inside the editor's own same-origin iframe.
+ */
+function useEditorDraft(themeCode: string, enabled: boolean, waitForDraft: boolean) {
+  const [draft, setDraft] = useState<EditorDraft | null>(null);
+  const [waiting, setWaiting] = useState(enabled && waitForDraft);
+
+  useEffect(() => {
+    if (!enabled || !isEditorPreviewContext(true)) {
+      setWaiting(false);
+      return;
+    }
+    const origin = window.location.origin;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== origin || event.source !== window.parent) return;
+      const next = parseEditorDraftMessage(event.data, themeCode);
+      if (!next) return;
+      // A transition keeps typing smooth: a newer edit replaces a render that has not finished.
+      startTransition(() => {
+        setDraft(next);
+        setWaiting(false);
+      });
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: EDITOR_MESSAGE_TYPES.READY }, origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, [themeCode, enabled]);
+
+  return { draft, waiting };
+}
+
 export function ThemePreviewClient({
   themeCode,
   page,
   productId,
-  fixture,
-  settings,
-  sections,
+  fixture: savedFixture,
+  settings: savedSettings,
+  sections: savedSections,
+  acceptsDraft = false,
+  waitForDraft = false,
+  trustedDraft = false,
 }: {
   themeCode: string;
   page: string;
@@ -153,7 +192,40 @@ export function ThemePreviewClient({
   fixture: any;
   settings: Record<string, unknown>;
   sections: any[];
+  /** The visitor may preview unsaved changes of this store. */
+  acceptsDraft?: boolean;
+  /** Opened by the theme editor: show nothing until its first draft arrives, so defaults never flash. */
+  waitForDraft?: boolean;
+  /** Admins skip draft validation, the same as for a draft in the address. */
+  trustedDraft?: boolean;
 }) {
+  const { draft, waiting } = useEditorDraft(themeCode, acceptsDraft, waitForDraft);
+
+  const rendered = useMemo(() => {
+    const themeDef = draft ? getThemeByCode(themeCode) : null;
+    return draft && themeDef
+      ? resolvePreviewDraft(themeDef, draft, trustedDraft)
+      : { settings: savedSettings, sections: savedSections };
+  }, [draft, themeCode, trustedDraft, savedSettings, savedSections]);
+  const { settings, sections } = rendered;
+
+  const draftLogoUrl = sanitizePreviewLogoUrl(draft?.logoUrl);
+  const fixture = useMemo(
+    () =>
+      draftLogoUrl
+        ? { ...savedFixture, store: { ...savedFixture.store, logo_url: draftLogoUrl } }
+        : savedFixture,
+    [savedFixture, draftLogoUrl]
+  );
+
+  if (waiting) {
+    return (
+      <div role="status" className="flex min-h-screen items-center justify-center p-6 text-center">
+        <p className="text-sm text-muted-foreground">Loading your store preview…</p>
+      </div>
+    );
+  }
+
   const selectedProduct =
     (productId && fixture.products?.find((p: any) => p.id === productId)) ||
     fixture.products?.[0];

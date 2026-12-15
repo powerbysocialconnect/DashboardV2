@@ -12,6 +12,19 @@ import {
   planPartScrollDelta,
 } from "@/lib/themes/editorPreviewBridge";
 
+/** Sets the text inside a rendered node back to its copy from before the edit. */
+function restoreNodeContent(node: Node, copy: Node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    node.nodeValue = copy.nodeValue;
+    return;
+  }
+  const same =
+    node.childNodes.length === copy.childNodes.length &&
+    Array.from(node.childNodes).every((child, i) => child.nodeName === copy.childNodes[i].nodeName);
+  if (same) node.childNodes.forEach((child, i) => restoreNodeContent(child, copy.childNodes[i]));
+  else node.textContent = copy.textContent;
+}
+
 interface OverlayBox {
   top: number;
   left: number;
@@ -73,6 +86,7 @@ function measureSectionBox(
  * - Double-clicking a marked text field enables inline contentEditable and posts
  *   `pixeo:editor:inline-edit` on blur
  * - Listens for `pixeo:editor:highlight` from the parent editor
+ * - Re-measures the outlines after each `pixeo:editor:draft`, because the page changes in place
  */
 export function EditorPreviewBridge({
   isPreview,
@@ -177,6 +191,8 @@ export function EditorPreviewBridge({
       }
 
       const originalText = fieldEl.textContent ?? "";
+      const originalNodes = Array.from(fieldEl.childNodes);
+      const originalHtml = originalNodes.map((node) => node.cloneNode(true));
       editingElRef.current = fieldEl;
 
       try {
@@ -209,11 +225,21 @@ export function EditorPreviewBridge({
         }
       };
 
+      // Typing can replace the nodes React rendered. Put them back, so the next draft updates them in place.
+      const restoreNodes = (text: string) => {
+        const [only] = originalNodes;
+        if (originalNodes.length === 1 && only.nodeType === Node.TEXT_NODE) {
+          only.nodeValue = text;
+        } else {
+          originalNodes.forEach((node, i) => restoreNodeContent(node, originalHtml[i]));
+        }
+        fieldEl.replaceChildren(...originalNodes);
+      };
+
       const onKeyDown = (ke: KeyboardEvent) => {
         if (ke.key === "Escape") {
           ke.preventDefault();
           cancelled = true;
-          fieldEl.textContent = originalText;
           fieldEl.blur();
         } else if (ke.key === "Enter" && !ke.shiftKey) {
           ke.preventDefault();
@@ -224,6 +250,7 @@ export function EditorPreviewBridge({
       const onBlur = () => {
         const nextText = (fieldEl.textContent ?? "").replace(/\r\n/g, "\n").trim();
         cleanup();
+        restoreNodes(cancelled ? originalText : nextText);
         if (cancelled) return;
         if (nextText !== originalText.trim()) {
           const msg = buildEditorInlineEditMessage(info, nextText);
@@ -244,6 +271,10 @@ export function EditorPreviewBridge({
         type?: unknown;
         payload?: { sectionId?: unknown; blockId?: unknown };
       } | null;
+      if (data?.type === EDITOR_MESSAGE_TYPES.DRAFT) {
+        refreshAfterRender();
+        return;
+      }
       if (!data || data.type !== EDITOR_MESSAGE_TYPES.HIGHLIGHT) return;
 
       const sectionId =
@@ -274,6 +305,17 @@ export function EditorPreviewBridge({
       refreshHoverBox();
     };
 
+    let frame = 0;
+    const refreshAfterRender = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(onScrollOrResize);
+      });
+    };
+    // Covers edits that render late, and photos and fonts that change the page height.
+    const resizeObserver = new ResizeObserver(refreshAfterRender);
+    resizeObserver.observe(document.body);
+
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave, { passive: true });
     document.addEventListener("click", onClick, true);
@@ -281,8 +323,12 @@ export function EditorPreviewBridge({
     window.addEventListener("message", onMessage);
     window.addEventListener("scroll", onScrollOrResize, { passive: true });
     window.addEventListener("resize", onScrollOrResize, { passive: true });
+    // The parts are on the page now, so ask the editor which one is open.
+    window.parent.postMessage({ type: EDITOR_MESSAGE_TYPES.READY }, origin);
 
     return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("click", onClick, true);

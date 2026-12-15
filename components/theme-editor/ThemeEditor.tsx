@@ -75,7 +75,8 @@ import {
   normalizeSectionOrder,
   orderThemeSections,
 } from "@/lib/themes/sectionOrder";
-import { previewSourceState } from "@/lib/themes/editorPreviewBridge";
+import { EDITOR_MESSAGE_TYPES, previewSourceState } from "@/lib/themes/editorPreviewBridge";
+import { buildEditorDraftMessage } from "@/lib/themes/previewDraft";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { TokenFieldGroup, SingleColoursDisclosure } from "./ThemeFieldEditor";
@@ -148,8 +149,8 @@ function cloneDraftSnapshot(snap: ThemeDraftSnapshot): ThemeDraftSnapshot {
 }
 
 /**
- * Diffs current tokens & sections against the theme's defaults so the live draft
- * preview GET URL stays compact (empty at defaults instead of ~4.7 KB).
+ * Diffs current tokens & sections against the theme's defaults, so the preview only gets what the
+ * owner changed and still falls back to the theme for the rest.
  */
 export function computeDraftPreviewOverrides(
   themeDef: ThemeDefinition | null,
@@ -183,15 +184,6 @@ export function computeDraftPreviewOverrides(
     }
   }
   return { tokenOverrides, sectionOverrides };
-}
-
-function encodeBase64Json(obj: unknown): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  let bin = "";
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b);
-  });
-  return btoa(bin);
 }
 
 export function ThemeEditor({
@@ -263,7 +255,7 @@ export function ThemeEditor({
   const studioPreviewRef = useRef<HTMLIFrameElement | null>(null);
 
   // Preview bridge (EDITOR_CONTRACTS.md 2.2): a click in the preview selects the part on the right.
-  // Same-origin only. The storefront side that sends these events is not built yet.
+  // Same-origin only.
   useEffect(() => {
     if (layout !== "studio") return;
     let mobileSelectTimer: number | null = null;
@@ -368,7 +360,7 @@ export function ThemeEditor({
     };
   }, [layout, themeDef]);
 
-  // Tell the preview which part is open, so it can outline it (sent on selection change and iframe load).
+  // Tell the preview which part is open, so it can outline it (also sent when the preview says it is ready).
   useEffect(() => {
     const win = studioPreviewRef.current?.contentWindow;
     if (!win) return;
@@ -487,26 +479,8 @@ export function ThemeEditor({
   const computedPreviewUrl = useMemo(() => {
     try {
       const params = new URLSearchParams();
-      const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(
-        themeDef,
-        tokens,
-        sections
-      );
-      if (Object.keys(tokenOverrides).length > 0) {
-        params.set("tokens", encodeBase64Json(tokenOverrides));
-      }
-      if (Object.keys(sectionOverrides).length > 0) {
-        params.set("sections", encodeBase64Json(sectionOverrides));
-      }
-      if (themeDef && sectionOrder.length > 0) {
-        const defaultOrder = normalizeSectionOrder(themeDef);
-        if (JSON.stringify(sectionOrder) !== JSON.stringify(defaultOrder)) {
-          params.set("order", encodeBase64Json(sectionOrder));
-        }
-      }
-      if (logoUrl.trim()) {
-        params.set("logoUrl", logoUrl.trim());
-      }
+      // The draft itself goes by message, so typing never changes this address or reloads the preview.
+      params.set("live", "1");
       if (subdomain) {
         params.set("store", subdomain);
       }
@@ -518,7 +492,42 @@ export function ThemeEditor({
     } catch {
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
-  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl, subdomain, editorPage]);
+  }, [themeCode, themeDef, subdomain, editorPage]);
+
+  const draftMessage = useMemo(() => {
+    const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(themeDef, tokens, sections);
+    const isDefaultOrder =
+      !themeDef || JSON.stringify(sectionOrder) === JSON.stringify(normalizeSectionOrder(themeDef));
+    return buildEditorDraftMessage({
+      themeCode,
+      tokens: tokenOverrides,
+      sections: sectionOverrides,
+      order: isDefaultOrder ? [] : sectionOrder,
+      logoUrl: logoUrl.trim(),
+    });
+  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl]);
+
+  // Show each edit in the preview straight away, without reloading it.
+  useEffect(() => {
+    if (loading) return;
+    studioPreviewRef.current?.contentWindow?.postMessage(draftMessage, window.location.origin);
+  }, [loading, draftMessage]);
+
+  // A preview that has just started asks for the current draft and the open part.
+  useEffect(() => {
+    function onReady(event: MessageEvent) {
+      const win = studioPreviewRef.current?.contentWindow;
+      if (!win || event.source !== win || event.origin !== window.location.origin) return;
+      if ((event.data as { type?: unknown } | null)?.type !== EDITOR_MESSAGE_TYPES.READY) return;
+      win.postMessage(draftMessage, window.location.origin);
+      win.postMessage(
+        { type: EDITOR_MESSAGE_TYPES.HIGHLIGHT, payload: { sectionId: selectedSectionId, blockId: null } },
+        window.location.origin
+      );
+    }
+    window.addEventListener("message", onReady);
+    return () => window.removeEventListener("message", onReady);
+  }, [draftMessage, selectedSectionId]);
 
   const currentSnapshot = (): EditorSnapshot => ({ themeCode, tokens, sections, sectionOrder, logoUrl });
 
@@ -581,15 +590,7 @@ export function ThemeEditor({
 
   // No preview URL until the real store is known, so the iframe never loads demo content.
   const previewState = previewSourceState({ loading, loadFailed, subdomain });
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (previewState !== "ready") {
-      setPreviewUrl(null);
-      return;
-    }
-    const timer = window.setTimeout(() => setPreviewUrl(computedPreviewUrl), 400);
-    return () => window.clearTimeout(timer);
-  }, [previewState, computedPreviewUrl]);
+  const previewUrl = previewState === "ready" ? computedPreviewUrl : null;
 
   function renderPreviewPlaceholder(className: string) {
     if (previewState === "error") {
@@ -1171,12 +1172,6 @@ export function ThemeEditor({
                   ref={studioPreviewRef}
                   title="Theme draft preview"
                   src={previewUrl}
-                  onLoad={() =>
-                    studioPreviewRef.current?.contentWindow?.postMessage(
-                      { type: "pixeo:editor:highlight", payload: { sectionId: selectedSectionId, blockId: null } },
-                      window.location.origin
-                    )
-                  }
                   data-testid="theme-preview-iframe"
                   className={`h-full min-h-[560px] rounded-md border bg-white transition-all duration-200 ${
                     previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full"
@@ -1790,6 +1785,7 @@ export function ThemeEditor({
                 <CardContent className="flex justify-center bg-muted/30 p-3 sm:p-4 rounded-b-lg">
                   {previewUrl ? (
                     <iframe
+                      ref={studioPreviewRef}
                       title="Theme draft preview"
                       src={previewUrl}
                       data-testid="theme-preview-iframe"

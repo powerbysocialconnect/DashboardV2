@@ -1,10 +1,6 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { getThemeByCode } from "@/lib/themes/registry";
-import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
-import { validateThemeConfig } from "@/lib/themes/validateThemeConfig";
-import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
-import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
@@ -16,7 +12,7 @@ import {
   sanitizePreviewParams,
   type PreviewAccess,
 } from "@/lib/themes/previewAccess";
-import { orderThemeSections } from "@/lib/themes/sectionOrder";
+import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
@@ -127,33 +123,6 @@ export default async function ThemePreviewPage({
         : value;
   }
 
-  let safeTokens = tokenOverrides;
-  let safeSections = sectionOverrides as Record<string, Record<string, unknown>>;
-  if (!access.isAdmin) {
-    const validatedPreview = validateThemeConfig(themeDef, {
-      tokens: tokenOverrides,
-      sections: sectionOverrides as Record<string, Record<string, unknown>>,
-    });
-    safeTokens = validatedPreview.sanitized.tokens;
-    safeSections = validatedPreview.sanitized.sections;
-  }
-
-  const resolved = mergeThemeConfigWithDefaults(themeDef, {
-    tokens: safeTokens,
-    sections: safeSections,
-  });
-
-  const v2Overrides = extractV2StorefrontOverrides({
-    resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
-    storedSections: safeSections,
-  });
-
-  const settings = {
-    ...mapTokensToLegacyThemeSettings(resolved.tokens),
-    ...safeTokens,
-    ...v2Overrides,
-  };
-
   const requestedOrder =
     access.isAdmin || access.canEditDraft
       ? decodeBase64StringArray(typeof sp.order === "string" ? sp.order : undefined)
@@ -161,11 +130,15 @@ export default async function ThemePreviewPage({
   const previewLogoUrl =
     access.isAdmin || access.canEditDraft ? sanitizePreviewLogoUrl(sp.logoUrl) : null;
 
-  const sections = orderThemeSections(themeDef, requestedOrder).map((def) => ({
-    id: def.id,
-    type: def.type,
-    ...(resolved.sections[def.id] || {}),
-  }));
+  const { settings, sections } = resolvePreviewDraft(
+    themeDef,
+    {
+      tokens: tokenOverrides,
+      sections: sectionOverrides as Record<string, Record<string, unknown>>,
+      order: requestedOrder,
+    },
+    access.isAdmin
+  );
 
   let previewData: ReturnType<typeof buildThemeFixture>;
 
@@ -281,6 +254,9 @@ export default async function ThemePreviewPage({
       fixture={previewData}
       settings={settings}
       sections={isSiteModePreview ? [] : sections}
+      acceptsDraft={(access.isAdmin || access.canEditDraft === true) && !isSiteModePreview}
+      waitForDraft={sp.live === "1"}
+      trustedDraft={access.isAdmin}
     />
   );
 }

@@ -597,7 +597,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">
                 {store?.public_status === "trashed"
                   ? `Your ${w.site} is currently closed in Trash. Restore it within 30 days to bring it back.`
-                  : "Closes your storefront with a 30-day restore window before permanent removal."}
+                  : `Closes your ${siteMode ? "website" : "storefront"} with a 30-day restore window before permanent removal.`}
               </p>
             </div>
             {store?.public_status === "trashed" ? (

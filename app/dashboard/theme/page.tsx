@@ -204,7 +204,7 @@ export default function ThemePage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Theme &amp; Design</h1>
           <p className="text-muted-foreground">
-            Switch your storefront theme anytime without losing products or orders.
+            {isSiteMode ? "Switch your website theme anytime without losing your pages or projects." : "Switch your storefront theme anytime without losing products or orders."}
           </p>
         </div>
       </div>

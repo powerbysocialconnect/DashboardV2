@@ -7,6 +7,7 @@ import {
 } from "../lib/themes/siteStarterLayout";
 import { isCommerceHref, isSiteModeSkippedSection } from "../lib/themes/siteMode";
 import { canUseTheme, getPlan } from "../lib/billing/plans";
+import { WEBSITE_PLANS_LIVE } from "../lib/billing/websitePlans";
 import { checkPageLimit, createOwnerPage } from "../lib/stores/ownerPages";
 import {
   processStorefrontContact,
@@ -134,7 +135,7 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   const basic = getPlan("basic-site");
   assert.equal(basic.priceMonthly, 10);
   assert.equal(basic.priceYearly, 100);
-  assert.equal(getPlan("premium").priceYearly, 200);
+  assert.equal(getPlan("premium").priceYearly, WEBSITE_PLANS_LIVE ? 400 : 200);
   assert.equal(getPlan("custom-site").priceMonthly, 179);
   assert.equal(getPlan("custom-site").priceYearly, 1718);
   assert.equal(basic.trialDays, 0);

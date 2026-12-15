@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
+import { ArrowRight, Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { buttonStyleClasses } from "@/lib/pages/parts/buttonStyle";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { liveCollectionTiles, socialGridImages } from "@/lib/themes/liveSectionContent";
@@ -358,11 +359,9 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
           </p>
         )}
         {section.cta_button_text && href && (
-          <Link
-            href={href}
-            className="mt-8 inline-flex min-h-[44px] items-center border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
-          >
+          <Link href={href} className={`mt-8 ${buttonStyleClasses(section)}`}>
             <span data-editor-field={isPreview ? "cta_button_text" : undefined}>{section.cta_button_text}</span>
+            {section.cta_button_arrow === true && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </Link>
         )}
       </div>

@@ -2,6 +2,7 @@ import { MousePointerClick } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import type { PartDef } from "./types";
 import { cleanLook, cleanText } from "./look";
+import { readButtonStyle } from "./buttonStyle";
 
 export const buttonPart: PartDef = {
   kind: "button",
@@ -30,6 +31,14 @@ export const buttonPart: PartDef = {
       cta_button_url: cleanText(raw.cta_button_url, 2000),
       cta_background_color: "",
     };
+    // Keep the style fields only when the part already has them, so older parts stay unchanged.
+    if (raw.cta_button_style !== undefined || raw.cta_button_shape !== undefined || raw.cta_button_size !== undefined) {
+      const bs = readButtonStyle(raw);
+      out.cta_button_style = bs.style;
+      out.cta_button_shape = bs.shape;
+      out.cta_button_size = bs.size;
+      out.cta_button_arrow = bs.arrow;
+    }
     const look = cleanLook(raw.look);
     if (look) out.look = look;
     return out as unknown as PageSection;

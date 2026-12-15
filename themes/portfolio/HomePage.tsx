@@ -1,5 +1,6 @@
 "use client";
 
+import { aboutButton } from "./menu";
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -52,6 +53,13 @@ export default function HomePage() {
   const serviceItems: any[] = services.items ?? [];
   const stats: any[] = !isEntry && band.showStats !== false ? band.stats ?? [] : [];
   const servicesLink = link("/services") || link("/contact");
+  // The About button falls back to Contact, with the contact box's wording, while About is not published.
+  const aboutAction = aboutButton({
+    aboutHref: link(about.buttonUrl),
+    contactHref: link("/contact"),
+    label: about.buttonLabel,
+    contactLabel: content.cta.buttonLabel,
+  });
   const featured = projects.slice(0, 4);
   const slots = ["g-a", "g-b", "g-c", "g-d"];
 
@@ -133,7 +141,7 @@ export default function HomePage() {
               <TwoTone first={about.title} second={about.titleAccent} />
             </h2>
             <p className="lede">{about.text}</p>
-            <Pill href={link(about.buttonUrl) || link("/contact")} label={about.buttonLabel} />
+            {aboutAction ? <Pill href={aboutAction.href} label={aboutAction.label} /> : null}
           </div>
           <Photo className="wide" src={about.photo} alt={about.photoAlt} />
         </section>

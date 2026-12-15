@@ -14,3 +14,18 @@ export function pageAvailable(
   if (isEntry && !ENTRY_PAGES.includes(key)) return false;
   return key === "home" || isPreview || published.has(key);
 }
+
+/**
+ * The Home About button. When the About page is not available it falls back to Contact and uses the
+ * contact wording, so a "Read more" button never opens the contact form. Hidden when neither page exists.
+ */
+export function aboutButton(opts: {
+  aboutHref: string;
+  contactHref: string;
+  label: string;
+  contactLabel: string;
+}): { href: string; label: string } | null {
+  if (opts.aboutHref) return { href: opts.aboutHref, label: opts.label };
+  if (opts.contactHref) return { href: opts.contactHref, label: opts.contactLabel };
+  return null;
+}

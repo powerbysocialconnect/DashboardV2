@@ -251,12 +251,6 @@ export default function BillingPage() {
                         Unlocks this
                       </span>
                     )}
-                    {action === "coming-soon" && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                        <Clock className="h-3 w-3" aria-hidden="true" />
-                        Coming soon
-                      </span>
-                    )}
                   </div>
                   <p className="mt-1 text-sm md:min-h-10 text-muted-foreground">{offer.description}</p>
 
@@ -266,6 +260,12 @@ export default function BillingPage() {
                         {formatGbp(offer.priceMonthly)}
                       </span>
                       <span className="text-sm text-muted-foreground">/ month</span>
+                      {action === "coming-soon" && (
+                        <span className="ml-auto inline-flex shrink-0 self-center items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                          <Clock className="h-3 w-3" aria-hidden="true" />
+                          Coming soon
+                        </span>
+                      )}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       or {formatGbp(offer.priceYearly)} a year

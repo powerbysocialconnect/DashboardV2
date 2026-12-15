@@ -174,6 +174,18 @@ export const theme: ThemeDefinition = {
     section("selected_work", "Home: selected work", [
       text("eyebrow", "Label", "Selected work"),
       text("title", "Heading", "Work in the wild."),
+      {
+        key: "limit",
+        label: "How many to show",
+        type: "select",
+        defaultValue: "4",
+        options: [
+          { value: "4", label: "Show 4 projects" },
+          { value: "8", label: "Show 8 projects" },
+          { value: "all", label: "Show all projects" },
+        ],
+        hint: "Shows your visible projects, in the order you set in Dashboard > Projects.",
+      },
       text("buttonLabel", "Button", "See all work", { buttonColour: true }),
     ], true),
     section("services", "Services (home and Services page)", [

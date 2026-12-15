@@ -36,6 +36,8 @@ import {
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
+import { ManageProjectsLink } from "./ManageProjectsLink";
+import { sectionShowsProjects } from "@/lib/theme-editor/manageProjects";
 import { SAMPLE_CIRCLES_NOTICE, showSampleCirclesNotice } from "@/lib/theme-editor/sampleCirclesNotice";
 import {
   MAX_VISIBLE_PART_CONTROLS,
@@ -1168,6 +1170,8 @@ export function SectionFieldGroup({
           <Separator />
         </>
       )}
+
+      {sectionShowsProjects(themeCode, section.id) && <ManageProjectsLink />}
 
       <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
         {hasStoreNameField && (

@@ -115,7 +115,7 @@
 [data-pc-theme="groundwork"] .pf .g-c,[data-pc-theme="groundwork"] .pf .g-d{margin-top:0}
 [data-pc-theme="groundwork"] .pf .grid-4{display:flex;flex-wrap:wrap;gap:24px}
 [data-pc-theme="groundwork"] .pf .work-home .grid-4{row-gap:16px}
-[data-pc-theme="groundwork"] .pf .grid-4>.g-a{width:calc((100% - 24px)*.5855)}[data-pc-theme="groundwork"] .pf .grid-4>.g-b{flex:1}[data-pc-theme="groundwork"] .pf .grid-4>.g-c{width:calc((100% - 24px)*.4)}[data-pc-theme="groundwork"] .pf .grid-4>.g-d{flex:1}
+[data-pc-theme="groundwork"] .pf .grid-4>.g-a{width:calc((100% - 24px)*.5855)}[data-pc-theme="groundwork"] .pf .grid-4>.g-b{flex:1}[data-pc-theme="groundwork"] .pf .grid-4>.g-c{width:calc((100% - 24px)*.4)}[data-pc-theme="groundwork"] .pf .grid-4>.g-d{flex:1}[data-pc-theme="groundwork"] .pf .grid-4>.g-solo{width:100%;flex:none}
 [data-pc-theme="groundwork"] .pf .round-link .ic{width:16px;height:16px}
 [data-pc-theme="groundwork"] .pf .svc-home{padding-top:88px}
 
@@ -306,7 +306,6 @@
  [data-pc-theme="groundwork"] .pf .sec-head{flex-direction:column;align-items:flex-start;gap:20px;margin-bottom:12px}
  [data-pc-theme="groundwork"] .pf .head-pill{display:none}[data-pc-theme="groundwork"] .pf .work-more{display:block;margin-top:20px}
  [data-pc-theme="groundwork"] .pf .grid-4,[data-pc-theme="groundwork"] .pf .grid-2{display:flex;flex-direction:column;gap:20px}
- [data-pc-theme="groundwork"] .pf .g-d{display:none}
  [data-pc-theme="groundwork"] .pf .g-a .photo,[data-pc-theme="groundwork"] .pf .g-b .photo,[data-pc-theme="groundwork"] .pf .g-c .photo,[data-pc-theme="groundwork"] .pf .g-d .photo,[data-pc-theme="groundwork"] .pf .work-card.wp .photo{height:auto;aspect-ratio:350/270}
  [data-pc-theme="groundwork"] .pf .g-c,[data-pc-theme="groundwork"] .pf .g-d{margin-top:0}
 
@@ -423,7 +422,7 @@
  [data-pc-theme="groundwork"] .pf .split-text .lede{font-size:15.5px;line-height:1.55}
  [data-pc-theme="groundwork"] .pf .split-text .pill{align-self:flex-start}
 }
-@media (max-width:720px){[data-pc-theme="groundwork"] .pf .work-card.g-d,[data-pc-theme="groundwork"] .pf .g-d{display:none}[data-pc-theme="groundwork"] .pf .grid-4>.work-card{width:auto;flex:none}}
+@media (max-width:720px){[data-pc-theme="groundwork"] .pf .grid-4>.work-card{width:auto;flex:none}}
 
 @media (max-width:720px){
  [data-pc-theme="groundwork"] .pf.pg-about .intro .h1{font-size:43.5px;line-height:1}

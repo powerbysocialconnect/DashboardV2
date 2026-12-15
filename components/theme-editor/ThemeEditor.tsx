@@ -92,6 +92,7 @@ import type { ThemeAccess } from "@/lib/billing/plans";
 import { isThemeShownForPlan } from "@/lib/billing/plans";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { isButtonToken } from "@/lib/themes/buttonColours";
+import { PROJECTS_OPENED_EVENT } from "@/lib/theme-editor/manageProjects";
 import { TokenFieldGroup, SingleColoursDisclosure, ColourTokenGroups } from "./ThemeFieldEditor";
 import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
@@ -626,6 +627,32 @@ export function ThemeEditor({
     if (loading) return;
     studioPreviewRef.current?.contentWindow?.postMessage(draftMessage, window.location.origin);
   }, [loading, draftMessage]);
+
+  // After the owner opens Dashboard > Projects in another tab, reload the preview when they come back,
+  // so new, hidden or reordered projects show without a manual reload. The draft is sent again when the preview is ready.
+  useEffect(() => {
+    let opened = false;
+    const onOpened = () => {
+      opened = true;
+    };
+    const refresh = () => {
+      if (!opened || document.visibilityState === "hidden") return;
+      opened = false;
+      try {
+        studioPreviewRef.current?.contentWindow?.location.reload();
+      } catch {
+        // A preview that cannot be reached is left as it is.
+      }
+    };
+    window.addEventListener(PROJECTS_OPENED_EVENT, onOpened);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener(PROJECTS_OPENED_EVENT, onOpened);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   // A preview that has just started asks for the current draft and the open part.
   useEffect(() => {

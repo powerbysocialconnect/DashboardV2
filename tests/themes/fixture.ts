@@ -5,6 +5,8 @@ export interface ThemeFixtureData {
   headerPages: { title: string; slug: string }[];
   footerPages: { title: string; slug: string }[];
   customPage: any;
+  /** The owner's visible projects (website themes), loaded for the editor preview. */
+  projects?: import("@/lib/portfolio/loadProjects").ProjectSummary[];
 }
 
 const PIXEL_SVG =

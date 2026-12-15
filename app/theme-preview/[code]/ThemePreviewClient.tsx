@@ -240,6 +240,7 @@ export function ThemePreviewClient({
         footerPages={fixture.footerPages}
         settings={settings}
         sections={sections}
+        projects={fixture.projects}
         isPreview
       />
     );
@@ -255,6 +256,7 @@ export function ThemePreviewClient({
       footerPages={fixture.footerPages}
       settings={settings}
       sections={sections}
+      projects={fixture.projects}
       isPreview
     >
       {page === "product" && selectedProduct && (

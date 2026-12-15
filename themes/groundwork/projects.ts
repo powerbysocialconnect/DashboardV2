@@ -94,3 +94,17 @@ export function pickProjects(real: ProjectSummary[] = []): { projects: Portfolio
 export function useProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
   return useMemo(() => pickProjects(real), [real]);
 }
+
+/** How many projects the home page "Selected work" shows: 3, 6 or all. Anything else falls back to 3. */
+export function homeProjectCount(setting: unknown): number {
+  const v = String(setting ?? "").trim().toLowerCase();
+  if (v === "all") return Number.POSITIVE_INFINITY;
+  if (v === "6") return 6;
+  return 3;
+}
+
+/** The visible projects (already in the owner's saved order) the home page shows. */
+export function homeProjects<T>(projects: T[], setting: unknown): T[] {
+  const n = homeProjectCount(setting);
+  return Number.isFinite(n) ? projects.slice(0, n) : projects.slice();
+}

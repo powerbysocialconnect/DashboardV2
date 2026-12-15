@@ -12,6 +12,7 @@ import {
   sanitizePreviewParams,
   type PreviewAccess,
 } from "@/lib/themes/previewAccess";
+import { loadProjects, type ProjectSummary } from "@/lib/portfolio/loadProjects";
 import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
@@ -144,6 +145,7 @@ export default async function ThemePreviewPage({
 
   if (storeSubdomain) {
     let storefront = null;
+    let projects: ProjectSummary[] = [];
     let customPageRow: {
       title: string;
       slug: string;
@@ -176,6 +178,8 @@ export default async function ThemePreviewPage({
           .limit(1)
           .maybeSingle();
         customPageRow = data;
+        // The owner's visible projects, so the editor preview shows the real ones (Dashboard > Projects).
+        if (themeDef.websiteOnly) projects = await loadProjects(access.client, storefront.config.store.id);
       }
     } catch {
       storefront = null;
@@ -221,6 +225,7 @@ export default async function ThemePreviewPage({
       categories: storefront.categories as any,
       headerPages: storefront.headerPages,
       footerPages: storefront.footerPages,
+      projects,
       customPage: {
         title: customPageRow?.title || realStore.name,
         slug: customPageRow?.slug || "about",

@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, useSocials } from "./parts";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { usePortfolio } from "./usePortfolio";
+import { homeProjects } from "./projects";
 
 /** The longest word (or hyphen part) of the name fills the column, up to the design size. */
 function HeroName({ first, last }: { first: string; last: string }) {
@@ -91,7 +92,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
     label: about.buttonLabel,
     contactLabel: content.cta.buttonLabel,
   });
-  const featured = projects.slice(0, 4);
+  const featured = homeProjects(projects, work.limit);
   const slots = ["g-a", "g-b", "g-c", "g-d"];
 
   const parts: Record<HomePartId, React.ReactNode> = {
@@ -199,7 +200,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
           </div>
           <div className="grid-4">
             {featured.map((project, i) => (
-              <Link key={project.slug} className={`work-card ${slots[i]}`} href={projectLink(project)}>
+              <Link key={project.slug} className={`work-card ${slots[i % 4]}${i === featured.length - 1 && i % 2 === 0 ? " g-solo" : ""}`} href={projectLink(project)}>
                 <Photo src={project.homeImage.src} alt={project.homeImage.alt} />
                 <div className="work-meta">
                   <div>

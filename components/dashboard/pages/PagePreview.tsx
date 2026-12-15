@@ -5,6 +5,7 @@ import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
 import { partKind } from "@/lib/pages/ownerPageContent";
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
+import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
 
 type Part = PageSection & Record<string, any>;
 
@@ -41,57 +42,64 @@ export function PagePreview({ title, parts, device }: { title: string; parts: Pa
       <div className="space-y-8 px-6 py-10 sm:px-10">
         <h1 className="text-3xl font-semibold tracking-tight">{title || "Untitled page"}</h1>
         {parts.length === 0 && <p className="text-[#6B625D]">Nothing here yet.</p>}
-        {parts.map((p) => {
-          const kind = partKind(p);
-          if (kind === "text") return <RichHtml key={p.id} doc={p.content_doc} fallback={p.content} />;
-          if (kind === "title") {
-            const t = readTitle(p);
-            if (!t.text && !t.label && !t.subtitle) return null;
-            const Heading = t.level;
-            return (
-              <div key={p.id} className={t.align === "center" ? "text-center" : ""}>
-                {t.label && <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#6B625D]">{t.label}</p>}
-                {t.text && <Heading className={`font-black uppercase tracking-tight text-[#141312] ${titleSizeClass(t.size)}`}>{t.text}</Heading>}
-                {t.subtitle && <p className="mt-4 text-[16px] leading-[1.7] text-[#6B625D]">{t.subtitle}</p>}
-              </div>
-            );
-          }
-          if (kind === "image") {
-            const right = p.image_position === "right";
-            return (
-              <div key={p.id} className={`flex flex-col gap-6 ${device === "phone" ? "" : right ? "sm:flex-row-reverse" : "sm:flex-row"} sm:items-center`}>
-                {p.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.image_url} alt={p.image_alt || ""} className="w-full rounded-lg object-cover sm:w-1/2" />
-                ) : (
-                  <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-[#F5F3F1] text-sm text-[#756D67] sm:w-1/2">No picture yet</div>
-                )}
-                <div className="min-w-0 flex-1 space-y-3">
-                  {p.heading && <h2 className="text-2xl font-bold">{p.heading}</h2>}
-                  {p.content && <p className="whitespace-pre-line leading-7 text-[#3d3733]">{p.content}</p>}
-                  {p.ctaLabel && <span className="inline-block rounded-lg bg-[#141312] px-5 py-3 font-semibold text-white">{p.ctaLabel}</span>}
-                </div>
-              </div>
-            );
-          }
-          if (kind === "button") {
-            if (!p.cta_heading && !p.cta_description && !p.cta_button_text) return null;
-            return (
-              <div key={p.id} className="space-y-3 rounded-xl bg-[#141312] px-6 py-10 text-center text-white">
-                {p.cta_heading && <h2 className="text-2xl font-bold">{p.cta_heading}</h2>}
-                {p.cta_description && <p className="text-white/80">{p.cta_description}</p>}
-                {p.cta_button_text && <span className="inline-block rounded-lg bg-white px-5 py-3 font-semibold text-[#141312]">{p.cta_button_text}</span>}
-              </div>
-            );
-          }
-          if (kind === "space") return <div key={p.id} style={{ height: p.height ?? 48 }} aria-hidden="true" />;
-          return (
-            <p key={p.id} className="rounded-lg bg-[#F5F3F1] p-4 text-sm text-[#6B625D]">
-              A special part from your theme shows here on your store.
-            </p>
-          );
-        })}
+        {parts.map((p) => (
+          <TextStyleScope key={p.id} section={p}>
+            {previewPart(p, device)}
+          </TextStyleScope>
+        ))}
       </div>
     </div>
+  );
+}
+
+/** One part in the preview. Wrapped in TextStyleScope so picked fonts show here too. */
+function previewPart(p: Part, device: "desktop" | "phone") {
+  const kind = partKind(p);
+  if (kind === "text") return <RichHtml key={p.id} doc={p.content_doc} fallback={p.content} />;
+  if (kind === "title") {
+    const t = readTitle(p);
+    if (!t.text && !t.label && !t.subtitle) return null;
+    const Heading = t.level;
+    return (
+      <div key={p.id} className={t.align === "center" ? "text-center" : ""}>
+        {t.label && <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#6B625D]">{t.label}</p>}
+        {t.text && <Heading className={`font-black uppercase tracking-tight text-[#141312] ${titleSizeClass(t.size)}`}>{t.text}</Heading>}
+        {t.subtitle && <p className="mt-4 text-[16px] leading-[1.7] text-[#6B625D]">{t.subtitle}</p>}
+      </div>
+    );
+  }
+  if (kind === "image") {
+    const right = p.image_position === "right";
+    return (
+      <div key={p.id} className={`flex flex-col gap-6 ${device === "phone" ? "" : right ? "sm:flex-row-reverse" : "sm:flex-row"} sm:items-center`}>
+        {p.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.image_url} alt={p.image_alt || ""} className="w-full rounded-lg object-cover sm:w-1/2" />
+        ) : (
+          <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-[#F5F3F1] text-sm text-[#756D67] sm:w-1/2">No picture yet</div>
+        )}
+        <div className="min-w-0 flex-1 space-y-3">
+          {p.heading && <h2 className="text-2xl font-bold">{p.heading}</h2>}
+          {p.content && <p className="whitespace-pre-line leading-7 text-[#3d3733]">{p.content}</p>}
+          {p.ctaLabel && <span className="inline-block rounded-lg bg-[#141312] px-5 py-3 font-semibold text-white">{p.ctaLabel}</span>}
+        </div>
+      </div>
+    );
+  }
+  if (kind === "button") {
+    if (!p.cta_heading && !p.cta_description && !p.cta_button_text) return null;
+    return (
+      <div key={p.id} className="space-y-3 rounded-xl bg-[#141312] px-6 py-10 text-center text-white">
+        {p.cta_heading && <h2 className="text-2xl font-bold">{p.cta_heading}</h2>}
+        {p.cta_description && <p className="text-white/80">{p.cta_description}</p>}
+        {p.cta_button_text && <span className="inline-block rounded-lg bg-white px-5 py-3 font-semibold text-[#141312]">{p.cta_button_text}</span>}
+      </div>
+    );
+  }
+  if (kind === "space") return <div key={p.id} style={{ height: p.height ?? 48 }} aria-hidden="true" />;
+  return (
+    <p key={p.id} className="rounded-lg bg-[#F5F3F1] p-4 text-sm text-[#6B625D]">
+      A special part from your theme shows here on your store.
+    </p>
   );
 }

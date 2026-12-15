@@ -1,6 +1,7 @@
 import { ImageIcon } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import type { PartDef } from "./types";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 import { cleanLook, cleanText } from "./look";
 
 export const imagePart: PartDef = {
@@ -27,6 +28,8 @@ export const imagePart: PartDef = {
     };
     const look = cleanLook(raw.look);
     if (look) out.look = look;
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

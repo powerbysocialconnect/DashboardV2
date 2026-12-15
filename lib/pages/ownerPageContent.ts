@@ -3,6 +3,7 @@ import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText
 import { isSafeLinkUrl } from "@/lib/themes/linkValue";
 import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 import { partDef, type PartKind } from "@/lib/pages/parts";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
@@ -87,6 +88,14 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
     if (typeof any.image_url === "string" && any.image_url && !/^(\/|https:\/\/)/i.test(any.image_url)) {
       return { ok: false, error: "A picture address is not allowed." };
     }
+  }
+  // Text fonts and colours: keep only known names, drop anything else.
+  for (const p of list) {
+    const any = p as Record<string, any>;
+    if (!("text_style" in any)) continue;
+    const ts = cleanTextStyle(any.text_style);
+    if (ts) any.text_style = ts;
+    else delete any.text_style;
   }
   const valid = validateContentJson(list);
   if (valid !== true) return { ok: false, error: valid };

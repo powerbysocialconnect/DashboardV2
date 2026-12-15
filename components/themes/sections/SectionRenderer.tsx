@@ -25,6 +25,7 @@ import {
   TextSection,
 } from "./page_blocks/index";
 import { TitleSection } from "./page_blocks/TitleSection";
+import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
 
 export function SectionRenderer({
   section,
@@ -128,7 +129,7 @@ export function SectionRenderer({
       label={typeof section.label === "string" ? section.label : undefined}
       isPreview={Boolean(ctx?.isPreview)}
     >
-      {content}
+      <TextStyleScope section={section}>{content}</TextStyleScope>
     </EditorSectionMarker>
   );
 }

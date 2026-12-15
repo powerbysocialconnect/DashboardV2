@@ -3,6 +3,7 @@ import type { PageSection } from "@/types/database";
 import { generateSectionId } from "@/lib/pages/schemas";
 import { readTitle } from "@/lib/pages/titlePart";
 import type { PartDef } from "./types";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 import { cleanLook } from "./look";
 
 export const titlePart: PartDef = {
@@ -37,6 +38,8 @@ export const titlePart: PartDef = {
     };
     const look = cleanLook(raw.look);
     if (look) out.look = look;
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

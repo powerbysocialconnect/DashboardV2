@@ -2,6 +2,7 @@ import { Type } from "lucide-react";
 import type { PageSection } from "@/types/database";
 import { plainTextToTiptapDoc } from "@/lib/pages/richText";
 import type { PartDef } from "./types";
+import { cleanTextStyle } from "@/lib/pages/style/textStyle";
 import { cleanLook, cleanText } from "./look";
 
 export const textPart: PartDef = {
@@ -19,6 +20,8 @@ export const textPart: PartDef = {
     const out: Record<string, unknown> = { id: raw.id, type: "text", content, content_doc: doc };
     const look = cleanLook(raw.look);
     if (look) out.look = look;
+    const textStyle = cleanTextStyle(raw.text_style);
+    if (textStyle) out.text_style = textStyle;
     return out as unknown as PageSection;
   },
 };

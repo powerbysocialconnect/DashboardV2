@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   BUTTON_TOKEN_AUTO,
   BUTTON_TOKENS,
+  buttonLookOf,
   MAIN_LOOK,
   buttonColourProps,
   buttonColourStyle,
@@ -129,4 +130,36 @@ test("Auto swatches and the readability check use the real colours of each theme
   const core = getAllThemes().find((t) => t.code === "core")!;
   assert.match(String(core.editableTokens?.find((t: any) => t.key === "button2Fill")?.helpText), /no second-style buttons/);
   assert.match(String(portfolio.editableTokens?.find((t: any) => t.key === "button2Fill")?.helpText), /header button/);
+});
+
+test("button colours never decide a colour set's selected state, and undo still restores them", async () => {
+  const { isColorSetSelected, canUndoColorSet } = await import("../lib/themes/colorSets");
+  const core = getAllThemes().find((t) => t.code === "core")!;
+  const tokens = core.editableTokens ?? [];
+  const set = { name: "x", background: "#ffffff", surface: "#eeeeee", text: "#111111", accent: "#cc0000", accentText: "#ffffff" } as any;
+  const applied = colorSetValues(set, tokens);
+  const withCustomButtons = { ...applied, buttonFill: "#0044cc", button2Text: "#00aa00" };
+  assert.equal(isColorSetSelected(set, tokens, withCustomButtons), true);
+  assert.equal(canUndoColorSet(applied, tokens, withCustomButtons), true);
+  assert.equal(isColorSetSelected(set, tokens, { ...withCustomButtons, accent: "#123456" }), false);
+  // Undo data still carries the owner's button colours.
+  const { readFileSync } = await import("node:fs");
+  const picker = readFileSync("components/theme-editor/ColorSetPicker.tsx", "utf8");
+  assert.ok(/previous\[key\] = String\(values\[key\]/.test(picker));
+  assert.ok(applied.buttonFill !== undefined, "a set resets button colours, so previous must hold them");
+});
+
+test("Second button fields only show in themes that have second-style buttons", async () => {
+  const { themeHasSecondButtons } = await import("../lib/themes/buttonColours");
+  const { readFileSync } = await import("node:fs");
+  const core = getAllThemes().find((t) => t.code === "core")!;
+  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  assert.equal(themeHasSecondButtons(core.buttonLooks), false);
+  assert.equal(themeHasSecondButtons(portfolio.buttonLooks), true);
+  const src = readFileSync("components/theme-editor/ThemeFieldEditor.tsx", "utf8");
+  assert.ok(src.includes("hasSecond &&"));
+});
+
+test("the default Main button hint is true for every theme", () => {
+  assert.equal(buttonLookOf(undefined, "main").hint, "Buttons in the page sections. Some theme buttons keep their own colour.");
 });

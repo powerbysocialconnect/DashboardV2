@@ -186,7 +186,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               <Link
                 href={resolvedLink}
                 className={cn("inline-block px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-sm font-semibold transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+                style={bc.style}
               >
                 <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
@@ -240,7 +240,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
                 <Link
                   href={resolvedLink}
                   className={cn("inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+                  style={bc.style}
                 >
                   <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
                 </Link>
@@ -293,7 +293,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               <Link
                 href={resolvedLink}
                 className={cn("inline-flex min-h-[44px] items-center px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+                style={bc.style}
               >
                 <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
@@ -322,7 +322,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               href={resolvedLink}
               data-pc-button
               className={cn("inline-flex items-center justify-center min-h-[44px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+              style={bc.style}
             >
               <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
             </Link>
@@ -355,7 +355,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             <Link
               href={resolvedLink}
               className={cn("inline-flex min-h-[44px] items-center px-8 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+              style={bc.style}
             >
               <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
             </Link>
@@ -438,7 +438,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             <Link
               href={resolvedLink}
               className={cn("inline-flex min-h-[44px] items-center px-8 py-4 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-85", bc.className)}
-            style={bc.style}
+              style={bc.style}
             >
               <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
             </Link>

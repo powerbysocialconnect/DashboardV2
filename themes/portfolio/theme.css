@@ -262,7 +262,7 @@
  [data-pc-theme="portfolio"] .pf .exp-row{grid-template-columns:150px 1fr 1fr}
  [data-pc-theme="portfolio"] .pf .svc-row{grid-template-columns:1fr 1fr}[data-pc-theme="portfolio"] .pf .svc-row .svc-tags{grid-column:1/-1;text-align:left}
 }
-@media (max-width:800px){[data-pc-theme="portfolio"] .pf .nav{gap:10px}[data-pc-theme="portfolio"] .pf .brand{max-width:124px}[data-pc-theme="portfolio"] .pf .header-cta{zoom:.78}}
+/* Below 960px the header switches to the round menu button (Header.tsx sets data-compact), so the nav never gets squeezed. */
 
 @media (max-width:720px){
  [data-pc-theme="portfolio"] .pf{--frame:7px;--pad:21px;--name-max:62}

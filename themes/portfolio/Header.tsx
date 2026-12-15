@@ -57,31 +57,52 @@ export default function PortfolioHeader({
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
 
-  // When the links do not fit the row (any width, any link or website name), show the menu button instead.
+  // Below 960px, or when the links do not fit the row (any width, any link or website name), show the menu button instead.
+  const checkRef = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return;
     const check = () => {
-      // Measure the full row first; the header only stays compact while the row overflows.
+      // Measure the full row first; the header only stays compact while the row overflows or collides.
       el.setAttribute("data-compact", "false");
       const overflow = el.scrollWidth > el.clientWidth + 1;
-      // Phones hide the row by CSS, so a hidden row also needs the menu button.
-      const row = el.querySelector(".nav");
+      // A long website name does not overflow the grid; it runs over the nav. Measure the text edge instead.
+      const row = el.querySelector(".nav") as HTMLElement | null;
       const rowHidden = row ? getComputedStyle(row).display === "none" : false;
-      const isCompact = overflow || rowHidden;
+      let collides = false;
+      const brandName = el.querySelector(".brand-name");
+      const cta = el.querySelector(".header-cta");
+      if (row && !rowHidden && brandName) {
+        const range = document.createRange();
+        range.selectNodeContents(brandName);
+        const navBox = row.getBoundingClientRect();
+        if (range.getBoundingClientRect().right + 24 > navBox.left) collides = true;
+        if (cta && cta.getBoundingClientRect().width > 0 && navBox.right + 24 > cta.getBoundingClientRect().left) collides = true;
+      }
+      // Tablets and small laptops below 960px always use the menu, so the nav never gets squeezed.
+      const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 959px)").matches;
+      const isCompact = overflow || rowHidden || collides || narrow;
       el.setAttribute("data-compact", isCompact ? "true" : "false");
       setCompact(isCompact);
     };
+    checkRef.current = check;
     check();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
     ro?.observe(el);
     Array.from(el.children).forEach((child) => ro?.observe(child));
+    window.addEventListener("resize", check);
     document.fonts?.addEventListener?.("loadingdone", check);
     return () => {
       ro?.disconnect();
+      window.removeEventListener("resize", check);
       document.fonts?.removeEventListener?.("loadingdone", check);
     };
   }, []);
+
+  // A changed website name or link label does not resize the header, so re-check after every render.
+  useLayoutEffect(() => {
+    checkRef.current();
+  });
 
   // Leaving compact mode while the menu is open would leave it open with no button to close it.
   useEffect(() => {

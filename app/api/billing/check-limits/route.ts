@@ -28,8 +28,19 @@ export async function GET(request: NextRequest) {
       .eq("id", storeId)
       .single();
 
-    if (!store || store.owner_id !== user.id) {
+    if (!store) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (store.owner_id !== user.id) {
+      // Platform admins editing a client's store see the same limits (read only).
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!profile?.is_admin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     const productLimit = await checkProductLimit(

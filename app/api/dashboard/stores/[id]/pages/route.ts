@@ -5,6 +5,7 @@ import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
 import { checkPageLimit, createOwnerPage, listOwnerPages } from "@/lib/stores/ownerPages";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -127,6 +128,14 @@ export async function POST(
       revalidatePath(`/store/${store.subdomain}`);
       revalidatePath(`/store/${store.subdomain}/${result.page.slug}`);
     }
+
+    await noteNonOwnerSave({
+      userId: access.user.id,
+      store,
+      area: "Pages",
+      detail: `Created "${result.page.title ?? result.page.slug}"`,
+      admin,
+    });
 
     return NextResponse.json({ page: result.page }, { status: 201 });
   } catch (err: any) {

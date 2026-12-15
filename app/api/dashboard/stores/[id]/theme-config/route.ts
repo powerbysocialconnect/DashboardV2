@@ -46,7 +46,7 @@ export async function PUT(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Saved design changes" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -75,11 +75,13 @@ export async function PUT(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      themeCode: result.themeCode,
-      sectionOrder: result.sectionOrder,
-    });
+    return access.logSaved(
+      NextResponse.json({
+        success: true,
+        themeCode: result.themeCode,
+        sectionOrder: result.sectionOrder,
+      })
+    );
   } catch (err: unknown) {
     console.error("[dashboard/theme-config PUT]", err);
     return NextResponse.json(

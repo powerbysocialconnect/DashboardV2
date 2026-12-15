@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,8 @@ export default function DomainPage() {
       const { data: storeData } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
+        .order("created_at", { ascending: false })
         .limit(1)
         .single();
 
@@ -221,7 +223,7 @@ export default function DomainPage() {
       const res = await fetch("/api/dashboard/store/subdomain", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subdomain: subdomainValue }),
+        body: JSON.stringify({ subdomain: subdomainValue, storeId: store.id }),
       });
       const data = await res.json();
       if (!res.ok) {

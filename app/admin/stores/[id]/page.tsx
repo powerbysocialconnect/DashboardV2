@@ -55,7 +55,20 @@ import { publishStore, disableStore, enableStore } from "@/lib/stores/publishSto
 import { PLANS, UNIQUE_PLANS } from "@/lib/billing/plans";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
-import { logStoreAction, getStoreActions } from "@/lib/admin/logStoreAction";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
+
+/** History rows come from the server: the database does not let the browser read them. */
+async function loadStoreActions(storeId: string): Promise<unknown[]> {
+  try {
+    const res = await fetch(`/api/admin/stores/${storeId}/actions`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.actions) ? data.actions : [];
+  } catch {
+    return [];
+  }
+}
+import { AdminEditStoreButton } from "@/components/admin/AdminEditStoreButton";
 import {
   Select,
   SelectContent,
@@ -273,7 +286,7 @@ export default function StoreDetailPage() {
       setLogoUrl((storeData as unknown as Store).logo_url || "");
       setCustomStorefrontUrl((storeData as unknown as Store).custom_storefront_url || "");
 
-      const actions = await getStoreActions(supabase, storeId);
+      const actions = await loadStoreActions(storeId);
       setAdminActions(actions as typeof adminActions);
     } catch (err: any) {
       setError(err?.message || "Failed to load store");
@@ -773,7 +786,8 @@ export default function StoreDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="default" size="sm" asChild>
+          <AdminEditStoreButton storeId={store.id} />
+          <Button variant="outline" size="sm" asChild>
             <Link href={`/admin/stores/${storeId}/pages`}>
               <FileText className="mr-2 h-4 w-4" />
               Manage Pages
@@ -1679,7 +1693,7 @@ export default function StoreDetailPage() {
               storeId={store.id}
               subdomain={store.subdomain}
               onChanged={() => {
-                void getStoreActions(supabase, store.id).then((actions) => setAdminActions(actions as typeof adminActions));
+                void loadStoreActions(store.id).then((actions) => setAdminActions(actions as typeof adminActions));
               }}
             />
             {/* Publish / Unpublish */}
@@ -2069,7 +2083,9 @@ export default function StoreDetailPage() {
                           </p>
                           {action.details && (
                             <p className="mt-1 truncate text-xs text-muted-foreground">
-                              {JSON.stringify(action.details)}
+                              {typeof (action.details as Record<string, unknown>).what === "string"
+                                ? String((action.details as Record<string, unknown>).what)
+                                : JSON.stringify(action.details)}
                             </p>
                           )}
                         </div>

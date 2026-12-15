@@ -1,6 +1,15 @@
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { savedResponseLogger } from "@/lib/admin/editStoreServer";
 
-export async function assertStoreOwnerOrAdmin(storeId: string) {
+/**
+ * logAs: pass on saves, and return the final response through access.logSaved(...).
+ * When an admin saves on a store they do not own, one line goes to that store's
+ * History tab, only if the response is a success.
+ */
+export async function assertStoreOwnerOrAdmin(
+  storeId: string,
+  logAs?: { area: string; detail?: string }
+) {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -34,5 +43,7 @@ export async function assertStoreOwnerOrAdmin(storeId: string) {
     return { error: "Store is in trash", status: 403 } as const;
   }
 
-  return { user, admin, isAdmin, store } as const;
+  const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });
+
+  return { user, admin, isAdmin, store, logSaved } as const;
 }

@@ -57,7 +57,7 @@ export async function POST(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Menus", detail: "Created a menu" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -97,7 +97,7 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ success: true, menu: res.menu }, { status: 201 });
+    return access.logSaved(NextResponse.json({ success: true, menu: res.menu }, { status: 201 }));
   } catch (err: unknown) {
     console.error("[dashboard/menus POST]", err);
     return NextResponse.json(

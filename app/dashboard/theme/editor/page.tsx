@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -33,7 +34,7 @@ export default function MerchantThemeEditorPage() {
       const { data: storeData } = await supabase
         .from("stores")
         .select("id, name, current_plan_name")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
 import { normalizePageSlug, ownerPageContentPatch } from "@/lib/stores/ownerPages";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -28,7 +29,7 @@ async function assertStoreAccess(storeId: string) {
     return { error: "Forbidden", status: 403 } as const;
   }
 
-  return { admin, store } as const;
+  return { admin, store, userId: user.id } as const;
 }
 
 export async function GET(
@@ -140,6 +141,8 @@ export async function PATCH(
       revalidatePath(`/store/${store.subdomain}/${updated.slug}`);
     }
 
+    await noteNonOwnerSave({ userId: access.userId, store, area: "Pages", detail: `Edited "${updated.title}"`, admin });
+
     return NextResponse.json({ page: updated });
   } catch (err: any) {
     return NextResponse.json(
@@ -179,6 +182,8 @@ export async function DELETE(
     if (store.subdomain) {
       revalidatePath(`/store/${store.subdomain}`);
     }
+
+    await noteNonOwnerSave({ userId: access.userId, store, area: "Pages", detail: `Deleted /${deleted.slug}`, admin });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

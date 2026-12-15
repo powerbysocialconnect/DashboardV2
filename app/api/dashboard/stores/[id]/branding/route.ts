@@ -12,6 +12,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import {
   SOCIAL_PLATFORMS,
   normaliseSocialUrl,
@@ -465,6 +466,7 @@ export async function PUT(
       revalidatePath(`/store/${store.subdomain}`);
     }
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Branding", detail: "Saved logo, images or colours", admin });
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("[dashboard/branding PUT]", err);

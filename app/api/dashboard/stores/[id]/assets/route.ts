@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { uploadStoreAsset } from "@/lib/admin/storeOps/assets";
 import { getThemeByCode } from "@/lib/themes/registry";
@@ -67,6 +68,7 @@ export async function POST(
       skipFieldAllowlist: true,
     });
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Images", detail: "Uploaded a logo or brand image", admin });
     return NextResponse.json(result);
   } catch (err: any) {
     console.error("[dashboard/assets POST]", err);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,7 +78,7 @@ export default function ThemePage() {
       const { data: storeData } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -144,13 +145,14 @@ export default function ThemePage() {
   };
 
   const handleSelectTheme = async (themeCode: string) => {
+    if (!store) return;
     setSavingCode(themeCode);
     setStatusMessage(null);
     try {
       const res = await fetch("/api/dashboard/store/theme", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ themeCode }),
+        body: JSON.stringify({ themeCode, storeId: store.id }),
       });
       const data = await res.json();
       if (!res.ok) {

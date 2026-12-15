@@ -2,8 +2,16 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
-import { createClient } from "@/lib/supabase/client";
+import { AdminEditStoreButton } from "@/components/admin/AdminEditStoreButton";
+import {
+  SITE_TYPE_FILTERS,
+  SITE_TYPE_LABELS,
+  customHostedRows,
+  parseSiteTypeFilter,
+  type CustomHostedRow,
+  type SiteType,
+  type SiteTypeFilter,
+} from "@/lib/admin/sitesList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,8 +53,12 @@ import {
 import { getEffectiveState } from "@/lib/stores/storeState";
 import { toast } from "sonner";
 
+const HOSTED_CACHE_KEY = "pc_admin_hosted_sites_v1";
+const HOSTED_CACHE_MS = 5 * 60 * 1000;
+
 interface StoreRow {
   id: string;
+  type: Exclude<SiteType, "custom">;
   name: string;
   subdomain: string;
   status: StoreStatus;
@@ -88,167 +100,101 @@ export default function AdminStoresPage() {
   const [disableReason, setDisableReason] = useState("admin");
   const [disableNote, setDisableNote] = useState("");
   const [toggling, setToggling] = useState(false);
-  const supabase = createClient();
+  const [typeFilter, setTypeFilter] = useState<SiteTypeFilter>("all");
+  const [listError, setListError] = useState<string | null>(null);
+  const [hosted, setHosted] = useState<CustomHostedRow[] | null>(null);
+  const [hostedLoading, setHostedLoading] = useState(false);
+  const [hostedError, setHostedError] = useState<string | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const fetchStores = useCallback(async () => {
     setLoading(true);
+    setListError(null);
     try {
-      let matchedIds: string[] | null = null;
-      if (search.trim()) {
-        const findRes = await fetch(
-          `/api/admin/stores/find?q=${encodeURIComponent(search.trim())}&limit=50`
-        );
-        if (!findRes.ok) {
-          setStores([]);
-          setTotalCount(0);
-          setLoading(false);
-          return;
-        }
-        const findData = await findRes.json();
-        matchedIds = (findData.stores || []).map((s: any) => s.id);
-      }
-
-      if (matchedIds && matchedIds.length === 0) {
+      if (typeFilter === "custom") {
         setStores([]);
         setTotalCount(0);
-        setLoading(false);
         return;
       }
-
-      let query = supabase
-        .from("stores")
-        .select(
-          "id, name, subdomain, status, access_mode, public_status, is_disabled, billing_status, grace_ends_at, created_at, owner_id",
-          { count: "exact" }
-        )
-        .order("created_at", { ascending: false })
-        .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-
-      if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter);
-      }
-
-      if (matchedIds) {
-        query = query.in("id", matchedIds);
-      }
-
-      const { data, count, error } = await query;
-      if (error) {
-        console.error("Store query error:", error);
-        throw error;
-      }
-
-      // Collect all owner IDs from stores
-      const ownerIds = (data || [])
-        .map((row: any) => row.owner_id)
-        .filter(Boolean);
-
-      // Fetch profiles for all owners separately (bypasses RLS issues with joins)
-      let profileMap: Record<string, any> = {};
-      if (ownerIds.length > 0) {
-        const { data: profileData } = await supabase
-          .from("profiles")
-          .select("id, email, full_name, subscription_plan, subscription_status")
-          .in("id", ownerIds);
-
-        if (profileData) {
-          profileData.forEach((p: any) => {
-            profileMap[p.id] = p;
-          });
-        }
-      }
-
-      // Also check subscription_events for latest plan info
-      let latestEventsByOwner: Record<string, string> = {};
-      if (ownerIds.length > 0) {
-        const { data: eventData } = await supabase
-          .from("subscription_events")
-          .select("user_id, plan_name, created_at")
-          .in("user_id", ownerIds)
-          .order("created_at", { ascending: false });
-
-        if (eventData) {
-          eventData.forEach((evt: any) => {
-            if (!latestEventsByOwner[evt.user_id]) {
-              latestEventsByOwner[evt.user_id] = evt.plan_name;
-            }
-          });
-        }
-      }
-
-      // Fetch custom domain status for displayed stores
-      const storeIds = (data || []).map((row: any) => row.id).filter(Boolean);
-      const domainMap: Record<string, { domain: string; verification_status: string; ssl_status: string }> = {};
-      if (storeIds.length > 0) {
-        const { data: domainRows } = await supabase
-          .from("store_domains")
-          .select("store_id, domain, is_primary, verification_status, ssl_status")
-          .in("store_id", storeIds)
-          .neq("verification_status", "removed")
-          .order("is_primary", { ascending: false });
-
-        for (const d of domainRows || []) {
-          if (!domainMap[d.store_id]) {
-            domainMap[d.store_id] = {
-              domain: d.domain,
-              verification_status: d.verification_status,
-              ssl_status: d.ssl_status,
-            };
-          }
-        }
-      }
-
-      const rows: StoreRow[] = (data || []).map((row: any) => {
-        const profile = profileMap[row.owner_id] || null;
-        
-        const resolvedPlan = resolveStorePlan(row);
-        const planName = resolvedPlan.plan?.displayName ?? "No plan";
-
-        return {
-          id: row.id as string,
-          name: row.name as string,
-          subdomain: row.subdomain as string,
-          status: row.status as StoreStatus,
-          access_mode: row.access_mode ?? null,
-          public_status: row.public_status ?? null,
-          is_disabled: row.is_disabled ?? false,
-          billing_status: row.billing_status ?? null,
-          grace_ends_at: row.grace_ends_at ?? null,
-          created_at: row.created_at as string,
-          owner: profile ? { email: profile.email, full_name: profile.full_name, subscription_plan: profile.subscription_plan } : null,
-          billing: { 
-            plan_name: planName,
-            subscription_plan: profile?.subscription_plan || null
-          },
-          domainStatus: domainMap[row.id] || null,
-        };
+      const params = new URLSearchParams({
+        type: typeFilter,
+        status: statusFilter,
+        page: String(page),
       });
+      if (search.trim()) params.set("q", search.trim());
+      const res = await fetch(`/api/admin/sites?${params.toString()}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not load sites.");
 
+      const rows: StoreRow[] = (data.rows || []).map((row: any) => ({
+        ...row,
+        billing: { plan_name: row.planName ?? "No plan", subscription_plan: null },
+      }));
       setStores(rows);
-      setTotalCount(count || 0);
-    } catch (err) {
-      console.error("Failed to fetch stores:", err);
+      setTotalCount(data.total || 0);
+    } catch (err: any) {
+      console.error("Failed to fetch sites:", err);
+      setStores([]);
+      setTotalCount(0);
+      setListError(err?.message || "Could not load sites.");
     } finally {
       setLoading(false);
     }
-  }, [supabase, page, statusFilter, search]);
+  }, [page, statusFilter, search, typeFilter]);
+
+  // Custom hosted sites: reuse the existing hosting list (/api/admin/websites),
+  // fetched once and kept for a few minutes so this page adds no extra hosting calls.
+  const fetchHosted = useCallback(async () => {
+    setHostedLoading(true);
+    setHostedError(null);
+    try {
+      const cached = typeof window !== "undefined" ? sessionStorage.getItem(HOSTED_CACHE_KEY) : null;
+      if (cached) {
+        const parsed = JSON.parse(cached) as { at: number; rows: CustomHostedRow[] };
+        if (Date.now() - parsed.at < HOSTED_CACHE_MS) {
+          setHosted(parsed.rows);
+          return;
+        }
+      }
+      const res = await fetch("/api/admin/websites");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "The hosting list could not be loaded.");
+      const rows = customHostedRows(data.websites);
+      setHosted(rows);
+      sessionStorage.setItem(HOSTED_CACHE_KEY, JSON.stringify({ at: Date.now(), rows }));
+    } catch (err: any) {
+      setHosted([]);
+      setHostedError(err?.message || "The hosting list could not be loaded.");
+    } finally {
+      setHostedLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchStores();
   }, [fetchStores]);
 
+  const showHosted = typeFilter === "all" || typeFilter === "custom";
+  useEffect(() => {
+    if (showHosted && hosted === null && !hostedLoading) fetchHosted();
+  }, [showHosted, hosted, hostedLoading, fetchHosted]);
+
   useEffect(() => {
     setPage(0);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, typeFilter]);
+
+  const q = search.trim().toLowerCase();
+  const visibleHosted = (hosted || []).filter(
+    (h) => !q || h.name.toLowerCase().includes(q) || (h.host || "").toLowerCase().includes(q)
+  );
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Stores</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Sites</h1>
         <p className="text-muted-foreground">
-          Manage all stores on the platform
+          Every store, website and custom hosted site on the platform
         </p>
       </div>
 
@@ -259,7 +205,8 @@ export default function AdminStoresPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by name, subdomain, domain, or owner email..."
+                placeholder="Search by name, address, domain or owner email"
+                aria-label="Search sites"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -268,8 +215,24 @@ export default function AdminStoresPage() {
                 className="pl-9"
               />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
+            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(parseSiteTypeFilter(v))}>
+              <SelectTrigger className="w-full sm:w-[180px]" aria-label="Filter by type">
+                <SelectValue placeholder="Filter by type" />
+              </SelectTrigger>
+              <SelectContent>
+                {SITE_TYPE_FILTERS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              disabled={typeFilter === "custom"}
+            >
+              <SelectTrigger className="w-full sm:w-[200px]" aria-label="Filter by status">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -285,11 +248,17 @@ export default function AdminStoresPage() {
       </Card>
 
       {/* Table */}
+      {typeFilter !== "custom" && (
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">
-              {totalCount} store{totalCount !== 1 ? "s" : ""}
+              {totalCount}{" "}
+              {typeFilter === "store"
+                ? `store${totalCount !== 1 ? "s" : ""}`
+                : typeFilter === "website"
+                ? `website${totalCount !== 1 ? "s" : ""}`
+                : `store${totalCount !== 1 ? "s" : ""} and websites`}
             </CardTitle>
             <Badge variant="outline">
               Page {page + 1} of {totalPages}
@@ -303,10 +272,17 @@ export default function AdminStoresPage() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
+          ) : listError ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+              <p className="text-sm text-muted-foreground">{listError}</p>
+              <Button variant="outline" size="sm" onClick={() => fetchStores()}>
+                Try again
+              </Button>
+            </div>
           ) : stores.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg font-medium text-muted-foreground">
-                No stores found
+                No sites found
               </p>
               <p className="text-sm text-muted-foreground">
                 Try adjusting your search or filter criteria
@@ -318,12 +294,13 @@ export default function AdminStoresPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Store Name</TableHead>
-                      <TableHead>Subdomain</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Address</TableHead>
                       <TableHead>Owner</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Plan</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden 2xl:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -337,10 +314,18 @@ export default function AdminStoresPage() {
                           >
                             {store.name}
                           </Link>
+                          <div className="mt-2 sm:hidden">
+                            <AdminEditStoreButton storeId={store.id} label="Edit" size="sm" />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={store.type === "website" ? "secondary" : "outline"}>
+                            {SITE_TYPE_LABELS[store.type]}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1.5">
-                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                            <code className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-xs">
                               {store.subdomain}
                             </code>
                             {store.domainStatus && (
@@ -408,15 +393,23 @@ export default function AdminStoresPage() {
                             {store.billing?.plan_name || "No plan"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground 2xl:table-cell">
                           {new Date(store.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="inline-flex items-center gap-1">
-                            <Button variant="ghost" size="sm" asChild>
-                              <Link href={`/admin/stores/${store.id}`}>
-                                <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                                View
+                            <AdminEditStoreButton
+                              storeId={store.id}
+                              label="Edit"
+                              size="sm"
+                            />
+                            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                              <Link
+                                href={`/admin/stores/${store.id}`}
+                                aria-label={`View ${store.name} details`}
+                                title="View details"
+                              >
+                                <ExternalLink className="h-4 w-4" />
                               </Link>
                             </Button>
                             <DropdownMenu>
@@ -522,6 +515,104 @@ export default function AdminStoresPage() {
           )}
         </CardContent>
       </Card>
+      )}
+
+      {showHosted && (
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">Custom hosted sites</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Sites we host that are not linked to a store. Open them to check them; changes are made in their own code.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/admin/websites">Hosting details</Link>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {hostedLoading && hosted === null ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : hostedError ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                <p className="text-sm text-muted-foreground">
+                  We could not load the hosting list. Custom hosted sites will show here once it loads.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    sessionStorage.removeItem(HOSTED_CACHE_KEY);
+                    fetchHosted();
+                  }}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : visibleHosted.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                {q ? "No custom hosted sites match your search." : "No custom hosted sites right now."}
+              </p>
+            ) : (
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Address</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Updated</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleHosted.map((site) => (
+                      <TableRow key={site.projectId}>
+                        <TableCell className="font-medium">{site.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{SITE_TYPE_LABELS.custom}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {site.host ? (
+                            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{site.host}</code>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">No address yet</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={site.isPaused ? "secondary" : "outline"}>
+                            {site.isPaused ? "Paused" : "Online"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {site.updatedAt ? new Date(site.updatedAt).toLocaleDateString() : "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {site.url ? (
+                            <Button variant="ghost" size="sm" asChild>
+                              <a href={site.url} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                                Open
+                              </a>
+                            </Button>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={Boolean(toggleTarget)} onOpenChange={(open) => !open && setToggleTarget(null)}>
         <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">

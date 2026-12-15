@@ -17,7 +17,7 @@ export async function PUT(
 ) {
   const { id: storeId, menuId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Menus", detail: "Edited a menu" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -52,7 +52,7 @@ export async function PUT(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json({ success: true, result: res.result });
+    return access.logSaved(NextResponse.json({ success: true, result: res.result }));
   } catch (err: unknown) {
     console.error("[dashboard/menus PUT]", err);
     return NextResponse.json(
@@ -72,7 +72,7 @@ export async function DELETE(
 ) {
   const { id: storeId, menuId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Menus", detail: "Deleted a menu" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -86,7 +86,7 @@ export async function DELETE(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json({ success: true });
+    return access.logSaved(NextResponse.json({ success: true }));
   } catch (err: unknown) {
     console.error("[dashboard/menus DELETE]", err);
     return NextResponse.json(

@@ -13,7 +13,7 @@ export async function POST(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Published design changes" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -55,12 +55,14 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      themeCode: result.themeCode,
-      sectionOrder: result.sectionOrder,
-      publishedAt: result.publishedAt,
-    });
+    return access.logSaved(
+      NextResponse.json({
+        success: true,
+        themeCode: result.themeCode,
+        sectionOrder: result.sectionOrder,
+        publishedAt: result.publishedAt,
+      })
+    );
   } catch (err: unknown) {
     console.error("[dashboard/theme-config/publish POST]", err);
     return NextResponse.json(

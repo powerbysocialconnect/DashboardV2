@@ -13,7 +13,7 @@ export async function POST(
 ) {
   const { id: storeId, importId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Import", detail: "Published an import" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -27,7 +27,7 @@ export async function POST(
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }
 
-    return NextResponse.json(res);
+    return access.logSaved(NextResponse.json(res));
   } catch (err: unknown) {
     console.error("[dashboard/imports/publish POST]", err);
     return NextResponse.json(

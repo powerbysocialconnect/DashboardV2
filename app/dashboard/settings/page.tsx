@@ -1,6 +1,7 @@
 "use client";
 
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -95,7 +96,7 @@ export default function SettingsPage() {
       const { data, error: storeError } = await supabase
         .from("stores")
         .select("id, name, description, currency, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandSettingsCard } from "@/components/dashboard/BrandSettingsCard";
@@ -20,7 +21,7 @@ export default function BrandSettingsPage() {
       const { data } = await supabase
         .from("stores")
         .select("id")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

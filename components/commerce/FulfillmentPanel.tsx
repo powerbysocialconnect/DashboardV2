@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,8 @@ interface FulfillmentPanelProps {
   order: Order;
   apiBasePath: string; // "/api/admin/orders" or "/api/dashboard/orders"
   onUpdated: () => void;
+  /** Show the details without letting this person change them. */
+  viewOnly?: boolean;
 }
 
 const FULFILLMENT_OPTIONS: { value: FulfillmentStatus; label: string }[] = [
@@ -38,10 +40,22 @@ const FULFILLMENT_OPTIONS: { value: FulfillmentStatus; label: string }[] = [
 
 const CARRIER_OPTIONS = SUPPORTED_CARRIERS.map((c) => c.name);
 
+function SavedValue({ label, wide, children }: { label: string; wide?: boolean; children?: ReactNode }) {
+  return (
+    <div className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+      <dt className="font-medium">{label}</dt>
+      <dd className="mt-1 whitespace-pre-line break-words text-muted-foreground [overflow-wrap:anywhere]">
+        {children || "None yet"}
+      </dd>
+    </div>
+  );
+}
+
 export function FulfillmentPanel({
   order,
   apiBasePath,
   onUpdated,
+  viewOnly = false,
 }: FulfillmentPanelProps) {
   const [status, setStatus] = useState<FulfillmentStatus>(
     (order.fulfillment_status as FulfillmentStatus) || "unfulfilled"
@@ -72,7 +86,7 @@ export function FulfillmentPanel({
         throw new Error(data.error || "Failed to update");
       }
 
-      toast.success("Fulfillment updated");
+      toast.success("Fulfilment updated");
       onUpdated();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Update failed");
@@ -81,12 +95,12 @@ export function FulfillmentPanel({
     }
   }
 
-  return (
-    <div className="space-y-4">
+  const header = (
+    <>
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Package className="h-4 w-4" />
-          Fulfillment
+          Fulfilment
         </h3>
         <FulfillmentBadge status={order.fulfillment_status} />
       </div>
@@ -100,10 +114,62 @@ export function FulfillmentPanel({
       )}
 
       <Separator />
+    </>
+  );
+
+  const timestamps = (order.fulfilled_at || order.delivered_at) && (
+    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+      {order.fulfilled_at && (
+        <span className="flex items-center gap-1">
+          <Truck className="h-3 w-3" /> Shipped: {formatDateTime(order.fulfilled_at)}
+        </span>
+      )}
+      {order.delivered_at && (
+        <span className="flex items-center gap-1">
+          <Package className="h-3 w-3" /> Delivered: {formatDateTime(order.delivered_at)}
+        </span>
+      )}
+      {order.refunded_at && (
+        <span className="flex items-center gap-1">
+          Refunded: {formatDateTime(order.refunded_at)}
+        </span>
+      )}
+    </div>
+  );
+
+  if (viewOnly) {
+    return (
+      <div className="space-y-4">
+        {header}
+        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <SavedValue label="Fulfilment Status">
+            {FULFILLMENT_OPTIONS.find((o) => o.value === (order.fulfillment_status || "unfulfilled"))?.label}
+          </SavedValue>
+          <SavedValue label="Shipping Carrier">{order.shipping_carrier}</SavedValue>
+          <SavedValue label="Tracking Number">{order.tracking_number}</SavedValue>
+          <SavedValue label="Tracking URL">
+            {/^https?:\/\//i.test(order.tracking_url || "") ? (
+              <a href={order.tracking_url!} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                {order.tracking_url}
+              </a>
+            ) : (
+              order.tracking_url
+            )}
+          </SavedValue>
+          <SavedValue label="Fulfilment Notes" wide>{order.fulfillment_notes}</SavedValue>
+        </dl>
+        {timestamps}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {header}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Fulfillment Status</Label>
+          <Label>Fulfilment Status</Label>
           <Select value={status} onValueChange={(v) => setStatus(v as FulfillmentStatus)}>
             <SelectTrigger>
               <SelectValue />
@@ -178,7 +244,7 @@ export function FulfillmentPanel({
       </div>
 
       <div className="space-y-2">
-        <Label>Fulfillment Notes</Label>
+        <Label>Fulfilment Notes</Label>
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -187,30 +253,11 @@ export function FulfillmentPanel({
         />
       </div>
 
-      {/* Timestamps */}
-      {(order.fulfilled_at || order.delivered_at) && (
-        <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-          {order.fulfilled_at && (
-            <span className="flex items-center gap-1">
-              <Truck className="h-3 w-3" /> Shipped: {formatDateTime(order.fulfilled_at)}
-            </span>
-          )}
-          {order.delivered_at && (
-            <span className="flex items-center gap-1">
-              <Package className="h-3 w-3" /> Delivered: {formatDateTime(order.delivered_at)}
-            </span>
-          )}
-          {order.refunded_at && (
-            <span className="flex items-center gap-1">
-              Refunded: {formatDateTime(order.refunded_at)}
-            </span>
-          )}
-        </div>
-      )}
+      {timestamps}
 
       <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
         <Save className="mr-2 h-4 w-4" />
-        {saving ? "Saving..." : "Update Fulfillment"}
+        {saving ? "Saving..." : "Update Fulfilment"}
       </Button>
     </div>
   );

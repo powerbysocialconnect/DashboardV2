@@ -1,10 +1,19 @@
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { savedResponseLogger } from "@/lib/admin/editStoreServer";
 
 /**
  * Owner (or admin) check for a store's theme editor API. Trashed stores are
  * blocked for non-admins. Returns an error status, or the user and admin client.
  */
-export async function assertStoreOwnerOrAdmin(storeId: string) {
+/**
+ * logAs: pass on saves, and return the final response through access.logSaved(...).
+ * When an admin saves on a store they do not own, one line goes to that store's
+ * History tab, only if the response is a success.
+ */
+export async function assertStoreOwnerOrAdmin(
+  storeId: string,
+  logAs?: { area: string; detail?: string }
+) {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -38,5 +47,7 @@ export async function assertStoreOwnerOrAdmin(storeId: string) {
     return { error: "Store is in trash", status: 403 } as const;
   }
 
-  return { user, admin, isAdmin } as const;
+  const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });
+
+  return { user, admin, isAdmin, logSaved } as const;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useEffect, useState } from "react";
@@ -75,6 +76,7 @@ const CURRENCIES = [
 type SettingsStore = Store & StoreAccessSettings & { current_plan_name?: string | null };
 
 export default function SettingsPage() {
+  const w = useSiteWords();
   const siteMode = useDashboardSiteMode();
   const supabase = createClient();
   const [store, setStore] = useState<SettingsStore | null>(null);
@@ -103,7 +105,7 @@ export default function SettingsPage() {
 
       if (storeError) {
         console.error("Failed to load store:", storeError);
-        toast.error(storeError.message || "Could not load store settings.");
+        toast.error(storeError.message || `Could not load ${w.site} settings.`);
       }
 
       if (data) {
@@ -122,7 +124,7 @@ export default function SettingsPage() {
 
   async function handleSave() {
     if (!store) {
-      toast.error("Store is not loaded. Refresh the page and try again.");
+      toast.error(`${w.Site} is not loaded. Refresh the page and try again.`);
       return;
     }
     setSaving(true);
@@ -156,7 +158,7 @@ export default function SettingsPage() {
       if (error) throw error;
       if (!updated) {
         toast.error(
-          "Could not save changes. You may not have permission to update this store, or it was removed."
+          `Could not save changes. You may not have permission to update this ${w.site}, or it was removed.`
         );
         return;
       }
@@ -211,7 +213,7 @@ export default function SettingsPage() {
   async function setStoreOffline(offline: boolean) {
     await requestLifecycleAction(offline ? "disable" : "enable");
     updateStoreStatus({ is_disabled: offline, disabled_reason: offline ? "owner_request" : null });
-    toast.success(offline ? "Store taken offline." : "Store re-opened.");
+    toast.success(offline ? `${w.Site} taken offline.` : `${w.Site} re-opened.`);
   }
 
   async function handleStoreLifecycleAction(action: "close" | "restore") {
@@ -223,10 +225,10 @@ export default function SettingsPage() {
           trashed_at: data.trashed_at ?? new Date().toISOString(),
           purge_after: data.purge_after ?? null,
         });
-        toast.success("Store moved to trash. You can restore it within 30 days.");
+        toast.success(`${w.Site} moved to trash. You can restore it within 30 days.`);
       } else {
         updateStoreStatus({ public_status: "active", trashed_at: null, purge_after: null });
-        toast.success("Store restored from trash.");
+        toast.success(`${w.Site} restored from trash.`);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to ${action} store.`);
@@ -251,9 +253,9 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Store details</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{w.Site} details</h1>
           <p className="text-muted-foreground">
-            Your store description, currency, contact details and how customers pay you
+            Your {w.site} description, currency, contact details and how customers pay you
           </p>
         </div>
         <Button
@@ -376,14 +378,14 @@ export default function SettingsPage() {
             General Information
           </CardTitle>
           <CardDescription>
-            Basic information about your store
+            Basic information about your {w.site}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
             <ImageIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Your store name, logo and browser icon are in{" "}
+              Your {w.site} name, logo and browser icon are in{" "}
               <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
                 Brand and logo
               </Link>
@@ -392,7 +394,7 @@ export default function SettingsPage() {
           </p>
 
           <div className="space-y-2">
-            <Label htmlFor="storeDescription">Store Description</Label>
+            <Label htmlFor="storeDescription">{w.Site} description</Label>
             <Textarea
               id="storeDescription"
               value={description}
@@ -400,7 +402,7 @@ export default function SettingsPage() {
                 setDescription(e.target.value);
                 setSaved(false);
               }}
-              placeholder="A brief description of your store and what you sell..."
+              placeholder={siteMode ? "A brief description of your website..." : "A brief description of your store and what you sell..."}
               rows={3}
             />
           </div>
@@ -436,7 +438,7 @@ export default function SettingsPage() {
             <Settings className="h-5 w-5" />
             Footer badge
           </CardTitle>
-          <CardDescription>The small PixeoCommerce credit in your store footer</CardDescription>
+          <CardDescription>The small PixeoCommerce credit in your {w.site} footer</CardDescription>
         </CardHeader>
         <CardContent>
         <div className="rounded-lg border p-3">
@@ -558,14 +560,14 @@ export default function SettingsPage() {
             Danger Zone
           </CardTitle>
           <CardDescription>
-            Irreversible and destructive actions for your store
+            Irreversible and destructive actions for your {w.site}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {store && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
               <div>
-                <p className="text-sm font-medium">Export Store Data</p>
+                <p className="text-sm font-medium">Export {w.site} data</p>
                 <p className="text-xs text-muted-foreground">
                   Download your products or orders as CSV files before closing or migrating.
                 </p>
@@ -590,11 +592,11 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
             <div>
               <p className="text-sm font-medium">
-                {store?.public_status === "trashed" ? "Restore Closed Store" : "Close Store (Move to Trash)"}
+                {store?.public_status === "trashed" ? `Restore closed ${w.site}` : `Close ${w.site} (move to Trash)`}
               </p>
               <p className="text-xs text-muted-foreground">
                 {store?.public_status === "trashed"
-                  ? "Your store is currently closed in Trash. Restore it within 30 days to bring it back."
+                  ? `Your ${w.site} is currently closed in Trash. Restore it within 30 days to bring it back.`
                   : "Closes your storefront with a 30-day restore window before permanent removal."}
               </p>
             </div>
@@ -609,20 +611,20 @@ export default function SettingsPage() {
                 onClick={() => handleStoreLifecycleAction("restore")}
               >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Restore Store
+                Restore {w.site}
               </Button>
             ) : (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
                     <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                    Close Store
+                    Close {w.site}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
-                      Close your store and move it to Trash?
+                      Close your {w.site} and move it to Trash?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                       Your storefront will immediately show as closed (410 Gone). You have 30 days to restore it or export your CSV data before it can be permanently deleted.
@@ -634,7 +636,7 @@ export default function SettingsPage() {
                       onClick={() => handleStoreLifecycleAction("close")}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Yes, Close Store
+                      Yes, close {w.site}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

@@ -1,0 +1,56 @@
+/**
+ * Owner- and visitor-facing words that change between a shop and a website.
+ * WEBSITE_STANDARD.md section 2: a website (site mode) says "website", never "store",
+ * and "visitors", never "shoppers". Shops keep "store". Plan names are not touched.
+ */
+export interface SiteWords {
+  /** "website" or "store" */
+  site: string;
+  /** "Website" or "Store" */
+  Site: string;
+  /** "visitors" or "shoppers" */
+  people: string;
+  /** "Visitors" or "Shoppers" */
+  People: string;
+  /** "Website" or "Online Store" (dashboard menu group) */
+  navGroup: string;
+}
+
+const STORE_WORDS: SiteWords = {
+  site: "store",
+  Site: "Store",
+  people: "shoppers",
+  People: "Shoppers",
+  navGroup: "Online Store",
+};
+
+const WEBSITE_WORDS: SiteWords = {
+  site: "website",
+  Site: "Website",
+  people: "visitors",
+  People: "Visitors",
+  navGroup: "Website",
+};
+
+export function siteWords(isSiteMode: boolean | null | undefined): SiteWords {
+  return isSiteMode ? WEBSITE_WORDS : STORE_WORDS;
+}
+
+/**
+ * Swaps shop words for website words in a saved text (for example onboarding task
+ * titles stored in the database). Shops get the text unchanged.
+ */
+export function siteText(text: string, isSiteMode: boolean | null | undefined): string {
+  if (!isSiteMode || !text) return text;
+  return text
+    .replace(/\bstorefront\b/g, "website")
+    .replace(/\bStorefront\b/g, "Website")
+    .replace(/\bstores\b/g, "websites")
+    .replace(/\bStores\b/g, "Websites")
+    .replace(/\bstore\b/g, "website")
+    .replace(/\bStore\b/g, "Website")
+    .replace(/\bshoppers\b/g, "visitors")
+    .replace(/\bShoppers\b/g, "Visitors")
+    .replace(/\bcustomers\b/g, "visitors")
+    .replace(/\bCustomers\b/g, "Visitors");
+}

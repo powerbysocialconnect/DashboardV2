@@ -1,5 +1,6 @@
 "use client";
 
+import { siteText } from "@/lib/dashboard/siteWords";
 import { CheckCircle2, Circle } from "lucide-react";
 import type { StoreOnboardingTask } from "@/types/database";
 import { getOnboardingProgress } from "@/lib/stores/onboarding";
@@ -61,10 +62,10 @@ export function OnboardingChecklist({
               <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             )}
             <div>
-              <p className="text-sm font-medium">{task.title}</p>
+              <p className="text-sm font-medium">{siteText(task.title, isSiteMode)}</p>
               {task.description && (
                 <p className="text-xs text-muted-foreground">
-                  {task.description}
+                  {siteText(task.description, isSiteMode)}
                 </p>
               )}
             </div>

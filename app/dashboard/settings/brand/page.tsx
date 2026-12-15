@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { createClient } from "@/lib/supabase/client";
@@ -8,6 +9,7 @@ import { BrandSettingsCard } from "@/components/dashboard/BrandSettingsCard";
 import { ui } from "@/components/dashboard/dashboard-shell";
 
 export default function BrandSettingsPage() {
+  const w = useSiteWords();
   const supabase = createClient();
   const [store, setStore] = useState<{ id: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +40,7 @@ export default function BrandSettingsPage() {
       <header>
         <h1 className={ui.heading}>Brand and logo</h1>
         <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-          Your store name, logo, small browser icon and social links. These show on every page of your store, and changes show on your store right away.
+          Your {w.site} name, logo, small browser icon and social links. These show on every page of your {w.site}, and changes show on your {w.site} right away.
         </p>
       </header>
       {loading ? (
@@ -46,7 +48,7 @@ export default function BrandSettingsPage() {
       ) : store ? (
         <BrandSettingsCard storeId={store.id} />
       ) : (
-        <p className={ui.muted}>We could not find your store.</p>
+        <p className={ui.muted}>We could not find your {w.site}.</p>
       )}
     </div>
   );

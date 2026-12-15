@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export default function StorefrontPasswordField({ invalid }: { invalid: boolean }) {
+export default function StorefrontPasswordField({ invalid, label = "Store password" }: { invalid: boolean; label?: string }) {
   const [enhanced, setEnhanced] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -11,7 +11,7 @@ export default function StorefrontPasswordField({ invalid }: { invalid: boolean 
   return (
     <div>
       <label htmlFor="storefront-password" className="mb-2 block text-sm font-medium">
-        Store password
+        {label}
       </label>
       <div className="relative">
         <input

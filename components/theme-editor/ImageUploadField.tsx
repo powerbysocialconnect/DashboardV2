@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,7 @@ export function ImageUploadField({
   compact = false,
   isSample = false,
 }: ImageUploadFieldProps) {
+  const w = useSiteWords();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -108,7 +110,7 @@ export function ImageUploadField({
         setImgError(false);
         onChange(data.url);
         setShowLinkInput(false);
-        toast.success("Picture added. Click Publish changes to put it on your store.", {
+        toast.success(`Picture added. Click Publish changes to put it on your ${w.site}.`, {
           position: "bottom-right",
         });
       } else {

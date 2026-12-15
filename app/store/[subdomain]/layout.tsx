@@ -51,6 +51,7 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
         store={getPasswordPageStore(store)}
         returnTo={sanitizeReturnTo(requestHeaders.get("x-store-pathname"))}
         error={error}
+        isWebsite={access.isSiteMode}
       />
     );
   }
@@ -61,6 +62,7 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
         state={state}
         storeName={store.name}
         publicNoticeCopy={store.public_notice_copy}
+        isWebsite={access.isSiteMode}
       />
     );
   }
@@ -69,7 +71,7 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
     <>
       {ownerPreview && (
         <div className="border-b border-[#E9DFD4] bg-[#FAF7F2] px-4 py-2 text-center text-sm font-medium text-[#18181B]">
-          Preview: store is password protected
+          Preview: {access.isSiteMode ? "website" : "store"} is password protected
         </div>
       )}
       {state === "paused_checkout" && (

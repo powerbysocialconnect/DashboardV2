@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Award, ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { LinkPicker } from "@/components/theme-editor/LinkPicker";
@@ -163,6 +164,7 @@ function LogoRow({
 }
 
 export function LogoStripEditor({ part, onChange, storeId }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   const data = readLogoStrip(part);
   const logos = data.logos.length >= LOGO_STRIP_MIN ? data.logos : [
@@ -259,7 +261,7 @@ export function LogoStripEditor({ part, onChange, storeId }: PartEditorProps) {
             <div className="flex flex-col items-center justify-center py-4 text-center text-[#756D67]">
               <Award className="mb-2 h-5 w-5" aria-hidden="true" />
               <p className="text-sm">Add a logo picture or brand name above to show this strip.</p>
-              <p className="mt-1 text-xs">Hidden on your live store until at least one logo is filled in.</p>
+              <p className="mt-1 text-xs">Hidden on your live {w.site} until at least one logo is filled in.</p>
             </div>
           ) : (
             <div className="text-center">

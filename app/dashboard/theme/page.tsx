@@ -164,7 +164,7 @@ export default function ThemePage() {
         setActiveThemeCode(data.themeCode);
         setStatusMessage({
           type: "success",
-          text: "Theme updated! Your live storefront now uses the new layout.",
+          text: `Theme updated! Your live ${isSiteMode ? "website" : "store"} now uses the new layout.`,
         });
       }
     } catch {
@@ -268,7 +268,7 @@ export default function ThemePage() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Your store name, logo and browser icon are in{" "}
+        Your {isSiteMode ? "website" : "store"} name, logo and browser icon are in{" "}
         <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
           Settings, Brand and logo
         </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -27,6 +28,7 @@ import { itemsToPayload, newDraftItem, type DraftItem, toDraft } from "@/lib/das
 const TYPE_NAME: Record<MenuLinkType, string> = { page: "Page", category: "Category", product: "Product", custom: "Web address" };
 
 export default function NavigationPage() {
+  const w = useSiteWords();
   const supabase = createClient();
   const [storeId, setStoreId] = useState<string | null>(null);
   const [menus, setMenus] = useState<StoreMenu[] | null>(null);
@@ -118,7 +120,7 @@ export default function NavigationPage() {
       toast.error(json.error || "We could not save this menu.");
       return;
     }
-    toast.success("Menu saved. It is live on your store.");
+    toast.success(`Menu saved. It is live on your ${w.site}.`);
     await load(storeId, active.id);
   }
 
@@ -175,7 +177,7 @@ export default function NavigationPage() {
       <header>
         <h1 className={ui.heading}>Menus</h1>
         <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-          The links at the top (Header) and bottom (Footer) of your store. Pick a page, category or product, or paste any web address.
+          The links at the top (Header) and bottom (Footer) of your {w.site}. Pick a page, category or product, or paste any web address.
         </p>
       </header>
 
@@ -189,14 +191,14 @@ export default function NavigationPage() {
             <ListPlus className="h-6 w-6" aria-hidden="true" />
           </span>
           <h2 id="menus-empty" className="mt-4 text-xl font-semibold">
-            {shown.header.length + shown.footer.length > 0 ? "Your store\u2019s links are not in Menus yet" : "You have no menus yet"}
+            {shown.header.length + shown.footer.length > 0 ? `Your ${w.site}\u2019s links are not in Menus yet` : "You have no menus yet"}
           </h2>
           <p className={`mx-auto mt-2 max-w-[52ch] ${ui.muted}`}>
-            The Header menu sits at the top of every page. The Footer menu sits at the bottom. A new menu starts with the pages your store already shows there. Then add more links.
+            The Header menu sits at the top of every page. The Footer menu sits at the bottom. A new menu starts with the pages your {w.site} already shows there. Then add more links.
           </p>
           {(shown.header.length > 0 || shown.footer.length > 0) && (
             <div className="mx-auto mt-6 max-w-[52ch] rounded-lg border border-[#E5E0DA] bg-[#FAF8F6] p-4 text-left" data-testid="menus-bring-in">
-              <p className="text-sm font-semibold">Your store already shows these links</p>
+              <p className="text-sm font-semibold">Your {w.site} already shows these links</p>
               <dl className="mt-2 space-y-1 text-sm text-[#514A45]">
                 {shown.header.length > 0 && (
                   <div>

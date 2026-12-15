@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { AlertTriangle, Check, ChevronDown, Palette } from "lucide-react";
 import type { ResolvedTokens } from "@/components/themes/shared/tokens";
 import { ui } from "@/components/dashboard/dashboard-shell";
@@ -149,6 +150,7 @@ function SwatchRow({
   minRatio: number;
   onPick: (v: SwatchId | undefined) => void;
 }) {
+  const w = useSiteWords();
   const chosen = TEXT_SWATCHES.find((s) => s.id === value);
   const hex = chosen && tokens ? (tokens[chosen.token] as string) : null;
   const ratio = hex && tokens ? contrastRatio(hex, tokens.background) : null;
@@ -183,7 +185,7 @@ function SwatchRow({
       {weak && (
         <p role="status" className="mt-2 flex items-start gap-2 text-sm text-[#8A4B00]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          This colour is hard to read on your store&apos;s background. Pick another one so everyone can read it.
+          This colour is hard to read on your {w.site}&apos;s background. Pick another one so everyone can read it.
         </p>
       )}
     </fieldset>

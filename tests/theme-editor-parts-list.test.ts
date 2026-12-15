@@ -38,7 +38,8 @@ test("logo label says Website logo on a website and Store logo on a store", () =
   assert.match(src, /\{logoLabel\(isWebsite\)\}/);
   assert.doesNotMatch(src, />Store logo</);
   assert.doesNotMatch(src, /Store Logo\n/);
-  assert.match(src, /across the whole \{isWebsite \? "website" : "store"\}/);
+  assert.match(src, /const w = siteWords\(isWebsite\);/);
+  assert.match(src, /across the whole \{w\.site\}/);
 });
 
 test("row controls stay reachable on touch and keyboard", () => {

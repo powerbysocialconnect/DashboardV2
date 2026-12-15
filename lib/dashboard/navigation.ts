@@ -4,6 +4,8 @@
  * Pure data and helpers so the rules can be unit tested without React.
  */
 
+import { siteWords } from "@/lib/dashboard/siteWords";
+
 export type NavIconName =
   | "home"
   | "box"
@@ -77,10 +79,22 @@ export const DASHBOARD_NAV: NavItem[] = [
   },
 ];
 
+/** Labels a website shows instead of the shop wording (WEBSITE_STANDARD.md section 2). */
+const SITE_MODE_LABELS: Record<string, string> = {
+  "Online Store": siteWords(true).navGroup,
+  "Store details": `${siteWords(true).Site} details`,
+};
+
+const siteLabel = (label: string, isSiteMode: boolean) =>
+  (isSiteMode && SITE_MODE_LABELS[label]) || label;
+
 export function getNavTree(isSiteMode = false): NavItem[] {
   return DASHBOARD_NAV.filter((item) => !(isSiteMode && item.commerceOnly)).map((item) => ({
     ...item,
-    children: item.children?.filter((c) => !(isSiteMode && c.commerceOnly) && !(!isSiteMode && c.siteOnly)),
+    label: siteLabel(item.label, isSiteMode),
+    children: item.children
+      ?.filter((c) => !(isSiteMode && c.commerceOnly) && !(!isSiteMode && c.siteOnly))
+      .map((c) => ({ ...c, label: siteLabel(c.label, isSiteMode) })),
   }));
 }
 

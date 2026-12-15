@@ -25,7 +25,7 @@ export async function generateMetadata(props: CollectionPageProps): Promise<Meta
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
-  if (isSiteModeStore(access.store)) return { title: "Store Not Found" };
+  if (isSiteModeStore(access.store)) return { title: "Page Not Found" };
 
   const collectionName = params.collection === "all" ? "Shop All" : params.collection;
   return {

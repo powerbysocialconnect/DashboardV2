@@ -25,7 +25,7 @@ test("failed load renders only the error panel before the editor body", () => {
 });
 
 test("the error copy is the plain server-failure message and no raw server text is toasted", () => {
-  assert.match(src, /We couldn&apos;t load your store\. Please try again\./);
+  assert.match(src, /We couldn&apos;t load your \{w\.site\}\. Please try again\./);
   assert.doesNotMatch(src, /toast\.error\(errData\.error/);
   assert.doesNotMatch(src, /Check your connection, then try again/);
 });

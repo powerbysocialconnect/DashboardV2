@@ -88,7 +88,7 @@ export async function addPageToMenu(
   place: MenuPlace,
   page: { id: string; title: string }
 ): Promise<{ ok: boolean; via: "menus"; already?: boolean; error?: string }> {
-  const couldNot = "We could not add it to the menu, and nothing on your store was changed. Please try again.";
+  const couldNot = "We could not add it to the menu, and nothing was changed. Please try again.";
   const readError = async (res: Response) => ((await res.json().catch(() => ({})))?.error as string | undefined) || couldNot;
 
   let menus = await fetchMenus(storeId);

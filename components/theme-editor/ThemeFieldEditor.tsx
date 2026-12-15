@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -893,6 +894,7 @@ export function SectionFieldGroup({
   /** Active theme code, used to scope sample-word hints and overrides. */
   themeCode?: string;
 }) {
+  const w = useSiteWords();
   const showToggle = section.supportsToggle !== false;
   const isEnabled =
     values.enabled !== undefined
@@ -1137,7 +1139,7 @@ export function SectionFieldGroup({
       <div className={showToggle && !isEnabled ? "opacity-40 pointer-events-none" : ""}>
         {hasStoreNameField && (
           <p className="mb-4 text-[11px] text-muted-foreground" data-testid="editor-store-name-link">
-            Your store name is set in{" "}
+            Your {w.site} name is set in{" "}
             <a href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
               Brand and logo
             </a>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -73,6 +74,7 @@ function DomainStatus({ domain }: { domain: StoreDomainRow }) {
 }
 
 export default function DomainPage() {
+  const w = useSiteWords();
   const supabase = createClient();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
@@ -426,7 +428,7 @@ export default function DomainPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Domain Management</h1>
         <p className="text-muted-foreground">
-          Manage your store&apos;s subdomain and connect a custom domain
+          Manage your {w.site}&apos;s subdomain and connect a custom domain
         </p>
       </div>
 
@@ -481,7 +483,7 @@ export default function DomainPage() {
                     }}
                     onBlur={() => checkSubdomainAvailability(subdomainValue)}
                     className="border-0"
-                    placeholder="my-store"
+                    placeholder={`my-${w.site}`}
                   />
                   <span className="shrink-0 pr-3 text-sm text-muted-foreground">
                     .pixeocommerce.com
@@ -554,7 +556,7 @@ export default function DomainPage() {
                 Custom Domain
               </CardTitle>
               <CardDescription>
-                Serve your store on your own domain (e.g. www.yourbrand.com)
+                Serve your {w.site} on your own domain (e.g. www.yourbrand.com)
               </CardDescription>
             </div>
             {liveDomain && (

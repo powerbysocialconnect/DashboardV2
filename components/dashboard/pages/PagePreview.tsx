@@ -1,5 +1,7 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import type { SiteWords } from "@/lib/dashboard/siteWords";
 import { useMemo, type CSSProperties } from "react";
 import type { PageSection } from "@/types/database";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
@@ -40,6 +42,7 @@ function RichHtml({ doc, fallback }: { doc?: Record<string, unknown> | null; fal
 
 /** Simple on-brand preview of a page while editing. The store itself restyles it with the theme. */
 export function PagePreview({ title, parts, device, storeId }: { title: string; parts: Part[]; device: "desktop" | "phone"; storeId?: string }) {
+  const w = useSiteWords();
   // The live store's colours, so brand and text colour picks show here as they do on the store.
   const colours = useThemeColours(storeId ?? "");
   return (
@@ -54,7 +57,7 @@ export function PagePreview({ title, parts, device, storeId }: { title: string; 
         {parts.length === 0 && <p className="text-[#6B625D]">Nothing here yet.</p>}
         {parts.map((p) => (
           <TextStyleScope key={p.id} section={p}>
-            {previewPart(p, device)}
+            {previewPart(p, device, w)}
           </TextStyleScope>
         ))}
       </div>
@@ -63,7 +66,7 @@ export function PagePreview({ title, parts, device, storeId }: { title: string; 
 }
 
 /** One part in the preview. Wrapped in TextStyleScope so picked fonts show here too. */
-function previewPart(p: Part, device: "desktop" | "phone") {
+function previewPart(p: Part, device: "desktop" | "phone", w: SiteWords) {
   const kind = partKind(p);
   if (kind === "text") return <RichHtml key={p.id} doc={p.content_doc} fallback={p.content} />;
   if (kind === "title") {
@@ -111,7 +114,7 @@ function previewPart(p: Part, device: "desktop" | "phone") {
     if (r.items.length === 0) {
       return (
         <p key={p.id} className="rounded-lg border border-dashed border-[#B8AEA7] p-4 text-sm text-[#6B625D]">
-          Reviews: add a customer quote to show it here. This part stays hidden on your store until you do.
+          Reviews: add a customer quote to show it here. This part stays hidden on your {w.site} until you do.
         </p>
       );
     }
@@ -176,7 +179,7 @@ function previewPart(p: Part, device: "desktop" | "phone") {
   if (kind === "space") return <div key={p.id} style={{ height: p.height ?? 48 }} aria-hidden="true" />;
   return (
     <p key={p.id} className="rounded-lg bg-[#F5F3F1] p-4 text-sm text-[#6B625D]">
-      A special part from your theme shows here on your store.
+      A special part from your theme shows here on your {w.site}.
     </p>
   );
 }

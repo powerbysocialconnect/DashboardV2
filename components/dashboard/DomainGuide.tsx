@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ const DEFAULT_RECORDS: DnsRecordHint[] = [
 ];
 
 export function DomainOverview({ onBuyDomain, helpHref }: { onBuyDomain?: () => void; helpHref?: string }) {
+  const w = useSiteWords();
   return (
     <section className="space-y-4 rounded-lg border bg-muted/30 p-4 sm:p-5" aria-labelledby="domain-guide-title">
       <h3 id="domain-guide-title" className="text-base font-semibold">How connecting your domain works</h3>
@@ -44,7 +46,7 @@ export function DomainOverview({ onBuyDomain, helpHref }: { onBuyDomain?: () => 
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">2</span>
           <div>
             <h4 className="text-sm font-semibold">Update DNS at your provider</h4>
-            <p className="mt-1 text-sm text-muted-foreground">DNS settings point your domain to your store. Copy the A and CNAME records below, plus a TXT ownership record if one appears.</p>
+            <p className="mt-1 text-sm text-muted-foreground">DNS settings point your domain to your {w.site}. Copy the A and CNAME records below, plus a TXT ownership record if one appears.</p>
           </div>
         </li>
         <li className="flex min-w-0 items-start gap-3">
@@ -72,10 +74,11 @@ export function DomainOverview({ onBuyDomain, helpHref }: { onBuyDomain?: () => 
 }
 
 export function DomainBuyingNote() {
+  const w = useSiteWords();
   return (
     <p className="text-sm leading-relaxed text-muted-foreground">
       <strong className="text-foreground">Don&apos;t have a domain yet?</strong>{" "}
-      Buy a <strong>.com</strong> or <strong>.co.uk</strong> that matches your store name from{" "}
+      Buy a <strong>.com</strong> or <strong>.co.uk</strong> that matches your {w.site} name from{" "}
       <a className="font-medium text-foreground underline underline-offset-4" href="https://www.namecheap.com/domains/">Namecheap</a>,{" "}
       <a className="font-medium text-foreground underline underline-offset-4" href="https://www.godaddy.com/domains">GoDaddy</a> or{" "}
       <a className="font-medium text-foreground underline underline-offset-4" href="https://domains.squarespace.com/">Squarespace Domains</a>.

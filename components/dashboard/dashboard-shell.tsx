@@ -247,7 +247,7 @@ export default function DashboardShell({
   children,
   onSignOut,
   logo,
-  storeName = "My Store",
+  storeName: storeNameProp,
   isAdmin = false,
   isSiteMode = false,
   unreadMessagesCount = 0,
@@ -344,7 +344,7 @@ export default function DashboardShell({
             </span>
             <div className="min-w-0">
               <span className="block break-words font-medium text-white">
-                {storeName}
+                {storeNameProp || (isSiteMode ? "My website" : "My Store")}
               </span>
               <span className="block text-sm text-[#A8A29E]">
                 Merchant Dashboard
@@ -421,7 +421,7 @@ export default function DashboardShell({
       </div>
       <dialog
         ref={drawer}
-        aria-label="Store navigation"
+        aria-label={isSiteMode ? "Website navigation" : "Store navigation"}
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}

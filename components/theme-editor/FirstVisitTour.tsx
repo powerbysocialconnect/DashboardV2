@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import type { SiteWords } from "@/lib/dashboard/siteWords";
 import { Button } from "@/components/ui/button";
 import { MousePointerClick, Save, Palette } from "lucide-react";
 import { subscribeHelpVideoState } from "@/lib/theme-editor/helpVideoEvents";
 
 const STORAGE_KEY = "pixeo-theme-editor-tour-done";
 
-const STEPS = [
+const steps = (w: SiteWords) => [
   {
     icon: Palette,
     title: "This is your page",
-    body: "The middle is your store as shoppers will see it. The list on the left shows each part of it.",
+    body: `The middle is your ${w.site} as ${w.people} will see it. The list on the left shows each part of it.`,
   },
   {
     icon: MousePointerClick,
@@ -21,12 +23,13 @@ const STEPS = [
   {
     icon: Save,
     title: "Press Publish when you are happy",
-    body: "Your changes go live on your store when you press Publish changes.",
+    body: `Your changes go live on your ${w.site} when you press Publish changes.`,
   },
 ] as const;
 
 /** Three-step guided tour on the first visit to the theme editor. Skippable, shown once. */
 export function FirstVisitTour() {
+  const STEPS = steps(useSiteWords());
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   // Hidden while a help video is open. Step and open state are kept, so it returns where it was.

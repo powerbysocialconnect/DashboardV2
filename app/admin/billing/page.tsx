@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { siteSubscription, type SiteSubscription } from "@/lib/billing/siteSubscription";
 import { createClient } from "@/lib/supabase/client";
 import type { Store, StoreBillingSettings, StoreAdminAction } from "@/types/database";
 import { Input } from "@/components/ui/input";
@@ -37,8 +38,11 @@ interface StoreWithBilling extends Store {
   owner_profile?: {
     subscription_status: string | null;
     subscription_plan: string | null;
+    subscription_frequency: string | null;
     stripe_subscription_id: string | null;
   } | null;
+  /** The subscription that pays for this site. Never the one for the owner's other site. */
+  subscription: SiteSubscription;
 }
 
 const billingStatusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -48,6 +52,10 @@ const billingStatusVariant: Record<string, "default" | "secondary" | "destructiv
   canceled: "destructive",
   unpaid: "destructive",
 };
+
+function billingStatusOf(store: StoreWithBilling): string | null {
+  return store.subscription.subscriptionId ? store.subscription.status : store.billing?.billing_status ?? null;
+}
 
 export default function BillingPage() {
   const supabase = createClient();
@@ -74,7 +82,7 @@ export default function BillingPage() {
       try {
         const { data: storesData, error: storesError } = await supabase
           .from("stores")
-          .select("*, profiles:owner_id(subscription_status, subscription_plan, stripe_subscription_id)")
+          .select("*, profiles:owner_id(subscription_status, subscription_plan, subscription_frequency, stripe_subscription_id)")
           .order("created_at", { ascending: false });
 
         if (storesError) throw storesError;
@@ -93,11 +101,26 @@ export default function BillingPage() {
           });
         }
 
-        const merged: StoreWithBilling[] = (storesData || []).map((s: any) => ({
-          ...s,
-          billing: billingMap[s.id] || null,
-          owner_profile: s.profiles && !Array.isArray(s.profiles) ? s.profiles : null,
-        }));
+        const siteCount = new Map<string, number>();
+        for (const s of storesData || []) {
+          if (s.owner_id && !s.trashed_at) siteCount.set(s.owner_id, (siteCount.get(s.owner_id) ?? 0) + 1);
+        }
+
+        const merged: StoreWithBilling[] = (storesData || []).map((s: any) => {
+          const billing = billingMap[s.id] || null;
+          const owner_profile = s.profiles && !Array.isArray(s.profiles) ? s.profiles : null;
+          return {
+            ...s,
+            billing,
+            owner_profile,
+            subscription: siteSubscription({
+              sitePlan: s.current_plan_name,
+              billing,
+              account: owner_profile,
+              ownerSiteCount: siteCount.get(s.owner_id) ?? 1,
+            }),
+          };
+        });
         setStores(merged);
 
         const { data: eventsData } = await supabase
@@ -129,7 +152,7 @@ export default function BillingPage() {
 
     return stores.filter((s) => {
       const plan = resolveStorePlan(s).slug ?? "none";
-      const status = s.billing?.subscription_status || s.billing?.billing_status || s.owner_profile?.subscription_status;
+      const status = billingStatusOf(s);
       
       if (planFilter !== "all" && plan !== planFilter) return false;
       if (billingFilter !== "all" && status !== billingFilter) return false;
@@ -400,7 +423,7 @@ export default function BillingPage() {
                   </TableCell>
                   <TableCell>
                     {(() => {
-                      const status = store.billing?.subscription_status || store.billing?.billing_status || store.owner_profile?.subscription_status;
+                      const status = billingStatusOf(store);
                       return status ? (
                         <Badge variant={billingStatusVariant[status] || "outline"}>
                           {status}
@@ -416,7 +439,7 @@ export default function BillingPage() {
                       : "—"}
                   </TableCell>
                   <TableCell>
-                    {(store.billing?.stripe_subscription_id || store.owner_profile?.stripe_subscription_id) ? (
+                    {store.subscription.subscriptionId ? (
                       <Badge variant="secondary">Subscribed</Badge>
                     ) : (
                       <span className="text-muted-foreground">No subscription</span>

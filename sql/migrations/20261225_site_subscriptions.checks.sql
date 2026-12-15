@@ -1,0 +1,121 @@
+-- Checks for 20261225_site_subscriptions.sql. One transaction, ROLLED BACK.
+BEGIN;
+
+CREATE TEMP TABLE _v (two uuid DEFAULT gen_random_uuid(), one uuid DEFAULT gen_random_uuid(),
+                      legacy uuid DEFAULT gen_random_uuid(), fresh uuid DEFAULT gen_random_uuid(),
+                      web uuid DEFAULT gen_random_uuid(), shop uuid DEFAULT gen_random_uuid(),
+                      solo uuid DEFAULT gen_random_uuid(), leg_a uuid DEFAULT gen_random_uuid(),
+                      leg_b uuid DEFAULT gen_random_uuid(), leg_other uuid DEFAULT gen_random_uuid());
+INSERT INTO _v DEFAULT VALUES;
+-- The webhook writes as the server.
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
+
+INSERT INTO auth.users (id, email) SELECT u, 'zz-bill-' || u || '@example.test' FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh]) u;
+INSERT INTO public.profiles (id, email, full_name, is_admin)
+  SELECT u, 'zz-' || u || '@example.test', 'zz test', false FROM _v, LATERAL unnest(ARRAY[two, one, legacy, fresh]) u
+  ON CONFLICT (id) DO UPDATE SET is_admin = false;
+INSERT INTO public.stores (id, name, subdomain, owner_id, current_plan_name, public_status, created_at)
+  SELECT web, 'zz web', 'zz-web-' || left(web::text, 8), two, 'pro-site', 'active', now() - interval '30 days' FROM _v
+  UNION ALL SELECT shop, 'zz shop', 'zz-shop-' || left(shop::text, 8), two, NULL, 'active', now() FROM _v
+  UNION ALL SELECT solo, 'zz solo', 'zz-solo-' || left(solo::text, 8), one, NULL, 'active', now() FROM _v
+  UNION ALL SELECT leg_a, 'zz a', 'zz-a-' || left(leg_a::text, 8), legacy, 'premium-store', 'active', now() - interval '9 days' FROM _v
+  UNION ALL SELECT leg_b, 'zz b', 'zz-b-' || left(leg_b::text, 8), legacy, 'Premium Store', 'active', now() - interval '8 days' FROM _v
+  UNION ALL SELECT leg_other, 'zz other', 'zz-o-' || left(leg_other::text, 8), legacy, 'basic-site', 'active', now() FROM _v;
+UPDATE public.profiles SET stripe_subscription_id = 'sub_zz_legacy', subscription_status = 'active', subscription_plan = 'premium-store',
+  subscription_current_period_end = now() + interval '20 days' WHERE id = (SELECT legacy FROM _v);
+
+DO $$
+DECLARE v record; r record; b public.store_billing_settings; s public.stores; p public.profiles;
+        t timestamptz := now(); created timestamptz := now() - interval '1 day'; period_end timestamptz := now() + interval '20 days';
+BEGIN
+  SELECT * INTO v FROM _v;
+
+  -- Which sites an old account subscription covers
+  IF public.account_subscription_site_ids(v.legacy, 'sub_zz_legacy', 'premium-store') <> ARRAY[v.leg_a, v.leg_b] THEN RAISE EXCEPTION 'FAIL covered sites'; END IF;
+  RAISE NOTICE 'PASS an account subscription covers the sites on its plan and no other';
+  IF public.account_subscription_site_ids(v.one, 'sub_x', 'pro-site') <> ARRAY[v.solo] THEN RAISE EXCEPTION 'FAIL only site'; END IF;
+  RAISE NOTICE 'PASS an only site is covered whatever its plan';
+
+  -- A new subscription for one of two sites
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_shop', t, 'active', period_end, 'cus_zz', created, v.two, 'growth-store', 'monthly', v.shop);
+  IF r.user_id <> v.two OR r.store_ids <> ARRAY[v.shop] THEN RAISE EXCEPTION 'FAIL shop result %', r; END IF;
+  SELECT * INTO b FROM public.store_billing_settings WHERE store_id = v.shop;
+  IF b.stripe_subscription_id <> 'sub_zz_shop' OR b.subscription_plan <> 'growth-store' OR b.subscription_status <> 'active' THEN RAISE EXCEPTION 'FAIL shop row'; END IF;
+  IF EXISTS (SELECT 1 FROM public.store_billing_settings WHERE store_id = v.web AND stripe_subscription_id IS NOT NULL) THEN RAISE EXCEPTION 'FAIL website touched'; END IF;
+  SELECT * INTO p FROM public.profiles WHERE id = v.two;
+  IF p.stripe_subscription_id IS NOT NULL OR p.subscription_plan IS NOT NULL OR p.stripe_customer_id <> 'cus_zz' THEN RAISE EXCEPTION 'FAIL profile of a two-site owner'; END IF;
+  RAISE NOTICE 'PASS a subscription for the store does not touch the website or the account plan';
+  -- The store has no plan name yet: the server writes it after this call.
+  IF (SELECT is_disabled FROM public.stores WHERE id = v.shop) THEN RAISE EXCEPTION 'FAIL the first payment closed the store'; END IF;
+  RAISE NOTICE 'PASS the first payment leaves a site without a plan open';
+
+  -- Another site of the same owner gets its own; then the store's ends
+  PERFORM public.sync_site_stripe_billing('sub_zz_web', t, 'active', period_end, 'cus_zz', created, v.two, 'pro-site', 'yearly', v.web);
+  UPDATE public.stores SET current_plan_name = 'growth-store' WHERE id = v.shop;
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_shop', t + interval '1 s', 'canceled', now(), 'cus_zz', created);
+  IF r.store_ids <> ARRAY[v.shop] THEN RAISE EXCEPTION 'FAIL found by subscription id'; END IF;
+  UPDATE public.stores SET current_plan_name = NULL WHERE id = v.shop;
+  PERFORM public.sync_site_stripe_billing('sub_zz_shop', t + interval '2 s', 'canceled', now(), 'cus_zz', created);
+  SELECT * INTO s FROM public.stores WHERE id = v.shop;
+  IF NOT s.is_disabled OR NOT s.stripe_profile_billing_disabled THEN RAISE EXCEPTION 'FAIL ended store still open'; END IF;
+  SELECT * INTO s FROM public.stores WHERE id = v.web;
+  IF s.is_disabled THEN RAISE EXCEPTION 'FAIL website closed with the store'; END IF;
+  RAISE NOTICE 'PASS when the store''s subscription ends only the store closes';
+
+  -- Order and replacement
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_shop', t, 'active', period_end, 'cus_zz', created);
+  IF r.user_id IS NOT NULL THEN RAISE EXCEPTION 'FAIL older result accepted'; END IF;
+  RAISE NOTICE 'PASS an older result is ignored';
+  UPDATE public.stores SET current_plan_name = 'starter-store' WHERE id = v.shop;
+  PERFORM public.sync_site_stripe_billing('sub_zz_shop2', t + interval '3 s', 'active', period_end, 'cus_zz', now(), v.two, 'starter-store', 'monthly', v.shop);
+  SELECT * INTO s FROM public.stores WHERE id = v.shop;
+  IF s.is_disabled THEN RAISE EXCEPTION 'FAIL store not opened again'; END IF;
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_shop', t + interval '4 s', 'canceled', now(), 'cus_zz', created, v.two, NULL, NULL, v.shop);
+  SELECT * INTO b FROM public.store_billing_settings WHERE store_id = v.shop;
+  IF r.user_id IS NOT NULL OR b.stripe_subscription_id <> 'sub_zz_shop2' THEN RAISE EXCEPTION 'FAIL replaced subscription came back'; END IF;
+  RAISE NOTICE 'PASS a new subscription opens the store again and the old one cannot take it back';
+
+  -- Someone else's site
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_bad', t, 'active', period_end, 'cus_bad', now(), v.two, 'pro-site', 'monthly', v.solo);
+  IF EXISTS (SELECT 1 FROM public.store_billing_settings WHERE stripe_subscription_id = 'sub_zz_bad') THEN RAISE EXCEPTION 'FAIL paid for another owner''s site'; END IF;
+  RAISE NOTICE 'PASS a subscription cannot be put on another owner''s site';
+
+  -- One-site owner: the profile keeps its copy
+  PERFORM public.sync_site_stripe_billing('sub_zz_solo', t, 'active', period_end, 'cus_solo', created, v.one, 'basic-site', 'monthly', v.solo);
+  SELECT * INTO p FROM public.profiles WHERE id = v.one;
+  SELECT * INTO b FROM public.store_billing_settings WHERE store_id = v.solo;
+  IF p.stripe_subscription_id <> 'sub_zz_solo' OR p.subscription_plan <> 'basic-site' OR b.stripe_subscription_id <> 'sub_zz_solo' THEN RAISE EXCEPTION 'FAIL one-site owner'; END IF;
+  RAISE NOTICE 'PASS a one-site owner''s account keeps the same plan as the site';
+
+  -- Paid before the site exists
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_fresh', t, 'active', period_end, 'cus_f', created, v.fresh, 'pro-site', 'monthly');
+  SELECT * INTO p FROM public.profiles WHERE id = v.fresh;
+  IF r.user_id <> v.fresh OR r.store_ids <> '{}' OR p.stripe_subscription_id <> 'sub_zz_fresh' THEN RAISE EXCEPTION 'FAIL no site yet'; END IF;
+  RAISE NOTICE 'PASS a first subscription is kept on the account until there is a site';
+
+  -- Old account subscription, without a site on it
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_legacy', t, 'past_due', period_end, 'cus_l', created, NULL, 'premium-store', 'monthly');
+  SELECT * INTO p FROM public.profiles WHERE id = v.legacy;
+  IF r.store_ids <> ARRAY[v.leg_a, v.leg_b] OR p.subscription_status <> 'past_due' THEN RAISE EXCEPTION 'FAIL legacy %', r; END IF;
+  RAISE NOTICE 'PASS an account subscription updates the sites it covers and the account';
+  SELECT * INTO r FROM public.sync_site_stripe_billing('sub_zz_nobody', t, 'active', period_end, 'cus_n', created);
+  IF r.user_id IS NOT NULL THEN RAISE EXCEPTION 'FAIL unknown subscription'; END IF;
+  RAISE NOTICE 'PASS an unknown subscription changes nothing';
+
+  -- The old main site code path leaves sites with their own subscription alone
+  UPDATE public.store_billing_settings SET stripe_subscription_id = 'sub_zz_own' WHERE store_id = v.leg_b;
+  UPDATE public.stores SET current_plan_name = NULL WHERE owner_id = v.legacy;
+  PERFORM public.sync_profile_stripe_billing('sub_zz_legacy', t + interval '1 s', 'canceled', now(), 'cus_l', created);
+  IF NOT (SELECT is_disabled FROM public.stores WHERE id = v.leg_a) OR (SELECT is_disabled FROM public.stores WHERE id = v.leg_b) THEN RAISE EXCEPTION 'FAIL old code path'; END IF;
+  RAISE NOTICE 'PASS the old code path skips a site with its own subscription';
+
+  IF has_function_privilege('authenticated', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.account_subscription_site_ids(uuid,text,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.sync_profile_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.sync_site_stripe_billing(text,timestamptz,text,timestamptz,text,timestamptz,uuid,text,text,uuid)', 'EXECUTE')
+  THEN RAISE EXCEPTION 'FAIL function grants'; END IF;
+  RAISE NOTICE 'PASS only the server can write billing';
+END $$;
+
+ROLLBACK;

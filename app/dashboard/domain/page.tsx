@@ -41,6 +41,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { accountBillingUrl } from "@/lib/billing/storePlanOffers";
 
 interface StoreDomainRow {
   id: string;
@@ -56,7 +57,6 @@ interface StoreDomainRow {
   last_checked_at?: string | null;
 }
 
-const CHANGE_PLAN_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
 
 function DomainStatus({ domain }: { domain: StoreDomainRow }) {
   const status = getDomainStatus(domain);
@@ -418,7 +418,7 @@ export default function DomainPage() {
     <DomainPurchase
       storeId={store.id}
       offer={offer}
-      billingUrl={CHANGE_PLAN_URL}
+      billingUrl={accountBillingUrl(store?.id)}
       onSent={() => loadOffer(store.id)}
     />
   ) : null;
@@ -585,7 +585,7 @@ export default function DomainPage() {
                 </div>
               </div>
               <Button asChild size="sm" className="shrink-0">
-                <Link href={CHANGE_PLAN_URL}>Upgrade</Link>
+                <Link href={accountBillingUrl(store?.id)}>Upgrade</Link>
               </Button>
             </div>
           )}

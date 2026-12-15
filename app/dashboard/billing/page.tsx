@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import {
   STORE_PLAN_OFFERS,
   WEBSITE_PLAN_OFFERS,
-  PIXEO_ACCOUNT_BILLING_URL,
+  accountBillingUrl,
   comingSoonUrl,
   formatGbp,
   highlightedOfferKey,
@@ -146,6 +146,7 @@ export default function BillingPage() {
   const planName = store?.current_plan_name ?? billing?.plan_name;
   // Websites (site mode) see website plans and website wording; stores see store plans.
   // Part of the website plans switch: while it is off this page stays exactly as it was.
+  const siteName = store?.name?.trim() || store?.subdomain || null;
   const isWebsite = WEBSITE_PLANS_LIVE && isSiteModeStore(store, { planName });
   const offers = isWebsite ? WEBSITE_PLAN_OFFERS : STORE_PLAN_OFFERS;
   const current = isWebsite ? resolveCurrentWebsitePlan(planName) : resolveCurrentStorePlan(planName);
@@ -155,7 +156,9 @@ export default function BillingPage() {
   );
   const trialEnd = store?.trial_ends_at || billing?.trial_end || null;
   const trialActive = trialEnd ? new Date(trialEnd).getTime() > Date.now() : false;
-  const renewsAt = billing?.subscription_current_period_end || null;
+  // A plan that our team gave after a subscription ended has an old end date, not a renewal.
+  const renews = billing?.subscription_status === "active" || billing?.subscription_status === "trialing";
+  const renewsAt = renews ? billing?.subscription_current_period_end || null : null;
   const frequency = billing?.subscription_frequency;
 
   let detail: string;
@@ -184,7 +187,9 @@ export default function BillingPage() {
       <Card data-testid="current-plan-card">
         <CardContent className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">Current plan</p>
+            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              Current plan{siteName && ` for ${siteName}`}
+            </p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <p className="text-2xl font-semibold tracking-tight">
                 {current.label ?? "No plan yet"}
@@ -201,7 +206,7 @@ export default function BillingPage() {
             <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
           </div>
           <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
-            <a href={PIXEO_ACCOUNT_BILLING_URL} target="_blank" rel="noopener noreferrer">
+            <a href={accountBillingUrl(store?.id)} target="_blank" rel="noopener noreferrer">
               Manage billing
               <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
             </a>
@@ -213,8 +218,9 @@ export default function BillingPage() {
       <section aria-labelledby="plans-heading" className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="plans-heading" className="text-xl font-semibold tracking-tight">
+            <h2 id="plans-heading" className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
               {current.label === null ? "Choose a plan" : "Change plan"}
+              {siteName && ` for ${siteName}`}
             </h2>
             <p className="text-sm text-muted-foreground">
               Prices in GBP. Pay yearly and get about two months free.
@@ -297,7 +303,7 @@ export default function BillingPage() {
                         variant={action === "switch" ? "outline" : "default"}
                         className="w-full"
                       >
-                        <a href={planChangeUrl(offer.checkoutSlug)} target="_blank" rel="noopener noreferrer">
+                        <a href={planChangeUrl(offer.checkoutSlug, store?.id)} target="_blank" rel="noopener noreferrer">
                           {ACTION_LABEL[action](offer.name)}
                         </a>
                       </Button>
@@ -337,7 +343,7 @@ export default function BillingPage() {
             </div>
           </div>
           <Button asChild variant="outline" className="w-full shrink-0 md:w-auto">
-            <a href={PIXEO_ACCOUNT_BILLING_URL} target="_blank" rel="noopener noreferrer">
+            <a href={accountBillingUrl(store?.id)} target="_blank" rel="noopener noreferrer">
               View invoices
               <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
             </a>

@@ -21,7 +21,8 @@ const defaultDeps: AdminPlanRouteDeps = {
 
 /**
  * Core handler for PUT /api/admin/stores/[id]/plan.
- * Updates billing settings, stores.current_plan_name, stores.branding.kind, and owner profile.
+ * Changes this site only: billing settings, stores.current_plan_name and stores.branding.kind.
+ * The owner's profile holds their own Stripe subscription, which can pay for another site.
  */
 export async function handleAdminStorePlanPut(
   request: NextRequest,
@@ -69,10 +70,10 @@ export async function handleAdminStorePlanPut(
     return NextResponse.json({ error: "Forbidden - Admin only" }, { status: 403 });
   }
 
-  // 2. Fetch store to get owner_id and existing branding
+  // 2. Fetch store to get existing branding
   const { data: store, error: storeError } = await adminClient
     .from("stores")
-    .select("id, owner_id, branding")
+    .select("id, branding")
     .eq("id", storeId)
     .single();
 
@@ -82,13 +83,26 @@ export async function handleAdminStorePlanPut(
 
   const canonicalSlug = normalizePlanSlug(plan.name) ?? plan.name;
 
-  // 3. Upsert store_billing_settings
+  // 3. Upsert store_billing_settings. With a Stripe subscription on the site, subscription_* says
+  // what Stripe bills and stays as it is.
+  const { data: existingBilling, error: existingBillingError } = await adminClient
+    .from("store_billing_settings")
+    .select("stripe_subscription_id")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (existingBillingError) {
+    console.error("[admin-plan-update] Billing read error:", existingBillingError.message);
+    return NextResponse.json({ error: "Failed to update billing settings" }, { status: 500 });
+  }
+
+  const billingStatus = plan.priceMonthly === 0 ? "free" : "active";
   const billingData = {
     store_id: storeId,
     plan_name: canonicalSlug,
-    subscription_plan: canonicalSlug,
-    billing_status: plan.priceMonthly === 0 ? "free" : "active",
-    subscription_status: plan.priceMonthly === 0 ? "free" : "active",
+    billing_status: billingStatus,
+    ...(existingBilling?.stripe_subscription_id
+      ? {}
+      : { subscription_plan: canonicalSlug, subscription_status: billingStatus }),
   };
 
   const { error: billingError } = await adminClient
@@ -123,18 +137,7 @@ export async function handleAdminStorePlanPut(
     return NextResponse.json({ error: "Failed to update store plan" }, { status: 500 });
   }
 
-  // 5. Update owner profile subscription info
-  if (store.owner_id) {
-    await adminClient
-      .from("profiles")
-      .update({
-        subscription_plan: canonicalSlug,
-        subscription_status: plan.priceMonthly === 0 ? "free" : "active",
-      })
-      .eq("id", store.owner_id);
-  }
-
-  // 6. Log the action & check domain downgrade grace period
+  // 5. Log the action & check domain downgrade grace period
   await deps.logAction(adminClient, {
     store_id: storeId,
     action: "plan_changed",

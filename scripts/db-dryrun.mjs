@@ -155,6 +155,11 @@ try {
   }
 
   const migrationSql = fs.readFileSync(migrationPath, "utf8");
+  // "-- Needs: <file>.sql" in the header: an earlier migration that the baseline does not hold yet.
+  for (const [, file] of migrationSql.matchAll(/^-- Needs: (\S+\.sql)\s*$/gm)) {
+    await db.exec(fs.readFileSync(path.join(path.dirname(migrationPath), path.basename(file)), "utf8"));
+    console.log(`[db:dryrun] Applied first: ${path.basename(file)}`);
+  }
   await db.exec(migrationSql);
   console.log(`[db:dryrun] Migration applied: ${path.relative(process.cwd(), migrationPath)}`);
 

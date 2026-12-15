@@ -28,10 +28,10 @@ import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
   filterOnboardingTasks,
   getSitePlanLabel,
-  STORE_PLANS_URL,
 } from "@/lib/themes/siteMode";
 import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { accountBillingUrl } from "@/lib/billing/storePlanOffers";
 import {
   Card,
   CardContent,
@@ -578,7 +578,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <a
-            href={STORE_PLANS_URL}
+            href={accountBillingUrl(store?.id)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 text-base font-semibold text-[#FAF7F2] transition-colors duration-150 hover:bg-[#27272A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141312] focus-visible:ring-4 focus-visible:ring-[#F4B6A6] motion-reduce:transition-none"

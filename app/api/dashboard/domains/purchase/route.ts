@@ -9,9 +9,12 @@ import {
   type DomainPurchaseRow,
 } from "@/lib/domains/purchase";
 import { DomainServiceError } from "@/lib/domains/service";
+import { siteSubscription } from "@/lib/billing/siteSubscription";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 
-/** Billing belongs to the account owner, so staff viewing a store can't buy on their behalf. */
+const SUBSCRIPTION_FIELDS = "subscription_plan, subscription_status, subscription_frequency, stripe_subscription_id";
+
+/** The offer follows the plan of the chosen site. Only the owner pays, so staff viewing a store can't buy on their behalf. */
 async function loadOffer(requestedStoreId: string | null) {
   const { user, store } = await requireMerchantStore(requestedStoreId);
   if (store.owner_id !== user.id) {
@@ -19,12 +22,18 @@ async function loadOffer(requestedStoreId: string | null) {
   }
 
   const admin = createAdminClient();
-  const [profile, purchases, note] = await Promise.all([
+  const [profile, billing, sites, purchases, note] = await Promise.all([
     admin
       .from("profiles")
-      .select("subscription_plan, subscription_status, subscription_frequency, stripe_subscription_id")
+      .select(SUBSCRIPTION_FIELDS)
       .eq("id", user.id)
       .maybeSingle(),
+    admin
+      .from("store_billing_settings")
+      .select(SUBSCRIPTION_FIELDS)
+      .eq("store_id", store.id)
+      .maybeSingle(),
+    admin.from("stores").select("id, current_plan_name").eq("owner_id", user.id).is("trashed_at", null),
     admin
       .from("addon_purchases")
       .select("id, status, details")
@@ -43,15 +52,21 @@ async function loadOffer(requestedStoreId: string | null) {
   ]);
 
   // Never offer a paid checkout if we couldn't check what's already been paid for.
-  if (profile.error || purchases.error || note.error) {
+  if (profile.error || billing.error || sites.error || purchases.error || note.error) {
     throw new DomainServiceError("We couldn't check your plan. Please try again shortly.", 503, "UNAVAILABLE");
   }
 
+  const subscription = siteSubscription({
+    sitePlan: sites.data.find((site: { id: string }) => site.id === store.id)?.current_plan_name,
+    billing: billing.data,
+    account: profile.data,
+    ownerSiteCount: sites.data.length,
+  });
   const offer = resolveDomainOffer({
-    subscriptionPlan: profile.data?.subscription_plan,
-    subscriptionStatus: profile.data?.subscription_status,
-    subscriptionFrequency: profile.data?.subscription_frequency,
-    subscriptionId: profile.data?.stripe_subscription_id,
+    subscriptionPlan: subscription.plan,
+    subscriptionStatus: subscription.status,
+    subscriptionFrequency: subscription.frequency,
+    subscriptionId: subscription.subscriptionId,
     purchases: (purchases.data || []) as DomainPurchaseRow[],
     includedRequest: note.data?.[0]?.message?.slice(INCLUDED_DOMAIN_NOTE_PREFIX.length).split("\n")[0] || null,
   });

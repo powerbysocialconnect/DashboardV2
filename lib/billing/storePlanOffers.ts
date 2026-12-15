@@ -10,7 +10,7 @@ import { PRICES_NEW, WEBSITE_PLANS_LIVE, switchedPrice } from "./websitePlans";
  * Prices follow NEXT_PUBLIC_WEBSITE_PLANS_LIVE (lib/billing/websitePlans.ts):
  * off shows today's prices, on shows the price list of 15 Dec 2026 and the bundles.
  */
-export const PIXEO_ACCOUNT_BILLING_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
+const PIXEO_ACCOUNT_BILLING_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
 export const PIXEO_CONTACT_URL = "https://www.pixeocommerce.com/contact";
 
 export type StorePlanKey = "starter" | "growth" | "premium" | "pro" | "website-store-blog" | "custom";
@@ -279,9 +279,14 @@ export function offerAction(current: CurrentStorePlan, offer: StorePlanOffer): O
   return offer.rank > current.rank ? "upgrade" : "switch";
 }
 
-/** Opens pixeocommerce.com Billing with the Change plan dialog on this plan. */
-export function planChangeUrl(checkoutSlug: string): string {
-  return `${PIXEO_ACCOUNT_BILLING_URL}&change=${encodeURIComponent(checkoutSlug)}`;
+/** Opens pixeocommerce.com Billing on this site. Each site has its own plan. */
+export function accountBillingUrl(siteId?: string | null): string {
+  return siteId ? `${PIXEO_ACCOUNT_BILLING_URL}&site=${encodeURIComponent(siteId)}` : PIXEO_ACCOUNT_BILLING_URL;
+}
+
+/** Same, with the Change plan dialog on this plan. */
+export function planChangeUrl(checkoutSlug: string, siteId?: string | null): string {
+  return `${accountBillingUrl(siteId)}&change=${encodeURIComponent(checkoutSlug)}`;
 }
 
 /** Plan to highlight when an owner arrives from a locked feature (?plan=premium). */

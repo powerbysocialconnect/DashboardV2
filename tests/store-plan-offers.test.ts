@@ -5,6 +5,7 @@ import {
   formatGbp,
   highlightedOfferKey,
   offerAction,
+  accountBillingUrl,
   planChangeUrl,
   resolveCurrentStorePlan,
 } from "../lib/billing/storePlanOffers";
@@ -53,6 +54,11 @@ test("upgrade links open pixeocommerce.com Change plan with that plan", () => {
     planChangeUrl("premium-store"),
     "https://www.pixeocommerce.com/dashboard?tab=billing&change=premium-store"
   );
+  assert.equal(
+    planChangeUrl("premium-store", "site-1"),
+    "https://www.pixeocommerce.com/dashboard?tab=billing&site=site-1&change=premium-store"
+  );
+  assert.equal(accountBillingUrl("site-1"), "https://www.pixeocommerce.com/dashboard?tab=billing&site=site-1");
   // With the website plans switch on, Website + Store + Blog is also offered to stores.
   const bundles = STORE_PLAN_OFFERS.filter((o) => !/-store$/.test(o.checkoutSlug)).map((o) => o.checkoutSlug);
   assert.deepEqual(bundles, WEBSITE_PLANS_LIVE ? ["website-store-blog"] : []);

@@ -1,4 +1,4 @@
-import type { ThemeDefinition, ThemeFieldDefinition } from "@/lib/themes/types";
+import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition } from "@/lib/themes/types";
 import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
 
 /**
@@ -20,8 +20,24 @@ const bool = field("boolean");
 const list = (key: string, label: string, itemFields: ThemeFieldDefinition[], defaultValue: unknown[], maxItems = 12) =>
   ({ key, label, type: "repeater", itemFields, defaultValue, maxItems }) as ThemeFieldDefinition;
 
+/** The editor's page tabs: which page each part lives on. Parts not listed here sit on Home. */
+const PAGES: Record<string, EditorPageType[]> = {
+  services: ["home", "services"],
+  cta: ["home", "about", "services", "work", "contact"],
+  about_page: ["about"],
+  skills: ["about"],
+  experience: ["about"],
+  services_page: ["services"],
+  process: ["services"],
+  faq: ["services"],
+  work_page: ["work"],
+  project_page: ["work"],
+  contact_page: ["contact"],
+};
+
 const section = (id: string, label: string, fields: ThemeFieldDefinition[], toggle = false) => ({
   id,
+  pages: PAGES[id] ?? (["home"] as EditorPageType[]),
   type: id === "header" || id === "footer" ? id : `portfolio_${id}`,
   label,
   supportsToggle: toggle,
@@ -39,6 +55,13 @@ export const theme: ThemeDefinition = {
   starterPages: ["Work", "Contact", "About", "Services"],
   publishStarterPages: true,
   websiteOnly: true,
+  editorPages: [
+    { key: "home", label: "Home" },
+    { key: "about", label: "About" },
+    { key: "services", label: "Services" },
+    { key: "work", label: "Work" },
+    { key: "contact", label: "Contact" },
+  ],
 
   editableTokens: [
     { key: "background", label: "Page Card Colour", type: "color", defaultValue: "#FFFFFF" },

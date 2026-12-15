@@ -13,16 +13,17 @@ test("portfolio: the demo and editor preview keep the sample designer's words", 
   assert.ok(demo.includes("Leeds"));
 });
 
-test("portfolio: an untouched live site shows no sample name, clients, figures or reviews", () => {
-  const live = resolveContent(undefined, { isPreview: false, store });
-  const text = JSON.stringify(live);
-  for (const word of SAMPLE_WORDS) assert.equal(text.includes(word), false, `leaked sample word: ${word}`);
-  assert.equal(live.clients.items.length, 0);
-  assert.equal(live.band.stats.length, 0);
-  assert.equal(live.reviews.items.length, 0);
-  assert.equal(live.header.brandName, "Maya Okoye Studio");
+test("portfolio: an untouched live site shows the same sample data as the demo, with the store's own email", () => {
+  const live: any = resolveContent(undefined, { isPreview: false, store });
+  const demo: any = resolveContent(undefined, { isPreview: true, store });
+  assert.ok(live.clients.items.length > 0);
+  assert.ok(live.band.stats.length > 0);
+  assert.ok(live.reviews.items.length > 0);
+  assert.ok(live.services.items.length > 0);
+  assert.ok(live.skills.items.length > 0);
   assert.equal(live.contact_page.email, "maya@example.com");
-  assert.equal(live.contact_page.needLabel, "", "the choice field stays hidden until the owner adds one");
+  assert.deepEqual({ ...live, contact_page: 0 }, { ...demo, contact_page: 0 });
+  assert.equal(demo.contact_page.email, "hello@ninacalder.example");
 });
 
 test("portfolio: words the owner changed are kept on the live site", () => {
@@ -40,17 +41,6 @@ test("portfolio: every declared section has a renderer entry and every default i
     assert.ok(isPortfolioSection(section.type), `${section.type} is not in sections.ts`);
   }
   assert.equal(theme.minPlan, "Entry Website");
-});
-
-test("portfolio: a sample client or review with one small field changed is still dropped live", () => {
-  const demo: any = resolveContent(undefined, { isPreview: true, store });
-  const stored = [
-    { id: "clients", items: demo.clients.items.map((c: any) => ({ ...c, capitals: !c.capitals })) },
-    { id: "reviews", items: demo.reviews.items.map((r: any) => ({ ...r, by: "Someone else" })) },
-  ];
-  const live: any = resolveContent(stored, { isPreview: false, store });
-  assert.equal(live.clients.items.length, 0);
-  assert.equal(live.reviews.items.length, 0);
 });
 
 import { planStarterPages } from "@/lib/themes/starterPages";
@@ -76,14 +66,6 @@ test("portfolio: a fresh Premium site publishes Work and Contact; About and Serv
   assert.deepEqual(made.map((p) => p.slug).sort(), ["about", "contact", "services", "work"]);
   assert.deepEqual(made.filter((p) => p.draft).map((p) => p.slug).sort(), ["about", "services"]);
   assert.deepEqual(menu, ["home", "work", "contact"]);
-});
-
-test("portfolio: a fresh live store shows no placeholder services or skills", () => {
-  const live: any = resolveContent(undefined, { isPreview: false, store });
-  assert.equal(live.services.items.length, 0);
-  assert.equal(live.skills.items.length, 0);
-  const text = JSON.stringify(live);
-  assert.doesNotMatch(text, /Service one|Skill one|Describe what you offer|Describe this skill/);
 });
 
 test("portfolio: a draft or missing page is never in the menu", () => {
@@ -176,12 +158,8 @@ test("portfolio: every route that renders the theme passes the store's plan", ()
   }
 });
 
-test("portfolio: an untouched live site keeps the licensed demo photos, with neutral descriptions", () => {
-  const live = resolveContent(undefined, { isPreview: false, store });
-  const demo = resolveContent(undefined, { isPreview: true, store });
-  for (const id of ["hero", "about_intro", "band", "about_page", "contact_page"]) {
-    assert.ok(String(live[id].photo).startsWith("/themes/portfolio/"), `${id} keeps its demo photo`);
-    assert.equal(live[id].photo, demo[id].photo);
-    assert.equal(live[id].photoAlt, "", `${id} picture description is neutral`);
-  }
+test("portfolio: with no projects yet every site shows the samples, which open in the viewer live", () => {
+  const hook = readFileSync("themes/portfolio/usePortfolio.tsx", "utf8");
+  assert.match(hook, /isSample \|\| Boolean\(isPreview\)/);
+  assert.match(readFileSync("themes/portfolio/projects.ts", "utf8"), /isSample: true/);
 });

@@ -3,7 +3,7 @@
 import React from "react";
 import type { Project, ProjectSummary } from "@/lib/portfolio/loadProjects";
 import { isBlankHtml } from "@/lib/products/sanitizeProductHtml";
-import { Photo, Pill } from "./parts";
+import { Photo, Mark, Pill } from "./parts";
 import { fromSummary, type PortfolioProject } from "./projects";
 import { usePortfolio } from "./usePortfolio";
 
@@ -35,50 +35,56 @@ export default function ProjectPage({ slug, live }: { slug?: string; live?: Live
 
   return (
     <>
-      <section className="proj-hero">
-        <div className="proj-text">
-          <p className="label">
-            {s.eyebrow} / {project.category}
-          </p>
-          <h1 className="h1">{project.title}</h1>
-          <p className="proj-sub">{project.summary}</p>
-          {bodyHtml ? (
-            <>
-              <p className="label">{s.sectionLabel}</p>
-              {/* Sanitised by the platform loader. */}
-              <div className="proj-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-            </>
-          ) : project.paragraphs.length > 0 ? (
-            <>
-              <p className="label">{s.sectionLabel}</p>
-              <h2 className="h2 h2-s">{project.storyTitle}</h2>
-              {project.paragraphs.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </>
-          ) : null}
-        </div>
-        {project.cover.src ? <Photo className="proj-cover" src={project.cover.src} alt={project.cover.alt} /> : null}
-      </section>
-      {project.gallery.length > 0 ? (
-        <section className="gallery">
-          <p className="label">{s.galleryLabel}</p>
-          <h2 className="h2">{s.galleryTitle}</h2>
-          <div className="gal-grid">
-            {project.gallery.map((image, i) => (
-              <Photo key={image.src} className={`g${(i % 4) + 1}`} src={image.src} alt={image.alt} />
-            ))}
+      <Mark id="project_page">
+        <section className="proj-hero">
+          <div className="proj-text">
+            <p className="label">
+              {s.eyebrow} / {project.category}
+            </p>
+            <h1 className="h1">{project.title}</h1>
+            <p className="proj-sub">{project.summary}</p>
+            {bodyHtml ? (
+              <>
+                <p className="label">{s.sectionLabel}</p>
+                {/* Sanitised by the platform loader. */}
+                <div className="proj-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+              </>
+            ) : project.paragraphs.length > 0 ? (
+              <>
+                <p className="label">{s.sectionLabel}</p>
+                <h2 className="h2 h2-s">{project.storyTitle}</h2>
+                {project.paragraphs.map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+              </>
+            ) : null}
           </div>
+          {project.cover.src ? <Photo className="proj-cover" src={project.cover.src} alt={project.cover.alt} /> : null}
         </section>
+      </Mark>
+      {project.gallery.length > 0 ? (
+        <Mark id="project_page">
+          <section className="gallery">
+            <p className="label">{s.galleryLabel}</p>
+            <h2 className="h2">{s.galleryTitle}</h2>
+            <div className="gal-grid">
+              {project.gallery.map((image, i) => (
+                <Photo key={image.src} className={`g${(i % 4) + 1}`} src={image.src} alt={image.alt} />
+              ))}
+            </div>
+          </section>
+        </Mark>
       ) : null}
       {next ? (
-        <section className="next">
-          <div>
-            <p className="label">{s.nextLabel}</p>
-            <h2 className="h2">{next.title}</h2>
-          </div>
-          <Pill href={projectLink(next)} label={s.nextButton} />
-        </section>
+        <Mark id="project_page">
+          <section className="next">
+            <div>
+              <p className="label">{s.nextLabel}</p>
+              <h2 className="h2">{next.title}</h2>
+            </div>
+            <Pill href={projectLink(next)} label={s.nextButton} />
+          </section>
+        </Mark>
       ) : null}
     </>
   );

@@ -33,7 +33,7 @@ export type ThemeFieldType =
 export type FieldLevel = "simple" | "advanced";
 export type FieldGroup = "content" | "layout" | "style";
 export type EditorZone = "header" | "page" | "footer";
-export type EditorPageType = "home" | "product" | "cart" | "contact" | "page";
+export type EditorPageType = "home" | "product" | "cart" | "contact" | "page" | "about" | "services" | "work";
 
 export interface FieldVisibilityCondition {
   /** Sibling field key in the same section (or repeater item) */
@@ -202,6 +202,11 @@ export interface ThemeDefinition {
    * even in the editor preview, so nothing shop-related is reachable by keyboard or screen reader.
    */
   websiteOnly?: boolean;
+  /**
+   * The pages a website theme lists in the editor's page tabs, in order. A website has no Product or
+   * Cart page, so the tabs show these instead; each section lists the pages it appears on in `pages`.
+   */
+  editorPages?: readonly { key: EditorPageType; label: string }[];
   /**
    * Create the starter pages that have live wording published instead of as drafts, so a fresh
    * store's menu matches the demo. Only for themes whose pages carry honest text on their own.

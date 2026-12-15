@@ -46,8 +46,12 @@ import {
   Check,
   Eye,
   EyeOff,
+  Briefcase,
   House,
+  Mail,
   Package,
+  User,
+  Wrench,
   ShoppingCart,
   GripVertical,
   Image as ImageIcon,
@@ -67,7 +71,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import type { ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
+import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import {
@@ -104,13 +108,21 @@ function resolveHelpTipKey(sectionId: string): string | null {
 }
 import { inferSectionZone } from "@/lib/themes/fieldFiltering";
 
-type EditorSwitchPage = "home" | "product" | "cart";
+type EditorSwitchPage = EditorPageType;
 
 const EDITOR_SWITCH_PAGES: { key: EditorSwitchPage; label: string; Icon: typeof House }[] = [
   { key: "home", label: "Home", Icon: House },
   { key: "product", label: "Product", Icon: Package },
   { key: "cart", label: "Cart", Icon: ShoppingCart },
 ];
+
+const SITE_PAGE_ICONS: Partial<Record<EditorPageType, typeof House>> = {
+  home: House,
+  about: User,
+  services: Wrench,
+  work: Briefcase,
+  contact: Mail,
+};
 
 export interface ThemeEditorProps {
   storeId: string;
@@ -479,6 +491,17 @@ export function ThemeEditor({
     [orderedSections, editorPage]
   );
 
+  // A website has no Product or Cart page, so its tabs are the theme's own pages.
+  const pageTabs = useMemo(
+    () =>
+      themeDef?.websiteOnly && themeDef.editorPages
+        ? themeDef.editorPages.map((p) => ({ key: p.key, label: p.label, Icon: SITE_PAGE_ICONS[p.key] ?? House }))
+        : themeDef?.websiteOnly
+          ? EDITOR_SWITCH_PAGES.filter((p) => p.key === "home")
+          : EDITOR_SWITCH_PAGES,
+    [themeDef]
+  );
+
   const reorderableIds = useMemo(
     () => orderedSections.filter(isSectionReorderable).map((s) => s.id),
     [orderedSections]
@@ -510,7 +533,8 @@ export function ThemeEditor({
       if (subdomain) {
         params.set("store", subdomain);
       }
-      if (editorPage !== "home") params.set("page", editorPage);
+      // A website theme shows its own pages through `pf`; shops use the page switch (home, product, cart).
+      if (editorPage !== "home") params.set(themeDef?.websiteOnly ? "pf" : "page", editorPage);
       const qs = params.toString();
       return qs
         ? `/theme-preview/${encodeURIComponent(themeCode)}?${qs}`
@@ -974,10 +998,11 @@ export function ThemeEditor({
             <div
               role="tablist"
               aria-label="Page to edit"
-              className="mb-3 grid grid-cols-3 gap-1 rounded-md border p-1"
+              className="mb-3 grid gap-1 rounded-md border p-1"
+              style={{ gridTemplateColumns: `repeat(${Math.min(pageTabs.length, 3)}, minmax(0, 1fr))` }}
               data-testid="theme-editor-page-switcher"
             >
-              {EDITOR_SWITCH_PAGES.map(({ key, label, Icon }) => (
+              {pageTabs.map(({ key, label, Icon }) => (
                 <button
                   key={key}
                   type="button"

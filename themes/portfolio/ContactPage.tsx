@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { Photo, TwoTone, useSocials } from "./parts";
+import { Mark, Photo, TwoTone, useSocials } from "./parts";
 import { usePortfolio } from "./usePortfolio";
 
 /**
@@ -141,42 +141,46 @@ export default function ContactPage() {
 
   return (
     <>
-      <section className="intro">
-        <p className="label">{s.eyebrow}</p>
-        <h1 className="h1">
-          <TwoTone first={s.title} second={s.titleAccent} />
-        </h1>
-        <p className="intro-text">{s.intro}</p>
-      </section>
-      <section className="contact-grid">
-        <div className="contact-info">
-          <ul className="info-list">
-            {details.map(({ Icon, label, value, href }) => (
-              <li key={label}>
-                <span className="chip-ic">
-                  <Icon className="ic ic-sm" strokeWidth={1.6} aria-hidden />
-                </span>
-                <div>
-                  <p className="label">{label}</p>
-                  <p className="info-v">{href ? <a href={href}>{value}</a> : value}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {socials.length > 0 ? (
-            <p className="soc-links">
-              {socials.map(({ key, label, url }) => (
-                <a key={key} href={url || undefined} target="_blank" rel="noopener noreferrer">
-                  {label}
-                  <ArrowUpRight className="ic ic-xs" strokeWidth={1.6} aria-hidden />
-                </a>
+      <Mark id="contact_page">
+        <section className="intro">
+          <p className="label">{s.eyebrow}</p>
+          <h1 className="h1">
+            <TwoTone first={s.title} second={s.titleAccent} />
+          </h1>
+          <p className="intro-text">{s.intro}</p>
+        </section>
+      </Mark>
+      <Mark id="contact_page">
+        <section className="contact-grid">
+          <div className="contact-info">
+            <ul className="info-list">
+              {details.map(({ Icon, label, value, href }) => (
+                <li key={label}>
+                  <span className="chip-ic">
+                    <Icon className="ic ic-sm" strokeWidth={1.6} aria-hidden />
+                  </span>
+                  <div>
+                    <p className="label">{label}</p>
+                    <p className="info-v">{href ? <a href={href}>{value}</a> : value}</p>
+                  </div>
+                </li>
               ))}
-            </p>
-          ) : null}
-          {s.photo ? <Photo className="contact-photo" src={s.photo} alt={s.photoAlt} /> : null}
-        </div>
-        <EnquiryForm />
-      </section>
+            </ul>
+            {socials.length > 0 ? (
+              <p className="soc-links">
+                {socials.map(({ key, label, url }) => (
+                  <a key={key} href={url || undefined} target="_blank" rel="noopener noreferrer">
+                    {label}
+                    <ArrowUpRight className="ic ic-xs" strokeWidth={1.6} aria-hidden />
+                  </a>
+                ))}
+              </p>
+            ) : null}
+            {s.photo ? <Photo className="contact-photo" src={s.photo} alt={s.photoAlt} /> : null}
+          </div>
+          <EnquiryForm />
+        </section>
+      </Mark>
     </>
   );
 }

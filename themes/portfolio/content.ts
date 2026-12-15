@@ -1,8 +1,9 @@
 /**
- * Section values for the renderers, and the "demo look, honest words" rule: the demo and the
- * editor preview show the theme's own words; an untouched live site never shows the sample
- * designer's name, clients, figures, reviews, history or contact details. The licensed demo photos stay as the
- * picture defaults, so a new site looks like the demo; picture descriptions are neutral.
+ * Section values for the renderers. Founder rule, 15 Dec 2026: every store and website comes with
+ * sample data, so a new owner edits real-looking sections instead of filling empty ones. The demo,
+ * the editor preview and a fresh live site therefore show the same sample words, items and photos.
+ * One thing stays real: the contact email shows the store's own address once it has one, so the
+ * sample designer's address is never offered to visitors.
  */
 import theme from "./definition";
 
@@ -21,76 +22,6 @@ export function defaultContent(): Content {
 
 type LiveStore = { name?: string | null; contact_email?: string | null };
 
-/** What an untouched field shows on a live site. An empty string hides the line. */
-function liveWords(store: LiveStore): Record<string, Record<string, unknown>> {
-  const name = (store.name ?? "").trim();
-  const [first, ...rest] = name.split(/\s+/);
-  return {
-    header: { brandName: name, tagline: "" },
-    hero: {
-      eyebrow: "Portfolio", firstName: first ?? "", lastName: rest.join(" "),
-      intro: "Selected work and services.", photoAlt: "", availability: "",
-      role1: "Welcome to", role2: "my portfolio.", basedIn: "", reach: "", tags: "",
-    },
-    about_intro: {
-      title: "About", titleAccent: "this portfolio.", text: "A short introduction is on its way.",
-      buttonLabel: "Read more", photoAlt: "",
-    },
-    band: { title: "Work with", titleAccent: "a clear idea.", photoAlt: "" },
-    cta: { title: "Get in", titleAccent: "touch." },
-    about_page: {
-      title: "About", titleAccent: "this portfolio.", intro: "A short introduction is on its way.",
-      photoAlt: "", storyTitle: "The", storyAccent: "story.", story1: "", story2: "",
-    },
-    skills: { title: "Skills." },
-    experience: { title: "Experience." },
-    services_page: { title: "What is", titleAccent: "on offer.", intro: "" },
-    work_page: { intro: "" },
-    contact_page: {
-      titleAccent: "Send a message.", intro: "Use the form to get in touch.",
-      email: (store.contact_email ?? "").trim(), phone: "", location: "", photoAlt: "", needLabel: "",
-    },
-    footer: { line: "" },
-  };
-}
-
-/** List items shown in place of an untouched sample item. `null` drops the item. */
-const LIVE_ITEMS: Record<string, Record<string, Array<Record<string, unknown> | null>>> = {
-  clients: { items: [null, null, null, null] },
-  band: { stats: [null, null, null] },
-  reviews: { items: [null, null] },
-  experience: { items: [null, null, null] },
-  // Sample services and skills would be placeholders live, so they hide until the owner writes their own.
-  services: { items: [null, null, null] },
-  skills: { items: [null, null, null] },
-  process: {
-    items: [
-      { title: "Talk", text: "Say what you need." },
-      { title: "Plan", text: "Agree what happens next." },
-      { title: "Deliver", text: "Finish and hand over the work." },
-    ],
-  },
-  faq: {
-    items: [{ question: "How do I start?", answer: "Send a message with the form on the Contact page." }, null, null],
-  },
-};
-
-/**
- * Lists whose sample items are dropped on a live site match on the words only, so changing a switch or
- * a small field on a sample client, review or figure never puts the fake one on the live site.
- */
-const MATCH_KEYS: Record<string, string[]> = {
-  "clients.items": ["name"],
-  "band.stats": ["value", "label"],
-  "reviews.items": ["quote"],
-  "experience.items": ["years", "title"],
-  "services.items": ["title", "text", "detail"],
-  "skills.items": ["title", "text"],
-};
-
-const sameItem = (item: Record<string, unknown>, sample: Record<string, unknown>, keys?: string[]) =>
-  (keys ?? Object.keys(sample)).every((k) => (item[k] ?? "") === (sample[k] ?? ""));
-
 export function resolveContent(
   stored: unknown[] | undefined,
   { isPreview, store }: { isPreview: boolean; store: LiveStore }
@@ -101,23 +32,9 @@ export function resolveContent(
   for (const [id, values] of Object.entries(demo)) {
     content[id] = { ...values, ...saved.find((s) => s && s.id === id) };
   }
-  if (isPreview) return content;
-
-  for (const [id, fields] of Object.entries(liveWords(store))) {
-    for (const [key, live] of Object.entries(fields)) {
-      if (content[id] && content[id][key] === demo[id][key]) content[id][key] = live;
-    }
-  }
-  for (const [id, lists] of Object.entries(LIVE_ITEMS)) {
-    for (const [key, replacements] of Object.entries(lists)) {
-      const samples: Section[] = demo[id]?.[key] ?? [];
-      content[id][key] = (content[id][key] ?? []).flatMap((item: Section) => {
-        const index = samples.findIndex((sample) => sameItem(item, sample, MATCH_KEYS[`${id}.${key}`]));
-        if (index < 0) return [item];
-        const replacement = replacements[index];
-        return replacement ? [replacement] : [];
-      });
-    }
+  const email = (store.contact_email ?? "").trim();
+  if (!isPreview && email && content.contact_page && content.contact_page.email === demo.contact_page.email) {
+    content.contact_page.email = email;
   }
   return content;
 }

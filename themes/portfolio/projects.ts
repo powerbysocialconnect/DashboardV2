@@ -1,7 +1,7 @@
 /**
  * Projects shown on Home, Work and Project pages. The owner's own projects come from the platform
- * (`useStorefront().projects`). The sample projects appear in the demo and editor preview only,
- * never on a live site.
+ * (`useStorefront().projects`). Until there is one, the sample projects show on every site (founder
+ * rule, 15 Dec 2026: all sites come with sample data). They open in the picture viewer, never a project page.
  */
 import { useMemo } from "react";
 import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
@@ -65,8 +65,6 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
   sample("soft-circuit", "softcircuit", "Soft Circuit", "Art direction"),
 ];
 
-const NO_PROJECTS: PortfolioProject[] = [];
-
 /** A project the owner added in the dashboard. The list carries the cover and the gallery; the project text loads on the project page. */
 export function fromSummary(p: ProjectSummary): PortfolioProject {
   const image = { src: p.coverUrl, alt: p.title };
@@ -86,11 +84,10 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
   };
 }
 
-/** The owner's projects; the demo and editor preview show the samples when there are none yet. */
-export function useProjects(isPreview: boolean, real: ProjectSummary[] = []): PortfolioProject[] {
+/** The owner's projects; until they add one, every site shows the sample projects so there is something to edit. */
+export function useProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
   return useMemo(() => {
     const owned = real.filter((p) => p.coverUrl).map(fromSummary);
-    if (owned.length > 0) return owned;
-    return isPreview ? SAMPLE_PROJECTS : NO_PROJECTS;
-  }, [isPreview, real]);
+    return owned.length > 0 ? { projects: owned, isSample: false } : { projects: SAMPLE_PROJECTS, isSample: true };
+  }, [real]);
 }

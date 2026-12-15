@@ -3,7 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, Mountain, Sunset, Waves } from "lucide-react";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
+import theme from "./definition";
 import { usePortfolio } from "./usePortfolio";
+
+const LABELS: Record<string, string> = Object.fromEntries(theme.editableSections.map((s) => [s.id, s.label]));
 
 type IconProps = { className?: string; "aria-hidden"?: boolean };
 const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -87,21 +91,33 @@ export function useSocials(urls?: { instagram?: unknown; linkedin?: unknown }) {
   ].filter((s) => isPreview || /^https?:/i.test(s.url));
 }
 
+/** Click-to-edit in the editor preview: stamps the section's id on its first element. Live sites render it untouched. */
+export function Mark({ id, children }: { id: string; children: React.ReactNode }) {
+  const { isPreview } = usePortfolio();
+  return (
+    <EditorSectionMarker sectionId={id} label={LABELS[id]} isPreview={isPreview}>
+      {children}
+    </EditorSectionMarker>
+  );
+}
+
 export function ContactBox() {
   const { content, link } = usePortfolio();
   const s = content.cta;
   if (s.enabled === false) return null;
   return (
-    <section className="cta-box">
-      <div>
-        <p className="label label-dark">{s.eyebrow}</p>
-        <h2>
-          {s.title}
-          <br />
-          {s.titleAccent}
-        </h2>
-      </div>
-      <Pill href={link(s.buttonUrl)} label={s.buttonLabel} />
-    </section>
+    <Mark id="cta">
+      <section className="cta-box">
+        <div>
+          <p className="label label-dark">{s.eyebrow}</p>
+          <h2>
+            {s.title}
+            <br />
+            {s.titleAccent}
+          </h2>
+        </div>
+        <Pill href={link(s.buttonUrl)} label={s.buttonLabel} />
+      </section>
+    </Mark>
   );
 }

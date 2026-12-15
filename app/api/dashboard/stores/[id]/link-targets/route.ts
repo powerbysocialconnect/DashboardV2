@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { blogLinkTarget } from "@/lib/blog/blogLinkTarget";
 
 export interface LinkTargetOption {
   type: "page" | "category" | "product";
@@ -8,6 +9,8 @@ export interface LinkTargetOption {
   href: string;
   subtitle?: string;
   imageUrl?: string | null;
+  /** A built-in address (such as Blog) saved as a plain link, not as a database page. */
+  fixed?: boolean;
 }
 
 /**
@@ -100,6 +103,8 @@ export async function GET(
       productsQuery,
     ]);
 
+    const blogTarget = wantPages ? blogLinkTarget(access.store.current_plan_name, q) : null;
+
     const pages: LinkTargetOption[] = (
       (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>
     )
@@ -154,7 +159,7 @@ export async function GET(
       imageUrl: p.image_url ?? null,
     }));
 
-    return NextResponse.json({ pages, categories, products });
+    return NextResponse.json({ pages: blogTarget ? [blogTarget, ...pages] : pages, categories, products });
   } catch (err: unknown) {
     console.error("[dashboard/link-targets GET]", err);
     return NextResponse.json(

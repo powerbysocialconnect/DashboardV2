@@ -6,8 +6,11 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, useSocials } from "./parts";
 import { homePartOrder, type HomePartId } from "./homeOrder";
-import { usePortfolio } from "./usePortfolio";
+import { PAGE_PATHS, usePortfolio } from "./usePortfolio";
 import { homeProjects } from "./projects";
+import PostCard from "@/components/blog/PostCard";
+import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
+import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 
 /** The longest word (or hyphen part) of the name fills the column, up to the design size. */
 function HeroName({ first, last }: { first: string; last: string }) {
@@ -77,7 +80,8 @@ function HeroName({ first, last }: { first: string; last: string }) {
  * ids as the storefront passes them). Each part keeps its own show or hide rule.
  */
 export default function HomePage({ order }: { order?: readonly unknown[] | null }) {
-  const { content, projects, isEntry, link, projectLink } = usePortfolio();
+  const { content, projects, posts, store, isPreview, isEntry, link, projectLink } = usePortfolio();
+  const { themeCode } = useStorefront();
   const socials = useSocials();
   const { hero, clients, about_intro: about, selected_work: work, services, band, reviews } = content;
   const clientItems: any[] = clients.items ?? [];
@@ -94,6 +98,16 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
   });
   const featured = homeProjects(projects, work.limit);
   const slots = ["g-a", "g-b", "g-c", "g-d"];
+  const latest = content.latest_posts;
+  const latestView = latestPostsView({
+    posts,
+    setting: latest.limit,
+    order: latest.order,
+    chosen: latest.chosen,
+    planName: store?.current_plan_name,
+    isPreview,
+    themeCode,
+  });
 
   const parts: Record<HomePartId, React.ReactNode> = {
     hero: (
@@ -286,6 +300,38 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
                 <figcaption>{review.by}</figcaption>
               </figure>
             ))}
+          </div>
+        </section>
+      </Mark>
+    ) : null,
+
+    latest_posts: latest.enabled !== false && latestView.show ? (
+      <Mark id="latest_posts">
+        <section className="posts-home">
+          <div className="sec-head">
+            <div>
+              <p className="label">{latest.eyebrow}</p>
+              <h2 className="h2">{latest.title}</h2>
+              {latest.intro ? <p className="posts-intro">{latest.intro}</p> : null}
+            </div>
+            <span className="head-pill">
+              <Pill href={link(PAGE_PATHS.blog)} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
+            </span>
+          </div>
+          {latestView.note ? (
+            <p className="posts-note" role="note">
+              {latestView.note}
+            </p>
+          ) : null}
+          <ul className="posts-grid">
+            {latestView.posts.map((post, i) => (
+              <li key={post.id} data-span={latestPostsSpans(latestView.posts.length)[i]} data-cover={post.coverUrl ? "1" : undefined}>
+                <PostCard post={post} />
+              </li>
+            ))}
+          </ul>
+          <div className="work-more">
+            <Pill href={link(PAGE_PATHS.blog)} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
           </div>
         </section>
       </Mark>

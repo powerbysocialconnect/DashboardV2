@@ -12,6 +12,7 @@ export function isPortfolioSection(type: string | undefined): boolean {
     case "groundwork_services":
     case "groundwork_band":
     case "groundwork_reviews":
+    case "groundwork_latest_posts":
     case "groundwork_cta":
     case "groundwork_about_page":
     case "groundwork_skills":

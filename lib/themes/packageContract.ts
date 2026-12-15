@@ -35,6 +35,7 @@ export const SUPPORTED_FIELD_TYPES = [
   "color",
   "category",
   "product_multi",
+  "post_multi",
   "repeater",
 ] as const;
 

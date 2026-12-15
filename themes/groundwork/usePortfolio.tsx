@@ -26,7 +26,7 @@ export const ContentProvider = ContentContext.Provider;
 
 export function usePortfolio() {
   const content = useContext(ContentContext);
-  const { store, headerPages, footerPages, isPreview, isSiteMode, projects: owned } = useStorefront();
+  const { store, headerPages, footerPages, isPreview, isSiteMode, projects: owned, posts } = useStorefront();
   const storeLink = useStoreLink();
   const { projects, isSample }: { projects: PortfolioProject[]; isSample: boolean } = useProjects(owned);
 
@@ -56,5 +56,5 @@ export function usePortfolio() {
   const projectLink = (project: PortfolioProject) =>
     projectPages ? storeLink(`/work/${project.slug}`) : storeLink(`/work#${project.slug}`);
 
-  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, projects, hasPage, link, projectLink };
+  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, projects, posts, hasPage, link, projectLink };
 }

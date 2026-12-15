@@ -138,6 +138,20 @@ export const PORTFOLIO_LIVE_RULES: Record<string, Record<string, Record<string, 
       "kind words.": "Kind words."
     }
   },
+  "latest_posts": {
+    "eyebrow": {
+      "from the blog": "From the blog"
+    },
+    "title": {
+      "latest posts": "Latest posts"
+    },
+    "intro": {
+      "news, ideas and updates from us.": "News, ideas and updates from us."
+    },
+    "buttonLabel": {
+      "view all posts": "View all posts"
+    }
+  },
   "cta": {
     "eyebrow": {
       "contact": "Contact"

@@ -34,6 +34,7 @@ import {
   parseHex,
 } from "@/lib/themes/buttonColours";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
+import { PostPicker } from "./PostPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
 import { ManageProjectsLink } from "./ManageProjectsLink";
@@ -510,7 +511,17 @@ function FieldInput({
         <Input
           type="number"
           value={value !== undefined && value !== null ? String(value) : ""}
-          onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
+          onChange={(e) => {
+            if (e.target.value === "") return onChange(undefined);
+            let n = Number(e.target.value);
+            const lo = (field as ThemeFieldDefinition).min;
+            const hi = (field as ThemeFieldDefinition).max;
+            if (Number.isFinite(n)) {
+              if (hi !== undefined && n > hi) n = hi;
+              if (lo !== undefined && n < lo) n = lo;
+            }
+            onChange(n);
+          }}
           placeholder={placeholder}
           min={"min" in field ? (field as ThemeFieldDefinition).min : undefined}
           max={"max" in field ? (field as ThemeFieldDefinition).max : undefined}
@@ -626,6 +637,11 @@ function FieldInput({
           productsEndpoint={productsEndpoint}
         />
       );
+    }
+
+    case "post_multi": {
+      const selectedIds = Array.isArray(value) ? (value as string[]) : [];
+      return <PostPicker storeId={storeId} selectedIds={selectedIds} onChange={(ids) => onChange(ids)} />;
     }
 
     case "select": {

@@ -342,6 +342,34 @@ test("comments are blanked out without moving lines; strings with // stay", () =
   assert.doesNotMatch(out, /note|a\nb/);
 });
 
+test("broken: a website theme without a working Latest posts part fails", () => {
+  const missing = clone(portfolio) as any;
+  missing.editableSections = missing.editableSections.filter((s: any) => s.id !== "latest_posts");
+  assert.deepEqual(rules(check(missing)), ["latest-posts"]);
+
+  const noSwitch = clone(portfolio) as any;
+  noSwitch.editableSections.find((s: any) => s.id === "latest_posts").supportsToggle = false;
+  assert.deepEqual(rules(check(noSwitch)), ["latest-posts"]);
+
+  const noNumber = clone(portfolio) as any;
+  noNumber.editableSections.find((s: any) => s.id === "latest_posts").fields = noNumber.editableSections
+    .find((s: any) => s.id === "latest_posts").fields.filter((f: any) => f.key !== "limit");
+  assert.ok(check(noNumber).some((i) => /\[website\/latest-posts\].*"limit" number field/.test(i)));
+
+  const noPicker = clone(portfolio) as any;
+  const lp = noPicker.editableSections.find((s: any) => s.id === "latest_posts");
+  lp.fields = lp.fields.filter((f: any) => f.key !== "chosen");
+  assert.ok(check(noPicker).some((i) => /\[website\/latest-posts\].*post_multi/.test(i)));
+
+  // a theme that draws posts without the shared rule could show drafts or ignore the plan
+  const files = realFiles("groundwork");
+  const ungated = validateWebsiteTheme(portfolio as any, {
+    ...files,
+    themeSources: files.themeSources.map((f) => ({ ...f, text: f.text.replace(/latestPostsView/g, "somethingElse") })),
+  });
+  assert.ok(ungated.some((i) => /\[website\/latest-posts\].*latestPostsView/.test(i)), ungated.join("\n"));
+});
+
 test("broken: a website theme without a Blog menu label fails, and one that lists Blog itself fails", () => {
   const noField = clone(portfolio) as any;
   const header = noField.editableSections.find((s: any) => s.id === "header");

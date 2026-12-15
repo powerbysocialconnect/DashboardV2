@@ -30,6 +30,7 @@ export function ThemeShell({
   isPreview = false,
   isSiteMode = false,
   projects,
+  posts,
   children,
 }: any) {
   const Layout = resolveLayout(themeCode);
@@ -54,6 +55,7 @@ export function ThemeShell({
       isPreview={isPreview}
       isSiteMode={isSiteMode}
       projects={projects}
+      posts={posts}
     >
       {children}
     </Layout>

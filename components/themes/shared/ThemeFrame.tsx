@@ -6,6 +6,7 @@ import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { isWishlistEnabled } from "@/lib/wishlist/enabled";
 import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
+import type { PostSummary } from "@/lib/blog/loadPosts";
 import { hidesShopOverlays, isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_UI_STRINGS, resolveUIStrings, type UIStrings } from "@/lib/themes/uiStrings";
 import {
@@ -46,6 +47,8 @@ export interface ThemeLayoutProps {
   isSiteMode?: boolean;
   /** Visible portfolio projects in the owner's order (website plans). */
   projects?: ProjectSummary[];
+  /** Published blog posts, for a website theme's "Latest posts" section. */
+  posts?: PostSummary[];
   children?: React.ReactNode;
 }
 
@@ -64,6 +67,7 @@ export interface StorefrontContextValue {
   products: any[];
   categories: any[];
   projects: ProjectSummary[];
+  posts: PostSummary[];
   headerPages: NavPage[];
   footerPages: NavPage[];
   currency: string;
@@ -88,6 +92,7 @@ export interface StorefrontContextValue {
 }
 
 const NO_PROJECTS: ProjectSummary[] = [];
+const NO_POSTS: PostSummary[] = [];
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
@@ -142,6 +147,7 @@ export function ThemeFrame({
   products = [],
   categories = [],
   projects = NO_PROJECTS,
+  posts = NO_POSTS,
   headerPages = [],
   footerPages = [],
   settings = {},
@@ -231,6 +237,7 @@ export function ThemeFrame({
       products,
       categories,
       projects,
+      posts,
       headerPages,
       footerPages,
       currency,
@@ -259,6 +266,7 @@ export function ThemeFrame({
       products,
       categories,
       projects,
+      posts,
       headerPages,
       footerPages,
       currency,

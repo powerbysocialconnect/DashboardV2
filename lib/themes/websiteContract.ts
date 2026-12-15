@@ -279,6 +279,35 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
     fail("blog-menu", `the header code never reads "navBlog", so the Blog page never shows in the menu`);
   }
 
+  // Latest posts (founder, 15 Dec 2026: "part of the building process"): every website theme has a
+  // "Latest posts" part in its Home list, with a heading, a typed number of posts (1 to 12), the
+  // choice between newest first and hand-picked posts, and a show or hide switch. It is drawn only
+  // through the shared rule (latestPostsView in lib/blog/latestPosts.ts), which shows published
+  // posts only and only on plans with the blog.
+  const latest = sections.find((s) => s?.id === "latest_posts");
+  if (!latest) {
+    fail("latest-posts", `the Home list needs a "latest_posts" part (heading, number of posts, show or hide), drawn only when the plan has the blog. Copy it from Groundwork`);
+  } else {
+    const fields: AnyRecord[] = Array.isArray(latest.fields) ? latest.fields : [];
+    const field = (key: string) => fields.find((f) => f?.key === key);
+    if (latest.supportsToggle === false) fail("latest-posts", `the "latest_posts" part must have a show or hide switch (supportsToggle)`);
+    if (!Array.isArray(latest.pages) || !latest.pages.includes("home")) fail("latest-posts", `the "latest_posts" part must belong to the Home page (pages: ["home"])`);
+    if (field("title")?.type !== "text") fail("latest-posts", `the "latest_posts" part needs a "title" text field (its heading)`);
+    const limit = field("limit");
+    if (limit?.type !== "number" || limit.min !== 1 || limit.max !== 12) {
+      fail("latest-posts", `the "latest_posts" part needs a "limit" number field from 1 to 12 (min 1, max 12) for how many posts show`);
+    }
+    const order = field("order");
+    const orderValues = (order?.options ?? []).map((o: AnyRecord) => o?.value).sort().join(",");
+    if (order?.type !== "select" || orderValues !== "chosen,newest") {
+      fail("latest-posts", `the "latest_posts" part needs an "order" choice with "newest" and "chosen"`);
+    }
+    if (field("chosen")?.type !== "post_multi") fail("latest-posts", `the "latest_posts" part needs a "chosen" post_multi field, so the owner can pick and order posts`);
+    if (!/\blatestPostsView\b/.test(allSource)) {
+      fail("latest-posts", `the theme code never draws "latest_posts" through latestPostsView, so it could show on a plan without the blog or show drafts`);
+    }
+  }
+
   // Every route that draws a page (the page's own folder, its child routes such as work/[project],
   // the [slug] route and its catch-all) must hide a draft the same way: one shared rule, so the
   // menu and the address always agree. A route that only redirects or 404s draws nothing.

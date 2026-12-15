@@ -168,6 +168,18 @@ function validateScalarField(
       return validIds;
     }
 
+    case "post_multi": {
+      if (!Array.isArray(value)) {
+        errors.push({ path, message: `"${field.label}" must be an array of post ids` });
+        return [];
+      }
+      const ids = value.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+      if (ids.length !== value.length) {
+        errors.push({ path, message: `"${field.label}" contains invalid post ids` });
+      }
+      return Array.from(new Set(ids)).slice(0, field.max ?? 12);
+    }
+
     case "repeater": {
       if (!Array.isArray(value)) {
         errors.push({ path, message: `"${field.label}" must be an array` });

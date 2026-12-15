@@ -11,6 +11,7 @@ export const HOME_PART_IDS = [
   "services",
   "band",
   "reviews",
+  "latest_posts",
   "cta",
 ] as const;
 

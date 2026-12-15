@@ -14,7 +14,7 @@ import { extractStoredSectionOrder, orderThemeSections } from "@/lib/themes/sect
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
 import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
@@ -87,6 +87,28 @@ function mapResolvedSectionsToHomepageLayout(
   });
 }
 
+/** The in-memory theme row for a website that has none yet; null when the plan's default is Core. Never written. */
+export function virtualDefaultThemeConfig(
+  storeId: string,
+  planName: string | null | undefined
+): StoreThemeConfig | null {
+  const code = defaultThemeCodeForPlan(planName);
+  if (code === "core") return null;
+  const def = getThemeByCode(code);
+  if (!def) return null;
+  const now = new Date(0).toISOString();
+  return {
+    id: "",
+    store_id: storeId,
+    theme_code: code,
+    theme_settings: { themeCode: code, version: def.version, tokens: {}, sections: {} } as unknown as ThemeSettings,
+    homepage_layout: [],
+    custom_css: null,
+    created_at: now,
+    updated_at: now,
+  } as StoreThemeConfig;
+}
+
 export interface StoreConfig {
   store: Store;
   themeConfig: StoreThemeConfig | null;
@@ -118,7 +140,7 @@ export async function getStoreConfig(
   // columns (current_plan_name) are not readable by anon, so read them with the
   // service-role client and pass only derived flags to the browser.
   const adminClient = createAdminClient();
-  const [themeConfig, { data: adminStoreMeta }] = await Promise.all([
+  const [storedThemeConfig, { data: adminStoreMeta }] = await Promise.all([
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
@@ -127,6 +149,9 @@ export async function getStoreConfig(
       .maybeSingle(),
   ]);
   const plan = getPlan(adminStoreMeta?.current_plan_name);
+  // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
+  // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
+  const themeConfig = storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name);
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
   const siteMode = isSiteModeStore({
     ...(store as Record<string, unknown>),
@@ -140,7 +165,7 @@ export async function getStoreConfig(
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
-  if (themeConfig) {
+  if (storedThemeConfig) {
     const { data: overrides } = await supabase
       .from("store_section_overrides")
       .select("*")

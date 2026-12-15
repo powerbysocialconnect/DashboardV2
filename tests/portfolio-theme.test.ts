@@ -165,3 +165,13 @@ test("portfolio: Entry project links go to /work, odd galleries fill the last ro
   const card = fromSummary({ id: "1", title: "A", slug: "a", category: "", subtitle: "", coverUrl: "https://x.test/c.jpg", gallery: [{ url: "https://x.test/c.jpg", alt: "" }, { url: "https://x.test/d.jpg", alt: "" }] });
   assert.deepEqual(card.gallery.map((g) => g.src), ["https://x.test/d.jpg"]);
 });
+
+test("portfolio: every route that renders the theme passes the store's plan", () => {
+  for (const file of [
+    "app/store/[subdomain]/page.tsx",
+    "app/store/[subdomain]/[slug]/page.tsx",
+    "components/portfolio/PortfolioShell.tsx",
+  ]) {
+    assert.match(readFileSync(file, "utf8"), /current_plan_name: access\.store\.current_plan_name/, file);
+  }
+});

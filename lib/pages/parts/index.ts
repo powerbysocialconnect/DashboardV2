@@ -5,6 +5,7 @@ import { titlePart } from "./title";
 import { textPart, DIVIDER_DOC } from "./text";
 import { imagePart } from "./image";
 import { buttonPart } from "./button";
+import { galleryPart } from "./gallery";
 import { spacePart } from "./space";
 import type { PartDef, PartKind } from "./types";
 
@@ -12,7 +13,7 @@ export type { PartDef, PartKind } from "./types";
 export type { PartLook } from "./look";
 
 /** One line per part. Order here is the order of the "Add to this page" buttons. */
-export const PART_DEFS: PartDef[] = [titlePart, textPart, imagePart, buttonPart, spacePart];
+export const PART_DEFS: PartDef[] = [titlePart, textPart, imagePart, buttonPart, galleryPart, spacePart];
 
 export function partDef(kind: PartKind): PartDef {
   const def = PART_DEFS.find((d) => d.kind === kind);

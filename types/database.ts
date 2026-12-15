@@ -531,7 +531,8 @@ export type PageSectionType =
   | "cta_banner"
   | "testimonials"
   | "spacer"
-  | "title";
+  | "title"
+  | "gallery";
 
 export interface PageSection {
   id: string;
@@ -567,6 +568,11 @@ export interface PageSection {
   cta_background_color?: string;
   // Testimonials
   testimonials?: { name: string; role?: string; quote: string; avatar_url?: string }[];
+  // Photo gallery
+  layout?: "grid" | "slider";
+  columns?: 2 | 3 | 4;
+  lightbox?: boolean;
+  photos?: { id: string; url: string; alt?: string; caption?: string }[];
   // Spacer
   height?: number;
   // Title

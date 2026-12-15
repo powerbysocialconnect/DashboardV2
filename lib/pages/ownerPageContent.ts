@@ -30,6 +30,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "space";
     case "title":
       return "title";
+    case "gallery":
+      return "gallery";
     default:
       return "other";
   }

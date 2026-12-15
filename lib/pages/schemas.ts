@@ -5,6 +5,7 @@
 
 import type { PageSection, PageSectionType } from "@/types/database";
 import { validateTitleFields } from "./titlePart";
+import { validateGallerySection } from "@/lib/pages/parts/gallery";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -17,6 +18,7 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   testimonials: "Testimonials",
   spacer: "Spacer",
   title: "Title",
+  gallery: "Photo Gallery",
 };
 
 /** Description for each section type */
@@ -30,6 +32,7 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
   title: "A big title with an optional small label and second line",
+  gallery: "Grid or swipeable slider of up to 12 photos",
 };
 
 /** 
@@ -46,6 +49,7 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "testimonials",
   "spacer",
   "title",
+  "gallery",
 ];
 
 /** Generate a unique ID for a new section */
@@ -114,6 +118,15 @@ export function createBlankSection(type: PageSectionType): PageSection {
           { name: "Jane Doe", role: "Customer", quote: "Amazing experience!", avatar_url: "" },
         ],
       };
+    case "gallery":
+      return {
+        ...base,
+        heading: "",
+        layout: "grid",
+        columns: 3,
+        lightbox: true,
+        photos: [{ id: "photo_1", url: "", alt: "", caption: "" }],
+      };
     case "spacer":
       return {
         ...base,
@@ -181,6 +194,11 @@ export function validateSection(section: PageSection): true | string {
         }
       }
       break;
+    case "gallery": {
+      const galleryCheck = validateGallerySection(section as unknown as Record<string, unknown>);
+      if (galleryCheck !== true) return galleryCheck;
+      break;
+    }
     case "spacer":
       if (section.height !== undefined && (typeof section.height !== "number" || section.height < 0 || section.height > 500)) {
         return "Spacer height must be a number between 0 and 500";

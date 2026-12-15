@@ -157,7 +157,8 @@ export async function PUT(request: NextRequest) {
       revalidatePath(`/store/${store.subdomain}`, "layout");
     }
 
-    if (adminEdit) {
+    // Re-saving the same theme changes nothing, so it gets no History line.
+    if (adminEdit && existingConfig?.theme_code !== themeDef.code) {
       await noteAdminEdit({
         profile: { id: user.id, is_admin: true },
         store,

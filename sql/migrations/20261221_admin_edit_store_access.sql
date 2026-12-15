@@ -26,6 +26,7 @@
 --     END LOOP;
 --     DROP TRIGGER IF EXISTS log_admin_client_edit ON public.stores;
 --     DROP TRIGGER IF EXISTS log_admin_client_edit ON public.store_product_tabs;
+--     DROP TRIGGER IF EXISTS log_admin_client_edit ON public.categories;
 --   END $$;
 --   DROP FUNCTION IF EXISTS public.log_admin_client_edit();
 
@@ -123,7 +124,7 @@ DECLARE
   t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
-    'stores', 'store_product_tabs', 'products', 'product_categories', 'discounts',
+    'stores', 'store_product_tabs', 'categories', 'products', 'product_categories', 'discounts',
     'store_attributes', 'store_attribute_values', 'product_modifiers', 'shipping_profiles',
     'shipping_zones', 'shipping_rates', 'parcel_presets', 'pickup_locations'
   ] LOOP

@@ -38,6 +38,7 @@ export const theme: ThemeDefinition = {
   // Order matters: Entry has room for two, so it gets Work and Contact. They are published with neutral wording, so the menu matches the demo.
   starterPages: ["Work", "Contact", "About", "Services"],
   publishStarterPages: true,
+  websiteOnly: true,
 
   editableTokens: [
     { key: "background", label: "Page Card Colour", type: "color", defaultValue: "#FFFFFF" },

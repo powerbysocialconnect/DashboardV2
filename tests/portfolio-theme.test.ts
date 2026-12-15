@@ -105,3 +105,18 @@ test("portfolio: the Home About button never says 'Read more' and opens Contact"
   assert.deepEqual(aboutButton({ ...base, aboutHref: "", contactHref: "/contact" }), { href: "/contact", label: "Start a project" });
   assert.equal(aboutButton({ ...base, aboutHref: "", contactHref: "" }), null);
 });
+
+import { hidesShopOverlays } from "@/lib/themes/siteMode";
+import { readFileSync } from "node:fs";
+
+test("portfolio: a website theme renders no cart drawer, search panel or store menu", () => {
+  assert.equal(theme.websiteOnly, true);
+  assert.equal(hidesShopOverlays(false, theme), true);
+  assert.equal(hidesShopOverlays(true, undefined), true);
+  assert.equal(hidesShopOverlays(false, { websiteOnly: false }), false);
+  // The frame must gate all three overlays on that rule.
+  const frame = readFileSync("components/themes/shared/ThemeFrame.tsx", "utf8");
+  assert.match(frame, /!noShopOverlays\s*&&\s*\n?\s*cartDrawerConfig/);
+  assert.match(frame, /!noShopOverlays && \(SearchPanelComponent/);
+  assert.match(frame, /!themeDef\?\.websiteOnly \? <NavSidebar \/> : null/);
+});

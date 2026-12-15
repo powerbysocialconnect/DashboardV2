@@ -198,6 +198,11 @@ export interface ThemeDefinition {
    */
   starterPages?: readonly string[];
   /**
+   * A website theme (no shop). The frame renders no cart drawer, search panel or store menu for it,
+   * even in the editor preview, so nothing shop-related is reachable by keyboard or screen reader.
+   */
+  websiteOnly?: boolean;
+  /**
    * Create the starter pages that have live wording published instead of as drafts, so a fresh
    * store's menu matches the demo. Only for themes whose pages carry honest text on their own.
    */

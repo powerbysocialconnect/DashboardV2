@@ -28,7 +28,7 @@ const opt = (name: string, fallback = "") => {
 const flag = (name: string) => args.includes(`--${name}`);
 
 const BASE = opt("base", "http://localhost:3000").replace(/\/+$/, "");
-const THEME = opt("theme", "portfolio");
+const THEME = opt("theme", "groundwork");
 const SITE = opt("site").toLowerCase();
 const LONG_NAME = opt("name", "Northbrook Architecture and Interior Design Studio");
 const WIDTHS = opt("widths", "320,390,768,1440").split(",").map(Number).filter((n) => n > 0);

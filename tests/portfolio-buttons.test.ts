@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const css = readFileSync(join(process.cwd(), "themes/portfolio/theme.css"), "utf8");
-const parts = readFileSync(join(process.cwd(), "themes/portfolio/parts.tsx"), "utf8");
-const def = readFileSync(join(process.cwd(), "themes/portfolio/definition.ts"), "utf8");
-const T = '[data-pc-theme="portfolio"]';
+const css = readFileSync(join(process.cwd(), "themes/groundwork/theme.css"), "utf8");
+const parts = readFileSync(join(process.cwd(), "themes/groundwork/parts.tsx"), "utf8");
+const def = readFileSync(join(process.cwd(), "themes/groundwork/definition.ts"), "utf8");
+const T = '[data-pc-theme="groundwork"]';
 
 function rules(selectorPart: string) {
   return css.split("\n").filter((l) => l.includes(selectorPart));

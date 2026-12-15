@@ -573,6 +573,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   rosethimble: 2,
   sableacre: 2,
   "beauty-klub": 2,
+  groundwork: 0,
   portfolio: 0,
 };
 

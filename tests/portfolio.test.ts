@@ -280,7 +280,7 @@ test("the default Work grid renders cards, and without links when project pages 
 });
 
 test("Portfolio header follows the saved Menus list, and falls back when the owner has no links", async () => {
-  const { followMenuLinks } = await import("@/themes/portfolio/menu");
+  const { followMenuLinks } = await import("@/themes/groundwork/menu");
   const defaults = { home: "Home", about: "About", services: "Services", work: "Work", contact: "Contact" } as const;
   const labels = { ...defaults };
   // Empty menu, or only the Work link the platform adds: no owner links, fall back to the theme's five.

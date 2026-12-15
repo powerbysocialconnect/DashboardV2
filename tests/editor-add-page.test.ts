@@ -10,7 +10,7 @@ import {
   suggestedSlug,
 } from "@/lib/themes/ownerPageStarts";
 import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
-import { ownerHeaderLinks } from "@/themes/portfolio/menu";
+import { ownerHeaderLinks } from "@/themes/groundwork/menu";
 
 test("every starting layout is accepted by the same part check the server uses", () => {
   for (const s of PAGE_STARTS) {
@@ -28,7 +28,7 @@ test("starting layouts: blank has a title and one short line, text has longer co
   assert.ok(text.some((p) => p.type === "text"));
   const g = gallery.find((p) => p.type === "gallery") as any;
   assert.ok(g, "gallery part exists");
-  assert.ok(JSON.stringify(g).includes("/themes/portfolio/"));
+  assert.ok(JSON.stringify(g).includes("/themes/groundwork/"));
   assert.ok(JSON.stringify(text).length > JSON.stringify(blank).length);
 });
 
@@ -328,7 +328,7 @@ test("saved second-button colours do not apply in a theme with no second buttons
   const { resolveTokens, tokenStyle } = await import("../components/themes/shared/tokens");
   const { getAllThemes } = await import("../lib/themes/registry.generated");
   const core = getAllThemes().find((t) => t.code === "core")!;
-  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  const portfolio = getAllThemes().find((t) => t.code === "groundwork")!;
   const saved = { buttonFill: "#aa0000", button2Fill: "#00aa00", button2Text: "#ffffff" };
   const noSecond = tokenStyle(resolveTokens(saved, core)) as Record<string, string>;
   assert.equal(noSecond["--pc-btn-bg"], "#aa0000", "main button colour still applies");

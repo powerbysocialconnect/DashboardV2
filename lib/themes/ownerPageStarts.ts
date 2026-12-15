@@ -23,10 +23,10 @@ export const PAGE_STARTS: { kind: PageStartKind; label: string; hint: string }[]
 
 /** Neutral sample pictures that ship with the app (no people, no brands). */
 export const SAMPLE_GALLERY_PHOTOS = [
-  "/themes/portfolio/lowtide-g1.jpg",
-  "/themes/portfolio/lowtide-g2.jpg",
-  "/themes/portfolio/lowtide-g3.jpg",
-  "/themes/portfolio/lowtide-g4.jpg",
+  "/themes/groundwork/lowtide-g1.jpg",
+  "/themes/groundwork/lowtide-g2.jpg",
+  "/themes/groundwork/lowtide-g3.jpg",
+  "/themes/groundwork/lowtide-g4.jpg",
 ];
 
 function titlePart(title: string, subtitle: string): PageSection {

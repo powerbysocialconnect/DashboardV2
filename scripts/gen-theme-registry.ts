@@ -232,12 +232,20 @@ ${entries
   .join("\n")}
 };
 
+export const THEME_CODE_ALIASES: Record<string, string> = {
+  portfolio: "groundwork",
+};
+
+export function resolveThemeCode(code: string): string {
+  return THEME_CODE_ALIASES[code] ?? code;
+}
+
 export function getAllThemes(): ThemeDefinition[] {
   return Object.values(THEME_REGISTRY);
 }
 
 export function getThemeByCode(code: string): ThemeDefinition | undefined {
-  return THEME_REGISTRY[code];
+  return THEME_REGISTRY[resolveThemeCode(code)];
 }
 
 export function getThemeCodes(): string[] {

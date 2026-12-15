@@ -109,7 +109,7 @@ test("low-contrast warning sits under its own pair and names it", async () => {
 test("Auto swatches and the readability check use the real colours of each theme", async () => {
   const { autoButtonColours, effectiveButtonPair, buttonLookOf } = await import("../lib/themes/buttonColours");
   const tokens = { background: "#FFFFFF", surface: "#F3F3EE", text: "#171915", accent: "#D4F56C", accentText: "#141610" };
-  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  const portfolio = getAllThemes().find((t) => t.code === "groundwork")!;
   // Portfolio second button is dark with light text, not the soft panel colour.
   assert.deepEqual(autoButtonColours(portfolio.buttonLooks, "second", tokens), { fill: "#171915", text: "#FFFFFF" });
   assert.deepEqual(autoButtonColours(portfolio.buttonLooks, "main", tokens), { fill: "#D4F56C", text: "#141610" });
@@ -153,7 +153,7 @@ test("Second button fields only show in themes that have second-style buttons", 
   const { themeHasSecondButtons } = await import("../lib/themes/buttonColours");
   const { readFileSync } = await import("node:fs");
   const core = getAllThemes().find((t) => t.code === "core")!;
-  const portfolio = getAllThemes().find((t) => t.code === "portfolio")!;
+  const portfolio = getAllThemes().find((t) => t.code === "groundwork")!;
   assert.equal(themeHasSecondButtons(core.buttonLooks), false);
   assert.equal(themeHasSecondButtons(portfolio.buttonLooks), true);
   const src = readFileSync("components/theme-editor/ThemeFieldEditor.tsx", "utf8");

@@ -3,9 +3,10 @@
 import React from "react";
 import { THEME_LAYOUTS } from "./layouts.generated";
 import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
+import { resolveThemeCode } from "@/lib/themes/registry";
 
 function resolveLayout(themeCode?: string): React.ComponentType<any> {
-  const code = String(themeCode || "core").toLowerCase();
+  const code = resolveThemeCode(String(themeCode || "core").toLowerCase());
   const Layout = THEME_LAYOUTS[code];
   if (!Layout) {
     if (code && code !== "core") {

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const css = readFileSync(path.join(root, "themes/portfolio/theme.css"), "utf8");
+const css = readFileSync(path.join(root, "themes/groundwork/theme.css"), "utf8");
 
 test("contact email and phone links are at least 44px tall on phone", () => {
   // The contact link rule is the one that sets .info-v a (the email and phone links).

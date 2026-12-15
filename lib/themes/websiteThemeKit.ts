@@ -13,7 +13,7 @@
  */
 
 /** The theme every new website theme starts from. */
-export const WEBSITE_TEMPLATE_CODE = "portfolio";
+export const WEBSITE_TEMPLATE_CODE = "groundwork";
 
 export interface WebsiteThemeNames {
   /** Folder and theme code, such as "studio-north". */
@@ -72,8 +72,8 @@ export function rewriteWebsiteThemeSource(text: string, n: WebsiteThemeNames, fi
     .replace(/\bPortfolio(?=[A-Z])/g, n.pascal);
   if (/(^|[\\/])definition\.ts$/.test(file)) {
     out = out
-      .replace(/(\n\s*code:\s*)"portfolio"/, `$1"${n.code}"`)
-      .replace(/(\n\s*name:\s*)"Portfolio"/, `$1"${n.name}"`)
+      .replace(/(\n\s*code:\s*)"groundwork"/, `$1"${n.code}"`)
+      .replace(/(\n\s*name:\s*)"Groundwork"/, `$1"${n.name}"`)
       .replace(/(\n\s*description:\s*)"[^"\n]*"/, `$1"${n.name}: a website theme for people who sell their skills, not products."`);
   }
   if (/(^|[\\/])README\.md$/.test(file)) out = websiteThemeReadme(n);
@@ -95,13 +95,13 @@ export function wireThemeViews(src: string, n: WebsiteThemeNames): string {
   if (src.includes(`@/themes/${n.code}/views`)) return src;
   let out = insertAfter(
     src,
-    /import [^\n]+ from "@\/themes\/portfolio\/views";\n/,
+    /import [^\n]+ from "@\/themes\/groundwork\/views";\n/,
     `import ${n.pascal}ProjectView, { ${n.pascal}WorkView } from "@/themes/${n.code}/views";\n`,
     "the views import"
   );
   out = insertAfter(
     out,
-    /\n\s*portfolio: \{ Project: PortfolioProjectView, Work: PortfolioWorkView \},\n/,
+    /\n\s*groundwork: \{ Project: PortfolioProjectView, Work: PortfolioWorkView \},\n/,
     `  "${n.code}": { Project: ${n.pascal}ProjectView, Work: ${n.pascal}WorkView },\n`,
     "the views entry"
   );
@@ -113,13 +113,13 @@ export function wireLiveRules(src: string, n: WebsiteThemeNames): string {
   if (src.includes(`@/themes/${n.code}/liveRules`)) return src;
   let out = insertAfter(
     src,
-    /import \{ PORTFOLIO_LIVE_RULES \} from "@\/themes\/portfolio\/liveRules";\n/,
+    /import \{ PORTFOLIO_LIVE_RULES \} from "@\/themes\/groundwork\/liveRules";\n/,
     `import { ${n.upper}_LIVE_RULES } from "@/themes/${n.code}/liveRules";\n`,
     "the live rules import"
   );
   out = insertAfter(
     out,
-    /\n\s*portfolio: PORTFOLIO_LIVE_RULES,\n/,
+    /\n\s*groundwork: PORTFOLIO_LIVE_RULES,\n/,
     `  "${n.code}": ${n.upper}_LIVE_RULES,\n`,
     "the live rules entry"
   );
@@ -129,13 +129,13 @@ export function wireLiveRules(src: string, n: WebsiteThemeNames): string {
 /** lib/billing/plans.ts: every theme folder needs a plan tier (0 = every plan). */
 export function wireThemeTier(src: string, n: WebsiteThemeNames): string {
   if (new RegExp(`\\n\\s*"?${n.code}"?:\\s*[012],`).test(src)) return src;
-  return insertAfter(src, /\n\s*portfolio: 0,\n/, `  "${n.code}": 0,\n`, "the plan tier");
+  return insertAfter(src, /\n\s*groundwork: 0,\n/, `  "${n.code}": 0,\n`, "the plan tier");
 }
 
 export function websiteThemeReadme(n: WebsiteThemeNames): string {
   return `# ${n.name} website theme (\`${n.code}\`)
 
-Made with \`npm run theme:new -- ${n.code} --website\` from the Portfolio website theme.
+Made with \`npm run theme:new -- ${n.code} --website\` from the Groundwork website theme.
 Read Shared/PixeoCommerce/NEW_WEBSITE_THEME.md before you change it.
 
 - **It is a website, not a store:** say "website", "website owner" and "visitors". No shop pages,

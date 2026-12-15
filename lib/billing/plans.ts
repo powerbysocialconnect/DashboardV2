@@ -1,3 +1,9 @@
+import {
+  PREMIUM_WEBSITE_NUMBERS,
+  WEBSITE_PLANS_LIVE,
+  proWebsiteNumbers,
+} from "./websitePlans";
+
 export interface PlanDefinition {
   name: string;
   displayName: string;
@@ -406,18 +412,51 @@ const planDefinitions = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
+  "premium-site": {
+    name: "premium-site",
+    displayName: "Premium Website",
+    maxProducts: 0,
+    maxPages: null,
+    maxOrdersPerMonth: null,
+    maxStorageMb: PREMIUM_WEBSITE_NUMBERS.storageGb * 1024,
+    maxBandwidthGbMonthly: PREMIUM_WEBSITE_NUMBERS.bandwidthGbMonthly,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: true,
+    sellable: WEBSITE_PLANS_LIVE,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: false,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: false,
+      contactEmailNotify: true,
+    },
+    priceMonthly: 20,
+    priceYearly: 200,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 15,
+    replyTimePromise: "1–2 business days",
+  },
   "pro-site": {
     name: "pro-site",
     displayName: "Pro Site",
     maxProducts: 0,
     maxPages: null,
     maxOrdersPerMonth: null,
-    maxStorageMb: 2048,
-    maxBandwidthGbMonthly: 25,
+    maxStorageMb: proWebsiteNumbers(WEBSITE_PLANS_LIVE).storageGb * 1024,
+    maxBandwidthGbMonthly: proWebsiteNumbers(WEBSITE_PLANS_LIVE).bandwidthGbMonthly,
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,
-    sellable: false,
+    sellable: WEBSITE_PLANS_LIVE,
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -523,6 +562,7 @@ export function getPlan(planName: string | null | undefined): PlanDefinition {
     if (normalized.includes("maintain") || normalized.includes("maintenance")) {
       return PLANS["maintenance-site"];
     }
+    if (normalized.includes("premium")) return PLANS["premium-site"];
     if (normalized.includes("pro")) return PLANS["pro-site"];
     if (normalized.includes("custom")) return PLANS["custom-site"];
     if (normalized.includes("starter")) return PLANS["starter-site"];
@@ -590,6 +630,7 @@ const PLAN_THEME_RANK: Record<string, number> = {
   "maintenance-site": 1,
   premium: 2,
   pro: 3,
+  "premium-site": 2,
   "pro-site": 3,
   custom: 4,
   "custom-site": 4,

@@ -12,6 +12,7 @@ export type CanonicalPlanSlug =
   | "basic-site"
   | "growth-site"
   | "maintain-site"
+  | "premium-site"
   | "pro-site"
   | "custom-site";
 
@@ -45,7 +46,10 @@ const SLUG_ALIASES: Record<string, CanonicalPlanSlug> = {
   "maintain-site": "maintain-site",
   "maintenance-site": "maintain-site",
   "maintain-site-maintenance-plan": "maintain-site",
+  "premium-site": "premium-site",
+  "premium-website": "premium-site",
   "pro-site": "pro-site",
+  "pro-website": "pro-site",
   "custom-site": "custom-site",
 };
 

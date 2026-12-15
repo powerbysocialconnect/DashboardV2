@@ -53,6 +53,7 @@ import {
   User,
   Wrench,
   ShoppingCart,
+  FileText,
   GripVertical,
   Image as ImageIcon,
   ListTree,
@@ -61,6 +62,7 @@ import {
   Lock,
   Monitor,
   Palette,
+  Plus,
   Redo2,
   RefreshCw,
   RotateCcw,
@@ -70,6 +72,9 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AddPageDialog } from "./AddPageDialog";
+import { OwnerPagePanel } from "./OwnerPagePanel";
+import { normalizeOwnerPageRow, ownerPageTabs, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
 
 import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
@@ -256,6 +261,13 @@ export function ThemeEditor({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   // Page switcher: which storefront page the preview shows and which parts are listed.
   const [editorPage, setEditorPage] = useState<EditorSwitchPage>("home");
+  // Pages the owner made (Online Store > Pages). One of them can be open instead of a theme page.
+  const [ownerPages, setOwnerPages] = useState<OwnerPageRow[]>([]);
+  const [ownerPageId, setOwnerPageId] = useState<string | null>(null);
+  const [ownerPagesError, setOwnerPagesError] = useState<string | null>(null);
+  const [addPageOpen, setAddPageOpen] = useState(false);
+  // Bumped after a page is saved so the preview frame loads the new content.
+  const [previewNonce, setPreviewNonce] = useState(0);
   // Simple shows the main fields only; Advanced shows the rest (contract 1.3).
   // Where a click in the preview points: part, repeater row and field. Opens them in the settings panel.
   const [editorFocus, setEditorFocus] = useState<{ sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null>(null);
@@ -516,6 +528,33 @@ export function ThemeEditor({
     [orderedSections]
   );
 
+  // The theme's own page addresses; an owner page never takes one of these tabs.
+  const themePageSlugs = useMemo(
+    () => [...pageTabs.map((p) => (p.key === "home" ? "" : String(p.key))), "about", "services", "work", "contact", "product", "cart"],
+    [pageTabs]
+  );
+  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs), [ownerPages, themePageSlugs]);
+  const activeOwnerPage = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId) ?? null : null;
+
+  const loadOwnerPages = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/pages`, { cache: "no-store" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !Array.isArray(json?.pages)) {
+        setOwnerPagesError(json?.error || "We could not load your own pages.");
+        return;
+      }
+      setOwnerPages((json.pages as OwnerPageRow[]).map(normalizeOwnerPageRow));
+      setOwnerPagesError(null);
+    } catch {
+      setOwnerPagesError("We could not load your own pages. Check your connection.");
+    }
+  }, [storeId]);
+  useEffect(() => {
+    if (layout !== "studio") return;
+    void loadOwnerPages();
+  }, [layout, loadOwnerPages]);
+
   const computedPreviewUrl = useMemo(() => {
     try {
       const params = new URLSearchParams();
@@ -525,7 +564,11 @@ export function ThemeEditor({
         params.set("store", subdomain);
       }
       // A website theme shows its own pages through `pf`; shops use the page switch (home, product, cart).
-      if (editorPage !== "home") params.set(themeDef?.websiteOnly ? "pf" : "page", editorPage);
+      if (activeOwnerPage) {
+        params.set("page", "page");
+        params.set("pageSlug", activeOwnerPage.slug);
+        if (previewNonce > 0) params.set("v", String(previewNonce));
+      } else if (editorPage !== "home") params.set(themeDef?.websiteOnly ? "pf" : "page", editorPage);
       const qs = params.toString();
       return qs
         ? `/theme-preview/${encodeURIComponent(themeCode)}?${qs}`
@@ -533,7 +576,7 @@ export function ThemeEditor({
     } catch {
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
-  }, [themeCode, themeDef, subdomain, editorPage]);
+  }, [themeCode, themeDef, subdomain, editorPage, activeOwnerPage, previewNonce]);
 
   const draftMessage = useMemo(() => {
     const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(themeDef, tokens, sections);
@@ -1017,7 +1060,7 @@ export function ThemeEditor({
               role="tablist"
               aria-label="Page to edit"
               className="mb-3 grid gap-1 rounded-md border p-1"
-              style={{ gridTemplateColumns: `repeat(${Math.min(pageTabs.length, 3)}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `repeat(${Math.min(pageTabs.length + ownerTabs.length, 3)}, minmax(0, 1fr))` }}
               data-testid="theme-editor-page-switcher"
             >
               {pageTabs.map(({ key, label, Icon }) => (
@@ -1025,13 +1068,14 @@ export function ThemeEditor({
                   key={key}
                   type="button"
                   role="tab"
-                  aria-selected={editorPage === key}
+                  aria-selected={editorPage === key && !activeOwnerPage}
                   onClick={() => {
                     setEditorPage(key);
+                    setOwnerPageId(null);
                     setSelectedSectionId(null);
                   }}
                   className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[13px] ${
-                    editorPage === key
+                    editorPage === key && !activeOwnerPage
                       ? "bg-secondary font-semibold text-foreground"
                       : "text-foreground/80 hover:bg-muted/60"
                   }`}
@@ -1040,17 +1084,58 @@ export function ThemeEditor({
                   {label}
                 </button>
               ))}
+              {ownerTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={ownerPageId === tab.id}
+                  data-testid={`owner-page-tab-${tab.slug}`}
+                  onClick={() => {
+                    setOwnerPageId(tab.id);
+                    setSelectedSectionId(null);
+                    setMobilePane("settings");
+                  }}
+                  title={tab.label}
+                  className={`flex flex-col items-center gap-0.5 rounded px-1 py-1.5 text-[13px] ${
+                    ownerPageId === tab.id
+                      ? "bg-secondary font-semibold text-foreground"
+                      : "text-foreground/80 hover:bg-muted/60"
+                  }`}
+                >
+                  <FileText className="h-4 w-4" />
+                  <span className="max-w-full truncate">{tab.label}</span>
+                </button>
+              ))}
             </div>
+            <button
+              type="button"
+              data-testid="add-page-button"
+              onClick={() => setAddPageOpen(true)}
+              className="-mt-1.5 mb-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed text-[13px] font-medium text-foreground/80 hover:bg-muted/60 hover:text-foreground"
+            >
+              <Plus className="h-4 w-4" />
+              Add page
+            </button>
+            {ownerPagesError && (
+              <p role="alert" className="-mt-1 mb-2 text-xs text-red-800">
+                {ownerPagesError}{" "}
+                <button type="button" className="underline" onClick={() => void loadOwnerPages()}>
+                  Try again
+                </button>
+              </p>
+            )}
             {/* Theme settings: the whole-site colours and fonts, always first. */}
             <div
               className={`group mb-2 flex h-10 items-center rounded-lg border ${
-                selectedSectionId === null ? "border-foreground/15 bg-secondary" : "hover:bg-muted/60"
+                selectedSectionId === null && !activeOwnerPage ? "border-foreground/15 bg-secondary" : "hover:bg-muted/60"
               }`}
               data-testid="theme-parts-theme-settings"
             >
               <button
                 type="button"
                 onClick={() => {
+                  setOwnerPageId(null);
                   setSelectedSectionId(null);
                   setMobilePane("settings");
                 }}
@@ -1067,7 +1152,7 @@ export function ThemeEditor({
               />
             </div>
             {partGroups.map((group) =>
-              group.items.length === 0 ? null : (
+              group.items.length === 0 || activeOwnerPage ? null : (
                 <div key={group.key} data-testid={`theme-parts-group-${group.key}`}>
                   <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     {group.title}
@@ -1103,6 +1188,7 @@ export function ThemeEditor({
                           <button
                             type="button"
                             onClick={() => {
+                              setOwnerPageId(null);
                               setSelectedSectionId(section.id);
                               setMobilePane("settings");
                             }}
@@ -1242,7 +1328,23 @@ export function ThemeEditor({
               mobilePane === "settings" ? "block" : "hidden"
             }`}
           >
-            {activeSection ? (
+            {activeOwnerPage ? (
+              <OwnerPagePanel
+                storeId={storeId}
+                page={activeOwnerPage}
+                pageChoices={ownerPages.map((p) => ({ slug: p.slug, title: p.title }))}
+                onSaved={(page) => {
+                  setOwnerPages((list) => list.map((p) => (p.id === page.id ? { ...p, ...normalizeOwnerPageRow(page) } : p)));
+                  setPreviewNonce((n) => n + 1);
+                }}
+                onDeleted={(id) => {
+                  setOwnerPages((list) => list.filter((p) => p.id !== id));
+                  setOwnerPageId(null);
+                  setMobilePane("parts");
+                  toast.success("Page deleted.");
+                }}
+              />
+            ) : activeSection ? (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -1346,6 +1448,22 @@ export function ThemeEditor({
             )}
           </aside>
         </div>
+
+        <AddPageDialog
+          open={addPageOpen}
+          onOpenChange={setAddPageOpen}
+          storeId={storeId}
+          onCreated={(page, menuNote) => {
+            setOwnerPages((list) => [...list.filter((p) => p.id !== page.id), normalizeOwnerPageRow(page)]);
+            setOwnerPageId(page.id);
+            setSelectedSectionId(null);
+            setPreviewNonce((n) => n + 1);
+            setMobilePane("settings");
+            if (menuNote) toast.error(`${page.title} was created, but not added to the menu. ${menuNote}`);
+            else toast.success(`${page.title} was created.`);
+            void loadOwnerPages();
+          }}
+        />
 
         {/* Phone: one pane at a time, switched from this bar. */}
         <nav

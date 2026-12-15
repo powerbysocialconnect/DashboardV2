@@ -1,18 +1,112 @@
 /**
- * Scaffolds a new token-driven theme under `themes/<code>/`.
- * Usage: npm run theme:new -- <code-slug>
+ * Scaffolds a new theme under `themes/<code>/`.
+ *
+ * Store theme:   npm run theme:new -- <code>
+ * Website theme: npm run theme:new -- <code> --website [--name "Studio North"]
+ *
+ * --website copies the Portfolio website theme (pages, menu, website wording, sample data,
+ * photos, button colours) and wires it into the shared lists, so the new theme passes
+ * theme:contract before any change. Steps: Shared/PixeoCommerce/NEW_WEBSITE_THEME.md.
+ * --out <dir> writes somewhere else (tests); --no-wire leaves the shared lists alone.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import {
+  WEBSITE_TEMPLATE_CODE,
+  isTemplateFileCopied,
+  rewriteWebsiteThemeSource,
+  websiteThemeNames,
+  templateFileName,
+  websiteThemeReadme,
+  wireLiveRules,
+  wireThemeTier,
+  wireThemeViews,
+// Node's strip-types loader needs the explicit `.ts` extension; the bundler-style
+// tsconfig rejects it, so the directive keeps `tsc --noEmit` quiet.
+// @ts-ignore TS5097
+} from "../lib/themes/websiteThemeKit.ts";
 
 const ROOT = process.cwd();
-const rawCode = process.argv[2];
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(`--${name}`);
+const option = (name: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const VALUE_OPTIONS = new Set(["--name", "--out"]);
+const rawCode = args.find((a, i) => !a.startsWith("--") && !VALUE_OPTIONS.has(args[i - 1] ?? ""));
 
 if (!rawCode || !/^[a-z](?:[a-z0-9]|-[a-z0-9])*$/.test(rawCode)) {
-  console.error("Usage: npm run theme:new -- <lowercase-code>");
+  console.error("Usage: npm run theme:new -- <lowercase-code> [--website] [--name \"Shown Name\"]");
   console.error("Code must start with a-z and use only lowercase letters, digits, and single hyphens (e.g. market).");
   process.exit(1);
+}
+
+if (flag("website")) {
+  createWebsiteTheme(rawCode);
+  process.exit(0);
+}
+
+function copyTree(
+  from: string,
+  to: string,
+  map: (file: string, buf: Buffer) => Buffer | string | null,
+  rename: (name: string) => string = (name) => name
+) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, entry.name);
+    const dest = path.join(to, rename(entry.name));
+    if (entry.isDirectory()) copyTree(src, dest, map, rename);
+    else {
+      const out = map(src, fs.readFileSync(src));
+      if (out !== null) fs.writeFileSync(dest, out);
+    }
+  }
+}
+
+function createWebsiteTheme(code: string) {
+  const n = websiteThemeNames(code, option("name"));
+  const out = path.resolve(option("out") ?? ROOT);
+  const themeDir = path.join(out, "themes", code);
+  const imageDir = path.join(out, "public", "themes", code);
+  for (const dir of [themeDir, imageDir]) {
+    if (fs.existsSync(dir)) {
+      console.error(`Already exists: ${path.relative(out, dir)}`);
+      process.exit(1);
+    }
+  }
+
+  copyTree(path.join(ROOT, "themes", WEBSITE_TEMPLATE_CODE), themeDir, (file, buf) => {
+    if (!isTemplateFileCopied(file)) return null;
+    if (!/\.(tsx?|css|md)$/.test(file)) return buf;
+    return rewriteWebsiteThemeSource(buf.toString("utf8"), n, file);
+  }, (name) => templateFileName(name, n));
+  fs.writeFileSync(path.join(themeDir, "README.md"), websiteThemeReadme(n), "utf8");
+  copyTree(path.join(ROOT, "public", "themes", WEBSITE_TEMPLATE_CODE), imageDir, (_f, buf) => buf);
+
+  const wired: string[] = [];
+  if (!flag("no-wire")) {
+    const wire = (rel: string, fn: (src: string) => string) => {
+      const file = path.join(out, rel);
+      const before = fs.readFileSync(file, "utf8");
+      const after = fn(before);
+      if (after !== before) {
+        fs.writeFileSync(file, after, "utf8");
+        wired.push(rel);
+      }
+    };
+    wire("components/portfolio/themeViews.ts", (s) => wireThemeViews(s, n));
+    wire("lib/themes/liveHonestWords.ts", (s) => wireLiveRules(s, n));
+    wire("lib/billing/plans.ts", (s) => wireThemeTier(s, n));
+  }
+
+  console.log(`Made the "${n.name}" website theme at themes/${code}/ with photos in public/themes/${code}/.`);
+  if (wired.length) console.log(`Wired into: ${wired.join(", ")}`);
+  console.log("Next: npm run theme:registry && npm run theme:check");
+  console.log(`Then with npm run dev running: npm run theme:layout -- --theme ${code}`);
+  console.log("Steps and rules: Shared/PixeoCommerce/NEW_WEBSITE_THEME.md");
 }
 
 const code = rawCode;

@@ -92,7 +92,7 @@ export const theme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultEnabled: false }),
+    createAnnouncementBarSection({ defaultEnabled: false, website: true }),
     section("header", "Header and menu", [
       text("brandName", "Name in the header", "NINA CALDER"),
       text("tagline", "Line under the name", "Independent designer"),
@@ -351,8 +351,8 @@ export const theme: ThemeDefinition = {
     ]),
     section("footer", "Footer and social links", [
       text("line", "Line under the name", "Independent designer · Leeds, UK"),
-      url("instagramUrl", "Instagram link", "", { helpText: "Empty = uses the store's social links" }),
-      url("linkedinUrl", "LinkedIn link", "", { helpText: "Empty = uses the store's social links" }),
+      url("instagramUrl", "Instagram link", "", { helpText: "Empty = uses the website's social links" }),
+      url("linkedinUrl", "LinkedIn link", "", { helpText: "Empty = uses the website's social links" }),
     ]),
   ],
 

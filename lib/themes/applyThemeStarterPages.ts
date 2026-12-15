@@ -1,20 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { applySamplePosts } from "@/lib/blog/applySamplePosts";
-import { DEFAULT_STARTER_PAGES, ensureThemeStarterPages } from "@/lib/themes/starterPages";
+import { starterLabelsFor } from "@/lib/themes/starterCopy";
+import { ensureThemeStarterPages } from "@/lib/themes/starterPages";
 
 /**
  * Call after a theme is applied to a store: creates the theme's missing starter pages
- * (see lib/themes/starterPages.ts). Themes without `starterPages` get the generic drafts
- * (About, Contact, Shipping & Returns, Privacy Policy) on plans without a page limit.
+ * (see lib/themes/starterPages.ts). Themes without `starterPages` get the generic drafts on plans
+ * without a page limit: About, Contact, Shipping & Returns and Privacy Policy for a store, only
+ * About and Contact for a website theme. A website never gets a shop-only page (starterLabelsFor).
  * Never throws; a failure is logged and the theme switch still succeeds.
  */
 export async function applyThemeStarterPages(admin: SupabaseClient, storeId: string, themeCode: string) {
   const theme = getThemeByCode(themeCode);
-  const own = theme?.starterPages;
-  const result = own?.length
-    ? await ensureThemeStarterPages(admin, storeId, own, { publish: theme?.publishStarterPages })
-    : await ensureThemeStarterPages(admin, storeId, DEFAULT_STARTER_PAGES, { unlimitedPlansOnly: true });
+  const { labels, publish, generic } = starterLabelsFor(theme);
+  const result = await ensureThemeStarterPages(admin, storeId, labels, {
+    publish,
+    unlimitedPlansOnly: generic,
+    website: Boolean(theme?.websiteOnly),
+  });
   if (result.error) console.error("[starter pages]", themeCode, storeId, result.error);
   await applySamplePosts(admin, storeId, { themeCode });
   return result;

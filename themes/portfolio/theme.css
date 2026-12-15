@@ -560,5 +560,5 @@
 }
 /* Phone: footer links and contact email/phone get a 44px tap area; negative margins keep the layout spacing. */
 @media (max-width:720px){
- [data-pc-theme="portfolio"] .pf .foot-nav a,[data-pc-theme="portfolio"] .pf .foot-social a,[data-pc-theme="portfolio"] .pf .info-v a{display:inline-flex;align-items:center;min-height:44px;margin-block:-14px}
+ [data-pc-theme="portfolio"] .pf .foot-nav a,[data-pc-theme="portfolio"] .pf .foot-social a,[data-pc-theme="portfolio"] .pf .soc-links a,[data-pc-theme="portfolio"] .pf .info-v a{display:inline-flex;align-items:center;min-height:44px;margin-block:-14px}
 }

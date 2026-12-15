@@ -71,11 +71,19 @@ test("portfolio: a fresh Entry site is published with Home, Work and Contact onl
   assert.deepEqual(menu, ["home", "work", "contact"]);
 });
 
-test("portfolio: a fresh Premium site is published with all five menu pages", () => {
+test("portfolio: a fresh Premium site publishes Work and Contact; About and Services stay drafts", () => {
   const { made, menu } = freshMenu(false);
   assert.deepEqual(made.map((p) => p.slug).sort(), ["about", "contact", "services", "work"]);
-  assert.ok(made.every((p) => !p.draft));
-  assert.deepEqual(menu, MENU);
+  assert.deepEqual(made.filter((p) => p.draft).map((p) => p.slug).sort(), ["about", "services"]);
+  assert.deepEqual(menu, ["home", "work", "contact"]);
+});
+
+test("portfolio: a fresh live store shows no placeholder services or skills", () => {
+  const live: any = resolveContent(undefined, { isPreview: false, store });
+  assert.equal(live.services.items.length, 0);
+  assert.equal(live.skills.items.length, 0);
+  const text = JSON.stringify(live);
+  assert.doesNotMatch(text, /Service one|Skill one|Describe what you offer|Describe this skill/);
 });
 
 test("portfolio: a draft or missing page is never in the menu", () => {

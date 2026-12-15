@@ -59,20 +59,9 @@ const LIVE_ITEMS: Record<string, Record<string, Array<Record<string, unknown> | 
   band: { stats: [null, null, null] },
   reviews: { items: [null, null] },
   experience: { items: [null, null, null] },
-  services: {
-    items: [
-      { title: "Service one", text: "Describe what you offer.", detail: "Describe what you offer and who it is for.", tags: "" },
-      { title: "Service two", text: "Describe what you offer.", detail: "Describe what you offer and who it is for.", tags: "" },
-      { title: "Service three", text: "Describe what you offer.", detail: "Describe what you offer and who it is for.", tags: "" },
-    ],
-  },
-  skills: {
-    items: [
-      { title: "Skill one", text: "Describe this skill." },
-      { title: "Skill two", text: "Describe this skill." },
-      { title: "Skill three", text: "Describe this skill." },
-    ],
-  },
+  // Sample services and skills would be placeholders live, so they hide until the owner writes their own.
+  services: { items: [null, null, null] },
+  skills: { items: [null, null, null] },
   process: {
     items: [
       { title: "Talk", text: "Say what you need." },
@@ -94,6 +83,8 @@ const MATCH_KEYS: Record<string, string[]> = {
   "band.stats": ["value", "label"],
   "reviews.items": ["quote"],
   "experience.items": ["years", "title"],
+  "services.items": ["title", "text", "detail"],
+  "skills.items": ["title", "text"],
 };
 
 const sameItem = (item: Record<string, unknown>, sample: Record<string, unknown>, keys?: string[]) =>

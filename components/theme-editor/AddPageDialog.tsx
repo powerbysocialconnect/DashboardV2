@@ -15,6 +15,7 @@ import {
   createPageBody,
   suggestedSlug,
   type OwnerPageRow,
+  type SiteWord,
   type PageStartKind,
 } from "@/lib/themes/ownerPageStarts";
 
@@ -27,11 +28,17 @@ export function AddPageDialog({
   open,
   onOpenChange,
   storeId,
+  blockedSlugs,
+  siteWord = "site",
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeId: string;
+  /** Web addresses the theme's own pages use; a new page cannot take one. */
+  blockedSlugs?: readonly string[];
+  /** "website", "store" or "site" (type unknown), for plain messages. */
+  siteWord?: SiteWord;
   /** Called once the page exists. `menuNote` is set when the page was made but the menu link failed. */
   onCreated: (page: OwnerPageRow, menuNote: string | null) => void;
 }) {
@@ -58,7 +65,7 @@ export function AddPageDialog({
     e.preventDefault();
     if (busy) return;
     const input = { name, slug, start, addToMenu };
-    const formError = addPageFormError(input);
+    const formError = addPageFormError(input, blockedSlugs);
     if (formError) {
       setError(formError);
       return;
@@ -80,7 +87,7 @@ export function AddPageDialog({
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.page?.id) {
       setBusy(false);
-      setError(addPageErrorMessage({ status: res.status, json }));
+      setError(addPageErrorMessage({ status: res.status, json }, siteWord));
       return;
     }
     const page = json.page as OwnerPageRow;

@@ -74,7 +74,7 @@ import {
 import { toast } from "sonner";
 import { AddPageDialog } from "./AddPageDialog";
 import { OwnerPagePanel, type OwnerPagePanelHandle } from "./OwnerPagePanel";
-import { normalizeOwnerPageRow, ownerPageTabs, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
+import { normalizeOwnerPageRow, ownerPageTabs, themeOwnAddresses, type OwnerPageRow } from "@/lib/themes/ownerPageStarts";
 
 import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib/themes/types";
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
@@ -550,10 +550,10 @@ export function ThemeEditor({
 
   // The theme's own page addresses; an owner page never takes one of these tabs.
   const themePageSlugs = useMemo(
-    () => [...pageTabs.map((p) => (p.key === "home" ? "" : String(p.key))), "about", "services", "work", "contact", "product", "cart"],
+    () => themeOwnAddresses(pageTabs.map((p) => String(p.key))),
     [pageTabs]
   );
-  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs), [ownerPages, themePageSlugs]);
+  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home")), [ownerPages, themePageSlugs]);
   const activeOwnerPage = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId) ?? null : null;
 
   const loadOwnerPages = useCallback(async () => {
@@ -1355,7 +1355,7 @@ export function ThemeEditor({
 
           {/* Right: settings for the one part you picked */}
           <aside
-            className={`w-full shrink-0 overflow-y-auto border-t p-4 lg:block lg:w-[380px] lg:border-l lg:border-t-0 ${
+            className={`w-full shrink-0 border-t p-4 lg:block lg:w-[380px] lg:overflow-y-auto lg:border-l lg:border-t-0 ${
               mobilePane === "settings" ? "block" : "hidden"
             }`}
           >
@@ -1561,6 +1561,8 @@ export function ThemeEditor({
           open={addPageOpen}
           onOpenChange={setAddPageOpen}
           storeId={storeId}
+          blockedSlugs={themePageSlugs}
+          siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"}
           onCreated={(page, menuNote) => {
             setOwnerPages((list) => [...list.filter((p) => p.id !== page.id), normalizeOwnerPageRow(page)]);
             setOwnerPageId(page.id);

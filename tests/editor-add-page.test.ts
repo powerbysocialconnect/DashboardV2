@@ -248,3 +248,64 @@ test("delete cleanup sends one whole-list update per menu that used the page, an
     globalThis.fetch = realFetch;
   }
 });
+
+test("the 'not allowed' message names the site type: website, store, or site when unknown", () => {
+  assert.match(addPageErrorMessage({ status: 403 }, "website"), /add pages to this website\./);
+  assert.match(addPageErrorMessage({ status: 401 }, "store"), /add pages to this store\./);
+  assert.match(addPageErrorMessage({ status: 403 }), /add pages to this site\./);
+  assert.doesNotMatch(addPageErrorMessage({ status: 403 }, "website"), /store/);
+});
+
+test("the theme's own addresses are blocked in the form, with a plain message", async () => {
+  const { themeOwnAddresses, THEME_ADDRESS_MESSAGE } = await import("@/lib/themes/ownerPageStarts");
+  const blocked = themeOwnAddresses(["home", "about", "services", "work", "contact"]);
+  for (const slug of ["home", "about", "services", "work", "contact", "cart", "product"]) {
+    assert.equal(addPageFormError({ name: "X", slug }, blocked), THEME_ADDRESS_MESSAGE, slug);
+  }
+  assert.equal(addPageFormError({ name: "X", slug: "About" }, blocked), THEME_ADDRESS_MESSAGE);
+  assert.equal(addPageFormError({ name: "X", slug: "prices" }, blocked), null);
+  assert.equal(addPageFormError({ name: "X", slug: "about" }), null, "no list given: nothing blocked");
+  assert.doesNotMatch(THEME_ADDRESS_MESSAGE, /store|slug/i);
+});
+
+test("the server refuses the theme's own addresses before it touches the database", async () => {
+  const { createOwnerPage } = await import("@/lib/stores/ownerPages");
+  const { themeOwnAddresses } = await import("@/lib/themes/ownerPageStarts");
+  let touched = 0;
+  const admin: any = {
+    from: () => {
+      touched += 1;
+      const q: any = {
+        select: () => q,
+        eq: () => q,
+        maybeSingle: async () => ({ data: null }),
+        insert: () => q,
+        single: async () => ({ data: { id: "p1", title: "Prices", slug: "prices" }, error: null }),
+        then: (r: any) => r({ count: 0 }),
+      };
+      return q;
+    },
+  };
+  const blockedSlugs = themeOwnAddresses(["home", "about", "services", "work", "contact"]);
+  for (const slug of ["home", "about", "services", "work", "contact"]) {
+    touched = 0;
+    const res: any = await createOwnerPage(admin, { storeId: "s", planSlug: "pro", title: "T", slug, content: "", blockedSlugs });
+    assert.equal(res.ok, false, slug);
+    assert.equal(res.status, 400);
+    assert.equal(res.code, "theme_address");
+    assert.equal(touched, 0, "refused before any database call");
+  }
+  const ok: any = await createOwnerPage(admin, { storeId: "s", planSlug: "pro", title: "Prices", slug: "prices", content: "", blockedSlugs });
+  assert.equal(ok.ok, true);
+});
+
+test("the pages route passes the store's theme addresses to the create call, and edits are not touched", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync("app/api/dashboard/stores/[id]/pages/route.ts", "utf8");
+  assert.ok(route.includes("themeOwnAddresses") && route.includes("blockedSlugs"));
+  const edit = readFileSync("app/api/dashboard/stores/[id]/pages/[pageId]/route.ts", "utf8");
+  assert.ok(!edit.includes("blockedSlugs") && !edit.includes("themeOwnAddresses"), "saving an existing page never checks the list");
+  // Existing pages at those addresses keep working: only create checks the list.
+  const editor = readFileSync("components/theme-editor/ThemeEditor.tsx", "utf8");
+  assert.ok(editor.includes("blockedSlugs={themePageSlugs}"));
+});

@@ -9,7 +9,7 @@ import { isAdminEditViewOnlyPath, isAdminEditOwnerOnlyPath } from "@/lib/admin/e
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
-import { isSitePlanName } from "@/lib/themes/siteMode";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { SiteModeContext } from "@/components/dashboard/SiteModeContext";
 import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
@@ -148,7 +148,8 @@ export default function DashboardLayout({
     };
   }, [supabase, router, pathname]);
 
-  const siteMode = isSitePlanName(effectivePlan ?? store?.current_plan_name);
+  // Without a plan (it ended, not paid yet) a website is still a website: then its saved kind decides.
+  const siteMode = isSiteModeStore(store, { planName: effectivePlan });
   const [currentHost, setCurrentHost] = useState<string | null>(null);
   useEffect(() => setCurrentHost(window.location.host), []);
   const storeUrl = store ? getPublicStoreUrl(store, currentHost) : undefined;
@@ -257,12 +258,14 @@ export default function DashboardLayout({
       siteSwitcher={store && sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
       hiddenHrefs={adminEditing ? ["/dashboard/billing", "/dashboard/settings#payments"] : undefined}
     >
-      <StoreStatusBanner
-        store={store}
-        onStoreUpdated={(patch) =>
-          setStore((prev) => (prev ? { ...prev, ...patch } : prev))
-        }
-      />
+      <SiteModeContext.Provider value={siteMode}>
+        <StoreStatusBanner
+          store={store}
+          onStoreUpdated={(patch) =>
+            setStore((prev) => (prev ? { ...prev, ...patch } : prev))
+          }
+        />
+      </SiteModeContext.Provider>
       {adminEditing && isAdminEditViewOnlyPath(pathname) && (
         <AdminEditNotice
           title="Orders are view only for admins"

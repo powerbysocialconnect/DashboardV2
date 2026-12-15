@@ -70,8 +70,8 @@ export function visionPlanMismatch(
 
 /** A build that cannot go ahead until the admin does something. `status` is the HTTP status. */
 export class VisionTargetError extends Error {
-  readonly status: 403 | 409;
-  constructor(message: string, status: 403 | 409) {
+  readonly status: 403 | 404 | 409;
+  constructor(message: string, status: 403 | 404 | 409) {
     super(message);
     this.name = "VisionTargetError";
     this.status = status;
@@ -92,7 +92,7 @@ export function requireBuildSite<S extends VisionSite>(
     throw new VisionTargetError("This owner has more than one site. Choose which one this form is for.", 409);
   }
   if (target.kind === "trashed") {
-    throw new VisionTargetError("That site is in the trash. Restore it before you build on it.", 409);
+    throw new VisionTargetError("That site is in the trash. Restore it first.", 409);
   }
   const site = target.kind === "site" ? target.site : null;
   const mismatch = visionPlanMismatch(form, site, ownSites);

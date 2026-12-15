@@ -40,6 +40,8 @@ import { PricesIncludeVatCard } from "@/components/dashboard/settings/PricesIncl
 import { UseCheckoutPageCard } from "@/components/dashboard/settings/UseCheckoutPageCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
+  restoredPatch,
+  showRestored,
   publishStoreStatusChange,
   subscribeToStoreStatusChanges,
   type MerchantStoreStatusPatch,
@@ -227,8 +229,8 @@ export default function SettingsPage() {
         });
         toast.success(`${w.Site} moved to trash. You can restore it within 30 days.`);
       } else {
-        updateStoreStatus({ public_status: "active", trashed_at: null, purge_after: null });
-        toast.success(`${w.Site} restored from trash.`);
+        updateStoreStatus(restoredPatch(data));
+        showRestored(w.Site, data);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to ${action} store.`);
@@ -612,10 +614,9 @@ export default function SettingsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={
-                  store.billing_status === "suspended" ||
-                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
-                }
+                disabled={Boolean(
+                  store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)
+                )}
                 onClick={() => handleStoreLifecycleAction("restore")}
               >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
@@ -635,7 +636,7 @@ export default function SettingsPage() {
                       Close your {w.site} and move it to Trash?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      Your storefront will immediately show as closed (410 Gone). You have 30 days to restore it or export your CSV data before it can be permanently deleted.
+                      Your {w.site} goes offline right away. Its plan stops renewing, so you are not charged for it again, unless another of your sites uses the same plan. You have 30 days to restore it or export your data before it can be permanently deleted.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

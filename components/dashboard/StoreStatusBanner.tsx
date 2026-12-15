@@ -10,7 +10,7 @@ import type { Store } from "@/types/database";
 import { toast } from "sonner";
 
 export type MerchantStoreStatusPatch = Partial<Pick<Store,
-  "is_disabled" | "disabled_reason" | "disabled_at" | "public_status" | "trashed_at" | "purge_after"
+  "is_disabled" | "disabled_reason" | "disabled_at" | "billing_status" | "public_status" | "trashed_at" | "purge_after"
 >> & {
   access_mode?: "public" | "password";
   storefront_page?: { headline?: string; message?: string };
@@ -32,6 +32,33 @@ export function subscribeToStoreStatusChanges(
 
   window.addEventListener(storeStatusChangeEvent, handleChange);
   return () => window.removeEventListener(storeStatusChangeEvent, handleChange);
+}
+
+/** The answer of the restore action on /api/dashboard/stores/[id]/disable. */
+type RestoreAnswer = Pick<MerchantStoreStatusPatch, "is_disabled" | "disabled_reason" | "billing_status"> & {
+  offline?: boolean;
+  droppedPlanChange?: boolean;
+};
+
+export function restoredPatch(data: RestoreAnswer): MerchantStoreStatusPatch {
+  return {
+    public_status: "active",
+    trashed_at: null,
+    purge_after: null,
+    ...(data.offline
+      ? { is_disabled: data.is_disabled, disabled_reason: data.disabled_reason, billing_status: data.billing_status }
+      : {}),
+  };
+}
+
+export function showRestored(Site: string, data: RestoreAnswer) {
+  if (data.offline) {
+    toast.success(`${Site} restored. It stays offline until you choose a plan in Billing.`);
+  } else if (data.droppedPlanChange) {
+    toast.success(`${Site} restored and your plan renews again. The plan change you had booked was dropped, so book it again in Billing.`);
+  } else {
+    toast.success(`${Site} restored from trash.`);
+  }
 }
 
 interface StoreStatusBannerProps {
@@ -86,9 +113,8 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
         publishStoreStatusChange(store.id, patch);
         toast.success(`${w.Site} re-opened.`);
       } else {
-        const patch = { public_status: "active" as const, trashed_at: null, purge_after: null };
-        publishStoreStatusChange(store.id, patch);
-        toast.success(`${w.Site} restored from trash.`);
+        publishStoreStatusChange(store.id, restoredPatch(data));
+        showRestored(w.Site, data);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to update ${w.site}.`);
@@ -127,12 +153,12 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
           <div className="text-sm">
             <p className="font-medium">{w.Site} offline: payment required</p>
             <p className="text-xs text-red-800">
-              Your {w.site} is currently unavailable to {w.people} because your subscription payment is overdue. Pay or update your card to restore it immediately.
+              Your {w.site} is currently unavailable to {w.people} because it has no paid plan right now. Pay, update your card or choose a plan in Billing to bring it back.
             </p>
           </div>
         </div>
         <Button asChild size="sm" variant="destructive">
-          <Link href="/dashboard/billing">Update Payment</Link>
+          <Link href="/dashboard/billing">Go to Billing</Link>
         </Button>
       </div>
     );
@@ -177,8 +203,7 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
   if (state === "trashed") {
     const purgeDate = formatShortDate(store.purge_after);
     const ownerCanRestore =
-      store.billing_status !== "suspended" &&
-      (!store.disabled_reason || store.disabled_reason === "owner_request");
+      !store.disabled_reason || ["owner_request", "unpaid"].includes(store.disabled_reason);
     return (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
         <div className="flex items-start gap-3">

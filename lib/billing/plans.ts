@@ -460,7 +460,7 @@ const planDefinitions = {
   },
   "pro-site": {
     name: "pro-site",
-    displayName: "Pro Site",
+    displayName: "Pro Website",
     maxProducts: 0,
     maxPages: null,
     maxOrdersPerMonth: null,
@@ -840,8 +840,7 @@ const THEME_RANK_PLAN_NAME: Record<ThemeLane, string[]> = {
     "Entry Website",
     "Growth Website",
     "Premium Website",
-    // Owners see "Pro Website" once the website plans switch is on, so the lock text follows it.
-    WEBSITE_PLANS_LIVE ? "Pro Website" : "Pro Site",
+    "Pro Website",
     "Website + Blog",
     "Website + Store + Blog",
     "Custom Site",

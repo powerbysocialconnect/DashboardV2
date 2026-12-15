@@ -140,67 +140,19 @@ export default function AdminDashboardPage() {
   const handleRepairSync = async () => {
     setSyncing(true);
     try {
-      // 1. Get all launched vision forms
-      const { data: launchedVisions } = await supabase
-        .from("vision_forms")
-        .select("user_id, subdomain, brand_name")
-        .eq("status", "launched");
+      // The server decides which site belongs to each launched form.
+      const response = await fetch("/api/admin/sync-stores", { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Failed to update via API");
 
-      if (!launchedVisions || launchedVisions.length === 0) {
-        alert("No launched vision forms found to sync.");
-        return;
-      }
-
-      // 2. Find ALL stores that are NOT live
-      const { data: storesToFix } = await supabase
-        .from("stores")
-        .select("id, name, owner_id, subdomain")
-        .neq("status", "live");
-
-      if (!storesToFix || storesToFix.length === 0) {
-        alert("All stores are already Live or no draft stores exist!");
-        return;
-      }
-
-      // 3. Match them up in Javascript to handle tiny mismatches like "nyla-clothing" vs "nylaclothing"
-      const matchedStoreIds: string[] = [];
-
-      for (const store of storesToFix) {
-        const storeSubClean = (store.subdomain || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-        
-        const isMatch = launchedVisions.some(v => {
-          // Exact user_id match
-          if (store.owner_id && v.user_id && store.owner_id === v.user_id) return true;
-          
-          // Fuzzy subdomain match (e.g., both reduce to "nylaclothing")
-          const visionSubClean = (v.subdomain || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-          if (storeSubClean && visionSubClean && storeSubClean === visionSubClean) return true;
-
-          return false;
-        });
-
-        if (isMatch) {
-          matchedStoreIds.push(store.id);
-        }
-      }
-
-      if (matchedStoreIds.length === 0) {
-        alert("No draft stores found that match your launched Vision Forms.");
-        return;
-      }
-
-      // 4. Update the matched stores to live via securing API route
-      const response = await fetch("/api/admin/sync-stores", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ storeIds: matchedStoreIds })
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update via API");
-      }
-
-      alert(`Successfully synced ${storesToFix.length} stores to Live status!`);
+      const unclear = data.unclear
+        ? ` ${data.unclear} launched ${data.unclear === 1 ? "form needs" : "forms need"} a check on its own page: the site is not clear, in the trash or of the wrong kind.`
+        : "";
+      alert(
+        (data.count
+          ? `${data.count} ${data.count === 1 ? "site is" : "sites are"} now live.`
+          : "Nothing to repair: no draft site matches a launched form.") + unclear
+      );
       await fetchDashboard();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Sync failed");

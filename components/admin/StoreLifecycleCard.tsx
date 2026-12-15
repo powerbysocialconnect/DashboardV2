@@ -278,7 +278,7 @@ export function StoreLifecycleCard({
                   <AlertDialogTitle>Permanently delete {subdomain}?</AlertDialogTitle>
                   <AlertDialogDescription>
                     This removes the store, products, pages, and Vercel domains while preserving
-                    order financial snapshots. Type <strong>{subdomain}</strong> to confirm.
+                    order financial snapshots. Its Stripe subscription ends now, without a refund. Type <strong>{subdomain}</strong> to confirm.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <Input

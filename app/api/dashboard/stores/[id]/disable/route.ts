@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { stripe } from "@/lib/stripe";
+import {
+  BillingStopError,
+  resumeSiteSubscription,
+  stopSiteSubscription,
+} from "@/lib/billing/closeSiteSubscription";
+import { needsPlanAfterRestore, offlineUntilPaid } from "@/lib/stores/restoreSite";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 
 type OwnerLifecycleAction = "disable" | "enable" | "close" | "restore";
@@ -10,6 +17,7 @@ type OwnerLifecycleAction = "disable" | "enable" | "close" | "restore";
  * Allows a store owner (or admin) to disable/re-open or close/restore their own store
  * via service role, since lifecycle fields are protected from direct client updates.
  * Owners cannot re-open admin-disabled or billing-suspended stores.
+ * Closing also stops the site's subscription from renewing; restoring turns it back on.
  */
 export async function POST(
   request: NextRequest,
@@ -68,6 +76,21 @@ export async function POST(
   }
 
   const now = new Date().toISOString();
+
+  // Null when the billing service did not answer: then nothing is closed or restored.
+  const billing = async <T,>(work: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof BillingStopError) return null;
+      throw error;
+    }
+  };
+  const billingDown = () =>
+    NextResponse.json(
+      { error: "We could not reach the billing service, so nothing was changed. Please try again in a moment." },
+      { status: 502 }
+    );
 
   if (action === "disable") {
     if (store.public_status === "trashed") {
@@ -147,6 +170,10 @@ export async function POST(
       return NextResponse.json({ error: "Store is already closed" }, { status: 400 });
     }
 
+    // First the subscription: a closed site must never keep charging its owner.
+    const subscription = await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash"));
+    if (!subscription) return billingDown();
+
     const purgeAfter = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const { error: updateError } = await admin
       .from("stores")
@@ -159,6 +186,7 @@ export async function POST(
       .eq("id", storeId);
 
     if (updateError) {
+      if (subscription === "stopped") await billing(() => resumeSiteSubscription(admin, stripe, storeId));
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
@@ -166,7 +194,7 @@ export async function POST(
     await logStoreAction(admin, {
       store_id: storeId,
       action: "merchant_close_store",
-      details: { public_status: "trashed", purge_after: purgeAfter },
+      details: { public_status: "trashed", purge_after: purgeAfter, subscription },
       performed_by: user.id,
     });
 
@@ -175,6 +203,7 @@ export async function POST(
       public_status: "trashed",
       trashed_at: now,
       purge_after: purgeAfter,
+      subscription,
     });
   }
 
@@ -182,20 +211,18 @@ export async function POST(
   if (store.public_status !== "trashed") {
     return NextResponse.json({ error: "Store is not in trash" }, { status: 400 });
   }
-  if (!isAdmin) {
-    if (store.billing_status === "suspended") {
-      return NextResponse.json(
-        { error: "Update your payment method in Billing to restore your store." },
-        { status: 403 }
-      );
-    }
-    if (store.disabled_reason && store.disabled_reason !== "owner_request") {
-      return NextResponse.json(
-        { error: "This store was disabled by support. Please contact support to restore it." },
-        { status: 403 }
-      );
-    }
+  // A site without a paid plan may leave the Trash too: Billing only offers plans for sites that are
+  // not in it. It stays offline until a plan is paid.
+  if (!isAdmin && store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)) {
+    return NextResponse.json(
+      { error: "This store was disabled by support. Please contact support to restore it." },
+      { status: 403 }
+    );
   }
+
+  const resumed = await billing(() => resumeSiteSubscription(admin, stripe, storeId));
+  if (!resumed) return billingDown();
+  const offline = await needsPlanAfterRestore(admin, store, resumed);
 
   const { error: updateError } = await admin
     .from("stores")
@@ -204,10 +231,13 @@ export async function POST(
       trashed_at: null,
       purge_after: null,
       updated_at: now,
+      ...(offline ? offlineUntilPaid(now) : {}),
     })
     .eq("id", storeId);
 
   if (updateError) {
+    // Still in the Trash, so it must not renew.
+    await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash"));
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
@@ -215,9 +245,17 @@ export async function POST(
   await logStoreAction(admin, {
     store_id: storeId,
     action: "merchant_restore_store",
-    details: { public_status: "active" },
+    details: { public_status: "active", offline },
     performed_by: user.id,
   });
 
-  return NextResponse.json({ ok: true, public_status: "active", trashed_at: null, purge_after: null });
+  return NextResponse.json({
+    ok: true,
+    public_status: "active",
+    trashed_at: null,
+    purge_after: null,
+    ...(offline ? offlineUntilPaid(now) : {}),
+    offline,
+    droppedPlanChange: resumed.droppedPlanChange,
+  });
 }

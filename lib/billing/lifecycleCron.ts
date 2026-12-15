@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { stripe } from "@/lib/stripe";
+import { BillingStopError, stopSiteSubscription } from "@/lib/billing/closeSiteSubscription";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 
 export interface BillingLifecycleCronResult {
@@ -184,6 +186,15 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
 
   for (const store of longSuspended || []) {
     if (store.disabled_reason && store.disabled_reason !== "unpaid") {
+      continue;
+    }
+
+    // A site in the Trash must not keep charging. When Stripe does not answer, tomorrow's run tries again.
+    try {
+      await stopSiteSubscription(admin, stripe, store.id, "trash");
+    } catch (error) {
+      if (!(error instanceof BillingStopError)) throw error;
+      console.error("[lifecycleCron] subscription not stopped, site left as it is:", store.id);
       continue;
     }
 

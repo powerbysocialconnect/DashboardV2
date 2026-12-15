@@ -6,6 +6,13 @@ import {
   enableStore,
   updateStoreStatus,
 } from "@/lib/stores/publishStore";
+import { stripe } from "@/lib/stripe";
+import {
+  BillingStopError,
+  resumeSiteSubscription,
+  stopSiteSubscription,
+} from "@/lib/billing/closeSiteSubscription";
+import { needsPlanAfterRestore, offlineUntilPaid } from "@/lib/stores/restoreSite";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 import { removeProjectDomain } from "@/lib/vercel/domains";
 import {
@@ -71,7 +78,7 @@ export async function POST(request: NextRequest) {
     const lifecycleStore = lifecycleActions.includes(action)
       ? await adminClient
           .from("stores")
-          .select("id, public_status, billing_status")
+          .select("id, owner_id, public_status, billing_status")
           .eq("id", storeId)
           .maybeSingle()
       : null;
@@ -302,6 +309,10 @@ export async function POST(request: NextRequest) {
       }
 
       case "trash": {
+        // First the subscription: a closed site must never keep charging its owner.
+        const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "trash");
+        const undo = () =>
+          subscription === "stopped" ? resumeSiteSubscription(adminClient, stripe, storeId) : null;
         const now = new Date();
         const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
         const conflict = await updateLifecycle({
@@ -310,18 +321,28 @@ export async function POST(request: NextRequest) {
           trashed_at: now.toISOString(),
           trashed_by: user.id,
           purge_after: purgeAfter,
+        }).catch(async (error) => {
+          await undo();
+          throw error;
         });
 
-        if (conflict) return conflict;
-        await writeAudit("trash", notes, { purge_after: purgeAfter });
+        if (conflict) {
+          await undo();
+          return conflict;
+        }
+        await writeAudit("trash", notes, { purge_after: purgeAfter, subscription });
         clearHostResolutionCache();
         break;
       }
 
       case "restore": {
+        const resumed = await resumeSiteSubscription(adminClient, stripe, storeId);
+        const undo = () => stopSiteSubscription(adminClient, stripe, storeId, "trash");
+        const offline = await needsPlanAfterRestore(adminClient, lifecycleStore!.data!, resumed);
         const conflict = await updateLifecycle({
           public_status: "active",
           is_disabled: billingSuspended,
+          ...(offline ? offlineUntilPaid(new Date().toISOString()) : {}),
           trashed_at: null,
           trashed_by: null,
           purge_after: null,
@@ -331,10 +352,16 @@ export async function POST(request: NextRequest) {
           paused_at: null,
           paused_by: null,
           scheduled_resume_at: null,
+        }).catch(async (error) => {
+          await undo();
+          throw error;
         });
 
-        if (conflict) return conflict;
-        await writeAudit("restore", notes);
+        if (conflict) {
+          await undo();
+          return conflict;
+        }
+        await writeAudit("restore", notes, { offline });
         clearHostResolutionCache();
         break;
       }
@@ -363,6 +390,9 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
+
+        // End the subscription while we still know which one pays for this site.
+        const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "delete");
 
         // Remove custom domains from Vercel before deleting DB rows
         const { data: domainRows } = await adminClient
@@ -461,7 +491,7 @@ export async function POST(request: NextRequest) {
         await writeAudit(
           "permanent_delete",
           notes,
-          { subdomain: storeRow.subdomain, removedDomains },
+          { subdomain: storeRow.subdomain, removedDomains, subscription },
           "success"
         );
         clearHostResolutionCache();
@@ -583,6 +613,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
+    if (error instanceof BillingStopError) {
+      return NextResponse.json({ error: error.message }, { status: 502 });
+    }
     const message = error instanceof Error ? error.message : "Internal error";
     return NextResponse.json({ error: message }, { status: 500 });
   }

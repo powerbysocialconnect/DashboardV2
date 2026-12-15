@@ -135,6 +135,10 @@ export default function VisionFormDetailPage() {
   const words = siteWords(
     associatedStore ? isSiteModeStore(associatedStore) : isSitePlanName(form?.plan_name)
   );
+  // Buttons say "website" when the form or its site is one, also when the two do not match.
+  const buttonWords = siteWords(
+    isSitePlanName(form?.plan_name) || (associatedStore !== null && isSiteModeStore(associatedStore))
+  );
 
   async function handleSiteChange(siteId: string) {
     if (!form) return;
@@ -173,31 +177,26 @@ export default function VisionFormDetailPage() {
     }
     setStatusUpdating(true);
     try {
-      // 1. Update the vision form status
-      const { error: updateError } = await supabase
-        .from("vision_forms")
-        .update({ status: newStatus })
-        .eq("id", form.id);
-
-      if (updateError) throw updateError;
-
-      // 2. If launching, sync with the associated store
-      if (newStatus === "launched" && associatedStore) {
-        const { error: storeUpdateError } = await supabase
-          .from("stores")
-          .update({ 
-            status: "live",
-            published_at: new Date().toISOString() 
-          })
-          .eq("id", associatedStore.id);
-        
-        if (storeUpdateError) throw storeUpdateError;
-        
-        // Update local state for store
-        const live = { status: "live" as const, published_at: new Date().toISOString() };
-        setOwnerSites((sites) =>
-          sites.map((site) => (site.id === associatedStore.id ? { ...site, ...live } : site))
-        );
+      if (newStatus === "launched") {
+        // The server checks the site again and puts only that one live.
+        const response = await fetch(`/api/admin/vision-forms/${form.id}/launch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storeId: associatedStore?.id }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Failed to launch");
+        if (data.store) {
+          setOwnerSites((sites) =>
+            sites.map((site) => (site.id === data.store.id ? { ...site, ...data.store } : site))
+          );
+        }
+      } else {
+        const { error: updateError } = await supabase
+          .from("vision_forms")
+          .update({ status: newStatus })
+          .eq("id", form.id);
+        if (updateError) throw updateError;
       }
 
       setForm({ ...form, status: newStatus });
@@ -318,7 +317,7 @@ export default function VisionFormDetailPage() {
           {associatedStore && (
             <Button asChild variant="outline" size="sm">
               <Link href={`/admin/stores/${associatedStore.id}`}>
-                View {words.Site}
+                View {buttonWords.Site}
               </Link>
             </Button>
           )}
@@ -443,7 +442,7 @@ export default function VisionFormDetailPage() {
                   disabled={mustChoose || inTrash || Boolean(mismatch) || siteUpdating}
                   aria-describedby={mismatch ? "vision-plan-mismatch" : undefined}
                 >
-                  Generate {words.Site} Setup
+                  Generate {buttonWords.Site} Setup
                 </Button>
               </DialogTrigger>
               <DialogContent>

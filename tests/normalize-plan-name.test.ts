@@ -18,3 +18,9 @@ test("displays cleaned unknown names without assigning them a plan", () => {
   assert.deepEqual(normalizePlanName("🚀  Early Access (Free Plan)"), { slug: null, label: "Early Access" });
   assert.deepEqual(normalizePlanName(null), { slug: null, label: "—" });
 });
+
+test("the Pro Website plan reads the same from its old saved name, its new name and its slug", () => {
+  for (const raw of ["Pro Site", "Pro Website", "pro-site"]) {
+    assert.deepEqual(normalizePlanName(raw), { slug: "pro-site", label: "Pro Website" });
+  }
+});

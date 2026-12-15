@@ -15,7 +15,6 @@ import {
   isHeadlessStore,
   isThemeShownForPlan,
 } from "@/lib/billing/plans";
-import { WEBSITE_PLANS_LIVE } from "@/lib/billing/websitePlans";
 
 /**
  * Founder decisions, 15 Dec 2026:
@@ -213,8 +212,8 @@ test("default theme follows the plan's lane for every plan", () => {
   }
 });
 
-test("the website lock text names Pro Website with the plans switch on, Pro Site off", () => {
+test("the website lock text names Pro Website with the plans switch on and off", () => {
   const access = getThemeAccess("basic-site", "groundwork", { source: "template", plans: ["pro-site"] } as any, true);
   assert.equal(access.allowed, false);
-  assert.equal(access.requiredPlan, WEBSITE_PLANS_LIVE ? "Pro Website" : "Pro Site");
+  assert.equal(access.requiredPlan, "Pro Website");
 });

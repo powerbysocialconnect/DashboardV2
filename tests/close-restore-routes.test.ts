@@ -1,0 +1,208 @@
+/**
+ * Close, restore and delete through the real routes: the subscription is handled
+ * first, and the site stays as it is when the billing service does not answer.
+ */
+import { beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+
+type Row = Record<string, unknown>;
+let store: Row | null;
+let userId: string;
+let steps: string[];
+let down: boolean;
+let dbFails: boolean;
+let changedMeanwhile: boolean;
+let stopResult: string;
+let resumed: { state: string; droppedPlanChange: boolean };
+let accessPlan: string | null;
+
+class BillingStopError extends Error {}
+const billing = (step: string) => {
+  if (down) throw new BillingStopError("billing down");
+  steps.push(step);
+};
+mock.module("@/lib/billing/closeSiteSubscription", {
+  namedExports: {
+    BillingStopError,
+    stopSiteSubscription: async (_db: unknown, _stripe: unknown, _id: string, mode: string) => {
+      billing(`stop:${mode}`);
+      return stopResult;
+    },
+    resumeSiteSubscription: async () => {
+      billing("resume");
+      return resumed;
+    },
+  },
+});
+mock.module("@/lib/stripe", { namedExports: { stripe: {} } });
+// The fake site has no custom domains; this only makes sure that Vercel is never called.
+const vercel = await import("../lib/vercel/domains");
+mock.module("@/lib/vercel/domains", {
+  namedExports: { ...vercel, removeProjectDomain: async () => assert.fail("no call to Vercel") },
+});
+mock.module("@/lib/admin/logStoreAction", { namedExports: { logStoreAction: async () => {} } });
+
+function client() {
+  return {
+    auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },
+    rpc: async () => ({ data: accessPlan, error: null }),
+    from(table: string) {
+      let patch: Row | null = null;
+      let remove = false;
+      const run = () => {
+        if (table === "profiles") return { data: { id: userId, is_admin: userId === "admin" }, error: null };
+        if (table !== "stores") return { data: null, error: null };
+        if (patch || remove) {
+          if (dbFails) return { data: null, error: { message: "database down" } };
+          if (changedMeanwhile) return { data: null, error: null };
+          steps.push(remove ? "site:delete" : `site:${patch!.public_status}`);
+          store = remove ? null : { ...store, ...patch };
+        }
+        return { data: store, error: null };
+      };
+      const q: Record<string, unknown> = {
+        update: (values: Row) => { patch = values; return q; },
+        insert: () => q,
+        delete: () => { remove = true; return q; },
+        single: async () => run(),
+        maybeSingle: async () => run(),
+        then: (resolve: (v: unknown) => unknown) => {
+          const { data, error } = run();
+          return Promise.resolve({ data: data ? [data] : [], error }).then(resolve);
+        },
+      };
+      for (const m of ["select", "eq", "neq", "is", "in", "not", "lt", "lte", "gte", "order", "limit"]) q[m] = () => q;
+      return q;
+    },
+  };
+}
+mock.module("@/lib/supabase/server", {
+  namedExports: { createServerSupabaseClient: async () => client(), createAdminClient: client },
+});
+
+const { POST: ownerRoute } = await import("../app/api/dashboard/stores/[id]/disable/route");
+const { POST: adminRoute } = await import("../app/api/admin/store-status/route");
+
+async function call(route: typeof adminRoute | typeof ownerRoute, body: object) {
+  const request = new Request("http://localhost/test", { method: "POST", body: JSON.stringify(body) }) as never;
+  const res = await route(request, { params: Promise.resolve({ id: "web" }) });
+  return { status: res.status, body: await res.json() };
+}
+const owner = (action: string) => call(ownerRoute, { action });
+const admin = (action: string) => {
+  userId = "admin";
+  return call(adminRoute, { storeId: "web", action, confirmSubdomain: "lena" });
+};
+const both = [owner, admin];
+const closeWord = (who: typeof owner) => (who === owner ? "close" : "trash");
+
+function reset(patch: Row = {}) {
+  store = {
+    id: "web", owner_id: "owner", name: "Lena", subdomain: "lena", public_status: "active",
+    billing_status: "active", is_disabled: false, disabled_reason: null, ...patch,
+  };
+  userId = "owner";
+  steps = [];
+  down = dbFails = changedMeanwhile = false;
+  stopResult = "stopped";
+  resumed = { state: "running", droppedPlanChange: false };
+  accessPlan = "pro-site";
+}
+beforeEach(() => reset());
+
+test("close: the renewal stops first, then the site goes to the Trash", async () => {
+  for (const who of both) {
+    reset();
+    assert.equal((await who(closeWord(who))).status, 200);
+    assert.deepEqual(steps, ["stop:trash", "site:trashed"]);
+  }
+});
+
+test("restore: the renewal is back first, then the site", async () => {
+  for (const who of both) {
+    reset({ public_status: "trashed" });
+    assert.equal((await who("restore")).status, 200);
+    assert.deepEqual(steps, ["resume", "site:active"]);
+    assert.equal(store!.is_disabled, false);
+  }
+});
+
+test("billing does not answer: 502 and the site is unchanged", async () => {
+  for (const who of both) {
+    for (const [action, public_status] of [[closeWord(who), "active"], ["restore", "trashed"]]) {
+      reset({ public_status });
+      down = true;
+      const res = await who(action);
+      assert.equal(res.status, 502);
+      assert.ok(res.body.error);
+      assert.equal(store!.public_status, public_status);
+    }
+  }
+  reset({ public_status: "trashed" });
+  down = true;
+  assert.equal((await admin("permanent_delete")).status, 502);
+  assert.ok(store, "not deleted");
+});
+
+test("the site could not be saved: the billing step is undone", async () => {
+  for (const who of both) {
+    reset();
+    dbFails = true;
+    assert.equal((await who(closeWord(who))).status, 500);
+    assert.deepEqual(steps, ["stop:trash", "resume"]);
+    reset({ public_status: "trashed" });
+    dbFails = true;
+    assert.equal((await who("restore")).status, 500);
+    assert.deepEqual(steps, ["resume", "stop:trash"]);
+  }
+  reset();
+  changedMeanwhile = true;
+  assert.equal((await admin("trash")).status, 409);
+  assert.deepEqual(steps, ["stop:trash", "resume"]);
+});
+
+test("restore after the plan ended: the site is back, but offline until a plan is paid", async () => {
+  for (const who of both) {
+    reset({ public_status: "trashed" });
+    resumed = { state: "ended", droppedPlanChange: false };
+    accessPlan = null;
+    assert.equal((await who("restore")).status, 200);
+    assert.deepEqual(
+      [store!.public_status, store!.is_disabled, store!.billing_status, store!.disabled_reason],
+      ["active", true, "suspended", "unpaid"]
+    );
+    // Another plan covers it, or our team gave it for free: online.
+    for (const patch of [{ plan: "pro-site" }, { plan: null, billing_status: "free" }]) {
+      reset({ public_status: "trashed", ...(patch.billing_status ? { billing_status: patch.billing_status } : {}) });
+      resumed = { state: "ended", droppedPlanChange: false };
+      accessPlan = patch.plan;
+      await who("restore");
+      assert.equal(store!.is_disabled, false);
+    }
+  }
+});
+
+test("an owner restores an unpaid site, but not one our team took down", async () => {
+  reset({ public_status: "trashed", billing_status: "suspended", disabled_reason: "unpaid", is_disabled: true });
+  assert.equal((await owner("restore")).status, 200);
+  assert.equal(store!.is_disabled, true);
+  reset({ public_status: "trashed", disabled_reason: "policy" });
+  assert.equal((await owner("restore")).status, 403);
+  assert.deepEqual(steps, []);
+});
+
+test("someone else's site: no billing call at all", async () => {
+  userId = "stranger";
+  assert.equal((await owner("close")).status, 403);
+  assert.deepEqual(steps, []);
+});
+
+test("permanent delete: the subscription ends, then the site is deleted", async () => {
+  reset({ public_status: "trashed" });
+  assert.equal((await admin("permanent_delete")).status, 200);
+  assert.deepEqual(steps, ["stop:delete", "site:delete"]);
+  // A site that is not in the Trash is refused before billing.
+  reset();
+  assert.equal((await admin("permanent_delete")).status, 409);
+  assert.deepEqual(steps, []);
+});

@@ -32,6 +32,8 @@ export function normalizeMessagePlanKey(planName?: string | null): PlanKey {
   const normalized = planName.trim().toLowerCase();
   if (normalized in PLAN_MESSAGE_LIMITS) return normalized as PlanKey;
   if (normalized === "maintain-store") return "maintenance";
+  // Website bundles include everything in Pro Website.
+  if (/\bwebsite\b.*\bblog\b/.test(normalized)) return "pro";
   if (normalized.includes("launch")) return "launch";
   if (normalized.includes("starter")) return "starter";
   if (normalized.includes("premium")) return "premium";

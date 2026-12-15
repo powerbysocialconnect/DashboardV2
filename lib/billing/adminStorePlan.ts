@@ -42,6 +42,13 @@ export async function handleAdminStorePlanPut(
       { status: 400 }
     );
   }
+  // "Coming soon" plans (Website + Bookings + Blog) have nothing built behind them yet.
+  if (plan.comingSoon) {
+    return NextResponse.json(
+      { error: `${plan.displayName} is not available yet.` },
+      { status: 400 }
+    );
+  }
 
   const supabase = await deps.createSupabase();
   const adminClient = deps.createAdmin();

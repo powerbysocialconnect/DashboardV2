@@ -8,12 +8,12 @@ import { getThemeCodes } from "../lib/themes/registry";
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
 
-test("only the Pro and Custom plans include the checkout page", () => {
+test("only the Pro, Custom and Website + Store + Blog plans include the checkout page", () => {
   const names = Object.keys(PLANS as Record<string, unknown>);
   assert.ok(names.length >= 2);
   for (const name of names) {
     const resolved = getPlan(name).name;
-    const expected = resolved === "pro" || resolved === "custom";
+    const expected = resolved === "pro" || resolved === "custom" || resolved === "website-store-blog";
     assert.equal(getPlan(name).features.checkoutPage, expected, `plan ${name}`);
   }
   assert.equal(planAllowsCheckoutPage("not-a-plan"), false);

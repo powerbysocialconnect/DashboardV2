@@ -10,16 +10,20 @@ import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import {
   STORE_PLAN_OFFERS,
+  WEBSITE_PLAN_OFFERS,
   PIXEO_ACCOUNT_BILLING_URL,
+  comingSoonUrl,
   formatGbp,
   highlightedOfferKey,
   offerAction,
   planChangeUrl,
   resolveCurrentStorePlan,
+  resolveCurrentWebsitePlan,
   type OfferAction,
-  type StorePlanKey,
 } from "@/lib/billing/storePlanOffers";
-import { Check, ExternalLink, Receipt } from "lucide-react";
+import { WEBSITE_PLANS_LIVE } from "@/lib/billing/websitePlans";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { Check, Clock, ExternalLink, Receipt } from "lucide-react";
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 
@@ -52,15 +56,22 @@ const TONE_CLASS: Record<Tone, string> = {
   muted: "border-border bg-muted text-muted-foreground",
 };
 
-const ACTION_LABEL: Record<Exclude<OfferAction, "current">, (name: string) => string> = {
+const ACTION_LABEL: Record<Exclude<OfferAction, "current" | "coming-soon">, (name: string) => string> = {
   upgrade: (name) => `Upgrade to ${name}`,
   switch: (name) => `Switch to ${name}`,
   choose: (name) => `Choose ${name}`,
 };
 
-function readRequestedPlan(): StorePlanKey | null {
+function readRequestedPlan(): string | null {
   if (typeof window === "undefined") return null;
-  return highlightedOfferKey(new URLSearchParams(window.location.search).get("plan"));
+  return new URLSearchParams(window.location.search).get("plan");
+}
+
+// Literal classes so Tailwind keeps them: rows of 4 for 8 cards, 5 for 5, 3 otherwise.
+function gridClass(count: number): string {
+  if (count === 5) return "md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-5";
+  if (count === 8 || count === 4) return "md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4";
+  return "md:grid-cols-2 xl:grid-cols-3";
 }
 
 export default function BillingPage() {
@@ -68,10 +79,10 @@ export default function BillingPage() {
   const [store, setStore] = useState<Store | null>(null);
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [requested, setRequested] = useState<StorePlanKey | null>(null);
+  const [requestedPlan, setRequestedPlan] = useState<string | null>(null);
 
   useEffect(() => {
-    setRequested(readRequestedPlan());
+    setRequestedPlan(readRequestedPlan());
   }, []);
 
   useEffect(() => {
@@ -119,7 +130,7 @@ export default function BillingPage() {
           <Skeleton className="h-5 w-80" />
         </div>
         <Skeleton className="h-40" />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-5">
+        <div className={cn("grid gap-4", gridClass(STORE_PLAN_OFFERS.length))}>
           {Array.from({ length: STORE_PLAN_OFFERS.length }).map((_, i) => (
             <Skeleton key={i} className="h-96" />
           ))}
@@ -129,7 +140,13 @@ export default function BillingPage() {
   }
 
   // stores.current_plan_name is what the shop is entitled to (Stripe sync and admin plan changes write it).
-  const current = resolveCurrentStorePlan(store?.current_plan_name ?? billing?.plan_name);
+  const planName = store?.current_plan_name ?? billing?.plan_name;
+  // Websites (site mode) see website plans and website wording; stores see store plans.
+  // Part of the website plans switch: while it is off this page stays exactly as it was.
+  const isWebsite = WEBSITE_PLANS_LIVE && isSiteModeStore(store, { planName });
+  const offers = isWebsite ? WEBSITE_PLAN_OFFERS : STORE_PLAN_OFFERS;
+  const current = isWebsite ? resolveCurrentWebsitePlan(planName) : resolveCurrentStorePlan(planName);
+  const requested = highlightedOfferKey(requestedPlan, offers);
   const status = statusInfo(
     current.label === null ? null : billing?.billing_status || store?.billing_status || null
   );
@@ -140,11 +157,15 @@ export default function BillingPage() {
 
   let detail: string;
   if (current.label === null) {
-    detail = "Pick a plan below to start selling with every feature you need.";
+    detail = isWebsite
+      ? "Pick a plan below to put your website online with every feature you need."
+      : "Pick a plan below to start selling with every feature you need.";
   } else if (trialActive && trialEnd) {
     detail = `Free trial ends ${formatDate(trialEnd)}.`;
   } else if (status.tone === "bad") {
-    detail = "Update your payment details to keep your shop open.";
+    detail = isWebsite
+      ? "Update your payment details to keep your website online."
+      : "Update your payment details to keep your shop open.";
   } else if (renewsAt && status.tone === "ok") {
     detail = `${frequency === "yearly" ? "Renews yearly" : frequency === "monthly" ? "Renews monthly" : "Renews"} on ${formatDate(renewsAt)}.`;
   } else {
@@ -202,8 +223,8 @@ export default function BillingPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-5" data-testid="plan-offers">
-          {STORE_PLAN_OFFERS.map((offer) => {
+        <div className={cn("grid gap-4", gridClass(offers.length))} data-testid="plan-offers">
+          {offers.map((offer) => {
             const action = offerAction(current, offer);
             const isCurrent = action === "current";
             const isRequested = requested === offer.key && !isCurrent;
@@ -228,6 +249,12 @@ export default function BillingPage() {
                     {isRequested && (
                       <span className="rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-background">
                         Unlocks this
+                      </span>
+                    )}
+                    {action === "coming-soon" && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        Coming soon
                       </span>
                     )}
                   </div>
@@ -259,6 +286,12 @@ export default function BillingPage() {
                       <Button variant="outline" className="w-full" disabled>
                         Current plan
                       </Button>
+                    ) : action === "coming-soon" ? (
+                      <Button asChild variant="outline" className="w-full">
+                        <a href={comingSoonUrl(offer.checkoutSlug)} target="_blank" rel="noopener noreferrer">
+                          Tell me when it&apos;s ready
+                        </a>
+                      </Button>
                     ) : (
                       <Button
                         asChild
@@ -279,7 +312,7 @@ export default function BillingPage() {
 
         <p className="text-xs text-muted-foreground">
           Payment is handled securely by Stripe on your PixeoCommerce account. Sign in with the same
-          email you use here. Your shop updates as soon as the payment goes through.
+          email you use here. Your {isWebsite ? "website" : "shop"} updates as soon as the payment goes through.
         </p>
       </section>
 

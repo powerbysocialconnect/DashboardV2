@@ -11,7 +11,9 @@ import {
 } from "@/lib/portfolio/loadProjects";
 import { createProject, deleteProject, reorderProjects, updateProject } from "@/lib/portfolio/projectsService";
 import { processStorefrontContact, resetContactRateLimitsForTest } from "@/lib/storefront/contactSubmit";
-import { getDashboardNavigation } from "@/components/dashboard/dashboard-shell";
+import { withWorkLink } from "@/lib/portfolio/workMenu";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
+import { flattenNav } from "@/lib/dashboard/navigation";
 
 const URL_BASE = "https://test.supabase.co";
 const STORE = "11111111-1111-4111-8111-111111111111";
@@ -212,7 +214,7 @@ test("contact form accepts only the owner's choices and stays optional", async (
 });
 
 test("Projects is a website-plan screen", () => {
-  const hrefs = (siteMode: boolean) => getDashboardNavigation(siteMode).map((item) => String(item.href));
+  const hrefs = (siteMode: boolean) => flattenNav(siteMode).map((item) => item.href);
   assert.ok(hrefs(true).includes("/dashboard/projects"));
   assert.ok(!hrefs(false).includes("/dashboard/projects"));
 });
@@ -224,4 +226,33 @@ test("row level security and table rules (migration dry run)", () => {
     { encoding: "utf8", timeout: 180_000 }
   );
   assert.match(out, /Checks passed/);
+});
+
+test("the header gets a Work link only when there are visible projects and no Work link yet", () => {
+  const home = [{ title: "Home", slug: "", href: "/" }];
+  assert.deepEqual(withWorkLink(home, false, "Work"), home);
+  assert.deepEqual(withWorkLink(home, true, "Work").map((p) => p.href), ["/", "/work"]);
+  assert.equal(withWorkLink([...home, { title: "My work", slug: "work", href: "/work" }], true, "Work").length, 2);
+  assert.equal(withWorkLink([...home, { title: "Custom", slug: "", href: "/work/" }], true, "Work").length, 2);
+  const nested = [{ title: "More", slug: "", children: [{ title: "Work", slug: "", href: "/work?x=1" }] }];
+  assert.equal(withWorkLink(nested, true, "Work").length, 1);
+});
+
+test("Entry websites get no project pages, bigger websites and shops do", () => {
+  assert.equal(projectPagesAllowed("basic-site", true), false);
+  assert.equal(projectPagesAllowed("starter-site", true), true);
+  assert.equal(projectPagesAllowed("pro-site", true), true);
+  assert.equal(projectPagesAllowed("basic-site", false), true);
+});
+
+test("project pages are plan gated and the contact question follows the storefront access rule", async () => {
+  const { readFileSync } = await import("node:fs");
+  const slugRoute = readFileSync("app/store/[subdomain]/work/[slug]/page.tsx", "utf8");
+  assert.match(slugRoute, /projectPagesAllowed\(access\.store\.current_plan_name, access\.isSiteMode\)\) notFound\(\)/);
+  const contact = readFileSync("app/api/storefront/contact/route.ts", "utf8");
+  assert.match(contact, /verifyAccessToken/);
+  assert.doesNotMatch(contact, /createServerSupabaseClient/);
+  const ownerPage = readFileSync("app/store/[subdomain]/[slug]/page.tsx", "utf8");
+  assert.match(ownerPage, /loadProjects\(supabase, store\.id\)/);
+  assert.match(ownerPage, /projects=\{projects\}/);
 });

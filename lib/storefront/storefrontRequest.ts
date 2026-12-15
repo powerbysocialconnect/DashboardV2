@@ -1,4 +1,6 @@
 import "server-only";
+import { withWorkLink } from "@/lib/portfolio/workMenu";
+import { DEFAULT_UI_STRINGS } from "@/lib/themes/uiStrings";
 
 import { cache } from "react";
 import { cookies } from "next/headers";
@@ -63,6 +65,15 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
     access.store,
     await resolveStorefront(access.client, access.store.id)
   );
+  let catalog = resolved;
+  if (resolved && access.isSiteMode) {
+    const { count } = await access.client
+      .from("store_projects")
+      .select("id", { count: "exact", head: true })
+      .eq("store_id", access.store.id)
+      .eq("is_visible", true);
+    catalog = { ...resolved, headerPages: withWorkLink(resolved.headerPages, (count ?? 0) > 0, DEFAULT_UI_STRINGS.work) };
+  }
   if (resolved && !access.ownerPreview) {
     const admin = createAdminClient();
     void recordStorefrontPageView(
@@ -71,7 +82,7 @@ export const getStorefrontCatalog = cache(async (subdomain: string) => {
       resolved.config?.themeConfig?.theme_code
     ).catch(() => {});
   }
-  return resolved;
+  return catalog;
 });
 
 /**

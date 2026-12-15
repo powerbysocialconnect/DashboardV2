@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/dashboard/dashboard-shell";
+import { cn } from "@/lib/utils";
 import RichTextField from "@/components/dashboard/RichTextField";
 import {
   AlertDialog,
@@ -245,13 +246,13 @@ export default function DashboardProjectsPage() {
                 </button>
                 <button
                   type="button"
-                  className={`${ui.button} justify-center px-2 md:min-w-20 md:px-4`}
+                  className={cn(ui.button, "px-2 md:min-w-20 md:px-4")}
                   onClick={() => void toggleVisible(project)}
                   disabled={busy}
                 >
                   {project.is_visible ? "Hide" : "Show"}
                 </button>
-                <button type="button" className={`${ui.button} justify-center px-2 md:px-4`} onClick={() => open(project)} disabled={busy}>
+                <button type="button" className={cn(ui.button, "px-2 md:px-4")} onClick={() => open(project)} disabled={busy}>
                   <Pencil aria-hidden="true" className="h-4 w-4" />
                   Edit
                 </button>

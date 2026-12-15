@@ -4,6 +4,7 @@ import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import ProjectView from "@/components/portfolio/ProjectView";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 import { loadProject, loadProjects } from "@/lib/portfolio/loadProjects";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 
 interface PageProps {
@@ -14,6 +15,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { subdomain, slug } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) return storefrontNoIndex;
   const found = await loadProject(access.client, access.store.id, slug);
   if (!found) return storefrontNoIndex;
   const { project } = found;
@@ -35,6 +37,7 @@ export default async function ProjectPage(props: PageProps) {
   const { subdomain, slug } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
+  if (!projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)) notFound();
   const catalog = await getStorefrontCatalog(subdomain);
   if (!catalog) notFound();
   const found = await loadProject(access.client, access.store.id, slug);

@@ -21,6 +21,8 @@ import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { SetupGuide } from "@/components/dashboard/SetupGuide";
 import { PausedImportBanner } from "@/components/imports/PausedImportBanner";
+import { NewMessagesCard } from "@/components/dashboard/NewMessagesCard";
+import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
 import { buildSetupSteps } from "@/lib/dashboard/setupSteps";
 import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
@@ -227,6 +229,8 @@ export default function DashboardPage() {
     salesData: [],
   });
   const [tasks, setTasks] = useState<StoreOnboardingTask[]>([]);
+  // Unread website contact enquiries; the card above the metrics shows when this is above 0.
+  const [newEnquiries, setNewEnquiries] = useState(0);
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [planLimit, setPlanLimit] = useState<PlanLimit | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
@@ -411,6 +415,23 @@ export default function DashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
+  const storeIdForEnquiries = store?.id;
+  useEffect(() => {
+    if (!storeIdForEnquiries) return;
+    let cancelled = false;
+    const refresh = () => {
+      fetchUnreadEnquiryCount(storeIdForEnquiries).then((n) => {
+        if (!cancelled) setNewEnquiries(n);
+      });
+    };
+    refresh();
+    window.addEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    };
+  }, [storeIdForEnquiries]);
+
   const handleToggleTask = useCallback(
     async (taskKey: string, completed: boolean) => {
       if (!store) return;
@@ -540,6 +561,8 @@ export default function DashboardPage() {
           })}
         />
       )}
+
+      <NewMessagesCard count={newEnquiries} words={w} />
 
       {siteMode && (
         <section

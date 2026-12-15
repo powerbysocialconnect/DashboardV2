@@ -111,12 +111,14 @@ import { readFileSync } from "node:fs";
 
 test("portfolio: a website theme renders no cart drawer, search panel or store menu", () => {
   assert.equal(theme.websiteOnly, true);
-  assert.equal(hidesShopOverlays(false, theme), true);
+  assert.equal(hidesShopOverlays(false, theme, true), true);
+  // A selling store that picks a website-only theme keeps its cart, search and menu.
+  assert.equal(hidesShopOverlays(false, theme, false), false);
   assert.equal(hidesShopOverlays(true, undefined), true);
   assert.equal(hidesShopOverlays(false, { websiteOnly: false }), false);
   // The frame must gate all three overlays on that rule.
   const frame = readFileSync("components/themes/shared/ThemeFrame.tsx", "utf8");
   assert.match(frame, /!noShopOverlays\s*&&\s*\n?\s*cartDrawerConfig/);
   assert.match(frame, /!noShopOverlays && \(SearchPanelComponent/);
-  assert.match(frame, /!themeDef\?\.websiteOnly \? <NavSidebar \/> : null/);
+  assert.match(frame, /!\(themeDef\?\.websiteOnly && \(isSiteMode \|\| isPreview\)\) \? <NavSidebar \/> : null/);
 });

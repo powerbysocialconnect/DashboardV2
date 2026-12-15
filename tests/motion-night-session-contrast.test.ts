@@ -95,3 +95,25 @@ test("Themes whose sets never use these tokens get no extra colour keys", async 
   assert.equal("motion_stripBg" in values, false);
   assert.equal("motion_stripText" in values, false);
 });
+
+test("Fresh Motion store: first colour set shows selected; picking Night moves the selection and back again", async () => {
+  const { colorSetValues, isColorSetSelected, usableColorSets } = await import("@/lib/themes/colorSets");
+  const presets = motionTheme.brandingSpec?.colorPresets ?? [];
+  const tokens = motionTheme.editableTokens ?? [];
+  const sets = usableColorSets(presets);
+  // The editor passes tokenValuesWithDefaults: a fresh store shows every token's default.
+  const fresh: Record<string, unknown> = Object.fromEntries(tokens.map((t) => [t.key, t.defaultValue]));
+  const selectedNames = (values: Record<string, unknown>) =>
+    sets.filter((s) => isColorSetSelected(s, tokens, values, sets)).map((s) => s.name);
+
+  assert.deepEqual(selectedNames(fresh), [sets[0].name]);
+
+  const afterNight = { ...fresh, ...colorSetValues(night!, tokens, presets) };
+  assert.deepEqual(selectedNames(afterNight), ["Night Session"]);
+
+  const studioWhite = sets.find((s) => s.name === "Studio White");
+  assert.ok(studioWhite);
+  const backToWhite = { ...afterNight, ...colorSetValues(studioWhite, tokens, presets) };
+  assert.ok(selectedNames(backToWhite).includes("Studio White"));
+  assert.ok(!selectedNames(backToWhite).includes("Night Session"));
+});

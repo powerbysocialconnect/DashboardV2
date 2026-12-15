@@ -81,12 +81,15 @@ export function isColorSetSelected(
   const keys = Object.keys(wanted).filter((k) => !isButtonKey(k));
   if (keys.length === 0) return false;
   const defaults = new Map(tokens.map((t) => [t.key, t.defaultValue]));
-  // An empty wanted value means "theme default": it matches when nothing is saved for it.
-  return keys.every((key) =>
-    wanted[key] === ""
-      ? norm(values[key]) === ""
-      : norm(values[key] ?? defaults.get(key)) === norm(wanted[key])
-  );
+  // An empty wanted value means "theme default": it matches when nothing is saved for it,
+  // or when the shown value already is the theme default (a fresh store shows defaults).
+  return keys.every((key) => {
+    const shown = values[key] ?? defaults.get(key);
+    if (wanted[key] === "") {
+      return norm(values[key]) === "" || norm(shown) === norm(defaults.get(key));
+    }
+    return norm(shown) === norm(wanted[key]);
+  });
 }
 
 /**

@@ -110,6 +110,7 @@ export const theme: ThemeDefinition = {
       text("navServices", "Menu: Services", "Services"),
       text("navWork", "Menu: Work", "Work"),
       text("navContact", "Menu: Contact", "Contact"),
+      text("navBlog", "Menu: Blog", "Blog"),
     ]),
     section("hero", "Home: introduction", [
       text("eyebrow", "Small label", "Portfolio / Leeds, UK"),

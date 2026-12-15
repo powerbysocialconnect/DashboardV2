@@ -195,15 +195,18 @@ export default function OwnerPagesPage() {
         <ul className={`${ui.panel} divide-y divide-[#E5E0DA]`}>
           {pages.map((p) => {
             const used = pageUsage(menus, p);
+            // A website's Blog page shows the blog posts: its Edit opens the posts, not a page text.
+            const isBlog = siteMode && p.slug === "blog";
+            const editHref = isBlog ? "/dashboard/blog" : `/dashboard/pages/${p.id}`;
             return (
               <li key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <FileText className="mt-1 h-5 w-5 shrink-0 text-[#756D67]" aria-hidden="true" />
                   <div className="min-w-0">
-                    <Link href={`/dashboard/pages/${p.id}`} className="block truncate font-semibold hover:underline">
+                    <Link href={editHref} className="block truncate font-semibold hover:underline">
                       {p.title}
                     </Link>
-                    <p className="truncate text-sm text-[#6B625D]">/{p.slug}</p>
+                    <p className="truncate text-sm text-[#6B625D]">/{p.slug}{isBlog ? " · Shows your blog posts" : ""}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.is_published ? "bg-[#E4F3E7] text-[#1B5E2B]" : "bg-[#F1ECE6] text-[#6B625D]"}`}>
                         {p.is_published ? "Live" : "Hidden"}
@@ -223,8 +226,8 @@ export default function OwnerPagesPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 sm:shrink-0">
-                  <Link href={`/dashboard/pages/${p.id}`} className={`${ui.button} min-h-10 flex-1 sm:flex-none`}>
-                    <Pencil className="h-4 w-4" /> Edit
+                  <Link href={editHref} className={`${ui.button} min-h-10 flex-1 sm:flex-none`}>
+                    <Pencil className="h-4 w-4" /> {isBlog ? "Write posts" : "Edit"}
                   </Link>
                   <button type="button" className={`${ui.button} min-h-10 px-3`} onClick={() => void togglePublished(p)} disabled={busyId === p.id} aria-label={p.is_published ? `Hide ${p.title}` : `Show ${p.title}`} title={p.is_published ? `Hide from your ${w.site}` : "Make live"}>
                     {busyId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : p.is_published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

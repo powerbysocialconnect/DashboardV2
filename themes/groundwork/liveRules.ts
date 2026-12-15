@@ -29,6 +29,9 @@ export const PORTFOLIO_LIVE_RULES: Record<string, Record<string, Record<string, 
     },
     "navContact": {
       "contact": "Contact"
+    },
+    "navBlog": {
+      "blog": "Blog"
     }
   },
   "hero": {

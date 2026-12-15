@@ -178,24 +178,25 @@ test("portfolio: any real project, even without a cover, replaces the samples", 
 });
 
 test("/work and /work/[project] gate on pageIsVisible so draft or missing work pages 404 for visitors", async () => {
+  const { readFileSync } = await import("node:fs");
   const { pageIsVisible } = await import("@/lib/stores/pageVisibility");
   assert.equal(pageIsVisible({ is_published: false }, false), false);
   assert.equal(pageIsVisible({ is_published: false }, true), true);
   assert.equal(pageIsVisible({ is_published: true }, false), true);
   assert.equal(pageIsVisible(null, false), false);
 
-  const workSrc = read("app/store/[subdomain]/work/page.tsx");
+  const workSrc = readFileSync("app/store/[subdomain]/work/page.tsx", "utf8");
   assert.match(workSrc, /from "@\/lib\/stores\/pageVisibility"/);
   assert.match(workSrc, /if \(!pageIsVisible\(loaded\.page, isPreview\)\) notFound\(\)/);
   assert.doesNotMatch(workSrc, /eq\("is_published", true\)/);
   assert.doesNotMatch(workSrc, /<PortfolioShell/);
 
-  const projectSrc = read("app/store/[subdomain]/work/[project]/page.tsx");
+  const projectSrc = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
   assert.match(projectSrc, /from "@\/lib\/stores\/pageVisibility"/);
   assert.match(projectSrc, /pageIsVisible\(workPage, isPreview\)/);
   assert.match(projectSrc, /if \(!\(await workPageVisible\(access, props\.searchParams\)\)\) notFound\(\)/);
 
-  const slugSrc = read("app/store/[subdomain]/[slug]/page.tsx");
+  const slugSrc = readFileSync("app/store/[subdomain]/[slug]/page.tsx", "utf8");
   assert.match(slugSrc, /applyPageVisibility\(query, isPreview\)/);
   assert.match(slugSrc, /notFound\(\)/);
 });

@@ -15,15 +15,16 @@ export interface ProjectSummary {
   category: string;
   subtitle: string;
   coverUrl: string;
+  /** Photo list only (at most PROJECT_LIMITS.galleryMax, web URLs only); no body text. */
+  gallery: ProjectPhoto[];
 }
 
 export interface Project extends ProjectSummary {
   /** Sanitised rich text ("The project"). */
   bodyHtml: string;
-  gallery: ProjectPhoto[];
 }
 
-const SUMMARY_COLUMNS = "id, title, slug, category, subtitle, cover_url";
+const SUMMARY_COLUMNS = "id, title, slug, category, subtitle, cover_url, gallery";
 
 function toSummary(row: any): ProjectSummary {
   return {
@@ -33,6 +34,7 @@ function toSummary(row: any): ProjectSummary {
     category: row.category || "",
     subtitle: row.subtitle || "",
     coverUrl: row.cover_url || "",
+    gallery: readGallery(row.gallery),
   };
 }
 
@@ -57,7 +59,7 @@ export async function loadProject(
 ): Promise<{ project: Project; next: ProjectSummary | null } | null> {
   const { data: row, error } = await client
     .from("store_projects")
-    .select(`${SUMMARY_COLUMNS}, body_html, gallery`)
+    .select(`${SUMMARY_COLUMNS}, body_html`)
     .eq("store_id", storeId)
     .eq("slug", slug)
     .eq("is_visible", true)
@@ -68,7 +70,6 @@ export async function loadProject(
     project: {
       ...toSummary(found),
       bodyHtml: sanitizeProductHtml(found.body_html),
-      gallery: readGallery(found.gallery),
     },
     next: nextProject(await loadProjects(client, storeId), found.id),
   };

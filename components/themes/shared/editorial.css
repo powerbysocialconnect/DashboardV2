@@ -96,15 +96,19 @@
   [data-pc-type="editorial"] [data-pc-announcement-bar].truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
-/* Button colours (lib/themes/buttonColours.ts): hover colour is worked out from the fill. */
-.pc-bc:hover { background-color: var(--pc-bc-hover) !important; }
+/* Button colours (lib/themes/buttonColours.ts). Only elements that carry the pc-bc class are touched.
+   The colours come from the variables set on that button; no !important, the doubled class beats
+   a theme's own single-class and Tailwind hover rules. Hover is worked out from the fill. */
+[data-pc-theme] .pc-bc.pc-bc { background-color: var(--pc-bc-bg); color: var(--pc-bc-fg); }
+[data-pc-theme] .pc-bc.pc-bc:hover { background-color: var(--pc-bc-hover); }
 
 /* Site-wide button colours (Theme settings > Buttons). Nothing changes until the owner sets them:
-   the vars are only defined then. Buttons with their own colour choice use inline style instead. */
-[data-pc-theme] :is(button, a)[class*="bg-[var(--pc-accent)]"][class*="text-[var(--pc-accent-text)]"] {
+   the vars are only defined then. Only buttons and links that carry both accent classes as whole
+   class names match (not hover: or opacity variants). Buttons with the pc-bc class use their own rule above. */
+[data-pc-theme] :is(button, a):not(.pc-bc)[class~="bg-[var(--pc-accent)]"][class~="text-[var(--pc-accent-text)]"] {
   background-color: var(--pc-btn-bg, var(--pc-accent));
   color: var(--pc-btn-fg, var(--pc-accent-text));
 }
-[data-pc-theme] :is(button, a)[class*="bg-[var(--pc-accent)]"][class*="text-[var(--pc-accent-text)]"]:hover {
+[data-pc-theme] :is(button, a):not(.pc-bc)[class~="bg-[var(--pc-accent)]"][class~="text-[var(--pc-accent-text)]"]:hover {
   background-color: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-accent)));
 }

@@ -27,7 +27,7 @@ import {
   isSettingsConfirmationHonoured,
 } from "./sampleClaims";
 
-import { PORTFOLIO_LIVE_RULES } from "@/themes/portfolio/liveRules";
+import { PORTFOLIO_LIVE_RULES } from "@/themes/groundwork/liveRules";
 
 export * from "./sampleClaims";
 
@@ -56,6 +56,7 @@ export type ThemeScalarRuleMap = Record<
 export const THEME_SCALAR_RULES: ThemeScalarRuleMap = {
   core: {},
 
+  groundwork: PORTFOLIO_LIVE_RULES,
   portfolio: PORTFOLIO_LIVE_RULES,
 
   northform: {

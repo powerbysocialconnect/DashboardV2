@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const header = readFileSync(path.join(root, "themes/portfolio/Header.tsx"), "utf8");
-const css = readFileSync(path.join(root, "themes/portfolio/theme.css"), "utf8");
+const header = readFileSync(path.join(root, "themes/groundwork/Header.tsx"), "utf8");
+const css = readFileSync(path.join(root, "themes/groundwork/theme.css"), "utf8");
 
 /** The source block that starts at the given class name and runs to the next "</nav>". */
 function navBlock(className: string): string {

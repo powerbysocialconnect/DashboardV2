@@ -2,10 +2,10 @@ import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition, ThemeSectio
 import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
 
 /**
- * Portfolio website theme. Defaults are the approved demo's words (fictional designer Nina Calder);
+ * Groundwork website theme. Defaults are the approved demo's words (fictional designer Nina Calder);
  * what an untouched live site shows instead is in ./content.ts.
  */
-const IMG = "/themes/portfolio";
+const IMG = "/themes/groundwork";
 
 type Extra = Partial<ThemeFieldDefinition>;
 const field = (type: ThemeFieldDefinition["type"]) =>
@@ -44,7 +44,7 @@ const section = (
 ) => ({
   id,
   pages: PAGES[id] ?? (["home"] as EditorPageType[]),
-  type: id === "header" || id === "footer" ? id : `portfolio_${id}`,
+  type: id === "header" || id === "footer" ? id : `groundwork_${id}`,
   label,
   supportsToggle: toggle,
   defaultEnabled: true,
@@ -53,10 +53,10 @@ const section = (
 });
 
 export const theme: ThemeDefinition = {
-  code: "portfolio",
-  name: "Portfolio",
+  code: "groundwork",
+  name: "Groundwork",
   version: 1,
-  description: "A portfolio website for independent designers and small studios.",
+  description: "A clean, flexible website for studios, builders, makers and local services.",
   minPlan: "Entry Website",
   // Order matters: Entry has room for two, so it gets Work and Contact. They are published with neutral wording, so the menu matches the demo.
   starterPages: ["Work", "Contact", "About", "Services"],

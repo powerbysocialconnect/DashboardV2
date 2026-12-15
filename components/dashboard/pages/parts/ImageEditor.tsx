@@ -1,10 +1,12 @@
 "use client";
 
 import { LinkPicker } from "@/components/theme-editor/LinkPicker";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { Field, PICKED, PictureField, type PartEditorProps } from "./shared";
 
 export function ImageEditor({ part, onChange, storeId }: PartEditorProps) {
+  const w = useSiteWords();
   const pid = part.id;
   return (
     <div className="space-y-5">
@@ -38,7 +40,7 @@ export function ImageEditor({ part, onChange, storeId }: PartEditorProps) {
       </fieldset>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Button words (optional)" htmlFor={`${pid}-bl`}>
-          <input id={`${pid}-bl`} className={ui.input} value={part.ctaLabel || ""} placeholder="Shop now" onChange={(e) => onChange({ ...part, ctaLabel: e.target.value })} />
+          <input id={`${pid}-bl`} className={ui.input} value={part.ctaLabel || ""} placeholder={w.imageButtonExample} onChange={(e) => onChange({ ...part, ctaLabel: e.target.value })} />
         </Field>
         <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
           <LinkPicker storeId={storeId} value={part.ctaLink || ""} onChange={(v) => onChange({ ...part, ctaLink: String(typeof v === "string" ? v : v.url) })} />

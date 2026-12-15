@@ -299,7 +299,7 @@ export function ThemeFrame({
       <CartProvider subdomain={cartSubdomain} storeId={isPreview ? null : store?.id ?? null}>
         <UIProvider>
           <div
-            data-pc-theme={code}
+            data-pc-theme={themeDef?.code ?? code}
             data-pc-button={tokens.buttonStyle}
             data-pc-type={themeDef?.typography === "editorial" ? "editorial" : undefined}
             style={tokenStyle(tokens)}

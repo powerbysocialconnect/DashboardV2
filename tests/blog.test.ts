@@ -261,6 +261,6 @@ test("sample photos: every theme's three photos exist, differ, and are accepted 
     }
   }
   assert.equal(isBlogPhoto("/themes/../secret.jpg", prefix), false);
-  assert.equal(isBlogPhoto("/themes/portfolio/x.svg", prefix), false);
+  assert.equal(isBlogPhoto("/themes/groundwork/x.svg", prefix), false);
   assert.equal(isBlogPhoto("https://evil.example/a.jpg", prefix), false);
 });

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveContent } from "@/themes/portfolio/content";
-import { isPortfolioSection } from "@/themes/portfolio/sections";
-import { theme } from "@/themes/portfolio/definition";
+import { resolveContent } from "@/themes/groundwork/content";
+import { isPortfolioSection } from "@/themes/groundwork/sections";
+import { theme } from "@/themes/groundwork/definition";
 
 const store = { name: "Maya Okoye Studio", contact_email: "maya@example.com" };
 const SAMPLE_WORDS = ["Nina", "Calder", "Leeds", "northkind", "FIELDLINE", "low tide", "SUNDOWN", "0113", "8 years", "Founder, Low Tide"];
@@ -44,7 +44,7 @@ test("portfolio: every declared section has a renderer entry and every default i
 });
 
 import { planStarterPages } from "@/lib/themes/starterPages";
-import { pageAvailable, type MenuKey } from "@/themes/portfolio/menu";
+import { pageAvailable, type MenuKey } from "@/themes/groundwork/menu";
 
 const MENU: MenuKey[] = ["home", "about", "services", "work", "contact"];
 function freshMenu(isEntry: boolean) {
@@ -81,7 +81,7 @@ test("portfolio: other themes keep their starter pages as drafts", () => {
   assert.ok(made.every((p) => p.draft));
 });
 
-import { aboutButton } from "@/themes/portfolio/menu";
+import { aboutButton } from "@/themes/groundwork/menu";
 
 test("portfolio: the Home About button never says 'Read more' and opens Contact", () => {
   const base = { label: "Read more", contactLabel: "Start a project" };
@@ -106,7 +106,7 @@ test("portfolio: a website theme renders no cart drawer, search panel or store m
   assert.match(frame, /!noShopOverlays && \(SearchPanelComponent/);
   assert.match(frame, /!\(themeDef\?\.websiteOnly && \(isSiteMode \|\| isPreview\)\) \? <NavSidebar \/> : null/);
 });
-import { fromSummary, pickProjects, SAMPLE_PROJECTS } from "@/themes/portfolio/projects";
+import { fromSummary, pickProjects, SAMPLE_PROJECTS } from "@/themes/groundwork/projects";
 import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 
@@ -127,25 +127,25 @@ test("portfolio: the theme registers its own Work and Project views", () => {
 test("portfolio: Entry cards never link to /work/<project>, bigger plans do", () => {
   assert.equal(projectPagesAllowed("Entry Website", true), false);
   assert.equal(projectPagesAllowed("Premium Website", true), true);
-  const hook = readFileSync("themes/portfolio/usePortfolio.tsx", "utf8");
+  const hook = readFileSync("themes/groundwork/usePortfolio.tsx", "utf8");
   assert.match(hook, /projectPages = projectPagesAllowed\(/);
 });
 
 test("portfolio: the contact form sends the owner's choice as `need`", () => {
-  const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
+  const form = readFileSync("themes/groundwork/ContactPage.tsx", "utf8");
   assert.match(form, /need: values\.need/);
   assert.match(form, /\/api\/storefront\/contact\?storeId=/);
 });
 
 test("portfolio: loading the owner's choices clears an earlier pick from the theme's own choices", () => {
-  const form = readFileSync("themes/portfolio/ContactPage.tsx", "utf8");
+  const form = readFileSync("themes/groundwork/ContactPage.tsx", "utf8");
   assert.match(form, /setOwned\([\s\S]{0,300}setValues\(\(now\) => \(\{ \.\.\.now, need: "" \}\)\)/);
 });
 
 test("portfolio: Entry project links go to /work, odd galleries fill the last row, the cover is not repeated", () => {
   const route = readFileSync("app/store/[subdomain]/work/[project]/page.tsx", "utf8");
   assert.match(route, /redirect\(`\$\{onStoreHost \? "" : `\/store\/\$\{subdomain\}`\}\/work`\)/);
-  assert.match(readFileSync("themes/portfolio/theme.css", "utf8"), /\.gal-grid \.photo:last-child:nth-child\(odd\)\{grid-column:span 12\}/);
+  assert.match(readFileSync("themes/groundwork/theme.css", "utf8"), /\.gal-grid \.photo:last-child:nth-child\(odd\)\{grid-column:span 12\}/);
   const card = fromSummary({ id: "1", title: "A", slug: "a", category: "", subtitle: "", coverUrl: "https://x.test/c.jpg", gallery: [{ url: "https://x.test/c.jpg", alt: "" }, { url: "https://x.test/d.jpg", alt: "" }] });
   assert.deepEqual(card.gallery.map((g) => g.src), ["https://x.test/d.jpg"]);
 });
@@ -161,9 +161,9 @@ test("portfolio: every route that renders the theme passes the store's plan", ()
 });
 
 test("portfolio: with no projects yet every site shows the samples, which open in the viewer live", () => {
-  const hook = readFileSync("themes/portfolio/usePortfolio.tsx", "utf8");
+  const hook = readFileSync("themes/groundwork/usePortfolio.tsx", "utf8");
   assert.match(hook, /isSample \|\| Boolean\(isPreview\)/);
-  assert.match(readFileSync("themes/portfolio/projects.ts", "utf8"), /isSample: true/);
+  assert.match(readFileSync("themes/groundwork/projects.ts", "utf8"), /isSample: true/);
 });
 
 test("portfolio: any real project, even without a cover, replaces the samples", () => {
@@ -236,6 +236,7 @@ test("portfolio editor page mapping: Contact box omitted on Contact, Project pag
 
 test("normalizeSectionOrder keeps non-reorderable parts (reorderable: false) at their fixed schema index", async () => {
   const { normalizeSectionOrder } = await import("@/lib/themes/sectionOrder");
+  const { getThemeByCode } = await import("@/lib/themes/registry");
   const defaultOrder = normalizeSectionOrder(theme);
   const fixedIndex = defaultOrder.indexOf("project_page");
   assert.ok(fixedIndex > 0);
@@ -243,4 +244,24 @@ test("normalizeSectionOrder keeps non-reorderable parts (reorderable: false) at 
   const custom = normalizeSectionOrder(theme, ["project_page", "cta", "hero"]);
   assert.equal(custom.indexOf("project_page"), fixedIndex);
   assert.equal(custom.indexOf("cta") < custom.indexOf("hero"), true);
+
+  // A theme without fixed parts (core) gets its saved order back unchanged.
+  const core = getThemeByCode("core")!;
+  const coreSaved = ["announcement_bar", "header", "newsletter", "featured_products", "footer"];
+  assert.deepEqual(normalizeSectionOrder(core, coreSaved), coreSaved);
+});
+
+test("groundwork theme id/name and portfolio fallback resolve to Groundwork", async () => {
+  const { getThemeByCode, getAllThemes } = await import("@/lib/themes/registry");
+  const { THEME_SCALAR_RULES } = await import("@/lib/themes/liveHonestWords");
+  const gw = getThemeByCode("groundwork")!;
+  assert.equal(gw.code, "groundwork");
+  assert.equal(gw.name, "Groundwork");
+  assert.equal(getThemeByCode("portfolio")?.code, "groundwork");
+  assert.ok(getAllThemes().some((t) => t.code === "groundwork"));
+  assert.ok(!getAllThemes().some((t) => t.code === "portfolio"));
+  assert.ok(THEME_PORTFOLIO_VIEWS.groundwork?.Project);
+  assert.ok(THEME_PORTFOLIO_VIEWS.portfolio?.Project);
+  assert.ok(THEME_SCALAR_RULES.groundwork);
+  assert.ok(THEME_SCALAR_RULES.portfolio);
 });

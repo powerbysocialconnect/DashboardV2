@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Minus, Plus, Trash2 } from "lucide-react";
 import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS, newFaqRow, type FaqRow } from "@/lib/pages/parts/faq";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import type { PartEditorProps, Part } from "./shared";
 
 /** Editor for the FAQ part. Rows open and close; the first row starts open and the rest start closed. */
 export function FaqEditor({ part, onChange }: PartEditorProps) {
+  const w = useSiteWords();
   const rows: FaqRow[] = Array.isArray(part.items) ? (part.items as FaqRow[]) : [];
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(rows[0] ? [rows[0].id] : []));
 
@@ -79,7 +81,7 @@ export function FaqEditor({ part, onChange }: PartEditorProps) {
                     className={ui.input}
                     value={row.question}
                     maxLength={FAQ_MAX_QUESTION}
-                    placeholder="For example: How long does delivery take?"
+                    placeholder={`For example: ${index === 0 ? w.faqExamples[0] : w.faqExamples[1]}`}
                     onChange={(e) => update(index, { question: e.target.value })}
                   />
                 </div>

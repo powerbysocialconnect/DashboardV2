@@ -6,8 +6,10 @@
  */
 
 export {
+  THEME_CODE_ALIASES,
   THEME_REGISTRY,
   getAllThemes,
   getThemeByCode,
   getThemeCodes,
+  resolveThemeCode,
 } from "./registry.generated";

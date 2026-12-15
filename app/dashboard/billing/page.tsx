@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Store, StoreBillingSettings } from "@/types/database";
 import { formatDate } from "@/lib/utils";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { cn } from "@/lib/utils";
 import {
   STORE_PLAN_OFFERS,
@@ -65,6 +66,7 @@ function readRequestedPlan(): StorePlanKey | null {
 
 export default function BillingPage() {
   const supabase = createClient();
+  const w = useSiteWords();
   const [store, setStore] = useState<Store | null>(null);
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -140,11 +142,11 @@ export default function BillingPage() {
 
   let detail: string;
   if (current.label === null) {
-    detail = "Pick a plan below to start selling with every feature you need.";
+    detail = w.site === "website" ? "Pick a plan below to get every feature your website needs." : "Pick a plan below to start selling with every feature you need.";
   } else if (trialActive && trialEnd) {
     detail = `Free trial ends ${formatDate(trialEnd)}.`;
   } else if (status.tone === "bad") {
-    detail = "Update your payment details to keep your shop open.";
+    detail = `Update your payment details to keep your ${w.site === "website" ? "website" : "shop"} open.`;
   } else if (renewsAt && status.tone === "ok") {
     detail = `${frequency === "yearly" ? "Renews yearly" : frequency === "monthly" ? "Renews monthly" : "Renews"} on ${formatDate(renewsAt)}.`;
   } else {

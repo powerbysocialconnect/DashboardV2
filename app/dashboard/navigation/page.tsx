@@ -269,7 +269,7 @@ export default function NavigationPage() {
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   {loc === "header" ? "Header menu" : "Footer menu"}
-                  {shown[loc].length > 0 && <span className="text-[#6B625D]">({shown[loc].length} {shown[loc].length === 1 ? "link" : "links"} on your store)</span>}
+                  {shown[loc].length > 0 && <span className="text-[#6B625D]">({shown[loc].length} {shown[loc].length === 1 ? "link" : "links"} on your {w.site})</span>}
                 </button>
               ))}
           </div>
@@ -281,7 +281,7 @@ export default function NavigationPage() {
                   <ListPlus className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <h2 className="mt-4 text-xl font-semibold">This menu has no links yet</h2>
-                <p className={`mx-auto mt-2 max-w-[48ch] ${ui.muted}`}>Add a link below. Most shops start with Shop, About and Contact.</p>
+                <p className={`mx-auto mt-2 max-w-[48ch] ${ui.muted}`}>Add a link below. Most {w.shops} start with {w.menuStarters}.</p>
               </div>
             ) : (
               <MenuItems items={items} onChange={change} storeId={storeId!} />

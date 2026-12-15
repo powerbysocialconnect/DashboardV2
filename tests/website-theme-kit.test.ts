@@ -57,7 +57,7 @@ test("theme:new --website makes a website theme that passes every website rule",
     assert.ok(fs.existsSync(path.join(dir, "useKitTestSite.tsx")), "the hook file follows the new name");
     for (const file of sources) {
       const text = fs.readFileSync(path.join(out, file), "utf8");
-      assert.doesNotMatch(text, /@\/themes\/portfolio\/|["'(]\/themes\/portfolio\b|data-pc-theme="portfolio"|\.\/usePortfolio\b|\bportfolio_[a-z$]/, file);
+      assert.doesNotMatch(text, /@\/themes\/portfolio\/|["'(]\/themes\/portfolio\b|data-pc-theme="groundwork"|\.\/usePortfolio\b|\bgroundwork_[a-z$]/, file);
     }
     assert.match(fs.readFileSync(path.join(dir, "theme.css"), "utf8"), /data-pc-theme="kit-test-site"/);
     assert.ok(fs.existsSync(path.join(out, "public", "themes", CODE, "portrait.jpg")), "photos were copied");
@@ -78,9 +78,9 @@ test("the rewrite changes only the theme's own names, not shared code or sample 
   const src = [
     'import { usePortfolio } from "./usePortfolio";',
     'import { loadProjects } from "@/lib/portfolio/loadProjects";',
-    'import x from "@/themes/portfolio/menu";',
-    'const IMG = "/themes/portfolio";',
-    "type: `portfolio_${id}`,",
+    'import x from "@/themes/groundwork/menu";',
+    'const IMG = "/themes/groundwork";',
+    "type: `groundwork_${id}`,",
     "export default function PortfolioHeader() {}",
     "export const PORTFOLIO_LIVE_RULES = {};",
     'text: "Bring a launch, portfolio or small website to life"',
@@ -115,6 +115,6 @@ test("the shared lists get one entry each, keep their line ends, and are not wir
     if (crlf(before) > 0) assert.equal(crlf(after), lines(after) - 1, `${file} keeps CRLF`);
     assert.ok(lines(after) - lines(before) <= 2, `${file} gets no blank lines`);
   }
-  assert.throws(() => websiteThemeNames("portfolio"), /template itself/);
+  assert.throws(() => websiteThemeNames("groundwork"), /template itself/);
   assert.throws(() => websiteThemeNames("Bad Code"), /Bad theme code/);
 });

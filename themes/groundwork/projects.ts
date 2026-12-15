@@ -5,7 +5,7 @@
  */
 import { useMemo } from "react";
 import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
-const IMG = "/themes/portfolio";
+const IMG = "/themes/groundwork";
 
 export interface PortfolioImage {
   src: string;

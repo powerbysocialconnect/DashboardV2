@@ -6,7 +6,8 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { PAGE_PATHS, usePortfolio, type MenuKey, type PageKey } from "./usePortfolio";
-import { ownerHeaderLinks } from "./menu";
+import { followMenuLinks, ownerHeaderLinks } from "./menu";
+import theme from "./definition";
 
 const MENU: Array<[MenuKey, string]> = [
   ["home", "navHome"],
@@ -47,41 +48,78 @@ export default function PortfolioHeader({
   const hero = content.hero;
   const { headerPages } = useStorefront();
   const themeMenu = useMenu();
-  // Pages the owner added and put in the header menu follow the theme's own links.
-  const menu = [
-    ...themeMenu,
-    ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
-  ];
+  const { hasPage } = usePortfolio();
+  // The links the owner saved in Dashboard > Menus, in their order. With none, the theme's own five links
+  // (the published ones) show, followed by any page the owner added to the header.
+  const labels = { home: s.navHome, about: s.navAbout, services: s.navServices, work: s.navWork, contact: s.navContact };
+  const defaults = Object.fromEntries(
+    MENU.map(([key, field]) => [key, String(theme.editableSections.find((x) => x.id === "header")?.fields.find((f) => f.key === field)?.defaultValue ?? "")])
+  );
+  const followed = followMenuLinks(headerPages, labels, defaults);
+  const menu: Array<{ key: string; label: string; href: string; newTab?: boolean }> = followed
+    ? followed
+        .map((l) => ({
+          key: l.key,
+          label: l.label,
+          href: l.themeKey ? (hasPage(l.themeKey) ? link(PAGE_PATHS[l.themeKey]) : "") : link(l.href),
+          newTab: l.openInNewTab,
+        }))
+        .filter((l) => l.href)
+    : [
+        ...themeMenu,
+        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
+      ];
   const active = page === "project" ? "work" : page;
   const [logoFailed, setLogoFailed] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
 
-  // When the links do not fit the row (any width, any link or website name), show the menu button instead.
+  // Below 960px, or when the links do not fit the row (any width, any link or website name), show the menu button instead.
+  const checkRef = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return;
     const check = () => {
-      // Measure the full row first; the header only stays compact while the row overflows.
+      // Measure the full row first; the header only stays compact while the row overflows or collides.
       el.setAttribute("data-compact", "false");
       const overflow = el.scrollWidth > el.clientWidth + 1;
-      // Phones hide the row by CSS, so a hidden row also needs the menu button.
-      const row = el.querySelector(".nav");
+      // A long website name does not overflow the grid; it runs over the nav. Measure the text edge instead.
+      const row = el.querySelector(".nav") as HTMLElement | null;
       const rowHidden = row ? getComputedStyle(row).display === "none" : false;
-      const isCompact = overflow || rowHidden;
+      let collides = false;
+      const brandName = el.querySelector(".brand-name");
+      const cta = el.querySelector(".header-cta");
+      if (row && !rowHidden && brandName) {
+        const range = document.createRange();
+        range.selectNodeContents(brandName);
+        const navBox = row.getBoundingClientRect();
+        if (range.getBoundingClientRect().right + 24 > navBox.left) collides = true;
+        if (cta && cta.getBoundingClientRect().width > 0 && navBox.right + 24 > cta.getBoundingClientRect().left) collides = true;
+      }
+      // Tablets and small laptops below 960px always use the menu, so the nav never gets squeezed.
+      const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 959px)").matches;
+      const isCompact = overflow || rowHidden || collides || narrow;
       el.setAttribute("data-compact", isCompact ? "true" : "false");
       setCompact(isCompact);
     };
+    checkRef.current = check;
     check();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
     ro?.observe(el);
     Array.from(el.children).forEach((child) => ro?.observe(child));
+    window.addEventListener("resize", check);
     document.fonts?.addEventListener?.("loadingdone", check);
     return () => {
       ro?.disconnect();
+      window.removeEventListener("resize", check);
       document.fonts?.removeEventListener?.("loadingdone", check);
     };
   }, []);
+
+  // A changed website name or link label does not resize the header, so re-check after every render.
+  useLayoutEffect(() => {
+    checkRef.current();
+  });
 
   // Leaving compact mode while the menu is open would leave it open with no button to close it.
   useEffect(() => {
@@ -114,7 +152,7 @@ export default function PortfolioHeader({
       </Link>
       <nav className="nav" aria-label="Main">
         {menu.map((item) => (
-          <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""}>
+          <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""} {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             {item.label}
           </Link>
         ))}
@@ -135,7 +173,7 @@ export default function PortfolioHeader({
         <div className="menu-panel">
           <nav className="menu-nav" aria-label="Mobile">
             {menu.map((item) => (
-              <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""} onClick={() => setOpen(false)}>
+              <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""} onClick={() => setOpen(false)} {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                 <span>{item.label}</span>
                 <ArrowUpRight className="ic ic-sm" aria-hidden />
               </Link>

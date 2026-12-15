@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import theme from "@/themes/portfolio/definition";
-import { DEFAULT_HOME_ORDER, homePartOrder } from "@/themes/portfolio/homeOrder";
+import theme from "@/themes/groundwork/definition";
+import { DEFAULT_HOME_ORDER, homePartOrder } from "@/themes/groundwork/homeOrder";
 import { extractStoredSectionOrder, orderThemeSections } from "@/lib/themes/sectionOrder";
 import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 

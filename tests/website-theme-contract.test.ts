@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { theme as portfolio } from "@/themes/portfolio/definition";
+import { theme as portfolio } from "@/themes/groundwork/definition";
 import {
   imageSizeFromBytes,
   isKnownPagePath,
@@ -50,7 +50,7 @@ function realFiles(code: string, patch: Partial<WebsiteThemeFiles> = {}): Websit
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 function check(def: Record<string, any>, patch: Partial<WebsiteThemeFiles> = {}) {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   return validateWebsiteTheme(def, { ...files, ...patch });
 }
 
@@ -86,7 +86,7 @@ test("broken: About missing from the menu fails", () => {
 });
 
 test("broken: a page route that shows drafts fails (/work without the shared draft rule)", () => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const issues = validateWebsiteTheme(portfolio as any, {
     ...files,
     read: (p) => (p === "app/store/[subdomain]/work/page.tsx" ? "export default function Work() { return null; }" : files.read(p)),
@@ -108,9 +108,9 @@ test("broken: shop wording in a default, a help text or the theme's code fails",
   const header = def.editableSections.find((s: any) => s.id === "header");
   header.fields.find((f: any) => f.key === "tagline").defaultValue = "Visit our store";
   header.fields.find((f: any) => f.key === "brandName").helpText = "Shown to shoppers";
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const issues = check(def, {
-    themeSources: [...files.themeSources, { file: "themes/portfolio/Extra.tsx", text: "export const X = () => <p>Add to cart</p>;" }],
+    themeSources: [...files.themeSources, { file: "themes/groundwork/Extra.tsx", text: "export const X = () => <p>Add to cart</p>;" }],
   });
   assert.ok(issues.some((i) => /header\.tagline says "store"/.test(i)), issues.join("\n"));
   assert.ok(issues.some((i) => /brandName\.helpText says "shoppers"/.test(i)), issues.join("\n"));
@@ -128,19 +128,19 @@ test("the wording scan ignores code names and marked lines", () => {
 });
 
 test("broken: a default photo under 1200px on its long side fails", () => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const issues = check(portfolio as any, {
     imageSize: (p) => (p.endsWith("/portrait.jpg") ? { width: 480, height: 480 } : files.imageSize(p)),
   });
-  assert.deepEqual(issues, ["portfolio: [website/images] public/themes/portfolio/portrait.jpg is 480x480; default photos need at least 1200px on the long side"]);
+  assert.deepEqual(issues, ["groundwork: [website/images] public/themes/groundwork/portrait.jpg is 480x480; default photos need at least 1200px on the long side"]);
 });
 
 test("broken: a link to a page the website does not have fails", () => {
   const def = clone(portfolio) as any;
   def.editableSections.find((s: any) => s.id === "header").fields.find((f: any) => f.key === "ctaUrl").defaultValue = "/pricing";
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const issues = check(def, {
-    themeSources: [...files.themeSources, { file: "themes/portfolio/Extra.tsx", text: 'const a = link("/journal");' }],
+    themeSources: [...files.themeSources, { file: "themes/groundwork/Extra.tsx", text: 'const a = link("/journal");' }],
   });
   assert.ok(issues.some((i) => /header\.ctaUrl links to "\/pricing"/.test(i)), issues.join("\n"));
   assert.ok(issues.some((i) => /Extra\.tsx:1 links to "\/journal"/.test(i)), issues.join("\n"));
@@ -157,9 +157,9 @@ test("broken: missing sample content or button colours fail", () => {
 });
 
 test("image sizes are read from JPEG and PNG bytes", () => {
-  const png = imageSizeFromBytes(fs.readFileSync(path.join(ROOT, "public/themes/portfolio/preview.png")));
+  const png = imageSizeFromBytes(fs.readFileSync(path.join(ROOT, "public/themes/groundwork/preview.png")));
   assert.deepEqual(png, { width: 1600, height: 1000 });
-  const jpg = imageSizeFromBytes(fs.readFileSync(path.join(ROOT, "public/themes/portfolio/portrait.jpg")));
+  const jpg = imageSizeFromBytes(fs.readFileSync(path.join(ROOT, "public/themes/groundwork/portrait.jpg")));
   assert.ok(jpg && jpg.width >= 1200, JSON.stringify(jpg));
 });
 
@@ -214,7 +214,7 @@ test("View website stays on the local host on localhost and 127.0.0.1", () => {
 });
 
 test("links to shared site routes such as the blog count as real pages", () => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const slugs = new Set(["work", "about"]);
   for (const ok of ["/", "/#work", "/about", "/work/lowtide", "/blog", "/blog/first-post", "/blog/category/news"]) {
     assert.ok(isKnownPagePath(ok, slugs, files), ok);
@@ -227,7 +227,7 @@ test("links to shared site routes such as the blog count as real pages", () => {
 // Gaps Sage found in the first version: each broken sample below passed before and must fail now.
 
 const extraSource = (file: string, text: string): Partial<WebsiteThemeFiles> => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   return { themeSources: [...files.themeSources, { file, text }] };
 };
 
@@ -236,10 +236,10 @@ test("broken: pc-allow with no reason fails, and every allowed line is listed wi
     'const a = "Visit the shop"; // pc-allow:',
     'const b = "Open the cart"; // pc-allow: test fixture, never shown',
   ].join("\n");
-  const issues = check(portfolio as any, extraSource("themes/portfolio/Extra.tsx", src));
-  assert.ok(issues.some((i) => /\[website\/pc-allow\] themes\/portfolio\/Extra\.tsx:1 has "pc-allow:" with no reason/.test(i)), issues.join("\n"));
+  const issues = check(portfolio as any, extraSource("themes/groundwork/Extra.tsx", src));
+  assert.ok(issues.some((i) => /\[website\/pc-allow\] themes\/groundwork\/Extra\.tsx:1 has "pc-allow:" with no reason/.test(i)), issues.join("\n"));
   // The line with no reason is scanned like any other line, so its shop word fails too.
-  assert.ok(issues.some((i) => /\[website\/shop-words\] themes\/portfolio\/Extra\.tsx:1 shows "shop"/.test(i)), issues.join("\n"));
+  assert.ok(issues.some((i) => /\[website\/shop-words\] themes\/groundwork\/Extra\.tsx:1 shows "shop"/.test(i)), issues.join("\n"));
   assert.ok(!issues.some((i) => /Extra\.tsx:2/.test(i)), "a line with a reason is skipped");
   const listed = allowedSourceLines({ themeSources: [{ file: "x.tsx", text: src }] });
   assert.deepEqual(listed, [
@@ -257,10 +257,10 @@ test("broken: JSX text wrapped over lines, quoted one-word shop words, CSS conte
     { ...clone(portfolio), name: "Portfolio Store", description: "A portfolio shop theme." } as any,
     {
       themeSources: [
-        ...realFiles("portfolio").themeSources,
-        { file: "themes/portfolio/Promo.tsx", text: wrapped },
-        { file: "themes/portfolio/Label.tsx", text: 'const label = "cart";\nconst title = "shop";' },
-        { file: "themes/portfolio/extra.css", text: '.x::after{content:"Visit the shop"}\n.y{justify-content:space-between}' },
+        ...realFiles("groundwork").themeSources,
+        { file: "themes/groundwork/Promo.tsx", text: wrapped },
+        { file: "themes/groundwork/Label.tsx", text: 'const label = "cart";\nconst title = "shop";' },
+        { file: "themes/groundwork/extra.css", text: '.x::after{content:"Visit the shop"}\n.y{justify-content:space-between}' },
       ],
     }
   );
@@ -290,7 +290,7 @@ test("the wording scan still skips code: arrows, comparisons, type keys and comm
 });
 
 test("broken: a child route, the catch-all or a commented-out call without the shared draft rule fails", () => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const gated = "import { pageIsVisible } from '@/lib/stores/pageVisibility';\nexport default function P() { if (!pageIsVisible(page, false)) notFound(); return <main />; }";
   const ungated = "export default function P() { return <main>{page.title}</main>; }";
   const commented = "export default function P() {\n  // if (!pageIsVisible(page, false)) notFound();\n  /* applyPageVisibility(query, false); */\n  return <main />;\n}";
@@ -316,7 +316,7 @@ test("broken: a child route, the catch-all or a commented-out call without the s
 });
 
 test("broken: a route that 404s on one path but draws a page on another still needs the shared draft rule", () => {
-  const files = realFiles("portfolio");
+  const files = realFiles("groundwork");
   const variants: Record<string, string> = {
     "return(<Page/>) with no space": "export default async function P() { const p = await load(); if (!p) notFound(); return(<Page p={p}/>); }",
     "an expression arrow => renderPage(p)": "const P = async () => (await load()) ?? notFound();\nexport default async (props) => renderPage(await P());",

@@ -13,6 +13,7 @@ import {
   FileText,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export function ProjectChatWidget({
   mode = "floating",
   onUnreadChange,
 }: ProjectChatWidgetProps) {
+  const w = useSiteWords();
   const supabase = useMemo(() => createClient(), []);
   // Each mounted widget needs its own realtime topic: two widgets sharing one
   // topic make the second .on() throw after the first .subscribe().
@@ -264,7 +266,7 @@ export function ProjectChatWidget({
             </div>
           ) : notes.length === 0 ? (
             <div className="text-center text-xs text-muted-foreground py-12">
-              Need a store tweak, page update, or help? Send us a message below.
+              Need a {w.site} tweak, page update, or help? Send us a message below.
             </div>
           ) : (
             notes.map((n) => {

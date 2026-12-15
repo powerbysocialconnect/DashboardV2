@@ -747,10 +747,17 @@ export function ColourTokenGroups({
               Leave these on Auto to keep your theme&apos;s button look. Each button can also have its own colour under its text.
             </p>
           </div>
-          <TokenFieldGroup tokens={buttons} {...common} />
-          {(!mainOk || !secondOk) && (
-            <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning">
-              {LOW_CONTRAST_WARNING}
+          {/* Each pair is followed by its own warning, so it is clear which button is hard to read. */}
+          <TokenFieldGroup tokens={buttons.filter((t) => t.key.startsWith("button") && !t.key.startsWith("button2"))} singleColumn {...common} />
+          {!mainOk && (
+            <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning-main">
+              Main button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}
+            </p>
+          )}
+          <TokenFieldGroup tokens={buttons.filter((t) => t.key.startsWith("button2"))} singleColumn {...common} />
+          {!secondOk && (
+            <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning-second">
+              Second button: {LOW_CONTRAST_WARNING.charAt(0).toLowerCase() + LOW_CONTRAST_WARNING.slice(1)}
             </p>
           )}
         </div>
@@ -766,6 +773,7 @@ export function TokenFieldGroup({
   categories = [],
   products = [],
   uploadEndpoint,
+  singleColumn = false,
 }: {
   tokens: ThemeTokenDefinition[];
   values: Record<string, unknown>;
@@ -773,9 +781,11 @@ export function TokenFieldGroup({
   categories?: { id: string; name: string }[];
   products?: PickerProduct[];
   uploadEndpoint?: string;
+  /** One field per row (the narrow settings column), instead of two. */
+  singleColumn?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+    <div className={`grid grid-cols-1 gap-x-6 gap-y-4 ${singleColumn ? "" : "md:grid-cols-2"}`}>
       {tokens.map((token) => (
         <div key={token.key} className={`space-y-1.5 ${token.type === "font" ? "md:col-span-2" : ""}`}>
           <Label className="text-sm font-medium">{token.label}</Label>

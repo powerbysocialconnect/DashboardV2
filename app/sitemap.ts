@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveStorefrontHostGate } from "@/lib/storefront/resolveHostGate";
 import { isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { getStoreOrigin } from "@/lib/stores/origin";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const hdrs = await headers();
@@ -59,6 +61,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     supabase.from("blog_categories").select("id, slug").eq("store_id", resolved.store_id).limit(100),
   ]);
 
+  // Same rule as the blog addresses: a website lists them only on a plan with the blog
+  // and while its Blog page is shown to visitors.
+  // The plan is not readable with the visitor's client, so this one lookup uses the server client.
+  const admin = createAdminClient();
+  const { data: storeRow } = await admin
+    .from("stores")
+    .select("id, current_plan_name, branding")
+    .eq("id", resolved.store_id)
+    .maybeSingle();
+  const blogOpen = storeRow
+    ? await blogIsOpen({ client: admin, isSiteMode: isSiteModeStore(storeRow), store: storeRow })
+    : true;
+
   const entries: MetadataRoute.Sitemap = [
     { url: origin, lastModified: new Date() },
     { url: `${origin}/collections/all`, lastModified: new Date() },
@@ -68,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (c.slug) entries.push({ url: `${origin}/collections/${c.slug}` });
   }
   for (const p of pages || []) {
-    if (p.slug) {
+    if (p.slug && (blogOpen || p.slug !== "blog")) {
       entries.push({
         url: `${origin}/${p.slug}`,
         lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
@@ -82,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  if ((posts || []).length > 0) {
+  if (blogOpen && (posts || []).length > 0) {
     entries.push({ url: `${origin}/blog`, lastModified: new Date() });
     const usedCategories = new Set((posts || []).map((p) => p.category_id));
     for (const c of blogCategories || []) {

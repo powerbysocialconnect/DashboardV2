@@ -6,6 +6,7 @@
  * Pure apart from the file reader passed in, so tests can feed it a broken theme.
  */
 import {
+  BLOG_STARTER_LABEL,
   SHOP_ONLY_STARTER_LABELS,
   STARTER_COPY,
   starterLabelsFor,
@@ -265,6 +266,19 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
       fail("starter-menu", `page "${key}" is not in the menu: the header code never reads "${field}"`);
     }
   }
+  // The Blog page: every website theme has it, added by the platform only on plans with the blog
+  // (lib/themes/starterPages.ts withBlogPage). The theme lists it nowhere, but its menu must be able
+  // to show it: a "navBlog" field with a default label that the header code reads.
+  if (starter.includes(BLOG_STARTER_LABEL)) {
+    fail("blog-page", `starterPages must not list "${BLOG_STARTER_LABEL}": the platform adds it, and only on plans with the blog`);
+  }
+  const blogField = (header?.fields ?? []).find((f: AnyRecord) => f?.key === "navBlog");
+  if (!blogField || typeof blogField.defaultValue !== "string" || !blogField.defaultValue.trim()) {
+    fail("blog-menu", `the header needs a "navBlog" field with a default label, so the Blog page can be in the menu on plans with the blog`);
+  } else if (!/\bnavBlog\b/.test(allSource)) {
+    fail("blog-menu", `the header code never reads "navBlog", so the Blog page never shows in the menu`);
+  }
+
   // Every route that draws a page (the page's own folder, its child routes such as work/[project],
   // the [slug] route and its catch-all) must hide a draft the same way: one shared rule, so the
   // menu and the address always agree. A route that only redirects or 404s draws nothing.

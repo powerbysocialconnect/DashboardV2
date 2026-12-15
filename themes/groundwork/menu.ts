@@ -1,4 +1,4 @@
-export type MenuKey = "home" | "about" | "services" | "work" | "contact";
+export type MenuKey = "home" | "about" | "services" | "work" | "contact" | "blog";
 
 /** Entry Website: 3 pages (Home, Work, Contact). Bigger plans show all five menu pages. */
 export const ENTRY_PAGES: MenuKey[] = ["home", "work", "contact"];
@@ -6,12 +6,14 @@ export const ENTRY_PAGES: MenuKey[] = ["home", "work", "contact"];
 /**
  * Whether a menu page may be shown or linked: the plan allows it and the store has it published.
  * The editor preview has no real pages, so it shows them all.
+ * Blog is the exception: only a plan with the blog has it, in the preview too.
  */
 export function pageAvailable(
   key: MenuKey,
-  { isEntry, isPreview, published }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string> }
+  { isEntry, isPreview, published, blog = false }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string>; blog?: boolean }
 ): boolean {
   if (isEntry && !ENTRY_PAGES.includes(key)) return false;
+  if (key === "blog" && !blog) return false;
   return key === "home" || isPreview || published.has(key);
 }
 
@@ -51,7 +53,7 @@ export function ownerHeaderLinks(
   return out;
 }
 
-const THEME_PATHS: Record<string, MenuKey> = { "": "home", "/": "home", "/about": "about", "/services": "services", "/work": "work", "/contact": "contact" };
+const THEME_PATHS: Record<string, MenuKey> = { "": "home", "/": "home", "/about": "about", "/services": "services", "/work": "work", "/contact": "contact", "/blog": "blog" };
 
 export interface FollowedLink {
   /** A theme page key, or "owner:<slug>" / "menu:<n>" for any other link. */

@@ -93,6 +93,13 @@ export const STARTER_COPY: Record<string, StarterCopy> = {
     liveBody: ({ name }) => [`Services from ${name}.`],
     draft: true,
   },
+  // Every website on a plan with the blog gets this page (BLOG_STARTER_LABEL). /blog draws the posts;
+  // the page row is what the owner sees in Pages and uses to show or hide the blog.
+  Blog: {
+    slug: "blog",
+    body: ({ name }) => [`News and stories from ${name}.`],
+    liveBody: ({ name }) => [`News and stories from ${name}.`],
+  },
   "Shipping & Returns": {
     slug: "shipping-and-returns",
     body: () => ["Add your delivery and returns details here, then publish this page."],
@@ -146,6 +153,12 @@ export const SHOP_ONLY_STARTER_SLUGS: readonly string[] = SHOP_ONLY_STARTER_LABE
 
 /** The starter pages of a website theme that lists none of its own. */
 export const WEBSITE_DEFAULT_STARTER_PAGES: readonly string[] = ["About", "Contact"];
+
+/**
+ * The Blog page (founder, 15 Dec 2026): part of every website theme, current and future. A theme
+ * never lists it; a website gets it when its plan includes the blog (Website + Blog and up).
+ */
+export const BLOG_STARTER_LABEL = "Blog";
 
 export interface StarterTheme {
   starterPages?: readonly string[];

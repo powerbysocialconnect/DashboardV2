@@ -231,6 +231,8 @@ export function ThemeEditor({
   const [pendingLeave, setPendingLeave] = useState<{ run: () => void; kind: "switch" | "publish" } | null>(null);
   // Part waiting for the Reset part confirm dialog (null when closed).
   const [resetPartId, setResetPartId] = useState<string | null>(null);
+  // Discard draft confirm dialog (closed when false).
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [leaveSaving, setLeaveSaving] = useState(false);
   useUnsavedChangesWarning(dirty || ownerDirty);
   /** Runs `run` now, or asks first when the open page has edits that are not saved. */
@@ -668,7 +670,12 @@ export function ThemeEditor({
   function handleDiscard() {
     const saved = savedByThemeRef.current[themeCode];
     if (!saved) return;
-    if (!window.confirm("Discard your unsaved changes and go back to the last published version?")) return;
+    setDiscardOpen(true);
+  }
+
+  function discardDraft() {
+    const saved = savedByThemeRef.current[themeCode];
+    if (!saved) return;
     applyHistorySnapshot(saved);
     dispatchHistory({ type: "replaceAll", snapshot: saved });
     setValidationErrors([]);
@@ -2106,6 +2113,27 @@ export function ThemeEditor({
               }}
             >
               Reset part
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent data-testid="discard-draft-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The editor goes back to the last published version of this website.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                discardDraft();
+                setDiscardOpen(false);
+              }}
+            >
+              Discard changes
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

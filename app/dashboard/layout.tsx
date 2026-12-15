@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
 import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
-import { adminEditNeedsDbUpdate, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
+import { isAdminEditViewOnlyPath, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
@@ -237,10 +237,10 @@ export default function DashboardLayout({
           setStore((prev) => (prev ? { ...prev, ...patch } : prev))
         }
       />
-      {adminEditing && adminEditNeedsDbUpdate(pathname) && (
+      {adminEditing && isAdminEditViewOnlyPath(pathname) && (
         <AdminEditNotice
-          title="View only for admins on this screen"
-          body="The database lets only the owner save here for now. Pages, theme, menus, settings and domain work fully. This screen opens for admins once the founder runs the admin access update."
+          title="Orders are view only for admins"
+          body="You can read every order here. Only the store owner can ship, cancel or refund one, because that emails the buyer or moves their money."
         />
       )}
       {!adminEditing && store && isStarterSiteExpired(store as any) && (

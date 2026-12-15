@@ -70,6 +70,8 @@ function modifierLines(mods: unknown, currency: string): string[] {
 }
 
 interface OrderDetailResponse {
+  /** True for an admin reading a client's order: only the owner can change it. */
+  viewOnly?: boolean;
   order: Order & {
     payment_status?: string | null;
     cancelled_at?: string | null;
@@ -324,7 +326,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {!data.viewOnly && <div className="flex flex-wrap items-center gap-2">
           {fulfillmentStatus === "shipped" && (
             <Button
               variant="outline"
@@ -365,11 +367,11 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
               Cancel order
             </Button>
           )}
-        </div>
+        </div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -444,6 +446,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                 order={order}
                 apiBasePath="/api/dashboard/orders"
                 onUpdated={loadOrder}
+                viewOnly={data.viewOnly}
               />
             </CardContent>
           </Card>

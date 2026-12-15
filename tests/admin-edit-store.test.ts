@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  adminEditNeedsDbUpdate,
+  isAdminEditViewOnlyPath,
   decideActiveStore,
   decideAdminEditStart,
   describeAdminEdit,
@@ -177,8 +177,8 @@ test("path helpers, cookie parsing and History labels", () => {
   assert.equal(isAdminEditOwnerOnlyPath("/dashboard/billing"), true);
   assert.equal(isAdminEditOwnerOnlyPath("/dashboard/billing/plans"), true);
   assert.equal(isAdminEditOwnerOnlyPath("/dashboard/billingx"), false);
-  assert.equal(adminEditNeedsDbUpdate("/dashboard/products/new"), true);
-  assert.equal(adminEditNeedsDbUpdate("/dashboard/pages"), false);
+  assert.equal(isAdminEditViewOnlyPath("/dashboard/orders/abc"), true);
+  assert.equal(isAdminEditViewOnlyPath("/dashboard/products/new"), false);
   assert.equal(isAdminActingOnClientStore({ id: ADMIN_ID, is_admin: true }, { owner_id: OWNER_ID }), true);
   assert.equal(isAdminActingOnClientStore({ id: ADMIN_ID, is_admin: true }, { owner_id: ADMIN_ID }), false);
   assert.equal(describeAdminEdit("Pages", "Edited /about"), "Pages: Edited /about");

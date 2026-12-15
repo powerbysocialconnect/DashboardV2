@@ -94,16 +94,10 @@ export function isAdminActingOnClientStore(
 export const ADMIN_EDIT_OWNER_ONLY_PATHS = ["/dashboard/billing"];
 
 /**
- * Screens whose data the database only lets the owner change today. They open
- * for admins once sql/migrations/20261221_admin_edit_store_access.sql is run.
+ * Screens an admin can read but not change: shipping, cancelling and refunding
+ * an order email the buyer or move the owner's money.
  */
-export const ADMIN_EDIT_NEEDS_DB_UPDATE_PATHS = [
-  "/dashboard/products",
-  "/dashboard/orders",
-  "/dashboard/customers",
-  "/dashboard/discounts",
-  "/dashboard/shipping",
-];
+export const ADMIN_EDIT_VIEW_ONLY_PATHS = ["/dashboard/orders"];
 
 function matchesPath(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -113,8 +107,8 @@ export function isAdminEditOwnerOnlyPath(pathname: string): boolean {
   return ADMIN_EDIT_OWNER_ONLY_PATHS.some((p) => matchesPath(pathname, p));
 }
 
-export function adminEditNeedsDbUpdate(pathname: string): boolean {
-  return ADMIN_EDIT_NEEDS_DB_UPDATE_PATHS.some((p) => matchesPath(pathname, p));
+export function isAdminEditViewOnlyPath(pathname: string): boolean {
+  return ADMIN_EDIT_VIEW_ONLY_PATHS.some((p) => matchesPath(pathname, p));
 }
 
 /** Short plain label for the History entry, from the API path that saved. */

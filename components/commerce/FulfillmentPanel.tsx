@@ -25,6 +25,8 @@ interface FulfillmentPanelProps {
   order: Order;
   apiBasePath: string; // "/api/admin/orders" or "/api/dashboard/orders"
   onUpdated: () => void;
+  /** Show the details without letting this person change them. */
+  viewOnly?: boolean;
 }
 
 const FULFILLMENT_OPTIONS: { value: FulfillmentStatus; label: string }[] = [
@@ -42,6 +44,7 @@ export function FulfillmentPanel({
   order,
   apiBasePath,
   onUpdated,
+  viewOnly = false,
 }: FulfillmentPanelProps) {
   const [status, setStatus] = useState<FulfillmentStatus>(
     (order.fulfillment_status as FulfillmentStatus) || "unfulfilled"
@@ -82,7 +85,7 @@ export function FulfillmentPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={viewOnly} className="min-w-0 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Package className="h-4 w-4" />
@@ -208,10 +211,12 @@ export function FulfillmentPanel({
         </div>
       )}
 
-      <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
-        <Save className="mr-2 h-4 w-4" />
-        {saving ? "Saving..." : "Update Fulfillment"}
-      </Button>
-    </div>
+      {!viewOnly && (
+        <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
+          <Save className="mr-2 h-4 w-4" />
+          {saving ? "Saving..." : "Update Fulfillment"}
+        </Button>
+      )}
+    </fieldset>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { activeStoreFilter } from "@/lib/dashboard/activeStore";
+import { activeStoreFilter, getActiveStoreTarget } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -102,6 +102,8 @@ export default function OrdersPage() {
     trackingUrl: string;
   } | null>(null);
   const [shipError, setShipError] = useState("");
+  // An admin reads a client's orders; only the store owner can change them.
+  const [viewOnly, setViewOnly] = useState(false);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -111,6 +113,7 @@ export default function OrdersPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
+      setViewOnly((await getActiveStoreTarget()).mode === "admin");
       const { data } = await supabase
         .from("stores")
         .select("id, currency")
@@ -519,7 +522,7 @@ export default function OrdersPage() {
                     {selectedOrder.status}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                {!viewOnly && <div className="flex items-center gap-2">
                   <Select
                     value={selectedOrder.status}
                     onValueChange={(val) => changeOrderStatus(selectedOrder, val)}
@@ -538,7 +541,7 @@ export default function OrdersPage() {
                       )}
                     </SelectContent>
                   </Select>
-                </div>
+                </div>}
               </div>
 
               <Separator />
@@ -669,6 +672,7 @@ export default function OrdersPage() {
                 key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}-${selectedOrder.tracking_number}-${selectedOrder.tracking_url}`}
                 order={selectedOrder as Order}
                 apiBasePath="/api/dashboard/orders"
+                viewOnly={viewOnly}
                 onUpdated={() => {
                   fetchOrders();
                   setSelectedOrder(null);

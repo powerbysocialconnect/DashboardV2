@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, useSocials } from "./parts";
 import { homePartOrder, type HomePartId } from "./homeOrder";
-import { usePortfolio } from "./usePortfolio";
+import { PAGE_PATHS, usePortfolio } from "./usePortfolio";
 import { homeProjects } from "./projects";
 import PostCard from "@/components/blog/PostCard";
 import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
@@ -315,7 +315,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
               {latest.intro ? <p className="posts-intro">{latest.intro}</p> : null}
             </div>
             <span className="head-pill">
-              <Pill href={link("/blog")} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
+              <Pill href={link(PAGE_PATHS.blog)} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
             </span>
           </div>
           {latestView.note ? (
@@ -331,7 +331,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
             ))}
           </ul>
           <div className="work-more">
-            <Pill href={link("/blog")} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
+            <Pill href={link(PAGE_PATHS.blog)} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
           </div>
         </section>
       </Mark>

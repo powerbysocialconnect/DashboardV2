@@ -233,7 +233,7 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   },
   "section.latest_posts": {
     title: "Latest posts",
-    text: "Your blog posts on your home page. Show the newest ones automatically, or choose posts and drag them into your own order. It only shows posts you have published, and it stays hidden on your website until you have one. Write posts in Blog.",
+    text: "Your blog posts on your home page. Show the newest automatically, or choose posts and drag them into your own order. It stays hidden until you publish a post.",
   },
   "section.cta": {
     title: "Contact box",

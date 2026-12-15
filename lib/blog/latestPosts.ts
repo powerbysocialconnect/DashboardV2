@@ -10,7 +10,7 @@
  * - On the live website a section with no posts is hidden. In the editor it stays, with sample
  *   posts and a short note, so the owner can still find and edit it.
  */
-import { getPlan } from "../billing/plans";
+import { planHasBlog } from "./plan";
 import { sampleSummaries } from "./samplePosts";
 import type { PostSummary } from "./loadPosts";
 
@@ -20,7 +20,7 @@ export const LATEST_POSTS_DEFAULT = 3;
 
 /** Whether the plan includes the blog (the same plan feature the dashboard blog uses). */
 export function latestPostsAllowed(planName: string | null | undefined): boolean {
-  return getPlan(planName).features.blogSupport === true;
+  return planHasBlog(planName);
 }
 
 /** The typed number, 1 to 12. Old saved "3" and "6" still work; anything unusable is 3. */

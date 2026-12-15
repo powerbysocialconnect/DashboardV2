@@ -527,6 +527,7 @@ export type PageSectionType =
   | "text"
   | "image_text"
   | "faq_accordion"
+  | "faq_rows"
   | "contact_form"
   | "cta_banner"
   | "testimonials"

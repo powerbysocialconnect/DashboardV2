@@ -51,6 +51,7 @@ const SECTION_ICONS: Record<PageSectionType, React.ReactNode> = {
   text: <Type className="h-4 w-4" />,
   image_text: <Image className="h-4 w-4" />,
   faq_accordion: <HelpCircle className="h-4 w-4" />,
+  faq_rows: <HelpCircle className="h-4 w-4" />,
   contact_form: <MessageSquare className="h-4 w-4" />,
   cta_banner: <Megaphone className="h-4 w-4" />,
   testimonials: <Quote className="h-4 w-4" />,

@@ -7,12 +7,13 @@ import { isSafeBackgroundImage } from "@/lib/pages/parts/look";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
- * (the same column the storefront renders). Owners see four kinds of part:
+ * (the same column the storefront renders). Owners see these kinds of part:
  *   text   -> type "text"        (rich text: headings, bold, lists, links, images, dividers)
  *   image  -> type "image_text"  (picture next to a short text, optional button)
  *   button -> type "cta_banner"  (a heading, a line of text and one button)
  *   space  -> type "spacer"      (empty space)
  *   title  -> type "title"       (big title, optional label and second line)
+ *   faq    -> type "faq_rows"    (questions that open to show an answer)
  */
 export const MAX_PAGE_PARTS = 60;
 export const MAX_PAGE_BYTES = 400_000;
@@ -31,6 +32,8 @@ export function partKind(section: PageSection): OwnerPartKind | "other" {
       return "space";
     case "title":
       return "title";
+    case "faq_rows":
+      return "faq";
     default:
       return "other";
   }

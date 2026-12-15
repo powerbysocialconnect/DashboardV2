@@ -24,7 +24,9 @@ import { checkPageLimit } from "@/lib/stores/ownerPages";
 import { findStorePageFor, type StorePageRef } from "@/lib/themes/samplePageLinks";
 import { plainTextToTiptapDoc } from "@/lib/pages/richText";
 import { isSitePlanName } from "@/lib/themes/siteMode";
+import { planHasBlog } from "@/lib/blog/plan";
 import {
+  BLOG_STARTER_LABEL,
   SHOP_ONLY_STARTER_LABELS,
   starterPageDraft,
   type StarterPageDraft,
@@ -65,6 +67,18 @@ export function planStarterPages(
     known.push({ title: draft.title, slug: draft.slug });
   }
   return out;
+}
+
+/**
+ * Adds the Blog page to a website's starter pages when its plan has the blog. Every website theme
+ * gets it without listing it, so a new theme never has to remember it. Shops and plain website
+ * plans are unchanged. Pure, for unit tests.
+ */
+export function withBlogPage(labels: readonly string[], website: boolean, planName: string | null | undefined): readonly string[] {
+  if (!website) return labels;
+  // The plan decides, never the theme: a theme that lists Blog itself still gets none on a plain website plan.
+  const rest = labels.filter((l) => l !== BLOG_STARTER_LABEL);
+  return planHasBlog(planName) ? [...rest, BLOG_STARTER_LABEL] : rest;
 }
 
 /** A text section the storefront page renders and the page builder edits. */
@@ -117,7 +131,7 @@ export async function ensureThemeStarterPages(
     const room = limit.maxPages === null ? null : Math.max(0, limit.maxPages - limit.currentTotal);
     // A website (website theme or website plan) never gets a shop-only page.
     const website = Boolean(opts.website) || isSitePlanName(store.current_plan_name);
-    const wanted = website ? labels.filter((l) => !SHOP_ONLY_STARTER_LABELS.includes(l)) : labels;
+    const wanted = withBlogPage(website ? labels.filter((l) => !SHOP_ONLY_STARTER_LABELS.includes(l)) : labels, website, store.current_plan_name);
     const drafts = planStarterPages(wanted, existing, store, room, Boolean(opts.publish), website);
     if (drafts.length === 0) return { created: [] };
     const firstOrder = existing.reduce((max, p) => Math.max(max, Number(p.footer_order) || 0), 0) + 1;

@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
 import BlogListView from "@/components/blog/BlogListView";
 import { loadPostsPage, loadUsedCategories } from "@/lib/blog/loadPosts";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
@@ -18,7 +19,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
   return {
     title: `${DEFAULT_UI_STRINGS.blog} | ${access.store.name}`,
-    alternates: { types: { "application/rss+xml": "./blog/rss.xml" } },
+    alternates: { types: { "application/rss+xml": "/blog/rss.xml" } },
   };
 }
 
@@ -26,6 +27,8 @@ export default async function BlogPage(props: PageProps) {
   const { subdomain } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
+  // A plain website plan has no blog, and a hidden Blog page hides it (lib/blog/blogRoute.ts).
+  if (!(await blogIsOpen(access))) notFound();
   const catalog = await getStorefrontCatalog(subdomain);
   if (!catalog) notFound();
   const page = Number((await props.searchParams).page) || 1;

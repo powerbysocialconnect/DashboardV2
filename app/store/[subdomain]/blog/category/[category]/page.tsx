@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
 import BlogListView from "@/components/blog/BlogListView";
 import { loadBlogCategories, loadPostsPage, loadUsedCategories } from "@/lib/blog/loadPosts";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
@@ -33,6 +34,7 @@ export default async function BlogCategoryPage(props: PageProps) {
   const found = await findCategory(subdomain, slug);
   if (!found) notFound();
   const { access, category } = found;
+  if (!(await blogIsOpen(access))) notFound();
   const catalog = await getStorefrontCatalog(subdomain);
   if (!catalog || !access.client) notFound();
   const page = Number((await props.searchParams).page) || 1;

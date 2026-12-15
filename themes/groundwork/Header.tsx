@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
@@ -15,6 +16,7 @@ const MENU: Array<[MenuKey, string]> = [
   ["services", "navServices"],
   ["work", "navWork"],
   ["contact", "navContact"],
+  ["blog", "navBlog"],
 ];
 
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
@@ -30,6 +32,7 @@ export function useMenu() {
     navServices: s.navServices,
     navWork: s.navWork,
     navContact: s.navContact,
+    navBlog: s.navBlog,
   };
   return MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
     key,
@@ -55,7 +58,7 @@ export default function PortfolioHeader({
   const { hasPage } = usePortfolio();
   // The links the owner saved in Dashboard > Menus, in their order. With none, the theme's own five links
   // (the published ones) show, followed by any page the owner added to the header.
-  const labels = { home: s.navHome, about: s.navAbout, services: s.navServices, work: s.navWork, contact: s.navContact };
+  const labels = { home: s.navHome, about: s.navAbout, services: s.navServices, work: s.navWork, contact: s.navContact, blog: s.navBlog };
   const defaults = Object.fromEntries(
     MENU.map(([key, field]) => [key, String(theme.editableSections.find((x) => x.id === "header")?.fields.find((f) => f.key === field)?.defaultValue ?? "")])
   );
@@ -71,9 +74,12 @@ export default function PortfolioHeader({
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
-        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
+        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
       ];
-  const active = page === "project" ? "work" : page;
+  const pathname = usePathname() ?? "";
+  // The blog addresses (/blog, a post, a category) show inside the theme as "other" pages.
+  const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);
+  const active = page === "project" ? "work" : onBlog ? "blog" : page;
   const [logoFailed, setLogoFailed] = useState(false);
   // Touch screens have no hover: the first tap on a link with a dropdown opens it, the second follows the link.
   const [dropKey, setDropKey] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
 import PostView from "@/components/blog/PostView";
 import { loadPost } from "@/lib/blog/loadPosts";
 import { canPreviewPosts, jsonLd, publicStoreOrigin, storePathPrefix } from "@/lib/blog/storefrontBlog";
@@ -55,6 +56,7 @@ export default async function BlogPostPage(props: PageProps) {
   const result = await lookup(props);
   if (!result) return null;
   const { access, subdomain, found, preview } = result;
+  if (!(await blogIsOpen(access, preview))) notFound();
   if (!found) notFound();
   if (found.kind === "moved") {
     // The post got a new web address: send old links (and search engines) there.

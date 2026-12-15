@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { getPlan } from "@/lib/billing/plans";
 import { projectPagesAllowed } from "@/lib/portfolio/plan";
+import { planHasBlog } from "@/lib/blog/plan";
 import type { Content } from "./content";
 import { useProjects, type PortfolioProject } from "./projects";
 import { pageAvailable, type MenuKey } from "./menu";
@@ -17,6 +18,7 @@ export const PAGE_PATHS: Record<MenuKey, string> = {
   services: "/services",
   work: "/work",
   contact: "/contact",
+  blog: "/blog",
 };
 
 const ContentContext = createContext<Content>({});
@@ -33,7 +35,9 @@ export function usePortfolio() {
   const isEntry = Boolean(isSiteMode) && maxPages !== null && maxPages <= 3;
 
   const published = new Set([...headerPages, ...footerPages].map((p) => String(p.slug || "")));
-  const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published });
+  // A website shows Blog only on a plan with the blog; a shop on this theme keeps its blog.
+  const blog = !isSiteMode || planHasBlog(store?.current_plan_name);
+  const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published, blog });
 
   /** Store link for an owner's address; "" when it points at a page this site does not have. */
   const link = (raw: unknown): string => {

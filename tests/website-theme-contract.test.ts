@@ -341,3 +341,20 @@ test("comments are blanked out without moving lines; strings with // stay", () =
   assert.match(out, /call\(\);$/);
   assert.doesNotMatch(out, /note|a\nb/);
 });
+
+test("broken: a website theme without a Blog menu label fails, and one that lists Blog itself fails", () => {
+  const noField = clone(portfolio) as any;
+  const header = noField.editableSections.find((s: any) => s.id === "header");
+  header.fields = header.fields.filter((f: any) => f.key !== "navBlog");
+  assert.deepEqual(rules(check(noField)), ["blog-menu"]);
+
+  const unread = realFiles("groundwork");
+  const issues = validateWebsiteTheme(portfolio as any, {
+    ...unread,
+    themeSources: unread.themeSources.map((f) => ({ ...f, text: f.text.replace(/navBlog/g, "navOther") })),
+  });
+  assert.ok(issues.some((i) => /\[website\/blog-menu\].*never reads "navBlog"/.test(i)), issues.join("\n"));
+
+  const listed = { ...clone(portfolio), starterPages: [...(portfolio as any).starterPages, "Blog"] };
+  assert.ok(check(listed).some((i) => /\[website\/blog-page\]/.test(i)));
+});

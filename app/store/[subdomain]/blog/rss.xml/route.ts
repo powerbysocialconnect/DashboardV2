@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
 import { loadLatestPosts } from "@/lib/blog/loadPosts";
 import { publicStoreOrigin } from "@/lib/blog/storefrontBlog";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
@@ -14,6 +15,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ subd
   if (!access?.client || !isStorePubliclyAccessible(access.state)) {
     return new NextResponse("Not found", { status: 404 });
   }
+  if (!(await blogIsOpen(access))) return new NextResponse("Not found", { status: 404 });
   const origin = await publicStoreOrigin(access.store);
   const posts = await loadLatestPosts(access.client, access.store.id, 12);
   const items = posts

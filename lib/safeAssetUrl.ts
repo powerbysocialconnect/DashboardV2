@@ -5,9 +5,13 @@
  * by browsers as a link to another site, so they are refused.
  */
 
-/** True for "/", "/x" and "/page"; false for "//host", "/\host", "https://host" and "x". */
+/**
+ * True for "/", "/x" and "/page"; false for "//host", "/\host", "https://host" and "x".
+ * Tab, newline and carriage return are refused too: browsers drop them from a URL,
+ * so "/<tab>/host" would become "//host".
+ */
 export function isSafeRelativePath(value: string): boolean {
-  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") && !/[\t\n\r]/.test(value);
 }
 
 /** A site path with no spaces, or an http(s) link with no spaces. Used for picture and logo addresses. */

@@ -1,7 +1,8 @@
 /**
  * Section values for the renderers, and the "demo look, honest words" rule: the demo and the
  * editor preview show the theme's own words; an untouched live site never shows the sample
- * designer's name, clients, figures, reviews, history, contact details or photos.
+ * designer's name, clients, figures, reviews, history or contact details. The licensed demo photos stay as the
+ * picture defaults, so a new site looks like the demo; picture descriptions are neutral.
  */
 import theme from "./definition";
 
@@ -28,18 +29,18 @@ function liveWords(store: LiveStore): Record<string, Record<string, unknown>> {
     header: { brandName: name, tagline: "" },
     hero: {
       eyebrow: "Portfolio", firstName: first ?? "", lastName: rest.join(" "),
-      intro: "Selected work and services.", photo: "", photoAlt: "", availability: "",
+      intro: "Selected work and services.", photoAlt: "", availability: "",
       role1: "Welcome to", role2: "my portfolio.", basedIn: "", reach: "", tags: "",
     },
     about_intro: {
       title: "About", titleAccent: "this portfolio.", text: "A short introduction is on its way.",
-      buttonLabel: "Read more", photo: "", photoAlt: "",
+      buttonLabel: "Read more", photoAlt: "",
     },
-    band: { title: "Work with", titleAccent: "a clear idea.", photo: "", photoAlt: "" },
+    band: { title: "Work with", titleAccent: "a clear idea.", photoAlt: "" },
     cta: { title: "Get in", titleAccent: "touch." },
     about_page: {
       title: "About", titleAccent: "this portfolio.", intro: "A short introduction is on its way.",
-      photo: "", photoAlt: "", storyTitle: "The", storyAccent: "story.", story1: "", story2: "",
+      photoAlt: "", storyTitle: "The", storyAccent: "story.", story1: "", story2: "",
     },
     skills: { title: "Skills." },
     experience: { title: "Experience." },
@@ -47,7 +48,7 @@ function liveWords(store: LiveStore): Record<string, Record<string, unknown>> {
     work_page: { intro: "" },
     contact_page: {
       titleAccent: "Send a message.", intro: "Use the form to get in touch.",
-      email: (store.contact_email ?? "").trim(), phone: "", location: "", photo: "", photoAlt: "", needLabel: "",
+      email: (store.contact_email ?? "").trim(), phone: "", location: "", photoAlt: "", needLabel: "",
     },
     footer: { line: "" },
   };

@@ -175,3 +175,13 @@ test("portfolio: every route that renders the theme passes the store's plan", ()
     assert.match(readFileSync(file, "utf8"), /current_plan_name: access\.store\.current_plan_name/, file);
   }
 });
+
+test("portfolio: an untouched live site keeps the licensed demo photos, with neutral descriptions", () => {
+  const live = resolveContent(undefined, { isPreview: false, store });
+  const demo = resolveContent(undefined, { isPreview: true, store });
+  for (const id of ["hero", "about_intro", "band", "about_page", "contact_page"]) {
+    assert.ok(String(live[id].photo).startsWith("/themes/portfolio/"), `${id} keeps its demo photo`);
+    assert.equal(live[id].photo, demo[id].photo);
+    assert.equal(live[id].photoAlt, "", `${id} picture description is neutral`);
+  }
+});

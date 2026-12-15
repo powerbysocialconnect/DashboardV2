@@ -3,6 +3,7 @@ import { mergeThemeConfigWithDefaults } from "./resolveThemeConfig";
 import { validateThemeConfig } from "./validateThemeConfig";
 import { orderThemeSections } from "./sectionOrder";
 import { EDITOR_MESSAGE_TYPES } from "./editorPreviewBridge";
+import { resolveThemeCode } from "./registry";
 import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 
@@ -34,12 +35,16 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Reads a draft message. Returns null for any other message or a draft for another theme. */
+/**
+ * Reads a draft message. Returns null for any other message or a draft for another theme.
+ * Both codes are compared canonically, so a legacy code ("portfolio") matches its theme ("groundwork").
+ */
 export function parseEditorDraftMessage(data: unknown, themeCode: string): EditorDraft | null {
   const message = asRecord(data);
   if (message.type !== EDITOR_MESSAGE_TYPES.DRAFT) return null;
   const payload = asRecord(message.payload);
-  if (payload.themeCode !== themeCode) return null;
+  const canonical = resolveThemeCode(themeCode);
+  if (typeof payload.themeCode !== "string" || resolveThemeCode(payload.themeCode) !== canonical) return null;
   const sections: SectionMap = {};
   for (const [id, value] of Object.entries(asRecord(payload.sections))) {
     if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -47,7 +52,7 @@ export function parseEditorDraftMessage(data: unknown, themeCode: string): Edito
     }
   }
   return {
-    themeCode,
+    themeCode: canonical,
     tokens: asRecord(payload.tokens),
     sections,
     order: Array.isArray(payload.order)

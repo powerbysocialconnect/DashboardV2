@@ -110,7 +110,7 @@ export function NumbersBarEditor({ part, onChange }: PartEditorProps) {
                   </button>
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Number or short text" htmlFor={`${pid}-num-val-${idx}`}>
                   <input
                     id={`${pid}-num-val-${idx}`}

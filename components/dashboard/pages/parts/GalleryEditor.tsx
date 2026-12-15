@@ -136,7 +136,7 @@ export function GalleryEditor({ part, onChange, storeId }: PartEditorProps) {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <fieldset>
           <legend className={ui.label}>How should the photos show?</legend>
           <div className="flex flex-wrap gap-2">
@@ -300,7 +300,7 @@ export function GalleryEditor({ part, onChange, storeId }: PartEditorProps) {
                       </div>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <label htmlFor={`${pid}-cap-${photo.id}`} className="mb-1 block text-xs font-medium text-[#6B625D]">
                           Caption (optional)

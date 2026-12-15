@@ -39,7 +39,7 @@ export function ReviewsEditor({ part, onChange }: PartEditorProps) {
             <Field label="What they said" htmlFor={`${pid}-q${i}`} hint={`Up to ${REVIEW_QUOTE_MAX} characters.`}>
               <textarea id={`${pid}-q${i}`} className={`${ui.input} min-h-24`} value={it.quote} maxLength={REVIEW_QUOTE_MAX} onChange={(e) => setItem(i, { quote: e.target.value })} />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Their name" htmlFor={`${pid}-n${i}`}>
                 <input id={`${pid}-n${i}`} className={ui.input} value={it.name} maxLength={REVIEW_NAME_MAX} onChange={(e) => setItem(i, { name: e.target.value })} />
               </Field>

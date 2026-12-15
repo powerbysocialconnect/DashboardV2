@@ -176,6 +176,10 @@ export interface ThemeColorPreset {
   accentText?: string;
   /** Grey secondary text. A preset without it clears any saved muted colour. */
   muted?: string;
+  /** Strip band colour. A preset without it clears any saved band colour. */
+  motion_stripBg?: string;
+  /** Strip band text colour. A preset without it clears any saved strip text colour. */
+  motion_stripText?: string;
 }
 
 export interface ThemeBrandingSpec {

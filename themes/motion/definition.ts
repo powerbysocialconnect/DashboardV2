@@ -48,6 +48,8 @@ const motionThemeBase: ThemeDefinition = {
     { key: "muted", label: "Muted Text Color", type: "color", defaultValue: "#5E6660" },
     { key: "accent", label: "Accent / Button Color", type: "color", defaultValue: "#222724" },
     { key: "accentText", label: "Button Text Color", type: "color", defaultValue: "#FFFFFF" },
+    { key: "motion_stripBg", label: "Strip Band Colour", type: "color", defaultValue: "#D6DCD5" },
+    { key: "motion_stripText", label: "Strip Text Colour", type: "color" },
     { key: "border", label: "Border Color", type: "color", defaultValue: "#D9D2C8" },
     { key: "headingFont", label: "Heading Font", type: "font", defaultValue: "Barlow" },
     { key: "bodyFont", label: "Body Font", type: "font", defaultValue: "Arimo" },
@@ -105,7 +107,7 @@ const motionThemeBase: ThemeDefinition = {
           { title: "Shop the collection", subtitle: "" },
         ],
       }),
-      { style: "strip", stripBgColor: "#D6DCD5", separator: "/" }
+      { style: "strip", separator: "/" }
     ),
 
     createFeaturedProductsSection({
@@ -236,7 +238,7 @@ const motionThemeBase: ThemeDefinition = {
       { name: "Studio White", background: "#FFFFFF", surface: "#EDEDEB", text: "#1F2421", accent: "#222724", accentText: "#FFFFFF" },
       { name: "Sage", background: "#F4F6F3", surface: "#D6DCD5", text: "#1F2421", accent: "#4F6150", accentText: "#FFFFFF" },
       { name: "Stone", background: "#FAF7F2", surface: "#EAE3D8", text: "#2A2622", accent: "#2A2622", accentText: "#FAF7F2" },
-      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A", muted: "#9AA39C" },
+      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A", muted: "#9AA39C", motion_stripBg: "#222724", motion_stripText: "#EDEDEB" },
     ],
   },
 };

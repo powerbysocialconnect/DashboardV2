@@ -34,6 +34,10 @@ export interface ResolvedTokens {
   buttonStyle: "solid" | "outline" | "pill";
   /** Site-wide button colours the owner set. Missing or empty = the theme's own look. */
   buttons?: Partial<Record<ButtonTokenKey, string>>;
+  /** Strip band behind the service strip. Unset means the section's own default. */
+  motion_stripBg?: string;
+  /** Strip band text. Unset means the text inherits the body text colour. */
+  motion_stripText?: string;
 }
 
 export const CORE_DEFAULT_TOKENS: ResolvedTokens = {
@@ -114,7 +118,14 @@ export function getThemeTokenDefaults(themeDef?: ThemeDefinition): ResolvedToken
     bodyFont: coerceFont(fromSchema.bodyFont, CORE_DEFAULT_TOKENS.bodyFont),
     radius: coerceRadius(fromSchema.radius, 16),
     buttonStyle: coerceButtonStyle(fromSchema.buttonStyle, CORE_DEFAULT_TOKENS.buttonStyle),
+    ...(optionalColor(fromSchema.motion_stripBg) ? { motion_stripBg: optionalColor(fromSchema.motion_stripBg) } : {}),
+    ...(optionalColor(fromSchema.motion_stripText) ? { motion_stripText: optionalColor(fromSchema.motion_stripText) } : {}),
   };
+}
+
+/** A valid colour, or undefined so the caller can fall back. */
+function optionalColor(value: unknown): string | undefined {
+  return isValidCssColor(value) ? value.trim() : undefined;
 }
 
 /**
@@ -142,6 +153,12 @@ export function resolveTokens(
     radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
     buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
     buttons: resolveButtonColours(raw, themeDef),
+    ...(optionalColor(raw.motion_stripBg) ?? defaults.motion_stripBg
+      ? { motion_stripBg: optionalColor(raw.motion_stripBg) ?? defaults.motion_stripBg }
+      : {}),
+    ...(optionalColor(raw.motion_stripText) ?? defaults.motion_stripText
+      ? { motion_stripText: optionalColor(raw.motion_stripText) ?? defaults.motion_stripText }
+      : {}),
   };
 }
 
@@ -174,6 +191,8 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-muted": tokens.muted,
     "--pc-accent": tokens.accent,
     "--pc-accent-text": tokens.accentText,
+    ...(tokens.motion_stripBg ? { "--pc-strip-bg": tokens.motion_stripBg } : {}),
+    ...(tokens.motion_stripText ? { "--pc-strip-text": tokens.motion_stripText } : {}),
     "--pc-border": tokens.border,
     "--pc-font-heading": cssFontFamily(tokens.headingFont),
     "--pc-font-body": cssFontFamily(tokens.bodyFont),

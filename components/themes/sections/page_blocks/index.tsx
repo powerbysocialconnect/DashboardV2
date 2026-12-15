@@ -488,8 +488,8 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
       <section
         className="w-full py-3.5 border-y border-[var(--pc-border)]"
         style={{
-          backgroundColor: section.stripBgColor || "var(--pc-surface)",
-          ...(section.stripTextColor ? { color: section.stripTextColor } : {}),
+          backgroundColor: section.stripBgColor || "var(--pc-strip-bg, var(--pc-surface))",
+          color: section.stripTextColor || "var(--pc-strip-text, currentColor)",
         }}
       >
         <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">

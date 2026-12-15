@@ -34,6 +34,7 @@ test("Night Session text pairs meet 4.5:1 on their real backgrounds", () => {
     ["muted text on card", muted, surface],
     ["accent text on page", night.accent, night.background],
     ["accent text on card", night.accent, surface],
+    ["strip text on strip band", night.motion_stripText ?? night.text, night.motion_stripBg ?? "#D6DCD5"],
     ["button text on button", night.accentText ?? "#FFFFFF", night.accent],
   ];
 
@@ -43,7 +44,16 @@ test("Night Session text pairs meet 4.5:1 on their real backgrounds", () => {
   }
 });
 
-test("Night Session keeps its colours; only muted is added", () => {
+test("Presets without strip colours keep the Motion strip band", () => {
+  const studioWhite = motionTheme.brandingSpec?.colorPresets.find((p) => p.name === "Studio White");
+  assert.ok(studioWhite);
+  assert.equal(studioWhite.motion_stripBg, undefined);
+  assert.equal(studioWhite.motion_stripText, undefined);
+  const band = motionTheme.editableTokens?.find((t) => t.key === "motion_stripBg");
+  assert.equal(band?.defaultValue, "#D6DCD5");
+});
+
+test("Night Session keeps its colours; only muted and the strip are added", () => {
   assert.ok(night);
   assert.equal(night.background, "#16191A");
   assert.equal(night.surface, "#222724");

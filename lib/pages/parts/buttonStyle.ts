@@ -65,7 +65,7 @@ export function buttonStyleClasses(input: object): string {
   const base = "inline-flex min-h-[44px] items-center justify-center gap-2 font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80";
   const look =
     s.style === "solid"
-      ? "bg-current border-2 border-current text-[var(--pc-bg,#ffffff)]"
+      ? "border-2 border-[var(--pc-accent,#141312)] bg-[var(--pc-accent,#141312)] text-[var(--pc-accent-text,#ffffff)]"
       : s.style === "text"
         ? "border-2 border-transparent underline underline-offset-8"
         : "border-2 border-current";

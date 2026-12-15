@@ -23,7 +23,9 @@ test("pill, solid and text link produce distinct classes", () => {
   const solid = buttonStyleClasses({ cta_button_style: "solid" });
   const text = buttonStyleClasses({ cta_button_style: "text", cta_button_shape: "pill" });
   assert.ok(pill.includes("rounded-full"));
-  assert.ok(solid.includes("bg-current"));
+  assert.ok(solid.includes("bg-[var(--pc-accent,#141312)]"));
+  assert.ok(solid.includes("text-[var(--pc-accent-text,#ffffff)]"));
+  assert.ok(!solid.includes("bg-current"));
   assert.ok(text.includes("border-transparent"));
   assert.ok(text.includes("rounded-none"), "text links have no corners");
 });

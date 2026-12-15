@@ -289,13 +289,13 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
             {published ? "Live" : "Hidden"}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E5E0DA] bg-white p-0.5" role="group" aria-label="Edit or preview">
-            <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${mode === "edit" ? "bg-[#141312] text-white" : ""}`}>
-              <Pencil className="h-3.5 w-3.5" /> Edit
+        <div className="flex w-full flex-nowrap items-center gap-2 sm:w-auto">
+          <div className="inline-flex shrink-0 rounded-lg border border-[#E5E0DA] bg-white p-0.5" role="group" aria-label="Edit or preview">
+            <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium sm:px-3 ${mode === "edit" ? "bg-[#141312] text-white" : ""}`}>
+              <Pencil className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> Edit
             </button>
-            <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${mode === "preview" ? "bg-[#141312] text-white" : ""}`}>
-              <Eye className="h-3.5 w-3.5" /> Preview
+            <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium sm:px-3 ${mode === "preview" ? "bg-[#141312] text-white" : ""}`}>
+              <Eye className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> Preview
             </button>
           </div>
           {published ? (
@@ -304,10 +304,10 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
             </button>
           ) : (
             <>
-              <button type="button" className={ui.button} disabled={!dirty || saveState === "saving"} onClick={() => void save()}>
+              <button type="button" className={`${ui.button} shrink-0 whitespace-nowrap`} disabled={!dirty || saveState === "saving"} onClick={() => void save()}>
                 Save draft
               </button>
-              <button type="button" className={ui.primary} disabled={saveState === "saving" || !title.trim()} onClick={() => void save({ publish: true })}>
+              <button type="button" className={`${ui.primary} shrink-0 whitespace-nowrap`} disabled={saveState === "saving" || !title.trim()} onClick={() => void save({ publish: true })}>
                 Publish page
               </button>
             </>

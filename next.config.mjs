@@ -8,6 +8,10 @@ const nextConfig = {
       { protocol: "https", hostname: "**.pixeocommerce.com" },
     ],
   },
+  // The Portfolio theme was renamed Groundwork. Rows saved with the old photo folder still load.
+  async redirects() {
+    return [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }];
+  },
 };
 
 export default nextConfig;

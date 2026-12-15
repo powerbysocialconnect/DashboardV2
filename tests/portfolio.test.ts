@@ -6,6 +6,7 @@ import {
   loadContactNeed,
   loadProject,
   loadProjects,
+  nextProject,
   pickHomeProjects,
   projectCategories,
 } from "@/lib/portfolio/loadProjects";
@@ -437,4 +438,26 @@ test("Portfolio header follows the saved Menus list, and falls back when the own
 test("withWorkLink marks the Work link it adds as the platform's, not the owner's", () => {
   const added = withWorkLink([], true, "Work");
   assert.equal(added[0].auto, true);
+});
+
+test("sample projects keep one order everywhere: Low Tide first, Next project follows it, photos in the Groundwork folder", async () => {
+  const { PORTFOLIO_SAMPLE_PROJECT_SEEDS } = await import("@/lib/portfolio/sampleProjects");
+  const seeds = [...PORTFOLIO_SAMPLE_PROJECT_SEEDS].sort((a, b) => a.sort_order - b.sort_order);
+  assert.deepEqual(seeds.map((s) => s.slug), ["low-tide", "fieldline-press", "sundown-coffee", "soft-circuit"]);
+  const db = fakeDb({
+    store_projects: [...seeds].reverse().map((s, i) => ({
+      id: s.slug, store_id: STORE, title: s.title, slug: s.slug, category: s.category, subtitle: "",
+      cover_url: s.cover_url, body_html: "", gallery: [], sort_order: s.sort_order, is_visible: true,
+    })),
+  });
+  const all = await loadProjects(db, STORE);
+  assert.deepEqual(all.map((p) => p.slug), seeds.map((s) => s.slug));
+  assert.equal(nextProject(all, "low-tide")?.slug, "fieldline-press");
+  assert.equal(nextProject(all, "soft-circuit")?.slug, "low-tide");
+});
+
+test("old /themes/portfolio/ photo addresses redirect to the Groundwork folder", async () => {
+  const cfg = (await import("../next.config.mjs")).default as any;
+  const rules = await cfg.redirects();
+  assert.deepEqual(rules, [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }]);
 });

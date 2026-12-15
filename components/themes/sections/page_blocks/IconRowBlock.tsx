@@ -113,7 +113,7 @@ export function IconRowBlock({ section }: { section: PageSection & Record<string
               {item.title && (
                 <h3
                   data-editor-field={isPreview ? "title" : undefined}
-                  className="pc-heading break-words text-xs font-bold uppercase tracking-[0.14em] text-[var(--pc-text)]"
+                  className="pc-heading break-words text-base font-semibold leading-snug text-[var(--pc-text)] md:text-lg"
                 >
                   {item.title}
                 </h3>

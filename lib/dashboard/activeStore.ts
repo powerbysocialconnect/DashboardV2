@@ -3,15 +3,19 @@
 /**
  * Which store the owner dashboard works on, seen from the browser.
  *
- * Normally that is the signed-in user's own store (owner_id = user). When an
+ * Normally that is the signed-in user's own site. An owner with several sites
+ * picks one in the sidebar; the server remembers it and checks it is theirs on
+ * every call (see ownerSites.ts). When an
  * admin clicked "Edit this store" on /admin/stores/[id], the server (which
  * checks the admin flag on every call) answers with that client store instead.
  * The browser never decides this on its own: the cookie is httpOnly and only
  * /api/dashboard/active-store can read it.
  */
 
+import type { DashboardSite } from "./ownerSites";
+
 export type ActiveStoreTarget =
-  | { mode: "owner" }
+  | { mode: "owner"; storeId?: string; sites?: DashboardSite[] }
   | { mode: "admin"; storeId: string; storeName: string; subdomain: string };
 
 let pending: Promise<ActiveStoreTarget> | null = null;
@@ -25,7 +29,15 @@ async function loadActiveStoreTarget(): Promise<ActiveStoreTarget> {
   }
   if (!res.ok) throw new Error("Could not check which store to open.");
   const body = (await res.json()) as Record<string, unknown> | null;
-  if (body?.mode === "owner") return { mode: "owner" };
+  if (body?.mode === "owner") {
+    // No storeId: this owner has no site yet.
+    if (typeof body.storeId !== "string") return { mode: "owner" };
+    return {
+      mode: "owner",
+      storeId: body.storeId,
+      sites: Array.isArray(body.sites) ? (body.sites as DashboardSite[]) : [],
+    };
+  }
   if (body?.mode === "admin" && typeof body.storeId === "string") {
     return {
       mode: "admin",
@@ -63,7 +75,27 @@ export function resetActiveStoreTarget() {
  */
 export async function activeStoreFilter(userId: string): Promise<[string, string]> {
   const target = await getActiveStoreTarget();
-  return target.mode === "admin" ? ["id", target.storeId] : ["owner_id", userId];
+  return target.storeId ? ["id", target.storeId] : ["owner_id", userId];
+}
+
+/** Open another of the owner's own sites. Returns an error message or reloads the dashboard. */
+export async function switchActiveSite(storeId: string): Promise<string | null> {
+  try {
+    const res = await fetch("/api/dashboard/active-store", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ storeId }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return typeof body?.error === "string" ? body.error : "Could not switch. Try again.";
+    // A full load, so nothing from the previous site stays on screen or in memory.
+    resetActiveStoreTarget();
+    window.location.assign("/dashboard");
+    return null;
+  } catch {
+    return "Could not reach the server. Try again.";
+  }
 }
 
 /** Leave admin editing and go back to the admin store page. */

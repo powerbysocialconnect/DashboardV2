@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolveOwnerSite } from "@/lib/dashboard/ownerSitesServer";
 import {
   ADMIN_EDIT_COOKIE,
   ADMIN_EDIT_LOG_WINDOW_MS,
@@ -70,7 +71,7 @@ export async function getAdminEditTarget(
 
 /**
  * The store a store-less dashboard API should act on: the admin's chosen client
- * store when admin editing is on, otherwise the user's own newest store.
+ * store when admin editing is on, otherwise the user's own active site.
  */
 export async function resolveDashboardStoreId(
   userId: string,
@@ -78,15 +79,8 @@ export async function resolveDashboardStoreId(
 ): Promise<{ storeId: string | null; adminEdit: AdminEditStore | null }> {
   const target = await getAdminEditTarget(userId, admin);
   if (target) return { storeId: target.id, adminEdit: target };
-  const { data, error } = await admin
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error("Could not load your store.");
-  return { storeId: (data?.id as string | undefined) ?? null, adminEdit: null };
+  const { site } = await resolveOwnerSite(userId, admin);
+  return { storeId: site?.id ?? null, adminEdit: null };
 }
 
 /**

@@ -12,7 +12,7 @@ import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
-/** The owner's newest store, or the client store an admin is editing. */
+/** The owner's active site, or the client store an admin is editing. */
 async function findOwnedStore(userId: string) {
   const adminClient = createAdminClient();
   const { storeId, adminEdit } = await resolveDashboardStoreId(userId, adminClient);

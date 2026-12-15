@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { SiteSwitcher } from "@/components/dashboard/SiteSwitcher";
+import type { DashboardSite } from "@/lib/dashboard/ownerSites";
 import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
 import { isAdminEditViewOnlyPath, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
@@ -40,6 +42,8 @@ export default function DashboardLayout({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // True while a platform admin edits a client's store ("Edit this store" in /admin).
   const [adminEditing, setAdminEditing] = useState(false);
+  // The owner's own sites, for the switcher. Empty while an admin edits a client's store.
+  const [sites, setSites] = useState<DashboardSite[]>([]);
   // The server could not say which store to open, so no screen is shown (a save could hit the wrong store).
   const [storeCheckFailed, setStoreCheckFailed] = useState(false);
   const router = useRouter();
@@ -109,6 +113,7 @@ export default function DashboardLayout({
         setIsAdmin(true);
       }
       setAdminEditing(target.mode === "admin");
+      setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
       if (!stores || stores.length === 0) {
         setHasVisionForm(Boolean(visionForms?.length));
@@ -180,11 +185,11 @@ export default function DashboardLayout({
       <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
         <Card className="w-full max-w-md border-[#E5E0DA] text-center">
           <CardHeader>
-            <CardTitle className="text-2xl text-[#141312]">We could not open the store</CardTitle>
+            <CardTitle className="text-2xl text-[#141312]">We could not open your dashboard</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p role="alert" className="text-sm text-[#6B625D]">
-              We could not check which store to show, so nothing was opened or changed. Check your connection and try again.
+              We could not check which store or website to show, so nothing was opened or changed. Check your connection and try again.
             </p>
             <Button className="min-h-11 w-full bg-[#141312] hover:bg-[#332E2A]" onClick={() => window.location.reload()}>
               Try again
@@ -249,6 +254,7 @@ export default function DashboardLayout({
       storeUrl={storeUrl}
       onSignOut={handleSignOut}
       topBanner={adminEditing ? <AdminEditBanner storeName={store?.name ?? ""} /> : undefined}
+      siteSwitcher={store && sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
       hiddenHrefs={adminEditing ? ["/dashboard/billing", "/dashboard/settings#payments"] : undefined}
     >
       <StoreStatusBanner

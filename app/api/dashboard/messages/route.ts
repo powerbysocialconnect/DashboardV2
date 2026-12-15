@@ -10,23 +10,24 @@ import {
   markRead,
   postMessage,
 } from "@/lib/messages/projectNotes";
+import { resolveOwnerSite } from "@/lib/dashboard/ownerSitesServer";
 import { sendMessageNotificationEmail } from "@/lib/messages/notify";
 
 async function resolveMerchantContext(userId: string, requestedStoreId?: string | null) {
   const admin = createAdminClient();
-  let storeQuery = admin
-    .from("stores")
-    .select("id, name, subdomain, owner_id, current_plan_name, contact_email")
-    .eq("owner_id", userId)
-    .neq("public_status", "trashed");
-
-  if (requestedStoreId) {
-    storeQuery = storeQuery.eq("id", requestedStoreId);
-  } else {
-    storeQuery = storeQuery.order("created_at", { ascending: false }).limit(1);
-  }
-
-  const { data: store } = await storeQuery.maybeSingle();
+  // No store named: the owner's active site. Never the admin's client here,
+  // because admins reply from /admin.
+  const { site, sites } = await resolveOwnerSite(userId, admin);
+  const storeId = requestedStoreId ?? site?.id ?? null;
+  const { data: store } = storeId
+    ? await admin
+        .from("stores")
+        .select("id, name, subdomain, owner_id, current_plan_name, contact_email")
+        .eq("owner_id", userId)
+        .neq("public_status", "trashed")
+        .eq("id", storeId)
+        .maybeSingle()
+    : { data: null };
 
   let visionFormId: string | null = null;
   if (store?.subdomain) {
@@ -39,14 +40,15 @@ async function resolveMerchantContext(userId: string, requestedStoreId?: string 
     visionFormId = vf?.id ?? null;
   }
   if (!visionFormId) {
-    const { data: vf } = await admin
+    // Skip a form that belongs to another of this owner's sites: its messages
+    // must not show up here.
+    const otherSites = new Set(sites.filter((s) => s.id !== store?.id).map((s) => s.subdomain));
+    const { data: forms } = await admin
       .from("vision_forms")
-      .select("id")
+      .select("id, subdomain")
       .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    visionFormId = vf?.id ?? null;
+      .order("created_at", { ascending: false });
+    visionFormId = forms?.find((f: { subdomain: string | null }) => !f.subdomain || !otherSites.has(f.subdomain))?.id ?? null;
   }
 
   return { admin, store, visionFormId };

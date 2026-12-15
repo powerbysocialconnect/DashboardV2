@@ -239,6 +239,8 @@ export type ShellProps = {
   storeUrl?: string;
   /** Shown above everything in the right column (e.g. the admin editing banner). */
   topBanner?: ReactNode;
+  /** Lets an owner with several sites change the active one; shown under the logo. */
+  siteSwitcher?: ReactNode;
   /** Menu links to leave out (e.g. billing while an admin edits a client's store). */
   hiddenHrefs?: string[];
 };
@@ -253,6 +255,7 @@ export default function DashboardShell({
   unreadMessagesCount = 0,
   storeUrl,
   topBanner,
+  siteSwitcher,
   hiddenHrefs,
 }: ShellProps) {
   const navTree = filterNavTree(getNavTree(isSiteMode), hiddenHrefs);
@@ -279,6 +282,7 @@ export default function DashboardShell({
           </button>
         )}
       </div>
+      {siteSwitcher}
       <div className="mx-3 mb-4 border-t border-[#2A2725]" />
       <nav aria-label="Main navigation" className="space-y-1">
         {navTree.map(({ label, href, icon, children }) => {

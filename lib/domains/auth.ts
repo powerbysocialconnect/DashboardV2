@@ -37,7 +37,7 @@ export async function requireMerchantStore(requestedStoreId?: string | null) {
     return { user, store };
   }
 
-  // No store named: the owner's newest store, or the client store an admin is
+  // No store named: the owner's active site, or the client store an admin is
   // editing ("Edit this store"; the admin flag is re-checked inside).
   const { storeId } = await resolveDashboardStoreId(user.id, admin);
   const { data: store } = storeId

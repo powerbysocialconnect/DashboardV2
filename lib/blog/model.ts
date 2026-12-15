@@ -14,7 +14,7 @@ export const BLOG_LIMITS = {
   seoTitle: 120,
   seoDescription: 320,
   tags: 10,
-  tag: 40,
+  tag: 39,
   category: 60,
   categories: 30,
   perStore: 500,

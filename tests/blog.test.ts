@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BLOG_LIMITS, effectiveStatus, readingMinutes, validateCategoryName, validatePost } from "@/lib/blog/model";
 import { createCategory, createPost, deletePost, listPosts, updatePost } from "@/lib/blog/postsService";
+import { ensureSamplePosts, SAMPLE_POST_SLUGS } from "@/lib/blog/samplePosts";
+import { normalizePageSlug } from "@/lib/stores/ownerPages";
 import { storePhotoPrefix } from "@/lib/portfolio/model";
 import { flattenNav } from "@/lib/dashboard/navigation";
 
@@ -172,4 +174,78 @@ test("Blog is in the owner menu for shops and websites", () => {
   for (const site of [false, true]) {
     assert.ok(flattenNav(site).some((l) => l.href === "/dashboard/blog"));
   }
+});
+
+// ---- sample posts -------------------------------------------------------------------------------
+
+function fakeAdmin(state: { posts: any[]; cats: any[] }) {
+  const q = (table: string) => {
+    const rows = () => (table === "blog_posts" ? state.posts : state.cats);
+    const api: any = {
+      select: (_c?: string, o?: any) => (o?.head ? { eq: async () => ({ count: rows().length, error: null }) } : api),
+      eq: () => api,
+      upsert: (list: any[]) => ({
+        select: async () => {
+          const target = rows();
+          const added = list.filter((r) => !target.some((x) => x.slug === r.slug)).map((r, i) => ({ ...r, id: `${table}-${target.length + i}` }));
+          target.push(...added);
+          return { data: added, error: null };
+        },
+      }),
+    };
+    return api;
+  };
+  return { from: q } as any;
+}
+
+test("sample posts: 3 published posts per kind, no claims, bundled pictures, valid as real posts", async () => {
+  for (const kind of ["website", "store"] as const) {
+    const state = { posts: [] as any[], cats: [] as any[] };
+    const r = await ensureSamplePosts(fakeAdmin(state), "s1", { kind, authorName: "Marlow Studio", now: new Date("2026-12-15T10:00:00Z") });
+    assert.equal(r.created, 3);
+    assert.equal(state.posts.length, 3);
+    assert.equal(state.cats.length, 2);
+    for (const p of state.posts) {
+      assert.equal(p.status, "published");
+      assert.ok(p.cover_url.startsWith("/blog-samples/"));
+      assert.ok(p.category_id);
+      const text = `${p.title} ${p.summary} ${p.body_html}`.toLowerCase();
+      assert.doesNotMatch(text, /\b(sale|discount|free shipping|delivery|best[- ]selling|%|£|\$|€)/);
+      if (kind === "website") assert.doesNotMatch(text, /store|shop|customer|shopper/);
+      const ok = validatePost(
+        { title: p.title, slug: p.slug, summary: p.summary, body_html: p.body_html, cover_url: p.cover_url, cover_alt: p.cover_alt, status: "draft" },
+        { photoPrefix: "https://x.supabase.co/storage/v1/object/public/products/stores/s1/", now: new Date(), categoryIds: new Set() }
+      );
+      assert.ok(ok.ok, JSON.stringify(ok));
+    }
+    assert.deepEqual(new Set(state.posts.map((p) => p.slug)), new Set(SAMPLE_POST_SLUGS(kind)));
+  }
+});
+
+test("sample posts: never added to a site that already has posts, and never twice", async () => {
+  const state = { posts: [{ slug: "mine" }] as any[], cats: [] as any[] };
+  assert.equal((await ensureSamplePosts(fakeAdmin(state), "s1", { kind: "store" })).skipped, "has-posts");
+  assert.equal(state.posts.length, 1);
+  const fresh = { posts: [] as any[], cats: [] as any[] };
+  await ensureSamplePosts(fakeAdmin(fresh), "s1", { kind: "website" });
+  await ensureSamplePosts(fakeAdmin(fresh), "s1", { kind: "website" });
+  assert.equal(fresh.posts.length, 3);
+});
+
+test("sample posts: the automatic run leaves a site alone once it has blog categories", async () => {
+  const state = { posts: [] as any[], cats: [{ slug: "news" }] as any[] };
+  const r = await ensureSamplePosts(fakeAdmin(state), "s1", { kind: "website", skipIfCategories: true });
+  assert.equal(r.created, 0);
+  assert.equal(state.posts.length, 0);
+});
+
+test("review fixes: 'blog' is not an owner page address, and 10 longest tags fit the database limit", () => {
+  assert.equal(normalizePageSlug("blog").ok, false);
+  const tags = Array.from({ length: BLOG_LIMITS.tags }, (_, i) => String(i).repeat(BLOG_LIMITS.tag).slice(0, BLOG_LIMITS.tag));
+  assert.ok(tags.join(",").length <= 400);
+  const long = validatePost(
+    { title: "T", slug: "t", status: "draft", tags: [...tags, "x".repeat(BLOG_LIMITS.tag + 1)] },
+    { photoPrefix: "https://x.supabase.co/p/", now: new Date(), categoryIds: new Set() }
+  );
+  assert.equal(long.ok, false);
 });

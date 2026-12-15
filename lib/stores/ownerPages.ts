@@ -6,6 +6,7 @@ import { plainTextToTiptapDoc, tiptapDocToPlainText } from "@/lib/pages/richText
 
 const RESERVED_SLUGS = new Set([
   "cart",
+  "blog",
   "checkout",
   "products",
   "product",

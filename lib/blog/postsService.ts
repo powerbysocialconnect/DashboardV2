@@ -16,7 +16,9 @@ const SLUG_TAKEN = "Another post already uses this web address.";
 
 function dbFail(error: { code?: string; message?: string }) {
   if (error.code === "23505") return fail(409, SLUG_TAKEN);
-  if (error.code === "23514") return fail(400, "Pick one of your categories.");
+  if (error.code === "23514") {
+    return fail(400, /category/i.test(error.message ?? "") ? "Pick one of your categories." : "Check the post details and try again.");
+  }
   if (error.code === "42P01" || error.code === "PGRST205") {
     return fail(503, "The blog is not switched on yet. Please try again later.");
   }

@@ -636,10 +636,22 @@
  [data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover]:not(:last-child:nth-child(odd))>a{display:block}
 }
 @media (max-width:720px){
+ [data-pc-theme="groundwork"] .pf .posts-grid{gap:32px 20px}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a{column-gap:20px}
+ [data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover] .pc-heading{font-size:22px;line-height:1.12}
+ [data-pc-theme="groundwork"] .pf .posts-intro{margin-top:10px;font-size:16px;line-height:24px}
+ [data-pc-theme="groundwork"] .pf .posts-grid .pc-heading{font-size:20px}
+}
+/* Under 600px the cards stack in one column. */
+@media (max-width:599px){
  [data-pc-theme="groundwork"] .pf .posts-grid{grid-template-columns:minmax(0,1fr);gap:32px}
  [data-pc-theme="groundwork"] .pf .posts-grid>li,[data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd){grid-column:auto}
  [data-pc-theme="groundwork"] .pf .posts-grid>li[data-cover]>a,[data-pc-theme="groundwork"] .pf .posts-grid>li:last-child:nth-child(odd)[data-cover]>a{display:block}
- [data-pc-theme="groundwork"] .pf .posts-grid>li[data-span="6"][data-cover] .pc-heading{font-size:22px;line-height:1.12}
- [data-pc-theme="groundwork"] .pf .posts-intro{margin-top:10px;font-size:16px;line-height:24px}
  [data-pc-theme="groundwork"] .pf .posts-grid .pc-heading{font-size:22px}
+}
+
+/* Editor preview only: the selection frame is drawn over the first pixels of a part, so text looked flush against it
+   (the "1" of "1 MIN READ" was clipped). Marked parts get a little side room there; the live website is untouched (no data-editor-section). */
+@media (max-width:1100px){
+ [data-pc-theme="groundwork"] .pf .posts-home[data-editor-section],[data-pc-theme="groundwork"] .pf .work-home[data-editor-section],[data-pc-theme="groundwork"] .pf .svc-home[data-editor-section],[data-pc-theme="groundwork"] .pf .reviews[data-editor-section]{padding-inline:10px}
 }

@@ -260,7 +260,7 @@ export interface ButtonColourLook {
 }
 
 /**
- * Class to add next to `style` from buttonColourStyle: it applies the worked-out hover colour.
+ * Class to add next to `style` from buttonColourStyle: it paints the fill, text and the worked-out hover colour.
  * The rule lives in components/themes/shared/editorial.css.
  */
 export const BUTTON_COLOUR_CLASS = "pc-bc";
@@ -291,8 +291,7 @@ export function buttonColourStyle(
   style["--pc-bc-bg"] = `var(${v.bg}, ${look.bg})`;
   style["--pc-bc-hover"] = `var(${v.hover}, var(${v.bg}, ${look.bg}))`;
   style["--pc-bc-fg"] = `var(${v.fg}, ${look.fg})`;
-  style.backgroundColor = "var(--pc-bc-bg)";
-  style.color = "var(--pc-bc-fg)";
+  // The fill and text are painted by the .pc-bc rule (editorial.css) from these variables.
   return style as CSSProperties;
 }
 

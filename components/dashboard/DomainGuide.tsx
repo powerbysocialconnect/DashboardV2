@@ -39,7 +39,7 @@ export function DomainOverview({ onBuyDomain, helpHref }: { onBuyDomain?: () => 
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">1</span>
           <div>
             <h4 className="text-sm font-semibold">Add your domain</h4>
-            <p className="mt-1 text-sm text-muted-foreground">Enter your web address, like <strong>yourbrand.com</strong>. We add <strong>www</strong> and forward the address without it to your store.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Enter your web address, like <strong>yourbrand.com</strong>. We add <strong>www</strong> and forward the address without it to your {w.site}.</p>
           </div>
         </li>
         <li className="flex min-w-0 items-start gap-3">

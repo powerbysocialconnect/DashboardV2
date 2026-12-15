@@ -114,3 +114,12 @@ test("Menus and Messages: websites get website wording, shops keep theirs", asyn
   assert.equal(`Need a ${siteWords(true).site} tweak, page update, or help?`, "Need a website tweak, page update, or help?");
   assert.equal(`Need a ${siteWords(false).site} tweak, page update, or help?`, "Need a store tweak, page update, or help?");
 });
+
+test("starter page ideas: websites get no delivery or returns page", async () => {
+  const { starterPageIdeas } = await import("@/lib/pages/starterPageIdeas");
+  const shop = starterPageIdeas(false).map((i) => i.title);
+  const site = starterPageIdeas(true).map((i) => i.title);
+  assert.ok(shop.includes("Delivery and returns"));
+  assert.ok(!site.some((t) => /delivery|returns|shop|store/i.test(t)));
+  assert.ok(site.includes("About me") && site.includes("Contact"));
+});

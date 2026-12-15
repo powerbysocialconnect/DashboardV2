@@ -13,7 +13,7 @@ import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard"
 import { getPlan } from "@/lib/billing/plans";
 import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { fetchMenus, pageUsage, type MenuLite } from "@/lib/dashboard/menusClient";
-import { STARTER_PAGE_IDEAS } from "@/lib/pages/starterPageIdeas";
+import { starterPageIdeas } from "@/lib/pages/starterPageIdeas";
 import type { Store } from "@/types/database";
 
 interface OwnerPageRow {
@@ -159,10 +159,12 @@ export default function OwnerPagesPage() {
             You have no pages yet
           </h2>
           <p className={`mx-auto mt-2 max-w-[48ch] ${ui.muted}`}>
-            Most shops start with a page about themselves and one for delivery and returns. Pick one to begin, or start from a blank page.
+            {siteMode
+              ? "Most websites start with a page about themselves and one for their work. Pick one to begin, or start from a blank page."
+              : "Most shops start with a page about themselves and one for delivery and returns. Pick one to begin, or start from a blank page."}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            {STARTER_PAGE_IDEAS.map((idea) => (
+            {starterPageIdeas(siteMode).map((idea) => (
               <Link key={idea.title} href={`/dashboard/pages/new?title=${encodeURIComponent(idea.title)}`} className={ui.button}>
                 {idea.title}
               </Link>
@@ -207,7 +209,7 @@ export default function OwnerPagesPage() {
                   <Link href={`/dashboard/pages/${p.id}`} className={`${ui.button} min-h-10 flex-1 sm:flex-none`}>
                     <Pencil className="h-4 w-4" /> Edit
                   </Link>
-                  <button type="button" className={`${ui.button} min-h-10 px-3`} onClick={() => void togglePublished(p)} disabled={busyId === p.id} aria-label={p.is_published ? `Hide ${p.title}` : `Show ${p.title}`} title={p.is_published ? "Hide from your store" : "Make live"}>
+                  <button type="button" className={`${ui.button} min-h-10 px-3`} onClick={() => void togglePublished(p)} disabled={busyId === p.id} aria-label={p.is_published ? `Hide ${p.title}` : `Show ${p.title}`} title={p.is_published ? `Hide from your ${w.site}` : "Make live"}>
                     {busyId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : p.is_published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                   <button type="button" className={`${ui.button} min-h-10 px-3 text-[#A32929]`} onClick={() => setToDelete(p)} aria-label={`Delete ${p.title}`} title="Delete">

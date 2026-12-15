@@ -32,11 +32,6 @@ function filesFor(out: string, code: string): WebsiteThemeFiles {
   return {
     exists: (p) => fs.existsSync(abs(p)),
     read: (p) => {
-      if (p === "app/store/[subdomain]/work/page.tsx") {
-        // Same stand-in as website-theme-contract.test.ts until the /work fix is on this branch.
-        const real = fs.readFileSync(abs(p), "utf8");
-        return /applyPageVisibility\(|pageIsVisible\(/.test(real) ? real : "applyPageVisibility(query, preview);";
-      }
       return fs.existsSync(abs(p)) ? fs.readFileSync(abs(p), "utf8") : null;
     },
     imageSize: (p) => imageSizeFromBytes(fs.readFileSync(abs(p))),

@@ -5,6 +5,7 @@ import path from "node:path";
 import { theme as portfolio } from "@/themes/portfolio/definition";
 import {
   imageSizeFromBytes,
+  isKnownPagePath,
   validateWebsiteTheme,
   visibleSourceTexts,
   type WebsiteThemeFiles,
@@ -43,26 +44,18 @@ function realFiles(code: string, patch: Partial<WebsiteThemeFiles> = {}): Websit
   return { ...base, ...patch };
 }
 
-/** The /work route as it will be once it uses the shared draft rule, so these tests do not depend on that fix. */
-const gatedRoutes = (files: WebsiteThemeFiles): Partial<WebsiteThemeFiles> => ({
-  read: (p) =>
-    p === "app/store/[subdomain]/work/page.tsx"
-      ? "import { applyPageVisibility } from '@/lib/stores/pageVisibility';\napplyPageVisibility(query, preview);"
-      : files.read(p),
-});
-
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 function check(def: Record<string, any>, patch: Partial<WebsiteThemeFiles> = {}) {
   const files = realFiles("portfolio");
-  return validateWebsiteTheme(def, { ...files, ...gatedRoutes(files), ...patch });
+  return validateWebsiteTheme(def, { ...files, ...patch });
 }
 
 function rules(issues: string[]) {
   return [...new Set(issues.map((i) => i.match(/\[website\/([\w-]+)\]/)?.[1]))];
 }
 
-test("Portfolio passes every website rule (with /work on the shared draft rule)", () => {
+test("Portfolio passes every website rule", () => {
   assert.deepEqual(check(portfolio as any), []);
 });
 
@@ -144,10 +137,10 @@ test("broken: a link to a page the website does not have fails", () => {
   def.editableSections.find((s: any) => s.id === "header").fields.find((f: any) => f.key === "ctaUrl").defaultValue = "/pricing";
   const files = realFiles("portfolio");
   const issues = check(def, {
-    themeSources: [...files.themeSources, { file: "themes/portfolio/Extra.tsx", text: 'const a = link("/blog");' }],
+    themeSources: [...files.themeSources, { file: "themes/portfolio/Extra.tsx", text: 'const a = link("/journal");' }],
   });
   assert.ok(issues.some((i) => /header\.ctaUrl links to "\/pricing"/.test(i)), issues.join("\n"));
-  assert.ok(issues.some((i) => /Extra\.tsx:1 links to "\/blog"/.test(i)), issues.join("\n"));
+  assert.ok(issues.some((i) => /Extra\.tsx:1 links to "\/journal"/.test(i)), issues.join("\n"));
 });
 
 test("broken: missing sample content or button colours fail", () => {
@@ -215,4 +208,15 @@ test("View website stays on the local host on localhost and 127.0.0.1", () => {
   assert.equal(getPublicStoreUrl({ subdomain: "nina" }, "localhost:3000"), "http://nina.localhost:3000");
   assert.equal(getPublicStoreUrl({ subdomain: "nina" }, "127.0.0.1:3100"), "http://nina.localhost:3100");
   assert.equal(getPublicStoreUrl({ subdomain: "nina" }, "app.pixeocommerce.com"), "https://nina.pixeocommerce.com");
+});
+
+test("links to shared site routes such as the blog count as real pages", () => {
+  const files = realFiles("portfolio");
+  const slugs = new Set(["work", "about"]);
+  for (const ok of ["/", "/#work", "/about", "/work/lowtide", "/blog", "/blog/first-post", "/blog/category/news"]) {
+    assert.ok(isKnownPagePath(ok, slugs, files), ok);
+  }
+  for (const bad of ["/pricing", "/about/team", "/blog/category/news/extra", "/cart"]) {
+    assert.ok(!isKnownPagePath(bad, slugs, files), bad);
+  }
 });

@@ -19,7 +19,7 @@ export const MIN_IMAGE_LONG_SIDE = 1200;
 export const SHOP_WORDS = /\b(store|stores|storefront|shop|shops|shopper|shoppers|shopping|cart|basket|checkout)\b/i;
 
 /** Editor page keys that only a shop has. */
-export const SHOP_PAGE_KEYS = ["product", "products", "cart", "checkout", "collection", "collections", "search", "wishlist", "orders"];
+export const SHOP_PAGE_KEYS = ["product", "products", "cart", "checkout", "collection", "collections", "search", "wishlist", "orders", "success"];
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif|gif)$/i;
 
@@ -102,11 +102,16 @@ export function isKnownPagePath(path: string, pageSlugs: ReadonlySet<string>, fi
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, "");
   if (clean === "") return true; // "/" or "/#part"
   const [first, ...rest] = clean.replace(/^\//, "").split("/");
-  if (!pageSlugs.has(first)) return false;
-  if (rest.length === 0) return true;
-  // A deeper address (/work/<project>) needs a route that takes it.
   const dir = `app/store/[subdomain]/${first}`;
-  return rest.length === 1 && (files.exists(`${dir}/[project]/page.tsx`) || files.exists(`${dir}/[slug]/page.tsx`));
+  // A page of the theme, or a shared site feature with its own route (such as /blog), never a shop route.
+  if (SHOP_PAGE_KEYS.includes(first)) return false;
+  if (!pageSlugs.has(first) && !files.exists(`${dir}/page.tsx`)) return false;
+  if (rest.length === 0) return true;
+  // A deeper address (/work/<project>, /blog/<post>, /blog/category/<name>) needs a route that takes it.
+  if (rest.length === 1) {
+    return ["[project]", "[slug]", rest[0]].some((d) => files.exists(`${dir}/${d}/page.tsx`));
+  }
+  return rest.length === 2 && files.exists(`${dir}/${rest[0]}/[${rest[0]}]/page.tsx`);
 }
 
 /** Pixel size from the start of a JPEG, PNG or WebP file, or null. */

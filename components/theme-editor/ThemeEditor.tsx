@@ -965,7 +965,8 @@ export function ThemeEditor({
       <div className={embedded ? "space-y-6" : "max-w-5xl mx-auto p-4 sm:p-6 space-y-6"}>
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading your {w.site} preview…
+          {/* The plan isn't loaded yet, so we can't know if this is a website or a store: say neither. */}
+          Loading your preview…
         </p>
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-44 w-full" />

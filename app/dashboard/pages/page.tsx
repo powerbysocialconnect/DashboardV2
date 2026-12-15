@@ -5,12 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Eye, EyeOff, FilePlus2, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, FilePlus2, FileText, House, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
-import { getPlan } from "@/lib/billing/plans";
 import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { fetchMenus, pageUsage, type MenuLite } from "@/lib/dashboard/menusClient";
 import { starterPageIdeas } from "@/lib/pages/starterPageIdeas";
@@ -139,13 +137,32 @@ export default function OwnerPagesPage() {
         </p>
       )}
 
+      {/* Founder, 15 Dec 2026: the old "Page content / Homepage sections" form here was confusing
+          (raw section names, empty fields). The home page is edited in the visual editor, so this
+          is now one clear card that opens it. */}
       {store && siteMode && (
-        <SitePageContentCard
-          storeId={store.id}
-          storeName={store.name}
-          sectionEditing={getPlan(planSlug).features.sectionEditing}
-          allowHero
-        />
+        <section className={`${ui.panel} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6`} aria-labelledby="home-page-card">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F5F3F1]">
+              <House className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="home-page-card" className="font-semibold">
+                Home page
+              </h2>
+              <p className={`mt-1 max-w-[60ch] text-sm ${ui.muted}`}>
+                The first page visitors see. Change its words, photos and sections in the editor, and see each change as you make it.
+              </p>
+            </div>
+          </div>
+          <Link href="/dashboard/theme/editor" className={`${ui.primary} sm:shrink-0`}>
+            <Pencil className="h-4 w-4" /> Edit home page
+          </Link>
+        </section>
+      )}
+
+      {siteMode && !loading && pages.length > 0 && (
+        <h2 className="-mb-4 text-lg font-semibold">Other pages</h2>
       )}
 
       {loading ? (
@@ -211,6 +228,7 @@ export default function OwnerPagesPage() {
                   </Link>
                   <button type="button" className={`${ui.button} min-h-10 px-3`} onClick={() => void togglePublished(p)} disabled={busyId === p.id} aria-label={p.is_published ? `Hide ${p.title}` : `Show ${p.title}`} title={p.is_published ? `Hide from your ${w.site}` : "Make live"}>
                     {busyId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : p.is_published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <span>{p.is_published ? "Hide" : "Show"}</span>
                   </button>
                   <button type="button" className={`${ui.button} min-h-10 px-3 text-[#A32929]`} onClick={() => setToDelete(p)} aria-label={`Delete ${p.title}`} title="Delete">
                     <Trash2 className="h-4 w-4" />

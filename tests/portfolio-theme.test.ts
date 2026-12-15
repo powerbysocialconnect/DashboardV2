@@ -61,11 +61,13 @@ test("portfolio: a fresh Entry site is published with Home, Work and Contact onl
   assert.deepEqual(menu, ["home", "work", "contact"]);
 });
 
-test("portfolio: a fresh Premium site publishes Work and Contact; About and Services stay drafts", () => {
+test("portfolio: a fresh Premium website publishes all starter pages and its header matches the preview", () => {
   const { made, menu } = freshMenu(false);
   assert.deepEqual(made.map((p) => p.slug).sort(), ["about", "contact", "services", "work"]);
-  assert.deepEqual(made.filter((p) => p.draft).map((p) => p.slug).sort(), ["about", "services"]);
-  assert.deepEqual(menu, ["home", "work", "contact"]);
+  assert.ok(made.every((p) => !p.draft));
+  const previewMenu = MENU.filter((key) => pageAvailable(key, { isEntry: false, isPreview: true, published: new Set() }));
+  assert.deepEqual(menu, MENU);
+  assert.deepEqual(menu, previewMenu);
 });
 
 test("portfolio: a draft or missing page is never in the menu", () => {

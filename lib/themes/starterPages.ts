@@ -91,6 +91,7 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   About: {
     slug: "about",
     body: ({ name }) => [`Tell customers about ${name} here: who you are and what you sell. Then publish this page.`],
+    liveBody: ({ name, description }) => [description || `Welcome to ${name}.`],
     draft: true,
   },
   Contact: {
@@ -109,6 +110,7 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   Services: {
     slug: "services",
     body: () => ["Describe your services here, then publish this page."],
+    liveBody: ({ name }) => [`Services from ${name}.`],
     draft: true,
   },
   "Shipping & Returns": {

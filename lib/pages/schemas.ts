@@ -282,7 +282,7 @@ export function validateSection(section: PageSection): true | string {
         for (const item of section.logos) {
           if (!item || typeof item !== "object") return "Each logo must be an object";
           const img = (item as any).image_url;
-          if (typeof img === "string" && img && !/^(\/|https:\/\/)/i.test(img)) {
+          if (typeof img === "string" && img && !/^(\/(?![\/\\])|https:\/\/)/i.test(img)) {
             return "A logo picture address is not allowed";
           }
         }

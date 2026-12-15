@@ -115,7 +115,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
             email: senderEmail,
             message: senderMessage,
             need: need || undefined,
-            website: honeypot,
+            pc_hp: honeypot,
           }),
         });
         if (!res.ok) {
@@ -193,13 +193,15 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
         <div>
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div className="sr-only" aria-hidden="true">
-              <label htmlFor="contact-website">Website</label>
+              <label htmlFor="contact-pc-hp">Leave this field empty</label>
               <input
-                id="contact-website"
-                name="website"
+                id="contact-pc-hp"
+                name="pc_hp"
                 type="text"
                 tabIndex={-1}
                 autoComplete="off"
+                data-1p-ignore="true"
+                data-lpignore="true"
                 value={honeypot}
                 onChange={(e) => setHoneypot(e.target.value)}
               />

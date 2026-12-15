@@ -45,7 +45,8 @@ export async function POST(request: NextRequest) {
       name: String(body?.name || ""),
       email: String(body?.email || ""),
       message: String(body?.message || ""),
-      honeypot: typeof body?.website === "string" ? body.website : null,
+      // Only the hidden pc_hp field counts as the bot trap. Browsers autofill a field named "website" with the visitor's own address, so that name is no longer read.
+      honeypot: typeof body?.pc_hp === "string" ? body.pc_hp : null,
       need: body?.need,
       clientIp,
       accessToken: request.cookies.get(ACCESS_COOKIE)?.value || null,

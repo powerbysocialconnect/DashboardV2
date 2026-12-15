@@ -16,7 +16,7 @@ function EnquiryForm() {
   const s = content.contact_page;
   const pc = pillColour(s as Record<string, unknown>, "buttonLabel", "dark");
   const { store, subdomain, isPreview } = useStorefront();
-  const [values, setValues] = useState({ name: "", email: "", need: "", message: "", website: "" });
+  const [values, setValues] = useState({ name: "", email: "", need: "", message: "", pc_hp: "" });
   const [owned, setOwned] = useState<{ label: string; options: string[] } | null>(null);
   useEffect(() => {
     if (isPreview || !store?.id) return;
@@ -69,7 +69,7 @@ function EnquiryForm() {
           // The owner's own choices go in `need`; the theme's own choices stay in the message text.
           ...(owned && values.need ? { need: values.need } : {}),
           message: !owned && values.need ? `${needLabel}: ${values.need}\n\n${values.message}` : values.message,
-          website: values.website,
+          pc_hp: values.pc_hp,
         }),
       });
       if (!response.ok) {
@@ -90,7 +90,7 @@ function EnquiryForm() {
         <p className="form-note" role="status">{s.successText}</p>
       ) : (
         <>
-          <input className="hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={set("website")} />
+          <input className="hp" type="text" name="pc_hp" tabIndex={-1} autoComplete="off" data-1p-ignore="true" data-lpignore="true" aria-hidden="true" value={values.pc_hp} onChange={set("pc_hp")} />
           <label>
             <span>{s.nameLabel}</span>
             <input type="text" name="name" autoComplete="name" required maxLength={120} value={values.name} onChange={set("name")} />

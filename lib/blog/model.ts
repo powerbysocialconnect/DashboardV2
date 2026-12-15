@@ -22,8 +22,8 @@ export const BLOG_LIMITS = {
   morePosts: 3,
 } as const;
 
-/** Bundled sample pictures live under this path (public/blog-samples). Every other picture must be the store's own upload. */
-export const SAMPLE_PHOTO_PREFIX = "/blog-samples/";
+/** Sample posts use the demo photos the themes already ship (public/themes/<theme>/<file>). Every other picture must be the site's own upload. */
+const THEME_PHOTO = /^\/themes\/[a-z0-9-]+\/[a-z0-9._-]+\.(?:jpe?g|webp|png)$/i;
 
 export type PostStatus = "draft" | "scheduled" | "published";
 
@@ -81,10 +81,11 @@ const fail = (error: string) => ({ ok: false as const, error });
 
 export const slugify = baseSlugify;
 
-/** Photos must be files uploaded for this store, or one of the bundled sample pictures. */
+/** Photos must be files uploaded for this store, or one of the themes' demo photos. */
 export function isBlogPhoto(url: string, photoPrefix: string): boolean {
   if (url.length > 1000) return false;
-  const prefix = url.startsWith(photoPrefix) ? photoPrefix : url.startsWith(SAMPLE_PHOTO_PREFIX) ? SAMPLE_PHOTO_PREFIX : null;
+  if (THEME_PHOTO.test(url) && !url.includes("..")) return true;
+  const prefix = url.startsWith(photoPrefix) ? photoPrefix : null;
   if (!prefix) return false;
   const file = url.slice(prefix.length);
   return /^[a-z0-9._-]+$/i.test(file) && !file.includes("..");

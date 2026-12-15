@@ -8,11 +8,12 @@
  *   gets duplicates (the slugs are also unique per site);
  * - the words make no claims: no sales, no products, no prices, no delivery, no numbers.
  *   A website's posts talk about "the website" and "visitors"; a store's about "the store";
- * - the pictures are the bundled ones under /blog-samples/, never an upload.
+ * - the pictures are real demo photos the site's own theme already ships (public/themes/<theme>/),
+ *   people and workspaces without products or brand marks; a theme with no suitable photos uses the
+ *   neutral desk set. The owner replaces them like any cover photo.
  * Self-contained (relative imports only) so scripts and tests can load it directly.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SAMPLE_PHOTO_PREFIX } from "./model";
 
 export type SampleKind = "website" | "store";
 
@@ -23,10 +24,28 @@ interface SamplePost {
   paragraphs: string[];
   list: string[];
   category: "news" | "stories";
-  picture: 1 | 2 | 3;
+  picture: 0 | 1 | 2;
   alt: string;
   /** Days before now the post is dated, so the list has a believable order. */
   daysAgo: number;
+}
+
+const NEUTRAL = ["portfolio/desk.jpg", "portfolio/about-desk.jpg", "portfolio/contact-desk.jpg"];
+
+/** Three demo photos per theme, picked by eye: people and workspaces, no products, no brand marks. */
+export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
+  portfolio: NEUTRAL,
+  velune: ["velune/hero.webp", "velune/card-3.webp", "velune/card-2.webp"],
+  motion: ["motion/hero.webp", "motion/card-2.webp", "motion/card-1.webp"],
+  "beauty-klub": ["beauty-klub/gallery-texture.webp", "beauty-klub/campaign-portrait.webp", "beauty-klub/gallery-hand.webp"],
+  rosethimble: ["rosethimble/model1.jpg", "rosethimble/model2.jpg", "rosethimble/editorial.jpg"],
+  glowing: ["glowing/lifestyle.jpg", "glowing/hero.jpg", "glowing/social-1.jpg"],
+  morrowfen: ["morrowfen/editorial.webp", "morrowfen/hero.webp", "morrowfen/hero-inset.webp"],
+  sableacre: ["sableacre/editorial.webp", "sableacre/hero.webp", "sableacre/hero-inset.webp"],
+};
+
+export function samplePhotosFor(themeCode?: string | null): string[] {
+  return [...(THEME_SAMPLE_PHOTOS[themeCode ?? ""] ?? NEUTRAL)].map((f) => `/themes/${f}`);
 }
 
 const CATEGORIES = [
@@ -48,8 +67,8 @@ function copy(kind: SampleKind): SamplePost[] {
       ],
       list: [],
       category: "news",
-      picture: 1,
-      alt: "Sample illustration",
+      picture: 0,
+      alt: "Sample photo",
       daysAgo: 2,
     },
     {
@@ -59,8 +78,8 @@ function copy(kind: SampleKind): SamplePost[] {
       paragraphs: [`A blog works best when it sounds like you. A few ideas to start with:`, `Short and honest beats long and polished.`],
       list: ["What you are working on right now", "A question you hear often, and your answer", "News or changes you want people to know about"],
       category: "stories",
-      picture: 2,
-      alt: "Sample illustration",
+      picture: 1,
+      alt: "Sample photo",
       daysAgo: 9,
     },
     {
@@ -73,8 +92,8 @@ function copy(kind: SampleKind): SamplePost[] {
       ],
       list: [],
       category: "stories",
-      picture: 3,
-      alt: "Sample illustration",
+      picture: 2,
+      alt: "Sample photo",
       daysAgo: 16,
     },
   ];
@@ -94,7 +113,7 @@ export interface SampleResult {
 export async function ensureSamplePosts(
   admin: SupabaseClient,
   storeId: string,
-  opts: { kind: SampleKind; authorName?: string | null; now?: Date; skipIfCategories?: boolean }
+  opts: { kind: SampleKind; authorName?: string | null; now?: Date; skipIfCategories?: boolean; themeCode?: string | null }
 ): Promise<SampleResult> {
   const existing = await admin.from("blog_posts").select("id", { head: true, count: "exact" }).eq("store_id", storeId);
   if (existing.error) {
@@ -124,6 +143,7 @@ export async function ensureSamplePosts(
     ids = new Map((all.data ?? []).map((c: { id: string; slug: string }) => [c.slug, c.id]));
   }
 
+  const photos = samplePhotosFor(opts.themeCode);
   const now = opts.now ?? new Date();
   const author = (opts.authorName ?? "").slice(0, 80);
   const rows = copy(opts.kind).map((p) => ({
@@ -132,7 +152,7 @@ export async function ensureSamplePosts(
     slug: p.slug,
     summary: p.summary,
     body_html: bodyHtml(p),
-    cover_url: `${SAMPLE_PHOTO_PREFIX}sample-${p.picture}.svg`,
+    cover_url: photos[p.picture],
     cover_alt: p.alt,
     category_id: ids.get(p.category) ?? null,
     tags: ["sample"],

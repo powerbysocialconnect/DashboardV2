@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { BLOG_LIMITS, effectiveStatus, readingMinutes, validateCategoryName, validatePost } from "@/lib/blog/model";
+import { existsSync, readFileSync } from "node:fs";
+import { isBlogPhoto, BLOG_LIMITS, effectiveStatus, readingMinutes, validateCategoryName, validatePost } from "@/lib/blog/model";
 import { createCategory, createPost, deletePost, listPosts, updatePost } from "@/lib/blog/postsService";
-import { ensureSamplePosts, SAMPLE_POST_SLUGS } from "@/lib/blog/samplePosts";
+import { ensureSamplePosts, SAMPLE_POST_SLUGS, THEME_SAMPLE_PHOTOS, samplePhotosFor } from "@/lib/blog/samplePosts";
 import { normalizePageSlug } from "@/lib/stores/ownerPages";
 import { storePhotoPrefix } from "@/lib/portfolio/model";
 import { flattenNav } from "@/lib/dashboard/navigation";
@@ -207,7 +207,7 @@ test("sample posts: 3 published posts per kind, no claims, bundled pictures, val
     assert.equal(state.cats.length, 2);
     for (const p of state.posts) {
       assert.equal(p.status, "published");
-      assert.ok(p.cover_url.startsWith("/blog-samples/"));
+      assert.match(p.cover_url, /^\/themes\/[a-z-]+\/[\w.-]+$/);
       assert.ok(p.category_id);
       const text = `${p.title} ${p.summary} ${p.body_html}`.toLowerCase();
       assert.doesNotMatch(text, /\b(sale|discount|free shipping|delivery|best[- ]selling|%|£|\$|€)/);
@@ -248,4 +248,19 @@ test("review fixes: 'blog' is not an owner page address, and 10 longest tags fit
     { photoPrefix: "https://x.supabase.co/p/", now: new Date(), categoryIds: new Set() }
   );
   assert.equal(long.ok, false);
+});
+
+test("sample photos: every theme's three photos exist, differ, and are accepted as post covers", () => {
+  const prefix = "https://x.supabase.co/storage/v1/object/public/products/stores/s1/";
+  for (const code of [...Object.keys(THEME_SAMPLE_PHOTOS), "core", undefined]) {
+    const urls = samplePhotosFor(code as string | undefined);
+    assert.equal(new Set(urls).size, 3);
+    for (const url of urls) {
+      assert.ok(existsSync(`public${url}`), `missing ${url}`);
+      assert.ok(isBlogPhoto(url, prefix), url);
+    }
+  }
+  assert.equal(isBlogPhoto("/themes/../secret.jpg", prefix), false);
+  assert.equal(isBlogPhoto("/themes/portfolio/x.svg", prefix), false);
+  assert.equal(isBlogPhoto("https://evil.example/a.jpg", prefix), false);
 });

@@ -30,7 +30,7 @@ export default function BlogListView({ posts, categories, activeCategory, page, 
       className={cn(
         "inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-medium transition-colors",
         active
-          ? "border-[var(--pc-text)] bg-[var(--pc-text)] text-[var(--pc-bg)]"
+          ? "border-[var(--pc-text)] bg-[var(--pc-text)] !text-[var(--pc-bg)]"
           : "border-[var(--pc-border)] hover:border-[var(--pc-text)]"
       )}
     >
@@ -39,18 +39,18 @@ export default function BlogListView({ posts, categories, activeCategory, page, 
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 md:py-16">
+    <div className="text-[var(--pc-text)] !mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 md:py-16">
       <h1 className="pc-heading text-4xl md:text-6xl">{ui.blog}</h1>
       {categories.length > 0 && (
-        <nav aria-label={ui.blog} className="mt-8 flex flex-wrap gap-2">
+        <nav aria-label={ui.blog} className="!mt-8 flex flex-wrap gap-2">
           {chip(ui.allPosts, link("/blog"), !activeCategory)}
           {categories.map((c) => chip(c.name, link(`/blog/category/${c.slug}`), activeCategory === c.slug))}
         </nav>
       )}
       {posts.length === 0 ? (
-        <p className="mt-10 text-[var(--pc-muted)]">{ui.noPosts}</p>
+        <p className="!mt-10 text-[color-mix(in_srgb,var(--pc-text)_68%,var(--pc-bg))]">{ui.noPosts}</p>
       ) : (
-        <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="!mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <li key={post.id}>
               <PostCard post={post} />
@@ -59,7 +59,7 @@ export default function BlogListView({ posts, categories, activeCategory, page, 
         </ul>
       )}
       {totalPages > 1 && (
-        <nav className="mt-14 flex items-center justify-between gap-4 border-t border-[var(--pc-border)] pt-6">
+        <nav className="!mt-14 flex items-center justify-between gap-4 border-t border-[var(--pc-border)] pt-6">
           {page > 1 ? (
             <Link href={pageHref(page - 1)} rel="prev" className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline">
               {ui.newerPosts}

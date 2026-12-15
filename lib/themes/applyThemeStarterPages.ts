@@ -16,6 +16,6 @@ export async function applyThemeStarterPages(admin: SupabaseClient, storeId: str
     ? await ensureThemeStarterPages(admin, storeId, own, { publish: theme?.publishStarterPages })
     : await ensureThemeStarterPages(admin, storeId, DEFAULT_STARTER_PAGES, { unlimitedPlansOnly: true });
   if (result.error) console.error("[starter pages]", themeCode, storeId, result.error);
-  await applySamplePosts(admin, storeId);
+  await applySamplePosts(admin, storeId, { themeCode });
   return result;
 }

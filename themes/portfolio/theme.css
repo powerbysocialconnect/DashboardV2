@@ -53,10 +53,10 @@
 
 [data-pc-theme="portfolio"] .pf .pill{display:inline-flex;align-items:center;gap:14px;height:50px;padding:0 6px 0 17px;border-radius:999px;font:800 14px/1 var(--pc-font-body),system-ui,sans-serif;cursor:pointer;border:0;white-space:nowrap}
 [data-pc-theme="portfolio"] .pf .pill-dark{background:var(--pc-text);color:var(--pc-bg)}
-[data-pc-theme="portfolio"] .pf .pill-dark .pill-dot{background:var(--pc-accent);color:var(--pc-accent-text)}
+[data-pc-theme="portfolio"] .pf .pill-dark .pill-dot{background:var(--pill-dot-bg,var(--pc-accent));color:var(--pill-dot-fg,var(--pc-accent-text))}
 
 [data-pc-theme="portfolio"] .pf .pill-accent{background:var(--pc-accent);color:var(--pc-accent-text)}
-[data-pc-theme="portfolio"] .pf .pill-accent .pill-dot{background:var(--pc-text);color:var(--pc-bg)}
+[data-pc-theme="portfolio"] .pf .pill-accent .pill-dot{background:var(--pill-dot-bg,var(--pc-text));color:var(--pill-dot-fg,var(--pc-bg))}
 [data-pc-theme="portfolio"] .pf .pill-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center}
 [data-pc-theme="portfolio"] .pf .pill-dark.pill{padding-right:6px}
 [data-pc-theme="portfolio"] .pf .pill:hover .pill-dot{transform:translateX(1px)}
@@ -143,7 +143,7 @@
 [data-pc-theme="portfolio"] .pf .cta-box .label{color:var(--pc-accent-text)}
 [data-pc-theme="portfolio"] .pf .cta-box h2{font:800 60px/1 var(--pc-font-heading),system-ui,sans-serif;letter-spacing:-.025em;color:var(--pc-accent-text);margin-top:14px}
 [data-pc-theme="portfolio"] .pf .cta-box .pill{margin-right:0}
-[data-pc-theme="portfolio"] .pf .cta-box .pill-dark .pill-dot{background:var(--pc-accent);color:var(--pc-accent-text)}
+[data-pc-theme="portfolio"] .pf .cta-box .pill-dark .pill-dot{background:var(--pill-dot-bg,var(--pc-accent));color:var(--pill-dot-fg,var(--pc-accent-text))}
 
 [data-pc-theme="portfolio"] .pf .site-footer{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:46px;padding:25px 0 29px;border-top:1px solid var(--pc-border)}
 [data-pc-theme="portfolio"] .pf .foot-name{font:800 26px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);text-transform:uppercase;letter-spacing:-.01em}
@@ -526,7 +526,7 @@
 [data-pc-theme="portfolio"] .pf .form-note{margin:0 0 16px;font-weight:700;color:var(--pc-text)}
 [data-pc-theme="portfolio"] .pf .work-empty{margin-top:26px;font-size:18px}
 [data-pc-theme="portfolio"] .pf .work-card{scroll-margin-top:24px}
-[data-pc-theme="portfolio"] .pf.pf-deep .pill-dark .pill-dot{background:var(--pc-bg);color:var(--pc-text)}
+[data-pc-theme="portfolio"] .pf.pf-deep .pill-dark .pill-dot{background:var(--pill-dot-bg,var(--pc-bg));color:var(--pill-dot-fg,var(--pc-text))}
 
 /* Picture viewer (Entry plan) */
 [data-pc-theme="portfolio"] .pf .work-card-btn{appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:zoom-in;width:100%}
@@ -562,3 +562,20 @@
 @media (max-width:720px){
  [data-pc-theme="portfolio"] .pf .foot-nav a,[data-pc-theme="portfolio"] .pf .foot-social a,[data-pc-theme="portfolio"] .pf .soc-links a,[data-pc-theme="portfolio"] .pf .info-v a{display:inline-flex;align-items:center;min-height:44px;margin-block:-14px}
 }
+
+/* Button colours: the owner's choices (Theme settings and each button's own Custom colour) reach the pill itself.
+   Both rules beat the pill's own theme colours; with nothing chosen the variables hold exactly those colours. */
+[data-pc-theme="portfolio"] .pf .pill.pc-bc{background:var(--pc-bc-bg);color:var(--pc-bc-fg)}
+[data-pc-theme="portfolio"] .pf .pill.pc-bc:hover{background:var(--pc-bc-hover)}
+
+/* Button Style (Theme settings): pill is the default and needs no rule. Solid = filled, softly rounded corners.
+   Outline = the same corners, no fill, the fill colour becomes the line and the text. */
+[data-pc-theme="portfolio"][data-pc-button="solid"] .pf .pill,[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill{border-radius:calc(var(--pc-radius)*0.5)}
+[data-pc-theme="portfolio"][data-pc-button="solid"] .pf .pill-dot,[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill-dot{border-radius:calc(var(--pc-radius)*0.3)}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill-accent{--pf-line:var(--pc-btn-bg,var(--pc-text))}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill-dark{--pf-line:var(--pc-btn2-bg,var(--pc-text))}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .cta-box .pill{--pf-line:var(--pc-accent-text)}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill,[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill.pc-bc{background:transparent;color:var(--pf-line);box-shadow:inset 0 0 0 2px var(--pf-line)}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill:hover,[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill.pc-bc:hover{background:color-mix(in srgb,var(--pf-line) 12%,transparent)}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .pill .pill-dot,[data-pc-theme="portfolio"][data-pc-button="outline"] .pf.pf-deep .pill-dark .pill-dot{background:var(--pf-line);color:var(--pc-bg)}
+[data-pc-theme="portfolio"][data-pc-button="outline"] .pf .cta-box .pill .pill-dot{color:var(--pc-accent)}

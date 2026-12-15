@@ -49,7 +49,7 @@ export function pillColour(data: Record<string, unknown> | undefined, labelKey: 
     className: ` ${bc.className}`,
     style: bc.style,
     // The little circle swaps the two colours so it stays visible on a custom fill.
-    dotStyle: custom ? { backgroundColor: "var(--pc-bc-fg)", color: "var(--pc-bc-bg)" } : undefined,
+    dotStyle: custom ? ({ "--pill-dot-bg": "var(--pc-bc-fg)", "--pill-dot-fg": "var(--pc-bc-bg)" } as React.CSSProperties) : undefined,
   };
 }
 

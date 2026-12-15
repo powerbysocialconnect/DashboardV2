@@ -211,7 +211,8 @@ export function resolveTokenColorDisplay(
   }
 
   // Empty with no default: the part uses the theme colour, so show that instead of a black swatch.
-  if (!str) {
+  // A plain hex default is shown by the last return below, so it is not treated as "no default".
+  if (!str && !normalizeSixDigitHex(defStr)) {
     return {
       swatchHex: normalizeSixDigitHex(contextValues.accent) ?? textHex,
       isAutoCss: true,

@@ -358,6 +358,11 @@ test("automatic var() colour defaults show the real theme colour, also when the 
   assert.equal(plainEmpty.isAutoCss, true);
   assert.equal(plainEmpty.autoLabel, "Empty: theme colour is used");
   assert.notEqual(plainEmpty.swatchHex, "#000000");
+
+  // An empty colour with a plain hex default keeps showing that default, not the theme colour.
+  const hexDefault = resolveTokenColorDisplay("", "#abcdef", palette);
+  assert.equal(hexDefault.swatchHex, "#abcdef");
+  assert.equal(hexDefault.isAutoCss, false);
 });
 
 test("Design Token font picker and buttonStyle options stay valid and typo-safe", () => {

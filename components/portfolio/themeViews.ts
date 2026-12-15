@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import PortfolioProjectView, { PortfolioWorkView } from "@/themes/portfolio/views";
 import type { Project, ProjectSummary } from "@/lib/portfolio/loadProjects";
 
 export interface ProjectViewProps {
@@ -21,4 +22,6 @@ export interface WorkViewProps {
 export const THEME_PORTFOLIO_VIEWS: Record<
   string,
   { Project?: ComponentType<ProjectViewProps>; Work?: ComponentType<WorkViewProps> }
-> = {};
+> = {
+  portfolio: { Project: PortfolioProjectView, Work: PortfolioWorkView },
+};

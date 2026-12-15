@@ -519,3 +519,7 @@
 .lb-btn .ic{width:18px;height:18px}
 .lb-close{position:absolute;top:-4px;right:-4px;z-index:1;background:color-mix(in srgb,var(--pc-text) 70%,transparent)}
 @media (max-width:767px){.lb{padding:12px}.lb-img{max-height:calc(100vh - 140px)}.lb-close{top:6px;right:6px}}
+[data-pc-theme="portfolio"] .pf .proj-body p{font-size:20px;line-height:1.45;max-width:505px;margin-top:20px}
+[data-pc-theme="portfolio"] .pf .proj-body{margin-top:12px;overflow-wrap:anywhere}
+[data-pc-theme="portfolio"] .pf .proj-body a{text-decoration:underline}
+[data-pc-theme="portfolio"] .pf .proj-body img,[data-pc-theme="portfolio"] .pf .proj-body iframe{max-width:100%;height:auto}

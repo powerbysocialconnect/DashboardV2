@@ -1,10 +1,10 @@
 /**
- * Projects shown on Home, Work and Project pages.
- *
- * PLACEHOLDER: the platform has no project records yet (they are being built). The pages only
- * depend on `PortfolioProject`, so the storefront loader replaces `useProjects` alone. The sample
- * projects appear in the demo and editor preview, never on a live site.
+ * Projects shown on Home, Work and Project pages. The owner's own projects come from the platform
+ * (`useStorefront().projects`). The sample projects appear in the demo and editor preview only,
+ * never on a live site.
  */
+import { useMemo } from "react";
+import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
 const IMG = "/themes/portfolio";
 
 export interface PortfolioImage {
@@ -67,11 +67,28 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
 
 const NO_PROJECTS: PortfolioProject[] = [];
 
-// TODO(kai/portfolio-projects c4051ef): replace this placeholder with the real loaders once Sage has
-// passed that branch and its migration is on the test DB: loadProjects / loadProject / pickHomeProjects /
-// nextProject / projectCategories (lib/portfolio/loadProjects.ts), and register this theme's Work and
-// Project views in components/portfolio/themeViews.ts (THEME_PORTFOLIO_VIEWS). Also wire the owner's
-// hide toggles to the real project visibility then.
-export function useProjects(isPreview: boolean): PortfolioProject[] {
-  return isPreview ? SAMPLE_PROJECTS : NO_PROJECTS;
+/** A project the owner added in the dashboard. Only the cover is known until the project page loads. */
+export function fromSummary(p: ProjectSummary): PortfolioProject {
+  const image = { src: p.coverUrl, alt: p.title };
+  return {
+    slug: p.slug,
+    title: p.title,
+    category: p.category,
+    summary: p.subtitle,
+    storyTitle: "",
+    paragraphs: [],
+    homeImage: image,
+    listImage: image,
+    cover: image,
+    gallery: [],
+  };
+}
+
+/** The owner's projects; the demo and editor preview show the samples when there are none yet. */
+export function useProjects(isPreview: boolean, real: ProjectSummary[] = []): PortfolioProject[] {
+  return useMemo(() => {
+    const owned = real.filter((p) => p.coverUrl).map(fromSummary);
+    if (owned.length > 0) return owned;
+    return isPreview ? SAMPLE_PROJECTS : NO_PROJECTS;
+  }, [isPreview, real]);
 }

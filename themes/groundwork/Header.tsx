@@ -2,11 +2,11 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { PAGE_PATHS, usePortfolio, type MenuKey, type PageKey } from "./usePortfolio";
-import { followMenuLinks, ownerHeaderLinks } from "./menu";
+import { followMenuLinks, ownerHeaderLinks, type FollowedLink } from "./menu";
 import theme from "./definition";
 
 const MENU: Array<[MenuKey, string]> = [
@@ -16,6 +16,10 @@ const MENU: Array<[MenuKey, string]> = [
   ["work", "navWork"],
   ["contact", "navContact"],
 ];
+
+type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
+
+const newTabProps = (item: NavItem) => (item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
 export function useMenu() {
   const { content, hasPage, link } = usePortfolio();
@@ -56,15 +60,15 @@ export default function PortfolioHeader({
     MENU.map(([key, field]) => [key, String(theme.editableSections.find((x) => x.id === "header")?.fields.find((f) => f.key === field)?.defaultValue ?? "")])
   );
   const followed = followMenuLinks(headerPages, labels, defaults);
-  const menu: Array<{ key: string; label: string; href: string; newTab?: boolean }> = followed
-    ? followed
-        .map((l) => ({
-          key: l.key,
-          label: l.label,
-          href: l.themeKey ? (hasPage(l.themeKey) ? link(PAGE_PATHS[l.themeKey]) : "") : link(l.href),
-          newTab: l.openInNewTab,
-        }))
-        .filter((l) => l.href)
+  const toItem = (l: FollowedLink): NavItem => ({
+    key: l.key,
+    label: l.label,
+    href: l.themeKey ? (hasPage(l.themeKey) ? link(PAGE_PATHS[l.themeKey]) : "") : link(l.href),
+    newTab: l.openInNewTab,
+    children: l.children.map(toItem).filter((c) => c.href),
+  });
+  const menu: NavItem[] = followed
+    ? followed.map(toItem).filter((l) => l.href)
     : [
         ...themeMenu,
         ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
@@ -151,11 +155,32 @@ export default function PortfolioHeader({
         )}
       </Link>
       <nav className="nav" aria-label="Main">
-        {menu.map((item) => (
-          <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""} {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-            {item.label}
-          </Link>
-        ))}
+        {menu.map((item) => {
+          const isActive = item.key === active || Boolean(item.children?.some((c) => c.key === active));
+          if (!item.children?.length) {
+            return (
+              <Link key={item.key} href={item.href} className={isActive ? "is-active" : ""} {...newTabProps(item)}>
+                {item.label}
+              </Link>
+            );
+          }
+          // One level of links under this one: opens on hover and on keyboard focus.
+          return (
+            <div key={item.key} className="nav-drop">
+              <Link href={item.href} className={isActive ? "is-active" : ""} aria-haspopup="true" {...newTabProps(item)}>
+                {item.label}
+                <ChevronDown className="nav-caret" aria-hidden />
+              </Link>
+              <div className="nav-drop-panel">
+                {item.children.map((child) => (
+                  <Link key={child.key} href={child.href} className={child.key === active ? "is-active" : ""} {...newTabProps(child)}>
+                    {child.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="header-cta">
         <Pill href={link(s.ctaUrl)} label={s.ctaLabel} data={s} labelKey="ctaLabel" />
@@ -173,10 +198,18 @@ export default function PortfolioHeader({
         <div className="menu-panel">
           <nav className="menu-nav" aria-label="Mobile">
             {menu.map((item) => (
-              <Link key={item.key} href={item.href} className={item.key === active ? "is-active" : ""} onClick={() => setOpen(false)} {...(item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                <span>{item.label}</span>
-                <ArrowUpRight className="ic ic-sm" aria-hidden />
-              </Link>
+              <React.Fragment key={item.key}>
+                <Link href={item.href} className={item.key === active ? "is-active" : ""} onClick={() => setOpen(false)} {...newTabProps(item)}>
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="ic ic-sm" aria-hidden />
+                </Link>
+                {item.children?.map((child) => (
+                  <Link key={child.key} href={child.href} className={`menu-sub${child.key === active ? " is-active" : ""}`} onClick={() => setOpen(false)} {...newTabProps(child)}>
+                    <span>{child.label}</span>
+                    <ArrowUpRight className="ic ic-sm" aria-hidden />
+                  </Link>
+                ))}
+              </React.Fragment>
             ))}
           </nav>
           <div className="menu-cta">

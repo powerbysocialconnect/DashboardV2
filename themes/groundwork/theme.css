@@ -47,6 +47,18 @@
 [data-pc-theme="groundwork"] .pf .nav a{padding:8px 0;position:relative;white-space:nowrap}
 [data-pc-theme="groundwork"] .pf .nav a.is-active{color:var(--pc-text)}
 [data-pc-theme="groundwork"] .pf .nav a.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--label)}
+/* Dropdown: links the owner put under another link in Dashboard > Menus. */
+[data-pc-theme="groundwork"] .pf .nav-drop{position:relative;display:flex;align-items:center}
+[data-pc-theme="groundwork"] .pf .nav-drop>a{display:inline-flex;align-items:center;gap:5px}
+[data-pc-theme="groundwork"] .pf .nav-caret{width:14px;height:14px;transition:transform .18s ease}
+[data-pc-theme="groundwork"] .pf .nav-drop:hover .nav-caret,[data-pc-theme="groundwork"] .pf .nav-drop:focus-within .nav-caret{transform:rotate(180deg)}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel{position:absolute;top:100%;left:50%;z-index:30;min-width:200px;margin-top:10px;padding:8px;display:flex;flex-direction:column;gap:2px;background:var(--pc-bg);border:1px solid var(--pc-border);border-radius:calc(var(--pc-radius)*0.7);box-shadow:0 18px 40px -18px color-mix(in srgb,var(--pc-text) 35%,transparent);opacity:0;visibility:hidden;transform:translate(-50%,-4px);transition:opacity .16s ease,transform .16s ease,visibility .16s}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
+[data-pc-theme="groundwork"] .pf .nav-drop:hover .nav-drop-panel,[data-pc-theme="groundwork"] .pf .nav-drop:focus-within .nav-drop-panel{opacity:1;visibility:visible;transform:translate(-50%,0)}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel a{padding:11px 14px;border-radius:calc(var(--pc-radius)*0.45);font-weight:600}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel a:hover,[data-pc-theme="groundwork"] .pf .nav-drop-panel a:focus-visible{background:var(--pc-surface)}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel a.is-active::after{display:none}
+[data-pc-theme="groundwork"] .pf .nav-drop-panel a.is-active{background:var(--pc-surface)}
 [data-pc-theme="groundwork"] .pf .header-cta{justify-self:end;min-width:0;max-width:280px}
 [data-pc-theme="groundwork"] .pf .header-cta .pill{width:max-content;max-width:100%}
 /* Header button label: at most 2 lines, ends with an ellipsis, and never breaks inside a word. */
@@ -363,6 +375,7 @@
  [data-pc-theme="groundwork"] .pf .menu-nav a{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 12px;font:750 19px/1 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);border-bottom:1px solid var(--pc-border);border-radius:0}
  [data-pc-theme="groundwork"] .pf .menu-nav a.is-active{background:var(--pc-surface);border-radius:calc(var(--pc-radius)*0.6);border-bottom-color:transparent}
  [data-pc-theme="groundwork"] .pf .menu-nav a .ic{width:15px;height:15px}
+ [data-pc-theme="groundwork"] .pf .menu-nav a.menu-sub{min-height:46px;padding-left:30px;font-size:16px;font-weight:650;color:color-mix(in srgb,var(--pc-text) 78%,transparent)}
  [data-pc-theme="groundwork"] .pf .menu-cta{margin-top:20px}
  [data-pc-theme="groundwork"] .pf .menu-foot{margin-top:24px;padding-top:22px;border-top:1px solid var(--pc-border)}
  [data-pc-theme="groundwork"] .pf .menu-name{font:800 56px/.92 var(--pc-font-heading),system-ui,sans-serif;color:var(--pc-text);text-transform:uppercase;margin-top:12px;letter-spacing:-.02em}

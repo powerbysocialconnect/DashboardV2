@@ -62,7 +62,11 @@ export interface FollowedLink {
   /** Set for one of the theme's own pages, so the caller can check the plan and the published pages. */
   themeKey?: MenuKey;
   openInNewTab: boolean;
+  /** Links the owner put under this one in Dashboard > Menus (one level, shown as a dropdown). */
+  children: FollowedLink[];
 }
+
+type MenuPage = { title?: string; slug?: string; href?: string; openInNewTab?: boolean; auto?: boolean; children?: MenuPage[] };
 
 /**
  * The header links as the owner set them in Dashboard > Menus, in that order.
@@ -74,31 +78,45 @@ export interface FollowedLink {
  * was changed from the theme default; that editor name wins then, so both places keep working.
  */
 export function followMenuLinks(
-  headerPages: ReadonlyArray<{ title?: string; slug?: string; href?: string; openInNewTab?: boolean; auto?: boolean }> | undefined,
+  headerPages: ReadonlyArray<MenuPage> | undefined,
   editorLabels: Partial<Record<MenuKey, string>>,
   themeDefaults: Partial<Record<MenuKey, string>>
 ): FollowedLink[] | null {
-  const pages = (headerPages ?? []).filter((p) => String(p?.href ?? "").trim() && String(p?.title ?? "").trim());
+  const usable = (list: ReadonlyArray<MenuPage> | undefined) =>
+    (list ?? []).filter((p) => String(p?.href ?? "").trim() && String(p?.title ?? "").trim());
+  const pages = usable(headerPages);
   if (!pages.some((p) => !p.auto)) return null;
   const seen = new Set<string>();
-  const out: FollowedLink[] = [];
-  pages.forEach((p, i) => {
+  const toLink = (p: MenuPage, id: string, withChildren: boolean): FollowedLink | null => {
     const raw = String(p.href).trim();
     const external = /^(https?:|mailto:|tel:)/i.test(raw);
     const path = external ? raw : "/" + raw.split(/[?#]/)[0].replace(/^\/+/, "").replace(/\/+$/, "");
     const themeKey = external ? undefined : THEME_PATHS[path === "/" ? "/" : path];
     const dedupe = themeKey ?? raw;
-    if (seen.has(dedupe)) return;
+    if (seen.has(dedupe)) return null;
     seen.add(dedupe);
     const editorLabel = themeKey ? String(editorLabels[themeKey] ?? "").trim() : "";
     const changed = Boolean(themeKey && editorLabel && editorLabel !== themeDefaults[themeKey]);
-    out.push({
-      key: themeKey ?? (external ? `menu:${i}` : `owner:${path.slice(1)}`),
+    const children: FollowedLink[] = [];
+    if (withChildren) {
+      usable(p.children).forEach((c, j) => {
+        const child = toLink(c, `${id}.${j}`, false);
+        if (child) children.push(child);
+      });
+    }
+    return {
+      key: themeKey ?? (external ? `menu:${id}` : `owner:${path.slice(1)}`),
       label: changed ? editorLabel : String(p.title).trim(),
       href: themeKey ? "" : raw,
       themeKey,
       openInNewTab: Boolean(p.openInNewTab),
-    });
+      children,
+    };
+  };
+  const out: FollowedLink[] = [];
+  pages.forEach((p, i) => {
+    const link = toLink(p, String(i), true);
+    if (link) out.push(link);
   });
   return out;
 }

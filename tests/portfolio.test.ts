@@ -435,6 +435,34 @@ test("Portfolio header follows the saved Menus list, and falls back when the own
   assert.equal(followMenuLinks([...saved, { title: "Work again", slug: "work", href: "/work/" }], labels, defaults)!.length, 5);
 });
 
+test("Groundwork header keeps links put under another link as a dropdown", async () => {
+  const { followMenuLinks } = await import("@/themes/groundwork/menu");
+  const defaults = { home: "Home", about: "About", services: "Services", work: "Work", contact: "Contact" } as const;
+  const saved = [
+    { title: "About", slug: "about", href: "/about" },
+    {
+      title: "Work",
+      slug: "work",
+      href: "/work",
+      children: [
+        { title: "Contact", slug: "contact", href: "/contact" },
+        { title: "Prices", slug: "prices", href: "/prices", openInNewTab: true },
+        { title: "", slug: "empty", href: "/empty" },
+      ],
+    },
+    { title: "Contact again", slug: "contact", href: "/contact" },
+  ];
+  const out = followMenuLinks(saved, defaults, defaults)!;
+  assert.deepEqual(out.map((l) => l.label), ["About", "Work"], "a link already shown in a dropdown is not repeated");
+  assert.deepEqual(out[0].children, []);
+  assert.deepEqual(out[1].children.map((c) => [c.key, c.label, c.themeKey ?? null]), [
+    ["contact", "Contact", "contact"],
+    ["owner:prices", "Prices", null],
+  ]);
+  assert.equal(out[1].children[1].openInNewTab, true);
+  assert.deepEqual(out[1].children[0].children, [], "only one level of dropdown");
+});
+
 test("withWorkLink marks the Work link it adds as the platform's, not the owner's", () => {
   const added = withWorkLink([], true, "Work");
   assert.equal(added[0].auto, true);

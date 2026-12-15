@@ -52,3 +52,39 @@ test("portfolio: a sample client or review with one small field changed is still
   assert.equal(live.clients.items.length, 0);
   assert.equal(live.reviews.items.length, 0);
 });
+
+import { planStarterPages } from "@/lib/themes/starterPages";
+import { pageAvailable, type MenuKey } from "@/themes/portfolio/menu";
+
+const MENU: MenuKey[] = ["home", "about", "services", "work", "contact"];
+function freshMenu(isEntry: boolean) {
+  // Entry has 3 pages, one of them Home, so two starter pages fit; Premium has no limit.
+  const made = planStarterPages(theme.starterPages ?? [], [], { name: "Maya Okoye Studio", contact_email: "" }, isEntry ? 2 : null, Boolean(theme.publishStarterPages));
+  const published = new Set(made.filter((p) => !p.draft).map((p) => p.slug));
+  return { made, menu: MENU.filter((key) => pageAvailable(key, { isEntry, isPreview: false, published })) };
+}
+
+test("portfolio: a fresh Entry site is published with Home, Work and Contact only", () => {
+  const { made, menu } = freshMenu(true);
+  assert.deepEqual(made.map((p) => p.slug), ["work", "contact"]);
+  assert.ok(made.every((p) => !p.draft));
+  assert.deepEqual(menu, ["home", "work", "contact"]);
+});
+
+test("portfolio: a fresh Premium site is published with all five menu pages", () => {
+  const { made, menu } = freshMenu(false);
+  assert.deepEqual(made.map((p) => p.slug).sort(), ["about", "contact", "services", "work"]);
+  assert.ok(made.every((p) => !p.draft));
+  assert.deepEqual(menu, MENU);
+});
+
+test("portfolio: a draft or missing page is never in the menu", () => {
+  const published = new Set(["work"]);
+  const menu = MENU.filter((key) => pageAvailable(key, { isEntry: false, isPreview: false, published }));
+  assert.deepEqual(menu, ["home", "work"]);
+});
+
+test("portfolio: other themes keep their starter pages as drafts", () => {
+  const made = planStarterPages(["About", "Contact", "Work"], [], { name: "Shop", contact_email: "" }, null, false);
+  assert.ok(made.every((p) => p.draft));
+});

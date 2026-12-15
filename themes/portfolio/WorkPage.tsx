@@ -9,7 +9,7 @@ import type { PortfolioProject } from "./projects";
 import { usePortfolio } from "./usePortfolio";
 
 export default function WorkPage() {
-  const { content, projects, isEntry, projectLink } = usePortfolio();
+  const { content, projects, projectPages, projectLink } = usePortfolio();
   const s = content.work_page;
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<PortfolioProject | null>(null);
@@ -50,16 +50,16 @@ export default function WorkPage() {
                     <h3>{project.title}</h3>
                     <p>{project.category}</p>
                   </div>
-                  {isEntry ? null : (
+                  {projectPages ? (
                     <span className="round-link">
                       <ArrowUpRight className="ic ic-sm" aria-hidden />
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </>
             );
-            // Entry Website has no project pages: the card opens the pictures in a lightbox.
-            return isEntry ? (
+            // Without project pages the card opens the pictures in a lightbox.
+            return !projectPages ? (
               <button
                 key={project.slug}
                 type="button"

@@ -43,7 +43,7 @@ function Site({ children }: { children?: React.ReactNode }) {
   const asked = (isPreview ? search?.get("pf") : params?.project ? "project" : params?.slug) as PageKey | undefined;
   const known = asked && PAGES.includes(asked) ? asked : null;
   // A plan's missing pages fall back to the page's own content.
-  const offered = known === "project" ? !isEntry : known !== null && (!isEntry || hasPage(known));
+  const offered = known === "project" ? Boolean(isPreview) && !isEntry : known !== null && (!isEntry || hasPage(known));
   const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";
 
   return (

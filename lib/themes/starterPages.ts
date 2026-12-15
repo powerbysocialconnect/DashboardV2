@@ -37,6 +37,8 @@ interface StarterCopy {
   contactForm?: boolean;
   /** Created unpublished: the owner fills it in and publishes it (its link stays hidden till then). */
   draft?: boolean;
+  /** Wording that is fine to show shoppers as is. Used, and the page published, when a theme asks for it. */
+  liveBody?: (store: { name: string; email: string; description: string }) => string[];
 }
 
 // Offer pages are drafts: shoppers never see this note, and no offer is implied until the owner
@@ -89,22 +91,26 @@ const STARTER_COPY: Record<string, StarterCopy> = {
   About: {
     slug: "about",
     body: ({ name }) => [`Tell customers about ${name} here: who you are and what you sell. Then publish this page.`],
+    liveBody: ({ name, description }) => [description || `Welcome to ${name}.`],
     draft: true,
   },
   Contact: {
     slug: "contact",
     body: () => ["Use the form to send us a message."],
+    liveBody: () => ["Use the form to send us a message."],
     contactForm: true,
     draft: true,
   },
   Work: {
     slug: "work",
     body: ({ name }) => [`Show the projects ${name} has delivered here. Then publish this page.`],
+    liveBody: ({ name }) => [`Projects by ${name}.`],
     draft: true,
   },
   Services: {
     slug: "services",
     body: () => ["Describe your services here, then publish this page."],
+    liveBody: ({ name }) => [`Services from ${name}.`],
     draft: true,
   },
   "Shipping & Returns": {
@@ -151,14 +157,16 @@ export interface StarterPageDraft {
 }
 
 /** The starter page for one sample label, or null when no starter text exists for it. */
-export function starterPageDraft(label: string, store: StarterStore): StarterPageDraft | null {
+export function starterPageDraft(label: string, store: StarterStore, publish = false): StarterPageDraft | null {
   const copy = STARTER_COPY[label];
   if (!copy) return null;
   const name = (store.name ?? "").trim() || "our store";
   const email = (store.contact_email ?? "").trim();
   const description = (store.description ?? "").trim();
-  const content = copy.body({ name, email, description }).filter(Boolean).join("\n");
-  return { title: label, slug: copy.slug, content, ...(copy.contactForm ? { contactForm: { email } } : {}), ...(copy.draft ? { draft: true } : {}) };
+  const live = publish && Boolean(copy.liveBody);
+  const content = (live ? copy.liveBody! : copy.body)({ name, email, description }).filter(Boolean).join("\n");
+  const draft = copy.draft && !live;
+  return { title: label, slug: copy.slug, content, ...(copy.contactForm ? { contactForm: { email } } : {}), ...(draft ? { draft: true } : {}) };
 }
 
 /**
@@ -169,7 +177,8 @@ export function planStarterPages(
   labels: readonly string[],
   existing: StorePageRef[],
   store: StarterStore,
-  room: number | null = null
+  room: number | null = null,
+  publish = false
 ): StarterPageDraft[] {
   const taken = new Set(existing.map((p) => (p.slug ?? "").toLowerCase()));
   const known = [...existing];
@@ -177,7 +186,7 @@ export function planStarterPages(
   for (const label of labels) {
     if (room !== null && out.length >= room) break;
     if (findStorePageFor(label, known)) continue;
-    const draft = starterPageDraft(label, store);
+    const draft = starterPageDraft(label, store, publish);
     if (!draft || taken.has(draft.slug)) continue;
     out.push(draft);
     taken.add(draft.slug);
@@ -221,7 +230,7 @@ export async function ensureThemeStarterPages(
   admin: SupabaseClient,
   storeId: string,
   labels: readonly string[] | undefined,
-  opts: { unlimitedPlansOnly?: boolean } = {}
+  opts: { unlimitedPlansOnly?: boolean; publish?: boolean } = {}
 ): Promise<{ created: string[]; error?: string }> {
   if (!labels || labels.length === 0) return { created: [] };
   try {
@@ -234,7 +243,7 @@ export async function ensureThemeStarterPages(
     const limit = checkPageLimit(store.current_plan_name, existing.length);
     if (opts.unlimitedPlansOnly && limit.maxPages !== null) return { created: [] };
     const room = limit.maxPages === null ? null : Math.max(0, limit.maxPages - limit.currentTotal);
-    const drafts = planStarterPages(labels, existing, store, room);
+    const drafts = planStarterPages(labels, existing, store, room, Boolean(opts.publish));
     if (drafts.length === 0) return { created: [] };
     const firstOrder = existing.reduce((max, p) => Math.max(max, Number(p.footer_order) || 0), 0) + 1;
     const rows = drafts.map((draft, i) => ({

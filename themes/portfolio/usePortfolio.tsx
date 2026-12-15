@@ -5,9 +5,10 @@ import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFra
 import { getPlan } from "@/lib/billing/plans";
 import type { Content } from "./content";
 import { useProjects, type PortfolioProject } from "./projects";
+import { pageAvailable, type MenuKey } from "./menu";
 
 export type PageKey = "home" | "about" | "services" | "work" | "project" | "contact";
-export type MenuKey = Exclude<PageKey, "project">;
+export type { MenuKey };
 
 export const PAGE_PATHS: Record<MenuKey, string> = {
   home: "/",
@@ -16,7 +17,6 @@ export const PAGE_PATHS: Record<MenuKey, string> = {
   work: "/work",
   contact: "/contact",
 };
-const ENTRY_PAGES: MenuKey[] = ["home", "work", "contact"];
 
 const ContentContext = createContext<Content>({});
 export const ContentProvider = ContentContext.Provider;
@@ -32,10 +32,7 @@ export function usePortfolio() {
   const isEntry = Boolean(isSiteMode) && maxPages !== null && maxPages <= 3;
 
   const published = new Set([...headerPages, ...footerPages].map((p) => String(p.slug || "")));
-  const hasPage = (key: MenuKey) => {
-    if (isEntry && !ENTRY_PAGES.includes(key)) return false;
-    return key === "home" || Boolean(isPreview) || published.has(key);
-  };
+  const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published });
 
   /** Store link for an owner's address; "" when it points at a page this site does not have. */
   const link = (raw: unknown): string => {
@@ -47,9 +44,12 @@ export function usePortfolio() {
     return storeLink(value);
   };
 
-  /** Entry has no project pages: its cards jump to the project on the Work page. */
+  // TODO(kai/portfolio-projects): once the /work/<project> route is wired and Sage has passed it, set this
+  // to `!isEntry` so Premium and above open real project pages. Until then no live card links to a route
+  // that does not exist: cards open the picture viewer on the Work page. The preview keeps the demo's pages.
+  const projectPages = Boolean(isPreview) && !isEntry;
   const projectLink = (project: PortfolioProject) =>
-    isEntry ? storeLink(`/work#${project.slug}`) : storeLink(`/work/${project.slug}`);
+    projectPages ? storeLink(`/work/${project.slug}`) : storeLink(`/work#${project.slug}`);
 
-  return { content, store, isPreview: Boolean(isPreview), isEntry, projects, hasPage, link, projectLink };
+  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, projects, hasPage, link, projectLink };
 }

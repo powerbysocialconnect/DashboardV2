@@ -75,7 +75,6 @@ export function latestPostsSpans(count: number): Array<2 | 3 | 6> {
   return spans;
 }
 
-export const LATEST_POSTS_NOTE_PLAN = "Your plan does not include the blog, so this section is hidden on your website.";
 export const LATEST_POSTS_NOTE_EMPTY =
   "You have no published posts yet, so this section is hidden on your website. These are sample posts.";
 export const LATEST_POSTS_NOTE_NONE_CHOSEN =
@@ -123,8 +122,10 @@ export function latestPostsView(opts: {
     real = byNewest(opts.posts).slice(0, count);
   }
 
-  if (!opts.isPreview) return { show: allowed && real.length > 0, posts: real, note: null };
-  if (!allowed) return { show: true, posts: real.length ? real : sampleSummaries("website", opts.themeCode).slice(0, count), note: LATEST_POSTS_NOTE_PLAN };
+  if (!allowed) return { show: false, posts: [], note: null };
+  if (!opts.isPreview) return { show: real.length > 0, posts: real, note: null };
+  // A plan without the blog never draws the section, in the editor preview too.
+  if (!allowed) return { show: false, posts: [], note: null };
   if (opts.posts.length === 0) return { show: true, posts: sampleSummaries("website", opts.themeCode).slice(0, count), note: LATEST_POSTS_NOTE_EMPTY };
   return { show: true, posts: real, note };
 }

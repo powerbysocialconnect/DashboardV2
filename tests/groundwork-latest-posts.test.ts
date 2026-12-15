@@ -7,7 +7,6 @@ import { isPortfolioSection } from "@/themes/groundwork/sections";
 import { loadLatestPosts, type PostSummary } from "@/lib/blog/loadPosts";
 import {
   LATEST_POSTS_NOTE_EMPTY,
-  LATEST_POSTS_NOTE_PLAN,
   LATEST_POSTS_NOTE_NONE_CHOSEN,
   latestPostCount,
   latestPostsAllowed,
@@ -138,7 +137,7 @@ test("live website: newest first, limited by the setting, hidden without a blog 
   assert.equal(none.note, null);
 });
 
-test("editor preview: always listed, with sample posts and a note when there is nothing real to show", () => {
+test("editor preview: with sample posts and a note when there is nothing real to show", () => {
   const empty = latestPostsView({ posts: [], setting: "3", planName: undefined, isPreview: true });
   assert.equal(empty.show, true);
   assert.equal(empty.posts.length, 3);
@@ -146,8 +145,14 @@ test("editor preview: always listed, with sample posts and a note when there is 
   assert.equal(empty.note, LATEST_POSTS_NOTE_EMPTY);
 
   const noPlan = latestPostsView({ posts: real, setting: "3", planName: "starter-site", isPreview: true });
-  assert.equal(noPlan.show, true);
-  assert.equal(noPlan.note, LATEST_POSTS_NOTE_PLAN);
+  // A website plan without the blog (Entry, Growth) never draws it, not even in the editor preview.
+  assert.equal(noPlan.show, false);
+  assert.equal(noPlan.posts.length, 0);
+  for (const plan of ["starter-site", "basic-site", "growth-site", "premium-site"]) {
+    assert.equal(latestPostsView({ posts: real, setting: 3, planName: plan, isPreview: false }).show, false, plan);
+    assert.equal(latestPostsView({ posts: real, setting: 3, planName: plan, isPreview: true }).show, false, plan);
+    assert.equal(latestPostsView({ posts: real, setting: 3, order: "chosen", chosen: [real[0].id], planName: plan, isPreview: false }).show, false, plan);
+  }
 
   const fine = latestPostsView({ posts: real, setting: "3", planName: "website-blog", isPreview: true });
   assert.equal(fine.note, null);

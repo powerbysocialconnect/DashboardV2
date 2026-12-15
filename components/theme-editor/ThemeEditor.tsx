@@ -90,6 +90,7 @@ import { EDITOR_MESSAGE_TYPES, previewSourceState } from "@/lib/themes/editorPre
 import { buildEditorDraftMessage } from "@/lib/themes/previewDraft";
 import type { ThemeAccess } from "@/lib/billing/plans";
 import { isThemeShownForPlan } from "@/lib/billing/plans";
+import { planHasBlog } from "@/lib/blog/plan";
 import { editorThemeAccess } from "@/lib/billing/themePlanRequirements";
 import { isButtonToken } from "@/lib/themes/buttonColours";
 import { PROJECTS_OPENED_EVENT } from "@/lib/theme-editor/manageProjects";
@@ -515,10 +516,12 @@ export function ThemeEditor({
     () =>
       orderedSections.filter(
         (s) =>
-          (s.zone ?? inferSectionZone(s)) !== "page" ||
-          (s.pages ?? ["home"]).includes(editorPage)
+          // Latest posts is a blog part: not listed on a plan without the blog.
+          !(mode === "merchant" && s.id === "latest_posts" && !planHasBlog(planSlug)) &&
+          ((s.zone ?? inferSectionZone(s)) !== "page" ||
+            (s.pages ?? ["home"]).includes(editorPage))
       ),
-    [orderedSections, editorPage]
+    [orderedSections, editorPage, planSlug, mode]
   );
 
   // A website plan (no products) or a website-only theme is a website, so the editor says "website".

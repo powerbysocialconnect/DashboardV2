@@ -1,10 +1,34 @@
-import type { ThemeDefinition, ThemeSectionDefinition } from "./types";
+import type { EditorPageType, ThemeDefinition, ThemeSectionDefinition } from "./types";
 
 const PINNED_TOP_TYPES = new Set(["announcement_bar", "header"]);
 const PINNED_BOTTOM_TYPES = new Set(["footer"]);
 
-export function isSectionReorderable(section: Pick<ThemeSectionDefinition, "type">): boolean {
+export function isSectionReorderable(
+  section: Pick<ThemeSectionDefinition, "type" | "reorderable">
+): boolean {
+  if (section.reorderable === false) return false;
   return !PINNED_TOP_TYPES.has(section.type) && !PINNED_BOTTOM_TYPES.has(section.type);
+}
+
+/** Filters a section's fields (and repeater itemFields) to those shown on `page`. */
+export function filterSectionFieldsForPage(
+  section: ThemeSectionDefinition,
+  page: EditorPageType
+): ThemeSectionDefinition {
+  const hasScoped = section.fields.some(
+    (f) => f.pages || f.itemFields?.some((sub) => sub.pages)
+  );
+  if (!hasScoped) return section;
+  return {
+    ...section,
+    fields: section.fields
+      .filter((f) => !f.pages || f.pages.includes(page))
+      .map((f) =>
+        f.itemFields
+          ? { ...f, itemFields: f.itemFields.filter((sub) => !sub.pages || sub.pages.includes(page)) }
+          : f
+      ),
+  };
 }
 
 /**

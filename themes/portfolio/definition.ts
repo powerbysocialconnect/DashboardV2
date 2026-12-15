@@ -1,4 +1,4 @@
-import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition } from "@/lib/themes/types";
+import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
 
 /**
@@ -23,7 +23,7 @@ const list = (key: string, label: string, itemFields: ThemeFieldDefinition[], de
 /** The editor's page tabs: which page each part lives on. Parts not listed here sit on Home. */
 const PAGES: Record<string, EditorPageType[]> = {
   services: ["home", "services"],
-  cta: ["home", "about", "services", "work", "contact"],
+  cta: ["home", "about", "services", "work"],
   about_page: ["about"],
   skills: ["about"],
   experience: ["about"],
@@ -35,7 +35,13 @@ const PAGES: Record<string, EditorPageType[]> = {
   contact_page: ["contact"],
 };
 
-const section = (id: string, label: string, fields: ThemeFieldDefinition[], toggle = false) => ({
+const section = (
+  id: string,
+  label: string,
+  fields: ThemeFieldDefinition[],
+  toggle = false,
+  extra: Partial<ThemeSectionDefinition> = {}
+) => ({
   id,
   pages: PAGES[id] ?? (["home"] as EditorPageType[]),
   type: id === "header" || id === "footer" ? id : `portfolio_${id}`,
@@ -43,6 +49,7 @@ const section = (id: string, label: string, fields: ThemeFieldDefinition[], togg
   supportsToggle: toggle,
   defaultEnabled: true,
   fields,
+  ...extra,
 });
 
 export const theme: ThemeDefinition = {
@@ -170,12 +177,17 @@ export const theme: ThemeDefinition = {
       text("buttonLabel", "Button", "See all work", { buttonColour: true }),
     ], true),
     section("services", "Services (home and Services page)", [
-      text("eyebrow", "Home label", "Services"),
-      text("title", "Home heading", "Ways to work together."),
+      text("eyebrow", "Home label", "Services", { pages: ["home"] }),
+      text("title", "Home heading", "Ways to work together.", { pages: ["home"] }),
       list(
         "items",
         "Services",
-        [text("title", "Name", ""), area("text", "Short text (home)", ""), area("detail", "Text (Services page)", ""), text("tags", "Includes", "")],
+        [
+          text("title", "Name", ""),
+          area("text", "Short text (home)", "", { pages: ["home"] }),
+          area("detail", "Text (Services page)", "", { pages: ["services"] }),
+          text("tags", "Includes", ""),
+        ],
         [
           { title: "Brand identity", text: "A visual identity you can use day to day, from the logo to the smallest detail.", detail: "Find the look and feel your brand can grow into.", tags: "Logo suite · Type and colour · Guidelines" },
           { title: "Packaging design", text: "Packaging that’s easy to spot, understand and pick up.", detail: "Take a product from idea to shelf with a practical system for every variety.", tags: "Packaging concept · Design system · Print artwork" },
@@ -216,13 +228,6 @@ export const theme: ThemeDefinition = {
         ],
         4
       ),
-    ], true),
-    section("cta", "Contact box", [
-      text("eyebrow", "Label", "Contact"),
-      text("title", "Heading, first line", "Let’s make"),
-      text("titleAccent", "Heading, second line", "something good."),
-      text("buttonLabel", "Button", "Start a project", { buttonColour: true }),
-      url("buttonUrl", "Button link", "/contact"),
     ], true),
     section("about_page", "About page", [
       text("eyebrow", "Label", "About"),
@@ -320,7 +325,14 @@ export const theme: ThemeDefinition = {
       text("galleryTitle", "Gallery heading", "The details."),
       text("nextLabel", "Next project label", "Next project"),
       text("nextButton", "Next project button", "View project", { buttonColour: true }),
-    ]),
+    ], false, { reorderable: false, previewPage: "project" }),
+    section("cta", "Contact box", [
+      text("eyebrow", "Label", "Contact"),
+      text("title", "Heading, first line", "Let’s make"),
+      text("titleAccent", "Heading, second line", "something good."),
+      text("buttonLabel", "Button", "Start a project", { buttonColour: true }),
+      url("buttonUrl", "Button link", "/contact"),
+    ], true),
     section("contact_page", "Contact page", [
       text("eyebrow", "Label", "Contact"),
       text("title", "Heading, first line", "Let’s talk."),

@@ -81,6 +81,7 @@ import type { EditorPageType, ThemeDefinition, ResolvedThemeConfig } from "@/lib
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import {
+  filterSectionFieldsForPage,
   isSectionReorderable,
   normalizeSectionOrder,
   orderThemeSections,
@@ -570,6 +571,11 @@ export function ThemeEditor({
     void loadOwnerPages();
   }, [layout, loadOwnerPages]);
 
+  const selectedPreviewPage = useMemo(() => {
+    if (!selectedSectionId) return null;
+    return orderedSections.find((s) => s.id === selectedSectionId)?.previewPage ?? null;
+  }, [orderedSections, selectedSectionId]);
+
   const computedPreviewUrl = useMemo(() => {
     try {
       const params = new URLSearchParams();
@@ -583,6 +589,8 @@ export function ThemeEditor({
         params.set("page", "page");
         params.set("pageSlug", activeOwnerPage.slug);
         if (previewNonce > 0) params.set("v", String(previewNonce));
+      } else if (selectedPreviewPage) {
+        params.set(themeDef?.websiteOnly ? "pf" : "page", selectedPreviewPage);
       } else if (editorPage !== "home") params.set(themeDef?.websiteOnly ? "pf" : "page", editorPage);
       const qs = params.toString();
       return qs
@@ -591,7 +599,7 @@ export function ThemeEditor({
     } catch {
       return `/theme-preview/${encodeURIComponent(themeCode)}`;
     }
-  }, [themeCode, themeDef, subdomain, editorPage, activeOwnerPage, previewNonce]);
+  }, [themeCode, themeDef, subdomain, editorPage, selectedPreviewPage, activeOwnerPage, previewNonce]);
 
   const draftMessage = useMemo(() => {
     const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(themeDef, tokens, sections);
@@ -1397,8 +1405,8 @@ export function ThemeEditor({
                   </div>
                 </div>
                 <NewsletterAwareSectionFieldGroup
-                  key={activeSection.id}
-                  section={activeSection}
+                  key={`${activeSection.id}:${editorPage}`}
+                  section={filterSectionFieldsForPage(activeSection, editorPage)}
                   values={sections[activeSection.id] || {}}
                   categories={categories}
                   categoriesLoaded={categoriesLoaded}

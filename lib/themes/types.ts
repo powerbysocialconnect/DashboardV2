@@ -76,6 +76,8 @@ export interface ThemeFieldDefinition {
   group?: FieldGroup;
   /** Conditional visibility: hides field when condition is not met */
   visibleWhen?: FieldVisibilityCondition;
+  /** Restrict which editor page tabs show this field (e.g., ["home"] for Home-only fields in a shared section). */
+  pages?: EditorPageType[];
   /** Marks default sample content so UI can show "Sample: replace with your own" */
   isSample?: boolean;
   /** Optional one-click replacement action for sample content */
@@ -156,6 +158,10 @@ export interface ThemeSectionDefinition {
   supportsToggle?: boolean;
   /** Default enabled state when no stored value exists. Defaults to true. */
   defaultEnabled?: boolean;
+  /** Whether the owner can move this part up or down in the list. Defaults to true for body parts. */
+  reorderable?: boolean;
+  /** Override the preview page query parameter when this part is open (e.g., "project"). */
+  previewPage?: string;
 }
 
 // ─── Full theme definition ──────────────────────────────────────────────────

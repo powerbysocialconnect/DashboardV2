@@ -19,7 +19,7 @@ export function TitleEditor({ part, onChange }: PartEditorProps) {
       <Field label="Second line (optional)" htmlFor={`${pid}-ts`} hint="A softer line under the title.">
         <input id={`${pid}-ts`} className={ui.input} value={part.title_subtitle || ""} maxLength={TITLE_MAX_CHARS} placeholder="A short line of text" onChange={(e) => set({ title_subtitle: e.target.value })} />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <ChoiceRow<TitleSize>
           legend="Size"
           value={t.size}

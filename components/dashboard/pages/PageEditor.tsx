@@ -289,7 +289,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
             {published ? "Live" : "Hidden"}
           </span>
         </div>
-        <div className="flex w-full flex-nowrap items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto max-sm:[&>button]:px-3">
           <div className="inline-flex shrink-0 rounded-lg border border-[#E5E0DA] bg-white p-0.5" role="group" aria-label="Edit or preview">
             <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium sm:px-3 ${mode === "edit" ? "bg-[#141312] text-white" : ""}`}>
               <Pencil className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> Edit

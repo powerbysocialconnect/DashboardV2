@@ -22,7 +22,7 @@ export function ButtonEditor({ part, onChange, storeId }: PartEditorProps) {
       <Field label="Short text (optional)" htmlFor={`${pid}-d`}>
         <input id={`${pid}-d`} className={ui.input} value={part.cta_description || ""} onChange={(e) => onChange({ ...part, cta_description: e.target.value })} />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Button words" htmlFor={`${pid}-bl`}>
           <input id={`${pid}-bl`} className={ui.input} value={part.cta_button_text || ""} placeholder="Shop now" onChange={(e) => onChange({ ...part, cta_button_text: e.target.value })} />
         </Field>
@@ -31,7 +31,7 @@ export function ButtonEditor({ part, onChange, storeId }: PartEditorProps) {
         </Field>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <ChoiceRow<ButtonStyle>
           legend="Look"
           value={style.style}
@@ -45,7 +45,7 @@ export function ButtonEditor({ part, onChange, storeId }: PartEditorProps) {
           onPick={(v) => set({ cta_button_shape: v })}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <ChoiceRow<ButtonSize>
           legend="Size"
           value={style.size}

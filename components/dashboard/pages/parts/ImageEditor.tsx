@@ -36,7 +36,7 @@ export function ImageEditor({ part, onChange, storeId }: PartEditorProps) {
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Button words (optional)" htmlFor={`${pid}-bl`}>
           <input id={`${pid}-bl`} className={ui.input} value={part.ctaLabel || ""} placeholder="Shop now" onChange={(e) => onChange({ ...part, ctaLabel: e.target.value })} />
         </Field>

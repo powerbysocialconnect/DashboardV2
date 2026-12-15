@@ -82,7 +82,7 @@ export default function Lightbox({
         <button type="button" className="lb-btn lb-close" onClick={onClose} aria-label={labels.close}>
           <X className="ic" aria-hidden />
         </button>
-        {current ? <img className="lb-img" src={current.src} alt={current.alt} /> : null}
+        {current?.src ? <img className="lb-img" src={current.src} alt={current.alt} /> : null}
         <div className="lb-bar">
           <div>
             <p className="lb-title">{title}</p>

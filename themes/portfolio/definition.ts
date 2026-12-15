@@ -133,7 +133,7 @@ export const theme: ThemeDefinition = {
         ],
         [
           { name: "northkind", icon: "mountain", capitals: false },
-          { name: "FIELD NOTES", icon: "book", capitals: true },
+          { name: "FIELDLINE", icon: "book", capitals: true },
           { name: "low tide", icon: "waves", capitals: false },
           { name: "SUNDOWN", icon: "sunset", capitals: true },
         ],
@@ -198,7 +198,7 @@ export const theme: ThemeDefinition = {
         [area("quote", "Quote", ""), text("by", "Who said it", "")],
         [
           { quote: "“Nina took a rough idea and made it feel like a real brand.”", by: "Founder, Low Tide" },
-          { quote: "“Every decision made the work easier for us to use.”", by: "Editor, Field Notes Press" },
+          { quote: "“Every decision made the work easier for us to use.”", by: "Editor, Fieldline Press" },
         ],
         4
       ),

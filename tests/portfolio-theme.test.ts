@@ -5,7 +5,7 @@ import { isPortfolioSection } from "@/themes/portfolio/sections";
 import { theme } from "@/themes/portfolio/definition";
 
 const store = { name: "Maya Okoye Studio", contact_email: "maya@example.com" };
-const SAMPLE_WORDS = ["Nina", "Calder", "Leeds", "northkind", "FIELD NOTES", "low tide", "SUNDOWN", "0113", "8 years", "Founder, Low Tide"];
+const SAMPLE_WORDS = ["Nina", "Calder", "Leeds", "northkind", "FIELDLINE", "low tide", "SUNDOWN", "0113", "8 years", "Founder, Low Tide"];
 
 test("portfolio: the demo and editor preview keep the sample designer's words", () => {
   const demo = JSON.stringify(resolveContent(undefined, { isPreview: true, store }));
@@ -104,7 +104,7 @@ test("portfolio: a website theme renders no cart drawer, search panel or store m
   assert.match(frame, /!noShopOverlays && \(SearchPanelComponent/);
   assert.match(frame, /!\(themeDef\?\.websiteOnly && \(isSiteMode \|\| isPreview\)\) \? <NavSidebar \/> : null/);
 });
-import { fromSummary } from "@/themes/portfolio/projects";
+import { fromSummary, pickProjects, SAMPLE_PROJECTS } from "@/themes/portfolio/projects";
 import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
 
@@ -162,4 +162,15 @@ test("portfolio: with no projects yet every site shows the samples, which open i
   const hook = readFileSync("themes/portfolio/usePortfolio.tsx", "utf8");
   assert.match(hook, /isSample \|\| Boolean\(isPreview\)/);
   assert.match(readFileSync("themes/portfolio/projects.ts", "utf8"), /isSample: true/);
+});
+
+test("portfolio: any real project, even without a cover, replaces the samples", () => {
+  const noCover = { id: "1", title: "Harbour", slug: "harbour", category: "", subtitle: "", coverUrl: "", gallery: [] };
+  const mixed = pickProjects([noCover]);
+  assert.equal(mixed.isSample, false);
+  assert.deepEqual(mixed.projects.map((p) => p.slug), ["harbour"]);
+  assert.equal(mixed.projects[0].listImage.src, "");
+  const none = pickProjects([]);
+  assert.equal(none.isSample, true);
+  assert.equal(none.projects, SAMPLE_PROJECTS);
 });

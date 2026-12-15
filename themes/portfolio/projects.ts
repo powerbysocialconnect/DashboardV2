@@ -60,7 +60,7 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
       picture("lowtide-g4", "Two cans"),
     ],
   },
-  sample("field-notes-press", "fieldnotes", "Field Notes Press", "Editorial"),
+  sample("fieldline-press", "fieldline", "Fieldline Press", "Editorial"),
   sample("sundown-coffee", "sundown", "Sundown Coffee", "Brand identity"),
   sample("soft-circuit", "softcircuit", "Soft Circuit", "Art direction"),
 ];
@@ -84,10 +84,13 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
   };
 }
 
-/** The owner's projects; until they add one, every site shows the sample projects so there is something to edit. */
+/** The owner's projects. Once there is any real visible project, only theirs show, even without a cover (a plain tile stands in). The sample projects show only when there are none. */
+export function pickProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
+  return real.length > 0
+    ? { projects: real.map(fromSummary), isSample: false }
+    : { projects: SAMPLE_PROJECTS, isSample: true };
+}
+
 export function useProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
-  return useMemo(() => {
-    const owned = real.filter((p) => p.coverUrl).map(fromSummary);
-    return owned.length > 0 ? { projects: owned, isSample: false } : { projects: SAMPLE_PROJECTS, isSample: true };
-  }, [real]);
+  return useMemo(() => pickProjects(real), [real]);
 }

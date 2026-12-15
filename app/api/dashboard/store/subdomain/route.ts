@@ -5,6 +5,7 @@ import {
   validateSubdomain,
   isSubdomainTaken,
 } from "@/lib/stores/subdomain";
+import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
 /**
  * Merchant endpoint for updating their own store's subdomain.
@@ -28,13 +29,10 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: validationError }, { status: 400 });
     }
 
-    // Resolve the merchant's store
+    // Resolve the merchant's store (or the client store an admin is editing)
     const adminClient = createAdminClient();
-    const { data: store } = await adminClient
-      .from("stores")
-      .select("id, status")
-      .eq("owner_id", user.id)
-      .single();
+    const { storeId, adminEdit } = await resolveDashboardStoreId(user.id, adminClient);
+    const store = storeId ? { id: storeId } : null;
 
     if (!store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
@@ -58,6 +56,16 @@ export async function PUT(request: NextRequest) {
         { error: "Failed to update subdomain" },
         { status: 500 }
       );
+    }
+
+    if (adminEdit) {
+      await noteAdminEdit({
+        profile: { id: user.id, is_admin: true },
+        store: adminEdit,
+        area: "Store address",
+        detail: `Changed to ${subdomain}`,
+        admin: adminClient,
+      });
     }
 
     return NextResponse.json({ subdomain });

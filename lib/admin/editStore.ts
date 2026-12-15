@@ -1,0 +1,113 @@
+/**
+ * Admin "Edit this store": a platform admin opens the normal owner dashboard
+ * for a client's store. The chosen store id lives in an httpOnly cookie, and
+ * every server check re-reads the admin flag, so the cookie alone grants nothing.
+ *
+ * This file is plain logic (no Next or Supabase imports) so it can be unit tested.
+ */
+
+export const ADMIN_EDIT_COOKIE = "pc_admin_edit_store";
+
+/** One working session. After this the admin opens the store again from /admin. */
+export const ADMIN_EDIT_MAX_AGE_SECONDS = 8 * 60 * 60;
+
+/** Repeat saves on the same screen within this window count as one History entry. */
+export const ADMIN_EDIT_LOG_WINDOW_MS = 10 * 60 * 1000;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isStoreId(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+/** The store id held in the cookie, or null when it is missing or malformed. */
+export function parseAdminEditCookie(value: string | null | undefined): string | null {
+  const v = (value ?? "").trim();
+  return isStoreId(v) ? v.toLowerCase() : null;
+}
+
+type ProfileLike = { id: string; is_admin?: boolean | null } | null | undefined;
+
+export type AdminEditStartDecision =
+  | { ok: true; storeId: string }
+  | { ok: false; status: 400 | 401 | 403 | 404; error: string };
+
+/** Who may start editing a store as admin. */
+export function decideAdminEditStart(input: {
+  profile: ProfileLike;
+  storeId: unknown;
+  store: { id: string; owner_id: string | null } | null | undefined;
+}): AdminEditStartDecision {
+  if (!input.profile) return { ok: false, status: 401, error: "Please sign in again." };
+  if (!input.profile.is_admin) return { ok: false, status: 403, error: "Only admins can edit other stores." };
+  if (!isStoreId(input.storeId)) return { ok: false, status: 400, error: "That store id is not valid." };
+  if (!input.store) return { ok: false, status: 404, error: "Store not found." };
+  return { ok: true, storeId: input.store.id };
+}
+
+export type ActiveStoreDecision<S> =
+  | { mode: "admin"; store: S }
+  | { mode: "owner"; clearCookie: boolean };
+
+/**
+ * Which store the dashboard works on. Admin mode only when the cookie is valid,
+ * the user is an admin right now, and the store still exists. Anything else
+ * falls back to the user's own store and asks to clear a stale cookie.
+ */
+export function decideActiveStore<S extends { id: string }>(input: {
+  profile: ProfileLike;
+  cookieValue: string | null | undefined;
+  store: S | null | undefined;
+}): ActiveStoreDecision<S> {
+  const cookieStoreId = parseAdminEditCookie(input.cookieValue);
+  const hadCookie = Boolean((input.cookieValue ?? "").trim());
+  if (!cookieStoreId) return { mode: "owner", clearCookie: hadCookie };
+  if (!input.profile?.is_admin) return { mode: "owner", clearCookie: true };
+  if (!input.store || input.store.id.toLowerCase() !== cookieStoreId) {
+    return { mode: "owner", clearCookie: true };
+  }
+  return { mode: "admin", store: input.store };
+}
+
+/** True when an admin is acting on a store they do not own (worth a History entry). */
+export function isAdminActingOnClientStore(
+  profile: ProfileLike,
+  store: { owner_id: string | null } | null | undefined
+): boolean {
+  return Boolean(profile?.is_admin && store && store.owner_id !== profile.id);
+}
+
+/** Dashboard screens that stay with the owner: plan and billing. */
+export const ADMIN_EDIT_OWNER_ONLY_PATHS = ["/dashboard/billing"];
+
+/**
+ * Screens whose data the database only lets the owner change today. They open
+ * for admins once sql/migrations/20261221_admin_edit_store_access.sql is run.
+ */
+export const ADMIN_EDIT_NEEDS_DB_UPDATE_PATHS = [
+  "/dashboard/products",
+  "/dashboard/orders",
+  "/dashboard/customers",
+  "/dashboard/discounts",
+  "/dashboard/shipping",
+];
+
+function matchesPath(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+export function isAdminEditOwnerOnlyPath(pathname: string): boolean {
+  return ADMIN_EDIT_OWNER_ONLY_PATHS.some((p) => matchesPath(pathname, p));
+}
+
+export function adminEditNeedsDbUpdate(pathname: string): boolean {
+  return ADMIN_EDIT_NEEDS_DB_UPDATE_PATHS.some((p) => matchesPath(pathname, p));
+}
+
+/** Short plain label for the History entry, from the API path that saved. */
+export function describeAdminEdit(area: string, detail?: string | null): string {
+  const clean = (s: string) => s.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 120);
+  const a = clean(area) || "Store";
+  const d = detail ? clean(detail) : "";
+  return d ? `${a}: ${d}` : a;
+}

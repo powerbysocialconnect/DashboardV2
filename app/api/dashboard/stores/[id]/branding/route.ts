@@ -11,6 +11,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import {
   SOCIAL_PLATFORMS,
   normaliseSocialUrl,
@@ -189,6 +190,7 @@ export async function PUT(
     }
 
     const { user, admin, store } = access;
+    await noteNonOwnerSave({ userId: user.id, store, area: "Branding", detail: "Saved logo, images or colours", admin });
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors

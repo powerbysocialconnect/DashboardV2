@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter, getActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
+import { adminEditNeedsDbUpdate, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
@@ -32,6 +35,8 @@ export default function DashboardLayout({
   const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  // True while a platform admin edits a client's store ("Edit this store" in /admin).
+  const [adminEditing, setAdminEditing] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const isMessagesPage = pathname === "/dashboard/messages";
@@ -53,7 +58,7 @@ export default function DashboardLayout({
         supabase
           .from("stores")
           .select("*")
-          .eq("owner_id", user.id)
+          .eq(...(await activeStoreFilter(user.id)))
           .order("created_at", { ascending: false })
           .limit(1),
         supabase
@@ -71,6 +76,7 @@ export default function DashboardLayout({
       if (profile?.is_admin) {
         setIsAdmin(true);
       }
+      setAdminEditing((await getActiveStoreTarget()).mode === "admin");
 
       if (!stores || stores.length === 0) {
         setHasVisionForm(Boolean(visionForms?.length));
@@ -190,6 +196,8 @@ export default function DashboardLayout({
       unreadMessagesCount={unreadMessages}
       storeUrl={storeUrl}
       onSignOut={handleSignOut}
+      topBanner={adminEditing ? <AdminEditBanner storeName={store?.name ?? ""} /> : undefined}
+      hiddenHrefs={adminEditing ? ["/dashboard/billing", "/dashboard/settings#payments"] : undefined}
     >
       <StoreStatusBanner
         store={store}
@@ -197,7 +205,13 @@ export default function DashboardLayout({
           setStore((prev) => (prev ? { ...prev, ...patch } : prev))
         }
       />
-      {store && isStarterSiteExpired(store as any) && (
+      {adminEditing && adminEditNeedsDbUpdate(pathname) && (
+        <AdminEditNotice
+          title="View only for admins on this screen"
+          body="The database lets only the owner save here for now. Pages, theme, menus, settings and domain work fully. This screen opens for admins once the founder runs the admin access update."
+        />
+      )}
+      {!adminEditing && store && isStarterSiteExpired(store as any) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <span>Your trial site has ended. Choose Basic Site to put it back online.</span>
           <a
@@ -209,9 +223,25 @@ export default function DashboardLayout({
         </div>
       )}
       <SiteModeContext.Provider value={siteMode}>
-        {isHiddenSiteRoute ? null : children}
+        {isHiddenSiteRoute ? null : adminEditing && isMessagesPage ? (
+          <AdminEditNotice
+            title="Reply to this client from the admin side"
+            body="Messages with the client live on the store's admin page, so your replies come from the team."
+            href={store ? `/admin/stores/${store.id}?tab=messages` : "/admin/stores"}
+            linkLabel="Open messages"
+          />
+        ) : adminEditing && isAdminEditOwnerOnlyPath(pathname) ? (
+          <AdminEditNotice
+            title="Plan and billing stay with the owner"
+            body="Admins cannot change this store's plan or payments from here. Use the store's admin page to see its plan."
+            href={store ? `/admin/stores/${store.id}` : "/admin/stores"}
+            linkLabel="Open the store's admin page"
+          />
+        ) : (
+          children
+        )}
       </SiteModeContext.Provider>
-      {isMessagesPage || isThemeEditorPage ? null : (
+      {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
         <ProjectChatWidget
           storeId={store?.id}
           onUnreadChange={setUnreadMessages}

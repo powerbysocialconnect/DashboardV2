@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ export default function OrdersPage() {
       const { data } = await supabase
         .from("stores")
         .select("id, currency")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .single();

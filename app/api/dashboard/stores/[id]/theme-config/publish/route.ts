@@ -13,7 +13,7 @@ export async function POST(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Published design changes" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

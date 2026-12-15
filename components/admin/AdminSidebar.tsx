@@ -27,8 +27,8 @@ const navGroups = [
     group: "Operations",
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/stores", label: "Stores", icon: Store },
-      { href: "/admin/websites", label: "Websites", icon: Globe },
+      { href: "/admin/stores", label: "Sites", icon: Store },
+      { href: "/admin/websites", label: "Hosting", icon: Globe },
       { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
       { href: "/admin/templates", label: "Templates", icon: Palette },
     ],

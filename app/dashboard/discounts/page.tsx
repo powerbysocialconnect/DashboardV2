@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ export default function DiscountsPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1);
 

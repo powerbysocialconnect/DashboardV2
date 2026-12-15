@@ -15,7 +15,7 @@ export async function PUT(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Saved a design draft" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -70,7 +70,7 @@ export async function DELETE(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Discarded the design draft" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

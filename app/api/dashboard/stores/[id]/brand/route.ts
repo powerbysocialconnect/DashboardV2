@@ -68,7 +68,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
     const { id: storeId } = await props.params;
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Brand", detail: "Saved brand details" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

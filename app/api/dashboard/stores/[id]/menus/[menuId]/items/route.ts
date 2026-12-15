@@ -13,7 +13,7 @@ export async function POST(
 ) {
   const { id: storeId, menuId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Menus", detail: "Added a menu link" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

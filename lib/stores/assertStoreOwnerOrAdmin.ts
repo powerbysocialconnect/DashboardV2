@@ -1,6 +1,14 @@
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 
-export async function assertStoreOwnerOrAdmin(storeId: string) {
+/**
+ * logAs: pass on saves. When an admin saves on a store they do not own, one
+ * line goes to that store's History tab.
+ */
+export async function assertStoreOwnerOrAdmin(
+  storeId: string,
+  logAs?: { area: string; detail?: string }
+) {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -32,6 +40,10 @@ export async function assertStoreOwnerOrAdmin(storeId: string) {
 
   if (store.public_status === "trashed" && !isAdmin) {
     return { error: "Store is in trash", status: 403 } as const;
+  }
+
+  if (logAs && isAdmin) {
+    await noteNonOwnerSave({ userId: user.id, store, area: logAs.area, detail: logAs.detail, admin });
   }
 
   return { user, admin, isAdmin, store } as const;

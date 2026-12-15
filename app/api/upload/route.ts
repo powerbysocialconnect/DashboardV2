@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { noteAdminEdit } from "@/lib/admin/editStoreServer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,7 +41,21 @@ export async function POST(req: NextRequest) {
         .eq("id", storeId)
         .maybeSingle();
 
-      if (!store || store.owner_id !== user.id) {
+      // Owners upload to their own store; platform admins may upload to any store
+      // (admin "Edit this store"). The same plan storage limit applies to both.
+      let isAdmin = false;
+      if (store && store.owner_id !== user.id) {
+        const { data: profile } = await adminSupabase
+          .from("profiles")
+          .select("id, is_admin")
+          .eq("id", user.id)
+          .maybeSingle();
+        isAdmin = Boolean(profile?.is_admin);
+        if (isAdmin) {
+          await noteAdminEdit({ profile, store, area: "Images", detail: "Uploaded an image", admin: adminSupabase });
+        }
+      }
+      if (!store || (store.owner_id !== user.id && !isAdmin)) {
         return NextResponse.json({ error: "Forbidden: store not owned by user" }, { status: 403 });
       }
       if (store.public_status === "trashed") {

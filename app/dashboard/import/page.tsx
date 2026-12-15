@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -26,7 +27,7 @@ export default function DashboardImportPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("id, currency")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .neq("public_status", "trashed")
         .order("created_at", { ascending: false })
         .limit(1);

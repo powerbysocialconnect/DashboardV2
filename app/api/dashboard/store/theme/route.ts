@@ -9,17 +9,19 @@ import { getThemeAccess } from "@/lib/billing/plans";
 import { loadThemeAccessMap, loadThemePlanRequirements } from "@/lib/billing/themePlanRequirements.server";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
+import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
+/** The owner's newest store, or the client store an admin is editing. */
 async function findOwnedStore(userId: string) {
   const adminClient = createAdminClient();
+  const { storeId, adminEdit } = await resolveDashboardStoreId(userId, adminClient);
+  if (!storeId) return { adminClient, store: null, adminEdit };
   const { data: store } = await adminClient
     .from("stores")
     .select("id, owner_id, subdomain, current_plan_name")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
+    .eq("id", storeId)
     .maybeSingle();
-  return { adminClient, store };
+  return { adminClient, store, adminEdit };
 }
 
 /** Theme access for the signed-in owner's store, from the same rule the PUT below enforces. */
@@ -71,7 +73,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unknown theme code" }, { status: 400 });
     }
 
-    const { adminClient, store } = await findOwnedStore(user.id);
+    const { adminClient, store, adminEdit } = await findOwnedStore(user.id);
 
     if (!store) {
       return NextResponse.json({ error: "Store not found" }, { status: 404 });
@@ -153,6 +155,16 @@ export async function PUT(request: NextRequest) {
 
     if (store.subdomain) {
       revalidatePath(`/store/${store.subdomain}`, "layout");
+    }
+
+    if (adminEdit) {
+      await noteAdminEdit({
+        profile: { id: user.id, is_admin: true },
+        store,
+        area: "Theme",
+        detail: `Switched to ${themeDef.name}`,
+        admin: adminClient,
+      });
     }
 
     return NextResponse.json({

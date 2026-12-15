@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Save } from "lucide-react";
@@ -36,7 +37,7 @@ export default function StorefrontContentSettingsPage() {
       const { data, error } = await supabase
         .from("stores")
         .select("id, name, current_plan_name")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

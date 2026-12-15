@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Eye, EyeOff, FilePlus2, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -61,7 +62,7 @@ export default function OwnerPagesPage() {
       const { data } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

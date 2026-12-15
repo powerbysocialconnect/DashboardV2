@@ -216,6 +216,17 @@ function ViewStoreButton({ storeUrl }: { storeUrl: string }) {
   );
 }
 
+function filterNavTree<T extends { href: string; children?: { href: string }[] }>(
+  tree: T[],
+  hidden?: string[]
+): T[] {
+  if (!hidden || hidden.length === 0) return tree;
+  const drop = (href: string) => hidden.some((h) => href === h || href.startsWith(`${h}#`));
+  return tree
+    .filter((item) => !drop(item.href))
+    .map((item) => (item.children ? { ...item, children: item.children.filter((c) => !drop(c.href)) } : item));
+}
+
 export type ShellProps = {
   children: ReactNode;
   onSignOut: () => Promise<void>;
@@ -226,6 +237,10 @@ export type ShellProps = {
   unreadMessagesCount?: number;
   /** Public address of the store, for the always-visible "View your store" button. */
   storeUrl?: string;
+  /** Shown above everything in the right column (e.g. the admin editing banner). */
+  topBanner?: ReactNode;
+  /** Menu links to leave out (e.g. billing while an admin edits a client's store). */
+  hiddenHrefs?: string[];
 };
 
 export default function DashboardShell({
@@ -237,8 +252,10 @@ export default function DashboardShell({
   isSiteMode = false,
   unreadMessagesCount = 0,
   storeUrl,
+  topBanner,
+  hiddenHrefs,
 }: ShellProps) {
-  const navTree = getNavTree(isSiteMode);
+  const navTree = filterNavTree(getNavTree(isSiteMode), hiddenHrefs);
   const pathname = usePathname();
   const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -371,6 +388,7 @@ export default function DashboardShell({
         {content(false)}
       </aside>
       <div className="min-w-0">
+        {topBanner}
         {storeUrl && (
           <div className="hidden items-center justify-end gap-3 border-b border-[#E5E0DA] bg-white px-8 py-3 lg:flex">
             <ViewStoreButton storeUrl={storeUrl} />

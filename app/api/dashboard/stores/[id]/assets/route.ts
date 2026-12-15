@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { uploadStoreAsset } from "@/lib/admin/storeOps/assets";
 import { getThemeByCode } from "@/lib/themes/registry";
@@ -35,6 +36,7 @@ export async function POST(
     if (store.public_status === "trashed") {
       return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
     }
+    await noteNonOwnerSave({ userId: user.id, store, area: "Images", detail: "Uploaded a logo or brand image", admin });
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;

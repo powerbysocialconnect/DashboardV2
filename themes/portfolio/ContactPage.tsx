@@ -15,6 +15,7 @@ function EnquiryForm() {
   const { content } = usePortfolio();
   const s = content.contact_page;
   const { store, subdomain, isPreview } = useStorefront();
+  const [values, setValues] = useState({ name: "", email: "", need: "", message: "", website: "" });
   const [owned, setOwned] = useState<{ label: string; options: string[] } | null>(null);
   useEffect(() => {
     if (isPreview || !store?.id) return;
@@ -25,6 +26,8 @@ function EnquiryForm() {
         const need = data?.need;
         if (!cancelled && need && Array.isArray(need.options) && need.options.length > 0) {
           setOwned({ label: String(need.label || ""), options: need.options.map(String) });
+          // A pick made from the theme's own choices may not be one of the owner's, so start again.
+          setValues((now) => ({ ...now, need: "" }));
         }
       })
       .catch(() => undefined);
@@ -38,7 +41,6 @@ function EnquiryForm() {
     .filter(Boolean);
   const needLabel = owned ? owned.label || themeNeedLabel : themeNeedLabel;
   const needOptions = owned ? owned.options : themeNeedOptions;
-  const [values, setValues] = useState({ name: "", email: "", need: "", message: "", website: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const set = (key: keyof typeof values) => (e: { target: { value: string } }) =>

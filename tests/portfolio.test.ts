@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { validateContactNeedSettings, validateProject, slugify, storePhotoPrefix } from "@/lib/portfolio/model";
+import { PROJECT_LIMITS, validateContactNeedSettings, validateProject, slugify, storePhotoPrefix } from "@/lib/portfolio/model";
 import {
   loadContactNeed,
   loadProject,
@@ -150,6 +150,13 @@ test("storefront loader shows visible projects only, with a wrapping next projec
 
   const all = await loadProjects(db, STORE);
   assert.deepEqual(all.map((p) => p.id), ["a", "b", "c"]);
+  // The summary carries the photo list (clean, capped) but never the body text.
+  assert.deepEqual(all[0].gallery, [{ url: photo("a"), alt: "A" }]);
+  assert.equal("bodyHtml" in all[0], false);
+  const many = fakeDb({
+    store_projects: [{ ...row("m", 0, ""), gallery: Array.from({ length: 12 }, (_, i) => ({ url: photo(`m${i}`), alt: "" })) }],
+  });
+  assert.equal((await loadProjects(many, STORE))[0].gallery.length, PROJECT_LIMITS.galleryMax);
   assert.deepEqual(projectCategories(all), ["web", "Branding"]);
   assert.equal(pickHomeProjects([...all, ...all], 9).length, 4);
   assert.equal(pickHomeProjects(all, 1).length, 2);

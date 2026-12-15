@@ -50,6 +50,8 @@ export default async function StorefrontPage(props: PageProps) {
       products={access.isSiteMode ? [] : products}
       store={{
         ...config.store,
+        // The catalog's store has no plan; themes need it to know which pages the plan includes.
+        current_plan_name: access.store.current_plan_name,
         isSiteMode: access.isSiteMode,
         currency: config.store.currency || 'GBP',
       }}

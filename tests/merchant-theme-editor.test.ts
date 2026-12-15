@@ -353,9 +353,11 @@ test("automatic var() colour defaults show the real theme colour, also when the 
   assert.equal(custom.swatchHex, "#123456");
   assert.equal(custom.canResetToAuto, true);
 
-  // A plain empty colour with no automatic default keeps the old behaviour.
+  // An empty colour with no default shows the theme colour in use, never a black swatch.
   const plainEmpty = resolveTokenColorDisplay("", "", palette);
-  assert.equal(plainEmpty.isAutoCss, false);
+  assert.equal(plainEmpty.isAutoCss, true);
+  assert.equal(plainEmpty.autoLabel, "Empty: theme colour is used");
+  assert.notEqual(plainEmpty.swatchHex, "#000000");
 });
 
 test("Design Token font picker and buttonStyle options stay valid and typo-safe", () => {

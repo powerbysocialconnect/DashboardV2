@@ -65,6 +65,24 @@ export interface UIStrings {
   noProjects: string;
   contactNeed: string;
   contactNeedPlaceholder: string;
+
+  // Blog
+  blog: string;
+  allPosts: string;
+  uncategorised: string;
+  readPost: string;
+  morePosts: string;
+  noPosts: string;
+  newerPosts: string;
+  olderPosts: string;
+  /** "{minutes}" is replaced by the reading time. */
+  minRead: string;
+  /** "{name}" is replaced by the author. */
+  byAuthor: string;
+  shareThis: string;
+  copyLink: string;
+  linkCopied: string;
+  previewNotice: string;
 }
 
 export const DEFAULT_UI_STRINGS: UIStrings = {
@@ -124,6 +142,21 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   noProjects: "No projects to show yet.",
   contactNeed: "What do you need?",
   contactNeedPlaceholder: "Choose one (optional)",
+
+  blog: "Blog",
+  allPosts: "All posts",
+  uncategorised: "Uncategorised",
+  readPost: "Read the post",
+  morePosts: "More posts",
+  noPosts: "No posts yet. Check back soon.",
+  newerPosts: "Newer posts",
+  olderPosts: "Older posts",
+  minRead: "{minutes} min read",
+  byAuthor: "By {name}",
+  shareThis: "Share this post",
+  copyLink: "Copy link",
+  linkCopied: "Link copied",
+  previewNotice: "Preview. Only you can see this post until you publish it.",
 };
 
 export function resolveUIStrings(overrides?: Partial<UIStrings>): UIStrings {

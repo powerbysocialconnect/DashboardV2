@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { BLOG_LIMITS, effectiveStatus, readingMinutes, validateCategoryName, validatePost } from "@/lib/blog/model";
+import { createCategory, createPost, deletePost, listPosts, updatePost } from "@/lib/blog/postsService";
+import { storePhotoPrefix } from "@/lib/portfolio/model";
+import { flattenNav } from "@/lib/dashboard/navigation";
+
+const URL_BASE = "https://test.supabase.co";
+const STORE = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const prefix = storePhotoPrefix(URL_BASE, STORE);
+const NOW = new Date("2026-12-15T10:00:00Z");
+const ctx = { photoPrefix: prefix, now: NOW, categoryIds: new Set<string>() };
+const body = "<p>Hello there, this is the post.</p>";
+
+function fakeDb(tables: Record<string, any[]>) {
+  let nextId = 0;
+  return {
+    tables,
+    from(table: string) {
+      const rows = (tables[table] ||= []);
+      const filters: Array<[string, unknown]> = [];
+      let op: { kind: "select" | "insert" | "update" | "delete"; value?: any } = { kind: "select" };
+      const run = () => {
+        const match = (row: any) => filters.every(([k, v]) => row[k] === v);
+        if (op.kind === "insert") {
+          const row = { id: `id-${++nextId}`, created_at: "x", updated_at: "x", old_slugs: [], tags: [], ...op.value };
+          rows.push(row);
+          return [row];
+        }
+        const found = rows.filter(match);
+        if (op.kind === "update") found.forEach((row) => Object.assign(row, op.value));
+        if (op.kind === "delete") tables[table] = rows.filter((row) => !match(row));
+        return found;
+      };
+      const q: any = {
+        select: () => q,
+        eq: (k: string, v: unknown) => (filters.push([k, v]), q),
+        order: () => q,
+        insert: (value: any) => ((op = { kind: "insert", value }), q),
+        update: (value: any) => ((op = { kind: "update", value }), q),
+        delete: () => ((op = { kind: "delete" }), q),
+        single: async () => ({ data: run()[0] ?? null, error: null }),
+        maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+        then: (resolve: any, reject: any) => Promise.resolve({ data: run(), error: null }).then(resolve, reject),
+      };
+      return q;
+    },
+  } as any;
+}
+
+test("a draft only needs a title", () => {
+  const r = validatePost({ title: "Hello" }, ctx);
+  assert.ok(r.ok);
+  assert.equal(r.value.slug, "hello");
+  assert.equal(r.value.status, "draft");
+  assert.equal(r.value.published_at, null);
+});
+
+test("post validation is strict", () => {
+  const bad: Array<[Record<string, unknown>, RegExp]> = [
+    [{ title: " " }, /title/i],
+    [{ title: "x".repeat(BLOG_LIMITS.title + 1) }, new RegExp(String(BLOG_LIMITS.title))],
+    [{ slug: "category" }, /another web address/],
+    [{ cover_url: "https://evil.example/x.jpg" }, /again/i],
+    [{ cover_url: `${storePhotoPrefix(URL_BASE, OTHER)}a.jpg` }, /again/i],
+    [{ category_id: "nope" }, /categories/],
+    [{ status: "live" }, /draft, scheduled or published/],
+    [{ status: "published", body_html: "<p> </p>" }, /Write the post text/],
+    [{ status: "scheduled", body_html: body }, /date and time/],
+    [{ status: "scheduled", body_html: body, scheduled_at: "2026-12-14T10:00:00Z" }, /future/],
+    [{ tags: "a" }, /list/],
+  ];
+  for (const [patch, expected] of bad) {
+    const r = validatePost({ title: "Post", ...patch }, ctx);
+    assert.equal(r.ok, false, JSON.stringify(patch));
+    if (!r.ok) assert.match(r.error, expected);
+  }
+});
+
+test("publishing sets the date, scheduling keeps the chosen time, scripts are stripped", () => {
+  const now = validatePost({ title: "A", status: "published", body_html: `${body}<script>x()</script>` }, ctx);
+  assert.ok(now.ok);
+  assert.equal(now.value.published_at, NOW.toISOString());
+  assert.doesNotMatch(now.value.body_html, /script/);
+
+  const later = validatePost({ title: "A", status: "scheduled", body_html: body, scheduled_at: "2026-12-20T09:00:00Z" }, ctx);
+  assert.ok(later.ok);
+  assert.equal(later.value.published_at, "2026-12-20T09:00:00.000Z");
+
+  const kept = validatePost(
+    { title: "A", status: "published", body_html: body },
+    { ...ctx, current: { status: "published", published_at: "2026-11-01T00:00:00.000Z" } }
+  );
+  assert.ok(kept.ok);
+  assert.equal(kept.value.published_at, "2026-11-01T00:00:00.000Z");
+});
+
+test("a due scheduled post counts as published", () => {
+  assert.equal(effectiveStatus({ status: "scheduled", published_at: "2026-12-14T00:00:00Z" }, NOW), "published");
+  assert.equal(effectiveStatus({ status: "scheduled", published_at: "2026-12-16T00:00:00Z" }, NOW), "scheduled");
+  assert.equal(effectiveStatus({ status: "draft", published_at: null }, NOW), "draft");
+});
+
+test("category names and reading time", () => {
+  assert.ok(validateCategoryName({ name: "News" }).ok);
+  assert.equal(validateCategoryName({ name: "  " }).ok, false);
+  assert.equal(readingMinutes("<p>short</p>"), 1);
+  assert.equal(readingMinutes(`<p>${"word ".repeat(450)}</p>`), 3);
+});
+
+test("the service numbers automatic slugs, refuses typed clashes and stays inside the store", async () => {
+  const db = fakeDb({});
+  const first = await createPost(db, STORE, { title: "Hello" }, { supabaseUrl: URL_BASE, defaultAuthor: "Studio" });
+  const second = await createPost(db, STORE, { title: "Hello" }, { supabaseUrl: URL_BASE });
+  assert.ok(first.ok && second.ok);
+  assert.equal(first.value.slug, "hello");
+  assert.equal(first.value.author_name, "Studio");
+  assert.equal(second.value.slug, "hello-2");
+  const clash = await createPost(db, STORE, { title: "Other", slug: "hello" }, { supabaseUrl: URL_BASE });
+  assert.deepEqual([clash.ok, !clash.ok && clash.status], [false, 409]);
+
+  const elsewhere = await createPost(db, OTHER, { title: "Hello" }, { supabaseUrl: URL_BASE });
+  assert.ok(elsewhere.ok);
+  assert.equal(elsewhere.value.slug, "hello");
+
+  const list = await listPosts(db, STORE);
+  assert.ok(list.ok);
+  assert.equal(list.value.length, 2);
+
+  // Another store's post is invisible and untouchable from this store.
+  const stolen = await updatePost(db, STORE, elsewhere.value.id, { title: "Mine now" }, { supabaseUrl: URL_BASE });
+  assert.equal(stolen.ok, false);
+  const removed = await deletePost(db, STORE, elsewhere.value.id);
+  assert.equal(removed.ok, false);
+  assert.equal(db.tables.blog_posts.length, 3);
+});
+
+test("a live post keeps its old address for redirects", async () => {
+  const db = fakeDb({});
+  const made = await createPost(db, STORE, { title: "Launch", status: "published", body_html: body }, { supabaseUrl: URL_BASE, now: NOW });
+  assert.ok(made.ok);
+  const moved = await updatePost(db, STORE, made.value.id, { slug: "launch-day" }, { supabaseUrl: URL_BASE, now: NOW });
+  assert.ok(moved.ok);
+  assert.equal(moved.value.slug, "launch-day");
+  assert.deepEqual(moved.value.old_slugs, ["launch"]);
+  assert.equal(moved.value.published_at, NOW.toISOString());
+});
+
+test("a category can be added", async () => {
+  const db = fakeDb({});
+  const made = await createCategory(db, STORE, { name: "News" });
+  assert.ok(made.ok);
+  assert.equal(made.value.slug, "news");
+});
+
+test("the migration is additive, turns row security on and keeps owners apart", () => {
+  const sql = readFileSync("sql/migrations/20261223_blog.sql", "utf8").replace(/^--.*$/gm, "");
+  assert.doesNotMatch(sql, /drop\s+table|truncate|alter\s+table\s+(?!public\.blog_|blog_)/i);
+  for (const table of ["blog_posts", "blog_categories"]) {
+    assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
+  }
+  assert.match(sql, /owner_id = auth\.uid\(\)/);
+  assert.match(sql, /public\.is_admin\(\)/);
+  assert.match(sql, /status in \('published', ?'scheduled'\)/i);
+  assert.match(sql, /published_at <= now\(\)/i);
+  assert.match(sql, /is_store_publicly_accessible/);
+});
+
+test("Blog is in the owner menu for shops and websites", () => {
+  for (const site of [false, true]) {
+    assert.ok(flattenNav(site).some((l) => l.href === "/dashboard/blog"));
+  }
+});

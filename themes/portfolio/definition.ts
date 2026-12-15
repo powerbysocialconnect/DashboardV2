@@ -63,6 +63,20 @@ export const theme: ThemeDefinition = {
     { key: "contact", label: "Contact" },
   ],
 
+  // What the two button settings control here (see Pill in parts.tsx: accent pills = main, dark pills = second).
+  buttonLooks: {
+    main: {
+      fill: "accent",
+      text: "accentText",
+      hint: "Highlight buttons: the button in the home introduction. Leave on Auto to keep the theme's own look.",
+    },
+    second: {
+      fill: "text",
+      text: "background",
+      hint: "Dark buttons: the header button and the buttons in the about, work, contact and project parts. Leave on Auto to keep the theme's own look.",
+    },
+  },
+
   editableTokens: [
     { key: "background", label: "Page Card Colour", type: "color", defaultValue: "#FFFFFF" },
     { key: "surface", label: "Soft Panel Colour", type: "color", defaultValue: "#F3F3EE" },

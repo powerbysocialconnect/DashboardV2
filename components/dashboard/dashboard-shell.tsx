@@ -201,7 +201,7 @@ export function getDashboardNavigation(isSiteMode = false) {
   return flattenNav(isSiteMode);
 }
 
-function ViewStoreButton({ storeUrl }: { storeUrl: string }) {
+function ViewStoreButton({ storeUrl, isSiteMode = false }: { storeUrl: string; isSiteMode?: boolean }) {
   return (
     <a
       href={storeUrl}
@@ -209,7 +209,7 @@ function ViewStoreButton({ storeUrl }: { storeUrl: string }) {
       rel="noopener noreferrer"
       className={`${ui.button} min-h-10 py-1.5`}
     >
-      View your store
+      {isSiteMode ? "View website" : "View your store"}
       <Icon name="external" />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -391,7 +391,7 @@ export default function DashboardShell({
         {topBanner}
         {storeUrl && (
           <div className="hidden items-center justify-end gap-3 border-b border-[#E5E0DA] bg-white px-8 py-3 lg:flex">
-            <ViewStoreButton storeUrl={storeUrl} />
+            <ViewStoreButton storeUrl={storeUrl} isSiteMode={isSiteMode} />
           </div>
         )}
         <header className="flex min-h-20 items-center justify-between gap-4 border-b border-[#E5E0DA] bg-white px-4 lg:hidden">
@@ -409,7 +409,7 @@ export default function DashboardShell({
         </header>
         {storeUrl && (
           <div className="flex justify-end border-b border-[#E5E0DA] bg-white px-4 py-2 lg:hidden">
-            <ViewStoreButton storeUrl={storeUrl} />
+            <ViewStoreButton storeUrl={storeUrl} isSiteMode={isSiteMode} />
           </div>
         )}
         <main

@@ -183,7 +183,7 @@ export function createHeroSection(
         { key: "eyebrow", label: "Eyebrow Text", type: "text", defaultValue: opts.defaultEyebrow ?? "", placeholder: "e.g. THE COLLECTION" },
         { key: "overlayHeading", label: "Overlay Heading", type: "text", defaultValue: opts.defaultHeading ?? "", placeholder: "e.g. New Collection" },
         { key: "overlaySubheading", label: "Overlay Subheading", type: "text", defaultValue: opts.defaultSubheading ?? "", placeholder: "e.g. Discover our latest arrivals" },
-        { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
+        { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
         { key: "ctaLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
         { key: "insetImage", label: "Inset Image (optional)", type: "image", helpText: "Second smaller image shown on the framed layout" },
         {
@@ -389,7 +389,7 @@ export function createPromoTilesSection(
           itemFields: [
             { key: "image", label: "Tile Image", type: "image" },
             { key: "title", label: "Title", type: "text" },
-            { key: "buttonLabel", label: "Button Label", type: "text" },
+            { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true },
             { key: "buttonLink", label: "Button Link", type: "url" },
           ],
         },
@@ -559,7 +559,7 @@ export function createNewsletterSection(
       [
         { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "Stay in touch" },
         { key: "subheading", label: "Subheading", type: "textarea", defaultValue: opts.defaultSubheading ?? "Sign up for our newsletter." },
-        { key: "buttonLabel", label: "Button Text", type: "text", defaultValue: opts.defaultButtonLabel ?? "Subscribe" },
+        { key: "buttonLabel", label: "Button Text", type: "text", buttonColour: true, defaultValue: opts.defaultButtonLabel ?? "Subscribe" },
         {
           key: "newsletterAction",
           label: "Newsletter Form Action URL",
@@ -684,7 +684,7 @@ export function createPromotionalBannerSection(
       [
         { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "" },
         { key: "description", label: "Text", type: "textarea", defaultValue: opts.defaultSubheading ?? "" },
-        { key: "buttonLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "" },
+        { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: opts.defaultCtaLabel ?? "" },
         { key: "buttonLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
         { key: "image", label: "Image", type: "image", defaultValue: opts.defaultImage ?? "" },
         {

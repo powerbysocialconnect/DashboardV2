@@ -1,4 +1,5 @@
 import type { ThemeColorPreset, ThemeTokenDefinition } from "./types";
+import { BUTTON_TOKEN_AUTO, BUTTON_TOKEN_KEYS } from "./buttonColours";
 
 /** The theme colour settings a colour set fills in. */
 export const COLOR_SET_TOKEN_KEYS = ["background", "surface", "text", "accent", "accentText"] as const;
@@ -27,6 +28,9 @@ export function colorSetValues(
   };
   const out: Record<string, string> = {};
   for (const key of COLOR_SET_TOKEN_KEYS) if (has.has(key)) out[key] = all[key];
+  // A set also sets the site-wide button colours: back to Auto, so the buttons follow the
+  // set's own colours. Colours chosen on single buttons are section content and are not touched.
+  for (const key of BUTTON_TOKEN_KEYS) if (has.has(key)) out[key] = BUTTON_TOKEN_AUTO[key];
   return out;
 }
 

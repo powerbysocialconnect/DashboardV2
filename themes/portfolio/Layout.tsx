@@ -12,6 +12,7 @@ import HomePage from "./HomePage";
 import ProjectPage from "./ProjectPage";
 import ServicesPage from "./ServicesPage";
 import WorkPage from "./WorkPage";
+import { Mark } from "./parts";
 import { ContentProvider, usePortfolio, type PageKey } from "./usePortfolio";
 import "./theme.css";
 
@@ -61,7 +62,9 @@ function Site({ children }: { children?: React.ReactNode }) {
         />
       ) : null}
       <div className="page">
-        <Header page={page} open={menuOpen} setOpen={setMenuOpen} />
+        <Mark id="header">
+          <Header page={page} open={menuOpen} setOpen={setMenuOpen} />
+        </Mark>
         <div className="pf-main">
           {page === "home" ? <HomePage /> : null}
           {page === "about" ? <AboutPage /> : null}
@@ -71,7 +74,9 @@ function Site({ children }: { children?: React.ReactNode }) {
           {page === "contact" ? <ContactPage /> : null}
           {page === "other" ? children : null}
         </div>
-        <Footer />
+        <Mark id="footer">
+          <Footer />
+        </Mark>
       </div>
     </div>
   );

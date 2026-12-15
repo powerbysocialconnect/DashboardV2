@@ -21,6 +21,8 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
+import { ButtonColourControl } from "./ButtonColourControl";
+import { BUTTON_TOKEN_KEYS, LOW_CONTRAST_WARNING, isReadablePair, parseHex } from "@/lib/themes/buttonColours";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
@@ -101,7 +103,9 @@ function RepeaterField({
   /** True when this item still holds unconfirmed sample words; its closed row then shows a marker. */
   isSampleItem?: (item: Record<string, unknown>) => boolean;
 }) {
-  const itemFields = field.itemFields ?? [];
+  const allItemFields = field.itemFields ?? [];
+  // The button colour fields are drawn as one control under their button's text field.
+  const itemFields = allItemFields.filter((sub) => !sub.isButtonColourField);
   const maxItems = field.maxItems ?? 20;
   const { main: mainFields, more: extraFields } = splitRowFields(itemFields);
   const hasPicture = itemFields.some((sub) => sub.type === "image");
@@ -154,7 +158,7 @@ function RepeaterField({
 
   const addItem = () => {
     const emptyItem: Record<string, unknown> = {};
-    for (const sub of itemFields) {
+    for (const sub of allItemFields) {
       emptyItem[sub.key] = sub.defaultValue ?? "";
     }
     addedRef.current = true;
@@ -217,6 +221,14 @@ function RepeaterField({
           compact={true}
           onChange={(v) => updateItem(idx, sub.key, v)}
         />
+        {(sub as ThemeFieldDefinition).buttonColour && (
+          <ButtonColourControl
+            labelKey={sub.key}
+            values={item}
+            idPrefix={`${sectionId}_${field.key}_${idx}`}
+            onChange={(k, v) => updateItem(idx, k, v)}
+          />
+        )}
       </div>
     );
 
@@ -515,7 +527,7 @@ function FieldInput({
                 className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-xs text-muted-foreground"
                 title="Automatically derived from your theme colours"
               >
-                {colorInfo.autoLabel}
+                {(BUTTON_TOKEN_KEYS as readonly string[]).includes(field.key) ? "Auto (theme look)" : colorInfo.autoLabel}
               </div>
               <Button
                 type="button"
@@ -687,6 +699,66 @@ export function SingleColoursDisclosure({ count, children }: { count: number; ch
   );
 }
 
+/**
+ * The colour settings inside "Change single colours": the theme's own colours first, then a
+ * "Buttons" group (main and second button fill and text). Buttons left on Auto keep the look
+ * the theme shipped with; the group never shows unless the owner opens the fold.
+ */
+export function ColourTokenGroups({
+  tokens,
+  values,
+  onChange,
+  categories = [],
+  products = [],
+  uploadEndpoint,
+}: {
+  tokens: ThemeTokenDefinition[];
+  values: Record<string, unknown>;
+  onChange: (key: string, value: unknown) => void;
+  categories?: { id: string; name: string }[];
+  products?: PickerProduct[];
+  uploadEndpoint?: string;
+}) {
+  const isButton = (t: ThemeTokenDefinition) => (BUTTON_TOKEN_KEYS as readonly string[]).includes(t.key);
+  const plain = tokens.filter((t) => !isButton(t));
+  const buttons = tokens.filter(isButton);
+  const owned = (key: string, def?: string) => {
+    const v = values[key];
+    return typeof v === "string" && v.trim() && v.trim() !== def ? v.trim() : "";
+  };
+  const defOf = (key: string) => buttons.find((t) => t.key === key)?.defaultValue;
+  // Judge a pair on what the buttons will really use: the owner's pick, else the accent pair.
+  const pair = (fillKey: string, textKey: string, fallbackFill: unknown, fallbackText: unknown) => {
+    const fill = owned(fillKey, defOf(fillKey)) || String(fallbackFill ?? "");
+    const text = owned(textKey, defOf(textKey)) || String(fallbackText ?? "");
+    return !(owned(fillKey, defOf(fillKey)) || owned(textKey, defOf(textKey))) || isReadablePair(fill, text);
+  };
+  const mainOk = pair("buttonFill", "buttonText", values.accent, values.accentText);
+  const secondOk = pair("button2Fill", "button2Text", values.surface ?? values.background, values.text);
+  const common = { values, categories, products, uploadEndpoint, onChange };
+  return (
+    <div className="space-y-6">
+      {plain.length > 0 && <TokenFieldGroup tokens={plain} {...common} />}
+      {buttons.length > 0 && (
+        <div className="space-y-3 border-t pt-4" data-testid="theme-buttons-group">
+          <div>
+            <p className="text-sm font-semibold">Buttons</p>
+            <p className="text-[11px] text-muted-foreground">
+              Leave these on Auto to keep your theme&apos;s button look. Each button can also have its own colour under its text.
+            </p>
+          </div>
+          <TokenFieldGroup tokens={buttons} {...common} />
+          {(!mainOk || !secondOk) && (
+            <p className="text-[11px] text-amber-800" role="status" data-testid="theme-buttons-warning">
+              {LOW_CONTRAST_WARNING}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TokenFieldGroup({
   tokens,
   values,
@@ -740,6 +812,10 @@ function toFieldRows(fields: ThemeFieldDefinition[]): ThemeFieldDefinition[][] {
     }
   }
   return rows;
+}
+
+function hexOf(value: unknown): string | undefined {
+  return parseHex(value) ? String(value).trim() : undefined;
 }
 
 /** Tracks whether this panel is wide enough for two columns. Desktop side panel only (lg and up); phones stay one column. */
@@ -838,7 +914,11 @@ export function SectionFieldGroup({
 
   const hasStoreNameField = section.fields.some(isOwnerHiddenField);
   const visible = section.fields.filter(
-    (field) => shouldRenderField(field.key) && !isOwnerHiddenField(field) && isFieldVisibleByCondition(field, values)
+    (field) =>
+      !field.isButtonColourField &&
+      shouldRenderField(field.key) &&
+      !isOwnerHiddenField(field) &&
+      isFieldVisibleByCondition(field, values)
   );
   const { main, more } = splitPartFields(visible, MAX_VISIBLE_PART_CONTROLS - (showToggle ? 1 : 0));
 
@@ -993,6 +1073,15 @@ export function SectionFieldGroup({
           pickerLimit={safePickerLimit}
           onChange={(v) => onChange(field.key, v)}
         />
+        {field.buttonColour && (
+          <ButtonColourControl
+            labelKey={field.key}
+            values={values}
+            idPrefix={section.id}
+            onChange={onChange}
+            defaults={{ fill: hexOf(tokenValues?.accent), text: hexOf(tokenValues?.accentText) }}
+          />
+        )}
         {showSampleCirclesNotice(section, values, field.key, categoriesLoaded, categories.length) && (
           <p
             className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900"

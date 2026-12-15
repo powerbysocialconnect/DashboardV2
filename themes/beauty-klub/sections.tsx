@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { ProductCard, type CardStyle } from "./ProductCard";
 import { circleItems, type CircleItem } from "./categoryCircles";
 import { Icon, Wordmark, cssVars, list, pickProducts, str, useBk, useBkLink, useBrand } from "./shared";
@@ -231,8 +232,10 @@ function ButtonCta({ s }: { s: S }) {
   const link = useBkLink();
   const url = link({ label: s.label, url: s.url });
   if (!url) return null;
+  const solid = str(s.style, "outline-pill") === "solid-pill";
+  const bc = buttonColourProps(s, "label", solid ? "main" : "second", solid ? { bg: "var(--pc-text)", fg: "var(--pc-bg)" } : { bg: "transparent", fg: "var(--pc-text)" });
   return (
-    <a className="bk-catalog" data-style={str(s.style, "outline-pill")} href={url}>
+    <a className={`bk-catalog ${bc.className}`} style={bc.style} data-style={str(s.style, "outline-pill")} href={url}>
       <span data-editor-field={isPreview ? "label" : undefined}>{str(s.label)}</span> <Icon name="right" />
     </a>
   );

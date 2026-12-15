@@ -257,7 +257,7 @@ export default function ThemePage() {
               {liveStoreUrl && (
                 <Button asChild variant="outline">
                   <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
-                    View your store
+                    {isSiteMode ? "View website" : "View your store"}
                     <ExternalLink className="ml-2 h-4 w-4" />
                   </a>
                 </Button>

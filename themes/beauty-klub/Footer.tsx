@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
@@ -18,6 +19,7 @@ const SAMPLE_CITIES = "London,Manchester,Edinburgh";
 function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boolean }) {
   const [status, setStatus] = useState("");
   const action = str(s.newsletterAction).trim();
+  const bc = buttonColourProps(s, "newsletterButton", "second", { bg: "var(--pc-bg)", fg: "var(--pc-text)" });
   return (
     <form
       noValidate
@@ -54,7 +56,7 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
         placeholder={str(s.newsletterPlaceholder)}
         required
       />
-      <button type="submit" className="bk-white-button">
+      <button type="submit" className={`bk-white-button ${bc.className}`} style={bc.style}>
         <span data-editor-field={isPreview ? "newsletterButton" : undefined}>{str(s.newsletterButton)}</span>
       </button>
       <p className="bk-news-status" role="status">

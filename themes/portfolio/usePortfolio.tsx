@@ -26,7 +26,7 @@ export function usePortfolio() {
   const content = useContext(ContentContext);
   const { store, headerPages, footerPages, isPreview, isSiteMode, projects: owned } = useStorefront();
   const storeLink = useStoreLink();
-  const projects: PortfolioProject[] = useProjects(Boolean(isPreview), owned);
+  const { projects, isSample }: { projects: PortfolioProject[]; isSample: boolean } = useProjects(owned);
 
   const maxPages = getPlan(store?.current_plan_name).maxPages;
   /** Entry Website: 3 pages (Home, Work, Contact). Bigger plans show all six. */
@@ -47,7 +47,8 @@ export function usePortfolio() {
 
   // Project pages (/work/<project>) start above the Entry plan, the same rule the platform route uses.
   // Entry cards open the picture viewer on the Work page instead, so no card links to a 404.
-  const projectPages = projectPagesAllowed(store?.current_plan_name, Boolean(isSiteMode));
+  // On a live site the sample projects have no page of their own, so they open in the viewer on every plan.
+  const projectPages = projectPagesAllowed(store?.current_plan_name, Boolean(isSiteMode)) && (!isSample || Boolean(isPreview));
   const projectLink = (project: PortfolioProject) =>
     projectPages ? storeLink(`/work/${project.slug}`) : storeLink(`/work#${project.slug}`);
 

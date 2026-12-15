@@ -1,7 +1,7 @@
 /**
  * Projects shown on Home, Work and Project pages. The owner's own projects come from the platform
- * (`useStorefront().projects`). The sample projects appear in the demo and editor preview only,
- * never on a live site.
+ * (`useStorefront().projects`). Until there is one, the sample projects show on every site (founder
+ * rule, 15 Dec 2026: all sites come with sample data). They open in the picture viewer, never a project page.
  */
 import { useMemo } from "react";
 import type { ProjectSummary } from "@/lib/portfolio/loadProjects";
@@ -60,12 +60,10 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
       picture("lowtide-g4", "Two cans"),
     ],
   },
-  sample("field-notes-press", "fieldnotes", "Field Notes Press", "Editorial"),
+  sample("fieldline-press", "fieldline", "Fieldline Press", "Editorial"),
   sample("sundown-coffee", "sundown", "Sundown Coffee", "Brand identity"),
   sample("soft-circuit", "softcircuit", "Soft Circuit", "Art direction"),
 ];
-
-const NO_PROJECTS: PortfolioProject[] = [];
 
 /** A project the owner added in the dashboard. The list carries the cover and the gallery; the project text loads on the project page. */
 export function fromSummary(p: ProjectSummary): PortfolioProject {
@@ -86,11 +84,13 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
   };
 }
 
-/** The owner's projects; the demo and editor preview show the samples when there are none yet. */
-export function useProjects(isPreview: boolean, real: ProjectSummary[] = []): PortfolioProject[] {
-  return useMemo(() => {
-    const owned = real.filter((p) => p.coverUrl).map(fromSummary);
-    if (owned.length > 0) return owned;
-    return isPreview ? SAMPLE_PROJECTS : NO_PROJECTS;
-  }, [isPreview, real]);
+/** The owner's projects. Once there is any real visible project, only theirs show, even without a cover (a plain tile stands in). The sample projects show only when there are none. */
+export function pickProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
+  return real.length > 0
+    ? { projects: real.map(fromSummary), isSample: false }
+    : { projects: SAMPLE_PROJECTS, isSample: true };
+}
+
+export function useProjects(real: ProjectSummary[] = []): { projects: PortfolioProject[]; isSample: boolean } {
+  return useMemo(() => pickProjects(real), [real]);
 }

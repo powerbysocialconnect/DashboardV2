@@ -95,3 +95,16 @@
   [data-pc-type="editorial"] [data-pc-announcement-bar] a.truncate,
   [data-pc-type="editorial"] [data-pc-announcement-bar].truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* Button colours (lib/themes/buttonColours.ts): hover colour is worked out from the fill. */
+.pc-bc:hover { background-color: var(--pc-bc-hover) !important; }
+
+/* Site-wide button colours (Theme settings > Buttons). Nothing changes until the owner sets them:
+   the vars are only defined then. Buttons with their own colour choice use inline style instead. */
+[data-pc-theme] :is(button, a)[class*="bg-[var(--pc-accent)]"][class*="text-[var(--pc-accent-text)]"] {
+  background-color: var(--pc-btn-bg, var(--pc-accent));
+  color: var(--pc-btn-fg, var(--pc-accent-text));
+}
+[data-pc-theme] :is(button, a)[class*="bg-[var(--pc-accent)]"][class*="text-[var(--pc-accent-text)]"]:hover {
+  background-color: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-accent)));
+}

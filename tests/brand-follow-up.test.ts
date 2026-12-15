@@ -20,7 +20,7 @@ test("every theme offers colour sets that only fill real colour settings", () =>
       assert.ok(Object.keys(values).length > 0);
       for (const key of Object.keys(values)) {
         assert.ok(tokenKeys.has(key), `${code}/${set.name} sets only theme colours (${key})`);
-        assert.ok(["background", "surface", "text", "accent", "accentText"].includes(key));
+        assert.ok(["background", "surface", "text", "accent", "accentText", "buttonFill", "buttonText", "button2Fill", "button2Text"].includes(key));
       }
     }
   }
@@ -92,7 +92,8 @@ test("Themes page: one Your theme card, no duplicate buttons, no jargon box, gal
   assert.ok(!page.includes("Design Tokens"));
   assert.ok(!page.includes("Editable Sections"));
   assert.ok(page.includes('data-testid="your-theme-card"'));
-  assert.ok(page.includes("View your store"));
+  assert.ok(page.includes('isSiteMode ? "View website" : "View your store"'));
+  assert.ok(read("components/dashboard/dashboard-shell.tsx").includes('isSiteMode ? "View website" : "View your store"'));
   assert.equal(page.split("Customise\n").length - 1, 1, "exactly one Customise button");
   assert.ok(page.includes("Other themes"));
   assert.ok(page.includes("allThemes.filter((t) => t.code !== activeThemeCode)"));

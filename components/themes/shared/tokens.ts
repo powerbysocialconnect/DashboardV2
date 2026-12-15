@@ -1,6 +1,7 @@
 import type React from "react";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { isValidCssColor } from "@/lib/themes/validateThemeConfig";
+import { BUTTON_TOKEN_KEYS, ownerButtonColour, siteButtonVars, type ButtonTokenKey } from "@/lib/themes/buttonColours";
 import type { ThemeSettings } from "@/types/database";
 
 export const PC_TOKEN_KEYS = [
@@ -31,6 +32,8 @@ export interface ResolvedTokens {
   bodyFont: string;
   radius: number;
   buttonStyle: "solid" | "outline" | "pill";
+  /** Site-wide button colours the owner set. Missing or empty = the theme's own look. */
+  buttons?: Partial<Record<ButtonTokenKey, string>>;
 }
 
 export const CORE_DEFAULT_TOKENS: ResolvedTokens = {
@@ -138,7 +141,18 @@ export function resolveTokens(
     bodyFont: coerceFont(raw.bodyFont, defaults.bodyFont),
     radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
     buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
+    buttons: resolveButtonColours(raw),
   };
+}
+
+/** Only colours the owner really chose (valid, and not the "Auto" value) are kept. */
+function resolveButtonColours(raw: Record<string, unknown>): ResolvedTokens["buttons"] {
+  const out: Partial<Record<ButtonTokenKey, string>> = {};
+  for (const key of BUTTON_TOKEN_KEYS) {
+    const v = ownerButtonColour(raw[key], key);
+    if (v && isValidCssColor(v)) out[key] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Quotes a single font family name so names like "Source Serif 4" are valid CSS. */
@@ -160,6 +174,7 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-font-heading": cssFontFamily(tokens.headingFont),
     "--pc-font-body": cssFontFamily(tokens.bodyFont),
     "--pc-radius": `${tokens.radius}px`,
+    ...siteButtonVars(tokens.buttons ?? {}),
   } as React.CSSProperties;
 }
 
@@ -192,6 +207,8 @@ export function mapTokensToLegacyThemeSettings(
     ...(tokens.border !== undefined ? { border: tokens.border } : {}),
     ...(tokens.radius !== undefined ? { radius: tokens.radius } : {}),
     ...(tokens.buttonStyle !== undefined ? { buttonStyle: tokens.buttonStyle } : {}),
+    // Site-wide button colours travel with the other theme settings.
+    ...Object.fromEntries(BUTTON_TOKEN_KEYS.filter((k) => tokens[k] !== undefined).map((k) => [k, tokens[k]])),
   } as Partial<ThemeSettings>;
 }
 

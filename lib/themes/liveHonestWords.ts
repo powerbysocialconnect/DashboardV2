@@ -27,6 +27,8 @@ import {
   isSettingsConfirmationHonoured,
 } from "./sampleClaims";
 
+import { PORTFOLIO_LIVE_RULES } from "@/themes/portfolio/liveRules";
+
 export * from "./sampleClaims";
 
 export function normalizeSampleText(value: unknown): string {
@@ -53,6 +55,8 @@ export type ThemeScalarRuleMap = Record<
 
 export const THEME_SCALAR_RULES: ThemeScalarRuleMap = {
   core: {},
+
+  portfolio: PORTFOLIO_LIVE_RULES,
 
   northform: {
     announcement_bar: {

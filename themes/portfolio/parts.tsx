@@ -1,0 +1,107 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, BookOpen, Mountain, Sunset, Waves } from "lucide-react";
+import { usePortfolio } from "./usePortfolio";
+
+type IconProps = { className?: string; "aria-hidden"?: boolean };
+const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** Brand marks are not part of the icon set, so they are drawn here. */
+const Instagram = (props: IconProps) => (
+  <svg {...stroke} {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <path d="M17.5 6.5h.01" />
+  </svg>
+);
+const Linkedin = (props: IconProps) => (
+  <svg {...stroke} {...props}>
+    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
+    <circle cx="4" cy="4" r="2" />
+  </svg>
+);
+
+export const CLIENT_MARKS: Record<string, React.ComponentType<{ className?: string }>> = {
+  mountain: Mountain,
+  book: BookOpen,
+  waves: Waves,
+  sunset: Sunset,
+};
+
+export function Pill({
+  href,
+  label,
+  tone = "dark",
+  arrow = "up",
+}: {
+  href: string;
+  label: string;
+  tone?: "dark" | "accent";
+  arrow?: "up" | "right";
+}) {
+  if (!href || !label) return null;
+  const Arrow = arrow === "up" ? ArrowUpRight : ArrowRight;
+  return (
+    <Link className={`pill pill-${tone}`} href={href}>
+      <span>{label}</span>
+      <span className="pill-dot">
+        <Arrow className="ic ic-sm" aria-hidden />
+      </span>
+    </Link>
+  );
+}
+
+/** A picture, or a plain tinted block until the owner adds one. */
+export function Photo({ src, alt, className = "" }: { src?: string; alt?: string; className?: string }) {
+  return (
+    <div className={`photo ${className}`}>
+      {src ? <img src={src} alt={alt ?? ""} loading="lazy" /> : null}
+    </div>
+  );
+}
+
+/** Two-tone page or section heading. */
+export function TwoTone({ first, second, tone = "tone2" }: { first?: string; second?: string; tone?: string }) {
+  return (
+    <>
+      <span>{first}</span>
+      {second ? (
+        <>
+          <br />
+          <span className={tone}>{second}</span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export function useSocials(urls?: { instagram?: unknown; linkedin?: unknown }) {
+  const { content, store, isPreview } = usePortfolio();
+  const footer = { instagramUrl: urls?.instagram ?? content.footer?.instagramUrl, linkedinUrl: urls?.linkedin ?? content.footer?.linkedinUrl };
+  const saved = (store?.social_links ?? {}) as Record<string, string>;
+  return [
+    { key: "instagram", label: "Instagram", Icon: Instagram, url: String(footer.instagramUrl || saved.instagram || "") },
+    { key: "linkedin", label: "LinkedIn", Icon: Linkedin, url: String(footer.linkedinUrl || saved.linkedin || "") },
+  ].filter((s) => isPreview || /^https?:/i.test(s.url));
+}
+
+export function ContactBox() {
+  const { content, link } = usePortfolio();
+  const s = content.cta;
+  if (s.enabled === false) return null;
+  return (
+    <section className="cta-box">
+      <div>
+        <p className="label label-dark">{s.eyebrow}</p>
+        <h2>
+          {s.title}
+          <br />
+          {s.titleAccent}
+        </h2>
+      </div>
+      <Pill href={link(s.buttonUrl)} label={s.buttonLabel} />
+    </section>
+  );
+}

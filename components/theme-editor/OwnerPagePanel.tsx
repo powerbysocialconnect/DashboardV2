@@ -239,7 +239,7 @@ export const OwnerPagePanel = forwardRef<OwnerPagePanelHandle, {
         </p>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 lg:-bottom-4 mt-auto flex items-center justify-between gap-2 border-t bg-background px-4 py-3">
+      <div data-save-bar className="sticky bottom-0 z-10 -mx-4 -mb-4 lg:-bottom-4 mt-auto flex items-center justify-between gap-2 border-t bg-background px-4 py-3">
         <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} disabled={deleting} className="text-red-700 hover:text-red-800">
           <Trash2 className="mr-1.5 h-4 w-4" />
           Delete page

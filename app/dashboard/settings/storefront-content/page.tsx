@@ -155,7 +155,7 @@ export default function StorefrontContentSettingsPage() {
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 md:-mx-6 md:px-6">
+      <div data-save-bar className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 md:-mx-6 md:px-6">
         <div className="flex items-center justify-end">
           <Button className="min-h-11" onClick={handleSave} disabled={saving}>
             <Save className="mr-2 h-4 w-4" />

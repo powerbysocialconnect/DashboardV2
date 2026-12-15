@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import { useSaveBarOffset } from "@/lib/dashboard/useSaveBarOffset";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +53,8 @@ export function ProjectChatWidget({
   // topic make the second .on() throw after the first .subscribe().
   const channelInstanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [open, setOpen] = useState(mode === "embedded");
+  // Sit above a page's save bar so it never covers Save (founder, 15 Dec 2026).
+  const saveBarOffset = useSaveBarOffset(mode === "floating");
   const [notes, setNotes] = useState<ProjectNoteRow[]>([]);
   const [usage, setUsage] = useState<ThreadUsageSummary | null>(null);
   const [resolvedStoreId, setResolvedStoreId] = useState<string | null>(storeId ?? null);
@@ -456,7 +459,11 @@ export function ProjectChatWidget({
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div
+      className="fixed bottom-5 right-5 z-50 transition-[bottom] duration-200"
+      style={saveBarOffset > 0 ? { bottom: saveBarOffset + 12 } : undefined}
+      data-lifted={saveBarOffset > 0 ? "true" : "false"}
+    >
       {open ? (
         panel
       ) : (

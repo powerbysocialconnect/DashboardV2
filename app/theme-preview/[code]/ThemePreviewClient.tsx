@@ -221,7 +221,7 @@ export function ThemePreviewClient({
   if (waiting) {
     return (
       <div role="status" className="flex min-h-screen items-center justify-center p-6 text-center">
-        <p className="text-sm text-muted-foreground">Loading your store preview…</p>
+        <p className="text-sm text-muted-foreground">Loading your preview…</p>
       </div>
     );
   }

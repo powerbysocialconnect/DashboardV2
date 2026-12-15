@@ -1,6 +1,6 @@
 "use client";
 
-import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import { useDashboardSiteMode, useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
@@ -23,12 +23,13 @@ import { ui } from "@/components/dashboard/dashboard-shell";
 import { LinkPicker } from "@/components/theme-editor/LinkPicker";
 import type { StructuredLinkValue } from "@/lib/themes/linkValue";
 import type { MenuLinkType, StoreMenu, StoreMenuItem } from "@/lib/menus/types";
-import { itemsToPayload, newDraftItem, type DraftItem, toDraft } from "@/lib/dashboard/menuDraft";
+import { itemsToPayload, newDraftItem, reorderItems, type DraftItem, toDraft } from "@/lib/dashboard/menuDraft";
 
 const TYPE_NAME: Record<MenuLinkType, string> = { page: "Page", category: "Category", product: "Product", custom: "Web address" };
 
 export default function NavigationPage() {
   const w = useSiteWords();
+  const isSite = useDashboardSiteMode();
   const supabase = createClient();
   const [storeId, setStoreId] = useState<string | null>(null);
   const [menus, setMenus] = useState<StoreMenu[] | null>(null);
@@ -177,7 +178,7 @@ export default function NavigationPage() {
       <header>
         <h1 className={ui.heading}>Menus</h1>
         <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-          The links at the top (Header) and bottom (Footer) of your {w.site}. Pick a page, category or product, or paste any web address.
+          The links at the top (Header) and bottom (Footer) of your {w.site}. {isSite ? "Pick a page or paste any web address." : "Pick a page, category or product, or paste any web address."}
         </p>
       </header>
 
@@ -307,7 +308,7 @@ export default function NavigationPage() {
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E0DA] bg-white/95 px-4 py-3 backdrop-blur lg:left-64" hidden={!dirty && !saving}>
+      <div data-save-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E0DA] bg-white/95 px-4 py-3 backdrop-blur lg:left-64" hidden={!dirty && !saving}>
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium" role="status">
             {saving ? "Saving..." : "You have changes that are not saved."}
@@ -396,7 +397,48 @@ function AddLink({ storeId, onAdd }: { storeId: string; onAdd: (item: DraftItem)
 }
 
 function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange: (next: DraftItem[]) => void; storeId: string }) {
-  const drag = useRef<{ parent: string | null; index: number } | null>(null);
+  // Pointer drag (mouse and touch): the grabbed row moves live as it passes other rows
+  // of the same list, top level or one dropdown (founder, 15 Dec 2026).
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const drag = useRef<{ parent: string | null; index: number; key: string } | null>(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const startDrag = (parent: string | null, index: number, key: string) => (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    drag.current = { parent, index, key };
+    setDragKey(key);
+    const group = parent ?? "top";
+    const move = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      if (ev.clientY < 80) window.scrollBy(0, -12);
+      else if (ev.clientY > window.innerHeight - 80) window.scrollBy(0, 12);
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+      const row = hit?.closest<HTMLElement>(`[data-drag-group="${CSS.escape(group)}"]`);
+      if (!row) return;
+      const to = Number(row.dataset.dragIndex);
+      if (!Number.isInteger(to) || to === d.index) return;
+      // update the ref now: a second move before the next render must reorder the new list
+      const next = reorderItems(itemsRef.current, d.parent, d.index, to);
+      itemsRef.current = next;
+      onChangeRef.current(next);
+      d.index = to;
+    };
+    const end = () => {
+      drag.current = null;
+      setDragKey(null);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
 
   const setTop = (i: number, patch: Partial<DraftItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
   const moveTop = (i: number, d: -1 | 1) => {
@@ -408,22 +450,7 @@ function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange:
   };
   const reorder = (parent: string | null, from: number, to: number) => {
     if (from === to) return;
-    if (parent === null) {
-      const next = [...items];
-      const [m] = next.splice(from, 1);
-      next.splice(to, 0, m);
-      onChange(next);
-    } else {
-      onChange(
-        items.map((it) => {
-          if (it.key !== parent) return it;
-          const kids = [...(it.children || [])];
-          const [m] = kids.splice(from, 1);
-          kids.splice(to, 0, m);
-          return { ...it, children: kids };
-        })
-      );
-    }
+    onChange(reorderItems(items, parent, from, to));
   };
   // Make a top-level link a dropdown item of the one above it (only one level of dropdown is allowed).
   const indent = (i: number) => {
@@ -446,18 +473,12 @@ function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange:
   return (
     <ul className="space-y-2">
       {items.map((item, i) => (
-        <li
-          key={item.key}
-          onDragOver={(e) => drag.current && drag.current.parent === null && e.preventDefault()}
-          onDrop={() => {
-            if (drag.current && drag.current.parent === null) reorder(null, drag.current.index, i);
-            drag.current = null;
-          }}
-        >
+        <li key={item.key} data-drag-group="top" data-drag-index={i}>
           <Row
             item={item}
             storeId={storeId}
-            onDragStart={() => (drag.current = { parent: null, index: i })}
+            dragging={dragKey === item.key}
+            onGripDown={startDrag(null, i, item.key)}
             onChange={(patch) => setTop(i, patch)}
             onUp={() => moveTop(i, -1)}
             onDown={() => moveTop(i, 1)}
@@ -475,18 +496,12 @@ function MenuItems({ items, onChange, storeId }: { items: DraftItem[]; onChange:
           {(item.children || []).length > 0 && (
             <ul className="ml-5 mt-2 space-y-2 border-l-2 border-[#E5E0DA] pl-4 sm:ml-8">
               {(item.children || []).map((child, ci) => (
-                <li
-                  key={child.key}
-                  onDragOver={(e) => drag.current && drag.current.parent === item.key && e.preventDefault()}
-                  onDrop={() => {
-                    if (drag.current && drag.current.parent === item.key) reorder(item.key, drag.current.index, ci);
-                    drag.current = null;
-                  }}
-                >
+                <li key={child.key} data-drag-group={item.key} data-drag-index={ci}>
                   <Row
                     item={child}
                     storeId={storeId}
-                    onDragStart={() => (drag.current = { parent: item.key, index: ci })}
+                    dragging={dragKey === child.key}
+                    onGripDown={startDrag(item.key, ci, child.key)}
                     onChange={(patch) =>
                       onChange(items.map((it, idx) => (idx === i ? { ...it, children: (it.children || []).map((c, k) => (k === ci ? { ...c, ...patch } : c)) } : it)))
                     }
@@ -520,7 +535,8 @@ function Row({
   canUp,
   canDown,
   onRemove,
-  onDragStart,
+  onGripDown,
+  dragging = false,
   extra,
 }: {
   item: DraftItem;
@@ -531,7 +547,8 @@ function Row({
   canUp: boolean;
   canDown: boolean;
   onRemove: () => void;
-  onDragStart: () => void;
+  onGripDown: (e: React.PointerEvent) => void;
+  dragging?: boolean;
   extra?: React.ReactNode;
 }) {
   const [editLink, setEditLink] = useState(false);
@@ -540,9 +557,21 @@ function Row({
       ? item.targetUrl || "No address"
       : `${TYPE_NAME[item.linkType]}${item.resolvedHref ? `: ${item.resolvedHref}` : ""}`;
   return (
-    <div className="rounded-lg border border-[#E5E0DA] bg-white">
+    <div
+      data-dragging={dragging ? "true" : "false"}
+      className={`rounded-lg border bg-white transition-shadow ${
+        dragging ? "relative z-10 border-[#141312] shadow-lg ring-2 ring-[#141312]/10" : "border-[#E5E0DA]"
+      }`}
+    >
       <div className="flex items-center gap-2 p-2 sm:p-3">
-        <span draggable onDragStart={onDragStart} className="hidden cursor-grab touch-none p-1 text-[#756D67] sm:block" title="Drag to reorder" aria-hidden="true">
+        <span
+          onPointerDown={onGripDown}
+          className={`flex h-10 w-8 shrink-0 touch-none select-none items-center justify-center rounded-md text-[#756D67] hover:bg-[#EDE9E5] ${
+            dragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+          title="Drag to reorder"
+          aria-hidden="true"
+        >
           <GripVertical className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">

@@ -1,0 +1,22 @@
+import type { ComponentType } from "react";
+import type { Project, ProjectSummary } from "@/lib/portfolio/loadProjects";
+
+export interface ProjectViewProps {
+  project: Project;
+  /** The project after this one (wraps round); null when there is only one. */
+  next: ProjectSummary | null;
+}
+
+export interface WorkViewProps {
+  projects: ProjectSummary[];
+  categories: string[];
+}
+
+/**
+ * A theme that wants its own look for /work and /work/<slug> registers client components here,
+ * keyed by theme code. Themes without an entry get the default views.
+ */
+export const THEME_PORTFOLIO_VIEWS: Record<
+  string,
+  { Project?: ComponentType<ProjectViewProps>; Work?: ComponentType<WorkViewProps> }
+> = {};

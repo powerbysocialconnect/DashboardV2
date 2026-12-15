@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { processStorefrontContact } from "@/lib/storefront/contactSubmit";
 import { ACCESS_COOKIE } from "@/lib/storefront/access";
+import { loadContactNeed } from "@/lib/portfolio/loadProjects";
+
+/** The owner's "what do you need" question for a site's contact form (null when not set up). */
+export async function GET(request: NextRequest) {
+  const storeId = request.nextUrl.searchParams.get("storeId") || "";
+  if (!/^[0-9a-f-]{36}$/i.test(storeId)) return NextResponse.json({ need: null });
+  // Read with the visitor's own access rules, so offline sites show nothing.
+  const need = await loadContactNeed(await createServerSupabaseClient(), storeId).catch(() => null);
+  return NextResponse.json({ need });
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +30,7 @@ export async function POST(request: NextRequest) {
       email: String(body?.email || ""),
       message: String(body?.message || ""),
       honeypot: typeof body?.website === "string" ? body.website : null,
+      need: body?.need,
       clientIp,
       accessToken: request.cookies.get(ACCESS_COOKIE)?.value || null,
     });

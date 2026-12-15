@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
-import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { liveCollectionTiles, socialGridImages } from "@/lib/themes/liveSectionContent";
 import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
@@ -168,6 +168,24 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const ui = useUIStrings();
+  const [needQuestion, setNeedQuestion] = useState<{ label: string; options: string[] } | null>(null);
+  const [need, setNeed] = useState("");
+  const needStoreId = ctx?.store?.id;
+
+  useEffect(() => {
+    if (!needStoreId) return;
+    let cancelled = false;
+    fetch(`/api/storefront/contact?storeId=${encodeURIComponent(needStoreId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.need?.options?.length) setNeedQuestion(json.need);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needStoreId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -187,6 +205,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
             name: senderName,
             email: senderEmail,
             message: senderMessage,
+            need: need || undefined,
             website: honeypot,
           }),
         });
@@ -199,6 +218,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
       setSenderName("");
       setSenderEmail("");
       setSenderMessage("");
+      setNeed("");
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Failed to send message");
     } finally {

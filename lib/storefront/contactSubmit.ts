@@ -4,6 +4,7 @@ import { sendResendEmail } from "@/lib/email/resend";
 import { escapeHtml } from "@/lib/email/render";
 import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { verifyAccessToken } from "@/lib/storefront/access";
+import { loadContactNeed } from "@/lib/portfolio/loadProjects";
 
 export interface StorefrontContactInput {
   storeId?: string | null;
@@ -12,6 +13,8 @@ export interface StorefrontContactInput {
   email: string;
   message: string;
   honeypot?: string | null;
+  /** The visitor's "what do you need" choice. Optional; must be one of the owner's choices. */
+  need?: unknown;
   clientIp?: string | null;
   accessToken?: string | null;
 }
@@ -108,6 +111,15 @@ export async function processStorefrontContact(
     return { ok: false, status: 429, error: "Too many messages sent. Please try again shortly." };
   }
 
+  let need: string | null = null;
+  if (input.need !== undefined && input.need !== null && input.need !== "") {
+    const settings = await loadContactNeed(admin, store.id);
+    if (typeof input.need !== "string" || !settings?.options.includes(input.need)) {
+      return { ok: false, status: 400, error: "Please pick one of the listed choices." };
+    }
+    need = input.need;
+  }
+
   const parts = name.split(/\s+/);
   const firstName = parts[0] || name;
   const lastName = parts.slice(1).join(" ") || "-";
@@ -122,6 +134,8 @@ export async function processStorefrontContact(
       company: store.name || store.subdomain || "Website",
       subject: `[${store.name || store.subdomain}] Website message from ${name}`,
       message,
+      // Only sent when chosen, so the form keeps working before the column exists.
+      ...(need ? { need_option: need } : {}),
       viewed: false,
     })
     .select("id")
@@ -151,9 +165,10 @@ export async function processStorefrontContact(
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
           <h2 style="margin:0 0 12px;font-size:18px;">New message from ${escapeHtml(name)}</h2>
           <p style="margin:0 0 8px;color:#52525b;font-size:14px;"><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+          ${need ? `<p style="margin:0 0 8px;color:#52525b;font-size:14px;"><strong>Needs:</strong> ${escapeHtml(need)}</p>` : ""}
           <p style="margin:16px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.6;">${escapeHtml(message)}</p>
         </div>`,
-        text: `New message on ${storeLabel}\nFrom: ${name} (${email})\n\n${message}`,
+        text: `New message on ${storeLabel}\nFrom: ${name} (${email})${need ? `\nNeeds: ${need}` : ""}\n\n${message}`,
         idempotencyKey: `site-contact-${inserted.id}`,
       });
       emailedOwner = res.ok;

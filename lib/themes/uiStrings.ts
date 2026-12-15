@@ -56,6 +56,15 @@ export interface UIStrings {
   removeFromWishlist: string;
   wishlistEmptyTitle: string;
   wishlistEmptyDescription: string;
+
+  // Portfolio projects and the contact form question
+  work: string;
+  allWork: string;
+  theProject: string;
+  nextProject: string;
+  noProjects: string;
+  contactNeed: string;
+  contactNeedPlaceholder: string;
 }
 
 export const DEFAULT_UI_STRINGS: UIStrings = {
@@ -107,6 +116,14 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   removeFromWishlist: "Remove from wishlist",
   wishlistEmptyTitle: "Your wishlist is empty",
   wishlistEmptyDescription: "Tap the heart on any product to save it here.",
+
+  work: "Work",
+  allWork: "All",
+  theProject: "The project",
+  nextProject: "Next project",
+  noProjects: "No projects to show yet.",
+  contactNeed: "What do you need?",
+  contactNeedPlaceholder: "Choose one (optional)",
 };
 
 export function resolveUIStrings(overrides?: Partial<UIStrings>): UIStrings {

@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Mail } from "lucide-react";
+import { ContactChoicesCard } from "@/components/dashboard/ContactChoicesCard";
 
 interface ContactMessageRow {
   id: string;
@@ -19,6 +20,7 @@ interface ContactMessageRow {
   email: string;
   subject: string;
   message: string;
+  need_option?: string | null;
   created_at: string;
 }
 
@@ -26,6 +28,7 @@ export default function DashboardMessagesPage() {
   const supabase = createClient();
   const [contactMessages, setContactMessages] = useState<ContactMessageRow[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(true);
+  const [storeId, setStoreId] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -43,6 +46,7 @@ export default function DashboardMessagesPage() {
           .maybeSingle();
 
         if (!store?.id) return;
+        setStoreId(store.id);
         const res = await fetch(`/api/dashboard/stores/${store.id}/contact-messages`);
         if (res.ok) {
           const json = await res.json();
@@ -93,6 +97,12 @@ export default function DashboardMessagesPage() {
                       {new Date(msg.created_at).toLocaleString()}
                     </span>
                   </div>
+                  {msg.need_option && (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Needs: </span>
+                      <span className="font-medium">{msg.need_option}</span>
+                    </p>
+                  )}
                   <p className="text-sm text-foreground whitespace-pre-wrap">{msg.message}</p>
                 </div>
               ))}
@@ -100,6 +110,8 @@ export default function DashboardMessagesPage() {
           )}
         </CardContent>
       </Card>
+
+      {storeId && <ContactChoicesCard storeId={storeId} />}
     </div>
   );
 }

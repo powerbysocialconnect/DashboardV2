@@ -1,5 +1,5 @@
 import React from "react";
-import { Store } from "lucide-react";
+import { Globe, Store } from "lucide-react";
 
 export type StoreGateState =
   | "disabled"
@@ -105,7 +105,11 @@ export default function StoreGatePage({
         <div className="w-full max-w-[540px] rounded-[24px] bg-white border border-[#EDE7DE] shadow-[0_20px_50px_-15px_rgba(28,25,23,0.08)] px-7 py-10 sm:px-14 sm:py-12 text-center">
           {/* Soft peach circular icon */}
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#FADFD4]">
-            <Store className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            {isWebsite ? (
+              <Globe className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            ) : (
+              <Store className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            )}
           </div>
 
           {/* Status pill */}

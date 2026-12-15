@@ -89,3 +89,13 @@ test("theme editor toasts and hints follow the site's mode", async () => {
   assert.match(src, /put it on your \$\{w\.site\}/);
   assert.match(src, /show the bar on your \{w\.site\}/);
 });
+
+test("gate page: globe icon for websites, shop icon for stores", async () => {
+  const { renderStoreGateHtml } = await import("@/lib/storefront/renderStoreGateHtml");
+  const site = renderStoreGateHtml({ isWebsite: true });
+  const shop = renderStoreGateHtml({});
+  assert.match(site, /<circle cx="12" cy="12" r="10">/);
+  assert.doesNotMatch(site, /M15 21v-5/);
+  assert.match(shop, /M15 21v-5/);
+  assert.match(site, /src="\/pimain2\.png"/);
+});

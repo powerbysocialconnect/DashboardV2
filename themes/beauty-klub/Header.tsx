@@ -219,17 +219,17 @@ export default function BeautyKlubHeader() {
                 <Icon name="share" />
               </button>
             ) : null}
+            {!isSiteMode ? (
+              <WishlistLink
+                display={textActions ? "text" : "icon"}
+                className="bk-icon-button bk-wishlist-trigger"
+              />
+            ) : null}
             {h.showBag !== false && !isSiteMode ? (
-              <>
-                <WishlistLink
-                  display={textActions ? "text" : "icon"}
-                  className="bk-icon-button bk-wishlist-trigger"
-                />
-                <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
-                  {action("bag", str(h.bagLabel))}
-                  {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
-                </button>
-              </>
+              <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
+                {action("bag", str(h.bagLabel))}
+                {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
+              </button>
             ) : null}
             {showAccount ? (
               <a className="bk-icon-button bk-desktop-only" href={getStoreLink(accountUrl)} aria-label={str(h.accountLabel)}>

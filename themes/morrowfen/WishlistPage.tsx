@@ -7,7 +7,12 @@ import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { formatPrice } from "@/lib/currency";
-import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
+import {
+  getCardPrice,
+  isProductSoldOut,
+  pickDefaultVariant,
+  resolveImage,
+} from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 
 export default function MorrowfenWishlist({ products, ready }: PageViewData["wishlist"]) {
@@ -25,14 +30,15 @@ export default function MorrowfenWishlist({ products, ready }: PageViewData["wis
       ) : products.length > 0 ? (
         <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
           {products.map((product) => {
-            const images = (product.image_urls as string[]) || [];
-            const mainImage = getProductCardImageSrc(images);
+            const defaultVariant = pickDefaultVariant(product);
+            const mainImage = resolveImage(product, defaultVariant);
+            const isSoldOut = isProductSoldOut(product);
             const { price, wasPrice } = getCardPrice(product);
             return (
               <li key={product.id} className="relative min-w-0">
                 <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
                 <Link href={getStoreLink(productPath(product))} className="group block">
-                  <div className="aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] border border-[var(--pc-border)] bg-[var(--pc-surface)]">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] border border-[var(--pc-border)] bg-[var(--pc-surface)]">
                     {mainImage ? (
                       <img
                         src={mainImage}
@@ -42,6 +48,13 @@ export default function MorrowfenWishlist({ products, ready }: PageViewData["wis
                     ) : (
                       <div className="h-full w-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
                     )}
+                    {isSoldOut ? (
+                      <div className="absolute top-3 left-3">
+                        <span className="bg-[color-mix(in_srgb,var(--pc-accent)_90%,transparent)] backdrop-blur-md px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest text-[var(--pc-accent-text)] rounded-lg">
+                          {t.soldOut}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                   <p className="mt-3 text-sm font-bold text-[var(--pc-text)] group-hover:underline underline-offset-4">
                     {product.name}

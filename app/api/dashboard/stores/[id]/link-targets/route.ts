@@ -131,13 +131,12 @@ export async function GET(
             .from("categories")
             .select("id, name, slug, image_url, active")
             .eq("store_id", storeId)
-            .or("active.is.null,active.eq.true")
             .not("slug", "is", null)
             .neq("slug", "");
           if (q) {
             qb = qb.or(`name.ilike.%${q}%,slug.ilike.%${q}%`);
           }
-          return qb.order("name").limit(30);
+          return qb.order("name").limit(60);
         })()
       : Promise.resolve({ data: [] });
 
@@ -211,6 +210,7 @@ export async function GET(
       }>
     )
       .filter((c) => c.active !== false && Boolean(c.slug?.trim()))
+      .slice(0, 30)
       .map((c) => {
         const slug = c.slug!.trim();
         return {

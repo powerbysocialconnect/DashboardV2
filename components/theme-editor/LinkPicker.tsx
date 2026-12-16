@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
+  Check,
   ChevronDown,
   FileText,
   FolderOpen,
@@ -47,6 +49,14 @@ export interface LinkPickerProps {
 
 type PickerTab = "all" | LinkTargetType;
 
+interface PopoverCoords {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
 const DEFAULT_TYPES: LinkTargetType[] = ["page", "category", "product", "post", "custom"];
 
 const TAB_LABELS: Record<PickerTab, string> = {
@@ -56,6 +66,15 @@ const TAB_LABELS: Record<PickerTab, string> = {
   product: "Products",
   post: "Blog posts",
   custom: "Custom link",
+};
+
+const EMPTY_TAB_MESSAGES: Record<PickerTab, { empty: string; noMatch: string }> = {
+  all: { empty: "No live links available yet.", noMatch: "No matching live links found." },
+  page: { empty: "No pages yet", noMatch: "No matching pages" },
+  category: { empty: "No categories yet", noMatch: "No matching categories" },
+  product: { empty: "No products yet", noMatch: "No matching products" },
+  post: { empty: "No blog posts yet", noMatch: "No matching blog posts" },
+  custom: { empty: "Enter a custom link", noMatch: "Enter a custom link" },
 };
 
 function TargetIcon({ type, className = "h-3.5 w-3.5 shrink-0" }: { type: LinkTargetType; className?: string }) {
@@ -82,6 +101,9 @@ export function LinkPicker({
   const [customUrl, setCustomUrl] = useState(normalized.url);
   const [customError, setCustomError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+  const [coords, setCoords] = useState<PopoverCoords | null>(null);
   const [meta, setMeta] = useState<{ isWebsite: boolean; hasBlog: boolean }>({
     isWebsite: false,
     hasBlog: false,
@@ -94,21 +116,80 @@ export function LinkPicker({
   }>({ pages: [], categories: [], products: [], posts: [] });
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCustomUrl(normalized.url);
   }, [normalized.url]);
 
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 12;
+    const gap = 6;
+    const maxW = vw - margin * 2;
+    const minW = vw < 500 ? maxW : 332;
+    const width = Math.min(Math.max(rect.width, minW), maxW);
+    const left = Math.max(margin, Math.min(rect.left, vw - width - margin));
+
+    const spaceBelow = vh - rect.bottom - margin - gap;
+    const spaceAbove = rect.top - margin - gap;
+    const idealMaxHeight = 460;
+
+    if (spaceBelow >= 240 || spaceBelow >= spaceAbove) {
+      const top = Math.max(margin, rect.bottom + gap);
+      const maxHeight = Math.max(180, Math.min(idealMaxHeight, vh - top - margin));
+      setCoords({ top, left, width, maxHeight });
+    } else {
+      const bottom = Math.max(margin, vh - rect.top + gap);
+      const maxHeight = Math.max(180, Math.min(idealMaxHeight, vh - bottom - margin));
+      setCoords({ bottom, left, width, maxHeight });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open, updatePosition]);
+
   useEffect(() => {
     if (!open) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (containerRef.current?.contains(target)) return;
+      if (popoverRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
         setOpen(false);
+        triggerRef.current?.focus();
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+    const handleScrollOrResize = (event: Event) => {
+      if (event.type === "scroll" && popoverRef.current?.contains(event.target as Node)) {
+        return;
+      }
+      updatePosition();
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+    };
+  }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open || !storeId || activeTab === "custom") return;
@@ -143,12 +224,13 @@ export function LinkPicker({
           products: data.products ?? prev.products,
           posts: data.posts ?? prev.posts,
         }));
+        setHasLoaded(true);
       } catch {
         // Ignore aborts
       } finally {
         setLoading(false);
       }
-    }, 150);
+    }, 120);
 
     return () => {
       clearTimeout(timer);
@@ -166,14 +248,23 @@ export function LinkPicker({
     return hasSearchable ? ["all", ...filtered] : filtered;
   }, [allowedTypes, meta.isWebsite, meta.hasBlog]);
 
-  const emitSelection = (next: StructuredLinkValue) => {
-    if (valueMode === "structured") {
-      onChange(next);
-    } else {
-      onChange(next.url);
+  useEffect(() => {
+    if (!visibleTabs.includes(activeTab)) {
+      setActiveTab(visibleTabs[0] ?? "custom");
     }
-    setOpen(false);
-  };
+  }, [visibleTabs, activeTab]);
+
+  const emitSelection = useCallback(
+    (next: StructuredLinkValue) => {
+      if (valueMode === "structured") {
+        onChange(next);
+      } else {
+        onChange(next.url);
+      }
+      setOpen(false);
+    },
+    [onChange, valueMode]
+  );
 
   const handleApplyCustom = () => {
     const trimmed = customUrl.trim();
@@ -189,13 +280,16 @@ export function LinkPicker({
     });
   };
 
-  const pickOption = (item: LinkTargetOption) => {
-    emitSelection(
-      item.fixed
-        ? { type: "page", id: null, url: item.href, label: item.label }
-        : { type: item.type, id: item.id, url: item.href, label: item.label }
-    );
-  };
+  const pickOption = useCallback(
+    (item: LinkTargetOption) => {
+      emitSelection(
+        item.fixed
+          ? { type: "page", id: null, url: item.href, label: item.label }
+          : { type: item.type, id: item.id, url: item.href, label: item.label }
+      );
+    },
+    [emitSelection]
+  );
 
   const groups = useMemo(() => {
     const allGroups: Array<{ type: LinkTargetOption["type"]; title: string; items: LinkTargetOption[] }> = [];
@@ -214,6 +308,37 @@ export function LinkPicker({
     return activeTab === "all" ? allGroups.filter((g) => g.items.length > 0) : allGroups;
   }, [activeTab, allowedTypes, meta.isWebsite, meta.hasBlog, targets]);
 
+  const flatItems = useMemo(
+    () => groups.flatMap((g) => g.items),
+    [groups]
+  );
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [activeTab, query, open]);
+
+  const handleListKeyDown = (event: React.KeyboardEvent) => {
+    if (flatItems.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev + 1) % flatItems.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev <= 0 ? flatItems.length - 1 : prev - 1));
+    } else if (event.key === "Enter" && highlightedIndex >= 0 && highlightedIndex < flatItems.length) {
+      event.preventDefault();
+      pickOption(flatItems[highlightedIndex]);
+    }
+  };
+
+  useEffect(() => {
+    if (highlightedIndex < 0 || !listRef.current) return;
+    const activeEl = listRef.current.querySelector<HTMLElement>(
+      `[data-link-option-index="${highlightedIndex}"]`
+    );
+    activeEl?.scrollIntoView({ block: "nearest" });
+  }, [highlightedIndex]);
+
   const hasValue = Boolean(normalized.url);
   const displayLabel =
     normalized.label || builtInLinkLabel(normalized.url) || normalized.url || "";
@@ -230,21 +355,237 @@ export function LinkPicker({
         : "Search pages, categories, products..."
       : `Search ${TAB_LABELS[activeTab].toLowerCase()}...`;
 
+  const emptyMessage = query.trim()
+    ? EMPTY_TAB_MESSAGES[activeTab].noMatch
+    : EMPTY_TAB_MESSAGES[activeTab].empty;
+
+  let runningIndex = -1;
+
+  const popoverNode =
+    open && !disabled && coords && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={popoverRef}
+            data-testid="link-picker-popover"
+            role="dialog"
+            aria-label="Choose a link"
+            style={{
+              position: "fixed",
+              top: coords.top,
+              bottom: coords.bottom,
+              left: coords.left,
+              width: coords.width,
+              maxHeight: coords.maxHeight,
+            }}
+            className="pointer-events-auto z-[80] flex flex-col overflow-hidden rounded-lg border border-border bg-white text-foreground shadow-2xl ring-1 ring-black/10 dark:bg-zinc-950 dark:ring-white/15"
+          >
+            {/* Tabs header — never scrolls away */}
+            <div className="shrink-0 border-b border-border bg-muted/30 px-2.5 py-2">
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Link types">
+                {visibleTabs.map((tab) => {
+                  const isSelected = activeTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setActiveTab(tab);
+                        setQuery("");
+                        setCustomError(null);
+                      }}
+                      className={`inline-flex min-h-[26px] items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        isSelected
+                          ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                          : "font-medium text-foreground/80 hover:bg-accent hover:text-accent-foreground"
+                      }`}
+                    >
+                      {tab !== "all" && <TargetIcon type={tab} className="h-3 w-3 shrink-0" />}
+                      {TAB_LABELS[tab]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {activeTab === "custom" ? (
+              <div className="space-y-2.5 p-3">
+                <Input
+                  value={customUrl}
+                  onChange={(e) => {
+                    setCustomUrl(e.target.value);
+                    setCustomError(null);
+                  }}
+                  placeholder={
+                    meta.isWebsite
+                      ? "/pages/about or https://example.com"
+                      : "/collections/all or https://example.com"
+                  }
+                  className="h-9 bg-background text-xs text-foreground placeholder:text-muted-foreground"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleApplyCustom();
+                    }
+                  }}
+                />
+                {customError && (
+                  <p className="text-xs font-medium text-destructive" role="alert">
+                    {customError}
+                  </p>
+                )}
+                <div className="flex justify-end">
+                  <Button type="button" size="sm" className="h-8 text-xs" onClick={handleApplyCustom}>
+                    Use this link
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Search input — always visible */}
+                <div className="shrink-0 border-b border-border/70 px-2.5 py-2">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-foreground/60"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      ref={searchInputRef}
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={handleListKeyDown}
+                      placeholder={searchPlaceholder}
+                      aria-label={searchPlaceholder}
+                      className="h-8 bg-background pl-8 text-xs text-foreground placeholder:text-muted-foreground"
+                    />
+                  </div>
+                </div>
+
+                {/* Scrollable list only */}
+                <div
+                  ref={listRef}
+                  data-testid="link-picker-list"
+                  className="min-h-0 flex-1 overflow-y-auto px-2 py-2 space-y-2.5"
+                >
+                  {loading && !hasLoaded ? (
+                    <div className="flex items-center justify-center gap-2 py-5 text-xs font-medium text-foreground/70">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      Loading...
+                    </div>
+                  ) : groups.length === 0 || groups.every((g) => g.items.length === 0) ? (
+                    <p
+                      data-testid="link-picker-empty"
+                      className="py-5 text-center text-xs font-medium text-foreground/70"
+                    >
+                      {emptyMessage}
+                    </p>
+                  ) : (
+                    groups.map((group) => (
+                      <div key={group.type} className="space-y-1">
+                        {activeTab === "all" && (
+                          <p className="px-2 pt-0.5 text-[11px] font-semibold uppercase tracking-wider text-foreground/65">
+                            {group.title}
+                          </p>
+                        )}
+                        <ul className="space-y-0.5" role="listbox" aria-label={group.title}>
+                          {group.items.map((item) => {
+                            runningIndex += 1;
+                            const itemIndex = runningIndex;
+                            const isCurrent =
+                              (item.fixed && normalized.url === item.href) ||
+                              (!item.fixed && normalized.type === item.type && normalized.id === item.id);
+                            const isHighlighted = highlightedIndex === itemIndex;
+                            return (
+                              <li key={`${item.type}:${item.id}`}>
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isCurrent}
+                                  data-link-option-index={itemIndex}
+                                  onClick={() => pickOption(item)}
+                                  onMouseEnter={() => setHighlightedIndex(itemIndex)}
+                                  className={`flex min-h-[36px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+                                    isCurrent
+                                      ? "bg-primary/10 font-semibold text-foreground"
+                                      : isHighlighted
+                                        ? "bg-accent text-accent-foreground"
+                                        : "text-foreground hover:bg-accent hover:text-accent-foreground"
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                                    <TargetIcon
+                                      type={item.type}
+                                      className={`h-3.5 w-3.5 shrink-0 ${
+                                        isCurrent ? "text-primary" : "text-foreground/70"
+                                      }`}
+                                    />
+                                    <span className="truncate font-medium text-foreground">
+                                      {item.label}
+                                    </span>
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1.5 max-w-[48%]">
+                                    {item.subtitle && (
+                                      <span className="truncate text-[11px] text-foreground/65">
+                                        {item.subtitle}
+                                      </span>
+                                    )}
+                                    {isCurrent && (
+                                      <Check
+                                        className="h-3.5 w-3.5 shrink-0 text-primary"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Custom link footer — always visible */}
+                {allowedTypes.includes("custom") && (
+                  <div className="shrink-0 border-t border-border bg-muted/20 px-2 py-1.5">
+                    <button
+                      type="button"
+                      data-testid="link-picker-custom-footer"
+                      onClick={() => setActiveTab("custom")}
+                      className="flex min-h-[34px] w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      <Globe className="h-3.5 w-3.5 shrink-0 text-foreground/75" aria-hidden="true" />
+                      <span>Enter a custom link</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div ref={containerRef} className="relative w-full">
       <div className="flex items-center gap-1.5">
         <button
+          ref={triggerRef}
           type="button"
           disabled={disabled}
+          aria-expanded={open}
+          aria-haspopup="dialog"
           onClick={() => setOpen((v) => !v)}
           data-testid="link-picker-trigger"
-          className="flex min-h-[36px] w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[36px] w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {hasValue ? (
-              <TargetIcon type={normalized.type} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <TargetIcon type={normalized.type} className="h-3.5 w-3.5 shrink-0 text-foreground/75" />
             ) : (
-              <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Link2 className="h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden="true" />
             )}
             <span className={displayLabel ? "truncate font-medium text-foreground" : "truncate text-muted-foreground"}>
               {displayLabel || effectivePlaceholder}
@@ -252,11 +593,11 @@ export function LinkPicker({
           </span>
           <span className="flex shrink-0 items-center gap-1.5">
             {hasValue && (
-              <span className="rounded-full border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+              <span className="rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
                 {LINK_TYPE_LABELS[normalized.type]}
               </span>
             )}
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-foreground/70" aria-hidden="true" />
           </span>
         </button>
 
@@ -274,144 +615,7 @@ export function LinkPicker({
         )}
       </div>
 
-      {open && !disabled && (
-        <div
-          data-testid="link-picker-popover"
-          className="absolute left-0 right-0 z-50 mt-1.5 w-full rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-lg"
-        >
-          <div className="mb-2 flex flex-wrap gap-1 border-b border-border pb-2">
-            {visibleTabs.map((tab) => {
-              const isSelected = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab);
-                    setQuery("");
-                    setCustomError(null);
-                  }}
-                  className={`inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                    isSelected
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {tab !== "all" && <TargetIcon type={tab} className="h-3 w-3 shrink-0" />}
-                  {TAB_LABELS[tab]}
-                </button>
-              );
-            })}
-          </div>
-
-          {activeTab === "custom" ? (
-            <div className="space-y-2">
-              <Input
-                value={customUrl}
-                onChange={(e) => {
-                  setCustomUrl(e.target.value);
-                  setCustomError(null);
-                }}
-                placeholder={meta.isWebsite ? "/pages/about or https://example.com" : "/collections/all or https://example.com"}
-                className="h-9 text-xs"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleApplyCustom();
-                  }
-                }}
-              />
-              {customError && (
-                <p className="text-xs text-destructive" role="alert">
-                  {customError}
-                </p>
-              )}
-              <div className="flex justify-end">
-                <Button type="button" size="sm" className="h-8 text-xs" onClick={handleApplyCustom}>
-                  Use this link
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={searchPlaceholder}
-                  aria-label={searchPlaceholder}
-                  className="h-8 pl-8 text-xs"
-                />
-              </div>
-
-              <div className="max-h-64 overflow-y-auto space-y-2 pr-0.5">
-                {loading ? (
-                  <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Loading...
-                  </div>
-                ) : groups.length === 0 || groups.every((g) => g.items.length === 0) ? (
-                  <p className="py-4 text-center text-xs text-muted-foreground">
-                    No matching live links found.
-                  </p>
-                ) : (
-                  groups.map((group) => (
-                    <div key={group.type} className="space-y-0.5">
-                      {activeTab === "all" && (
-                        <p className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          {group.title}
-                        </p>
-                      )}
-                      <ul className="space-y-0.5">
-                        {group.items.map((item) => {
-                          const isCurrent =
-                            (item.fixed && normalized.url === item.href) ||
-                            (!item.fixed && normalized.type === item.type && normalized.id === item.id);
-                          return (
-                            <li key={`${item.type}:${item.id}`}>
-                              <button
-                                type="button"
-                                onClick={() => pickOption(item)}
-                                className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted ${
-                                  isCurrent ? "bg-muted font-medium" : ""
-                                }`}
-                              >
-                                <span className="flex min-w-0 items-center gap-2">
-                                  <TargetIcon type={item.type} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                  <span className="truncate font-medium text-foreground">{item.label}</span>
-                                </span>
-                                {item.subtitle && (
-                                  <span className="hidden sm:inline shrink-0 max-w-[45%] truncate text-[11px] text-muted-foreground">
-                                    {item.subtitle}
-                                  </span>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {allowedTypes.includes("custom") && (
-                <div className="border-t border-border pt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("custom")}
-                    className="flex min-h-[32px] w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Enter a custom link</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      {popoverNode}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { latestPostsView } from "@/lib/blog/latestPosts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { Mark } from "./parts";
@@ -20,6 +21,8 @@ function formatPostDate(iso: string): string {
 export default function LatestPostsBand() {
   const { content, posts, store, isPreview, link } = usePainter();
   const { themeCode } = useStorefront();
+  const search = useSearchParams();
+  const isShowcase = search?.get("showcase") === "1";
   const s = content.latest_posts ?? {};
   if (s.enabled === false) return null;
 
@@ -41,7 +44,7 @@ export default function LatestPostsBand() {
         <div className="ao-wrap">
           {s.eyebrow ? <p className="ao-mono">{s.eyebrow}</p> : null}
           {s.title ? <h2 className="ao-display ao-h2">{s.title}</h2> : null}
-          {view.note && isPreview ? <p className="ao-editor-note">{view.note}</p> : null}
+          {view.note && isPreview && !isShowcase ? <p className="ao-editor-note">{view.note}</p> : null}
 
           <div className="ao-posts-grid">
             {view.posts.map((post) => {

@@ -28,7 +28,7 @@ export interface PainterProject {
 }
 
 const galleryPic = (file: string, alt: string): PainterImage => ({
-  src: `${IMG}/projects/gallery/${file}.png`,
+  src: `${IMG}/projects/gallery/${file}.webp`,
   alt,
 });
 

@@ -36,11 +36,27 @@ export function resolveContent(
     if (storeName && content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }
-    if (storeName && content.footer && content.footer.copyright === demo.footer.copyright) {
-      content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
+    if (content.header && content.header.emergencyPhone === demo.header.emergencyPhone) {
+      content.header.emergencyPhone = "";
     }
-    if (email && content.contact_page && content.contact_page.email === demo.contact_page.email) {
-      content.contact_page.email = email;
+    if (content.footer) {
+      if (storeName && content.footer.copyright === demo.footer.copyright) {
+        content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
+      }
+      if (content.footer.phone === demo.footer.phone) content.footer.phone = "";
+      if (content.footer.email === demo.footer.email) content.footer.email = email;
+      if (content.footer.area === demo.footer.area) content.footer.area = "";
+      if (content.footer.hours === demo.footer.hours) content.footer.hours = "";
+    }
+    if (content.contact_page) {
+      if (email && content.contact_page.email === demo.contact_page.email) {
+        content.contact_page.email = email;
+      }
+      if (content.contact_page.phone === demo.contact_page.phone) content.contact_page.phone = "";
+      if (content.contact_page.location === demo.contact_page.location) content.contact_page.location = "";
+    }
+    if (storeName && content.about_page && content.about_page.title === demo.about_page.title) {
+      content.about_page.title = storeName;
     }
   }
   return content;

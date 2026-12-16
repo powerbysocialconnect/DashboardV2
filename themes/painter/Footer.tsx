@@ -7,7 +7,7 @@ import { useSocials } from "./parts";
 import { usePainter } from "./usePainter";
 
 export default function PainterFooter() {
-  const { content } = usePainter();
+  const { content, store, isPreview } = usePainter();
   const menu = useMenu();
   const f = content.footer ?? {};
   const socials = useSocials({ instagram: f.instagramUrl, linkedin: f.linkedinUrl }).filter(
@@ -16,8 +16,8 @@ export default function PainterFooter() {
   const phone = String(f.phone ?? "").trim();
   const phoneDigits = phone.replace(/[^+\d]/g, "");
   const email = String(f.email ?? "").trim();
-  const brandName = String(content.header?.brandName || "Alder & Ochre").trim();
-  const copyright = String(f.copyright || `© ${new Date().getFullYear()} ${brandName}`).trim();
+  const brandName = String(content.header?.brandName || store?.name || (isPreview ? "Alder & Ochre" : "")).trim();
+  const copyright = String(f.copyright || (brandName ? `© ${new Date().getFullYear()} ${brandName}` : "")).trim();
 
   return (
     <footer className="ao-footer">

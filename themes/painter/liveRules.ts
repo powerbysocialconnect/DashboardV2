@@ -55,7 +55,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "/contact": "/contact"
     },
     "photo": {
-      "/themes/painter/hero-drawing-room.png": "/themes/painter/hero-drawing-room.png"
+      "/themes/painter/hero-drawing-room.webp": "/themes/painter/hero-drawing-room.webp"
     },
     "photoAlt": {
       "midnight blue drawing room with painted panelling and sash windows": "Midnight blue drawing room with painted panelling and sash windows"
@@ -66,13 +66,13 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "12 years": "12 years",
       "fully insured": "Fully insured",
       "2-year guarantee": "2-year guarantee",
-      "4.7 / 5": "4.7 / 5"
+      "tidy work": "Tidy work"
     },
     "subtitle": {
       "trading locally": "Trading locally",
       "cover for decorating work": "Cover for decorating work",
       "on workmanship": "On workmanship",
-      "sample customer rating": "Sample customer rating"
+      "dust-extracted prep": "Dust-extracted prep"
     }
   },
   "services": {
@@ -91,9 +91,9 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "pattern matching, wall preparation and decorative finishes.": "Pattern matching, wall preparation and decorative finishes."
     },
     "photo": {
-      "/themes/painter/home/services/interior-roller.png": "/themes/painter/home/services/interior-roller.png",
-      "/themes/painter/home/services/exterior-prep.png": "/themes/painter/home/services/exterior-prep.png",
-      "/themes/painter/home/services/wallpaper-hanging.png": "/themes/painter/home/services/wallpaper-hanging.png"
+      "/themes/painter/home/services/interior-roller.webp": "/themes/painter/home/services/interior-roller.webp",
+      "/themes/painter/home/services/exterior-prep.webp": "/themes/painter/home/services/exterior-prep.webp",
+      "/themes/painter/home/services/wallpaper-hanging.webp": "/themes/painter/home/services/wallpaper-hanging.webp"
     },
     "photoAlt": {
       "decorator rolling warm neutral paint onto an interior wall": "Decorator rolling warm neutral paint onto an interior wall",
@@ -120,7 +120,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "/work": "/work"
     },
     "photo": {
-      "/themes/painter/home/featured-work/painted-trim.png": "/themes/painter/home/featured-work/painted-trim.png"
+      "/themes/painter/home/featured-work/painted-trim.webp": "/themes/painter/home/featured-work/painted-trim.webp"
     },
     "photoAlt": {
       "fine brush painting timber door trim": "Fine brush painting timber door trim"
@@ -139,9 +139,9 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "a soft botanical print with painted trim.": "A soft botanical print with painted trim."
     },
     "photo": {
-      "/themes/painter/home/recent-projects/olive-lounge.png": "/themes/painter/home/recent-projects/olive-lounge.png",
-      "/themes/painter/home/recent-projects/red-front-door.png": "/themes/painter/home/recent-projects/red-front-door.png",
-      "/themes/painter/home/recent-projects/sage-bedroom.png": "/themes/painter/home/recent-projects/sage-bedroom.png"
+      "/themes/painter/home/recent-projects/olive-lounge.webp": "/themes/painter/home/recent-projects/olive-lounge.webp",
+      "/themes/painter/home/recent-projects/red-front-door.webp": "/themes/painter/home/recent-projects/red-front-door.webp",
+      "/themes/painter/home/recent-projects/sage-bedroom.webp": "/themes/painter/home/recent-projects/sage-bedroom.webp"
     },
     "photoAlt": {
       "olive green painted sitting room with warm lamp light": "Olive green painted sitting room with warm lamp light",
@@ -177,7 +177,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "customer reviews": "Customer reviews"
     },
     "summaryText": {
-      "4.7 / 5 · 3 sample reviews": ""
+      "sample feedback from local decorating projects": ""
     },
     "rating": {
       "4": "4",
@@ -207,15 +207,15 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "can i stay at home while you paint?": "Can I stay at home while you paint?",
       "do i need to supply the paint?": "Do I need to supply the paint?",
       "how long does an average room take?": "How long does an average room take?",
-      "are quotes fixed before work starts?": "Are quotes fixed before work starts?",
-      "how do you keep dust down when sanding?": "How do you keep dust down when sanding?"
+      "how do quotes work?": "How do quotes work?",
+      "how do you protect floors and furniture?": "How do you protect floors and furniture?"
     },
     "answer": {
       "we agree a room-by-room plan and let you know when freshly painted areas need time to dry.": "We agree a room-by-room plan and let you know when freshly painted areas need time to dry.",
       "no. we can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen.": "No. We can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen.",
       "most single bedrooms or living rooms take two to three days including surface preparation and drying time.": "Most single bedrooms or living rooms take two to three days including surface preparation and drying time.",
-      "yes. you receive an itemised written quote in £ with labour and materials listed separately.": "Yes. You receive an itemised written quote in £ with labour and materials listed separately.",
-      "we use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork.": "We use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork."
+      "send us a few details about the rooms or surfaces and we will arrange a visit and confirm the scope.": "Send us a few details about the rooms or surfaces and we will arrange a visit and confirm the scope.",
+      "we cover floors and furniture with clean dust sheets and mask edges carefully before preparation begins.": "We cover floors and furniture with clean dust sheets and mask edges carefully before preparation begins."
     }
   },
   "areas": {
@@ -273,7 +273,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "good work starts with good preparation": "Good work starts with good preparation"
     },
     "intro": {
-      "clear scope, dust-extracted preparation, and written fixed quotes.": "Clear scope, careful preparation, and detailed quotes."
+      "clear scope, careful surface preparation, and straightforward communication.": "Clear scope, careful surface preparation, and straightforward communication."
     }
   },
   "work_page": {
@@ -293,13 +293,13 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "after": "After"
     },
     "beforePhoto": {
-      "/themes/painter/projects/before-after/hallway-before.png": "/themes/painter/projects/before-after/hallway-before.png"
+      "/themes/painter/projects/before-after/hallway-before.webp": "/themes/painter/projects/before-after/hallway-before.webp"
     },
     "beforeAlt": {
       "hallway before decorating with stripped plaster and worn panelling": "Hallway before decorating with stripped plaster and worn panelling"
     },
     "afterPhoto": {
-      "/themes/painter/projects/before-after/hallway-after.png": "/themes/painter/projects/before-after/hallway-after.png"
+      "/themes/painter/projects/before-after/hallway-after.webp": "/themes/painter/projects/before-after/hallway-after.webp"
     },
     "afterAlt": {
       "hallway after decorating with navy painted panelling and warm upper walls": "Hallway after decorating with navy painted panelling and warm upper walls"

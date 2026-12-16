@@ -20,8 +20,8 @@ export default function WorkPage() {
   const categories = Array.from(new Set(projects.map((p) => p.category).filter(Boolean)));
   const shown = filter ? projects.filter((p) => p.category === filter) : projects;
 
-  const beforePhoto = String(s.beforePhoto || "/themes/painter/projects/before-after/hallway-before.png");
-  const afterPhoto = String(s.afterPhoto || "/themes/painter/projects/before-after/hallway-after.png");
+  const beforePhoto = String(s.beforePhoto || "/themes/painter/projects/before-after/hallway-before.webp");
+  const afterPhoto = String(s.afterPhoto || "/themes/painter/projects/before-after/hallway-after.webp");
   const beforeLabel = String(s.beforeLabel || "Before");
   const afterLabel = String(s.afterLabel || "After");
 

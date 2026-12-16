@@ -226,10 +226,10 @@
   "blogPosts": [
     {
       "isDemo": true,
-      "title": "How to choose between matt, eggshell, and satin paint",
-      "slug": "how-to-choose-between-matt-eggshell-and-satin",
-      "summary": "A plain-English guide for visitors planning a room refresh.",
-      "category": "Advice",
+      "title": "Choosing a finish by room",
+      "slug": "choosing-a-finish-by-room",
+      "summary": "A plain-English guide to picking matt, eggshell, or satin for each space.",
+      "category": "Guide",
       "daysAgo": 3,
       "paragraphs": [
         "This is a sample blog post for your website. Picking the right sheen makes just as much difference as picking the colour.",
@@ -243,33 +243,37 @@
     },
     {
       "isDemo": true,
-      "title": "Preparing exterior woodwork before winter rain",
-      "slug": "preparing-exterior-woodwork-before-winter",
-      "summary": "Why late spring and dry autumn weeks give timber frames the longest life.",
-      "category": "Exterior",
+      "title": "Preparing for your decorator",
+      "slug": "preparing-for-your-decorator",
+      "summary": "Simple steps before day one so work starts smoothly and stays tidy.",
+      "category": "Planning",
       "daysAgo": 10,
       "paragraphs": [
-        "This is a sample blog post for your website. Exterior paint only lasts as long as the timber beneath it stays dry.",
-        "Open joints, flaking putty, and south-facing sills should always be scraped back to sound wood and primed before topcoats go on."
+        "This is a sample blog post for your website. A little preparation helps your decorating project run cleanly from the first morning.",
+        "Clearing small ornaments and letting your decorator know about delicate surfaces leaves more time for careful prep and neat edges."
       ],
       "list": [
-        "Check window sills for hairline splits after heavy frost",
-        "Clear moss from masonry ledges before priming",
-        "Allow 24 hours of dry weather between undercoat and gloss"
+        "Move small lamps, frames, and ornaments out of the room",
+        "Leave heavy furniture in the centre so it can be sheeted over",
+        "Keep a clear path to water and power sockets"
       ]
     },
     {
       "isDemo": true,
-      "title": "Welcome to our decorating website",
-      "slug": "welcome-to-our-decorating-website",
-      "summary": "A sample post showing visitors how your news and project notes will look.",
-      "category": "News",
+      "title": "Keeping painted doors looking good",
+      "slug": "keeping-painted-doors-looking-good",
+      "summary": "Easy care habits that keep interior woodwork fresh between repaints.",
+      "category": "Care",
       "daysAgo": 18,
       "paragraphs": [
-        "This is a sample post on your website. Website owners can edit this text, swap the photo, or delete it from Blog in the dashboard.",
-        "Share recent room transformations, seasonal colour notes, or answers to questions visitors often ask before booking a quote."
+        "This is a sample blog post for your website. Painted doors and architraves take daily knocks, so gentle care keeps the finish crisp.",
+        "Wipe finger marks with a damp microfibre cloth and mild soap, and avoid harsh scourers that dull the satin sheen."
       ],
-      "list": []
+      "list": [
+        "Let fresh woodwork cure gently before heavy wiping",
+        "Use a soft damp cloth rather than abrasive sprays",
+        "Touch in small knocks early before moisture reaches bare timber"
+      ]
     }
   ],
   "contact": {

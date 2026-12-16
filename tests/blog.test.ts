@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { isBlogPhoto, BLOG_LIMITS, effectiveStatus, readingMinutes, validateCategoryName, validatePost } from "@/lib/blog/model";
 import { createCategory, createPost, deletePost, listPosts, updatePost } from "@/lib/blog/postsService";
-import { ensureSamplePosts, SAMPLE_POST_SLUGS, THEME_SAMPLE_PHOTOS, samplePhotosFor } from "@/lib/blog/samplePosts";
+import { ensureSamplePosts, SAMPLE_POST_SLUGS, sampleSummaries, THEME_SAMPLE_PHOTOS, samplePhotosFor } from "@/lib/blog/samplePosts";
 import { normalizePageSlug } from "@/lib/stores/ownerPages";
 import { storePhotoPrefix } from "@/lib/portfolio/model";
 import { flattenNav } from "@/lib/dashboard/navigation";
@@ -263,4 +263,36 @@ test("sample photos: every theme's three photos exist, differ, and are accepted 
   assert.equal(isBlogPhoto("/themes/../secret.jpg", prefix), false);
   assert.equal(isBlogPhoto("/themes/groundwork/x.svg", prefix), false);
   assert.equal(isBlogPhoto("https://evil.example/a.jpg", prefix), false);
+});
+
+test("sample posts: painter theme uses its sample-pack blogPosts for both summaries and seeded posts", async () => {
+  const state = { posts: [] as any[], cats: [] as any[] };
+  const r = await ensureSamplePosts(fakeAdmin(state), "s1", {
+    kind: "website",
+    themeCode: "painter",
+    now: new Date("2026-12-15T10:00:00Z"),
+  });
+  assert.equal(r.created, 3);
+  assert.deepEqual(
+    state.posts.map((p) => p.title),
+    ["Choosing a finish by room", "Preparing for your decorator", "Keeping painted doors looking good"]
+  );
+  assert.deepEqual(
+    state.cats.map((c) => c.name),
+    ["Guide", "Planning", "Care"]
+  );
+  const summaries = sampleSummaries("website", "painter", new Date("2026-12-15T10:00:00Z"));
+  assert.deepEqual(
+    summaries.map((s) => s.title),
+    state.posts.map((p) => p.title)
+  );
+  assert.deepEqual(
+    summaries.map((s) => s.category?.name),
+    ["Guide", "Planning", "Care"]
+  );
+  for (const p of state.posts) {
+    assert.match(p.cover_url, /^\/themes\/painter\/.+\.webp$/);
+    const text = `${p.title} ${p.summary} ${p.body_html}`.toLowerCase();
+    assert.doesNotMatch(text, /[0-9£$€%]/);
+  }
 });

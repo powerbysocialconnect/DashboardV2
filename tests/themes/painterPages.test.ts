@@ -92,5 +92,18 @@ describe("Painter theme pages", () => {
     const liveHome = renderPainterPage(React.createElement(HomePage), { isPreview: false });
     assert.doesNotMatch(liveHome, /12 years/);
     assert.doesNotMatch(liveHome, /CLARA M\./);
+    assert.doesNotMatch(liveHome, /An olive sitting room/);
+
+    const liveFooter = renderPainterPage(React.createElement(Footer), { isPreview: false });
+    assert.match(liveFooter, /Yorkshire Brushwork/);
+    assert.match(liveFooter, /hello@yorkshirebrush\.example/);
+    assert.doesNotMatch(liveFooter, /Alder &amp; Ochre|Alder & Ochre/);
+    assert.doesNotMatch(liveFooter, /01632 960 146/);
+    assert.doesNotMatch(liveFooter, /alder-ochre\.example/);
+    assert.doesNotMatch(liveFooter, /Alderwick/);
+
+    const liveAbout = renderPainterPage(React.createElement(AboutPage), { isPreview: false });
+    assert.match(liveAbout, /Yorkshire Brushwork/);
+    assert.doesNotMatch(liveAbout, /Alder &amp; Ochre|Alder & Ochre/);
   });
 });

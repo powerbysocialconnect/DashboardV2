@@ -185,11 +185,13 @@ function FeaturedSection() {
 }
 
 function RecentProjectsSection() {
-  const { content, link } = usePainter();
+  const { content, isPreview, link } = usePainter();
   const s = content.recent_projects ?? {};
   if (s.enabled === false) return null;
 
-  const items = asList(s.items).slice(0, 3);
+  const items = asList(s.items)
+    .filter((item) => isPreview || !isFlag(item.isDemo))
+    .slice(0, 3);
   if (items.length === 0) return null;
 
   return (
@@ -316,7 +318,7 @@ function FaqSection() {
   const s = content.faq ?? {};
   if (s.enabled === false) return null;
 
-  const items = asList(s.items);
+  const items = asList(s.items).filter((item) => String(item.question ?? "").trim() && String(item.answer ?? "").trim());
   if (items.length === 0) return null;
 
   return (

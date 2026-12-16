@@ -5,7 +5,7 @@ import {
   createLocalServiceLatestPostsSection,
 } from "@/lib/themes/localServiceSections";
 
-const HERO_IMG = "/themes/painter/hero-drawing-room.png";
+const HERO_IMG = "/themes/painter/hero-drawing-room.webp";
 
 type Extra = Partial<ThemeFieldDefinition>;
 const field = (type: ThemeFieldDefinition["type"]) =>
@@ -133,7 +133,7 @@ export const theme: ThemeDefinition = {
         { title: "12 years", subtitle: "Trading locally", claim: true, isDemo: true },
         { title: "Fully insured", subtitle: "Cover for decorating work", claim: true, isDemo: true },
         { title: "2-year guarantee", subtitle: "On workmanship", claim: true, isDemo: true },
-        { title: "4.7 / 5", subtitle: "Sample customer rating", claim: true, isDemo: true },
+        { title: "Tidy work", subtitle: "Dust-extracted prep", claim: true, isDemo: true },
       ], 6),
     ], true),
     section("services", "Home: services", [
@@ -149,21 +149,21 @@ export const theme: ThemeDefinition = {
         {
           title: "Interior painting",
           description: "Walls, ceilings and woodwork, with care taken over the preparation.",
-          photo: "/themes/painter/home/services/interior-roller.png",
+          photo: "/themes/painter/home/services/interior-roller.webp",
           photoAlt: "Decorator rolling warm neutral paint onto an interior wall",
           linkUrl: "/services#interior",
         },
         {
           title: "Exterior decorating",
           description: "Paintwork for front doors, windows and exterior timber.",
-          photo: "/themes/painter/home/services/exterior-prep.png",
+          photo: "/themes/painter/home/services/exterior-prep.webp",
           photoAlt: "Decorator preparing exterior window masonry and timber",
           linkUrl: "/services#exterior",
         },
         {
           title: "Wallpaper & finishes",
           description: "Pattern matching, wall preparation and decorative finishes.",
-          photo: "/themes/painter/home/services/wallpaper-hanging.png",
+          photo: "/themes/painter/home/services/wallpaper-hanging.webp",
           photoAlt: "Smoothing botanical wallpaper along a matched seam",
           linkUrl: "/services#wallpapering",
         },
@@ -174,7 +174,7 @@ export const theme: ThemeDefinition = {
       area("body", "Description", "Care shows around the corners and edges. We plan the preparation and finish for each surface."),
       text("buttonLabel", "Button", "View projects", { buttonColour: true }),
       url("buttonUrl", "Button link", "/work"),
-      img("photo", "Photo", "/themes/painter/home/featured-work/painted-trim.png"),
+      img("photo", "Photo", "/themes/painter/home/featured-work/painted-trim.webp"),
       text("photoAlt", "Photo description", "Fine brush painting timber door trim"),
     ], true),
     section("recent_projects", "Home: recent projects", [
@@ -185,27 +185,31 @@ export const theme: ThemeDefinition = {
         img("photo", "Photo", ""),
         text("photoAlt", "Photo description", ""),
         url("linkUrl", "Link", "/work"),
+        bool("isDemo", "Demo project (hidden on live websites)", true),
       ], [
         {
           title: "An olive sitting room",
           description: "A deeper colour for the room with the best light.",
-          photo: "/themes/painter/home/recent-projects/olive-lounge.png",
+          photo: "/themes/painter/home/recent-projects/olive-lounge.webp",
           photoAlt: "Olive green painted sitting room with warm lamp light",
           linkUrl: "/work#olive-sitting-room",
+          isDemo: true,
         },
         {
           title: "A front door in brick red",
           description: "Fresh colour and a durable finish on original woodwork.",
-          photo: "/themes/painter/home/recent-projects/red-front-door.png",
+          photo: "/themes/painter/home/recent-projects/red-front-door.webp",
           photoAlt: "Brick red painted timber front door with brass hardware",
           linkUrl: "/work#brick-red-door",
+          isDemo: true,
         },
         {
           title: "A patterned bedroom",
           description: "A soft botanical print with painted trim.",
-          photo: "/themes/painter/home/recent-projects/sage-bedroom.png",
+          photo: "/themes/painter/home/recent-projects/sage-bedroom.webp",
           photoAlt: "Bedroom with soft botanical wallpaper and painted woodwork",
           linkUrl: "/work#patterned-bedroom",
+          isDemo: true,
         },
       ], 6),
     ], true),
@@ -235,7 +239,7 @@ export const theme: ThemeDefinition = {
     ], true),
     section("reviews", "Home: customer reviews", [
       text("title", "Heading", "Customer reviews"),
-      text("summaryText", "Summary", "4.7 / 5 · 3 sample reviews"),
+      text("summaryText", "Summary", "Sample feedback from local decorating projects"),
       list("items", "Reviews", [
         text("rating", "Stars (1-5)", "5"),
         area("quote", "Quote", ""),
@@ -285,12 +289,12 @@ export const theme: ThemeDefinition = {
           answer: "Most single bedrooms or living rooms take two to three days including surface preparation and drying time.",
         },
         {
-          question: "Are quotes fixed before work starts?",
-          answer: "Yes. You receive an itemised written quote in £ with labour and materials listed separately.",
+          question: "How do quotes work?",
+          answer: "Send us a few details about the rooms or surfaces and we will arrange a visit and confirm the scope.",
         },
         {
-          question: "How do you keep dust down when sanding?",
-          answer: "We use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork.",
+          question: "How do you protect floors and furniture?",
+          answer: "We cover floors and furniture with clean dust sheets and mask edges carefully before preparation begins.",
         },
       ], 10),
     ], true),
@@ -323,7 +327,7 @@ export const theme: ThemeDefinition = {
     section("services_page", "Services page", [
       text("eyebrow", "Label", "Services"),
       text("title", "Heading", "Good work starts with good preparation"),
-      area("intro", "Introduction", "Clear scope, dust-extracted preparation, and written fixed quotes."),
+      area("intro", "Introduction", "Clear scope, careful surface preparation, and straightforward communication."),
     ]),
     section("work_page", "Projects page", [
       text("eyebrow", "Label", "PROJECTS"),
@@ -331,9 +335,9 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "A closer look at how colour and careful preparation change a room."),
       text("beforeLabel", "Before label", "Before"),
       text("afterLabel", "After label", "After"),
-      img("beforePhoto", "Before photo", "/themes/painter/projects/before-after/hallway-before.png"),
+      img("beforePhoto", "Before photo", "/themes/painter/projects/before-after/hallway-before.webp"),
       text("beforeAlt", "Before photo description", "Hallway before decorating with stripped plaster and worn panelling"),
-      img("afterPhoto", "After photo", "/themes/painter/projects/before-after/hallway-after.png"),
+      img("afterPhoto", "After photo", "/themes/painter/projects/before-after/hallway-after.webp"),
       text("afterAlt", "After photo description", "Hallway after decorating with navy painted panelling and warm upper walls"),
       text("featuredEyebrow", "Featured label", "FEATURED PROJECT"),
       text("featuredTitle", "Featured heading", "A hallway with its details back"),

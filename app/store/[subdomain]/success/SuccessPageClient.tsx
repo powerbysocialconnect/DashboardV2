@@ -79,9 +79,11 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
           >
             Continue Shopping <ArrowRight className="w-4 h-4" />
           </Link>
-          <p className="text-[10px] text-gray-300 uppercase font-bold tracking-widest">
-            Redirecting to homepage in {countdown}s
-          </p>
+          {!degraded && (
+            <p className="text-[10px] text-gray-300 uppercase font-bold tracking-widest">
+              Redirecting to homepage in {countdown}s
+            </p>
+          )}
         </div>
 
         {/* Secondary Links */}

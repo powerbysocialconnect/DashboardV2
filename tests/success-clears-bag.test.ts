@@ -7,3 +7,8 @@ test("the success page empties the bag only after the saved bag has loaded", () 
   assert.match(src, /if \(isHydrated && sessionId\) clearCart\(\);/);
   assert.match(src, /\[isHydrated, sessionId, clearCart\]/);
 });
+
+test("the success page hides the redirect line in fallback mode", () => {
+  const src = readFileSync("app/store/[subdomain]/success/SuccessPageClient.tsx", "utf8");
+  assert.match(src, /\{!degraded && \(\s*<p[^>]*>\s*Redirecting to homepage in/);
+});

@@ -164,8 +164,9 @@ function heroPanels(field: ThemeFieldDefinition): ThemeFieldDefinition {
   return {
     ...field,
     defaultValue: rows,
+    // A live website keeps the sample photos (like the editorial pair): only sample words go.
     itemFields: [
-      ...(field.itemFields ?? []).filter((f) => HERO_PANEL_KEYS.includes(f.key)),
+      ...(field.itemFields ?? []).filter((f) => HERO_PANEL_KEYS.includes(f.key)).map((f) => (f.key === "imageAlt" ? sample(f) : f)),
       focus("focus", "Keep in view on a computer"),
       focus("mobileFocus", "Keep in view on a phone"),
     ],
@@ -182,8 +183,9 @@ function categoryTiles(field: ThemeFieldDefinition): ThemeFieldDefinition {
   return {
     ...field,
     defaultValue: (field.defaultValue as Record<string, string>[]).map((row, i) => ({ ...row, focus: TILE_FOCUS[i] ?? "center" })),
+    // A live website keeps the sample photos, with neutral words on them.
     itemFields: [
-      ...(field.itemFields ?? []),
+      ...(field.itemFields ?? []).map((f) => (f.key === "title" ? sample(f, "Shop all") : f.key === "imageAlt" ? sample(f) : f)),
       { key: "focus", label: "Keep in view", type: "select", defaultValue: "center", options: [...FOCUS, ...TILE_FOCUS_OPTIONS] },
     ],
   };

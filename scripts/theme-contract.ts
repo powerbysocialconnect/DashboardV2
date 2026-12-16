@@ -253,7 +253,9 @@ function contractSection(
  * Founder rule: every shop theme has the wishlist. These are not there yet; delete a line in the
  * commit that finishes its theme (the check fails while a finished theme is still listed).
  */
-const WISHLIST_PENDING = new Set(["beauty-klub", "core", "glowing", "morrowfen", "repvale"]);
+const WISHLIST_PENDING = new Set(["beauty-klub", "glowing", "morrowfen", "repvale"]);
+// Core is the fallback theme, not one a shop picks, so like a website it needs no wishlist.
+const WISHLIST_EXEMPT = new Set(["core"]);
 
 /** What a shop theme still misses. Websites (site mode) never have a wishlist. */
 function wishlistGaps(code: string, def: Record<string, any>): string[] {
@@ -313,7 +315,7 @@ function main() {
     }
 
     // Draft themes are bases that no merchant can pick.
-    if (!def.websiteOnly && !def.draft) {
+    if (!def.websiteOnly && !def.draft && !WISHLIST_EXEMPT.has(dir)) {
       const gaps = wishlistGaps(dir, def);
       if (WISHLIST_PENDING.has(dir)) {
         if (gaps.length === 0) issues.push(`${code}: the wishlist is done, remove it from WISHLIST_PENDING`);

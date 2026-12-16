@@ -289,6 +289,28 @@ export function ThemePreviewClient({
           <PreviewCollectionPage products={fixture.products} />
         </PageViewSlot>
       )}
+      {page === "blog" && (
+        <PageViewSlot view="journal" data={{ posts: fixture.posts ?? [], categories: [], activeCategory: null, page: 1, totalPages: 1 }} />
+      )}
+      {page === "post" && fixture.posts?.[0] && (
+        <PageViewSlot
+          view="post"
+          data={{
+            post: {
+              ...fixture.posts[0],
+              coverUrl: fixture.posts[0].pageCoverUrl || fixture.posts[0].coverUrl,
+              bodyHtml: fixture.posts[0].bodyHtml || "",
+              tags: [],
+              seoTitle: "",
+              seoDescription: "",
+              shareImageUrl: "",
+              updatedAt: fixture.posts[0].publishedAt,
+            },
+            more: fixture.posts.slice(0, 3),
+            url: "",
+          }}
+        />
+      )}
       {page === "wishlist" && <WishlistView />}
       {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} />}
     </ThemeShell>

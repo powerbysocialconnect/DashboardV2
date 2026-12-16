@@ -421,6 +421,25 @@ const collectionPage: ThemeSectionDefinition = {
   ],
 };
 
+/** Words of the journal (the blog) and its posts. */
+const journalPage: ThemeSectionDefinition = {
+  id: "journal_page",
+  type: "journal_page",
+  label: "Journal page",
+  description: "Heading and reading options of your blog, on plans with the blog",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    text("eyebrow", "Small line above the heading", "Journal"),
+    sample(text("title", "Heading", "The studio journal"), "Journal"),
+    sample({ key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Fit, fabric and what to wear in the studio." }),
+    text("listHeading", "Heading above the posts", "From the journal"),
+    { key: "showByline", label: "Show the author and reading time on posts", type: "boolean", defaultValue: false },
+    { key: "showShare", label: "Show share links on posts", type: "boolean", defaultValue: false },
+  ],
+};
+
 export const theme: ThemeDefinition = {
   ...base,
   typography: "display",
@@ -433,6 +452,7 @@ export const theme: ThemeDefinition = {
     }),
     productCards,
     collectionPage,
+    journalPage,
   ],
 };
 export const repvaleTheme = theme;

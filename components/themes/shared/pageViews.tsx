@@ -5,6 +5,8 @@
  * the page it always drew as children; a theme without its own view keeps that page.
  */
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import type { BlogListViewProps } from "@/components/blog/BlogListView";
+import type { PostViewProps } from "@/components/blog/PostView";
 
 export interface PageViewData {
   collection: {
@@ -22,6 +24,9 @@ export interface PageViewData {
     storeCustomContent?: any;
     storeTabs?: any[] | null;
   };
+  /** The blog list, on the main page and on a category. */
+  journal: BlogListViewProps;
+  post: PostViewProps;
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

@@ -2,5 +2,6 @@
 import type { ThemePageViews } from "@/components/themes/shared/pageViews";
 import ProductView from "./ProductView";
 import CollectionView from "./CollectionView";
+import { JournalView, PostArticle } from "./Journal";
 
-export const REPVALE_VIEWS: ThemePageViews = { collection: CollectionView, product: ProductView };
+export const REPVALE_VIEWS: ThemePageViews = { collection: CollectionView, product: ProductView, journal: JournalView, post: PostArticle };

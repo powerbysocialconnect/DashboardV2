@@ -57,6 +57,16 @@ const posts = [
   authorName: "",
   publishedAt: `${post.day}T09:00:00.000Z`,
   readingMinutes: 3,
+  // The demo article, shown on the preview's post page.
+  ...(post.slug === "training-fit"
+    ? {
+        pageCoverUrl: `${IMG}/post-body.webp`,
+        bodyHtml:
+          "<h2>Start with your measurements</h2><p>Measure around your bust and waist, then compare both numbers to the guide for that product.</p>" +
+          "<h2>Read the fit notes</h2><p>A close-fitting rib tank wears differently from a warm-up half zip. Choose based on how you plan to use the piece.</p>" +
+          "<h2>Think about your layers</h2><p>If you’re adding a layer over a training top, check how much room you want at the shoulder and around the arms.</p>",
+      }
+    : {}),
 }));
 
 /** Demo data for `?showcase=1`: the sample menu and six products. */

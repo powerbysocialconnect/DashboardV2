@@ -634,6 +634,8 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // REPVALE product page labels; its sample review stars are drawn in previews only
   "explore the studio collection.",
   "continue to checkout",
+  "journal",
+  "from the journal",
   "secure checkout",
   "search results",
   "no products match your search.",

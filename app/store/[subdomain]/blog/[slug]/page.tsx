@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
 import PostView from "@/components/blog/PostView";
 import { loadPost } from "@/lib/blog/loadPosts";
@@ -83,7 +84,9 @@ export default async function BlogPostPage(props: PageProps) {
   return (
     <PortfolioShell access={access} catalog={catalog} projects={await loadProjects(access.client, access.store.id)}>
       {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
-      <PostView post={post} more={more} url={url} preview={preview} />
+      <PageViewSlot view="post" data={{ post, more, url, preview }}>
+        <PostView post={post} more={more} url={url} preview={preview} />
+      </PageViewSlot>
     </PortfolioShell>
   );
 }

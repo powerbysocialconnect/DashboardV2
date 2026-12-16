@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
 import BlogListView from "@/components/blog/BlogListView";
 import { loadPostsPage, loadUsedCategories } from "@/lib/blog/loadPosts";
@@ -43,13 +44,15 @@ export default async function BlogPage(props: PageProps) {
 
   return (
     <PortfolioShell access={access} catalog={catalog} projects={await loadProjects(access.client, access.store.id)}>
-      <BlogListView
-        posts={result.posts}
-        categories={categories}
-        activeCategory={null}
-        page={result.page}
-        totalPages={result.totalPages}
-      />
+      <PageViewSlot view="journal" data={{ posts: result.posts, categories, activeCategory: null, page: result.page, totalPages: result.totalPages }}>
+        <BlogListView
+          posts={result.posts}
+          categories={categories}
+          activeCategory={null}
+          page={result.page}
+          totalPages={result.totalPages}
+        />
+      </PageViewSlot>
     </PortfolioShell>
   );
 }

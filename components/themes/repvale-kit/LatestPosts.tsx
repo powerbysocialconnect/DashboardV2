@@ -5,14 +5,7 @@ import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { latestPostsView } from "@/lib/blog/latestPosts";
-import { realCategoryName } from "@/lib/blog/format";
-
-const shortDate = (iso: string): string => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-};
+import PostTiles from "./PostTiles";
 
 /** The newest (or chosen) blog posts. Only drawn on plans with the blog. */
 export default function LatestPosts({ s }: { s: KitSection }) {
@@ -49,23 +42,7 @@ export default function LatestPosts({ s }: { s: KitSection }) {
           {view.note}
         </p>
       ) : null}
-      <ul className="rv-posts">
-        {view.posts.map((post) => (
-          <li key={post.id}>
-            <Link href={getStoreLink(`/blog/${post.slug}`)} className="rv-post">
-              {post.coverUrl ? (
-                <span className="rv-post-photo">
-                  <img src={post.coverUrl} alt={post.coverAlt} loading="lazy" />
-                </span>
-              ) : null}
-              <span className="rv-post-meta">
-                {[realCategoryName(post.category), shortDate(post.publishedAt)].filter(Boolean).join(" · ")}
-              </span>
-              <span className="rv-post-title pc-heading">{post.title}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PostTiles posts={view.posts} />
     </section>
   );
 }

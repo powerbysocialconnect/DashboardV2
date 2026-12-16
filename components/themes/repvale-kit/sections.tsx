@@ -24,6 +24,7 @@ export function renderRepvaleSection(s: KitSection): React.ReactNode {
     // Words for the product cards and the collection page; neither is a block of its own.
     case "product_cards":
     case "collection_page":
+    case "journal_page":
       return null;
     default:
       return null;

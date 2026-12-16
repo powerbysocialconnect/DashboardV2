@@ -210,7 +210,6 @@
 }
 
 .pc-ls-nav-item:hover > .pc-ls-dropdown,
-.pc-ls-nav-item:focus-within > .pc-ls-dropdown,
 .pc-ls-nav-item.is-open > .pc-ls-dropdown {
   display: block;
 }
@@ -432,6 +431,15 @@
 
 .pc-ls-grid--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 961px) {
+  .pc-ls-post-span-2 {
+    grid-column: span 2;
+  }
+  .pc-ls-post-span-3 {
+    grid-column: span 3;
+  }
 }
 
 .pc-ls-card {

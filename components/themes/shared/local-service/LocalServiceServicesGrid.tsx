@@ -45,7 +45,7 @@ export function LocalServiceServicesGrid({
                 <article key={i} className="pc-ls-card">
                   {item.image ? (
                     <div className="pc-ls-card-img">
-                      <img src={item.image} alt={String(item.imageAlt ?? item.title ?? "")} loading="lazy" />
+                      <img src={item.image} alt={String(item.imageAlt || item.title || "")} loading="lazy" />
                     </div>
                   ) : null}
                   {item.title ? <h3 className="pc-ls-card-title">{item.title}</h3> : null}

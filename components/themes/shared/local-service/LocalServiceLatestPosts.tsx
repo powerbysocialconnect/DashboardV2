@@ -56,11 +56,14 @@ export function LocalServiceLatestPosts({
           </div>
 
           <div className="pc-ls-grid">
-            {view.posts.map((post, i) => (
-              <div key={post.id} style={{ gridColumn: spans[i] ? `span ${Math.min(3, Math.max(1, Math.round(spans[i] / 4)))}` : undefined }}>
-                <PostCard post={post} />
-              </div>
-            ))}
+            {view.posts.map((post, i) => {
+              const span = spans[i] ? Math.min(3, Math.max(1, Math.round(spans[i] / 4))) : 1;
+              return (
+                <div key={post.id} className={span > 1 ? `pc-ls-post-span-${span}` : undefined}>
+                  <PostCard post={post} />
+                </div>
+              );
+            })}
           </div>
 
           {data.buttonLabel && blogHref ? (

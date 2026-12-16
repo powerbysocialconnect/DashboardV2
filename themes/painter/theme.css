@@ -58,7 +58,7 @@
 [data-pc-theme="painter"] .ao-display {
   font-family: var(--ao-display);
   font-weight: 400;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   line-height: 1.02;
   margin: 0;
   overflow-wrap: anywhere;
@@ -80,7 +80,7 @@
   border-radius: 999px;
   font-family: var(--ao-body);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   border: 0;
   cursor: pointer;
@@ -151,7 +151,7 @@
 [data-pc-theme="painter"] .ao-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 28px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -164,6 +164,7 @@
 [data-pc-theme="painter"] .ao-nav-row {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
 }
 
 [data-pc-theme="painter"] .ao-nav-link,
@@ -172,11 +173,12 @@
   align-items: center;
   gap: 6px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 0 2px;
   color: var(--ao-ink);
   text-decoration: none;
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--ao-body);
+  font-size: 14px;
+  font-weight: 600;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -185,7 +187,7 @@
 
 [data-pc-theme="painter"] .ao-nav-caret {
   padding-left: 2px;
-  padding-right: 10px;
+  padding-right: 4px;
 }
 
 [data-pc-theme="painter"] .ao-nav-link:hover,
@@ -210,7 +212,6 @@
 }
 
 [data-pc-theme="painter"] .ao-nav-item:hover > .ao-dropdown,
-[data-pc-theme="painter"] .ao-nav-item:focus-within > .ao-dropdown,
 [data-pc-theme="painter"] .ao-nav-item.is-open > .ao-dropdown {
   display: block;
 }
@@ -315,8 +316,8 @@
   min-height: 48px;
   color: var(--ao-ink);
   text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 [data-pc-theme="painter"] .ao-mobile-chevron {
@@ -348,9 +349,21 @@
   font-size: 15px;
 }
 
+[data-pc-theme="painter"] .ao-mobile-sub-link .ao-drop-arrow {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+[data-pc-theme="painter"] .ao-mobile-sub li:first-child .ao-mobile-sub-link,
 [data-pc-theme="painter"] .ao-mobile-sub-link:hover,
 [data-pc-theme="painter"] .ao-mobile-sub-link:focus-visible {
   background: var(--ao-soft);
+}
+
+[data-pc-theme="painter"] .ao-mobile-sub li:first-child .ao-mobile-sub-link .ao-drop-arrow,
+[data-pc-theme="painter"] .ao-mobile-sub-link:hover .ao-drop-arrow,
+[data-pc-theme="painter"] .ao-mobile-sub-link:focus-visible .ao-drop-arrow {
+  opacity: 1;
 }
 
 /* Full-Bleed Hero */
@@ -379,9 +392,10 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(16, 34, 51, 0.82) 0%,
-    rgba(16, 34, 51, 0.56) 46%,
-    rgba(16, 34, 51, 0.14) 100%
+    rgba(16, 34, 51, 0.88) 0%,
+    rgba(16, 34, 51, 0.72) 34%,
+    rgba(16, 34, 51, 0.18) 58%,
+    rgba(16, 34, 51, 0) 76%
   );
   pointer-events: none;
 }
@@ -408,7 +422,7 @@
   font-family: var(--ao-display);
   font-size: clamp(56px, 6.8vw, 98px);
   line-height: 0.96;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   font-weight: 400;
   color: var(--ao-paper);
   margin: 0 0 22px;
@@ -435,8 +449,13 @@
 }
 
 [data-pc-theme="painter"] .ao-contact-head {
-  max-width: 720px;
+  max-width: 782px;
   margin-bottom: 48px;
+}
+
+[data-pc-theme="painter"] .ao-contact-head .ao-h1 {
+  font-size: 80px;
+  line-height: 1;
 }
 
 [data-pc-theme="painter"] .ao-contact-intro {
@@ -447,8 +466,8 @@
 
 [data-pc-theme="painter"] .ao-contact-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 72px;
+  grid-template-columns: minmax(0, 782px) minmax(0, 1fr);
+  gap: 75px;
   align-items: start;
 }
 
@@ -474,7 +493,7 @@
 [data-pc-theme="painter"] .ao-select,
 [data-pc-theme="painter"] .ao-textarea {
   width: 100%;
-  min-height: 48px;
+  min-height: 50px;
   padding: 12px 14px;
   background: var(--ao-paper);
   color: var(--ao-ink);
@@ -484,6 +503,13 @@
   font-size: 15px;
   box-sizing: border-box;
   appearance: none;
+}
+
+[data-pc-theme="painter"] .ao-input::placeholder,
+[data-pc-theme="painter"] .ao-textarea::placeholder {
+  color: rgba(18, 38, 56, 0.7);
+  color: color-mix(in srgb, var(--ao-ink) 70%, transparent);
+  opacity: 1;
 }
 
 [data-pc-theme="painter"] .ao-textarea {
@@ -586,8 +612,9 @@
     font-size: 11px;
   }
 
-  [data-pc-theme="painter"] .ao-h1 {
-    font-size: 39px;
+  [data-pc-theme="painter"] .ao-h1,
+  [data-pc-theme="painter"] .ao-contact-head .ao-h1 {
+    font-size: 48px;
   }
 
   [data-pc-theme="painter"] .ao-brand-name {

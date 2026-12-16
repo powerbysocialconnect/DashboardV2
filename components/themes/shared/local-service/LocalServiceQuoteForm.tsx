@@ -244,7 +244,7 @@ export function LocalServiceQuoteForm({
                     className={`pc-ls-btn pc-ls-btn--main ${btnColour.className}`.trim()}
                     style={btnColour.style}
                   >
-                    <span>{state === "sending" ? "Sending..." : data.buttonLabel || "Send request"}</span>
+                    <span>{state === "sending" ? String(data.sendingLabel || "Sending...") : data.buttonLabel || "Send request"}</span>
                     <ArrowRight size={16} aria-hidden />
                   </button>
                 </>

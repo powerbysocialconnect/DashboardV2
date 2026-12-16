@@ -120,7 +120,7 @@ export const theme: ThemeDefinition = {
       text("callPhone", "Call phone number (optional)", ""),
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1672×941px full-bleed photo" }),
       text("photoAlt", "Photo description", "Midnight blue drawing room with painted panelling and sash windows"),
-    ]),
+    ], true),
     createLocalServiceLatestPostsSection({
       type: "painter_latest_posts",
       defaults: {

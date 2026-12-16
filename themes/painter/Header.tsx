@@ -11,12 +11,17 @@ import { PAGE_PATHS, usePainter, type PageKey } from "./usePainter";
 import theme from "./definition";
 
 const MENU: Array<[MenuKey, string]> = [
-  ["home", "navHome"],
-  ["about", "navAbout"],
   ["services", "navServices"],
   ["work", "navWork"],
-  ["contact", "navContact"],
+  ["about", "navAbout"],
   ["blog", "navBlog"],
+  ["contact", "navContact"],
+];
+
+const DEFAULT_SERVICE_CHILDREN: Array<{ key: string; label: string; href: string }> = [
+  { key: "services:interior", label: "Interior painting", href: "/services#interior" },
+  { key: "services:exterior", label: "Exterior painting", href: "/services#exterior" },
+  { key: "services:wallpapering", label: "Wallpaper & finishes", href: "/services#wallpapering" },
 ];
 
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
@@ -65,6 +70,15 @@ export default function PainterHeader({
     key,
     label: String(s[field] ?? ""),
     href: link(PAGE_PATHS[key]),
+    ...(key === "services"
+      ? {
+          children: DEFAULT_SERVICE_CHILDREN.map((c) => ({
+            key: c.key,
+            label: c.label,
+            href: link(c.href),
+          })),
+        }
+      : {}),
   }));
 
   const followed = followMenuLinks(headerPages, labels, defaults);
@@ -76,15 +90,18 @@ export default function PainterHeader({
     children: l.children.map(toItem).filter((c) => c.href),
   });
 
+  const isFixture = Boolean(store?.id?.startsWith("fixture-"));
   const menu: NavItem[] = followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
-        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({
-          key: p.key,
-          label: p.label,
-          href: link(p.path),
-        })),
+        ...(isFixture
+          ? []
+          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({
+              key: p.key,
+              label: p.label,
+              href: link(p.path),
+            }))),
       ];
 
   const pathname = usePathname() ?? "";
@@ -93,15 +110,21 @@ export default function PainterHeader({
 
   const [logoFailed, setLogoFailed] = useState(false);
   const [dropKey, setDropKey] = useState<string | null>(null);
-  const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
+  const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({ services: true });
   const [compact, setCompact] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     if (!dropKey) return;
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent) {
         if (e.key !== "Escape") return;
+        e.preventDefault();
+        const trigger = triggerRefs.current[dropKey];
+        setDropKey(null);
+        trigger?.focus();
+        return;
       } else if ((e.target as Element | null)?.closest?.(".ao-nav-item.is-open")) {
         return;
       }
@@ -179,6 +202,9 @@ export default function PainterHeader({
                           {item.label}
                         </Link>
                         <button
+                          ref={(el) => {
+                            triggerRefs.current[item.key] = el;
+                          }}
                           type="button"
                           className="ao-nav-caret"
                           aria-expanded={isOpen}
@@ -290,7 +316,7 @@ export default function PainterHeader({
                             onClick={() => setOpen(false)}
                           >
                             <span>{child.label}</span>
-                            <ArrowRight size={15} aria-hidden />
+                            <ArrowRight size={15} className="ao-drop-arrow" aria-hidden />
                           </Link>
                         </li>
                       ))}

@@ -1,7 +1,7 @@
 import type { ThemeShowcase } from "@/lib/themes/showcase";
 
-/** A portfolio site sells nothing, so the demo brand needs a name only. */
+/** Alder & Ochre demo brand for the Painter theme showcase. */
 export const showcase: ThemeShowcase = {
-  storeName: "Nina Calder",
+  storeName: "Alder & Ochre",
   products: [],
 };

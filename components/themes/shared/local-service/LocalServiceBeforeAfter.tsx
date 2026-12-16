@@ -17,10 +17,12 @@ function BeforeAfterCard({
   item,
   beforeLabel,
   afterLabel,
+  splitLabel,
 }: {
   item: BeforeAfterItem;
   beforeLabel: string;
   afterLabel: string;
+  splitLabel: string;
 }) {
   const [split, setSplit] = useState(50);
   const beforeSrc = String(item.beforeImage ?? "").trim();
@@ -32,7 +34,7 @@ function BeforeAfterCard({
       {beforeSrc || afterSrc ? (
         <div className="pc-ls-ba-frame">
           {afterSrc ? (
-            <img className="pc-ls-ba-img" src={afterSrc} alt={String(item.afterAlt ?? item.title ?? afterLabel)} loading="lazy" />
+            <img className="pc-ls-ba-img" src={afterSrc} alt={String(item.afterAlt || item.title || afterLabel)} loading="lazy" />
           ) : null}
           {beforeSrc ? (
             <div
@@ -42,7 +44,7 @@ function BeforeAfterCard({
               <img
                 className="pc-ls-ba-img"
                 src={beforeSrc}
-                alt={String(item.beforeAlt ?? item.title ?? beforeLabel)}
+                alt={String(item.beforeAlt || item.title || beforeLabel)}
                 loading="lazy"
               />
             </div>
@@ -73,7 +75,7 @@ function BeforeAfterCard({
               {beforeLabel}
             </button>
             <button type="button" className="pc-ls-ba-mode-btn" aria-pressed={split === 50} onClick={() => setSplit(50)}>
-              50 / 50
+              {splitLabel}
             </button>
             <button type="button" className="pc-ls-ba-mode-btn" aria-pressed={split === 0} onClick={() => setSplit(0)}>
               {afterLabel}
@@ -101,6 +103,7 @@ export function LocalServiceBeforeAfter({
   const items: BeforeAfterItem[] = Array.isArray(data.items) ? data.items : [];
   const beforeLabel = String(data.beforeLabel || "Before");
   const afterLabel = String(data.afterLabel || "After");
+  const splitLabel = String(data.splitLabel || "50 / 50");
 
   return (
     <SectionMark sectionId={sectionId} label={label} isPreview={isPreview}>
@@ -114,7 +117,7 @@ export function LocalServiceBeforeAfter({
 
           <div className="pc-ls-grid pc-ls-grid--2">
             {items.map((item, i) => (
-              <BeforeAfterCard key={i} item={item} beforeLabel={beforeLabel} afterLabel={afterLabel} />
+              <BeforeAfterCard key={i} item={item} beforeLabel={beforeLabel} afterLabel={afterLabel} splitLabel={splitLabel} />
             ))}
           </div>
         </div>

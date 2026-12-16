@@ -126,21 +126,6 @@ export function useUIStrings(): UIStrings {
   return ctx?.uiStrings ?? DEFAULT_UI_STRINGS;
 }
 
-function googleFontsHref(fonts: string[]): string | null {
-  const families = Array.from(
-    new Set(
-      fonts
-        .map((f) => f.trim())
-        .filter((f) => f && !/^(system-ui|ui-sans-serif|ui-serif|sans-serif|serif|monospace)$/i.test(f))
-    )
-  );
-  if (families.length === 0) return null;
-  const params = families
-    .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`)
-    .join("&");
-  return `https://fonts.googleapis.com/css2?${params}&display=swap`;
-}
-
 export function ThemeFrame({
   themeCode = "core",
   store,
@@ -291,11 +276,6 @@ export function ThemeFrame({
     ]
   );
 
-  const fontsHref = useMemo(
-    () => googleFontsHref([tokens.headingFont, tokens.bodyFont, tokens.labelFont ?? ""].filter(Boolean)),
-    [tokens.headingFont, tokens.bodyFont, tokens.labelFont]
-  );
-
   const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;
 
   const announcementBarSection = useMemo(
@@ -317,7 +297,7 @@ export function ThemeFrame({
             style={tokenStyle(tokens)}
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
-            {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
+            {googleFontsUrl ? <link rel="stylesheet" href={googleFontsUrl} precedence="default" /> : null}
             {fontshareUrl ? <link rel="stylesheet" href={fontshareUrl} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
               <EditorSectionMarker

@@ -17,9 +17,9 @@ export function LocalServiceFaq({
   surface = false,
   className = "",
 }: LocalServiceSectionProps) {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
   if (data.enabled === false) return null;
   const items: FaqItem[] = Array.isArray(data.items) ? data.items : [];
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <SectionMark sectionId={sectionId} label={label} isPreview={isPreview}>

@@ -81,7 +81,7 @@ export function LocalServiceHero({
 
             {imageSrc ? (
               <div className={`pc-ls-hero-media ${fullBleed ? "pc-ls-hero-media--fullbleed" : ""}`}>
-                <img src={imageSrc} alt={String(data.imageAlt ?? "")} />
+                <img src={imageSrc} alt={String(data.imageAlt || data.heading || "")} />
               </div>
             ) : null}
           </div>

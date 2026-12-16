@@ -42,7 +42,7 @@ export function createLocalServiceHeaderSection(opts: LocalServiceSectionOpts = 
     pages: opts.pages,
     label: opts.label ?? "Header and menu",
     description: opts.description ?? "Website name, optional emergency phone line, navigation links and button",
-    supportsToggle: opts.supportsToggle ?? false,
+    supportsToggle: opts.supportsToggle ?? true,
     defaultEnabled: opts.defaultEnabled ?? true,
     fields: applyDefaults(
       [
@@ -71,7 +71,7 @@ export function createLocalServiceHeroSection(opts: LocalServiceSectionOpts = {}
     pages: opts.pages ?? ["home"],
     label: opts.label ?? "Home: hero",
     description: opts.description ?? "Main introduction with call and quote buttons",
-    supportsToggle: opts.supportsToggle ?? false,
+    supportsToggle: opts.supportsToggle ?? true,
     defaultEnabled: opts.defaultEnabled ?? true,
     fields: applyDefaults(
       [
@@ -176,6 +176,7 @@ export function createLocalServiceBeforeAfterSection(opts: LocalServiceSectionOp
         area("intro", "Introduction", ""),
         text("beforeLabel", "Before label", "Before"),
         text("afterLabel", "After label", "After"),
+        text("splitLabel", "50 / 50 button label", "50 / 50"),
         list(
           "items",
           "Before & after projects",
@@ -349,6 +350,7 @@ export function createLocalServiceQuoteFormSection(opts: LocalServiceSectionOpts
         list("serviceOptions", "Service choices", [text("label", "Choice", "")], [], 10),
         text("messageLabel", "Message field label", "Tell us about the job"),
         text("buttonLabel", "Send button", "Send request", { buttonColour: true }),
+        text("sendingLabel", "Sending button label", "Sending..."),
         text("successText", "Shown after sending", "Thank you. Your request has been sent."),
         text("previewBlockedText", "Shown in editor preview", "This is a preview, so nothing is sent."),
       ],

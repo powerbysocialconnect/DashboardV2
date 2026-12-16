@@ -63,6 +63,7 @@ export function LocalServiceHeader({
   const [compact, setCompact] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const editorLabels: Partial<Record<MenuKey, string>> = {
     home: String(data.navHome ?? "").trim(),
@@ -106,6 +107,11 @@ export function LocalServiceHeader({
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent) {
         if (e.key !== "Escape") return;
+        e.preventDefault();
+        const trigger = triggerRefs.current[dropKey];
+        setDropKey(null);
+        trigger?.focus();
+        return;
       } else if ((e.target as Element | null)?.closest?.(".pc-ls-nav-item.is-open")) {
         return;
       }
@@ -192,6 +198,9 @@ export function LocalServiceHeader({
                             <span>{item.label}</span>
                           </Link>
                           <button
+                            ref={(el) => {
+                              triggerRefs.current[item.key] = el;
+                            }}
                             type="button"
                             className="pc-ls-nav-toggle"
                             aria-expanded={isOpen}

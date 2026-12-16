@@ -14,6 +14,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
   const { themeCode } = useStorefront();
   const hero = content.hero ?? {};
   const latest = content.latest_posts ?? {};
+  if (hero.enabled === false) return null;
 
   // Keep latestPostsView wired for blog-plan gating while Iris revises the Latest posts & middle frames.
   void latestPostsView({
@@ -44,7 +45,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
     <Mark id="hero">
       <section className="ao-hero">
         {hero.photo ? (
-          <img src={hero.photo} alt={String(hero.photoAlt ?? "")} className="ao-hero-bg" />
+          <img src={hero.photo} alt={String(hero.photoAlt || hero.firstName || "")} className="ao-hero-bg" />
         ) : null}
         <div className="ao-hero-scrim" aria-hidden="true" />
         <div className="ao-hero-inner">

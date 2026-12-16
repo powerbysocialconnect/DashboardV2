@@ -214,7 +214,7 @@ describe("resolveThemeConfigLinks", () => {
 
     // On a Pro plan (has blog):
     const resolved = await resolveThemeConfigLinks(mockAdmin, "store-1", "Pro", sections);
-    assert.equal(resolved.hero.ctaLink, "/pages/new-about");
+    assert.equal(resolved.hero.ctaLink, "/new-about");
     assert.equal(resolved.hero.secondaryLink, "");
     const urls = resolved.tiles.items.map((i) => i.url);
     assert.deepEqual(urls, [
@@ -236,15 +236,17 @@ describe("resolveThemeConfigLinks", () => {
 });
 
 describe("mergeBuiltInAndCustomPages", () => {
-  it("deduplicates owner contact/blog pages matching built-in routes and tags colliding titles with Your page", () => {
+  it("emits /<slug> for owner pages, deduplicates shadowed built-in routes, and tags colliding titles with Your page", () => {
+    assert.equal(builtInLinkLabel("/work"), "Work");
+
     const builtIns = [
       { type: "page" as const, id: "builtin:home", label: "Home", href: "/", subtitle: "/", fixed: true },
+      { type: "page" as const, id: "builtin:work", label: "Work", href: "/work", subtitle: "/work", fixed: true },
       { type: "page" as const, id: "builtin:blog", label: "Blog", href: "/blog", subtitle: "/blog", fixed: true },
-      { type: "page" as const, id: "builtin:contact", label: "Contact", href: "/contact", subtitle: "/contact", fixed: true },
     ];
     const custom = [
       { id: "p-contact", title: "Contact", slug: "contact" },
-      { id: "p-contact-alt", title: "Contact", slug: "contact-us" },
+      { id: "p-work", title: "Work", slug: "work" },
       { id: "p-blog", title: "Blog", slug: "blog" },
       { id: "p-blog-alt", title: "Blog", slug: "journal" },
       { id: "p-about", title: "Our story", slug: "our-story" },
@@ -255,20 +257,26 @@ describe("mergeBuiltInAndCustomPages", () => {
       merged.map((p) => ({ label: p.label, href: p.href, hint: p.hint })),
       [
         { label: "Home", href: "/", hint: undefined },
+        { label: "Work", href: "/work", hint: undefined },
         { label: "Blog", href: "/blog", hint: undefined },
         { label: "Contact", href: "/contact", hint: undefined },
-        { label: "Contact", href: "/pages/contact-us", hint: "Your page" },
-        { label: "Blog", href: "/pages/journal", hint: "Your page" },
-        { label: "Our story", href: "/pages/our-story", hint: undefined },
+        { label: "Blog", href: "/journal", hint: "Your page" },
+        { label: "Our story", href: "/our-story", hint: undefined },
       ]
     );
 
-    // Without a blog plan, an owner's own /pages/blog page is kept without a hint
+    // Without a published contact page, no phantom Contact row is added
+    const withoutContact = mergeBuiltInAndCustomPages(builtIns, [{ id: "p-about", title: "About", slug: "about" }], {
+      hasBlog: true,
+    });
+    assert.equal(withoutContact.some((p) => p.href === "/contact"), false);
+
+    // Without a blog plan, an owner's own /blog page is kept without a hint
     const noBlog = mergeBuiltInAndCustomPages(
       builtIns.filter((b) => b.href !== "/blog"),
       [{ id: "p-blog", title: "Blog", slug: "blog" }],
       { hasBlog: false }
     );
-    assert.equal(noBlog.some((p) => p.href === "/pages/blog" && !p.hint), true);
+    assert.equal(noBlog.some((p) => p.href === "/blog" && !p.hint), true);
   });
 });

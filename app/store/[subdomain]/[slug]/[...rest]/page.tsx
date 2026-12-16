@@ -24,5 +24,11 @@ export default async function StoreRedirectCatchAllPage(props: CatchAllProps) {
     permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${redirectTo}`);
   }
 
+  // Legacy `/pages/<slug>` links saved before page URLs normalized to `/<slug>`
+  if (params.slug === "pages" && params.rest.length === 1 && params.rest[0]) {
+    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}/${params.rest[0]}`);
+  }
+
   notFound();
 }

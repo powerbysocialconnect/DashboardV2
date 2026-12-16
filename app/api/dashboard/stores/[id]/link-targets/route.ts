@@ -49,8 +49,18 @@ function builtInPages(
       subtitle: "/",
       fixed: true,
     },
-    ...(!isWebsite
+    ...(isWebsite
       ? [
+          {
+            type: "page" as const,
+            id: "builtin:work",
+            label: "Work",
+            href: "/work",
+            subtitle: "/work",
+            fixed: true,
+          },
+        ]
+      : [
           {
             type: "page" as const,
             id: "builtin:shop-all",
@@ -59,8 +69,7 @@ function builtInPages(
             subtitle: "/collections/all",
             fixed: true,
           },
-        ]
-      : []),
+        ]),
     ...(hasBlog
       ? [
           {
@@ -73,14 +82,6 @@ function builtInPages(
           },
         ]
       : []),
-    {
-      type: "page",
-      id: "builtin:contact",
-      label: "Contact",
-      href: "/contact",
-      subtitle: "/contact",
-      fixed: true,
-    },
   ];
   return candidates.filter((c) => matchesSearch(q, c.label, c.href));
 }

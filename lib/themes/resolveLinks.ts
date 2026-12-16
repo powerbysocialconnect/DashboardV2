@@ -15,7 +15,7 @@ export interface CollectedLinkRefs {
 }
 
 export interface LiveLinkTargets {
-  /** page id -> current `/pages/<slug>` */
+  /** page id -> current `/<slug>` */
   pages: Map<string, string>;
   /** category id -> current `/collections/<slug>` */
   categories: Map<string, string>;
@@ -190,7 +190,7 @@ export async function resolveThemeConfigLinks<T>(
   }>) {
     const slug = row.slug?.trim();
     if (row.is_published === true && slug) {
-      live.pages.set(row.id, `/pages/${slug}`);
+      live.pages.set(row.id, `/${slug.replace(/^\/+/, "")}`);
     }
   }
 

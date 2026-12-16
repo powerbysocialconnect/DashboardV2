@@ -431,7 +431,7 @@ export function LinkPicker({
                   }}
                   placeholder={
                     meta.isWebsite
-                      ? "/pages/about or https://example.com"
+                      ? "/about or https://example.com"
                       : "/collections/all or https://example.com"
                   }
                   className="h-9 bg-background text-xs text-foreground placeholder:text-muted-foreground"

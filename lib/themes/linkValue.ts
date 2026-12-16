@@ -77,6 +77,7 @@ export function builtInLinkLabel(url: string): string | null {
   if (clean === "/collections/all") return "Shop all";
   if (clean === "/blog") return "Blog";
   if (clean === "/contact") return "Contact";
+  if (clean === "/work") return "Work";
   if (clean === "/projects") return "Projects";
   return null;
 }
@@ -166,12 +167,12 @@ export interface PageLinkCandidate {
 }
 
 /**
- * Merges built-in pages (Home, Shop all, Blog, Contact) with published owner pages:
- * - Suppresses an owner page whose slug is rendered directly by a built-in route
- *   (`/contact` renders `store_pages` slug `contact`; `/blog` takes precedence over slug `blog` on blog plans)
- *   so owners never see duplicate "Contact" or "Blog" rows.
+ * Merges built-in pages (Home, Shop all, Blog, Work) with published owner pages:
+ * - Emits storefront page paths at `/<slug>` (matching `app/store/[subdomain]/[slug]/page.tsx`).
+ * - Suppresses an owner page whose `/<slug>` is already served by a built-in route
+ *   (e.g. `/blog` on blog plans, `/work` on websites) so owners never see duplicates.
  * - Adds a subtle "Your page" hint on any remaining custom page that shares a title
- *   with a built-in page (e.g. a custom page titled "Contact" at `/pages/contact-us`).
+ *   with a built-in page (e.g. a custom page titled "Blog" at `/journal`).
  */
 export function mergeBuiltInAndCustomPages(
   builtIns: PageLinkCandidate[],
@@ -179,22 +180,24 @@ export function mergeBuiltInAndCustomPages(
   options: { hasBlog: boolean }
 ): PageLinkCandidate[] {
   const builtInTitles = new Set(builtIns.map((p) => p.label.trim().toLowerCase()));
+  const builtInHrefs = new Set(builtIns.map((p) => p.href.trim().toLowerCase()));
   const mergedCustom: PageLinkCandidate[] = [];
 
   for (const p of customPages) {
-    const slug = p.slug?.trim();
+    const slug = p.slug?.trim().replace(/^\/+/, "");
     if (!slug) continue;
-    const slugLower = slug.toLowerCase();
-    if (slugLower === "contact") continue;
-    if (options.hasBlog && slugLower === "blog") continue;
+    const href = `/${slug}`;
+    const hrefLower = href.toLowerCase();
+    if (builtInHrefs.has(hrefLower)) continue;
+    if (options.hasBlog && hrefLower === "/blog") continue;
 
     const titleLower = p.title.trim().toLowerCase();
     mergedCustom.push({
       type: "page",
       id: p.id,
       label: p.title,
-      href: `/pages/${slug}`,
-      subtitle: `/pages/${slug}`,
+      href,
+      subtitle: href,
       ...(builtInTitles.has(titleLower) ? { hint: "Your page" } : {}),
     });
   }

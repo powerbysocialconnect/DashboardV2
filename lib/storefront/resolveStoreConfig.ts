@@ -80,9 +80,9 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
     addPublishedPages(supabase, config),
   ]);
 
-  if ([productsRes, categoriesRes].some((result) => result.error)) {
-    return null;
-  }
+  // A failed read (for example a statement timeout) must not look like "no store": throw so the error page shows and can retry.
+  const failedRead = [productsRes, categoriesRes].find((result) => result.error);
+  if (failedRead?.error) throw failedRead.error;
 
   const liveMenus = await applyLiveMenuLinks(
     supabase,

@@ -72,7 +72,7 @@ export default async function ProductPage(props: PageProps) {
   const { config, products, categories, headerPages, footerPages } = storefront;
   const store = config.store;
 
-  const { data: product } = await supabase
+  const { data: product, error: productError } = await supabase
     .from("products")
     .select(`
       *,
@@ -108,6 +108,9 @@ export default async function ProductPage(props: PageProps) {
     .eq("active", true)
     .neq("visibility", "hidden")
     .maybeSingle();
+
+  // A read error (for example a Postgres statement timeout) is not a missing product: throw so the error page can retry.
+  if (productError) throw productError;
 
   if (!product) {
     const redirectTo = await lookupStoreRedirect(supabase, store.id, `/product/${params.id}`);

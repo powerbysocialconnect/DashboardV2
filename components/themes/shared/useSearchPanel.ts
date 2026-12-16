@@ -110,6 +110,8 @@ export function useSearchPanel() {
     trimmed: query.trim(),
     view,
     items,
+    /** The matched products themselves, for a panel that draws full product cards. */
+    found: source,
     categoryLinks,
     total,
     countText,

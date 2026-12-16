@@ -415,6 +415,9 @@ const collectionPage: ThemeSectionDefinition = {
     text("countMany", "Several products found ({count})", "{count} products"),
     text("emptyText", "Nothing matches", "No products match these filters."),
     text("clearLabel", "Clear filters link", "Clear filters"),
+    text("searchTitle", "Search heading", "Search results"),
+    text("searchEmptyText", "Search finds nothing", "No products match your search."),
+    text("searchClearLabel", "Clear search button", "Clear search"),
   ],
 };
 

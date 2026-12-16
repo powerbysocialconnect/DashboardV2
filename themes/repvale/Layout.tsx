@@ -3,6 +3,7 @@
 import React from "react";
 import ShopKitLayout from "@/components/themes/shop-kit/ShopKitLayout";
 import RepvaleBag from "@/components/themes/repvale-kit/Bag";
+import RepvaleSearch from "@/components/themes/repvale-kit/Search";
 import RepvaleFooter from "@/components/themes/repvale-kit/Footer";
 import RepvaleHeader from "@/components/themes/repvale-kit/Header";
 import { renderRepvaleSection } from "@/components/themes/repvale-kit/sections";
@@ -12,5 +13,5 @@ import { repvaleTheme } from "./definition";
 import { REPVALE_VIEWS } from "@/components/themes/repvale-kit/views";
 
 export default function RepvaleThemeLayout(props: ThemeLayoutProps) {
-  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} footer={RepvaleFooter} cartDrawer={RepvaleBag} renderSection={renderRepvaleSection} wordSections={["product_cards", "collection_page"]} views={REPVALE_VIEWS} />;
+  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} footer={RepvaleFooter} cartDrawer={RepvaleBag} searchPanel={RepvaleSearch} renderSection={renderRepvaleSection} wordSections={["product_cards", "collection_page"]} views={REPVALE_VIEWS} />;
 }

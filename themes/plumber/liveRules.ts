@@ -64,12 +64,55 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       bathrooms: "Bathrooms",
       emergencies: "Emergencies",
     },
+    "items.photo": {
+      "/themes/plumber/services/repairs/tap-repair.webp": "/themes/plumber/services/repairs/tap-repair.webp",
+      "/themes/plumber/services/heating/boiler-inspection.webp": "/themes/plumber/services/heating/boiler-inspection.webp",
+      "/themes/plumber/services/bathrooms/blue-bathroom.webp": "/themes/plumber/services/bathrooms/blue-bathroom.webp",
+      "/themes/plumber/services/emergencies/trap-repair.webp": "/themes/plumber/services/emergencies/trap-repair.webp",
+    },
+    "items.photoAlt": {
+      "plumber tightening brass tap pipework with a wrench": "Plumber tightening brass tap pipework with a wrench",
+      "heating engineer inspecting a domestic boiler": "Heating engineer inspecting a domestic boiler",
+      "modern blue-tiled bathroom with walk-in shower and basin":
+        "Modern blue-tiled bathroom with walk-in shower and basin",
+      "plumber repairing copper pipework and sink trap": "Plumber repairing copper pipework and sink trap",
+    },
+    "items.photoFocalDesktop": { "50% 50%": "50% 50%" },
+    "items.photoFocalMobile": { "50% 50%": "50% 50%" },
+    "items.features": {
+      "leaking taps and fittings\naccessible pipework\nsink traps and wastes":
+        "Leaking taps and fittings\nAccessible pipework\nSink traps and wastes",
+      "boiler servicing\nheating fault checks\nradiator replacements":
+        "Boiler servicing\nHeating fault checks\nRadiator replacements",
+      "new taps and showers\nbathroom pipework\nplanned refits":
+        "New taps and showers\nBathroom pipework\nPlanned refits",
+      "urgent leaks\nplumbing breakdowns\ncall to check availability":
+        "Urgent leaks\nPlumbing breakdowns\nCall to check availability",
+    },
+    "items.buttonLabel": { "view service": "View service" },
     "items.linkUrl": {
       "/services#repairs": "/services#repairs",
       "/services#heating": "/services#heating",
       "/services#bathrooms": "/services#bathrooms",
       "/services#emergencies": "/services#emergencies",
     },
+  },
+  services_page: {
+    eyebrow: { services: "SERVICES" },
+    heading: { "plumbing and heating services": "Plumbing and heating services" },
+    intro: {
+      "help with home repairs, boilers, bathrooms and urgent plumbing.":
+        "Help with home repairs, boilers, bathrooms and urgent plumbing.",
+    },
+    buttonLabel: { "get a quote": "Get a quote" },
+    buttonUrl: { "/contact": "/contact" },
+    photo: { "": "" },
+    photoAlt: { "": "" },
+    photoFocalDesktop: { "50% 50%": "50% 50%" },
+    photoFocalMobile: { "50% 50%": "50% 50%" },
+    stripTitle: { "not sure what you need?": "Not sure what you need?" },
+    stripButtonLabel: { "call 01632 960 214": "" },
+    stripPhone: { "01632 960 214": "" },
   },
   why_us: {
     title: { "why choose us?": "Why choose us?" },

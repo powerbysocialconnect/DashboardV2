@@ -127,7 +127,7 @@ function TrustSection() {
   );
 }
 
-const SERVICE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
+export const SERVICE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
   wrench: Wrench,
   flame: Flame,
   "shower-head": ShowerHead,
@@ -323,7 +323,7 @@ function ProjectsSection() {
   );
 }
 
-function ProcessSection() {
+export function ProcessSection() {
   const { content } = usePlumber();
   const s = content.process ?? {};
   if (s.enabled === false) return null;
@@ -357,7 +357,7 @@ function ProcessSection() {
   );
 }
 
-function FaqSection() {
+export function FaqSection() {
   const { content } = usePlumber();
   const s = content.faq ?? {};
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -404,7 +404,7 @@ function FaqSection() {
   );
 }
 
-function ReviewsQuoteSection() {
+export function ReviewsQuoteSection() {
   const { content, store, isPreview } = usePlumber();
   const { subdomain } = useStorefront();
   const s = content.reviews_quote ?? {};

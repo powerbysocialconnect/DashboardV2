@@ -47,6 +47,14 @@ export function resolveContent(
       if (content.hero.callPhone === demo.hero.callPhone) content.hero.callPhone = "";
       if (content.hero.callLabel === demo.hero.callLabel) content.hero.callLabel = "";
     }
+    if (content.services_page) {
+      if (content.services_page.stripPhone === demo.services_page?.stripPhone) {
+        content.services_page.stripPhone = "";
+      }
+      if (content.services_page.stripButtonLabel === demo.services_page?.stripButtonLabel) {
+        content.services_page.stripButtonLabel = "";
+      }
+    }
     if (content.trust && Array.isArray(content.trust.items)) {
       const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
       content.trust.items = (content.trust.items as Section[]).filter((item, idx) => {

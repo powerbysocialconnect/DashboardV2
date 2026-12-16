@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { Phone } from "lucide-react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { resolveContent } from "./content";
 import Header from "./Header";
 import Footer from "./Footer";
 import HomePage from "./HomePage";
+import ServicesPage from "./ServicesPage";
 import { Mark } from "./parts";
 import { ContentProvider, usePlumber, type PageKey } from "./usePlumber";
 import "./theme.css";
@@ -28,19 +30,30 @@ function StickyPhoneCall() {
   );
 }
 
+const APPROVED_PAGES: PageKey[] = ["services"];
+
 function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
+  const params = useParams<{ slug?: string }>();
+  const search = useSearchParams();
+  const { isPreview, isEntry, hasPage } = usePlumber();
   const [menuOpen, setMenuOpen] = useState(false);
-  const page: PageKey | "other" = children ? "other" : "home";
+
+  const asked = (isPreview ? search?.get("pf") : params?.slug) as PageKey | undefined;
+  const known = asked && APPROVED_PAGES.includes(asked) ? asked : null;
+  const offered = known !== null && (!isEntry || hasPage(known));
+  const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";
 
   return (
     <div className={`bp-page pg-${page} ${menuOpen ? "menu-is-open" : ""}`}>
       <Mark id="header">
         <Header page={page} open={menuOpen} setOpen={setMenuOpen} />
       </Mark>
-      <main className="bp-main">{children ?? <HomePage order={homeOrder} />}</main>
-      <Mark id="footer">
-        <Footer />
-      </Mark>
+      <main className="bp-main">
+        {page === "home" ? <HomePage order={homeOrder} /> : null}
+        {page === "services" ? <ServicesPage /> : null}
+        {page === "other" ? children : null}
+      </main>
+      <Footer />
       <StickyPhoneCall />
     </div>
   );

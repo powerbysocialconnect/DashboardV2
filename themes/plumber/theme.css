@@ -1058,6 +1058,172 @@
   color: rgba(255, 255, 255, 0.65);
 }
 
+/* Services Page */
+[data-pc-theme="plumber"] .bp-sp-hero {
+  padding: 46px 0 48px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 32px;
+  align-items: center;
+}
+
+[data-pc-theme="plumber"] .bp-sp-eyebrow {
+  color: var(--bp-ink);
+  margin-bottom: 10px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-title {
+  font-size: clamp(46px, 5vw, 72px);
+  color: var(--bp-ink);
+  margin-bottom: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-intro {
+  margin: 0 0 24px;
+  font-size: 18px;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-sp-hero-visual.is-badge {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+[data-pc-theme="plumber"] .bp-sp-hero-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--bp-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-pc-theme="plumber"] .bp-sp-hero-visual.has-photo {
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bp-soft);
+}
+
+[data-pc-theme="plumber"] .bp-sp-hero-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: var(--bp-focal-desktop, 50% 50%);
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-sp-cards-section {
+  padding-top: 56px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card {
+  border: 1px solid var(--bp-rule);
+  border-radius: 20px;
+  background: var(--bp-paper);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-media {
+  aspect-ratio: 16 / 9;
+  background: var(--bp-soft);
+  overflow: hidden;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--bp-focal-desktop, 50% 50%);
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-body {
+  position: relative;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-badge {
+  position: absolute;
+  top: -20px;
+  left: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--bp-accent);
+  color: var(--bp-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(16, 36, 59, 0.12);
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-title {
+  font-size: 32px;
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--bp-muted);
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-check {
+  color: var(--bp-ink);
+  flex-shrink: 0;
+}
+
+[data-pc-theme="plumber"] .bp-sp-card-cta {
+  margin-top: auto;
+}
+
+[data-pc-theme="plumber"] .bp-sp-strip {
+  margin-top: 32px;
+  background: var(--bp-ink);
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+[data-pc-theme="plumber"] .bp-sp-strip-title {
+  font-size: 34px;
+  line-height: 1.05;
+  color: #FFFFFF;
+}
+
 /* Sticky Phone Call Bar */
 [data-pc-theme="plumber"] .bp-sticky-call {
   display: none;
@@ -1294,6 +1460,54 @@
 
   [data-pc-theme="plumber"] .bp-footer-nav {
     gap: 10px 28px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-hero {
+    padding: 32px 0 34px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-title {
+    font-size: 46px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-intro {
+    font-size: 15px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-hero-visual.is-badge {
+    display: none;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-hero-photo {
+    object-position: var(--bp-focal-mobile, 50% 50%);
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-cards-section {
+    padding-top: 32px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-card-photo {
+    object-position: var(--bp-focal-mobile, 50% 50%);
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 22px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-strip-title {
+    font-size: 28px;
   }
 
   [data-pc-theme="plumber"] .bp-sticky-call {

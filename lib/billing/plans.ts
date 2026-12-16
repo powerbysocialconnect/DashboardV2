@@ -802,7 +802,7 @@ const BASIC_BOTH_LANE_PLANS = new Set(["starter-site"]);
  * "portfolio" alias). Callers that hold the theme definition pass its websiteOnly flag; this set is the
  * default so a caller that only has a code can never skip the lane check. A test keeps it in step with the definitions.
  */
-export const WEBSITE_THEME_CODES: ReadonlySet<string> = new Set(["groundwork", "portfolio"]);
+export const WEBSITE_THEME_CODES: ReadonlySet<string> = new Set(["groundwork", "painter", "portfolio"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(themeCode: string | null | undefined, websiteOnly?: boolean): ThemeLane {

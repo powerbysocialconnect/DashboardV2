@@ -140,7 +140,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "/themes/plumber/services/emergencies/trap-repair.webp": "/themes/plumber/services/emergencies/trap-repair.webp",
     },
     "items.detailPhotoAlt": {
-      "white ceramic basin with brushed brass tap": "White ceramic basin with brushed brass tap",
+      "plumber repairing pipework under a utility sink": "Plumber repairing pipework under a utility sink",
       "heating engineer inspecting a domestic boiler": "Heating engineer inspecting a domestic boiler",
       "modern blue-tiled bathroom with walk-in shower and basin":
         "Modern blue-tiled bathroom with walk-in shower and basin",
@@ -465,7 +465,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     allFilterLabel: { all: "All" },
     "items.category": { guides: "Guides", planning: "Planning", care: "Care" },
     "items.title": {
-      "choosing a tap for your basin": "Choosing a tap for your basin",
+      "choosing a new tap": "Choosing a new tap",
       "before the plumber arrives": "Before the plumber arrives",
       "when a tap starts to drip": "When a tap starts to drip",
       "finding your stopcock": "Finding your stopcock",
@@ -475,7 +475,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     "items.photo": {
       "/themes/plumber/blog/thumbnails/tap-aerator.webp": "/themes/plumber/blog/thumbnails/tap-aerator.webp",
       "/themes/plumber/blog/thumbnails/visit-prep.webp": "/themes/plumber/blog/thumbnails/visit-prep.webp",
-      "/themes/plumber/blog/thumbnails/radiator-measure.webp": "/themes/plumber/blog/thumbnails/radiator-measure.webp",
+      "/themes/plumber/projects/gallery/chrome-mixer.webp": "/themes/plumber/projects/gallery/chrome-mixer.webp",
       "/themes/plumber/blog/thumbnails/stopcock-guide.webp": "/themes/plumber/blog/thumbnails/stopcock-guide.webp",
       "/themes/plumber/blog/thumbnails/bathroom-planning.webp":
         "/themes/plumber/blog/thumbnails/bathroom-planning.webp",
@@ -483,9 +483,9 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
         "/themes/plumber/blog/thumbnails/shower-head-care.webp",
     },
     "items.photoAlt": {
-      "matte black basin mixer tap on a white ceramic sink": "Matte black basin mixer tap on a white ceramic sink",
+      "chrome mixer tap by a bright window": "Chrome mixer tap by a bright window",
       "plumbing toolbox beside copper pipework": "Plumbing toolbox beside copper pipework",
-      "tape measure held against a white column radiator": "Tape measure held against a white column radiator",
+      "hands cleaning the end of a chrome tap": "Hands cleaning the end of a chrome tap",
       "yellow lever stopcock valve on a copper pipe": "Yellow lever stopcock valve on a copper pipe",
       "bathroom layout sketch with tape measure and tile samples":
         "Bathroom layout sketch with tape measure and tile samples",

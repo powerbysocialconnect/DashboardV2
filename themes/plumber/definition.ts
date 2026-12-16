@@ -205,7 +205,7 @@ export const theme: ThemeDefinition = {
           detailHeading: "Plumbing repairs",
           detailIntro: "Help with leaks, fittings and domestic pipework.",
           detailPhoto: "/themes/plumber/service-detail/utility-sink.webp",
-          detailPhotoAlt: "White ceramic basin with brushed brass tap",
+          detailPhotoAlt: "Plumber repairing pipework under a utility sink",
           includedPoints:
             "Check the reported leak or fault\nExplain the repair and agree the price\nCheck the completed repair with you",
           signsPoints:
@@ -661,9 +661,9 @@ export const theme: ThemeDefinition = {
       ], [
         {
           category: "Guides",
-          title: "Choosing a tap for your basin",
-          photo: "/themes/plumber/blog/thumbnails/tap-aerator.webp",
-          photoAlt: "Matte black basin mixer tap on a white ceramic sink",
+          title: "Choosing a new tap",
+          photo: "/themes/plumber/projects/gallery/chrome-mixer.webp",
+          photoAlt: "Chrome mixer tap by a bright window",
           linkUrl: "/blog",
           hidden: false,
         },
@@ -678,8 +678,8 @@ export const theme: ThemeDefinition = {
         {
           category: "Care",
           title: "When a tap starts to drip",
-          photo: "/themes/plumber/blog/thumbnails/radiator-measure.webp",
-          photoAlt: "Tape measure held against a white column radiator",
+          photo: "/themes/plumber/blog/thumbnails/tap-aerator.webp",
+          photoAlt: "Hands cleaning the end of a chrome tap",
           linkUrl: "/blog",
           hidden: false,
         },

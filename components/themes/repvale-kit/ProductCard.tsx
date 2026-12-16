@@ -20,7 +20,7 @@ export function lineName(product: any, categories: any[]): string {
 }
 
 /** `fit`: the frame is wider than the photos (collection, search, related products). */
-export default function ProductCard({ product, fit }: { product: any; fit?: boolean }) {
+export default function ProductCard({ product, fit, topRight }: { product: any; fit?: boolean; topRight?: React.ReactNode }) {
   const { currency, categories } = useStorefront();
   const getStoreLink = useStoreLink();
   const words = useKitSection("product_cards");
@@ -49,6 +49,7 @@ export default function ProductCard({ product, fit }: { product: any; fit?: bool
           {second ? <FitPhoto src={second} alt="" className="rv-card-second" /> : null}
         </Link>
         {badge ? <span className="rv-badge">{badge}</span> : null}
+        {topRight}
         <QuickAdd product={product} />
       </div>
       {line ? <p className="rv-card-line">{line}</p> : null}

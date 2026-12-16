@@ -752,6 +752,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "shop-base": 2,
   repvale: 2,
   pegandgable: 2,
+  lucintric: 2,
 };
 
 /**
@@ -821,6 +822,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "shop-base",
   "repvale",
   "pegandgable",
+  "lucintric",
 ]);
 
 /** The lane a theme belongs to. */

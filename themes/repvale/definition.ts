@@ -75,6 +75,7 @@ const shown = ({ isDemo: _demo, liveValue: _live, ...field }: ThemeFieldDefiniti
 /** Fields a section has on top of the kit's. */
 const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
   header: [
+    { key: "showWishlist", label: "Show wishlist", type: "boolean", defaultValue: true },
     link("pinterestLink", "Pinterest link (empty hides it)", ""),
     text("accountLabel", "Account link word", "My account"),
     link("accountLink", "Account link", ""),
@@ -505,6 +506,7 @@ const contactWords: ThemeSectionDefinition = {
 
 const kit: ThemeDefinition = {
   ...base,
+  supportsWishlist: true,
   typography: "display",
   // The editorial pair sits between the product row and the category tiles, the posts after them.
   editableSections: [

@@ -32,6 +32,8 @@ export interface PageViewData {
   contact: { section: Record<string, any> };
   /** Saved products, newest first. `ready` is false until this device's list has loaded. */
   wishlist: { products: any[]; ready: boolean };
+  /** The full bag page. */
+  cart: { store: any; subdomain: string };
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

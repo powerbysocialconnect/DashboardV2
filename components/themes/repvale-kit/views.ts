@@ -5,5 +5,6 @@ import CollectionView from "./CollectionView";
 import { JournalView, PostArticle } from "./Journal";
 import StoryPage from "./StoryPage";
 import ContactPage from "./ContactPage";
+import WishlistView from "./WishlistView";
 
-export const REPVALE_VIEWS: ThemePageViews = { collection: CollectionView, product: ProductView, journal: JournalView, post: PostArticle, story: StoryPage, contact: ContactPage };
+export const REPVALE_VIEWS: ThemePageViews = { collection: CollectionView, product: ProductView, journal: JournalView, post: PostArticle, story: StoryPage, contact: ContactPage, wishlist: WishlistView };

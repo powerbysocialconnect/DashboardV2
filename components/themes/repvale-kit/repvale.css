@@ -61,13 +61,10 @@
 
 [data-pc-theme="repvale"] .rv-social {
   display: flex;
+  flex-wrap: wrap;
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-[data-pc-theme="repvale"] .rv-social-word {
-  font-size: 12px;
 }
 
 [data-pc-theme="repvale"] .rv-header .kit-icon-button svg,
@@ -1242,6 +1239,28 @@
   height: 20px;
 }
 
+/* A long list of links takes the whole line and the payment icons move under it. */
+[data-pc-theme="repvale"] .rv-foot-row {
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+
+/* The first mark lines up with the text above; every link keeps a full tap target. */
+[data-pc-theme="repvale"] .rv-foot-social {
+  min-width: 0;
+  margin-left: -13px;
+}
+
+[data-pc-theme="repvale"] .kit-footer .rv-social a.kit-icon-button {
+  min-height: 44px;
+}
+
+/* Solid brand marks read heavier than the line icons, so they are a little smaller. */
+[data-pc-theme="repvale"] .rv-social .kit-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
 [data-pc-theme="repvale"] .rv-foot-line {
   display: flex;
   flex-wrap: wrap;
@@ -1739,6 +1758,18 @@
   color: var(--pc-text);
   font-size: 14px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-pc-theme="repvale"] .rv-colours button:focus,
+[data-pc-theme="repvale"] .rv-sizes button:focus {
+  outline: none;
+}
+
+[data-pc-theme="repvale"] .rv-colours button:focus-visible,
+[data-pc-theme="repvale"] .rv-sizes button:focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
 }
 
 [data-pc-theme="repvale"] .rv-colours:has(.rv-dot) {
@@ -2502,4 +2533,127 @@
   font-size: 14px;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* Wishlist: header count badge, product buy-area button, and wishlist page. */
+[data-pc-theme="repvale"] .kit-bag .kit-count,
+[data-pc-theme="repvale"] [data-pc-wishlist-link="icon"] [data-pc-wishlist-count] {
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+[data-pc-theme="repvale"] .rv-buy [data-pc-wishlist-button="inline"] {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--pc-text);
+  border-radius: 0;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 14px;
+  font-weight: 700;
+  justify-content: center;
+  gap: 8px;
+  opacity: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+[data-pc-theme="repvale"] .rv-buy [data-pc-wishlist-button="inline"]:focus {
+  outline: none;
+}
+
+[data-pc-theme="repvale"] .rv-buy [data-pc-wishlist-button="inline"]:focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="repvale"] .rv-buy [data-pc-wishlist-button="inline"][data-saved="true"] {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  border-color: var(--pc-text);
+}
+
+@media (hover: hover) {
+  [data-pc-theme="repvale"] .rv-buy [data-pc-wishlist-button="inline"]:hover {
+    opacity: 1;
+    background: var(--pc-accent);
+    color: var(--pc-accent-text);
+    border-color: var(--pc-accent);
+  }
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-page {
+  padding-top: 36px;
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-loading {
+  min-height: 240px;
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-empty {
+  margin-top: 20px;
+  padding: 56px 0;
+  border-top: 1px solid var(--rv-rule);
+  text-align: center;
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-empty-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-empty-copy {
+  margin: 8px 0 0;
+  color: var(--pc-muted);
+  font-size: 15px;
+}
+
+[data-pc-theme="repvale"] .rv-wishlist-shop-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 0 28px;
+  border-radius: 0;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+[data-pc-theme="repvale"] .rv-card-wishlist {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--pc-bg) 88%, transparent);
+}
+
+[data-pc-theme="repvale"] .rv-card-wishlist::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+@media (min-width: 960px) {
+  [data-pc-theme="repvale"] .rv-wishlist-page {
+    padding-top: 56px;
+  }
 }

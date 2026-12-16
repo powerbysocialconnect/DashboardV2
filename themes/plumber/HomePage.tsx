@@ -90,7 +90,7 @@ const TRUST_ICONS: Record<string, React.ComponentType<{ size?: number; fill?: st
   "map-pin": MapPin,
 };
 
-function TrustSection() {
+export function TrustSection() {
   const { content } = usePlumber();
   const s = content.trust ?? {};
   if (s.enabled === false) return null;

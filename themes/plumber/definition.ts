@@ -499,6 +499,84 @@ export const theme: ThemeDefinition = {
         },
       ], 12),
     ], true),
+    section("about_page", "About page", [
+      text("eyebrow", "Small label", "ABOUT US"),
+      text("heading", "Main heading", "Local plumbers. Straight answers."),
+      area("intro", "Introduction", "Meet the team behind Bracken Pipe & Heat."),
+      text("buttonLabel", "Quote button label", "Get a quote", { buttonColour: true }),
+      url("buttonUrl", "Quote button link", "/contact"),
+      img("storyPhoto", "Story photo", "/themes/plumber/about/engineer-portrait.webp", {
+        helpText: "Recommended: 1200×1200px WebP photo under 150 KB",
+      }),
+      text("storyPhotoAlt", "Story photo description", "Lead plumber portrait in workshop"),
+      text("storyHeading", "Story heading", "A local team for everyday repairs"),
+      area(
+        "storyBody",
+        "Story paragraph",
+        "We started with household repairs and still take the same approach to larger jobs. You'll know who is coming, what we've found and what we can do about it."
+      ),
+      text("valuesHeading", "Values heading", "What matters to us"),
+      list("values", "Values", [
+        text("icon", "Icon (check, clock-3, wrench)", "check"),
+        text("title", "Title", ""),
+        area("text", "Description", ""),
+        bool("hidden", "Hide item", false),
+      ], [
+        {
+          icon: "check",
+          title: "Clear prices",
+          text: "Agree the price before work begins.",
+          hidden: false,
+        },
+        {
+          icon: "clock-3",
+          title: "Clear timing",
+          text: "We tell you when we expect to arrive.",
+          hidden: false,
+        },
+        {
+          icon: "wrench",
+          title: "Careful work",
+          text: "We talk through what we've done before leaving.",
+          hidden: false,
+        },
+      ], 6),
+      text("teamHeading", "Team heading", "Meet the team"),
+      list("team", "Team members (hidden on live until edited)", [
+        text("icon", "Icon (wrench, flame, shower-head)", "wrench"),
+        text("name", "Name", ""),
+        text("role", "Role", ""),
+        bool("claim", "Sample team member (hidden on live until edited)", true),
+        bool("hidden", "Hide member", false),
+      ], [
+        {
+          icon: "wrench",
+          name: "Dan Mercer",
+          role: "Repairs · Sample team member",
+          claim: true,
+          hidden: false,
+        },
+        {
+          icon: "flame",
+          name: "Leah Brooks",
+          role: "Heating · Sample team member",
+          claim: true,
+          hidden: false,
+        },
+        {
+          icon: "shower-head",
+          name: "Sam Ellis",
+          role: "Bathrooms · Sample team member",
+          claim: true,
+          hidden: false,
+        },
+      ], 8),
+      text("areaHeading", "Service area heading", "Areas we cover"),
+      text("areaList", "Towns and areas", "Brackenford, Westfield and Brook Green"),
+      text("areaNote", "Area note", "Share your postcode and we'll confirm whether we can help."),
+      img("areaPhoto", "Service area map image", "/themes/plumber/about/service-area.svg"),
+      text("areaPhotoAlt", "Map description", "Illustrative service area map"),
+    ], true),
     section("process", "Home & Services: how we work", [
       text("title", "Heading", "How we work"),
       list("steps", "Steps", [

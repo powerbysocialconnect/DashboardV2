@@ -11,6 +11,7 @@ import HomePage from "./HomePage";
 import ServicesPage from "./ServicesPage";
 import ServiceDetailPage from "./ServiceDetailPage";
 import WorkPage from "./WorkPage";
+import AboutPage from "./AboutPage";
 import { Mark } from "./parts";
 import { ContentProvider, usePlumber, type PageKey } from "./usePlumber";
 import "./theme.css";
@@ -32,7 +33,7 @@ function StickyPhoneCall() {
   );
 }
 
-const APPROVED_PAGES = ["services", "work"] as const;
+const APPROVED_PAGES = ["services", "work", "about"] as const;
 
 function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
   const params = useParams<{ slug?: string }>();
@@ -62,6 +63,7 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
           serviceParam ? <ServiceDetailPage serviceSlug={serviceParam} /> : <ServicesPage />
         ) : null}
         {page === "work" ? <WorkPage /> : null}
+        {page === "about" ? <AboutPage /> : null}
         {page === "other" ? children : null}
       </main>
       <Footer />

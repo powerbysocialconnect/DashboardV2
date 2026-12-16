@@ -69,6 +69,23 @@ export function resolveContent(
         content.service_detail.hoursNote = "";
       }
     }
+    if (content.about_page) {
+      if (content.about_page.intro === demo.about_page?.intro) {
+        content.about_page.intro = storeName ? `Meet the team behind ${storeName}.` : "Meet the team behind our work.";
+      }
+      if (content.about_page.areaList === demo.about_page?.areaList) {
+        content.about_page.areaList = "";
+      }
+      if (Array.isArray(content.about_page.team)) {
+        const demoTeam = Array.isArray(demo.about_page?.team) ? (demo.about_page.team as Section[]) : [];
+        const sampleNames = new Set(demoTeam.filter((d) => d?.name).map((d) => String(d.name).trim()));
+        content.about_page.team = (content.about_page.team as Section[]).filter((m) => {
+          if (!m || m.hidden) return false;
+          if (!m.claim) return true;
+          return !sampleNames.has(String(m.name ?? "").trim());
+        });
+      }
+    }
     if (content.trust && Array.isArray(content.trust.items)) {
       const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
       const sampleClaimTitles = new Set(

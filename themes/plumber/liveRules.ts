@@ -354,6 +354,46 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
         "Stainless steel utility sink set into a white cabinet",
     },
   },
+  about_page: {
+    eyebrow: { "about us": "ABOUT US" },
+    heading: { "local plumbers. straight answers.": "Local plumbers. Straight answers." },
+    intro: { "meet the team behind bracken pipe & heat.": "" },
+    buttonLabel: { "get a quote": "Get a quote" },
+    buttonUrl: { "/contact": "/contact" },
+    storyPhoto: {
+      "/themes/plumber/about/engineer-portrait.webp": "/themes/plumber/about/engineer-portrait.webp",
+    },
+    storyPhotoAlt: { "lead plumber portrait in workshop": "Lead plumber portrait in workshop" },
+    storyHeading: { "a local team for everyday repairs": "A local team for everyday repairs" },
+    storyBody: {
+      "we started with household repairs and still take the same approach to larger jobs. you'll know who is coming, what we've found and what we can do about it.":
+        "We started with household repairs and still take the same approach to larger jobs. You'll know who is coming, what we've found and what we can do about it.",
+    },
+    valuesHeading: { "what matters to us": "What matters to us" },
+    "values.icon": { check: "check", "clock-3": "clock-3", wrench: "wrench" },
+    "values.title": { "clear prices": "Clear prices", "clear timing": "Clear timing", "careful work": "Careful work" },
+    "values.text": {
+      "agree the price before work begins.": "Agree the price before work begins.",
+      "we tell you when we expect to arrive.": "We tell you when we expect to arrive.",
+      "we talk through what we've done before leaving.": "We talk through what we've done before leaving.",
+    },
+    teamHeading: { "meet the team": "Meet the team" },
+    "team.icon": { wrench: "wrench", flame: "flame", "shower-head": "shower-head" },
+    "team.name": { "dan mercer": "", "leah brooks": "", "sam ellis": "" },
+    "team.role": {
+      "repairs · sample team member": "",
+      "heating · sample team member": "",
+      "bathrooms · sample team member": "",
+    },
+    areaHeading: { "areas we cover": "Areas we cover" },
+    areaList: { "brackenford, westfield and brook green": "" },
+    areaNote: {
+      "share your postcode and we'll confirm whether we can help.":
+        "Share your postcode and we'll confirm whether we can help.",
+    },
+    areaPhoto: { "/themes/plumber/about/service-area.svg": "/themes/plumber/about/service-area.svg" },
+    areaPhotoAlt: { "illustrative service area map": "Illustrative service area map" },
+  },
   process: {
     title: { "how we work": "How we work" },
     "steps.number": { "1": "1", "2": "2", "3": "3" },

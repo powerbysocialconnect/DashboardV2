@@ -2111,4 +2111,127 @@
     grid-template-columns: 1fr;
     gap: 24px;
   }
+
+  [data-pc-theme="plumber"] .bp-sp-hero-visual.is-badge {
+    display: none;
+  }
+}
+
+/* =========================================================
+   ABOUT PAGE
+   ========================================================= */
+[data-pc-theme="plumber"] .bp-ab-story-section {
+  padding-top: 52px;
+  padding-bottom: 36px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-story-grid {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+[data-pc-theme="plumber"] .bp-ab-story-media {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid var(--bp-accent);
+  background: var(--bp-soft);
+}
+
+[data-pc-theme="plumber"] .bp-ab-story-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-ab-h2 {
+  font-size: 36px;
+  line-height: 1.02;
+  color: var(--bp-ink);
+  margin-bottom: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--bp-muted);
+  max-width: 540px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-band {
+  padding-top: 28px;
+  padding-bottom: 32px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-icon-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-item-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-ab-item-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bp-muted);
+}
+
+[data-pc-theme="plumber"] .bp-ab-areas-section {
+  padding-top: 28px;
+  padding-bottom: 48px;
+}
+
+[data-pc-theme="plumber"] .bp-ab-areas-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 40px;
+  align-items: center;
+}
+
+[data-pc-theme="plumber"] .bp-ab-area-list {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-ab-areas-map {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bp-soft);
+}
+
+[data-pc-theme="plumber"] .bp-ab-areas-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 959px) {
+  [data-pc-theme="plumber"] .bp-ab-story-section {
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+
+  [data-pc-theme="plumber"] .bp-ab-story-grid,
+  [data-pc-theme="plumber"] .bp-ab-three-col,
+  [data-pc-theme="plumber"] .bp-ab-areas-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }

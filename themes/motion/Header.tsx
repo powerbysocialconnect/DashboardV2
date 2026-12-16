@@ -116,9 +116,17 @@ export default function MotionHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="inline-flex min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60"
+                  className="relative inline-flex h-11 w-11 shrink-0 justify-center min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60 md:h-auto md:w-auto"
                 >
-                  {bagLabel} ({totalCount})
+                  <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
+                  {totalCount > 0 && (
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold tracking-normal text-[var(--pc-accent-text)] md:hidden">
+                      {totalCount}
+                    </span>
+                  )}
+                  <span className="hidden md:inline">
+                    {bagLabel} ({totalCount})
+                  </span>
                 </button>
               </>
             ) : (

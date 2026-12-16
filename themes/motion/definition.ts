@@ -219,6 +219,7 @@ const motionThemeBase: ThemeDefinition = {
 
   uiStrings: {
     searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
   },
 
   brandingSpec: {

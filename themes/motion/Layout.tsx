@@ -9,6 +9,8 @@ import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteSt
 import MotionHeader from "./Header";
 import MotionFooter from "./Footer";
 import MotionSearchPanel from "./SearchPanel";
+import MotionWishlist from "./WishlistPage";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 
 /**
  * Motion typography. Scoped to this theme; all colours and fonts come from
@@ -47,6 +49,8 @@ export function resolveMotionActiveSections(
     : filteredSections;
 }
 
+const VIEWS: ThemePageViews = { wishlist: MotionWishlist };
+
 export default function MotionThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
 
@@ -65,22 +69,24 @@ export default function MotionThemeLayout(props: ThemeLayoutProps) {
       searchPanel={MotionSearchPanel}
     >
       <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
-      {children ??
-        activeSections.map((section: any, idx: number) => (
-          <div
-            key={section.id || `${section.type}-${idx}`}
-            data-pc-section={section.type}
-            style={{ display: "contents" }}
-          >
-            <SectionRenderer
-              section={section}
-              products={isSiteMode ? [] : products}
-              categories={isSiteMode ? [] : categories}
-              currency={currency}
-              subdomain={subdomain}
-            />
-          </div>
-        ))}
+      <ThemePageViewsProvider value={VIEWS}>
+        {children ??
+          activeSections.map((section: any, idx: number) => (
+            <div
+              key={section.id || `${section.type}-${idx}`}
+              data-pc-section={section.type}
+              style={{ display: "contents" }}
+            >
+              <SectionRenderer
+                section={section}
+                products={isSiteMode ? [] : products}
+                categories={isSiteMode ? [] : categories}
+                currency={currency}
+                subdomain={subdomain}
+              />
+            </div>
+          ))}
+      </ThemePageViewsProvider>
     </ThemeFrame>
   );
 }

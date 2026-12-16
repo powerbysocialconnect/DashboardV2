@@ -19,7 +19,7 @@ export default function LucintricThemeLayout(props: ThemeLayoutProps) {
       header={LucintricHeader}
       footer={LucintricFooter}
       renderSection={renderLucintricSection}
-      wordSections={["product_cards", "collection_page", "contact_words"]}
+      wordSections={["product_cards", "collection_page", "contact_words", "journal_page"]}
       views={lucintricViews}
       cartDrawer={Bag}
     />

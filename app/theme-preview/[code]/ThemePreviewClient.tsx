@@ -310,7 +310,7 @@ export function ThemePreviewClient({
               shareImageUrl: "",
               updatedAt: fixture.posts[0].publishedAt,
             },
-            more: fixture.posts.slice(0, 3),
+            more: fixture.posts.slice(1, 4),
             url: "",
           }}
         />

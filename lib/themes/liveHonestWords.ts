@@ -631,6 +631,7 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  "view all posts",
   // REPVALE product page labels; its sample review stars are drawn in previews only
   "explore the studio collection.",
   "continue to checkout",

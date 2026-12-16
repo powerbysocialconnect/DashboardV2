@@ -8,7 +8,7 @@ import { planHasBlog } from "@/lib/blog/plan";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { listSocialLinks } from "@/lib/social/links";
-import { SocialIcon } from "@/components/themes/repvale-kit/icons";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 
 export default function LucintricFooter() {
   const s = useKitSection("footer");
@@ -58,8 +58,8 @@ export default function LucintricFooter() {
                 <ul className="lc-social">
                   {social.map((l) => (
                     <li key={l.platform}>
-                      <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label}>
-                        <SocialIcon platform={l.platform} label={l.label} />
+                      <a {...socialLinkProps(l.platform, l.label, l.href)}>
+                        <SocialIcon platform={l.platform} />
                       </a>
                     </li>
                   ))}

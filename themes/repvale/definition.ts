@@ -269,12 +269,17 @@ const BAG_FIELDS: ThemeFieldDefinition[] = [
   text("chooseDeliveryButton", "Checkout button before delivery is chosen", "Choose a delivery option"),
 ];
 
+/** Shop kit product page words the REPVALE product page has no place for. */
+const UNSHOWN_PRODUCT_WORDS = ["homeLabel", "quantityLabel", "skuLabel", "categoriesLabel", "newBadgeLabel", "relatedLinkLabel"];
+
 function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
   const empty = EMPTY_BY_DEFAULT[section.id] ?? [];
   return {
     ...section,
     fields: [
-      ...section.fields.map((f) => {
+      ...section.fields
+        .filter((f) => section.type !== "product_page" || !UNSHOWN_PRODUCT_WORDS.includes(f.key))
+        .map((f) => {
         if (section.id === "split_hero" && f.key === "panels") return heroPanels(f);
         if (section.id === "collection_grid" && f.key === "tiles") return categoryTiles(f);
         if (section.id === "collection_grid" && f.key === "columns") return { ...f, defaultValue: "2" };
@@ -434,7 +439,7 @@ const journalPage: ThemeSectionDefinition = {
   reorderable: false,
   fields: [
     text("eyebrow", "Small line above the heading", "Journal"),
-    sample(text("title", "Heading", "The studio journal"), "Journal"),
+    sample(text("title", "Heading", "The studio journal"), "News and guides"),
     sample({ key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Fit, fabric and what to wear in the studio." }),
     text("listHeading", "Heading above the posts", "From the journal"),
     { key: "showByline", label: "Show the author and reading time on posts", type: "boolean", defaultValue: false },

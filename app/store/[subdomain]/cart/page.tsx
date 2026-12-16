@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getStorefrontRequest, getStorefrontShell } from "@/lib/storefront/storefrontRequest";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import CartPageClient from "./CartPageClient";
+import { logShellReadFallback } from "@/lib/stores/fallbackStorePublic";
 
 export default async function CartPage({ params }: { params: Promise<{ subdomain: string }> }) {
   const subdomain = (await params).subdomain;
@@ -17,7 +18,10 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
   // Shell only (theme, settings, sections, header/footer pages). Does not count as a
   // storefront page view and does not load the product list.
   // A timed-out theme read falls back to the default design; the cart stays usable.
-  const storefront = await getStorefrontShell(subdomain).catch(() => null);
+  const storefront = await getStorefrontShell(subdomain).catch((error: unknown) => {
+    logShellReadFallback("cart page", error);
+    return null;
+  });
   const config = storefront?.config;
   const shell = {
     themeCode: config?.themeConfig?.theme_code || "core",

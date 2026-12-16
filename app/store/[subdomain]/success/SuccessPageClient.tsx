@@ -12,7 +12,7 @@ import type { Store } from "@/types/database";
  * SUCCESS CONTENT COMPONENT
  * This sits INSIDE CoreLayout so it can access the CartProvider context
  */
-function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain: string, sessionId: string | null }) {
+function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any, subdomain: string, sessionId: string | null, degraded: boolean }) {
   const router = useRouter();
   const { clearCart, isHydrated } = useCart();
   const [countdown, setCountdown] = useState(7);
@@ -28,7 +28,8 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          router.push(`/store/${subdomain}`);
+          // In fallback mode (theme read failed) stay on the order confirmation.
+          if (!degraded) router.push(`/store/${subdomain}`);
           return 0;
         }
         return prev - 1;
@@ -36,7 +37,7 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [subdomain, router]);
+  }, [subdomain, router, degraded]);
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-6 py-20 bg-white font-sans">
@@ -100,10 +101,12 @@ export default function SuccessPageClient({
   store,
   themeCode,
   shell = {},
+  degraded = false,
 }: {
   store: Store;
   themeCode: string;
   shell?: Record<string, unknown>;
+  degraded?: boolean;
 }) {
   const params = useParams<{ subdomain: string }>();
   const searchParams = useSearchParams();
@@ -125,7 +128,7 @@ export default function SuccessPageClient({
 
   return (
     <ThemeShell themeCode={themeCode} {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
-      <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} />
+      <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} degraded={degraded} />
     </ThemeShell>
   );
 }

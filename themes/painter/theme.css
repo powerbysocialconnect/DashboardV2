@@ -14,7 +14,8 @@
   --ao-mono: var(--pc-font-label, "IBM Plex Mono"), monospace;
   --ao-px: 76px;
   --ao-gutter: 24px;
-  --ao-section-py: 80px;
+  /* Mockup rhythm: about 100px between sections (52 + 52), not 160. */
+  --ao-section-py: 52px;
   background: var(--ao-paper);
   color: var(--ao-ink);
   font-family: var(--ao-body);
@@ -614,7 +615,7 @@
   [data-pc-theme="painter"] {
     --ao-px: 22px;
     --ao-gutter: 22px;
-    --ao-section-py: 50px;
+    --ao-section-py: 36px;
     font-size: 15px;
   }
 

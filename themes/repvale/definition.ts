@@ -135,10 +135,14 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   { key: "lookProducts", label: "Products under the reviews (empty picks them for you)", type: "product_multi", defaultValue: [] },
 ];
 
+/** Sample text about products: it shows on live websites, so the editor label says it is not about the owner's own. */
+const productSample = (field: ThemeFieldDefinition): ThemeFieldDefinition =>
+  shown({ ...field, label: `${field.label} (sample, replace with your own)` });
+
 /** The size window: lines above and below the sample table. */
 const SIZE_GUIDE_FIELDS: ThemeFieldDefinition[] = [
-  shown(text("intro", "Line above the table", "Body measurements in centimetres")),
-  shown(text("note", "Line under the table", "Measure around the fullest part of your bust.")),
+  productSample(text("intro", "Line above the table", "Body measurements in centimetres")),
+  productSample(text("note", "Line under the table", "Measure around the fullest part of your bust.")),
 ];
 
 /** Sample headings: a live website shows the plain words until the owner changes them. */
@@ -294,7 +298,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         // The sample announcement is a campaign line: a live website shows a plain one.
         if (section.id === "announcement_bar" && f.key === "text") return { ...f, liveValue: "Explore the collection" };
         if ((section.type === "size_guide" && (f.key === "rows" || f.key === "fitNotes")) || (section.type === "product_specs" && f.key === "rows"))
-          return shown(f);
+          return productSample(f);
         if (section.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };
         if (section.type === "product_page" && f.key === "deliveryLines")
           return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }, { text: "Returns are accepted within 30 days, unworn and with tags." }] };

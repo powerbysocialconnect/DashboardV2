@@ -27,42 +27,34 @@ export interface PainterProject {
   gallery: PainterImage[];
 }
 
-const picture = (file: string, alt: string): PainterImage => ({ src: `${IMG}/${file}.jpg`, alt });
+const galleryPic = (file: string, alt: string): PainterImage => ({
+  src: `${IMG}/projects/gallery/${file}.png`,
+  alt,
+});
 
-function sample(slug: string, file: string, title: string, category: string): PainterProject {
+function sample(slug: string, file: string, title: string, category: string, summary: string): PainterProject {
+  const img = galleryPic(file, title);
   return {
     slug,
     title,
     category,
-    summary: "A sample project for the demo.",
-    storyTitle: "A fresh look.",
+    summary,
+    storyTitle: title,
     paragraphs: [],
-    homeImage: picture(file, title),
-    listImage: picture(`work-${file}`, title),
-    cover: picture(file, title),
+    homeImage: img,
+    listImage: img,
+    cover: img,
     gallery: [],
   };
 }
 
 export const SAMPLE_PROJECTS: PainterProject[] = [
-  {
-    ...sample("low-tide", "lowtide", "Low Tide", "Packaging"),
-    summary: "A crisp new look for a sparkling drinks concept.",
-    paragraphs: [
-      "Low Tide is a concept for a sparkling drink with a simple brief: feel refreshing before someone even opens the can.",
-      "Cobalt blue and a cream curve give the range a clear shelf presence. A simple circle ties the cans together, and a cobalt tray lets the design show through.",
-    ],
-    cover: picture("lowtide-cover", "Low Tide cans"),
-    gallery: [
-      picture("lowtide-g1", "Can detail"),
-      picture("lowtide-g2", "Can with glass"),
-      picture("lowtide-g3", "Cans in a tray"),
-      picture("lowtide-g4", "Two cans"),
-    ],
-  },
-  sample("fieldline-press", "fieldline", "Fieldline Press", "Editorial"),
-  sample("sundown-coffee", "sundown", "Sundown Coffee", "Brand identity"),
-  sample("soft-circuit", "softcircuit", "Soft Circuit", "Art direction"),
+  sample("hallway-details", "navy-hallway", "A hallway with its details back", "Interior", "Painted panelling and stairs"),
+  sample("ochre-study", "ochre-study", "An ochre study", "Interior", "Walls and woodwork"),
+  sample("bay-windows-deep-blue", "blue-bay-window", "Bay windows in deep blue", "Exterior", "Timber window frames"),
+  sample("botanical-dining-room", "floral-dining", "A botanical dining room", "Wallpaper", "Fine floral repeat"),
+  sample("quieter-kitchen-palette", "sage-kitchen", "A quieter kitchen palette", "Interior", "Painted cabinetry"),
+  sample("limewashed-reading-nook", "limewashed-nook", "A limewashed reading nook", "Interior", "Wall finish"),
 ];
 
 /** A project the owner added in the dashboard. The list carries the cover and the gallery; the project text loads on the project page. */

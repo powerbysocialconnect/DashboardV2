@@ -2,56 +2,77 @@
 
 import React, { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { ContactBox, Mark, TwoTone } from "./parts";
+import CtaBand from "./CtaBand";
+import { Mark } from "./parts";
 import { usePainter } from "./usePainter";
+
+type AnyItem = Record<string, unknown>;
+const asList = (v: unknown): AnyItem[] => (Array.isArray(v) ? (v as AnyItem[]) : []);
+
+function serviceAnchorId(item: AnyItem, index: number): string {
+  const url = String(item.linkUrl ?? "");
+  const hashIdx = url.indexOf("#");
+  if (hashIdx >= 0 && hashIdx < url.length - 1) return url.slice(hashIdx + 1);
+  return `service-${index + 1}`;
+}
 
 export default function ServicesPage() {
   const { content } = usePainter();
-  const { services_page: intro, services, process: steps, faq } = content;
-  const serviceItems: any[] = services.items ?? [];
-  const stepItems: any[] = steps.items ?? [];
-  const questions: any[] = faq.items ?? [];
-  const [open, setOpen] = useState<number[]>([0]);
-  const toggle = (i: number) => setOpen((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]));
+  const intro = content.services_page ?? {};
+  const services = content.services ?? {};
+  const steps = content.process ?? {};
+  const faq = content.faq ?? {};
+  const serviceItems = asList(services.items);
+  const stepItems = asList(steps.items);
+  const questions = asList(faq.items);
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <>
       <Mark id="services_page">
-        <section className="intro">
-          <p className="label">{intro.eyebrow}</p>
-          <h1 className="h1">
-            <TwoTone first={intro.title} second={intro.titleAccent} />
-          </h1>
-          {intro.intro ? <p className="intro-text">{intro.intro}</p> : null}
+        <section className="ao-section ao-work-head">
+          <div className="ao-wrap">
+            {intro.eyebrow ? <p className="ao-mono">{String(intro.eyebrow)}</p> : null}
+            {intro.title ? <h1 className="ao-display ao-h1">{String(intro.title)}</h1> : null}
+            {intro.intro ? <p className="ao-work-intro">{String(intro.intro)}</p> : null}
+          </div>
         </section>
       </Mark>
-      <Mark id="services">
-        <section className="svc-rows">
-          {serviceItems.map((service, i) => (
-            <article key={i} className="svc-row">
-              <h3>{service.title}</h3>
-              <div>
-                <p>{service.detail || service.text}</p>
-                {service.tags ? <p className="svc-tags">{service.tags}</p> : null}
-              </div>
-            </article>
-          ))}
-        </section>
-      </Mark>
+
+      {services.enabled !== false && serviceItems.length > 0 ? (
+        <Mark id="services">
+          <section className="ao-section ao-section--tight-top">
+            <div className="ao-wrap ao-grid-3">
+              {serviceItems.map((service, i) => {
+                const title = String(service.title ?? "");
+                return (
+                  <article key={`${title}-${i}`} id={serviceAnchorId(service, i)} className="ao-photo-card">
+                    <div className="ao-card-media">
+                      {service.photo ? (
+                        <img src={String(service.photo)} alt={String(service.photoAlt || title)} />
+                      ) : null}
+                    </div>
+                    <h2 className="ao-display ao-card-title">{title}</h2>
+                    <p className="ao-card-desc">{String(service.description ?? "")}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        </Mark>
+      ) : null}
+
       {steps.enabled !== false && stepItems.length > 0 ? (
         <Mark id="process">
-          <section className="band band-process">
-            <div className="band-in">
-              <p className="label label-lime">{steps.eyebrow}</p>
-              <h2 className="h2">{steps.title}</h2>
-              <div className="steps">
+          <section className="ao-section">
+            <div className="ao-wrap">
+              {steps.title ? <h2 className="ao-display ao-h2">{String(steps.title)}</h2> : null}
+              <div className="ao-grid-3">
                 {stepItems.map((step, i) => (
-                  <div key={i} className="step">
-                    <div className="step-head">
-                      <span className="step-n">{String(i + 1).padStart(2, "0")}</span>
-                      <h3>{step.title}</h3>
-                    </div>
-                    <p>{step.text}</p>
+                  <div key={`${String(step.title ?? "")}-${i}`} className="ao-soft-card">
+                    {step.stepLabel ? <p className="ao-mono ao-step-label">{String(step.stepLabel)}</p> : null}
+                    <h3 className="ao-display ao-card-title">{String(step.title ?? "")}</h3>
+                    {step.description ? <p className="ao-card-desc">{String(step.description)}</p> : null}
                   </div>
                 ))}
               </div>
@@ -59,33 +80,37 @@ export default function ServicesPage() {
           </section>
         </Mark>
       ) : null}
+
       {faq.enabled !== false && questions.length > 0 ? (
         <Mark id="faq">
-          <section className="faqs">
-            <p className="label">{faq.eyebrow}</p>
-            <h2 className="h2">{faq.title}</h2>
-            <div className="faq-list">
-              {questions.map((item, i) => {
-                const isOpen = open.includes(i);
-                return (
-                  <div key={i} className={`faq ${isOpen ? "open" : ""}`}>
-                    <button className="faq-q" type="button" aria-expanded={isOpen} onClick={() => toggle(i)}>
-                      <span>{item.question}</span>
-                      <span className="faq-ic">
-                        {isOpen ? <Minus className="ic ic-sm" aria-hidden /> : <Plus className="ic ic-sm" aria-hidden />}
-                      </span>
-                    </button>
-                    <div className="faq-a">
-                      <p>{item.answer}</p>
+          <section className="ao-section">
+            <div className="ao-wrap">
+              {faq.title ? <h2 className="ao-display ao-h2">{String(faq.title)}</h2> : null}
+              <div className="ao-faq-list">
+                {questions.map((item, idx) => {
+                  const isOpen = openIndex === idx;
+                  return (
+                    <div key={`${String(item.question ?? "")}-${idx}`} className="ao-faq-item">
+                      <button
+                        type="button"
+                        className="ao-faq-trigger"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenIndex(isOpen ? null : idx)}
+                      >
+                        <span>{String(item.question ?? "")}</span>
+                        {isOpen ? <Minus size={18} aria-hidden /> : <Plus size={18} aria-hidden />}
+                      </button>
+                      {isOpen && item.answer ? <p className="ao-faq-answer">{String(item.answer)}</p> : null}
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </section>
         </Mark>
       ) : null}
-      <ContactBox />
+
+      <CtaBand />
     </>
   );
 }

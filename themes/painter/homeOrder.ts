@@ -5,12 +5,14 @@
  */
 export const HOME_PART_IDS = [
   "hero",
-  "clients",
-  "about_intro",
-  "selected_work",
+  "trust",
   "services",
-  "band",
+  "featured",
+  "recent_projects",
+  "process",
   "reviews",
+  "faq",
+  "areas",
   "latest_posts",
   "cta",
 ] as const;

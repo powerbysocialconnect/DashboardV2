@@ -11,19 +11,19 @@ import { resolveSocialLinks } from "./socials";
 
 const LABELS: Record<string, string> = Object.fromEntries(theme.editableSections.map((s) => [s.id, s.label]));
 
-type IconProps = { className?: string; "aria-hidden"?: boolean };
+type IconProps = { size?: number; className?: string; "aria-hidden"?: boolean };
 const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-/** Brand marks are not part of the icon set, so they are drawn here. */
-const Instagram = (props: IconProps) => (
-  <svg {...stroke} {...props}>
+/** Brand marks are not part of Lucide, so they are drawn here. */
+const Instagram = ({ size = 18, ...props }: IconProps) => (
+  <svg width={size} height={size} {...stroke} {...props}>
     <rect x="3" y="3" width="18" height="18" rx="5" />
     <circle cx="12" cy="12" r="4" />
     <path d="M17.5 6.5h.01" />
   </svg>
 );
-const Linkedin = (props: IconProps) => (
-  <svg {...stroke} {...props}>
+const Linkedin = ({ size = 18, ...props }: IconProps) => (
+  <svg width={size} height={size} {...stroke} {...props}>
     <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
     <circle cx="4" cy="4" r="2" />
   </svg>

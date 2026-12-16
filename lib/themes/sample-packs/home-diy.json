@@ -1,0 +1,289 @@
+{
+  "isDemo": true,
+  "demoNotice": "Demo content for the Home & DIY shop theme. Store owners can edit or replace every word, product, price, and photo.",
+  "theme": "home-diy",
+  "kind": "store",
+  "brandName": "Peg & Gable Supply",
+  "tagline": "Practical paints, hand tools, and hardware for home projects",
+  "currency": "GBP",
+  "currencySymbol": "£",
+  "fonts": {
+    "heading": "Bricolage Grotesque",
+    "body": "DM Sans",
+    "mono": "IBM Plex Mono"
+  },
+  "menu": [
+    {
+      "label": "Shop",
+      "href": "/collections/all",
+      "children": [
+        { "label": "Paint & finishes", "href": "/collections/paint-finishes" },
+        { "label": "Hand tools", "href": "/collections/hand-tools" },
+        { "label": "Hardware & fittings", "href": "/collections/hardware-fittings" }
+      ]
+    },
+    { "label": "Collections", "href": "/collections" },
+    { "label": "Project guides", "href": "/blog" },
+    { "label": "Contact", "href": "/contact" }
+  ],
+  "hero": {
+    "eyebrow": "Demo store · Home & DIY",
+    "heading": "Honest tools and paint for weekend projects.",
+    "subheading": "Low-VOC interior emulsions, solid brass cabinet hardware, and reliable hand tools priced clearly in £.",
+    "ctaLabel": "Browse supplies",
+    "ctaHref": "/collections/all"
+  },
+  "collectionPage": {
+    "heading": "All supplies",
+    "subheading": "Low-VOC paints, hand tools, and solid brass hardware priced in £.",
+    "filters": [
+      { "key": "category", "label": "Department", "options": ["Paint & Finishes", "Hand Tools", "Hardware & Fittings"] },
+      { "key": "finish", "label": "Finish", "options": ["Flat Matt", "Satin", "Brushed Brass", "Matte Black", "Beechwood"] },
+      { "key": "priceRange", "label": "Price", "options": ["Under £20", "£20 to £35", "Over £35"] }
+    ],
+    "sortOptions": ["Featured", "Price: Low to high", "Price: High to low", "A to Z"]
+  },
+  "collections": [
+    { "name": "Paint & Finishes", "slug": "paint-finishes", "description": "Water-based matt emulsions, primers, and wood oils." },
+    { "name": "Hand Tools", "slug": "hand-tools", "description": "Angled sash brushes, Japanese pull saws, and steel tapes." },
+    { "name": "Hardware & Fittings", "slug": "hardware-fittings", "description": "Unlacquered brass knobs, shelf brackets, and hooks." }
+  ],
+  "products": [
+    {
+      "isDemo": true,
+      "name": "Chalkstone Matt Emulsion (2.5L)",
+      "slug": "chalkstone-matt-emulsion",
+      "price": 38,
+      "category": "Paint & Finishes",
+      "description": "Washable interior wall and ceiling paint with a flat 3% sheen and low odour.",
+      "variants": ["Warm Chalk", "Oatmeal", "Olive Grey"],
+      "specs": { "size": "2.5 Litres", "finish": "Flat Matt (3% sheen)", "coverage": "Up to 32 m² per tin" }
+    },
+    {
+      "isDemo": true,
+      "name": "Woodwork Satin Primer & Topcoat (1L)",
+      "slug": "woodwork-satin-1l",
+      "price": 26,
+      "category": "Paint & Finishes",
+      "description": "Water-based interior trim paint for skirtings, doors, and shelving.",
+      "variants": ["Pure Chalk", "Deep Slate"],
+      "specs": { "size": "1 Litre", "finish": "Low-sheen Satin", "coverage": "Up to 14 m² per tin" }
+    },
+    {
+      "isDemo": true,
+      "name": "Angled Sash Brush Set (3-Pack)",
+      "slug": "angled-sash-brush-set",
+      "price": 22,
+      "category": "Hand Tools",
+      "description": "Synthetic tapered bristles with beechwood handles for crisp cutting-in along ceilings and frames.",
+      "variants": ["Beechwood"],
+      "specs": { "size": "25mm, 38mm, 50mm", "finish": "Raw beech & stainless ferrule", "coverage": "Reusable with water-based paints" }
+    },
+    {
+      "isDemo": true,
+      "name": "Turned Brass Cabinet Knob",
+      "slug": "turned-brass-cabinet-knob",
+      "price": 9,
+      "category": "Hardware & Fittings",
+      "description": "Solid brushed brass drawer knob supplied with M4 fixing bolt.",
+      "variants": ["Brushed Brass", "Aged Bronze"],
+      "specs": { "size": "32mm diameter x 28mm projection", "finish": "Unlacquered solid brass", "coverage": "Single knob with M4 screw" }
+    },
+    {
+      "isDemo": true,
+      "name": "Forged Steel Shelf Bracket (Pair)",
+      "slug": "forged-steel-shelf-bracket",
+      "badge": "Sale",
+      "price": 24,
+      "compareAtPrice": 29,
+      "category": "Hardware & Fittings",
+      "description": "Powder-coated L-brackets suited to solid pine or oak shelves up to 220mm deep.",
+      "variants": ["Matte Black", "Stone Grey"],
+      "specs": { "size": "200mm x 150mm", "finish": "Matte powder-coated steel", "coverage": "Pair of 2 brackets with wall plugs" }
+    },
+    {
+      "isDemo": true,
+      "name": "Beechwood Folding Rule (2m)",
+      "slug": "beechwood-folding-rule",
+      "price": 14,
+      "category": "Hand Tools",
+      "description": "Classic 10-fold metric rule with brass hinges for marking timber and wallpaper.",
+      "variants": ["Natural Beech"],
+      "specs": { "size": "2 metres (metric mm/cm)", "finish": "Oiled beechwood", "coverage": "Pocket-sized (24cm folded)" }
+    }
+  ],
+  "reviews": [
+    {
+      "isDemo": true,
+      "claim": true,
+      "note": "Demo only — hidden on live stores until real customer reviews are submitted.",
+      "quote": "Two coats of Chalkstone covered our old magnolia walls cleanly with almost no smell.",
+      "author": "Claire Bennett",
+      "rating": 5
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "note": "Demo only — hidden on live stores until real customer reviews are submitted.",
+      "quote": "Solid weight to the brass knobs and the included screws fitted 18mm doors straight out of the box.",
+      "author": "Owen Price",
+      "rating": 5
+    }
+  ],
+  "faq": [
+    {
+      "isDemo": true,
+      "question": "How do I work out how many litres of paint I need?",
+      "answer": "Measure the width and height of each wall in metres, multiply them together, and divide by the coverage listed in the product specs."
+    },
+    {
+      "isDemo": true,
+      "question": "Are fixings included with brackets and handles?",
+      "answer": "Yes. Each hardware item lists the exact screw size and wall plugs included in its product specs."
+    },
+    {
+      "isDemo": true,
+      "question": "Can I order tester pots first?",
+      "answer": "Demo note: update this answer with your own sample pot and delivery details before publishing."
+    }
+  ],
+  "shopTheProject": {
+    "heading": "Shop the project: Hallway & alcove refresh",
+    "subheading": "Tap any marker to view the paint, brush, and shelf hardware used in this demo room.",
+    "sceneTitle": "Weekend alcove & shelving setup",
+    "sceneNote": "Demo interactive hotspot layout — store owners can link any product from their catalogue.",
+    "hotspots": [
+      {
+        "id": "wall-paint",
+        "xPercent": 28,
+        "yPercent": 34,
+        "productSlug": "chalkstone-matt-emulsion",
+        "label": "Chalkstone Matt Emulsion",
+        "note": "Two coats on plaster walls"
+      },
+      {
+        "id": "sash-brush",
+        "xPercent": 54,
+        "yPercent": 62,
+        "productSlug": "angled-sash-brush-set",
+        "label": "Angled Sash Brush Set",
+        "note": "Used for crisp ceiling & architrave lines"
+      },
+      {
+        "id": "shelf-bracket",
+        "xPercent": 72,
+        "yPercent": 42,
+        "productSlug": "forged-steel-shelf-bracket",
+        "label": "Forged Steel Shelf Bracket",
+        "note": "Supports 220mm solid oak alcove shelves"
+      },
+      {
+        "id": "cabinet-knob",
+        "xPercent": 66,
+        "yPercent": 76,
+        "productSlug": "turned-brass-cabinet-knob",
+        "label": "Turned Brass Cabinet Knob",
+        "note": "Fitted to lower cupboard doors"
+      }
+    ]
+  },
+  "cart": {
+    "heading": "Your basket",
+    "emptyTitle": "Your basket is empty",
+    "emptyBody": "Add paint tins, brushes, or solid brass hardware to start your weekend project.",
+    "emptyCtaLabel": "Browse supplies",
+    "checkoutLabel": "Checkout",
+    "subtotalLabel": "Subtotal",
+    "shippingNote": "Delivery calculated at checkout"
+  },
+  "search": {
+    "heading": "Search supplies",
+    "placeholder": "Search emulsion, sash brushes, brass knobs...",
+    "emptyTitle": "No matching supplies",
+    "emptyBody": "Try another term or browse by department.",
+    "popularTerms": ["Matt emulsion", "Sash brush", "Brass knob", "Shelf bracket"]
+  },
+  "about": {
+    "eyebrow": "Our story",
+    "heading": "Practical paints and honest hardware from Bristol.",
+    "paragraphs": [
+      "Peg & Gable Supply is a demo Home & DIY store built for weekend decorators, joiners, and home improvers.",
+      "Store owners can replace this story with their own workshop background, trade counter hours, and paint-mixing details."
+    ],
+    "highlights": [
+      { "label": "Paint base", "value": "Low-VOC waterborne" },
+      { "label": "Hardware", "value": "Solid unlacquered brass" },
+      { "label": "Trade counter", "value": "Bedminster, Bristol" }
+    ]
+  },
+  "blogPage": {
+    "heading": "Project guides",
+    "subheading": "Measuring formulas, paint prep, and hardware fitting notes.",
+    "readMoreLabel": "Read guide",
+    "backToBlogLabel": "Back to all guides"
+  },
+  "blogPosts": [
+    {
+      "isDemo": true,
+      "title": "How to calculate how much wall paint you need",
+      "slug": "how-to-calculate-wall-paint",
+      "summary": "A quick room-measuring formula before ordering your tins.",
+      "category": "Guides",
+      "daysAgo": 3,
+      "paragraphs": [
+        "This is a sample blog post for your store. Measure the perimeter of your room, multiply by the ceiling height, and subtract large windows and doors.",
+        "Most rooms look best with two full coats, so double your square-metre total before comparing against the tin's coverage."
+      ],
+      "list": [
+        "Measure wall width x height in metres",
+        "Multiply by 2 for two coats",
+        "Keep 10% extra for cutting-in and touch-ups"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "Fitting solid brass hardware on painted doors",
+      "slug": "fitting-brass-hardware-on-painted-doors",
+      "summary": "Simple tips to avoid chipping fresh woodwork paint when tightening screws.",
+      "category": "Hardware",
+      "daysAgo": 11,
+      "paragraphs": [
+        "This is a sample blog post for your store. Let water-based satin cure for at least 48 hours before screwing knobs or latches tight.",
+        "Use a hand screwdriver rather than an impact driver on brass screws so the slot stays clean."
+      ],
+      "list": []
+    },
+    {
+      "isDemo": true,
+      "title": "Welcome to our Home & DIY journal",
+      "slug": "welcome-to-our-home-diy-journal",
+      "summary": "A sample post you can edit or delete from Blog in your dashboard.",
+      "category": "News",
+      "daysAgo": 19,
+      "paragraphs": [
+        "This is a sample post on your store. Replace it with weekend project guides, colour pairings, or workshop notes.",
+        "You can edit or delete any sample post in the Blog section of your dashboard."
+      ],
+      "list": []
+    }
+  ],
+  "newsletter": {
+    "heading": "Weekend project notes",
+    "subheading": "Seasonal colour ideas, hardware restocks, and how-to guides.",
+    "buttonLabel": "Subscribe"
+  },
+  "contact": {
+    "heading": "Contact Peg & Gable Supply",
+    "subheading": "Need paint coverage advice or bulk hardware pricing? Send us a message.",
+    "phone": "0117 496 0456",
+    "email": "hello@pegandgable.example",
+    "address": "7 Bedminster Timber Yard, Bristol BS3 4QR",
+    "hours": "Tue–Sat 8:30–17:30",
+    "formHeading": "Send a message",
+    "formButton": "Send message"
+  },
+  "footer": {
+    "summary": "Peg & Gable Supply — Demo store content for PixeoCommerce.",
+    "copyright": "Demo store · Peg & Gable Supply"
+  }
+}

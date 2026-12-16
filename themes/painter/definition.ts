@@ -15,13 +15,15 @@ const text = field("text");
 const area = field("textarea");
 const url = field("url");
 const img = field("image");
+const bool = field("boolean");
 
 const list = (key: string, label: string, itemFields: ThemeFieldDefinition[], defaultValue: unknown[], maxItems = 12) =>
   ({ key, label, type: "repeater", itemFields, defaultValue, maxItems }) as ThemeFieldDefinition;
 
 const PAGES: Record<string, EditorPageType[]> = {
   services: ["home", "services"],
-  cta: ["home", "about", "services", "work"],
+  latest_posts: ["home", "work", "contact"],
+  cta: ["home", "about", "services", "work", "contact"],
   about_page: ["about"],
   services_page: ["services"],
   work_page: ["work"],
@@ -98,7 +100,7 @@ export const theme: ThemeDefinition = {
         brandName: "Alder & Ochre",
         tagline: "",
         emergencyLabel: "",
-        emergencyPhone: "",
+        emergencyPhone: "01632 960 146",
         ctaLabel: "Get a quote",
         ctaUrl: "/contact",
         navHome: "Home",
@@ -121,15 +123,198 @@ export const theme: ThemeDefinition = {
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1672×941px full-bleed photo" }),
       text("photoAlt", "Photo description", "Midnight blue drawing room with painted panelling and sash windows"),
     ], true),
+    section("trust", "Home: trust row", [
+      list("items", "Trust items", [
+        text("title", "Headline", ""),
+        text("subtitle", "Subtitle", ""),
+        bool("claim", "Sample claim (hidden on live websites)", true),
+        bool("isDemo", "Demo content", true),
+      ], [
+        { title: "12 years", subtitle: "Trading locally", claim: true, isDemo: true },
+        { title: "Fully insured", subtitle: "Cover for decorating work", claim: true, isDemo: true },
+        { title: "2-year guarantee", subtitle: "On workmanship", claim: true, isDemo: true },
+        { title: "4.7 / 5", subtitle: "Sample customer rating", claim: true, isDemo: true },
+      ], 6),
+    ], true),
+    section("services", "Home: services", [
+      text("eyebrow", "Label", "SERVICES"),
+      text("title", "Heading", "Good work starts with good preparation"),
+      list("items", "Services", [
+        text("title", "Title", ""),
+        area("description", "Description", ""),
+        img("photo", "Photo", ""),
+        text("photoAlt", "Photo description", ""),
+        url("linkUrl", "Link", "/services"),
+      ], [
+        {
+          title: "Interior painting",
+          description: "Walls, ceilings and woodwork, with care taken over the preparation.",
+          photo: "/themes/painter/home/services/interior-roller.png",
+          photoAlt: "Decorator rolling warm neutral paint onto an interior wall",
+          linkUrl: "/services#interior",
+        },
+        {
+          title: "Exterior decorating",
+          description: "Paintwork for front doors, windows and exterior timber.",
+          photo: "/themes/painter/home/services/exterior-prep.png",
+          photoAlt: "Decorator preparing exterior window masonry and timber",
+          linkUrl: "/services#exterior",
+        },
+        {
+          title: "Wallpaper & finishes",
+          description: "Pattern matching, wall preparation and decorative finishes.",
+          photo: "/themes/painter/home/services/wallpaper-hanging.png",
+          photoAlt: "Smoothing botanical wallpaper along a matched seam",
+          linkUrl: "/services#wallpapering",
+        },
+      ], 6),
+    ], true),
+    section("featured", "Home: featured craft", [
+      text("title", "Heading", "A finish that holds up close"),
+      area("body", "Description", "Care shows around the corners and edges. We plan the preparation and finish for each surface."),
+      text("buttonLabel", "Button", "View projects", { buttonColour: true }),
+      url("buttonUrl", "Button link", "/work"),
+      img("photo", "Photo", "/themes/painter/home/featured-work/painted-trim.png"),
+      text("photoAlt", "Photo description", "Fine brush painting timber door trim"),
+    ], true),
+    section("recent_projects", "Home: recent projects", [
+      text("title", "Heading", "Recent projects"),
+      list("items", "Projects", [
+        text("title", "Title", ""),
+        area("description", "Description", ""),
+        img("photo", "Photo", ""),
+        text("photoAlt", "Photo description", ""),
+        url("linkUrl", "Link", "/work"),
+      ], [
+        {
+          title: "An olive sitting room",
+          description: "A deeper colour for the room with the best light.",
+          photo: "/themes/painter/home/recent-projects/olive-lounge.png",
+          photoAlt: "Olive green painted sitting room with warm lamp light",
+          linkUrl: "/work#olive-sitting-room",
+        },
+        {
+          title: "A front door in brick red",
+          description: "Fresh colour and a durable finish on original woodwork.",
+          photo: "/themes/painter/home/recent-projects/red-front-door.png",
+          photoAlt: "Brick red painted timber front door with brass hardware",
+          linkUrl: "/work#brick-red-door",
+        },
+        {
+          title: "A patterned bedroom",
+          description: "A soft botanical print with painted trim.",
+          photo: "/themes/painter/home/recent-projects/sage-bedroom.png",
+          photoAlt: "Bedroom with soft botanical wallpaper and painted woodwork",
+          linkUrl: "/work#patterned-bedroom",
+        },
+      ], 6),
+    ], true),
+    section("process", "Home: how we work", [
+      text("title", "Heading", "How we work"),
+      list("items", "Steps", [
+        text("stepLabel", "Step label", ""),
+        text("title", "Title", ""),
+        area("description", "Description", ""),
+      ], [
+        {
+          stepLabel: "STEP 01",
+          title: "Walk through the rooms",
+          description: "We take a look at the surfaces, talk through the finish and confirm what is included.",
+        },
+        {
+          stepLabel: "STEP 02",
+          title: "Prepare with care",
+          description: "We protect floors and furniture, fill visible defects and prepare the surfaces for paint.",
+        },
+        {
+          stepLabel: "STEP 03",
+          title: "Paint and check the finish",
+          description: "We apply the agreed finish, clear up and walk through the work with you.",
+        },
+      ], 6),
+    ], true),
+    section("reviews", "Home: customer reviews", [
+      text("title", "Heading", "Customer reviews"),
+      text("summaryText", "Summary", "4.7 / 5 · 3 sample reviews"),
+      list("items", "Reviews", [
+        text("rating", "Stars (1-5)", "5"),
+        area("quote", "Quote", ""),
+        text("author", "Author", ""),
+        text("location", "Location", ""),
+        bool("isDemo", "Demo review (hidden on live websites)", true),
+      ], [
+        {
+          rating: "5",
+          quote: "The finish around the old skirting is lovely. We could use the room each evening.",
+          author: "CLARA M.",
+          location: "ALDERWICK",
+          isDemo: true,
+        },
+        {
+          rating: "5",
+          quote: "They talked us through the colours and left the hallway spotless.",
+          author: "PETER H.",
+          location: "MILLBROOK",
+          isDemo: true,
+        },
+        {
+          rating: "4",
+          quote: "The paper lines up beautifully around the fireplace. We'd book them again.",
+          author: "NINA R.",
+          location: "EASTFIELD",
+          isDemo: true,
+        },
+      ], 8),
+    ], true),
+    section("faq", "Home: FAQ", [
+      text("title", "Heading", "Frequently asked questions"),
+      list("items", "Questions", [
+        text("question", "Question", ""),
+        area("answer", "Answer", ""),
+      ], [
+        {
+          question: "Can I stay at home while you paint?",
+          answer: "We agree a room-by-room plan and let you know when freshly painted areas need time to dry.",
+        },
+        {
+          question: "Do I need to supply the paint?",
+          answer: "No. We can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen.",
+        },
+        {
+          question: "How long does an average room take?",
+          answer: "Most single bedrooms or living rooms take two to three days including surface preparation and drying time.",
+        },
+        {
+          question: "Are quotes fixed before work starts?",
+          answer: "Yes. You receive an itemised written quote in £ with labour and materials listed separately.",
+        },
+        {
+          question: "How do you keep dust down when sanding?",
+          answer: "We use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork.",
+        },
+      ], 10),
+    ], true),
+    section("areas", "Home: areas covered", [
+      text("title", "Heading", "Areas covered"),
+      area("body", "Description", "Based around Alderwick, with work in neighbouring villages. Share your postcode and we'll confirm whether we can help."),
+      text("buttonLabel", "Button", "Get a quote", { buttonColour: true }),
+      url("buttonUrl", "Button link", "/contact"),
+    ], true),
     createLocalServiceLatestPostsSection({
       type: "painter_latest_posts",
+      pages: ["home", "work", "contact"],
       defaults: {
-        eyebrow: "Journal",
+        eyebrow: "",
         title: "Latest posts",
         intro: "",
         buttonLabel: "View all posts",
       },
     }),
+    section("cta", "Planning CTA band", [
+      text("title", "Heading", "Planning a room?"),
+      text("buttonLabel", "Button", "Get a quote", { buttonColour: true }),
+      url("buttonUrl", "Button link", "/contact"),
+    ], true),
     section("about_page", "About page", [
       text("eyebrow", "Label", "About"),
       text("title", "Heading", "Alder & Ochre Decorating"),
@@ -141,10 +326,20 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "Clear scope, dust-extracted preparation, and written fixed quotes."),
     ]),
     section("work_page", "Projects page", [
-      text("eyebrow", "Label", "Projects"),
-      text("title", "Heading", "Selected projects"),
-      area("intro", "Introduction", "Recent interior, exterior and wallpapering work."),
-      text("filterAll", "Filter: show everything", "All projects"),
+      text("eyebrow", "Label", "PROJECTS"),
+      text("title", "Heading", "Before and after"),
+      area("intro", "Introduction", "A closer look at how colour and careful preparation change a room."),
+      text("beforeLabel", "Before label", "Before"),
+      text("afterLabel", "After label", "After"),
+      img("beforePhoto", "Before photo", "/themes/painter/projects/before-after/hallway-before.png"),
+      text("beforeAlt", "Before photo description", "Hallway before decorating with stripped plaster and worn panelling"),
+      img("afterPhoto", "After photo", "/themes/painter/projects/before-after/hallway-after.png"),
+      text("afterAlt", "After photo description", "Hallway after decorating with navy painted panelling and warm upper walls"),
+      text("featuredEyebrow", "Featured label", "FEATURED PROJECT"),
+      text("featuredTitle", "Featured heading", "A hallway with its details back"),
+      area("featuredBody", "Featured description", "Navy woodwork brings out the original panelling. A lighter upper wall lets the daylight reach the stairs."),
+      text("exploreTitle", "Gallery heading", "Explore projects"),
+      text("filterAll", "Filter: show everything", "All"),
       text("emptyText", "Shown when there are no projects", "Projects are on their way."),
       text("closeLabel", "Picture viewer: close button", "Close"),
       text("previousLabel", "Picture viewer: previous button", "Previous picture"),
@@ -188,6 +383,7 @@ export const theme: ThemeDefinition = {
       text("messageLabel", "Message field", "What would you like done?"),
       text("messagePlaceholder", "Message placeholder", "Tell us about the rooms or surfaces"),
       text("buttonLabel", "Send button", "Send my enquiry", { buttonColour: true }),
+      text("sendingLabel", "Sending button text", "Sending..."),
       text("successTitle", "Success heading", "Your enquiry is in."),
       area("successText", "Success message", "Thanks for getting in touch. We’ll reply using the email address you provided."),
       text("successButtonLabel", "Success button", "Back to home", { buttonColour: true }),
@@ -195,6 +391,12 @@ export const theme: ThemeDefinition = {
     ]),
     section("footer", "Footer and social links", [
       text("line", "Line under the name", "Interior painting, exterior decorating and wallpapering."),
+      text("contactLabel", "Contact heading", "GET IN TOUCH"),
+      text("phone", "Phone", "01632 960 146"),
+      text("email", "Email", "hello@alder-ochre.example"),
+      text("area", "Area", "Alderwick and nearby villages"),
+      text("hours", "Hours", "Mon–Fri · 8 am–5 pm"),
+      text("copyright", "Copyright line", "© 2026 Alder & Ochre"),
       url("instagramUrl", "Instagram link", "", { helpText: "Empty = uses the website's social links", placeholder: "Paste your Instagram link" }),
       url("linkedinUrl", "LinkedIn link", "", { helpText: "Empty = uses the website's social links", placeholder: "Paste your LinkedIn link" }),
     ]),

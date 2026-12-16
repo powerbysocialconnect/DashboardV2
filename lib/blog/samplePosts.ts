@@ -44,6 +44,11 @@ export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   glowing: ["glowing/lifestyle.jpg", "glowing/hero.jpg", "glowing/social-1.jpg"],
   morrowfen: ["morrowfen/editorial.webp", "morrowfen/hero.webp", "morrowfen/hero-inset.webp"],
   sableacre: ["sableacre/editorial.webp", "sableacre/hero.webp", "sableacre/hero-inset.webp"],
+  painter: [
+    "painter/blog/thumbnails/paint-finish-samples.png",
+    "painter/blog/thumbnails/floor-protection.png",
+    "painter/blog/thumbnails/painted-threshold.png",
+  ],
 };
 
 export function samplePhotosFor(themeCode?: string | null): string[] {

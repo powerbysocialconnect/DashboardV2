@@ -18,12 +18,6 @@ const MENU: Array<[MenuKey, string]> = [
   ["contact", "navContact"],
 ];
 
-const DEFAULT_SERVICE_CHILDREN: Array<{ key: string; label: string; href: string }> = [
-  { key: "services:interior", label: "Interior painting", href: "/services#interior" },
-  { key: "services:exterior", label: "Exterior painting", href: "/services#exterior" },
-  { key: "services:wallpapering", label: "Wallpaper & finishes", href: "/services#wallpapering" },
-];
-
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
 
 const newTabProps = (item: NavItem) => (item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {});
@@ -66,19 +60,22 @@ export default function PainterHeader({
     ])
   );
 
+  const serviceItems = Array.isArray(content.services?.items)
+    ? (content.services.items as Array<{ title?: unknown; linkUrl?: unknown }>)
+    : [];
+  const serviceChildren: NavItem[] = serviceItems
+    .map((svc, idx) => ({
+      key: `services:item-${idx}`,
+      label: String(svc?.title ?? "").trim(),
+      href: link(String(svc?.linkUrl || `/services#service-${idx + 1}`)),
+    }))
+    .filter((c) => c.label && c.href);
+
   const themeMenu: NavItem[] = MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
     key,
     label: String(s[field] ?? ""),
     href: link(PAGE_PATHS[key]),
-    ...(key === "services"
-      ? {
-          children: DEFAULT_SERVICE_CHILDREN.map((c) => ({
-            key: c.key,
-            label: c.label,
-            href: link(c.href),
-          })),
-        }
-      : {}),
+    ...(key === "services" && serviceChildren.length > 0 ? { children: serviceChildren } : {}),
   }));
 
   const followed = followMenuLinks(headerPages, labels, defaults);
@@ -181,7 +178,16 @@ export default function PainterHeader({
               const kids = item.children ?? [];
               const isOpen = dropKey === item.key;
               return (
-                <li key={item.key} className={`ao-nav-item ${isOpen ? "is-open" : ""}`}>
+                <li
+                  key={item.key}
+                  className={`ao-nav-item ${isOpen ? "is-open" : ""}`}
+                  onMouseEnter={() => {
+                    if (kids.length > 0) setDropKey(item.key);
+                  }}
+                  onMouseLeave={() => {
+                    if (kids.length > 0) setDropKey((cur) => (cur === item.key ? null : cur));
+                  }}
+                >
                   {kids.length > 0 ? (
                     <>
                       <div className="ao-nav-row">
@@ -216,10 +222,6 @@ export default function PainterHeader({
                         </button>
                       </div>
                       <ul className="ao-dropdown">
-                        <li className="ao-dropdown-head">
-                          <span>{item.label}</span>
-                          <ChevronUp size={15} aria-hidden />
-                        </li>
                         {kids.map((child) => (
                           <li key={child.key}>
                             <Link
@@ -326,6 +328,28 @@ export default function PainterHeader({
               );
             })}
           </ul>
+          <div className="ao-mobile-footer">
+            {s.ctaLabel && ctaHref ? (
+              <Link
+                className={`ao-pill ao-pill--accent ao-mobile-cta ${ctaBtn.className}`.trim()}
+                style={ctaBtn.style}
+                href={ctaHref}
+                onClick={() => setOpen(false)}
+              >
+                <span>{s.ctaLabel}</span>
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+            ) : null}
+            {(() => {
+              const phone = String(s.emergencyPhone || content.contact_page?.phone || "01632 960 146").trim();
+              const digits = phone.replace(/[^+\d]/g, "");
+              return phone && digits ? (
+                <a className="ao-mobile-phone" href={`tel:${digits}`} onClick={() => setOpen(false)}>
+                  {phone}
+                </a>
+              ) : null;
+            })()}
+          </div>
         </div>
       ) : null}
     </header>

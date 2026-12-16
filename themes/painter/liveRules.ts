@@ -1,19 +1,20 @@
 /**
- * Registers every sample word of the Portfolio theme with the platform's live-words audit.
- * Each rule keeps the word as it is: the theme swaps its sample words for neutral ones itself,
- * in ./content.ts, because the right replacement depends on the store (its name, its email).
+ * Registers every sample word of the Painter theme with the platform's live-words audit.
  * Regenerate when a text default in ./definition.ts changes.
  */
 export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, string>>> = {
   "header": {
     "brandName": {
-      "nina calder": "NINA CALDER"
+      "alder & ochre": ""
     },
-    "tagline": {
-      "independent designer": "Independent designer"
+    "emergencyPhone": {
+      "01632 960 146": ""
     },
     "ctaLabel": {
-      "start a project": "Start a project"
+      "get a quote": "Get a quote"
+    },
+    "ctaUrl": {
+      "/contact": "/contact"
     },
     "navHome": {
       "home": "Home"
@@ -25,7 +26,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "services": "Services"
     },
     "navWork": {
-      "work": "Work"
+      "projects": "Projects"
     },
     "navContact": {
       "contact": "Contact"
@@ -36,134 +37,221 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
   },
   "hero": {
     "eyebrow": {
-      "portfolio / leeds, uk": "Portfolio / Leeds, UK"
+      "painting & decorating": "PAINTING & DECORATING"
     },
     "firstName": {
-      "nina": "NINA"
+      "make room": "Make room"
     },
     "lastName": {
-      "calder": "CALDER"
+      "for better colour.": "for better colour."
     },
     "intro": {
-      "visual identities, packaging and digital design for people building something with a point of view.": "Visual identities, packaging and digital design for people building something with a point of view."
+      "painting, wallpapering and finishes, with the preparation done properly.": "Painting, wallpapering and finishes, with the preparation done properly."
     },
     "buttonLabel": {
-      "explore my work": "Explore my work"
+      "request a quote": "Request a quote"
+    },
+    "buttonUrl": {
+      "/contact": "/contact"
+    },
+    "photo": {
+      "/themes/painter/hero-drawing-room.png": "/themes/painter/hero-drawing-room.png"
     },
     "photoAlt": {
-      "portrait of nina calder": "Portrait of Nina Calder"
-    },
-    "availability": {
-      "available for new projects": "Available for new projects"
-    },
-    "role1": {
-      "independent": "Independent"
-    },
-    "role2": {
-      "brand designer.": "brand designer."
-    },
-    "basedIn": {
-      "based in leeds.": "Based in Leeds."
-    },
-    "reach": {
-      "working with brands across the uk.": "Working with brands across the UK."
-    },
-    "tags": {
-      "identity / packaging / digital": "Identity / Packaging / Digital"
+      "midnight blue drawing room with painted panelling and sash windows": "Midnight blue drawing room with painted panelling and sash windows"
     }
   },
-  "clients": {
-    "label": {
-      "selected clients": "Selected clients"
-    }
-  },
-  "about_intro": {
-    "eyebrow": {
-      "about": "About"
-    },
+  "trust": {
     "title": {
-      "good design starts": "Good design starts"
+      "12 years": "12 years",
+      "fully insured": "Fully insured",
+      "2-year guarantee": "2-year guarantee",
+      "4.7 / 5": "4.7 / 5"
     },
-    "titleAccent": {
-      "with a point.": "with a point."
-    },
-    "text": {
-      "i’m nina, an independent designer. i turn a clear idea into a visual identity that makes sense on a shelf, on a screen and everywhere in between.": "I’m Nina, an independent designer. I turn a clear idea into a visual identity that makes sense on a shelf, on a screen and everywhere in between."
-    },
-    "buttonLabel": {
-      "work with me": "Work with me"
-    },
-    "photoAlt": {
-      "nina at her desk": "Nina at her desk"
-    }
-  },
-  "selected_work": {
-    "eyebrow": {
-      "selected work": "Selected work"
-    },
-    "title": {
-      "work in the wild.": "Work in the wild."
-    },
-    "buttonLabel": {
-      "see all work": "See all work"
+    "subtitle": {
+      "trading locally": "Trading locally",
+      "cover for decorating work": "Cover for decorating work",
+      "on workmanship": "On workmanship",
+      "sample customer rating": "Sample customer rating"
     }
   },
   "services": {
     "eyebrow": {
-      "services": "Services"
+      "services": "SERVICES"
     },
     "title": {
-      "ways to work together.": "Ways to work together."
-    }
-  },
-  "band": {
-    "eyebrow": {
-      "point of view": "Point of view"
+      "good work starts with good preparation": "Good work starts with good preparation",
+      "interior painting": "Interior painting",
+      "exterior decorating": "Exterior decorating",
+      "wallpaper & finishes": "Wallpaper & finishes"
     },
-    "title": {
-      "make the idea": "Make the idea"
+    "description": {
+      "walls, ceilings and woodwork, with care taken over the preparation.": "Walls, ceilings and woodwork, with care taken over the preparation.",
+      "paintwork for front doors, windows and exterior timber.": "Paintwork for front doors, windows and exterior timber.",
+      "pattern matching, wall preparation and decorative finishes.": "Pattern matching, wall preparation and decorative finishes."
     },
-    "titleAccent": {
-      "impossible to miss.": "impossible to miss."
+    "photo": {
+      "/themes/painter/home/services/interior-roller.png": "/themes/painter/home/services/interior-roller.png",
+      "/themes/painter/home/services/exterior-prep.png": "/themes/painter/home/services/exterior-prep.png",
+      "/themes/painter/home/services/wallpaper-hanging.png": "/themes/painter/home/services/wallpaper-hanging.png"
     },
     "photoAlt": {
-      "desk with paper cut-outs": "Desk with paper cut-outs"
+      "decorator rolling warm neutral paint onto an interior wall": "Decorator rolling warm neutral paint onto an interior wall",
+      "decorator preparing exterior window masonry and timber": "Decorator preparing exterior window masonry and timber",
+      "smoothing botanical wallpaper along a matched seam": "Smoothing botanical wallpaper along a matched seam"
+    },
+    "linkUrl": {
+      "/services#interior": "/services#interior",
+      "/services#exterior": "/services#exterior",
+      "/services#wallpapering": "/services#wallpapering"
+    }
+  },
+  "featured": {
+    "title": {
+      "a finish that holds up close": "A finish that holds up close"
+    },
+    "body": {
+      "care shows around the corners and edges. we plan the preparation and finish for each surface.": "Care shows around the corners and edges. We plan the preparation and finish for each surface."
+    },
+    "buttonLabel": {
+      "view projects": "View projects"
+    },
+    "buttonUrl": {
+      "/work": "/work"
+    },
+    "photo": {
+      "/themes/painter/home/featured-work/painted-trim.png": "/themes/painter/home/featured-work/painted-trim.png"
+    },
+    "photoAlt": {
+      "fine brush painting timber door trim": "Fine brush painting timber door trim"
+    }
+  },
+  "recent_projects": {
+    "title": {
+      "recent projects": "Recent projects",
+      "an olive sitting room": "An olive sitting room",
+      "a front door in brick red": "A front door in brick red",
+      "a patterned bedroom": "A patterned bedroom"
+    },
+    "description": {
+      "a deeper colour for the room with the best light.": "A deeper colour for the room with the best light.",
+      "fresh colour and a durable finish on original woodwork.": "Fresh colour and a durable finish on original woodwork.",
+      "a soft botanical print with painted trim.": "A soft botanical print with painted trim."
+    },
+    "photo": {
+      "/themes/painter/home/recent-projects/olive-lounge.png": "/themes/painter/home/recent-projects/olive-lounge.png",
+      "/themes/painter/home/recent-projects/red-front-door.png": "/themes/painter/home/recent-projects/red-front-door.png",
+      "/themes/painter/home/recent-projects/sage-bedroom.png": "/themes/painter/home/recent-projects/sage-bedroom.png"
+    },
+    "photoAlt": {
+      "olive green painted sitting room with warm lamp light": "Olive green painted sitting room with warm lamp light",
+      "brick red painted timber front door with brass hardware": "Brick red painted timber front door with brass hardware",
+      "bedroom with soft botanical wallpaper and painted woodwork": "Bedroom with soft botanical wallpaper and painted woodwork"
+    },
+    "linkUrl": {
+      "/work#olive-sitting-room": "/work#olive-sitting-room",
+      "/work#brick-red-door": "/work#brick-red-door",
+      "/work#patterned-bedroom": "/work#patterned-bedroom"
+    }
+  },
+  "process": {
+    "title": {
+      "how we work": "How we work",
+      "walk through the rooms": "Walk through the rooms",
+      "prepare with care": "Prepare with care",
+      "paint and check the finish": "Paint and check the finish"
+    },
+    "stepLabel": {
+      "step 01": "STEP 01",
+      "step 02": "STEP 02",
+      "step 03": "STEP 03"
+    },
+    "description": {
+      "we take a look at the surfaces, talk through the finish and confirm what is included.": "We take a look at the surfaces, talk through the finish and confirm what is included.",
+      "we protect floors and furniture, fill visible defects and prepare the surfaces for paint.": "We protect floors and furniture, fill visible defects and prepare the surfaces for paint.",
+      "we apply the agreed finish, clear up and walk through the work with you.": "We apply the agreed finish, clear up and walk through the work with you."
     }
   },
   "reviews": {
-    "eyebrow": {
-      "reviews": "Reviews"
-    },
     "title": {
-      "kind words.": "Kind words."
+      "customer reviews": "Customer reviews"
+    },
+    "summaryText": {
+      "4.7 / 5 · 3 sample reviews": ""
+    },
+    "rating": {
+      "4": "4",
+      "5": "5"
+    },
+    "quote": {
+      "the finish around the old skirting is lovely. we could use the room each evening.": "The finish around the old skirting is lovely. We could use the room each evening.",
+      "they talked us through the colours and left the hallway spotless.": "They talked us through the colours and left the hallway spotless.",
+      "the paper lines up beautifully around the fireplace. we'd book them again.": "The paper lines up beautifully around the fireplace. We'd book them again."
+    },
+    "author": {
+      "clara m.": "CLARA M.",
+      "peter h.": "PETER H.",
+      "nina r.": "NINA R."
+    },
+    "location": {
+      "alderwick": "ALDERWICK",
+      "millbrook": "MILLBROOK",
+      "eastfield": "EASTFIELD"
+    }
+  },
+  "faq": {
+    "title": {
+      "frequently asked questions": "Frequently asked questions"
+    },
+    "question": {
+      "can i stay at home while you paint?": "Can I stay at home while you paint?",
+      "do i need to supply the paint?": "Do I need to supply the paint?",
+      "how long does an average room take?": "How long does an average room take?",
+      "are quotes fixed before work starts?": "Are quotes fixed before work starts?",
+      "how do you keep dust down when sanding?": "How do you keep dust down when sanding?"
+    },
+    "answer": {
+      "we agree a room-by-room plan and let you know when freshly painted areas need time to dry.": "We agree a room-by-room plan and let you know when freshly painted areas need time to dry.",
+      "no. we can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen.": "No. We can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen.",
+      "most single bedrooms or living rooms take two to three days including surface preparation and drying time.": "Most single bedrooms or living rooms take two to three days including surface preparation and drying time.",
+      "yes. you receive an itemised written quote in £ with labour and materials listed separately.": "Yes. You receive an itemised written quote in £ with labour and materials listed separately.",
+      "we use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork.": "We use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork."
+    }
+  },
+  "areas": {
+    "title": {
+      "areas covered": "Areas covered"
+    },
+    "body": {
+      "based around alderwick, with work in neighbouring villages. share your postcode and we'll confirm whether we can help.": "Share your postcode and tell us what you need done."
+    },
+    "buttonLabel": {
+      "get a quote": "Get a quote"
+    },
+    "buttonUrl": {
+      "/contact": "/contact"
     }
   },
   "latest_posts": {
-    "eyebrow": {
-      "from the blog": "From the blog"
-    },
     "title": {
       "latest posts": "Latest posts"
     },
-    "intro": {
-      "news, ideas and updates from us.": "News, ideas and updates from us."
+    "order": {
+      "newest": "newest"
     },
     "buttonLabel": {
       "view all posts": "View all posts"
     }
   },
   "cta": {
-    "eyebrow": {
-      "contact": "Contact"
-    },
     "title": {
-      "let’s make": "Let’s make"
-    },
-    "titleAccent": {
-      "something good.": "something good."
+      "planning a room?": "Planning a room?"
     },
     "buttonLabel": {
-      "start a project": "Start a project"
+      "get a quote": "Get a quote"
+    },
+    "buttonUrl": {
+      "/contact": "/contact"
     }
   },
   "about_page": {
@@ -171,47 +259,10 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "about": "About"
     },
     "title": {
-      "hi, i’m nina.": "Hi, I’m Nina."
-    },
-    "titleAccent": {
-      "here’s my story.": "Here’s my story."
+      "alder & ochre decorating": ""
     },
     "intro": {
-      "i’m a designer in leeds working across brand identity, packaging and digital design.": "I’m a designer in Leeds working across brand identity, packaging and digital design."
-    },
-    "photoAlt": {
-      "nina reviewing printed layouts": "Nina reviewing printed layouts"
-    },
-    "storyLabel": {
-      "my story": "My story"
-    },
-    "storyTitle": {
-      "ideas made": "Ideas made"
-    },
-    "storyAccent": {
-      "visible.": "visible."
-    },
-    "story1": {
-      "i started out making posters for local music nights. seeing them move from a sketchbook to the street made me want to build things people could live with, use and remember.": "I started out making posters for local music nights. Seeing them move from a sketchbook to the street made me want to build things people could live with, use and remember."
-    },
-    "story2": {
-      "these days i work with small teams that want a clearer visual direction. we find one idea worth keeping, then build a system around it.": "These days I work with small teams that want a clearer visual direction. We find one idea worth keeping, then build a system around it."
-    }
-  },
-  "skills": {
-    "eyebrow": {
-      "skills": "Skills"
-    },
-    "title": {
-      "what i bring.": "What I bring."
-    }
-  },
-  "experience": {
-    "eyebrow": {
-      "experience": "Experience"
-    },
-    "title": {
-      "my path so far.": "My path so far."
+      "careful preparation, tidy daily clean-ups, and durable paints for homes and workspaces.": "Careful preparation, tidy daily clean-ups, and durable paints for homes and workspaces."
     }
   },
   "services_page": {
@@ -219,43 +270,54 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "services": "Services"
     },
     "title": {
-      "design with": "Design with"
-    },
-    "titleAccent": {
-      "a clear direction.": "a clear direction."
+      "good work starts with good preparation": "Good work starts with good preparation"
     },
     "intro": {
-      "pick a single project or bring me in to connect the brand, the packaging and the website.": "Pick a single project or bring me in to connect the brand, the packaging and the website."
-    }
-  },
-  "process": {
-    "eyebrow": {
-      "process": "Process"
-    },
-    "title": {
-      "how we work.": "How we work."
-    }
-  },
-  "faq": {
-    "eyebrow": {
-      "questions": "Questions"
-    },
-    "title": {
-      "before we start.": "Before we start."
+      "clear scope, dust-extracted preparation, and written fixed quotes.": "Clear scope, careful preparation, and detailed quotes."
     }
   },
   "work_page": {
     "eyebrow": {
-      "work": "Work"
+      "projects": "PROJECTS"
     },
     "title": {
-      "selected work.": "Selected work."
+      "before and after": "Before and after"
     },
     "intro": {
-      "a closer look at the brands, packaging and campaigns i’ve designed.": "A closer look at the brands, packaging and campaigns I’ve designed."
+      "a closer look at how colour and careful preparation change a room.": "A closer look at how colour and careful preparation change a room."
+    },
+    "beforeLabel": {
+      "before": "Before"
+    },
+    "afterLabel": {
+      "after": "After"
+    },
+    "beforePhoto": {
+      "/themes/painter/projects/before-after/hallway-before.png": "/themes/painter/projects/before-after/hallway-before.png"
+    },
+    "beforeAlt": {
+      "hallway before decorating with stripped plaster and worn panelling": "Hallway before decorating with stripped plaster and worn panelling"
+    },
+    "afterPhoto": {
+      "/themes/painter/projects/before-after/hallway-after.png": "/themes/painter/projects/before-after/hallway-after.png"
+    },
+    "afterAlt": {
+      "hallway after decorating with navy painted panelling and warm upper walls": "Hallway after decorating with navy painted panelling and warm upper walls"
+    },
+    "featuredEyebrow": {
+      "featured project": "FEATURED PROJECT"
+    },
+    "featuredTitle": {
+      "a hallway with its details back": "A hallway with its details back"
+    },
+    "featuredBody": {
+      "navy woodwork brings out the original panelling. a lighter upper wall lets the daylight reach the stairs.": "Navy woodwork brings out the original panelling. A lighter upper wall lets the daylight reach the stairs."
+    },
+    "exploreTitle": {
+      "explore projects": "Explore projects"
     },
     "filterAll": {
-      "all work": "All work"
+      "all": "All"
     },
     "emptyText": {
       "projects are on their way.": "Projects are on their way."
@@ -272,7 +334,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
   },
   "project_page": {
     "eyebrow": {
-      "work": "Work"
+      "projects": "Projects"
     },
     "sectionLabel": {
       "the project": "The project"
@@ -281,7 +343,7 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "gallery": "Gallery"
     },
     "galleryTitle": {
-      "the details.": "The details."
+      "the details": "The details"
     },
     "nextLabel": {
       "next project": "Next project"
@@ -292,66 +354,105 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
   },
   "contact_page": {
     "eyebrow": {
-      "contact": "Contact"
+      "contact": "CONTACT"
     },
     "title": {
-      "let’s talk.": "Let’s talk."
-    },
-    "titleAccent": {
-      "tell me what’s next.": "Tell me what’s next."
+      "get a quote": "Get a quote"
     },
     "intro": {
-      "tell me a little about your business, what you need and when you’d like to get started.": "Tell me a little about your business, what you need and when you’d like to get started."
+      "tell us where you’re based and what you’d like done.": "Tell us where you’re based and what you’d like done."
+    },
+    "noteTitle": {
+      "planning a job?": "Planning a job?"
+    },
+    "noteBody": {
+      "a few details help us give you a useful reply. tell us what needs doing, where the property is and when you’d like to start.": "A few details help us give you a useful reply. Tell us what needs doing, where the property is and when you’d like to start."
     },
     "emailLabel": {
       "email": "Email"
     },
-    "email": {
-      "hello@ninacalder.example": "hello@ninacalder.example"
-    },
     "phoneLabel": {
       "phone": "Phone"
     },
-    "phone": {
-      "0113 496 0184": "0113 496 0184"
-    },
     "locationLabel": {
-      "location": "Location"
-    },
-    "location": {
-      "leeds, united kingdom": "Leeds, United Kingdom"
-    },
-    "photoAlt": {
-      "design desk": "Design desk"
-    },
-    "formTitle": {
-      "project enquiry": "Project enquiry"
+      "area": "Area"
     },
     "nameLabel": {
+      "full name": "Full name"
+    },
+    "namePlaceholder": {
       "your name": "Your name"
     },
     "emailFieldLabel": {
       "email address": "Email address"
     },
+    "emailPlaceholder": {
+      "you@example.com": "you@example.com"
+    },
+    "postcodeLabel": {
+      "postcode": "Postcode"
+    },
+    "postcodePlaceholder": {
+      "your postcode": "Your postcode"
+    },
     "needLabel": {
-      "what do you need?": "What do you need?"
+      "service": "Service"
     },
     "needPlaceholder": {
-      "choose an option": "Choose an option"
+      "choose a service": "Choose a service"
+    },
+    "label": {
+      "interior painting": "Interior painting",
+      "exterior painting": "Exterior painting",
+      "wallpaper & finishes": "Wallpaper & finishes",
+      "something else": "Something else"
     },
     "messageLabel": {
-      "tell me about your project": "Tell me about your project"
+      "what would you like done?": "What would you like done?"
+    },
+    "messagePlaceholder": {
+      "tell us about the rooms or surfaces": "Tell us about the rooms or surfaces"
     },
     "buttonLabel": {
-      "send enquiry": "Send enquiry"
+      "send my enquiry": "Send my enquiry"
+    },
+    "sendingLabel": {
+      "sending...": "Sending..."
+    },
+    "successTitle": {
+      "your enquiry is in.": "Your enquiry is in."
     },
     "successText": {
-      "thank you. your message has been sent.": "Thank you. Your message has been sent."
+      "thanks for getting in touch. we’ll reply using the email address you provided.": "Thanks for getting in touch. We’ll reply using the email address you provided."
+    },
+    "successButtonLabel": {
+      "back to home": "Back to home"
+    },
+    "successButtonUrl": {
+      "/": "/"
     }
   },
   "footer": {
     "line": {
-      "independent designer · leeds, uk": "Independent designer · Leeds, UK"
+      "interior painting, exterior decorating and wallpapering.": "Interior painting, exterior decorating and wallpapering."
+    },
+    "contactLabel": {
+      "get in touch": "GET IN TOUCH"
+    },
+    "phone": {
+      "01632 960 146": ""
+    },
+    "email": {
+      "hello@alder-ochre.example": ""
+    },
+    "area": {
+      "alderwick and nearby villages": ""
+    },
+    "hours": {
+      "mon–fri · 8 am–5 pm": ""
+    },
+    "copyright": {
+      "© 2026 alder & ochre": ""
     }
   }
 };

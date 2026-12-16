@@ -5,6 +5,7 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { resolveContent } from "./content";
 import Header from "./Header";
+import Footer from "./Footer";
 import AboutPage from "./AboutPage";
 import ContactPage from "./ContactPage";
 import HomePage from "./HomePage";
@@ -46,6 +47,9 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
         {page === "contact" ? <ContactPage /> : null}
         {page === "other" ? children : null}
       </main>
+      <Mark id="footer">
+        <Footer />
+      </Mark>
     </div>
   );
 }

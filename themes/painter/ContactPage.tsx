@@ -6,6 +6,8 @@ import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { Mark } from "./parts";
+import LatestPostsBand from "./LatestPostsBand";
+import CtaBand from "./CtaBand";
 import { usePainter } from "./usePainter";
 
 export default function ContactPage() {
@@ -237,7 +239,7 @@ export default function ContactPage() {
                     className={`ao-pill ao-pill--accent ${submitBtn.className}`.trim()}
                     style={submitBtn.style}
                   >
-                    <span>{state === "sending" ? "Sending..." : s.buttonLabel}</span>
+                    <span>{state === "sending" ? String(s.sendingLabel || "Sending...") : s.buttonLabel}</span>
                     <ArrowRight size={16} aria-hidden />
                   </button>
                 </div>
@@ -278,6 +280,8 @@ export default function ContactPage() {
           )}
         </div>
       </section>
+      <LatestPostsBand />
+      <CtaBand />
     </Mark>
   );
 }

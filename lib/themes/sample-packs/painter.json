@@ -1,0 +1,290 @@
+{
+  "isDemo": true,
+  "demoNotice": "Demo content for the Painter website theme. Website owners can edit or replace every word, price, and photo.",
+  "theme": "painter",
+  "kind": "website",
+  "brandName": "Alder & Ochre Decorating",
+  "tagline": "Residential and commercial painting across Leeds",
+  "currency": "GBP",
+  "currencySymbol": "£",
+  "fonts": {
+    "heading": "Instrument Serif",
+    "body": "Inter",
+    "mono": "IBM Plex Mono"
+  },
+  "menu": [
+    { "label": "Home", "href": "/" },
+    {
+      "label": "Services",
+      "href": "/services",
+      "children": [
+        { "label": "Interior painting", "href": "/services#interior" },
+        { "label": "Exterior & masonry", "href": "/services#exterior" },
+        { "label": "Wallpapering & finishes", "href": "/services#wallpapering" }
+      ]
+    },
+    { "label": "Projects", "href": "/projects" },
+    { "label": "About", "href": "/about" },
+    { "label": "Blog", "href": "/blog" },
+    { "label": "Contact", "href": "/contact" }
+  ],
+  "hero": {
+    "eyebrow": "Demo website · Painters & decorators",
+    "heading": "Clean lines, lasting finishes.",
+    "subheading": "Careful preparation, tidy daily clean-ups, and durable paints for homes and workspaces across West Yorkshire.",
+    "callLabel": "Call 0113 496 0142",
+    "callHref": "tel:01134960142",
+    "quoteLabel": "Request a quote",
+    "quoteHref": "/contact"
+  },
+  "servicesPage": {
+    "heading": "Decorating services",
+    "subheading": "Clear scope, dust-extracted preparation, and written fixed quotes in £.",
+    "detailCtaLabel": "Request a quote for this service"
+  },
+  "services": [
+    {
+      "isDemo": true,
+      "id": "interior",
+      "slug": "interior-painting",
+      "title": "Interior painting",
+      "priceFrom": 320,
+      "priceLabel": "From £320 per room",
+      "summary": "Walls, ceilings, woodwork, and staircases prepared with dust-extracted sanding and low-odour emulsion.",
+      "detail": {
+        "overview": "Full room preparation and painting for bedrooms, living spaces, hallways, and staircases using low-VOC trade emulsions.",
+        "typicalDuration": "2 to 3 days per room",
+        "whatsIncluded": [
+          "Floor, furniture, and radiator masking before any sanding",
+          "Fine-surface filling, caulking, and dust-extracted woodwork prep",
+          "Two full coats of matt or washable emulsion plus satin trim"
+        ],
+        "guarantee": "12-month workmanship note (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "exterior",
+      "slug": "exterior-masonry",
+      "title": "Exterior & masonry",
+      "priceFrom": 750,
+      "priceLabel": "From £750",
+      "summary": "Weatherproof masonry coatings, timber sash frames, and front doors built for British rain and frost.",
+      "detail": {
+        "overview": "Breathable mineral masonry coatings and oil- or water-based exterior joinery systems planned around dry weather windows.",
+        "typicalDuration": "3 to 5 days depending on access",
+        "whatsIncluded": [
+          "Fungicidal wash and loose-paint scraping on render and sills",
+          "Two-part resin timber repairs where frames show minor weathering",
+          "Primer, undercoat, and weather-resistant topcoats"
+        ],
+        "guarantee": "Weather-sealed finish check on completion (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "wallpapering",
+      "slug": "wallpapering-feature-walls",
+      "title": "Wallpapering & feature walls",
+      "priceFrom": 240,
+      "priceLabel": "From £240 per wall",
+      "summary": "Pattern-matched hanging for paste-the-wall, linen, and heritage papers with crisp trim joints.",
+      "detail": {
+        "overview": "Precision hanging for feature walls and full rooms, including lining paper where older plaster needs extra smoothing.",
+        "typicalDuration": "1 to 2 days",
+        "whatsIncluded": [
+          "Wall sizing and cross-lining where required",
+          "Laser-plumbed first drop and tight pattern-matched seams",
+          "Neat trimming around sockets, architraves, and coving"
+        ],
+        "guarantee": "Seam and edge inspection before sign-off (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "cabinets",
+      "slug": "kitchen-cabinet-refinishing",
+      "title": "Kitchen & cabinet refinishing",
+      "priceFrom": 980,
+      "priceLabel": "From £980",
+      "summary": "Hard-wearing satin or eggshell finishes on fitted cupboards, islands, and utility joinery.",
+      "detail": {
+        "overview": "Degreased, abraded, and primed kitchen doors and carcasses finished in durable satin or eggshell without replacing sound units.",
+        "typicalDuration": "4 to 5 days",
+        "whatsIncluded": [
+          "Door and drawer removal, labelling, and hinge protection",
+          "High-adhesion shellac or waterborne primer coat",
+          "Two cured topcoats with re-hanging and alignment check"
+        ],
+        "guarantee": "Care guide provided for newly cured cabinets (demo placeholder)"
+      }
+    }
+  ],
+  "projectsPage": {
+    "heading": "Before & after projects",
+    "subheading": "Recent demo decorating transformations across Leeds and Wharfedale."
+  },
+  "beforeAfter": [
+    {
+      "isDemo": true,
+      "slug": "victorian-hallway-dado-rail",
+      "title": "Victorian hallway & dado rail",
+      "location": "Headingley, Leeds",
+      "duration": "4 days",
+      "beforeNote": "Chipped gloss woodwork and scuffed plaster walls.",
+      "afterNote": "Stripped, filled, and finished in warm chalk matt with satin skirtings."
+    },
+    {
+      "isDemo": true,
+      "slug": "rendered-garden-terrace",
+      "title": "Rendered garden terrace",
+      "location": "Ilkley",
+      "duration": "3 days",
+      "beforeNote": "Weathered exterior render with hairline cracks.",
+      "afterNote": "Stabilised, repaired, and coated in breathable mineral masonry paint."
+    },
+    {
+      "isDemo": true,
+      "slug": "shaker-kitchen-island",
+      "title": "Shaker kitchen & island",
+      "location": "Chapel Allerton, Leeds",
+      "duration": "5 days",
+      "beforeNote": "Yellowed pine cabinet doors with worn handle edges.",
+      "afterNote": "Degreased, primed, and refinished in muted sage eggshell."
+    }
+  ],
+  "process": [
+    { "step": "01", "title": "Site visit & fixed quote", "text": "We inspect surfaces in person and send a clear written breakdown within 48 hours." },
+    { "step": "02", "title": "Prep & protection", "text": "Floors, furniture, and fittings are sheeted up before any sanding or priming begins." },
+    { "step": "03", "title": "Finish & walk-through", "text": "Two full coats minimum, tidy rooms each evening, and a final daylight check with you." }
+  ],
+  "serviceAreas": ["Leeds", "Headingley", "Chapel Allerton", "Ilkley", "Otley", "Wetherby"],
+  "reviews": [
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Every skirting board and sash frame looked factory-fresh, and they left the hallway spotless each afternoon.",
+      "author": "Hannah Bell",
+      "location": "Chapel Allerton"
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Clear quote in £, arrived on time, and helped us test three warm neutrals before committing.",
+      "author": "David & Priya Nair",
+      "location": "Ilkley"
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Zero paint splatters and careful masking around our built-in bookshelves.",
+      "author": "Tom Wilkinson",
+      "location": "Headingley"
+    }
+  ],
+  "faq": [
+    {
+      "isDemo": true,
+      "question": "Do I need to supply the paint?",
+      "answer": "No. We can supply trade-grade emulsions and woodwork paints, or work with colours you have already chosen."
+    },
+    {
+      "isDemo": true,
+      "question": "How long does an average room take?",
+      "answer": "Most single bedrooms or living rooms take two to three days including surface preparation and drying time."
+    },
+    {
+      "isDemo": true,
+      "question": "Are quotes fixed before work starts?",
+      "answer": "Yes. You receive an itemised written quote in £ with labour and materials listed separately."
+    },
+    {
+      "isDemo": true,
+      "question": "How do you keep dust down when sanding?",
+      "answer": "We use dust-extracted sanders and seal doorways with heavy-duty polythene sheeting while prepping woodwork."
+    }
+  ],
+  "about": {
+    "eyebrow": "About us",
+    "heading": "Steady hands, tidy rooms, honest quotes.",
+    "paragraphs": [
+      "Alder & Ochre Decorating is a demo decorating website showing visitors how a local trades team can introduce their craft, preparation standards, and service area.",
+      "Website owners can replace this story with their own background, team members, and years of experience."
+    ],
+    "highlights": [
+      { "label": "Service area", "value": "Leeds & Wharfedale" },
+      { "label": "Quote turnaround", "value": "Within 48 hours" },
+      { "label": "Dust control", "value": "Extracted sanding" }
+    ]
+  },
+  "blogPage": {
+    "heading": "Blog",
+    "subheading": "Colour notes, surface prep guides, and project updates for visitors.",
+    "readMoreLabel": "Read article",
+    "backToBlogLabel": "Back to all posts"
+  },
+  "blogPosts": [
+    {
+      "isDemo": true,
+      "title": "How to choose between matt, eggshell, and satin paint",
+      "slug": "how-to-choose-between-matt-eggshell-and-satin",
+      "summary": "A plain-English guide for visitors planning a room refresh.",
+      "category": "Advice",
+      "daysAgo": 3,
+      "paragraphs": [
+        "This is a sample blog post for your website. Picking the right sheen makes just as much difference as picking the colour.",
+        "Use scrubbable matt on living room walls, moisture-resistant eggshell in kitchens and bathrooms, and tough satin on doors and skirtings."
+      ],
+      "list": [
+        "Flat or chalk matt hides minor plaster bumps on ceilings and bedrooms",
+        "Wipeable matt stands up to hallways and family dining rooms",
+        "Water-based satin keeps white woodwork from yellowing over time"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "Preparing exterior woodwork before winter rain",
+      "slug": "preparing-exterior-woodwork-before-winter",
+      "summary": "Why late spring and dry autumn weeks give timber frames the longest life.",
+      "category": "Exterior",
+      "daysAgo": 10,
+      "paragraphs": [
+        "This is a sample blog post for your website. Exterior paint only lasts as long as the timber beneath it stays dry.",
+        "Open joints, flaking putty, and south-facing sills should always be scraped back to sound wood and primed before topcoats go on."
+      ],
+      "list": [
+        "Check window sills for hairline splits after heavy frost",
+        "Clear moss from masonry ledges before priming",
+        "Allow 24 hours of dry weather between undercoat and gloss"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "Welcome to our decorating website",
+      "slug": "welcome-to-our-decorating-website",
+      "summary": "A sample post showing visitors how your news and project notes will look.",
+      "category": "News",
+      "daysAgo": 18,
+      "paragraphs": [
+        "This is a sample post on your website. Website owners can edit this text, swap the photo, or delete it from Blog in the dashboard.",
+        "Share recent room transformations, seasonal colour notes, or answers to questions visitors often ask before booking a quote."
+      ],
+      "list": []
+    }
+  ],
+  "contact": {
+    "heading": "Contact & quotes",
+    "subheading": "Tell us which rooms or exterior surfaces you need painted and we will arrange a free site visit.",
+    "phone": "0113 496 0142",
+    "email": "hello@alderandochre.example",
+    "address": "Unit 4, Meanwood Craft Yard, Leeds LS6 4AB",
+    "hours": "Mon–Fri 8:00–17:30, Sat 9:00–13:00",
+    "formHeading": "Request a free decorating quote",
+    "formSubheading": "Messages go straight to your website inbox. Replies usually within one working day.",
+    "formButton": "Send message"
+  },
+  "footer": {
+    "summary": "Alder & Ochre Decorating — Demo website content for PixeoCommerce.",
+    "copyright": "Demo website · Alder & Ochre Decorating"
+  }
+}

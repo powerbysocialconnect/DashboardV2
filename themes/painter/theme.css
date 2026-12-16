@@ -632,6 +632,15 @@
     font-size: 24px;
   }
 
+  [data-pc-theme="painter"] .ao-header .ao-nav,
+  [data-pc-theme="painter"] .ao-header-cta {
+    display: none;
+  }
+
+  [data-pc-theme="painter"] .ao-menu-toggle {
+    display: inline-flex;
+  }
+
   [data-pc-theme="painter"] .ao-hero {
     min-height: 520px;
   }

@@ -2759,11 +2759,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin: -12px 0;
 }
 /* 44px tap targets for small text links (Sage review) */
 [data-pc-theme="plumber"] a.bp-link-underline,
-[data-pc-theme="plumber"] a.bp-footer-text,
 [data-pc-theme="plumber"] a.bp-emergency-link {
   display: inline-flex;
   align-items: center;
@@ -2771,6 +2769,7 @@
   margin-top: -12px;
   margin-bottom: -12px;
 }
+[data-pc-theme="plumber"] a.bp-footer-text { display: flex; align-items: center; min-height: 44px; width: fit-content; }
 [data-pc-theme="plumber"] a.bp-footer-link { display: flex; align-items: center; min-height: 44px; }
 [data-pc-theme="plumber"] a.bp-brand {
   display: inline-flex;
@@ -2778,3 +2777,9 @@
   min-height: 44px;
 }
 [data-pc-theme="plumber"] a.bp-nav-link { min-width: 44px; justify-content: center; }
+/* Even rhythm: every footer contact row and contact-card value is one 44px row */
+[data-pc-theme="plumber"] .bp-footer-contact { gap: 0; }
+[data-pc-theme="plumber"] .bp-footer-contact .bp-footer-text { display: flex; align-items: center; min-height: 40px; }
+[data-pc-theme="plumber"] .bp-footer-contact a.bp-footer-text { min-height: 44px; }
+[data-pc-theme="plumber"] .bp-ct-info-value { display: flex; align-items: center; min-height: 44px; margin-top: -6px; }
+[data-pc-theme="plumber"] .bp-ct-info-label { margin-bottom: 0; }

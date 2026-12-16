@@ -336,20 +336,19 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
         "Refitted bathroom with slate-blue tiles and chrome bath filler",
     },
     afterLabel: { after: "After" },
-    compareTitle: { "a full bathroom plumbing refit": "A full bathroom plumbing refit" },
+    compareTitle: { "a full bathroom plumbing refit": "" },
     compareSubtitle: {
-      "a tired bath and old fittings were replaced, with the original footprint kept.":
-        "A tired bath and old fittings were replaced, with the original footprint kept.",
+      "a tired bath and old fittings were replaced, with the original footprint kept.": "",
     },
     galleryTitle: { "explore projects": "Explore projects" },
     allFilterLabel: { all: "All" },
     "items.title": {
-      "a full bathroom refit": "A full bathroom refit",
-      "a new kitchen mixer": "A new kitchen mixer",
-      "a compact boiler replacement": "A compact boiler replacement",
-      "a radiator for a narrow wall": "A radiator for a narrow wall",
-      "a family bathroom update": "A family bathroom update",
-      "a hard-working utility sink": "A hard-working utility sink",
+      "a full bathroom refit": "Bathroom layout",
+      "a new kitchen mixer": "Kitchen mixer tap",
+      "a compact boiler replacement": "Compact combi boiler",
+      "a radiator for a narrow wall": "Column radiator",
+      "a family bathroom update": "Freestanding bath",
+      "a hard-working utility sink": "Utility sink",
     },
     "items.category": { bathrooms: "Bathrooms", repairs: "Repairs", heating: "Heating" },
     "items.photo": {
@@ -384,13 +383,13 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     storyHeading: { "a local team for everyday repairs": "A local team for everyday repairs" },
     storyBody: {
       "we started with household repairs and still take the same approach to larger jobs. you'll know who is coming, what we've found and what we can do about it.":
-        "We started with household repairs and still take the same approach to larger jobs. You'll know who is coming, what we've found and what we can do about it.",
+        "Share details of your plumbing or heating job and we will let you know how we can help, who will attend and what to expect.",
     },
     valuesHeading: { "what matters to us": "What matters to us" },
     "values.icon": { check: "check", "clock-3": "clock-3", wrench: "wrench" },
     "values.title": { "clear prices": "Clear prices", "clear timing": "Clear timing", "careful work": "Careful work" },
     "values.text": {
-      "agree the price before work begins.": "Agree the price before work begins.",
+      "agree the price before work begins.": "We explain how the work will be priced before any visit goes ahead.",
       "we tell you when we expect to arrive.": "We tell you when we expect to arrive.",
       "we talk through what we've done before leaving.": "We talk through what we've done before leaving.",
     },

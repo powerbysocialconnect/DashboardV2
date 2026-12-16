@@ -69,9 +69,45 @@ export function resolveContent(
         content.service_detail.hoursNote = "";
       }
     }
+    if (content.work_page) {
+      if (content.work_page.compareTitle === demo.work_page?.compareTitle) {
+        content.work_page.compareTitle = "";
+      }
+      if (content.work_page.compareSubtitle === demo.work_page?.compareSubtitle) {
+        content.work_page.compareSubtitle = "";
+      }
+      if (Array.isArray(content.work_page.items)) {
+        const neutralWorkTitles: Record<string, string> = {
+          "A full bathroom refit": "Bathroom layout",
+          "A new kitchen mixer": "Kitchen mixer tap",
+          "A compact boiler replacement": "Compact combi boiler",
+          "A radiator for a narrow wall": "Column radiator",
+          "A family bathroom update": "Freestanding bath",
+          "A hard-working utility sink": "Utility sink",
+        };
+        content.work_page.items = (content.work_page.items as Section[]).map((item) => {
+          if (!item) return item;
+          const title = String(item.title ?? "").trim();
+          return neutralWorkTitles[title] ? { ...item, title: neutralWorkTitles[title] } : item;
+        });
+      }
+    }
     if (content.about_page) {
       if (content.about_page.intro === demo.about_page?.intro) {
         content.about_page.intro = storeName ? `Meet the team behind ${storeName}.` : "Meet the team behind our work.";
+      }
+      if (content.about_page.storyBody === demo.about_page?.storyBody) {
+        content.about_page.storyBody =
+          "Share details of your plumbing or heating job and we will let you know how we can help, who will attend and what to expect.";
+      }
+      if (Array.isArray(content.about_page.values)) {
+        content.about_page.values = (content.about_page.values as Section[]).map((v) => {
+          if (!v) return v;
+          if (String(v.text ?? "").trim() === "Agree the price before work begins.") {
+            return { ...v, text: "We explain how the work will be priced before any visit goes ahead." };
+          }
+          return v;
+        });
       }
       if (content.about_page.areaList === demo.about_page?.areaList) {
         content.about_page.areaList = "";

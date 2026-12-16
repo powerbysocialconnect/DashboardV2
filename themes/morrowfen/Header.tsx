@@ -94,7 +94,7 @@ export default function MorrowFenHeader() {
                   <Search className="h-5 w-5 md:hidden" aria-hidden />
                   <span className="hidden md:inline">{t.search}</span>
                 </button>
-                <WishlistLink display="text" className="hidden md:inline-flex" />
+                <WishlistLink display="text" className={cn(actionClass, "hidden md:inline-flex")} />
                 <WishlistLink display="icon" className="md:hidden" />
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={actionClass}>
                   {t.bag} ({totalCount})

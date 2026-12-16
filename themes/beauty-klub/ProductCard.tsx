@@ -12,17 +12,34 @@ import { Icon, bkMoney, categoryName, csv, list, str, useBkSection } from "./sha
 export type CardStyle = "dots" | "sizes" | "plain";
 
 /** Heart toggle shared by the card and the product page. */
-export function SaveButton({ productId, label, className }: { productId: string; label: string; className?: string }) {
+export function SaveButton({
+  productId,
+  label,
+  className,
+  inline = false,
+}: {
+  productId: string;
+  label: string;
+  className?: string;
+  inline?: boolean;
+}) {
   const { store, wishlistEnabled } = useStorefront();
   const wishlist = useWishlist(store?.id ?? null);
   if (!wishlistEnabled || !productId) return null;
   const saved = wishlist.has(productId);
+  const visibleLabel = saved ? "Saved to wishlist" : "Save to wishlist";
+  const ariaLabel = inline
+    ? saved
+      ? "Saved to wishlist, remove from wishlist"
+      : "Save to wishlist"
+    : label;
   return (
     <button
       type="button"
-      className={`bk-icon-button bk-wish${className ? ` ${className}` : ""}`}
+      className={`${inline ? "bk-buy-wish" : "bk-icon-button bk-wish"}${className ? ` ${className}` : ""}`}
+      data-saved={saved ? "true" : "false"}
       aria-pressed={saved}
-      aria-label={label}
+      aria-label={ariaLabel}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -30,6 +47,7 @@ export function SaveButton({ productId, label, className }: { productId: string;
       }}
     >
       <Icon name="heart" />
+      {inline ? <span>{visibleLabel}</span> : null}
     </button>
   );
 }

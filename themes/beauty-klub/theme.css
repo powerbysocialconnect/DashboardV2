@@ -449,3 +449,156 @@
 .bk-black-button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }
 .bk-black-button:hover:not(:disabled) { background: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-text))); }
 .bk-discount-form button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }
+
+/* Wishlist: header count badge, card 44px hit area, buy-area save button, and wishlist page. */
+[data-pc-theme="beauty-klub"] .bk-wishlist-trigger [data-pc-wishlist-count] {
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+[data-pc-theme="beauty-klub"] .bk-tile .bk-wish::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-buy-wish-wrap {
+  margin-top: 8px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-buy-wish {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 19px;
+  border: 1px solid var(--pc-text);
+  border-radius: var(--bk-btn-radius);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+[data-pc-theme="beauty-klub"] .bk-buy-wish svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-buy-wish[aria-pressed="true"] {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  border-color: var(--pc-text);
+}
+
+[data-pc-theme="beauty-klub"] .bk-buy-wish[aria-pressed="true"] svg {
+  fill: var(--pc-text);
+}
+
+@media (hover: hover) {
+  [data-pc-theme="beauty-klub"] .bk-buy-wish:hover {
+    background: var(--pc-text);
+    color: var(--pc-bg);
+  }
+  [data-pc-theme="beauty-klub"] .bk-buy-wish:hover svg {
+    fill: currentColor;
+  }
+}
+
+[data-pc-theme="beauty-klub"] :is(.bk-buy-wish, .bk-wish, .bk-wishlist-trigger, .bk-wishlist-shop-all) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-pc-theme="beauty-klub"] :is(.bk-buy-wish, .bk-wish, .bk-wishlist-trigger, .bk-wishlist-shop-all):focus {
+  outline: none;
+}
+
+[data-pc-theme="beauty-klub"] :is(.bk-buy-wish, .bk-wish, .bk-wishlist-trigger, .bk-wishlist-shop-all):focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-page {
+  padding-top: 32px;
+  padding-bottom: 56px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-title {
+  margin: 0 0 24px;
+  font-family: var(--pc-font-heading);
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pc-text);
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-loading {
+  min-height: 240px;
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="beauty-klub"] .bk-wishlist-page {
+    padding-top: 48px;
+  }
+  [data-pc-theme="beauty-klub"] .bk-wishlist-title {
+    font-size: 32px;
+    margin-bottom: 32px;
+  }
+  [data-pc-theme="beauty-klub"] .bk-wishlist-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px 16px;
+  }
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-empty {
+  border-top: 1px solid var(--pc-border);
+  padding: 56px 0;
+  text-align: center;
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-empty-title {
+  margin: 0;
+  font-family: var(--pc-font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pc-text);
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-empty-copy {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--pc-muted);
+}
+
+[data-pc-theme="beauty-klub"] .bk-wishlist-shop-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  margin-top: 24px;
+  padding: 10px 28px;
+  text-decoration: none;
+}

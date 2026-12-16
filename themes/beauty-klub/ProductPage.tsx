@@ -364,10 +364,12 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
             <button type="button" className="bk-black-button" onClick={addToBag} disabled={disabled} data-stock={stock}>
               {buttonLabel}
             </button>
-            {m.showWishlist !== false ? (
-              <SaveButton productId={product.id} label={[str(m.saveLabel), str(product.name)].filter(Boolean).join(" ")} />
-            ) : null}
           </div>
+          {m.showWishlist !== false ? (
+            <div className="bk-buy-wish-wrap">
+              <SaveButton productId={product.id} label={[str(m.saveLabel), str(product.name)].filter(Boolean).join(" ")} inline />
+            </div>
+          ) : null}
 
           {lowStockNote ? (
             <p className="bk-low-stock" role="status">

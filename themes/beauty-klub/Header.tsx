@@ -4,7 +4,8 @@ import React, { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SearchPanel } from "./SearchPanel";
 import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkLink, useBkSection, useBrand } from "./shared";
@@ -219,10 +220,16 @@ export default function BeautyKlubHeader() {
               </button>
             ) : null}
             {h.showBag !== false && !isSiteMode ? (
-              <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
-                {action("bag", str(h.bagLabel))}
-                {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
-              </button>
+              <>
+                <WishlistLink
+                  display={textActions ? "text" : "icon"}
+                  className="bk-icon-button bk-wishlist-trigger"
+                />
+                <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
+                  {action("bag", str(h.bagLabel))}
+                  {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
+                </button>
+              </>
             ) : null}
             {showAccount ? (
               <a className="bk-icon-button bk-desktop-only" href={getStoreLink(accountUrl)} aria-label={str(h.accountLabel)}>

@@ -5,12 +5,16 @@ import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import BeautyKlubHeader from "./Header";
 import BeautyKlubFooter from "./Footer";
 import BeautyKlubCartDrawer from "./CartDrawer";
 import BeautyKlubProductPage from "./ProductPage";
+import BeautyKlubWishlist from "./WishlistPage";
+
+const BK_VIEWS: ThemePageViews = { wishlist: BeautyKlubWishlist };
 import { renderBkSection } from "./sections";
 import { BkProvider, isOnSale, renderedAnchors, useBkCatalog, useBkHasSale } from "./shared";
 import { beautyKlubTheme } from "./definition";
@@ -128,7 +132,7 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
       >
         {strong ? <style>{`[data-pc-theme="beauty-klub"]{--bk-strong:${strong}}`}</style> : null}
         <div className="bk-root" data-bk-page={page}>
-          {body}
+          <ThemePageViewsProvider value={BK_VIEWS}>{body}</ThemePageViewsProvider>
         </div>
       </ThemeFrame>
     </BkProvider>

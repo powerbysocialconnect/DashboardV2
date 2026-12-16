@@ -92,7 +92,7 @@ export default function GlowingHeader() {
                 >
                   Search
                 </button>
-                <WishlistLink display="text" />
+                <WishlistLink display="text" className="px-2 text-xs uppercase tracking-[0.18em]" />
                 <button
                   type="button"
                   onClick={handleCartClick}

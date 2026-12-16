@@ -10,10 +10,12 @@ import { ArrowRight } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
+import LatestPosts from "./LatestPosts";
 
 export default function ContactPage({ section }: PageViewData["contact"]) {
   const { store, isPreview } = useStorefront();
   const w = useKitSection("contact_words");
+  const latest = useKitSection("latest_posts");
   const [values, setValues] = useState({ name: "", email: "", order: "", message: "", need: "", pc_hp: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
@@ -86,6 +88,7 @@ export default function ContactPage({ section }: PageViewData["contact"]) {
   ].filter((d) => d.value);
 
   return (
+    <>
     <section id={str(section.id) || "contact"} className="pg-page pg-contact kit-wrap">
       {str(section.form_heading) ? (
         <PageHeading as="h1" className="pg-page-title pc-heading" data-editor-field={isPreview ? "form_heading" : undefined}>
@@ -142,5 +145,7 @@ export default function ContactPage({ section }: PageViewData["contact"]) {
         ) : null}
       </div>
     </section>
+    {latest.type && latest.enabled !== false ? <LatestPosts s={latest} /> : null}
+    </>
   );
 }

@@ -4,6 +4,7 @@
 import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
@@ -16,7 +17,7 @@ export default function StoryPage({ section }: PageViewData["story"]) {
   const words = useKitSection("story_page");
   const image = str(section.image_url) || str(section.image);
   const body = str(section.content) || str(section.body);
-  const eyebrow = str(section.eyebrow) || str(words.eyebrow);
+  const eyebrow = typeof section.eyebrow === "string" ? section.eyebrow : str(words.eyebrow);
   const ctaLabel = str(section.ctaLabel);
   const ctaLink = str(section.ctaLink) || "/collections/all";
   const right = (section.image_position ?? section.imagePosition) === "right";
@@ -45,11 +46,12 @@ export default function StoryPage({ section }: PageViewData["story"]) {
         ) : null}
         {ctaLabel ? (
           <Link
-            className={`pg-story-link ${button.className}`}
+            className={`pg-story-link ${filled ? "" : "pg-story-default "}${button.className}`}
             style={filled ? { ...button.style, paddingInline: 20, borderBottomColor: "transparent" } : button.style}
             data-pc-button=""
             href={ctaLink.startsWith("http") ? ctaLink : link(ctaLink)}>
             <span data-editor-field={field("ctaLabel")}>{ctaLabel}</span>
+            <ArrowRight aria-hidden="true" />
           </Link>
         ) : null}
       </div>

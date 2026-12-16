@@ -1,0 +1,141 @@
+import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
+import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
+import {
+  createLocalServiceHeaderSection,
+  createLocalServiceLatestPostsSection,
+} from "@/lib/themes/localServiceSections";
+
+const HERO_IMG = "/themes/plumber/home/hero/utility-room-callout.webp";
+
+type Extra = Partial<ThemeFieldDefinition>;
+const field = (type: ThemeFieldDefinition["type"]) =>
+  (key: string, label: string, defaultValue: unknown, extra: Extra = {}): ThemeFieldDefinition =>
+    ({ key, label, type, defaultValue, ...extra }) as ThemeFieldDefinition;
+const text = field("text");
+const area = field("textarea");
+const url = field("url");
+const img = field("image");
+const bool = field("boolean");
+
+const list = (key: string, label: string, itemFields: ThemeFieldDefinition[], defaultValue: unknown[], maxItems = 12) =>
+  ({ key, label, type: "repeater", itemFields, defaultValue, maxItems }) as ThemeFieldDefinition;
+
+const PAGES: Record<string, EditorPageType[]> = {
+  services: ["home", "services"],
+  latest_posts: ["home", "work", "contact"],
+  about_page: ["about"],
+  services_page: ["services"],
+  work_page: ["work"],
+  project_page: ["work"],
+  contact_page: ["contact"],
+};
+
+const section = (
+  id: string,
+  label: string,
+  fields: ThemeFieldDefinition[],
+  toggle = false,
+  extra: Partial<ThemeSectionDefinition> = {}
+) => ({
+  id,
+  pages: PAGES[id] ?? (["home"] as EditorPageType[]),
+  type: id === "header" || id === "footer" ? id : `plumber_${id}`,
+  label,
+  supportsToggle: toggle,
+  defaultEnabled: true,
+  fields,
+  ...extra,
+});
+
+export const theme: ThemeDefinition = {
+  code: "plumber",
+  name: "Plumber",
+  version: 1,
+  description: "Bracken Pipe & Heat: a local-service website theme for plumbers and heating engineers.",
+  minPlan: "Entry Website",
+  starterPages: ["Work", "Contact", "About", "Services"],
+  publishStarterPages: true,
+  websiteOnly: true,
+  editorPages: [
+    { key: "home", label: "Home" },
+    { key: "about", label: "About" },
+    { key: "services", label: "Services" },
+    { key: "work", label: "Projects" },
+    { key: "contact", label: "Contact" },
+  ],
+
+  buttonLooks: {
+    main: {
+      fill: "accent",
+      text: "accentText",
+      hint: "Main pill buttons: header quote CTA and secondary quote actions.",
+    },
+    second: {
+      fill: "text",
+      text: "background",
+      hint: "Dark navy pill buttons: hero call button and quick quote submit.",
+    },
+  },
+
+  editableTokens: [
+    { key: "background", label: "Paper Colour", type: "color", defaultValue: "#FFFFFF" },
+    { key: "surface", label: "Soft Surface Colour", type: "color", defaultValue: "#F3F5F7" },
+    { key: "text", label: "Navy Ink Colour", type: "color", defaultValue: "#10243B" },
+    { key: "muted", label: "Secondary Text Colour", type: "color", defaultValue: "#4A5B6E" },
+    { key: "accent", label: "Yellow Accent Colour", type: "color", defaultValue: "#FFD52A" },
+    { key: "accentText", label: "Text on Accent", type: "color", defaultValue: "#10243B" },
+    { key: "border", label: "Rule Colour", type: "color", defaultValue: "#DCE2E8" },
+    { key: "headingFont", label: "Display Font", type: "font", defaultValue: "Barlow Condensed" },
+    { key: "bodyFont", label: "Body Font", type: "font", defaultValue: "General Sans" },
+    { key: "labelFont", label: "Label Font (Mono)", type: "font", defaultValue: "JetBrains Mono" },
+    { key: "radius", label: "Corner Radius (px)", type: "text", defaultValue: "16" },
+    { key: "buttonStyle", label: "Button Style", type: "text", defaultValue: "pill" },
+  ],
+
+  editableSections: [
+    createAnnouncementBarSection({ defaultEnabled: false, website: true }),
+    createLocalServiceHeaderSection({
+      defaults: {
+        brandName: "Bracken Pipe & Heat",
+        tagline: "",
+        emergencyLabel: "Emergency plumbing? Call",
+        emergencyPhone: "01632 960 214",
+        ctaLabel: "Get a quote",
+        ctaUrl: "/contact",
+        navHome: "Home",
+        navAbout: "About",
+        navServices: "Services",
+        navWork: "Projects",
+        navContact: "Contact",
+        navBlog: "Blog",
+      },
+    }),
+    section("hero", "Home: hero", [
+      text("eyebrow", "Small label", "PLUMBING, HEATING & BATHROOMS"),
+      text("heading", "Main heading", "Fast, friendly plumbing when you need it"),
+      area("intro", "Introduction", "Local help with leaks, boilers and bathroom plumbing."),
+      text("callLabel", "Call button label", "Call 01632 960 214", { buttonColour: true }),
+      text("callPhone", "Call phone number", "01632 960 214"),
+      img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1400×900px WebP photo under 150 KB" }),
+      text("photoAlt", "Photo description", "Plumber fitting pipework under a kitchen sink"),
+      text("photoFocalDesktop", "Photo focal point (desktop)", "50% 45%"),
+      text("photoFocalMobile", "Photo focal point (mobile)", "50% 40%"),
+    ], true),
+    createLocalServiceLatestPostsSection({
+      pages: ["home"],
+      defaults: {
+        eyebrow: "",
+        title: "Latest posts",
+        intro: "",
+        order: "newest",
+        limit: 3,
+        buttonLabel: "View all posts",
+      },
+    }),
+    section("footer", "Footer", [
+      text("copyright", "Copyright", "© 2026 Bracken Pipe & Heat"),
+    ], false, { pages: undefined }),
+  ],
+};
+
+export default theme;

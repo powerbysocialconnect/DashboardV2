@@ -47,6 +47,9 @@ export type ThemeEditorHelpKey =
   | "section.featured"
   | "section.recent_projects"
   | "section.areas"
+  | "section.why_us"
+  | "section.projects"
+  | "section.reviews_quote"
   | "section.category_circles"
   | "section.hero_wordmark"
   | "section.brand_strip"
@@ -302,6 +305,18 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.areas": {
     title: "Areas covered",
     text: "List the towns and neighbourhoods you travel to for quotes and decorating work.",
+  },
+  "section.why_us": {
+    title: "Why choose us",
+    text: "Explain how your team works, how you price jobs, and link visitors to your quote form or recent work.",
+  },
+  "section.projects": {
+    title: "Recent projects",
+    text: "Showcase recent jobs with photos and links to your Projects page.",
+  },
+  "section.reviews_quote": {
+    title: "Reviews & quick quote",
+    text: "Pair genuine customer reviews with a quick-quote form that sends enquiries to Messages. Demo claims stay hidden on live websites.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

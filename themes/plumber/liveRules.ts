@@ -1,0 +1,38 @@
+/**
+ * Registers every sample word of the Plumber theme with the platform's live-words audit.
+ * Regenerate when a text default in ./definition.ts changes.
+ */
+export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, string>>> = {
+  header: {
+    brandName: { "bracken pipe & heat": "" },
+    emergencyLabel: { "emergency plumbing? call": "" },
+    emergencyPhone: { "01632 960 214": "" },
+    ctaLabel: { "get a quote": "Get a quote" },
+    ctaUrl: { "/contact": "/contact" },
+    navHome: { home: "Home" },
+    navAbout: { about: "About" },
+    navServices: { services: "Services" },
+    navWork: { projects: "Projects" },
+    navContact: { contact: "Contact" },
+    navBlog: { blog: "Blog" },
+  },
+  hero: {
+    eyebrow: { "plumbing, heating & bathrooms": "PLUMBING, HEATING & BATHROOMS" },
+    heading: { "fast, friendly plumbing when you need it": "Fast, friendly plumbing when you need it" },
+    intro: { "local help with leaks, boilers and bathroom plumbing.": "Local help with leaks, boilers and bathroom plumbing." },
+    callLabel: { "call 01632 960 214": "" },
+    callPhone: { "01632 960 214": "" },
+    photo: { "/themes/plumber/home/hero/utility-room-callout.webp": "/themes/plumber/home/hero/utility-room-callout.webp" },
+    photoAlt: { "plumber fitting pipework under a kitchen sink": "Plumber fitting pipework under a kitchen sink" },
+    photoFocalDesktop: { "50% 45%": "50% 45%" },
+    photoFocalMobile: { "50% 40%": "50% 40%" },
+  },
+  latest_posts: {
+    title: { "latest posts": "Latest posts" },
+    order: { newest: "newest" },
+    buttonLabel: { "view all posts": "View all posts" },
+  },
+  footer: {
+    copyright: { "© 2026 bracken pipe & heat": "" },
+  },
+};

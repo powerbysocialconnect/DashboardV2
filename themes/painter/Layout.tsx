@@ -25,8 +25,9 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
   const { isPreview, isEntry, hasPage } = usePainter();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const onBlog = /(^|\/)blog(\/|$)/.test(pathname);
   const workRoute = !params?.slug && !params?.project && /\/work\/?$/.test(pathname);
-  const asked = (isPreview ? search?.get("pf") : params?.project ? "project" : workRoute ? "work" : params?.slug) as
+  const asked = (isPreview ? search?.get("pf") : params?.project ? "project" : workRoute ? "work" : onBlog ? undefined : params?.slug) as
     | PageKey
     | undefined;
   const known = asked && PAGES.includes(asked) ? asked : null;

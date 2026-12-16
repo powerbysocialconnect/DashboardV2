@@ -67,6 +67,7 @@ export default function WorkPage() {
               </div>
 
               <div className="ao-ba-caption">
+                {isSampleProjects && !isPreview ? <p className="ao-mono">Sample project</p> : null}
                 {s.featuredEyebrow ? <p className="ao-mono">{String(s.featuredEyebrow)}</p> : null}
                 {s.featuredTitle ? <h2 className="ao-display ao-h2">{String(s.featuredTitle)}</h2> : null}
                 {s.featuredBody ? <p className="ao-ba-body">{String(s.featuredBody)}</p> : null}

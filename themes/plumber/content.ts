@@ -86,6 +86,17 @@ export function resolveContent(
         });
       }
     }
+    if (content.contact_page) {
+      if (content.contact_page.callPhone === demo.contact_page?.callPhone) content.contact_page.callPhone = "";
+      if (content.contact_page.callLabel === demo.contact_page?.callLabel) content.contact_page.callLabel = "";
+      if (content.contact_page.phoneValue === demo.contact_page?.phoneValue) content.contact_page.phoneValue = "";
+      if (content.contact_page.emailValue === demo.contact_page?.emailValue) content.contact_page.emailValue = email;
+      if (content.contact_page.hoursValue === demo.contact_page?.hoursValue) content.contact_page.hoursValue = "";
+      if (content.contact_page.areaValue === demo.contact_page?.areaValue) content.contact_page.areaValue = "";
+      if (content.contact_page.successUrgentNote === demo.contact_page?.successUrgentNote) {
+        content.contact_page.successUrgentNote = "";
+      }
+    }
     if (content.trust && Array.isArray(content.trust.items)) {
       const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
       const sampleClaimTitles = new Set(

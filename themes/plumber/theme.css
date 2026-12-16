@@ -2235,3 +2235,220 @@
     gap: 24px;
   }
 }
+
+/* =========================================================
+   CONTACT PAGE & QUOTE SUCCESS
+   ========================================================= */
+[data-pc-theme="plumber"] .bp-ct-main-section {
+  padding-top: 48px;
+  padding-bottom: 52px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 28px;
+  align-items: stretch;
+}
+
+[data-pc-theme="plumber"] .bp-ct-form-card {
+  background: var(--bp-paper);
+  border: 1px solid var(--bp-rule);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-card-title {
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--bp-ink);
+  margin-bottom: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-submit-row {
+  margin-top: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-info-card {
+  background: var(--bp-soft);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-info-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-info-label {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-ct-info-value {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bp-muted);
+  text-decoration: none;
+}
+
+[data-pc-theme="plumber"] a.bp-ct-info-value:hover {
+  text-decoration: underline;
+}
+
+[data-pc-theme="plumber"] .bp-ct-reviews-band {
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  border-radius: 36px;
+  padding: 44px 0 52px;
+  margin-bottom: 48px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-reviews-title {
+  font-size: 36px;
+  line-height: 1.02;
+  color: var(--bp-ink);
+  margin-bottom: 10px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-rating-row {
+  margin-bottom: 20px;
+}
+
+[data-pc-theme="plumber"] .bp-ct-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Quote Success State */
+[data-pc-theme="plumber"] .bp-qs-section {
+  padding-top: 48px;
+  padding-bottom: 72px;
+}
+
+[data-pc-theme="plumber"] .bp-qs-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-qs-check {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-pc-theme="plumber"] .bp-qs-title {
+  font-size: 56px;
+  line-height: 0.96;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-qs-sub {
+  margin: 0;
+  font-size: 16px;
+  color: var(--bp-muted);
+}
+
+[data-pc-theme="plumber"] .bp-qs-next {
+  margin-top: 10px;
+}
+
+[data-pc-theme="plumber"] .bp-qs-next-title {
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--bp-ink);
+  margin-bottom: 16px;
+}
+
+[data-pc-theme="plumber"] .bp-qs-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-pc-theme="plumber"] .bp-qs-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-qs-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  font-family: var(--bp-mono);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+[data-pc-theme="plumber"] .bp-qs-urgent {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--bp-muted);
+}
+
+[data-pc-theme="plumber"] .bp-qs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+@media (max-width: 959px) {
+  [data-pc-theme="plumber"] .bp-ct-main-section {
+    padding-top: 28px;
+    padding-bottom: 36px;
+  }
+
+  [data-pc-theme="plumber"] .bp-ct-grid,
+  [data-pc-theme="plumber"] .bp-ct-reviews-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  [data-pc-theme="plumber"] .bp-ct-form-card,
+  [data-pc-theme="plumber"] .bp-ct-info-card {
+    padding: 20px;
+  }
+
+  [data-pc-theme="plumber"] .bp-ct-reviews-band {
+    border-radius: 24px;
+    padding: 32px 0 36px;
+    margin-bottom: 32px;
+  }
+
+  [data-pc-theme="plumber"] .bp-qs-title {
+    font-size: 40px;
+  }
+}

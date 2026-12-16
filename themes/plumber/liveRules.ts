@@ -164,7 +164,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },
-    buttonLabel: { "view all posts": "View all posts" },
+    buttonLabel: { "": "" },
   },
   footer: {
     copyright: { "© 2026 bracken pipe & heat": "" },

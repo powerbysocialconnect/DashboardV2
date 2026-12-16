@@ -50,6 +50,11 @@ export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
     "painter/blog/thumbnails/floor-protection.webp",
     "painter/blog/thumbnails/painted-threshold.webp",
   ],
+  plumber: [
+    "plumber/blog/thumbnails/radiator-measure.webp",
+    "plumber/blog/thumbnails/visit-prep.webp",
+    "plumber/blog/thumbnails/tap-aerator.webp",
+  ],
 };
 
 export function samplePhotosFor(themeCode?: string | null): string[] {

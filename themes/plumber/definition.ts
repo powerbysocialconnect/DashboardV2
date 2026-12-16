@@ -308,7 +308,7 @@ export const theme: ThemeDefinition = {
         intro: "",
         order: "newest",
         limit: 3,
-        buttonLabel: "View all posts",
+        buttonLabel: "",
       },
     }),
     section("footer", "Footer", [

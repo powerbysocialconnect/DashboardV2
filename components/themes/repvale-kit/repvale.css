@@ -900,7 +900,7 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: #bab9bb; /* pc-allow: matches the backdrop of the sample photos */
+  background: #bcbbbc; /* pc-allow: matches the backdrop of the sample photos */
 }
 
 [data-pc-theme="repvale"] .rv-duo-figure {
@@ -917,7 +917,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent); /* pc-allow: mask shape, not a colour */
+  /* All four edges fade, so the photo's lighter backdrop never shows as a box on the panel. */
+  mask-image:
+    linear-gradient(to bottom, transparent, black 12%, black 88%, transparent), /* pc-allow: mask shape, not a colour */
+    linear-gradient(to right, transparent, black 24%, black 76%, transparent); /* pc-allow: mask shape, not a colour */
+  mask-composite: intersect;
 }
 
 [data-pc-theme="repvale"] .rv-duo-link,

@@ -201,6 +201,17 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
   },
   footer: {
+    brandName: { "bracken pipe & heat": "" },
+    line: {
+      "plumbing, heating and bathroom work for local homes.":
+        "Plumbing, heating and bathroom work for local homes.",
+    },
+    contactLabel: { "get in touch": "GET IN TOUCH" },
+    phone: { "01632 960 214": "" },
+    email: { "hello@brackenpipe.example": "" },
+    area: { "brackenford and nearby villages": "" },
+    hours: { "mon–fri · 8 am–5 pm": "" },
+    instagramUrl: { "": "" },
     copyright: { "© 2026 bracken pipe & heat": "" },
   },
 };

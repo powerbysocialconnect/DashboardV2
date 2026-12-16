@@ -969,13 +969,93 @@
 [data-pc-theme="plumber"] .bp-footer {
   background: var(--bp-ink);
   color: #FFFFFF;
-  margin-top: 64px;
-  padding: 24px 0;
+  margin-top: 32px;
+  padding: 56px 0 28px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding-bottom: 40px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-name {
+  font-size: 32px;
+  line-height: 1;
+  color: #FFFFFF;
+  margin-bottom: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-sub {
+  margin: 0;
+  max-width: 280px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+[data-pc-theme="plumber"] .bp-footer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-label {
+  color: rgba(255, 255, 255, 0.56);
+  margin-bottom: 6px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-text {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+[data-pc-theme="plumber"] a.bp-footer-text:hover {
+  text-decoration: underline;
+}
+
+[data-pc-theme="plumber"] .bp-footer-nav-wrap {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-link {
+  color: rgba(255, 255, 255, 0.88);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+[data-pc-theme="plumber"] .bp-footer-link:hover {
+  text-decoration: underline;
+}
+
+[data-pc-theme="plumber"] .bp-footer-social {
+  color: rgba(255, 255, 255, 0.88);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
 }
 
 [data-pc-theme="plumber"] .bp-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding-top: 20px;
   font-size: 12px;
-  opacity: 0.75;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 /* Sticky Phone Call Bar */
@@ -1200,6 +1280,20 @@
   [data-pc-theme="plumber"] .bp-quote-fields {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+
+  [data-pc-theme="plumber"] .bp-footer {
+    padding: 40px 0 24px;
+  }
+
+  [data-pc-theme="plumber"] .bp-footer-top {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 28px;
+  }
+
+  [data-pc-theme="plumber"] .bp-footer-nav {
+    gap: 10px 28px;
   }
 
   [data-pc-theme="plumber"] .bp-sticky-call {

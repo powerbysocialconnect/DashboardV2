@@ -22,15 +22,7 @@ type NavItem = { key: string; label: string; href: string; newTab?: boolean; chi
 
 const newTabProps = (item: NavItem) => (item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
-export default function PlumberHeader({
-  page,
-  open,
-  setOpen,
-}: {
-  page: PageKey | "other";
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}) {
+export function usePlumberMenu(): NavItem[] {
   const { content, store, hasPage, link } = usePlumber();
   const s = content.header ?? {};
   const { headerPages } = useStorefront();
@@ -84,7 +76,7 @@ export default function PlumberHeader({
   });
 
   const isFixture = Boolean(store?.id?.startsWith("fixture-"));
-  const menu: NavItem[] = followed
+  return followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
@@ -96,6 +88,20 @@ export default function PlumberHeader({
               href: link(p.path),
             }))),
       ];
+}
+
+export default function PlumberHeader({
+  page,
+  open,
+  setOpen,
+}: {
+  page: PageKey | "other";
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
+  const { content, store, link } = usePlumber();
+  const s = content.header ?? {};
+  const menu = usePlumberMenu();
 
   const pathname = usePathname() ?? "";
   const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);

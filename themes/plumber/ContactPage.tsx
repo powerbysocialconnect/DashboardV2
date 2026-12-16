@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Clock3, Mail, MapPin, Phone, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Clock3, Mail, MapPin, Phone, Star } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { Mark } from "./parts";
@@ -220,8 +220,9 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
                 />
                 <div className="bp-quote-fields">
                   <label className="bp-field">
-                    <span>{String(rq.nameLabel || "Name")}</span>
+                    <span className="bp-field-label">{String(rq.nameLabel || "Name")}</span>
                     <input
+                      className="bp-input"
                       type="text"
                       value={values.name}
                       onChange={setField("name")}
@@ -230,8 +231,9 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
                     />
                   </label>
                   <label className="bp-field">
-                    <span>{String(rq.phoneLabel || "Phone")}</span>
+                    <span className="bp-field-label">{String(rq.phoneLabel || "Phone")}</span>
                     <input
+                      className="bp-input"
                       type="tel"
                       value={values.phone}
                       onChange={setField("phone")}
@@ -240,8 +242,9 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
                     />
                   </label>
                   <label className="bp-field">
-                    <span>{String(rq.emailLabel || "Email")}</span>
+                    <span className="bp-field-label">{String(rq.emailLabel || "Email")}</span>
                     <input
+                      className="bp-input"
                       type="email"
                       value={values.email}
                       onChange={setField("email")}
@@ -250,8 +253,9 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
                     />
                   </label>
                   <label className="bp-field">
-                    <span>{String(rq.postcodeLabel || "Postcode")}</span>
+                    <span className="bp-field-label">{String(rq.postcodeLabel || "Postcode")}</span>
                     <input
+                      className="bp-input"
                       type="text"
                       value={values.postcode}
                       onChange={setField("postcode")}
@@ -260,15 +264,18 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
                     />
                   </label>
                   <label className="bp-field bp-field--full">
-                    <span>{String(rq.jobTypeLabel || "Job type")}</span>
-                    <select value={values.jobType} onChange={setField("jobType")}>
-                      <option value="">{String(rq.jobTypePlaceholder || "Choose a service")}</option>
-                      {serviceOptions.map((opt: string) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="bp-field-label">{String(rq.jobTypeLabel || "Job type")}</span>
+                    <span className="bp-select-wrap">
+                      <select className="bp-input bp-select" value={values.jobType} onChange={setField("jobType")}>
+                        <option value="">{String(rq.jobTypePlaceholder || "Choose a service")}</option>
+                        {serviceOptions.map((opt: string) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={16} aria-hidden />
+                    </span>
                   </label>
                 </div>
 
@@ -333,13 +340,13 @@ export default function PlumberContactPage({ initialSent = false }: { initialSen
             <div className="bp-wrap">
               {rq.title ? <h2 className="bp-display bp-ct-reviews-title">{String(rq.title)}</h2> : null}
               {ratingSummary ? (
-                <div className="bp-rating-row bp-ct-rating-row">
-                  <span className="bp-stars" aria-hidden="true">
+                <div className="bp-rq-rating bp-ct-rating-row">
+                  <span className="bp-rq-stars" aria-hidden="true">
                     {[0, 1, 2, 3, 4].map((s) => (
-                      <Star key={s} size={16} fill="currentColor" strokeWidth={1.5} />
+                      <Star key={s} size={18} fill="currentColor" strokeWidth={1.5} />
                     ))}
                   </span>
-                  <span className="bp-rating-text">{ratingSummary}</span>
+                  <span className="bp-rq-rating-text">{ratingSummary}</span>
                 </div>
               ) : null}
 

@@ -323,6 +323,34 @@ export const theme: ThemeDefinition = {
           hidden: false,
         },
       ], 6),
+      bool("faqEnabled", "Show questions", true),
+      text("faqHeading", "Questions heading", "Frequently asked questions"),
+      list("faqItems", "Service questions", [
+        text("question", "Question", ""),
+        area("answer", "Answer", ""),
+        bool("hidden", "Hide question", false),
+      ], [
+        {
+          question: "What should I tell you about a leak?",
+          answer: "Tell us where it is, when you spotted it and whether it is getting worse.",
+          hidden: false,
+        },
+        {
+          question: "Will I know the cost before you start?",
+          answer: "Yes. We explain the repair and agree the price before any work begins.",
+          hidden: false,
+        },
+        {
+          question: "Can you repair a tap without replacing it?",
+          answer: "Often, yes. We check the washer, cartridge and seals first and only suggest a new tap if a repair will not last.",
+          hidden: false,
+        },
+        {
+          question: "What areas do you cover?",
+          answer: "Share your postcode and we will confirm whether we can help.",
+          hidden: false,
+        },
+      ], 8),
       text("adviceHeading", "Related advice heading", "Related advice"),
       list("adviceItems", "Related advice cards", [
         text("title", "Title", ""),

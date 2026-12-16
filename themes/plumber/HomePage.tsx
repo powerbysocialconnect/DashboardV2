@@ -382,9 +382,12 @@ export function ProcessSection() {
   );
 }
 
-export function FaqSection() {
+export function FaqSection({
+  override,
+  markId = "faq",
+}: { override?: Record<string, unknown>; markId?: string } = {}) {
   const { content } = usePlumber();
-  const s = content.faq ?? {};
+  const s = override ?? content.faq ?? {};
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   if (s.enabled === false) return null;
 
@@ -394,8 +397,8 @@ export function FaqSection() {
   if (items.length === 0) return null;
 
   return (
-    <Mark id="faq">
-      <section className="bp-section">
+    <Mark id={markId}>
+      <section className={`bp-section${override ? " bp-sd-faq-section" : ""}`}>
         <div className="bp-wrap">
           {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
           <div className="bp-faq-list">

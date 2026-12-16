@@ -1900,10 +1900,26 @@
     order: -1;
   }
 
+  /* Phone: recent repairs and related advice scroll sideways (service-detail-390.png) */
   [data-pc-theme="plumber"] .bp-sd-photo-row {
-    grid-template-columns: 1fr;
-    gap: 20px;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-right: calc(-1 * var(--bp-px));
+    padding-right: var(--bp-px);
   }
+  [data-pc-theme="plumber"] .bp-sd-photo-row::-webkit-scrollbar { display: none; }
+  [data-pc-theme="plumber"] .bp-sd-photo-card {
+    flex: 0 0 290px;
+    scroll-snap-align: start;
+  }
+  [data-pc-theme="plumber"] .bp-sd-photo-media { aspect-ratio: 290 / 172; }
+  [data-pc-theme="plumber"] .bp-sd-included-item { font-size: 17px; }
+  [data-pc-theme="plumber"] .bp-sd-included-item .bp-sd-icon-circle { width: 38px; height: 38px; }
+  [data-pc-theme="plumber"] .bp-sd-subhead,
+  [data-pc-theme="plumber"] .bp-sd-sec-title { font-size: 36px; }
 }
 
 /* =========================================================
@@ -2668,3 +2684,73 @@
     padding-top: 28px;
   }
 }
+
+/* ── Inner pages: desktop scale to match the 1440 mockups (Diuse UI pass) ── */
+@media (min-width: 960px) {
+  /* Service detail */
+  [data-pc-theme="plumber"] .bp-sd-overview-grid { grid-template-columns: minmax(0, 1fr) 475px; }
+  [data-pc-theme="plumber"] .bp-sd-subhead,
+  [data-pc-theme="plumber"] .bp-sd-sec-title { font-size: 46px; }
+  [data-pc-theme="plumber"] .bp-sd-included-list { gap: 20px; }
+  [data-pc-theme="plumber"] .bp-sd-included-item { font-size: 19px; }
+  [data-pc-theme="plumber"] .bp-sd-included-item .bp-sd-icon-circle { width: 38px; height: 38px; }
+  [data-pc-theme="plumber"] .bp-sd-signs-item { font-size: 17px; }
+  [data-pc-theme="plumber"] .bp-sd-call-card { padding: 30px; }
+  [data-pc-theme="plumber"] .bp-sd-card-meta { font-size: 15px; }
+  [data-pc-theme="plumber"] .bp-sd-card-meta p:first-child { font-size: 17px; }
+
+  /* Projects */
+  [data-pc-theme="plumber"] .bp-wp-compare { aspect-ratio: 2.55 / 1; }
+  [data-pc-theme="plumber"] .bp-wp-compare-title,
+  [data-pc-theme="plumber"] .bp-wp-gallery-title { font-size: 46px; }
+  [data-pc-theme="plumber"] .bp-wp-compare-sub { font-size: 17px; color: var(--bp-ink); }
+
+  /* About */
+  [data-pc-theme="plumber"] .bp-ab-story-grid { grid-template-columns: 570px minmax(0, 1fr); }
+  [data-pc-theme="plumber"] .bp-ab-story-photo { aspect-ratio: 570 / 355; }
+  [data-pc-theme="plumber"] .bp-ab-h2 { font-size: 46px; }
+  [data-pc-theme="plumber"] .bp-ab-body { font-size: 18px; color: var(--bp-ink); max-width: 650px; }
+  [data-pc-theme="plumber"] .bp-ab-item-title { font-size: 17px; font-weight: 400; }
+  [data-pc-theme="plumber"] .bp-ab-item-sub { font-size: 17px; color: var(--bp-ink); }
+  [data-pc-theme="plumber"] .bp-ab-icon-row .bp-sd-icon-circle { width: 44px; height: 44px; }
+  [data-pc-theme="plumber"] .bp-ab-areas-grid { grid-template-columns: minmax(0, 1fr) 547px; }
+  [data-pc-theme="plumber"] .bp-ab-area-list { font-size: 19px; font-weight: 400; }
+
+  /* Contact */
+  [data-pc-theme="plumber"] .bp-ct-grid { grid-template-columns: minmax(0, 1fr) 506px; }
+  [data-pc-theme="plumber"] .bp-ct-card-title,
+  [data-pc-theme="plumber"] .bp-ct-reviews-title { font-size: 46px; }
+  [data-pc-theme="plumber"] .bp-ct-info-label { font-size: 15px; font-weight: 400; }
+  [data-pc-theme="plumber"] .bp-ct-info-value { font-size: 15px; color: var(--bp-ink); }
+  [data-pc-theme="plumber"] .bp-ct-info-item .bp-sd-icon-circle { width: 36px; height: 36px; }
+
+  /* Quote success */
+  [data-pc-theme="plumber"] .bp-qs-title { font-size: 64px; }
+  [data-pc-theme="plumber"] .bp-qs-sub { font-size: 18px; color: var(--bp-ink); }
+  [data-pc-theme="plumber"] .bp-qs-next-title { font-size: 44px; }
+  [data-pc-theme="plumber"] .bp-qs-step { font-size: 18px; }
+  [data-pc-theme="plumber"] .bp-qs-urgent { font-size: 16px; color: var(--bp-ink); }
+
+  /* Blog post */
+  [data-pc-theme="plumber"] .bp-bp-article { padding-left: 0; padding-right: 0; }
+  [data-pc-theme="plumber"] .bp-bp-cover { aspect-ratio: 720 / 379; }
+  [data-pc-theme="plumber"] .bp-bp-h2 { font-size: 44px; }
+  [data-pc-theme="plumber"] .bp-bp-p { font-size: 18px; line-height: 1.55; }
+  [data-pc-theme="plumber"] .bp-bp-quote p { font-size: 30px; line-height: 1.4; }
+  [data-pc-theme="plumber"] .bp-bp-tip-label { font-size: 15px; }
+  [data-pc-theme="plumber"] .bp-bp-tip-body { font-size: 17px; }
+  [data-pc-theme="plumber"] .bp-bp-cta-title { font-size: 36px; }
+  [data-pc-theme="plumber"] .bp-bp-meta { font-size: 15px; }
+  [data-pc-theme="plumber"] .bp-sd-faq-section .bp-faq-list { max-width: 900px; }
+  [data-pc-theme="plumber"] .bp-sd-photo-media { aspect-ratio: 2 / 1; }
+  [data-pc-theme="plumber"] .bp-sd-photo-title { font-size: 26px; }
+  [data-pc-theme="plumber"] .bp-wp-handle { width: 44px; height: 44px; }
+  [data-pc-theme="plumber"] .bp-qs-steps { gap: 20px; }
+  [data-pc-theme="plumber"] .bp-qs-step-num { width: 38px; height: 38px; font-size: 13px; }
+  [data-pc-theme="plumber"] .bp-ab-body { max-width: 640px; }
+}
+/* Contact info text: regular label, ink value at all widths (contact mockups) */
+[data-pc-theme="plumber"] .bp-ct-info-label { font-weight: 400; }
+[data-pc-theme="plumber"] .bp-ct-info-value { color: var(--bp-ink); }
+[data-pc-theme="plumber"] .bp-ab-item-title { font-weight: 400; }
+[data-pc-theme="plumber"] .bp-ab-item-sub { color: var(--bp-ink); }

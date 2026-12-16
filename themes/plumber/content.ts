@@ -47,6 +47,16 @@ export function resolveContent(
       if (content.hero.callPhone === demo.hero.callPhone) content.hero.callPhone = "";
       if (content.hero.callLabel === demo.hero.callLabel) content.hero.callLabel = "";
     }
+    if (content.trust && Array.isArray(content.trust.items)) {
+      const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
+      content.trust.items = (content.trust.items as Section[]).filter((item, idx) => {
+        if (!item || item.hidden) return false;
+        if (!item.claim) return true;
+        const base = demoItems[idx];
+        if (!base) return true;
+        return item.title !== base.title || item.subtitle !== base.subtitle;
+      });
+    }
     if (content.footer) {
       if (storeName && content.footer.brandName === demo.footer.brandName) {
         content.footer.brandName = storeName;

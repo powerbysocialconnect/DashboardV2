@@ -27,6 +27,21 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     photoFocalDesktop: { "100% 50%": "100% 50%" },
     photoFocalMobile: { "90% 50%": "90% 50%" },
   },
+  trust: {
+    "items.icon": { "shield-check": "shield-check", star: "star", "clock-3": "clock-3", check: "check" },
+    "items.title": {
+      "registered engineer": "",
+      "4.9 from 120 reviews": "",
+      "same-day call-outs": "",
+      "fixed prices agreed first": "Fixed prices agreed first",
+    },
+    "items.subtitle": {
+      "reg. no. 000000 (demo)": "",
+      "sample rating": "",
+      "demo availability": "",
+      "before work begins": "Before work begins",
+    },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

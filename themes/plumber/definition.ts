@@ -121,6 +121,44 @@ export const theme: ThemeDefinition = {
       text("photoFocalDesktop", "Photo focal point (desktop)", "100% 50%"),
       text("photoFocalMobile", "Photo focal point (mobile)", "90% 50%"),
     ], true),
+    section("trust", "Home: trust strip", [
+      list("items", "Trust items", [
+        text("icon", "Icon (shield-check, star, clock-3, check, phone, map-pin)", "check"),
+        text("title", "Title", ""),
+        text("subtitle", "Subtitle", ""),
+        bool("claim", "Requires owner verification (hidden on live until edited)", false),
+        bool("hidden", "Hide item", false),
+      ], [
+        {
+          icon: "shield-check",
+          title: "Registered engineer",
+          subtitle: "Reg. no. 000000 (demo)",
+          claim: true,
+          hidden: false,
+        },
+        {
+          icon: "star",
+          title: "4.9 from 120 reviews",
+          subtitle: "Sample rating",
+          claim: true,
+          hidden: false,
+        },
+        {
+          icon: "clock-3",
+          title: "Same-day call-outs",
+          subtitle: "Demo availability",
+          claim: true,
+          hidden: false,
+        },
+        {
+          icon: "check",
+          title: "Fixed prices agreed first",
+          subtitle: "Before work begins",
+          claim: false,
+          hidden: false,
+        },
+      ], 6),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

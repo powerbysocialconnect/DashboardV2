@@ -123,8 +123,10 @@
   align-items: center;
   min-height: 48px;
   padding-left: 12px;
-  font-size: 15px;
-  font-weight: 700;
+  /* Mockup: regular-weight capitals, not bold. */
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -192,14 +194,15 @@
     margin: 0;
   }
 
+  /* Mockup: small, widely tracked capitals with about 38px between words. */
   [data-pc-theme="repvale"] .kit-header .kit-nav > ul {
-    gap: 22px;
+    gap: 34px;
   }
 
   [data-pc-theme="repvale"] .kit-nav-link {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
   }
 
@@ -265,7 +268,7 @@
     min-height: 44px;
     padding-inline: 12px 8px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 500;
   }
 
   [data-pc-theme="repvale"] .kit-panel-links a svg {
@@ -357,7 +360,8 @@
   margin: 0;
   /* The trailing space of the wide tracking would push the words off centre. */
   padding-left: 0.15em;
-  font-size: clamp(34px, 10.3vw, 48px);
+  /* Mockup at 390: about 35px, so the three words sit inside the grey band. */
+  font-size: clamp(30px, 9vw, 42px);
   font-weight: 600;
   line-height: 1.14;
   letter-spacing: 0.15em;

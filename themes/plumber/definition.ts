@@ -416,6 +416,8 @@ export const theme: ThemeDefinition = {
       text("namePlaceholder", "Name placeholder", "Full name"),
       text("phoneLabel", "Phone field label", "Phone"),
       text("phonePlaceholder", "Phone placeholder", "Phone number"),
+      text("emailLabel", "Email field label", "Email"),
+      text("emailPlaceholder", "Email placeholder", "Email address"),
       text("postcodeLabel", "Postcode field label", "Postcode"),
       text("postcodePlaceholder", "Postcode placeholder", "Job postcode"),
       text("jobTypeLabel", "Job type field label", "Job type"),

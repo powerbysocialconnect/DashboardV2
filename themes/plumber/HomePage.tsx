@@ -415,7 +415,7 @@ export function ReviewsQuoteSection() {
   const { content, store, isPreview } = usePlumber();
   const { subdomain } = useStorefront();
   const s = content.reviews_quote ?? {};
-  const [values, setValues] = useState({ name: "", phone: "", postcode: "", jobType: "", pc_hp: "" });
+  const [values, setValues] = useState({ name: "", phone: "", email: "", postcode: "", jobType: "", pc_hp: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
 
@@ -445,8 +445,10 @@ export function ReviewsQuoteSection() {
       setError(String(s.previewBlockedText || "This is a preview, so nothing is sent."));
       return;
     }
-    if (!values.name.trim() || !values.phone.trim() || !values.postcode.trim()) {
-      setError("Please enter your name, phone number, and postcode.");
+    if (!values.name.trim() || !values.phone.trim() || !values.email.trim() || !values.postcode.trim()) {
+      setError(
+        String(s.validationError || "Please enter your name, phone number, email address, and postcode.")
+      );
       return;
     }
     setStatus("sending");
@@ -468,7 +470,7 @@ export function ReviewsQuoteSection() {
           storeId: store?.id,
           subdomain,
           name: values.name.trim(),
-          email: "quick-quote@no-email.local",
+          email: values.email.trim(),
           message,
           pc_hp: values.pc_hp,
         }),
@@ -569,6 +571,17 @@ export function ReviewsQuoteSection() {
                     />
                   </label>
                   <label className="bp-field">
+                    <span className="bp-field-label">{String(s.emailLabel || "Email")}</span>
+                    <input
+                      type="email"
+                      className="bp-input"
+                      placeholder={String(s.emailPlaceholder || "Email address")}
+                      value={values.email}
+                      onChange={setField("email")}
+                      required
+                    />
+                  </label>
+                  <label className="bp-field">
                     <span className="bp-field-label">{String(s.postcodeLabel || "Postcode")}</span>
                     <input
                       type="text"
@@ -579,7 +592,7 @@ export function ReviewsQuoteSection() {
                       required
                     />
                   </label>
-                  <label className="bp-field">
+                  <label className="bp-field bp-field--full">
                     <span className="bp-field-label">{String(s.jobTypeLabel || "Job type")}</span>
                     <span className="bp-select-wrap">
                       <select

@@ -239,6 +239,8 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     namePlaceholder: { "full name": "Full name" },
     phoneLabel: { phone: "Phone" },
     phonePlaceholder: { "phone number": "Phone number" },
+    emailLabel: { email: "Email" },
+    emailPlaceholder: { "email address": "Email address" },
     postcodeLabel: { postcode: "Postcode" },
     postcodePlaceholder: { "job postcode": "Job postcode" },
     jobTypeLabel: { "job type": "Job type" },

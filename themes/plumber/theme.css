@@ -911,6 +911,10 @@
   gap: 6px;
 }
 
+[data-pc-theme="plumber"] .bp-field--full {
+  grid-column: 1 / -1;
+}
+
 [data-pc-theme="plumber"] .bp-field-label {
   font-size: 13px;
   font-weight: 500;

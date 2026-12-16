@@ -11,7 +11,15 @@ import { sameSocialRows, socialPayload, socialRowError, type SocialRow } from "@
  * Social links inside the theme editor's Footer part. They belong to the whole site, not to
  * the theme draft, so they save on their own through the same route as Brand and logo.
  */
-export function EditorSocialLinks({ storeId, onSaved }: { storeId: string; onSaved: () => void }) {
+export function EditorSocialLinks({
+  storeId,
+  siteWord,
+  onSaved,
+}: {
+  storeId: string;
+  siteWord: "website" | "store" | "site";
+  onSaved: () => void;
+}) {
   const [saved, setSaved] = useState<SocialRow[] | null>(null);
   const [rows, setRows] = useState<SocialRow[]>([]);
   const [saving, setSaving] = useState(false);
@@ -72,7 +80,7 @@ export function EditorSocialLinks({ storeId, onSaved }: { storeId: string; onSav
     <div className="space-y-3 border-t pt-4" data-testid="editor-social-links">
       <div>
         <h3 className="text-sm font-semibold">Social links</h3>
-        <p className={`mt-0.5 text-xs ${ui.muted}`}>Only the ones you fill in show on your site.</p>
+        <p className={`mt-0.5 text-xs ${ui.muted}`}>Only the ones you fill in show on your {siteWord}.</p>
       </div>
       {saved && (
         <SocialLinksField

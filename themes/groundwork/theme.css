@@ -669,3 +669,6 @@
  [data-pc-theme="groundwork"] .pf .site-footer .foot-links{align-self:stretch;min-width:0}
  [data-pc-theme="groundwork"] .pf .site-footer .foot-social{justify-content:flex-start;margin:2px 0 0 -13px}
 }
+/* More than five links: a wrapping row under the portrait, so every one shows and the face stays clear. */
+[data-pc-theme="groundwork"] .pf .hero-photo .socials.socials-row{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;max-height:none;gap:6px;margin-top:10px}
+[data-pc-theme="groundwork"] .pf .socials-row .social-btn{border:1px solid var(--pc-border)}

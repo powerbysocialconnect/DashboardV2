@@ -1466,7 +1466,7 @@ export function ThemeEditor({
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
                 {activeSection.id === "footer" && (
-                  <EditorSocialLinks storeId={storeId} onSaved={() => setPreviewNonce((n) => n + 1)} />
+                  <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
                 )}
                 <div className="border-t pt-3">
                   <Button
@@ -2078,7 +2078,7 @@ export function ThemeEditor({
                         />
 
                         {section.id === "footer" && (
-                          <EditorSocialLinks storeId={storeId} onSaved={() => setPreviewNonce((n) => n + 1)} />
+                          <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
                         )}
                       </div>
                     </AccordionContent>

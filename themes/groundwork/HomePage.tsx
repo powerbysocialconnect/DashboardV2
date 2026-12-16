@@ -122,9 +122,8 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
           <div className="hero-photo">
             <Photo className="portrait" src={hero.photo} alt={hero.photoAlt} />
             {hero.showSocials !== false && socials.length > 0 ? (
-              <div className="socials">
-                {/* The photo carries the first five; the footer and contact page list them all. */}
-                {socials.slice(0, 5).map((social) => (
+              <div className={socials.length > 5 ? "socials socials-row" : "socials"}>
+                {socials.map((social) => (
                   <SocialAnchor key={social.key} social={social} className="social-btn" />
                 ))}
               </div>

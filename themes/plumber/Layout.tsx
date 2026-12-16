@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { Phone } from "lucide-react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { resolveContent } from "./content";
@@ -10,6 +10,7 @@ import Footer from "./Footer";
 import HomePage from "./HomePage";
 import ServicesPage from "./ServicesPage";
 import ServiceDetailPage from "./ServiceDetailPage";
+import WorkPage from "./WorkPage";
 import { Mark } from "./parts";
 import { ContentProvider, usePlumber, type PageKey } from "./usePlumber";
 import "./theme.css";
@@ -31,15 +32,17 @@ function StickyPhoneCall() {
   );
 }
 
-const APPROVED_PAGES = ["services"] as const;
+const APPROVED_PAGES = ["services", "work"] as const;
 
 function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
   const params = useParams<{ slug?: string }>();
   const search = useSearchParams();
+  const pathname = usePathname() ?? "";
   const { isPreview, isEntry, hasPage } = usePlumber();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const rawAsked = isPreview ? search?.get("pf") : params?.slug;
+  const workRoute = !params?.slug && /\/work\/?$/.test(pathname);
+  const rawAsked = isPreview ? search?.get("pf") : workRoute ? "work" : params?.slug;
   const serviceParam = search?.get("service")?.trim() || (rawAsked === "service-detail" ? "repairs" : "");
   const asked = (rawAsked === "service-detail" ? "services" : rawAsked) as
     | (typeof APPROVED_PAGES)[number]
@@ -58,6 +61,7 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
         {page === "services" ? (
           serviceParam ? <ServiceDetailPage serviceSlug={serviceParam} /> : <ServicesPage />
         ) : null}
+        {page === "work" ? <WorkPage /> : null}
         {page === "other" ? children : null}
       </main>
       <Footer />

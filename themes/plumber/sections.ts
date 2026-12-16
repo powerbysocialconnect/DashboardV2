@@ -7,6 +7,7 @@ export function isPlumberSection(type: string | undefined): boolean {
     case "plumber_service_detail":
     case "plumber_why_us":
     case "plumber_projects":
+    case "plumber_work_page":
     case "plumber_process":
     case "plumber_faq":
     case "plumber_reviews_quote":

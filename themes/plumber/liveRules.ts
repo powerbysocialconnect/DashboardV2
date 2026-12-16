@@ -293,7 +293,66 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
     "items.photoFocalDesktop": { "50% 50%": "50% 50%" },
     "items.photoFocalMobile": { "50% 50%": "50% 50%" },
-    "items.linkUrl": { "": "" },
+    "items.linkUrl": { "/work": "/work" },
+  },
+  work_page: {
+    eyebrow: { projects: "PROJECTS" },
+    heading: { "see the difference": "See the difference" },
+    intro: {
+      "before and after photographs from plumbing and heating projects.":
+        "Before and after photographs from plumbing and heating projects.",
+    },
+    buttonLabel: { "get a quote": "Get a quote" },
+    buttonUrl: { "/contact": "/contact" },
+    beforePhoto: {
+      "/themes/plumber/projects/before-after/bathroom-before.webp":
+        "/themes/plumber/projects/before-after/bathroom-before.webp",
+    },
+    beforeAlt: { "dated tiled bathroom before refit": "Dated tiled bathroom before refit" },
+    beforeLabel: { before: "Before" },
+    afterPhoto: {
+      "/themes/plumber/projects/before-after/bathroom-after.webp":
+        "/themes/plumber/projects/before-after/bathroom-after.webp",
+    },
+    afterAlt: {
+      "refitted bathroom with slate-blue tiles and chrome bath filler":
+        "Refitted bathroom with slate-blue tiles and chrome bath filler",
+    },
+    afterLabel: { after: "After" },
+    compareTitle: { "a full bathroom plumbing refit": "A full bathroom plumbing refit" },
+    compareSubtitle: {
+      "a tired bath and old fittings were replaced, with the original footprint kept.":
+        "A tired bath and old fittings were replaced, with the original footprint kept.",
+    },
+    galleryTitle: { "explore projects": "Explore projects" },
+    allFilterLabel: { all: "All" },
+    "items.title": {
+      "a full bathroom refit": "A full bathroom refit",
+      "a new kitchen mixer": "A new kitchen mixer",
+      "a compact boiler replacement": "A compact boiler replacement",
+      "a radiator for a narrow wall": "A radiator for a narrow wall",
+      "a family bathroom update": "A family bathroom update",
+      "a hard-working utility sink": "A hard-working utility sink",
+    },
+    "items.category": { bathrooms: "Bathrooms", repairs: "Repairs", heating: "Heating" },
+    "items.photo": {
+      "/themes/plumber/projects/gallery/bright-bathroom.webp": "/themes/plumber/projects/gallery/bright-bathroom.webp",
+      "/themes/plumber/projects/gallery/chrome-mixer.webp": "/themes/plumber/projects/gallery/chrome-mixer.webp",
+      "/themes/plumber/projects/gallery/sage-boiler.webp": "/themes/plumber/projects/gallery/sage-boiler.webp",
+      "/themes/plumber/projects/gallery/navy-radiator.webp": "/themes/plumber/projects/gallery/navy-radiator.webp",
+      "/themes/plumber/projects/gallery/family-bath.webp": "/themes/plumber/projects/gallery/family-bath.webp",
+      "/themes/plumber/projects/gallery/steel-utility.webp": "/themes/plumber/projects/gallery/steel-utility.webp",
+    },
+    "items.photoAlt": {
+      "bright refitted bathroom with vanity unit and walk-in shower":
+        "Bright refitted bathroom with vanity unit and walk-in shower",
+      "chrome kitchen mixer tap by a bright window": "Chrome kitchen mixer tap by a bright window",
+      "compact white combi boiler mounted on a sage wall": "Compact white combi boiler mounted on a sage wall",
+      "anthracite column radiator against a navy wall": "Anthracite column radiator against a navy wall",
+      "freestanding bath with floor-mounted chrome mixer": "Freestanding bath with floor-mounted chrome mixer",
+      "stainless steel utility sink set into a white cabinet":
+        "Stainless steel utility sink set into a white cabinet",
+    },
   },
   process: {
     title: { "how we work": "How we work" },

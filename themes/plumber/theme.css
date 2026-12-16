@@ -1905,3 +1905,210 @@
     gap: 20px;
   }
 }
+
+/* =========================================================
+   PROJECTS (WORK) PAGE
+   ========================================================= */
+[data-pc-theme="plumber"] .bp-wp-compare-section {
+  padding-top: 44px;
+  padding-bottom: 36px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bp-soft);
+  user-select: none;
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare-before {
+  position: absolute;
+  inset: 0;
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-wp-badge {
+  position: absolute;
+  top: 16px;
+  z-index: 3;
+  background: var(--bp-ink);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-badge--before {
+  left: 16px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-badge--after {
+  right: 16px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #FFFFFF;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+[data-pc-theme="plumber"] .bp-wp-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(16, 36, 59, 0.22);
+}
+
+[data-pc-theme="plumber"] .bp-wp-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 4;
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare-caption {
+  margin-top: 20px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare-title {
+  font-size: 36px;
+  line-height: 1.02;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-wp-compare-sub {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--bp-muted);
+}
+
+[data-pc-theme="plumber"] .bp-wp-gallery-section {
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-gallery-title {
+  font-size: 36px;
+  line-height: 1.02;
+  color: var(--bp-ink);
+  margin-bottom: 18px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-filter {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--bp-rule);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font-family: var(--bp-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+[data-pc-theme="plumber"] .bp-wp-filter.is-active {
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  border-color: var(--bp-accent);
+}
+
+[data-pc-theme="plumber"] .bp-wp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bp-soft);
+}
+
+[data-pc-theme="plumber"] .bp-wp-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-wp-card-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--bp-accent);
+  color: var(--bp-accent-ink);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+[data-pc-theme="plumber"] .bp-wp-card-title {
+  font-size: 24px;
+  line-height: 1.08;
+  color: var(--bp-ink);
+}
+
+@media (max-width: 959px) {
+  [data-pc-theme="plumber"] .bp-wp-compare-section {
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+
+  [data-pc-theme="plumber"] .bp-wp-compare {
+    aspect-ratio: 4 / 3;
+  }
+
+  [data-pc-theme="plumber"] .bp-wp-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

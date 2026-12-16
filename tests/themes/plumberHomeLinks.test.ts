@@ -51,6 +51,6 @@ describe("Plumber home unlinked badges and project cards", () => {
     const html = renderPlumberHome({ isPreview: true, planName: "Website + Blog" });
     assert.doesNotMatch(html, /href="#"/);
     assert.match(html, /<a class="bp-service-badge" href="/);
-    assert.match(html, /<div class="bp-project-card bp-project-card--static">/);
+    assert.match(html, /<a class="bp-project-card" href="/);
   });
 });

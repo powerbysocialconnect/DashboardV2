@@ -6,26 +6,26 @@ import { ArrowRight, Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { listSocialLinks } from "@/lib/social/links";
+import { listSocialLinks, type SocialPlatform } from "@/lib/social/links";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
-import { SocialIcon } from "./icons";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 
 /** Instagram, Facebook and the rest: only the accounts the website owner has added. */
-export function usePegSocial(): Array<{ platform: string; label: string; href: string }> {
+export function usePegSocial(): Array<{ platform: SocialPlatform; label: string; href: string }> {
   const { store } = useStorefront();
   return listSocialLinks(store?.social_links);
 }
 
-export function SocialRow({ links, className, label }: { links: Array<{ platform: string; label: string; href: string }>; className?: string; label?: string }) {
+export function SocialRow({ links, className, label }: { links: Array<{ platform: SocialPlatform; label: string; href: string }>; className?: string; label?: string }) {
   if (links.length === 0) return null;
   return (
     <ul className={`pg-social ${className ?? ""}`} aria-label={label || undefined}>
       {links.map((l) => (
         <li key={l.platform}>
-          <a href={l.href} target="_blank" rel="noopener noreferrer" className="kit-icon-button" aria-label={l.label}>
-            <SocialIcon platform={l.platform} label={l.label} />
+          <a {...socialLinkProps(l.platform, l.label, l.href)} className="kit-icon-button">
+            <SocialIcon platform={l.platform} />
           </a>
         </li>
       ))}

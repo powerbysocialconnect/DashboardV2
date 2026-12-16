@@ -9,8 +9,8 @@ import { usePlumber } from "./usePlumber";
 function InstagramIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

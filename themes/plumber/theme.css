@@ -416,7 +416,7 @@
 [data-pc-theme="plumber"] .bp-trust {
   background: var(--bp-soft);
   border-bottom: 1px solid var(--bp-rule);
-  padding: 20px 0;
+  padding: 32px 0;
 }
 
 [data-pc-theme="plumber"] .bp-trust-grid {
@@ -431,7 +431,7 @@
 [data-pc-theme="plumber"] .bp-trust-item {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
 }
 
 [data-pc-theme="plumber"] .bp-trust-icon {
@@ -443,17 +443,17 @@
 
 [data-pc-theme="plumber"] .bp-trust-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 18px;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-trust-sub {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.35;
-  color: var(--bp-muted);
+  color: var(--bp-ink);
 }
 
 /* Shared Sections */
@@ -481,31 +481,32 @@
 [data-pc-theme="plumber"] .bp-section-intro {
   font-size: 18px;
   line-height: 1.5;
-  color: var(--bp-muted);
+  color: var(--bp-ink);
   margin: 0 0 28px;
 }
 
 /* Services Section */
 [data-pc-theme="plumber"] .bp-services-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 56px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: clamp(40px, 6vw, 86px);
+  align-items: start;
 }
 
 [data-pc-theme="plumber"] .bp-services-media {
   border-radius: 22px;
-  border: 4px solid var(--bp-accent);
+  border: 8px solid var(--bp-accent);
   overflow: hidden;
   background: var(--bp-soft);
 }
 
 [data-pc-theme="plumber"] .bp-services-photo {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 7 / 5;
   object-fit: cover;
   object-position: var(--bp-focal-desktop, 50% 50%);
   display: block;
+  border-radius: 14px;
 }
 
 [data-pc-theme="plumber"] .bp-service-badges {
@@ -526,8 +527,8 @@
 }
 
 [data-pc-theme="plumber"] .bp-service-circle {
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   border-radius: 999px;
   background: var(--bp-accent);
   color: var(--bp-ink);
@@ -542,17 +543,17 @@
 }
 
 [data-pc-theme="plumber"] .bp-service-label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 400;
   line-height: 1.3;
 }
 
 /* Why Choose Us */
 [data-pc-theme="plumber"] .bp-why-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 56px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+  gap: clamp(40px, 5.5vw, 80px);
+  align-items: start;
 }
 
 [data-pc-theme="plumber"] .bp-why-actions {
@@ -583,7 +584,7 @@
 
 [data-pc-theme="plumber"] .bp-why-photo {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 5 / 3;
   object-fit: cover;
   object-position: var(--bp-focal-desktop, 50% 50%);
   display: block;
@@ -593,8 +594,8 @@
   position: absolute;
   left: 16px;
   bottom: 16px;
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   border-radius: 999px;
   background: var(--bp-accent);
   color: var(--bp-ink);
@@ -609,8 +610,8 @@
 [data-pc-theme="plumber"] .bp-projects-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 24px;
+  gap: 20px;
+  margin-top: 34px;
 }
 
 [data-pc-theme="plumber"] .bp-project-card {
@@ -620,7 +621,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-project-media {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 17 / 10;
   border-radius: 16px;
   overflow: hidden;
   background: var(--bp-soft);
@@ -648,7 +649,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-project-title {
-  font-size: 24px;
+  font-size: clamp(26px, 2.25vw, 32px);
   line-height: 1.05;
 }
 
@@ -669,6 +670,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 32px;
+  margin-top: 36px;
 }
 
 [data-pc-theme="plumber"] .bp-step-item {
@@ -678,37 +680,38 @@
 }
 
 [data-pc-theme="plumber"] .bp-step-num {
-  width: 30px;
-  height: 30px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   background: var(--bp-accent);
   color: var(--bp-ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 400;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 [data-pc-theme="plumber"] .bp-step-title {
-  font-size: 26px;
+  font-size: clamp(26px, 2.1vw, 30px);
   line-height: 1.05;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
+  margin-top: 5px;
 }
 
 [data-pc-theme="plumber"] .bp-step-desc {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--bp-muted);
+  color: var(--bp-ink);
 }
 
 /* FAQ */
 [data-pc-theme="plumber"] .bp-faq-list {
-  max-width: 860px;
-  margin-top: 24px;
+  max-width: 900px;
+  margin-top: 42px;
   border-top: 1px solid var(--bp-rule);
 }
 
@@ -727,35 +730,35 @@
   border: 0;
   color: var(--bp-ink);
   font-family: var(--bp-body);
-  font-size: 17px;
-  font-weight: 500;
+  font-size: 20px;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
 }
 
 [data-pc-theme="plumber"] .bp-faq-icon {
-  color: var(--bp-muted);
+  color: var(--bp-ink);
   flex-shrink: 0;
   display: inline-flex;
 }
 
 [data-pc-theme="plumber"] .bp-faq-answer {
-  padding: 0 32px 20px 0;
+  padding: 0 32px 24px 0;
 }
 
 [data-pc-theme="plumber"] .bp-faq-answer p {
   margin: 0;
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.55;
-  color: var(--bp-muted);
+  color: var(--bp-ink);
 }
 
 /* Latest Posts */
 [data-pc-theme="plumber"] .bp-posts-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 24px;
+  gap: 20px;
+  margin-top: 34px;
 }
 
 [data-pc-theme="plumber"] .bp-post-card {
@@ -765,7 +768,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-post-media {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 20 / 9;
   border-radius: 16px;
   overflow: hidden;
   background: var(--bp-soft);
@@ -785,12 +788,13 @@
 }
 
 [data-pc-theme="plumber"] .bp-post-meta {
-  color: var(--bp-muted);
+  color: var(--bp-ink);
   margin-bottom: 6px;
+  font-size: 12px;
 }
 
 [data-pc-theme="plumber"] .bp-card-title {
-  font-size: 25px;
+  font-size: clamp(25px, 2.1vw, 30px);
   line-height: 1.06;
 }
 
@@ -823,7 +827,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-rq-heading {
-  font-size: clamp(39px, 4vw, 54px);
+  font-size: clamp(44px, 4.3vw, 62px);
   margin-bottom: 12px;
 }
 
@@ -842,8 +846,8 @@
 }
 
 [data-pc-theme="plumber"] .bp-rq-rating-text {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 400;
 }
 
 [data-pc-theme="plumber"] .bp-rq-cards {
@@ -860,13 +864,13 @@
 
 [data-pc-theme="plumber"] .bp-review-quote {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-review-meta {
-  color: var(--bp-muted);
+  color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-quote-card {
@@ -876,15 +880,15 @@
 }
 
 [data-pc-theme="plumber"] .bp-quote-title {
-  font-size: 36px;
+  font-size: 44px;
   line-height: 1;
   margin-bottom: 8px;
 }
 
 [data-pc-theme="plumber"] .bp-quote-intro {
   margin: 0 0 22px;
-  font-size: 14px;
-  color: var(--bp-muted);
+  font-size: 16px;
+  color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-hp {
@@ -908,7 +912,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-field-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--bp-ink);
 }
@@ -943,8 +947,8 @@
 
 [data-pc-theme="plumber"] .bp-quote-urgent {
   margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--bp-muted);
+  font-size: 13px;
+  color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-quote-sent {
@@ -975,24 +979,24 @@
 
 [data-pc-theme="plumber"] .bp-footer-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 40px;
-  padding-bottom: 40px;
+  padding-bottom: 64px;
 }
 
 [data-pc-theme="plumber"] .bp-footer-name {
-  font-size: 32px;
+  font-size: clamp(36px, 3.35vw, 48px);
   line-height: 1;
   color: #FFFFFF;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 [data-pc-theme="plumber"] .bp-footer-sub {
   margin: 0;
-  max-width: 280px;
-  font-size: 14px;
+  max-width: 310px;
+  font-size: 16px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 [data-pc-theme="plumber"] .bp-footer-contact {
@@ -1002,7 +1006,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-footer-label {
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.72);
   margin-bottom: 6px;
 }
 
@@ -1010,8 +1014,9 @@
   margin: 0;
   color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 [data-pc-theme="plumber"] a.bp-footer-text:hover {
@@ -1026,15 +1031,18 @@
 }
 
 [data-pc-theme="plumber"] .bp-footer-nav {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 32px;
+  flex: 1;
+  columns: 2;
+  column-gap: 32px;
 }
 
 [data-pc-theme="plumber"] .bp-footer-link {
   color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 15px;
+  display: block;
+  padding: 0 0 16px;
+  break-inside: avoid;
 }
 
 [data-pc-theme="plumber"] .bp-footer-link:hover {
@@ -1046,16 +1054,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
+  margin: -11px -12px 0 0;
 }
 
 [data-pc-theme="plumber"] .bp-footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
   padding-top: 20px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Services Page */
@@ -1094,8 +1103,8 @@
 }
 
 [data-pc-theme="plumber"] .bp-sp-hero-circle {
-  width: 96px;
-  height: 96px;
+  width: 124px;
+  height: 124px;
   border-radius: 999px;
   background: #FFFFFF;
   color: var(--bp-ink);
@@ -1135,12 +1144,14 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  padding: 6px;
 }
 
 [data-pc-theme="plumber"] .bp-sp-card-media {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 4;
   background: var(--bp-soft);
   overflow: hidden;
+  border-radius: 14px;
 }
 
 [data-pc-theme="plumber"] .bp-sp-card-photo {
@@ -1153,7 +1164,7 @@
 
 [data-pc-theme="plumber"] .bp-sp-card-body {
   position: relative;
-  padding: 28px 24px 24px;
+  padding: 32px 18px 18px;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -1161,10 +1172,10 @@
 
 [data-pc-theme="plumber"] .bp-sp-card-badge {
   position: absolute;
-  top: -20px;
-  left: 24px;
-  width: 40px;
-  height: 40px;
+  top: -24px;
+  left: 14px;
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
   background: var(--bp-accent);
   color: var(--bp-ink);
@@ -1175,7 +1186,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-sp-card-title {
-  font-size: 32px;
+  font-size: 44px;
   line-height: 1.05;
   margin-bottom: 12px;
 }
@@ -1187,8 +1198,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 14px;
-  color: var(--bp-muted);
+  font-size: 16px;
+  color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-sp-card-list li {
@@ -1211,7 +1222,7 @@
   background: var(--bp-ink);
   color: #FFFFFF;
   border-radius: 20px;
-  padding: 24px 32px;
+  padding: 30px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1219,9 +1230,63 @@
 }
 
 [data-pc-theme="plumber"] .bp-sp-strip-title {
-  font-size: 34px;
+  font-size: 40px;
   line-height: 1.05;
   color: #FFFFFF;
+}
+
+[data-pc-theme="plumber"] .bp-section--rule {
+  position: relative;
+  margin-top: 52px;
+  padding-top: 56px;
+}
+
+[data-pc-theme="plumber"] .bp-section--rule::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--bp-px);
+  right: var(--bp-px);
+  max-width: calc(1440px - 2 * var(--bp-px));
+  margin: 0 auto;
+  height: 1px;
+  background: var(--bp-rule);
+}
+
+[data-pc-theme="plumber"] .bp-why-copy .bp-section-intro {
+  max-width: 570px;
+  font-size: 20px;
+}
+
+[data-pc-theme="plumber"] .bp-services-copy {
+  padding-top: clamp(0px, 2.6vw, 38px);
+}
+
+[data-pc-theme="plumber"] .bp-faq-trigger[aria-expanded="true"] {
+  padding-bottom: 8px;
+}
+
+[data-pc-theme="plumber"] .bp-select-wrap {
+  position: relative;
+  display: block;
+}
+
+[data-pc-theme="plumber"] .bp-select-wrap .bp-select {
+  appearance: none;
+  padding-right: 36px;
+}
+
+[data-pc-theme="plumber"] .bp-select-wrap svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+[data-pc-theme="plumber"] .bp-input::placeholder {
+  color: var(--bp-muted);
+  opacity: 1;
 }
 
 /* Sticky Phone Call Bar */
@@ -1315,12 +1380,12 @@
   }
 
   [data-pc-theme="plumber"] .bp-h2 {
-    font-size: 39px;
+    font-size: clamp(37px, 11vw, 43px);
     margin-bottom: 12px;
   }
 
   [data-pc-theme="plumber"] .bp-section-intro {
-    font-size: 15px;
+    font-size: 17px;
     margin-bottom: 20px;
   }
 
@@ -1353,12 +1418,13 @@
 
   [data-pc-theme="plumber"] .bp-why-photo {
     object-position: var(--bp-focal-mobile, 50% 50%);
+    aspect-ratio: 7 / 5;
   }
 
   [data-pc-theme="plumber"] .bp-projects-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
-    margin-top: 16px;
+    gap: 36px;
+    margin-top: 28px;
   }
 
   [data-pc-theme="plumber"] .bp-project-photo {
@@ -1366,40 +1432,41 @@
   }
 
   [data-pc-theme="plumber"] .bp-project-title {
-    font-size: 22px;
+    font-size: 26px;
   }
 
   [data-pc-theme="plumber"] .bp-steps-grid {
     grid-template-columns: 1fr;
-    gap: 22px;
-    margin-top: 18px;
+    gap: 28px;
+    margin-top: 28px;
   }
 
   [data-pc-theme="plumber"] .bp-step-title {
-    font-size: 23px;
+    font-size: 26px;
+    margin-bottom: 10px;
   }
 
   [data-pc-theme="plumber"] .bp-step-desc {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   [data-pc-theme="plumber"] .bp-faq-list {
-    margin-top: 16px;
+    margin-top: 24px;
   }
 
   [data-pc-theme="plumber"] .bp-faq-trigger {
     padding: 16px 0;
-    font-size: 15px;
+    font-size: 17px;
   }
 
   [data-pc-theme="plumber"] .bp-faq-answer p {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   [data-pc-theme="plumber"] .bp-posts-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
-    margin-top: 16px;
+    gap: 24px;
+    margin-top: 28px;
   }
 
   [data-pc-theme="plumber"] .bp-post-card {
@@ -1416,12 +1483,12 @@
   }
 
   [data-pc-theme="plumber"] .bp-post-meta {
-    font-size: 10px;
+    font-size: 11px;
     margin-bottom: 4px;
   }
 
   [data-pc-theme="plumber"] .bp-card-title {
-    font-size: 21px;
+    font-size: 24px;
   }
 
   [data-pc-theme="plumber"] .bp-rq-band {
@@ -1440,7 +1507,7 @@
   }
 
   [data-pc-theme="plumber"] .bp-quote-title {
-    font-size: 30px;
+    font-size: 36px;
   }
 
   [data-pc-theme="plumber"] .bp-quote-fields {
@@ -1455,11 +1522,11 @@
   [data-pc-theme="plumber"] .bp-footer-top {
     grid-template-columns: 1fr;
     gap: 28px;
-    padding-bottom: 28px;
+    padding-bottom: 36px;
   }
 
   [data-pc-theme="plumber"] .bp-footer-nav {
-    gap: 10px 28px;
+    column-gap: 28px;
   }
 
   [data-pc-theme="plumber"] .bp-sp-hero {
@@ -1496,6 +1563,10 @@
     gap: 20px;
   }
 
+  [data-pc-theme="plumber"] .bp-sp-card-media {
+    aspect-ratio: 16 / 9;
+  }
+
   [data-pc-theme="plumber"] .bp-sp-card-photo {
     object-position: var(--bp-focal-mobile, 50% 50%);
   }
@@ -1507,7 +1578,7 @@
   }
 
   [data-pc-theme="plumber"] .bp-sp-strip-title {
-    font-size: 28px;
+    font-size: 32px;
   }
 
   [data-pc-theme="plumber"] .bp-sticky-call {
@@ -1535,5 +1606,102 @@
     text-decoration: none;
     font-weight: 600;
     font-size: 15px;
+  }
+
+  [data-pc-theme="plumber"] .bp-trust-item {
+    gap: 10px;
+  }
+
+  [data-pc-theme="plumber"] .bp-section--rule {
+    margin-top: 40px;
+    padding-top: 36px;
+  }
+
+  [data-pc-theme="plumber"] .bp-services-media {
+    border-width: 6px;
+  }
+
+  [data-pc-theme="plumber"] .bp-why-copy .bp-section-intro {
+    font-size: 17px;
+  }
+
+  [data-pc-theme="plumber"] .bp-step-num {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  [data-pc-theme="plumber"] .bp-rq-heading {
+    font-size: 44px;
+  }
+
+  [data-pc-theme="plumber"] .bp-rq-rating-text {
+    font-size: 16px;
+  }
+
+  [data-pc-theme="plumber"] .bp-footer-name {
+    font-size: 34px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sp-card-title {
+    font-size: 36px;
+  }
+
+  [data-pc-theme="plumber"] .bp-h2--accent-chevron {
+    gap: 6px;
+  }
+
+  [data-pc-theme="plumber"] .bp-accent-chevron {
+    width: 28px;
+    height: 28px;
+  }
+
+  [data-pc-theme="plumber"] .bp-services-copy {
+    padding-top: 0;
+  }
+
+  [data-pc-theme="plumber"] .bp-faq-trigger[aria-expanded="true"] {
+    padding-bottom: 6px;
+  }
+
+  [data-pc-theme="plumber"] .bp-quote-intro {
+    font-size: 15px;
+    text-wrap: balance;
+  }
+}
+
+/* Tablets: side by side, so photos and fields do not stretch the full width */
+@media (min-width: 640px) and (max-width: 959px) {
+  [data-pc-theme="plumber"] .bp-sp-cards-grid,
+  [data-pc-theme="plumber"] .bp-quote-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-pc-theme="plumber"] .bp-projects-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 16px;
+  }
+
+  [data-pc-theme="plumber"] .bp-project-title {
+    font-size: 22px;
+  }
+
+  [data-pc-theme="plumber"] .bp-services-photo,
+  [data-pc-theme="plumber"] .bp-why-photo {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+/* Small phones: keep the four service names apart */
+@media (max-width: 359px) {
+  [data-pc-theme="plumber"] .bp-service-badges {
+    gap: 6px;
+    margin-left: -6px;
+    margin-right: -6px;
+  }
+
+  [data-pc-theme="plumber"] .bp-service-label {
+    font-size: 12px;
+    letter-spacing: -0.01em;
   }
 }

@@ -78,7 +78,7 @@ export default function PlumberServicesPage() {
                 />
               ) : (
                 <span className="bp-sp-hero-circle" aria-hidden="true">
-                  <Wrench size={34} />
+                  <Wrench size={46} />
                 </span>
               )}
             </div>
@@ -121,7 +121,7 @@ export default function PlumberServicesPage() {
 
                     <div className="bp-sp-card-body">
                       <span className="bp-sp-card-badge" aria-hidden="true">
-                        <Icon size={20} />
+                        <Icon size={22} />
                       </span>
                       <h2 className="bp-display bp-sp-card-title">{String(item.title)}</h2>
                       {features.length > 0 ? (

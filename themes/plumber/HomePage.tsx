@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronRight,
   Clock3,
   Droplets,
@@ -82,7 +83,7 @@ function HeroSection() {
   );
 }
 
-const TRUST_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
+const TRUST_ICONS: Record<string, React.ComponentType<{ size?: number; fill?: string; className?: string; "aria-hidden"?: boolean }>> = {
   "shield-check": ShieldCheck,
   star: Star,
   "clock-3": Clock3,
@@ -111,7 +112,7 @@ function TrustSection() {
               return (
                 <li key={idx} className="bp-trust-item">
                   <span className="bp-trust-icon" aria-hidden="true">
-                    <Icon size={18} />
+                    <Icon size={20} fill={item.icon === "star" ? "currentColor" : "none"} />
                   </span>
                   <div className="bp-trust-copy">
                     {item.title ? <p className="bp-trust-title">{String(item.title)}</p> : null}
@@ -168,7 +169,7 @@ function ServicesSection() {
           <div className="bp-services-copy">
             {s.title ? (
               <h2 className="bp-display bp-h2 bp-h2--accent-chevron">
-                <ChevronRight size={24} strokeWidth={3} className="bp-accent-chevron" aria-hidden />
+                <ChevronRight size={34} strokeWidth={3} className="bp-accent-chevron" aria-hidden />
                 <span>{String(s.title)}</span>
               </h2>
             ) : null}
@@ -182,7 +183,7 @@ function ServicesSection() {
                   return (
                     <Link key={idx} href={href || "#"} className="bp-service-badge">
                       <span className="bp-service-circle" aria-hidden="true">
-                        <Icon size={24} />
+                        <Icon size={28} />
                       </span>
                       <span className="bp-service-label">{String(item.title)}</span>
                     </Link>
@@ -213,7 +214,7 @@ function WhyUsSection() {
 
   return (
     <Mark id="why_us">
-      <section className="bp-section">
+      <section className="bp-section bp-section--rule">
         <div className="bp-wrap bp-why-grid">
           <div className="bp-why-copy">
             {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
@@ -335,7 +336,7 @@ export function ProcessSection() {
 
   return (
     <Mark id="process">
-      <section className="bp-section">
+      <section className="bp-section bp-section--rule">
         <div className="bp-wrap">
           {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
           <ol className="bp-steps-grid">
@@ -489,7 +490,7 @@ export function ReviewsQuoteSection() {
                 <div className="bp-rq-rating">
                   <span className="bp-rq-stars" aria-hidden="true">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
+                      <Star key={i} size={18} fill="currentColor" strokeWidth={1.5} />
                     ))}
                   </span>
                   <span className="bp-rq-rating-text">{String(s.ratingSummary)}</span>
@@ -574,18 +575,21 @@ export function ReviewsQuoteSection() {
                   </label>
                   <label className="bp-field">
                     <span className="bp-field-label">{String(s.jobTypeLabel || "Job type")}</span>
-                    <select
-                      className="bp-input bp-select"
-                      value={values.jobType}
-                      onChange={setField("jobType")}
-                    >
-                      <option value="">{String(s.jobTypePlaceholder || "Choose a service")}</option>
-                      {jobOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="bp-select-wrap">
+                      <select
+                        className="bp-input bp-select"
+                        value={values.jobType}
+                        onChange={setField("jobType")}
+                      >
+                        <option value="">{String(s.jobTypePlaceholder || "Choose a service")}</option>
+                        {jobOptions.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={16} aria-hidden />
+                    </span>
                   </label>
                 </div>
 

@@ -187,6 +187,8 @@ function RepeaterField({
       updated[index] = applyCategoryPickToTile(current, key, val, {
         sampleItem: defaultItems[index] ?? defaultItems[0] ?? null,
         sampleItems: defaultItems,
+        existingItems: items,
+        itemIndex: index,
         prevCategory,
         nextCategory,
       });

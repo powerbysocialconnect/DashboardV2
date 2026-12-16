@@ -624,6 +624,8 @@ export function applyCategoryPickToTile(
   opts: {
     sampleItem?: Record<string, unknown> | null;
     sampleItems?: Record<string, unknown>[];
+    existingItems?: Record<string, unknown>[];
+    itemIndex?: number;
     prevCategory?: PickerCategory | null;
     nextCategory?: PickerCategory | null;
   } = {}
@@ -635,7 +637,28 @@ export function applyCategoryPickToTile(
       : opts.sampleItem
         ? [opts.sampleItem]
         : [];
-  const restoreSample = opts.sampleItem ?? allSamples[0] ?? null;
+  const pickRestoreSample = (): Record<string, unknown> | null => {
+    const candidates: Record<string, unknown>[] = [];
+    if (opts.sampleItem) candidates.push(opts.sampleItem);
+    for (const s of allSamples) {
+      if (!candidates.includes(s)) candidates.push(s);
+    }
+    if (candidates.length === 0) return null;
+    const siblings = (opts.existingItems ?? []).filter((_, idx) => idx !== opts.itemIndex);
+    if (siblings.length === 0) return candidates[0];
+    const sampleSignature = (rec: Record<string, unknown>): string => {
+      const titles = TILE_TITLE_OVERRIDE_KEYS.map((k) => cleanStr(rec[k]).toLowerCase()).filter(Boolean);
+      const images = TILE_IMAGE_OVERRIDE_KEYS.map((k) => cleanStr(rec[k]).toLowerCase()).filter(Boolean);
+      return `${titles.join("|")}::${images.join("|")}`;
+    };
+    const usedSignatures = new Set(siblings.map(sampleSignature).filter((sig) => sig !== "::"));
+    const unused = candidates.find((c) => {
+      const sig = sampleSignature(c);
+      return sig !== "::" && !usedSignatures.has(sig);
+    });
+    return unused ?? candidates[0];
+  };
+  const restoreSample = pickRestoreSample();
   const prevCat = opts.prevCategory ?? null;
   const nextCat = opts.nextCategory ?? null;
 

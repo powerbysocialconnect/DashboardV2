@@ -848,6 +848,18 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
       url: "/collections/outerwear",
       label: "Outerwear",
     });
+
+    // Clearing the reordered tile restores an unused sample ("Hydrate") instead of duplicating tile 1 ("Brighten")
+    const reorderedClear = applyCategoryPickToTile(reorderedPick, "categoryId", "", {
+      sampleItem: sample,
+      sampleItems: [sample, sampleTwo],
+      existingItems: [reorderedPick, sample],
+      itemIndex: 0,
+      prevCategory: CAT_ACTIVE,
+    });
+    assert.equal(reorderedClear.title, "Hydrate");
+    assert.equal(reorderedClear.image, "/images/sample-hydrate.jpg");
+    assert.equal(reorderedClear.url, "/#hydrate");
   });
 
   it("northform featured_products-editorial honours hideSoldOut using isProductSoldOut", () => {

@@ -10,7 +10,6 @@ const IMG = "/themes/repvale";
 const base = createShopKitTheme({
   code: "repvale",
   name: "REPVALE",
-  draft: true,
   tokens: {
     background: "#ffffff",
     surface: "#eeeeee",
@@ -62,6 +61,16 @@ const base = createShopKitTheme({
 
 const text = (key: string, label: string, defaultValue: string): ThemeFieldDefinition => ({ key, label, type: "text", defaultValue });
 const link = (key: string, label: string, defaultValue: string): ThemeFieldDefinition => ({ key, label, type: "url", defaultValue });
+
+/**
+ * Generic sample content (tile names, sizes, care, photo descriptions): a live website
+ * shows it too, so the owner has something to edit. Only claims and campaign words are
+ * held back (isDemo).
+ */
+const shown = ({ isDemo: _demo, liveValue: _live, ...field }: ThemeFieldDefinition): ThemeFieldDefinition => ({
+  ...field,
+  isSample: true,
+});
 
 /** Fields a section has on top of the kit's. */
 const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
@@ -128,8 +137,8 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
 
 /** The size window: lines above and below the sample table. */
 const SIZE_GUIDE_FIELDS: ThemeFieldDefinition[] = [
-  { key: "intro", label: "Line above the table", type: "text", defaultValue: "Body measurements in centimetres", isDemo: true, isSample: true },
-  { key: "note", label: "Line under the table", type: "text", defaultValue: "Measure around the fullest part of your bust.", isDemo: true, isSample: true },
+  shown(text("intro", "Line above the table", "Body measurements in centimetres")),
+  shown(text("note", "Line under the table", "Measure around the fullest part of your bust.")),
 ];
 
 /** Sample headings: a live website shows the plain words until the owner changes them. */
@@ -162,11 +171,11 @@ function heroPanels(field: ThemeFieldDefinition): ThemeFieldDefinition {
     mobileFocus: i === 1 ? "right center" : "center",
   }));
   return {
-    ...field,
+    ...shown(field),
     defaultValue: rows,
-    // A live website keeps the sample photos (like the editorial pair): only sample words go.
+    // A live website keeps the sample photos and their descriptions.
     itemFields: [
-      ...(field.itemFields ?? []).filter((f) => HERO_PANEL_KEYS.includes(f.key)).map((f) => (f.key === "imageAlt" ? sample(f) : f)),
+      ...(field.itemFields ?? []).filter((f) => HERO_PANEL_KEYS.includes(f.key)),
       focus("focus", "Keep in view on a computer"),
       focus("mobileFocus", "Keep in view on a phone"),
     ],
@@ -181,11 +190,10 @@ const TILE_FOCUS = ["center 35%", "center 35%", "center 45%", "center 30%"];
 
 function categoryTiles(field: ThemeFieldDefinition): ThemeFieldDefinition {
   return {
-    ...field,
+    ...shown(field),
     defaultValue: (field.defaultValue as Record<string, string>[]).map((row, i) => ({ ...row, focus: TILE_FOCUS[i] ?? "center" })),
-    // A live website keeps the sample photos, with neutral words on them.
     itemFields: [
-      ...(field.itemFields ?? []).map((f) => (f.key === "title" ? sample(f, "Shop all") : f.key === "imageAlt" ? sample(f) : f)),
+      ...(field.itemFields ?? []),
       { key: "focus", label: "Keep in view", type: "select", defaultValue: "center", options: [...FOCUS, ...TILE_FOCUS_OPTIONS] },
     ],
   };
@@ -243,9 +251,9 @@ const editorialPair: ThemeSectionDefinition = {
       maxItems: 4,
       itemFields: [
         image("image", "Full-length photo"),
-        sample(text("imageAlt", "Full-length photo description (for screen readers)", "")),
+        shown(text("imageAlt", "Full-length photo description (for screen readers)", "")),
         image("largeImage", "Large photo"),
-        sample(text("largeImageAlt", "Large photo description (for screen readers)", "")),
+        shown(text("largeImageAlt", "Large photo description (for screen readers)", "")),
         sample(text("linkLabel", "Link label", ""), "Shop all"),
         link("link", "Link", ""),
         sample({ key: "caption", label: "Caption (a new line starts a new row)", type: "textarea", defaultValue: "" }),
@@ -283,6 +291,10 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         if (section.id === "split_hero" && f.key === "panels") return heroPanels(f);
         if (section.id === "collection_grid" && f.key === "tiles") return categoryTiles(f);
         if (section.id === "collection_grid" && f.key === "columns") return { ...f, defaultValue: "2" };
+        // The sample announcement is a campaign line: a live website shows a plain one.
+        if (section.id === "announcement_bar" && f.key === "text") return { ...f, liveValue: "Explore the collection" };
+        if ((section.type === "size_guide" && (f.key === "rows" || f.key === "fitNotes")) || (section.type === "product_specs" && f.key === "rows"))
+          return shown(f);
         if (section.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };
         if (section.type === "product_page" && f.key === "deliveryLines")
           return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }, { text: "Returns are accepted within 30 days, unworn and with tags." }] };
@@ -487,7 +499,7 @@ const contactWords: ThemeSectionDefinition = {
   ],
 };
 
-export const theme: ThemeDefinition = {
+const kit: ThemeDefinition = {
   ...base,
   typography: "display",
   // The editorial pair sits between the product row and the category tiles, the posts after them.
@@ -504,5 +516,12 @@ export const theme: ThemeDefinition = {
     contactWords,
   ],
 };
+
+/** The product page's own defaults, so its wording is the same before and after the settings are read. */
+const productPageDefaults = Object.fromEntries(
+  kit.editableSections!.filter((s) => s.type === "product_page").flatMap((s) => s.fields.map((f) => [f.key, f.defaultValue]))
+);
+
+export const theme: ThemeDefinition = { ...kit, productPage: productPageDefaults as ThemeDefinition["productPage"] };
 export const repvaleTheme = theme;
 export default theme;

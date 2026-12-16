@@ -79,7 +79,7 @@ export interface ThemeFieldDefinition {
   visibleWhen?: FieldVisibilityCondition;
   /** Restrict which editor page tabs show this field (e.g., ["home"] for Home-only fields in a shared section). */
   pages?: EditorPageType[];
-  /** Marks default sample content so UI can show "Sample: replace with your own" */
+  /** Marks default sample content so UI can show "Sample: replace with your own". Without isDemo, a live website shows it too. */
   isSample?: boolean;
   /** Demo words: a live website never shows the untouched default (see ./demoFields). */
   isDemo?: boolean;

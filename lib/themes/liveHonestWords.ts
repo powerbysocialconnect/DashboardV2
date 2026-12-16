@@ -28,7 +28,7 @@ import {
 } from "./sampleClaims";
 
 import { PORTFOLIO_LIVE_RULES } from "@/themes/groundwork/liveRules";
-import { applyDemoFields, auditDemoFields, holdsDemoWords, usesDemoFields } from "./demoFields";
+import { applyDemoFields, auditDemoFields, demoReplacement, holdsDemoWords, usesDemoFields } from "./demoFields";
 
 export * from "./sampleClaims";
 
@@ -981,8 +981,10 @@ export function getLiveSampleFieldState(
   if (!isClaim && sectionContext && isFieldConfirmed(sectionContext, fieldKey)) {
     return { kind: "confirmed", text: CONFIRMED_HINT };
   }
+  // A claim line with plain words to fall back on is not hidden: say what shows instead.
+  const plain = demoReplacement(getThemeByCode(normalizeThemeCode(themeCode)), sectionType, sectionId, fieldKey, currentValue);
   return isClaim
-    ? { kind: "sample", text: CLAIM_HINT, canConfirm: false }
+    ? { kind: "sample", text: plain ? `Sample words. Until you write your own, your live store shows "${plain}".` : CLAIM_HINT, canConfirm: false }
     : { kind: "sample", text: base, canConfirm: true };
 }
 

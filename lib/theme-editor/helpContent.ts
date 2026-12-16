@@ -66,6 +66,19 @@ export type ThemeEditorHelpKey =
   | "section.collection_promo"
   | "section.image_text"
   | "section.campaign_banner"
+  | "section.split_hero"
+  | "section.product_slider"
+  | "section.editorial_pair"
+  | "section.collection_grid"
+  | "section.product_page"
+  | "section.size_guide"
+  | "section.product_specs"
+  | "section.cart_words"
+  | "section.product_cards"
+  | "section.collection_page"
+  | "section.journal_page"
+  | "section.story_page"
+  | "section.contact_words"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -79,6 +92,58 @@ const productRowHelp: ThemeEditorHelpContent = {
 };
 
 export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpContent> = {
+  "section.split_hero": {
+    title: "Two main pictures",
+    text: "The two large pictures and the message at the top of your home page. Use clear photos and describe each one for people using screen readers.",
+  },
+  "section.product_slider": {
+    title: "Sliding row of products",
+    text: "A row of products shoppers can swipe through. Show your newest ones or pick them yourself.",
+  },
+  "section.editorial_pair": {
+    title: "Two large photos",
+    text: "A pair of photos with a short caption and link. Link each one to what it shows.",
+  },
+  "section.collection_grid": {
+    title: "Category pictures",
+    text: "Pictures that lead shoppers to your categories. Check that each link opens the right one.",
+  },
+  "section.product_page": {
+    title: "Product page",
+    text: "The words and layout around each product. Only write delivery and returns lines that are true for your store.",
+  },
+  "section.size_guide": {
+    title: "Size guide",
+    text: "The size table and fit notes on product pages. Replace the sample measurements with your own.",
+  },
+  "section.product_specs": {
+    title: "Product facts",
+    text: "Short facts such as fabric and care. Check that they are true for what you sell.",
+  },
+  "section.cart_words": {
+    title: "Shopping bag words",
+    text: "The words shoppers read in the side bag and at the checkout button.",
+  },
+  "section.product_cards": {
+    title: "Product cards",
+    text: "Badges, quick add words and colour dots on product pictures.",
+  },
+  "section.collection_page": {
+    title: "Collection page",
+    text: "The heading, filters and sorting words on your collection and search pages.",
+  },
+  "section.journal_page": {
+    title: "Journal page",
+    text: "The heading of your blog and what shows on each post.",
+  },
+  "section.story_page": {
+    title: "Story pages",
+    text: "The small line above the heading on pages such as your story.",
+  },
+  "section.contact_words": {
+    title: "Contact form",
+    text: "The labels and messages of the contact form on your pages.",
+  },
   "section.shelf_new": productRowHelp,
   "section.shelf_serums": productRowHelp,
   "section.shelf_hair": productRowHelp,

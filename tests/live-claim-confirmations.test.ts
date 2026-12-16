@@ -157,9 +157,14 @@ test("All 9 themes: a claim field can never go live through a saved confirmation
         id: f.sectionId,
         type: f.sectionType,
       });
+      // REPVALE's sample announcement has plain words to fall back on, so its hint names them.
+      const expected =
+        theme.code === "repvale" && f.sectionType === "announcement_bar" && f.fieldKey === "text"
+          ? 'Sample words. Until you write your own, your live store shows "Explore the collection".'
+          : CLAIM_HINT;
       assert.deepEqual(
         state,
-        { kind: "sample", text: CLAIM_HINT, canConfirm: false },
+        { kind: "sample", text: expected, canConfirm: false },
         `${theme.code}.${f.sectionId}.${f.fieldKey} should be a claim with no button`
       );
     }

@@ -98,6 +98,20 @@ export function holdsDemoWords(
   return Boolean(field) && liveValueOf(field as ThemeFieldDefinition, value) !== value;
 }
 
+/** The plain words a live website shows in place of an untouched sample line; "" when the line is hidden. */
+export function demoReplacement(
+  theme: ThemeDefinition | null | undefined,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string,
+  value: unknown
+): string {
+  const field = fieldsFor(theme, sectionType, sectionId).find((f) => f.key === fieldKey);
+  if (!field || field.type === "repeater") return "";
+  const live = liveValueOf(field, value);
+  return live !== value ? String(live) : "";
+}
+
 /** Every text default is either marked isDemo or is a plain interface word. */
 export function auditDemoFields(theme: ThemeDefinition, alsoNeutral: ReadonlySet<string>): { location: string; value: string }[] {
   const findings: { location: string; value: string }[] = [];
@@ -109,13 +123,15 @@ export function auditDemoFields(theme: ThemeDefinition, alsoNeutral: ReadonlySet
 
   for (const section of theme.editableSections) {
     for (const field of section.fields) {
+      // isSample without isDemo: generic sample content a live website shows too.
+      if (field.isSample && !field.isDemo) continue;
       if (textual(field.type) && !field.isDemo) check(`${section.id}.${field.key}`, field.defaultValue);
       if (field.type !== "repeater") continue;
       const demoKeys = new Set((field.itemFields ?? []).filter((f) => f.isDemo).map((f) => f.key));
       if (field.isDemo && demoKeys.size === 0) continue;
       for (const item of defaultItems(field)) {
         for (const f of field.itemFields ?? []) {
-          if (textual(f.type) && !demoKeys.has(f.key)) check(`${section.id}.${field.key}.${f.key}`, item[f.key]);
+          if (textual(f.type) && !demoKeys.has(f.key) && !f.isSample) check(`${section.id}.${field.key}.${f.key}`, item[f.key]);
         }
       }
     }

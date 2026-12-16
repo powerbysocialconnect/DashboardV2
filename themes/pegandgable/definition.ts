@@ -442,7 +442,10 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         ...section,
         label: "Shop by room",
         description: "Room or category tiles with a photo, a name and a link",
-        fields: section.fields.filter((f) => f.key === "heading" || f.key === "tiles").map((f) => (f.key === "tiles" ? shown(f) : f)),
+        // A room tile is a photo, a name and a line: it has no link words.
+        fields: section.fields
+          .filter((f) => f.key === "heading" || f.key === "tiles")
+          .map((f) => (f.key === "tiles" ? { ...shown(f), itemFields: f.itemFields?.filter((i) => i.key !== "linkLabel") } : f)),
       };
     case "newsletter":
       return { ...section, fields: withDefaults(section.fields, NEWSLETTER_WORDS) };
@@ -473,7 +476,8 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         ...section,
         label: "Product specs",
         description: "Sizes, finishes, coverage and care, folded under the add button",
-        fields: section.fields.map((f) =>
+        // Each row is its own fold, so there is no heading above them.
+        fields: section.fields.filter((f) => f.key !== "heading").map((f) =>
           f.key === "rows"
             ? {
                 ...f,

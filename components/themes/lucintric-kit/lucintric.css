@@ -884,20 +884,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
-  padding-block: 8px 12px;
+  padding-block: 5px 14px;
 }
 
 [data-pc-theme="lucintric"] .lc-page-head h1 {
   margin: 0;
-  font-size: 44px;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
   overflow-wrap: anywhere;
 }
 
 [data-pc-theme="lucintric"] .lc-page-head > span {
   color: var(--pc-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-under {
@@ -983,7 +983,7 @@
 
 /* Shop */
 [data-pc-theme="lucintric"] .lc-shop {
-  padding-bottom: 56px;
+  padding-bottom: 42px;
 }
 
 [data-pc-theme="lucintric"] .lc-toolbar {
@@ -991,39 +991,44 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 16px;
-  padding-block: 8px;
+  gap: 8px 14px;
+  padding-block: 10px;
   border-block: 1px solid var(--pc-border);
 }
 
 [data-pc-theme="lucintric"] .lc-chips-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: none;
+  margin: -4px calc(-1 * var(--lc-gutter));
+  padding: 4px var(--lc-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 [data-pc-theme="lucintric"] .lc-chip {
   min-width: 44px;
   min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: 15px;
   border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
   border-radius: 32px;
-  font-size: 11px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
 }
 
 [data-pc-theme="lucintric"] .lc-chip[aria-pressed="true"] {
-  min-width: 44px;
   border-color: var(--pc-accent);
   background: var(--pc-accent);
   color: var(--pc-accent-text);
-  font-weight: 600;
 }
 
 [data-pc-theme="lucintric"] .lc-sort {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 9px;
   flex: 1 0 100%;
   font-size: 12px;
 }
@@ -1044,8 +1049,8 @@
 [data-pc-theme="lucintric"] .lc-shop-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 8px;
-  padding-top: 12px;
+  gap: 10px;
+  padding-top: 14px;
 }
 
 [data-pc-theme="lucintric"] .lc-card {
@@ -1079,12 +1084,12 @@
 
 [data-pc-theme="lucintric"] .lc-quick {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 5px;
+  bottom: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 44px;
   min-height: 44px;
   background: var(--pc-bg);
@@ -1102,7 +1107,9 @@
 }
 
 [data-pc-theme="lucintric"] .lc-card-copy {
-  padding-top: 8px;
+  padding-top: 7px;
+  display: grid;
+  gap: 2px;
 }
 
 [data-pc-theme="lucintric"] .lc-card-copy h2 {
@@ -1111,6 +1118,7 @@
   font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 /* Name links keep a 44px tap area without moving the layout. */
@@ -1128,6 +1136,7 @@
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
+  line-height: 1.35;
 }
 
 [data-pc-theme="lucintric"] .lc-card-copy s,
@@ -1142,7 +1151,9 @@
   flex-wrap: wrap;
   align-items: center;
   /* Lines the first dot up with the name and keeps three dots and the count on one row at 390. */
-  margin-left: -13px;
+  margin-left: -14px;
+  gap: 2px;
+  margin-top: 4px;
 }
 
 [data-pc-theme="lucintric"] .lc-swatches > a {
@@ -1168,11 +1179,11 @@
 [data-pc-theme="lucintric"] .lc-swatches button::before,
 [data-pc-theme="lucintric"] .lc-dot::before {
   content: "";
-  width: 13px;
-  height: 13px;
-  border: 1px solid color-mix(in srgb, var(--pc-text) 18%, transparent);
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: var(--lc-dot);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-text) 38%, var(--pc-bg));
 }
 
 [data-pc-theme="lucintric"] .lc-swatches button[aria-pressed="true"]::before,
@@ -1256,7 +1267,7 @@
 [data-pc-theme="lucintric"] .lc-sizes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 
 [data-pc-theme="lucintric"] .lc-picker .lc-button {
@@ -1266,9 +1277,9 @@
 [data-pc-theme="lucintric"] .lc-size {
   min-width: 44px;
   min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: 9px;
   border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
-  font-size: 11px;
+  font-size: 12px;
 }
 
 [data-pc-theme="lucintric"] .lc-size[aria-pressed="true"] {
@@ -1285,13 +1296,13 @@
 
 /* Product */
 [data-pc-theme="lucintric"] .lc-pdp {
-  padding-bottom: 48px;
+  padding-bottom: 42px;
 }
 
 [data-pc-theme="lucintric"] .lc-pdp-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 20px;
 }
 
 [data-pc-theme="lucintric"] .lc-gallery-col {
@@ -1302,14 +1313,18 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 84%;
-  gap: 8px;
+  gap: 9px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+  margin-right: calc(-1 * var(--lc-gutter));
+  padding-right: var(--lc-gutter);
 }
 
 [data-pc-theme="lucintric"] .lc-gallery[data-single] {
   grid-auto-columns: 100%;
+  margin-right: 0;
+  padding-right: 0;
 }
 
 [data-pc-theme="lucintric"] .lc-gallery img {
@@ -1324,17 +1339,17 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px;
-  padding-top: 6px;
+  gap: 4px;
+  padding-top: 7px;
 }
 
 [data-pc-theme="lucintric"] .lc-photo-chips button {
   min-width: 44px;
   min-height: 44px;
-  padding-inline: 6px;
+  padding-inline: 10px;
   border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
   border-radius: 32px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 [data-pc-theme="lucintric"] .lc-photo-chips button[aria-pressed="true"] {
@@ -1348,15 +1363,15 @@
 [data-pc-theme="lucintric"] .lc-buy h1 {
   margin: 0;
   font-size: 48px;
-  line-height: 1;
-  letter-spacing: -0.015em;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
   overflow-wrap: anywhere;
 }
 
 [data-pc-theme="lucintric"] .lc-subline {
-  margin: 8px 0 0;
+  margin: 9px 0 0;
   color: var(--pc-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 [data-pc-theme="lucintric"] .lc-price-row {
@@ -1365,20 +1380,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-block: 14px;
+  padding-block: 14px 11px;
   border-bottom: 1px solid var(--pc-border);
+  min-height: 70px;
 }
 
 [data-pc-theme="lucintric"] .lc-price {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 [data-pc-theme="lucintric"] .lc-rating {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   font-size: 11px;
 }
@@ -1389,25 +1405,29 @@
 
 [data-pc-theme="lucintric"] .lc-stars {
   display: inline-flex;
-  gap: 2px;
+  gap: 4px;
 }
 
 [data-pc-theme="lucintric"] .lc-stars svg {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
 }
 
 [data-pc-theme="lucintric"] .lc-option {
-  padding-top: 6px;
+  padding-top: 3px;
+}
+
+[data-pc-theme="lucintric"] .lc-price-row + .lc-option {
+  padding-top: 11px;
 }
 
 [data-pc-theme="lucintric"] .lc-option-name {
+  line-height: 1.2;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 30px;
+  gap: 8px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-option-name b {
@@ -1420,19 +1440,21 @@
 
 [data-pc-theme="lucintric"] .lc-option-name .lc-under {
   margin-left: auto;
-  margin-block: -7px;
+  margin-block: 0;
   justify-content: flex-end;
 }
 
 [data-pc-theme="lucintric"] .lc-dots {
   display: flex;
   flex-wrap: wrap;
-  margin-left: -6px;
+  margin-left: 0;
+  gap: 2px;
 }
 
 [data-pc-theme="lucintric"] .lc-dots + .lc-option,
 [data-pc-theme="lucintric"] .lc-model {
-  margin-top: 4px;
+  margin-top: 12px;
+  font-size: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-model {
@@ -1444,8 +1466,8 @@
 [data-pc-theme="lucintric"] .lc-buy-row {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 15px;
 }
 
 [data-pc-theme="lucintric"] .lc-add {
@@ -1476,9 +1498,9 @@
 }
 
 [data-pc-theme="lucintric"] .lc-description {
-  padding-top: 14px;
+  padding-top: 18px;
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 [data-pc-theme="lucintric"] .lc-description p {
@@ -1575,18 +1597,19 @@
 
 [data-pc-theme="lucintric"] .lc-look h2,
 [data-pc-theme="lucintric"] .lc-reviews h2 {
-  margin: 18px 0 10px;
+  margin: 24px 0 10px;
   font-family: var(--lc-heading);
-  font-size: 32px;
+  font-size: 37px;
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
 }
 
 [data-pc-theme="lucintric"] .lc-look-item {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 8px;
-  padding-block: 8px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 11px;
+  padding-block: 10px;
   border-top: 1px solid var(--pc-border);
 }
 
@@ -1601,19 +1624,20 @@
 [data-pc-theme="lucintric"] .lc-look-head h3 {
   margin: 0;
   font-family: var(--pc-font-body);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
 }
 
 [data-pc-theme="lucintric"] .lc-look-head p {
-  margin: 2px 0 6px;
+  margin: 4px 0 7px;
   font-size: 12px;
 }
 
 [data-pc-theme="lucintric"] .lc-look-selects {
   display: flex;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: 5px;
+  margin-bottom: 5px;
 }
 
 [data-pc-theme="lucintric"] .lc-look-selects select {
@@ -1626,7 +1650,7 @@
 }
 
 [data-pc-theme="lucintric"] .lc-sample-note {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--pc-muted);
   font-size: 11px;
 }
@@ -1681,7 +1705,10 @@
 [data-pc-theme="lucintric"] .lc-drawer .lc-announce {
   column-gap: 12px;
   flex: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  min-height: 38px;
+  padding-inline: 15px;
+  font-size: 10px;
 }
 
 [data-pc-theme="lucintric"] .lc-drawer-head {
@@ -1690,7 +1717,7 @@
   justify-content: space-between;
   gap: 8px;
   flex: none;
-  padding: 10px 12px;
+  padding: 10px 15px 7px;
   border-bottom: 1px solid var(--pc-border);
 }
 
@@ -1701,6 +1728,7 @@
   font-weight: 400;
   line-height: 1;
   text-transform: uppercase;
+  letter-spacing: -0.018em;
 }
 
 [data-pc-theme="lucintric"] .lc-drawer-head > div {
@@ -1738,12 +1766,10 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 12px 20px;
+  padding: 0 15px 20px;
 }
 
 [data-pc-theme="lucintric"] .lc-delivery-info {
-  margin-inline: -12px;
-  padding-inline: 12px;
   font-size: 13px;
 }
 
@@ -1769,10 +1795,12 @@
 [data-pc-theme="lucintric"] .lc-soft-note,
 [data-pc-theme="lucintric"] .lc-truck {
   margin: 0;
-  padding: 10px;
+  padding: 13px;
   background: var(--pc-surface);
   color: var(--pc-muted);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  gap: 10px;
 }
 
 [data-pc-theme="lucintric"] .lc-lines {
@@ -1784,18 +1812,24 @@
 [data-pc-theme="lucintric"] .lc-line {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr) auto;
-  gap: 10px;
-  padding-block: 14px;
+  gap: 4px 8px;
+  padding-block: 13px;
   border-bottom: 1px solid var(--pc-border);
+  align-items: center;
 }
 
 [data-pc-theme="lucintric"] .lc-line > a img,
 [data-pc-theme="lucintric"] .lc-line > a span {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
   object-fit: cover;
   background: var(--pc-surface);
+  height: 100%;
+  min-height: 100px;
+}
+
+[data-pc-theme="lucintric"] .lc-line > a {
+  align-self: stretch;
 }
 
 [data-pc-theme="lucintric"] .lc-line > div {
@@ -1804,26 +1838,29 @@
 
 [data-pc-theme="lucintric"] .lc-tag {
   display: inline-block;
-  padding: 2px 5px;
-  background: var(--pc-surface);
+  padding: 3px 5px;
+  background: color-mix(in srgb, var(--pc-text) 8%, var(--pc-bg));
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  margin-bottom: 5px;
 }
 
 [data-pc-theme="lucintric"] .lc-line h3 {
-  margin: 2px 0 0;
+  margin: 0;
   font-family: var(--pc-font-body);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 [data-pc-theme="lucintric"] .lc-line p {
-  margin: 2px 0 0;
+  line-height: 1.25;
+  margin: 5px 0 0;
   color: var(--pc-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-line .lc-line-price {
@@ -1849,14 +1886,15 @@
 }
 
 [data-pc-theme="lucintric"] .lc-truck {
+  color: var(--pc-text);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 [data-pc-theme="lucintric"] .lc-truck svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 
@@ -1869,7 +1907,7 @@
 [data-pc-theme="lucintric"] .lc-qty {
   display: inline-flex;
   align-items: center;
-  margin-top: 8px;
+  margin-top: 0;
   border: 1px solid var(--pc-border);
 }
 
@@ -1882,8 +1920,8 @@
 }
 
 [data-pc-theme="lucintric"] .lc-qty svg {
-  width: 13px;
-  height: 13px;
+  width: 17px;
+  height: 17px;
 }
 
 [data-pc-theme="lucintric"] .lc-qty span {
@@ -1894,17 +1932,18 @@
 
 [data-pc-theme="lucintric"] .lc-extras {
   margin-inline: -12px;
-  padding: 10px 12px;
+  padding: 12px 15px;
   background: var(--pc-surface);
+  margin: 11px -15px 0;
 }
 
 [data-pc-theme="lucintric"] .lc-extras h3,
 [data-pc-theme="lucintric"] .lc-discount h3 {
-  margin: 0 0 4px;
+  margin: 0 0 5px;
   font-family: var(--lc-heading);
   font-size: 29px;
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 [data-pc-theme="lucintric"] .lc-extras > p {
@@ -1916,7 +1955,7 @@
 [data-pc-theme="lucintric"] .lc-extras ul {
   display: flex;
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 9px 0 0;
   padding: 0;
   overflow-x: auto;
   list-style: none;
@@ -1924,11 +1963,11 @@
 
 [data-pc-theme="lucintric"] .lc-extras li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 53px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   flex: 0 0 calc(100% - 48px);
-  padding: 4px 8px 4px 4px;
+  padding: 5px;
   background: var(--pc-bg);
 }
 
@@ -1969,12 +2008,13 @@
 }
 
 [data-pc-theme="lucintric"] .lc-discount {
-  padding-top: 14px;
+  padding-block: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-discount form {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  margin-block: 8px;
 }
 
 [data-pc-theme="lucintric"] .lc-discount input {
@@ -1999,7 +2039,7 @@
   flex: none;
   max-height: 55dvh;
   overflow-y: auto;
-  padding: 8px 12px 6px;
+  padding: 10px 15px 7px;
   border-top: 1px solid var(--pc-border);
 }
 
@@ -2012,9 +2052,14 @@
 [data-pc-theme="lucintric"] .lc-sum {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding-block: 5px;
+  gap: 8px;
+  padding-block: 8px;
   font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-foot .lc-sum > span:last-child,
+[data-pc-theme="lucintric"] .lc-summary h2 + .lc-sum > span:last-child {
+  font-weight: 600;
 }
 
 [data-pc-theme="lucintric"] .lc-total {
@@ -2027,7 +2072,7 @@
 
 [data-pc-theme="lucintric"] .lc-pay-badges {
   justify-content: center;
-  margin: 8px 0 0;
+  margin: 5px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -2059,18 +2104,27 @@
 
 /* Bag page */
 [data-pc-theme="lucintric"] .lc-cart {
-  padding-bottom: 56px;
+  padding-bottom: 42px;
 }
 
 [data-pc-theme="lucintric"] .lc-cart-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 20px;
+}
+
+[data-pc-theme="lucintric"] .lc-cart-grid > div:first-child {
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-cart-grid > div > .lc-under {
+  margin-top: 12px;
+  font-size: 13px;
 }
 
 [data-pc-theme="lucintric"] .lc-summary {
   align-self: start;
-  padding: 16px;
+  padding: 17px;
   background: var(--pc-surface);
   border: 1px solid var(--pc-border);
 }
@@ -2078,18 +2132,24 @@
 [data-pc-theme="lucintric"] .lc-summary h2 {
   margin: 0 0 10px;
   font-family: var(--lc-heading);
-  font-size: 34px;
+  font-size: 37px;
   font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
 }
 
 [data-pc-theme="lucintric"] .lc-summary .lc-discount {
-  margin-block: 8px;
-  padding-block: 12px;
+  margin-block: 10px 0;
+  padding-block: 13px;
   border-block: 1px solid var(--pc-border);
 }
 
+[data-pc-theme="lucintric"] .lc-summary .lc-total {
+  margin-bottom: 10px;
+}
+
 [data-pc-theme="lucintric"] .lc-summary .lc-discount h3 {
-  font-size: 26px;
+  font-size: 29px;
 }
 
 [data-pc-theme="lucintric"] .lc-summary .lc-chips.lc-pay-badges li {
@@ -2098,44 +2158,52 @@
 
 /* Contact */
 [data-pc-theme="lucintric"] .lc-contact {
-  padding-bottom: 56px;
+  padding-bottom: 42px;
 }
 
 [data-pc-theme="lucintric"] .lc-contact h1 {
-  margin: 8px 0 0;
-  font-size: 48px;
-  line-height: 1.02;
+  margin: 0;
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
 }
 
 [data-pc-theme="lucintric"] .lc-contact-intro {
-  max-width: 520px;
-  margin: 12px 0 0;
+  max-width: 38ch;
+  margin: 13px 0 0;
   color: var(--pc-muted);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 [data-pc-theme="lucintric"] .lc-contact-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  gap: 20px;
   padding-top: 0;
+  align-items: start;
 }
 
 [data-pc-theme="lucintric"] .lc-form {
   display: grid;
-  padding-top: 26px;
+  padding-top: 25px;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 14px;
+  gap: 15px 10px;
 }
 
 [data-pc-theme="lucintric"] .lc-form label {
+  line-height: 1.25;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   font-size: 13px;
   font-weight: 550;
+}
+
+[data-pc-theme="lucintric"] .lc-form textarea {
+  height: 108px;
+  resize: vertical;
 }
 
 [data-pc-theme="lucintric"] .lc-form label em {
@@ -2172,22 +2240,27 @@
 }
 
 [data-pc-theme="lucintric"] .lc-care > div {
-  padding: 25px;
+  padding: 17px;
 }
 
 [data-pc-theme="lucintric"] .lc-care h2 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-family: var(--lc-heading);
   font-size: 39px;
   font-weight: 400;
-  line-height: 1.05;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-care > div > p:has(a) {
+  margin: 0;
 }
 
 [data-pc-theme="lucintric"] .lc-care p {
-  margin: 0;
+  margin: 0 0 7px;
   color: var(--pc-muted);
   font-size: 13px;
-  line-height: 1.8;
+  line-height: 1.25;
 }
 
 [data-pc-theme="lucintric"] .lc-care p a {
@@ -2197,21 +2270,22 @@
   color: var(--pc-text);
   text-decoration: underline;
   text-underline-offset: 4px;
+  font-size: 16px;
 }
 
 [data-pc-theme="lucintric"] .lc-care nav {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 16px;
-  margin-top: 14px;
+  gap: 12px;
+  margin-top: 10px;
 }
 
 [data-pc-theme="lucintric"] .lc-care nav a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  border-top: 1px solid var(--pc-border);
+  min-height: 44px;
+  border-top: 1px solid color-mix(in srgb, var(--pc-text) 24%, var(--pc-bg));
   font-size: 13px;
 }
 
@@ -2244,11 +2318,14 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 5px;
+    padding-top: 10px;
   }
 
   [data-pc-theme="lucintric"] .lc-quick {
-    padding-inline: 12px;
+    padding-inline: 10px;
+    right: 8px;
+    bottom: 8px;
   }
 
   [data-pc-theme="lucintric"] .lc-quick span {
@@ -2256,7 +2333,7 @@
   }
 
   [data-pc-theme="lucintric"] .lc-extras li {
-    flex-basis: calc(50% - 4px);
+    flex-basis: 45%;
   }
 
   [data-pc-theme="lucintric"] .lc-drawer .lc-drawer-head h2 {
@@ -2265,11 +2342,12 @@
 
   [data-pc-theme="lucintric"] .lc-line {
     grid-template-columns: 94px minmax(0, 1fr) auto;
+    column-gap: 13px;
   }
 
   [data-pc-theme="lucintric"] .lc-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 14px;
+    column-gap: 10px;
   }
 
   [data-pc-theme="lucintric"] .lc-form .lc-full,
@@ -2279,6 +2357,43 @@
 
   [data-pc-theme="lucintric"] .lc-form .lc-button {
     grid-column: 1;
+  }
+
+  [data-pc-theme="lucintric"] .lc-chips-row {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer .lc-announce {
+    column-gap: 12px;
+    letter-spacing: 0.01em;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-head {
+    padding: 14px 22px 10px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-body {
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-extras {
+    margin-inline: -22px;
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-extras ul {
+    gap: 6px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-foot {
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-care > div {
+    padding: 25px;
   }
 }
 
@@ -2294,12 +2409,8 @@
 }
 
 @media (min-width: 900px) {
-  [data-pc-theme="lucintric"] .lc-page-head h1 {
-    font-size: clamp(48px, 4.45vw, 64px);
-  }
-
   [data-pc-theme="lucintric"] .lc-page-head {
-    padding-block: 14px 22px;
+    padding-block: 12px 24px;
   }
 
   [data-pc-theme="lucintric"] .lc-toolbar {
@@ -2309,13 +2420,11 @@
 
   [data-pc-theme="lucintric"] .lc-chip {
     min-width: 44px;
-    padding-inline: 14px;
-    font-size: 12px;
   }
 
   [data-pc-theme="lucintric"] .lc-shop-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding-top: 16px;
+    padding-top: 22px;
   }
 
   [data-pc-theme="lucintric"] .lc-pdp-grid {
@@ -2331,6 +2440,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
   }
 
   [data-pc-theme="lucintric"] .lc-gallery[data-single] {
@@ -2342,11 +2453,7 @@
   }
 
   [data-pc-theme="lucintric"] .lc-buy h1 {
-    font-size: clamp(44px, 4vw, 58px);
-  }
-
-  [data-pc-theme="lucintric"] .lc-look-item {
-    grid-template-columns: 88px minmax(0, 1fr);
+    font-size: clamp(44px, 4.3vw, 64px);
   }
 
   [data-pc-theme="lucintric"] .lc-cart-grid {
@@ -2358,17 +2465,39 @@
     padding: 24px;
   }
 
-  [data-pc-theme="lucintric"] .lc-summary h2 {
-    font-size: 37px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-contact h1 {
-    font-size: clamp(48px, 4.45vw, 64px);
-  }
-
   [data-pc-theme="lucintric"] .lc-contact-grid {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: clamp(25px, 8vw, 110px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-shop {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-pdp {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-cart {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-contact {
+    padding-bottom: 72px;
+  }
+}
+
+/* Mouse screens use the design's smaller field text. Touch screens keep 16px, so they do not zoom in. */
+@media (hover: hover) and (min-width: 681px) {
+  [data-pc-theme="lucintric"] select {
+    font-size: 12px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-form select,
+  [data-pc-theme="lucintric"] .lc-form input,
+  [data-pc-theme="lucintric"] .lc-form textarea,
+  [data-pc-theme="lucintric"] .lc-discount input {
+    font-size: 14px;
   }
 }
 
@@ -2389,4 +2518,29 @@
   line-height: 1.1;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* Written pages line up with the header and footer. */
+[data-pc-theme="lucintric"] .page-sections section[class*="max-w-[1400px]"] {
+  max-width: 1440px;
+  padding-inline: var(--lc-gutter);
+}
+
+/* A shared rule sets every heading inside an aside to 2rem; these keep the theme's sizes. */
+[data-pc-theme="lucintric"] aside.lc-drawer .lc-drawer-head h2 {
+  font-size: 38px !important;
+}
+
+[data-pc-theme="lucintric"] aside.lc-summary:not(#lc) h2 {
+  font-size: 37px !important;
+}
+
+[data-pc-theme="lucintric"] aside.lc-care:not(#lc) h2 {
+  font-size: 39px !important;
+}
+
+@media (min-width: 681px) {
+  [data-pc-theme="lucintric"] aside.lc-drawer .lc-drawer-head h2 {
+    font-size: 46px !important;
+  }
 }

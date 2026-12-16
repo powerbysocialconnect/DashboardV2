@@ -122,6 +122,7 @@ export default function PlumberHeader({
   const drawerRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lastPointerTypeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!dropKey) return;
@@ -255,8 +256,12 @@ export default function PlumberHeader({
                   <li
                     key={item.key}
                     className={`bp-nav-item ${isOpen ? "is-open" : ""}`}
-                    onMouseEnter={() => kids.length > 0 && setDropKey(item.key)}
-                    onMouseLeave={() => kids.length > 0 && setDropKey(null)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse" && kids.length > 0) setDropKey(item.key);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === "mouse" && kids.length > 0) setDropKey(null);
+                    }}
                   >
                     {kids.length > 0 ? (
                       <>
@@ -268,7 +273,21 @@ export default function PlumberHeader({
                           className={`bp-nav-link bp-nav-trigger ${active === item.key ? "is-active" : ""}`}
                           aria-expanded={isOpen}
                           aria-haspopup="menu"
-                          onClick={() => setDropKey(isOpen ? null : item.key)}
+                          onPointerDown={(e) => {
+                            lastPointerTypeRef.current = e.pointerType;
+                          }}
+                          onKeyDown={() => {
+                            lastPointerTypeRef.current = null;
+                          }}
+                          onClick={(e) => {
+                            const pointerType = lastPointerTypeRef.current;
+                            lastPointerTypeRef.current = null;
+                            if (pointerType === "mouse" && e.detail > 0) {
+                              setDropKey(item.key);
+                              return;
+                            }
+                            setDropKey(isOpen ? null : item.key);
+                          }}
                         >
                           <span>{item.label}</span>
                           {isOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}

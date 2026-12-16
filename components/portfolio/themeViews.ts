@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import PortfolioProjectView, { PortfolioWorkView } from "@/themes/groundwork/views";
+import PainterProjectView, { PainterWorkView } from "@/themes/painter/views";
 import type { Project, ProjectSummary } from "@/lib/portfolio/loadProjects";
 
 export interface ProjectViewProps {
@@ -24,5 +25,6 @@ export const THEME_PORTFOLIO_VIEWS: Record<
   { Project?: ComponentType<ProjectViewProps>; Work?: ComponentType<WorkViewProps> }
 > = {
   groundwork: { Project: PortfolioProjectView, Work: PortfolioWorkView },
+  "painter": { Project: PainterProjectView, Work: PainterWorkView },
   portfolio: { Project: PortfolioProjectView, Work: PortfolioWorkView },
 };

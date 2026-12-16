@@ -1,6 +1,6 @@
 "use client";
 
-/** Saved products on this device, drawn with Morrow Fen's portrait product cards (full image, no crop). */
+/** Saved products on this device, drawn with the same portrait card as Morrow Fen's collection grid. */
 import React from "react";
 import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
@@ -38,33 +38,35 @@ export default function MorrowfenWishlist({ products, ready }: PageViewData["wis
               <li key={product.id} className="relative min-w-0">
                 <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
                 <Link href={getStoreLink(productPath(product))} className="group block">
-                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--pc-radius)] border border-[var(--pc-border)] bg-[var(--pc-surface)]">
+                  <div className="relative aspect-[3/4] overflow-hidden bg-[var(--pc-surface)] mb-6">
                     {mainImage ? (
                       <img
                         src={mainImage}
                         alt={product.name}
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     ) : (
                       <div className="h-full w-full bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)]" />
                     )}
                     {isSoldOut ? (
-                      <div className="absolute top-3 left-3">
-                        <span className="bg-[color-mix(in_srgb,var(--pc-accent)_90%,transparent)] backdrop-blur-md px-3 py-1.5 text-[10px] uppercase font-bold tracking-widest text-[var(--pc-accent-text)] rounded-lg">
+                      <div className="absolute top-4 left-4">
+                        <span className="bg-[var(--pc-bg)] px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-[var(--pc-text)]">
                           {t.soldOut}
                         </span>
                       </div>
                     ) : null}
                   </div>
-                  <p className="mt-3 text-sm font-bold text-[var(--pc-text)] group-hover:underline underline-offset-4">
-                    {product.name}
-                  </p>
-                  <p className="text-sm text-[var(--pc-muted)] tabular-nums">
-                    {formatPrice(price, currency)}
-                    {wasPrice !== null ? (
-                      <s className="ml-2 opacity-60">{formatPrice(wasPrice, currency)}</s>
-                    ) : null}
-                  </p>
+                  <div className="space-y-1">
+                    <h3 className="text-[13px] font-bold uppercase tracking-tight text-[var(--pc-text)] group-hover:opacity-60 transition-colors">
+                      {product.name}
+                    </h3>
+                    <p className="text-[12px] text-[var(--pc-muted)] font-medium tabular-nums">
+                      {formatPrice(price, currency)}
+                      {wasPrice !== null ? (
+                        <s className="ml-2 opacity-60">{formatPrice(wasPrice, currency)}</s>
+                      ) : null}
+                    </p>
+                  </div>
                 </Link>
               </li>
             );

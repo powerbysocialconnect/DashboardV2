@@ -424,7 +424,7 @@ export function ReviewsQuoteSection() {
   const reviews = (Array.isArray(s.items) ? s.items : []).filter(
     (item: Record<string, unknown>) => item && !item.hidden && item.quote
   );
-  const hasReviewsColumn = Boolean(s.title || s.ratingSummary || reviews.length > 0);
+  const hasReviewsColumn = Boolean(s.ratingSummary || reviews.length > 0);
   const jobOptions = (Array.isArray(content.services?.items) ? content.services.items : [])
     .filter((item: Record<string, unknown>) => item && !item.hidden && item.title)
     .map((item: Record<string, unknown>) => String(item.title));

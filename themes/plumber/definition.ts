@@ -169,7 +169,7 @@ export const theme: ThemeDefinition = {
       text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
       text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
       list("items", "Service badges (also feeds the Services dropdown)", [
-        text("icon", "Icon (wrench, flame, shower-head, droplets)", "wrench"),
+        text("icon", "Icon (tap, boiler, bath, burst-pipe)", "tap"),
         text("title", "Label", ""),
         img("photo", "Card photo", ""),
         text("photoAlt", "Photo description", ""),
@@ -181,7 +181,7 @@ export const theme: ThemeDefinition = {
         bool("hidden", "Hide service", false),
       ], [
         {
-          icon: "wrench",
+          icon: "tap",
           title: "Repairs",
           photo: "/themes/plumber/services/repairs/tap-repair.webp",
           photoAlt: "Plumber tightening brass tap pipework with a wrench",
@@ -193,7 +193,7 @@ export const theme: ThemeDefinition = {
           hidden: false,
         },
         {
-          icon: "flame",
+          icon: "boiler",
           title: "Heating",
           photo: "/themes/plumber/services/heating/boiler-inspection.webp",
           photoAlt: "Heating engineer inspecting a domestic boiler",
@@ -205,7 +205,7 @@ export const theme: ThemeDefinition = {
           hidden: false,
         },
         {
-          icon: "shower-head",
+          icon: "bath",
           title: "Bathrooms",
           photo: "/themes/plumber/services/bathrooms/blue-bathroom.webp",
           photoAlt: "Modern blue-tiled bathroom with walk-in shower and basin",
@@ -217,7 +217,7 @@ export const theme: ThemeDefinition = {
           hidden: false,
         },
         {
-          icon: "droplets",
+          icon: "burst-pipe",
           title: "Emergencies",
           photo: "/themes/plumber/services/emergencies/trap-repair.webp",
           photoAlt: "Plumber repairing copper pipework and sink trap",

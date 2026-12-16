@@ -57,7 +57,16 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
     photoFocalDesktop: { "50% 50%": "50% 50%" },
     photoFocalMobile: { "50% 50%": "50% 50%" },
-    "items.icon": { wrench: "wrench", flame: "flame", "shower-head": "shower-head", droplets: "droplets" },
+    "items.icon": {
+      tap: "tap",
+      boiler: "boiler",
+      bath: "bath",
+      "burst-pipe": "burst-pipe",
+      wrench: "wrench",
+      flame: "flame",
+      "shower-head": "shower-head",
+      droplets: "droplets",
+    },
     "items.title": {
       repairs: "Repairs",
       heating: "Heating",

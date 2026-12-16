@@ -9,6 +9,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 export default function NorthformHeader() {
@@ -77,7 +78,7 @@ export default function NorthformHeader() {
           )}
         </Link>
 
-        <div className="flex items-center justify-end gap-2 md:gap-4">
+        <div className="nf-actions flex items-center justify-end gap-2 md:gap-4">
           <button
             type="button"
             onClick={openSearch}
@@ -86,6 +87,8 @@ export default function NorthformHeader() {
           >
             <Search className="w-[18px] h-[18px] stroke-[1.5]" />
           </button>
+
+          <WishlistLink className="nf-wishlist" />
 
           <button
             type="button"

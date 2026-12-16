@@ -19,7 +19,7 @@ function getProductSizes(product: any): string[] {
   return values.map((v: any) => String(v.value || "")).filter(Boolean).slice(0, 6);
 }
 
-function EditorialProductCard({
+export function EditorialProductCard({
   product,
   currency,
 }: {

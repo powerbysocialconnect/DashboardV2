@@ -4,11 +4,16 @@ import React from "react";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import NorthformHeader from "./Header";
 import NorthformFooter from "./Footer";
 import NorthformSearchPanel from "./SearchPanel";
 import HeroEditorial from "./sections/hero-editorial";
 import FeaturedProductsEditorial from "./sections/featured_products-editorial";
+import NorthformWishlist from "./WishlistPage";
+import "./theme.css";
+
+const NORTHFORM_VIEWS: ThemePageViews = { wishlist: NorthformWishlist };
 
 /** Demo words for the demo and editor preview only. */
 const DEMO_BRAND_STATEMENT = {
@@ -41,7 +46,9 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
       footer={NorthformFooter}
       searchPanel={NorthformSearchPanel}
     >
-      {children ??
+      {children ? (
+        <ThemePageViewsProvider value={NORTHFORM_VIEWS}>{children}</ThemePageViewsProvider>
+      ) : (
         activeSections.map((section: any, idx: number) => {
           if (!section || section.enabled === false) return null;
           const key = section.id || `${section.type}-${idx}`;
@@ -107,7 +114,8 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
               subdomain={subdomain}
             />
           );
-        })}
+        })
+      )}
     </ThemeFrame>
   );
 }

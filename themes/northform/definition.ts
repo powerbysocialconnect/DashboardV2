@@ -61,6 +61,7 @@ const northformThemeBase: ThemeDefinition = {
   code: "northform",
   name: "NorthForm",
   version: 3,
+  supportsWishlist: true,
   description:
     "High-contrast monochrome editorial streetwear theme with full-bleed campaign imagery and serif display typography.",
 
@@ -88,6 +89,7 @@ const northformThemeBase: ThemeDefinition = {
       defaultLogoText: "",
       defaultSticky: true,
       supportsToggle: false,
+      wishlist: true,
     }),
 
     named(
@@ -189,6 +191,7 @@ const northformThemeBase: ThemeDefinition = {
   ],
 
   uiStrings: {
+    removeFromWishlist: "Saved to wishlist",
     goToCheckout: "Proceed to Checkout",
     searchPlaceholder: "Search products",
   },
@@ -263,7 +266,7 @@ const PRODUCT_COPY: Record<string, { label: string; hint: string }> = {
 const BANNER_OTHER_LAYOUT_ONLY = ["insetImage", "imageShape", "panelColor", "imageSide", "splitRatio", "cardPosition", "cardColor", "overlayPosition"];
 const PRODUCTS_OTHER_LAYOUT_ONLY = ["columns", "cardLayout", "showQuickAdd", "quickAddLabel", "showSaleBadge", "carousel", "showArrows"];
 /** The header and footer here do not draw these. */
-const HEADER_UNUSED = ["iconStyle", "showWishlist", "searchLabel", "bagLabel"];
+const HEADER_UNUSED = ["iconStyle", "searchLabel", "bagLabel"];
 
 /** Put the listed fields first, in preview order; the rest keep their order after them. */
 function inPreviewOrder(section: ThemeSectionDefinition, keys: string[]): ThemeSectionDefinition {

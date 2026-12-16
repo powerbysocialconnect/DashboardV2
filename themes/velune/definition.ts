@@ -163,7 +163,7 @@ const veluneThemeBase: ThemeDefinition = {
             maxItems: 4,
             defaultValue: [
               { heading: "Shop", links: "New arrivals | /collections/all?sort=newest\nAll products | /collections/all" },
-              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nOrders | /orders\nDelivery & returns | /delivery-returns\nContact | /contact" },
+              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nDelivery & returns | /delivery-returns\nContact | /contact" },
               { heading: "About", links: "Our story | /about\nPrivacy | /privacy" },
             ],
             itemFields: [

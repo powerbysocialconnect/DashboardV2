@@ -180,6 +180,24 @@ export const theme: ThemeDefinition = {
         { icon: "droplets", title: "Emergencies", linkUrl: "/services#emergencies", hidden: false },
       ], 8),
     ], true),
+    section("why_us", "Home: why choose us", [
+      text("title", "Heading", "Why choose us?"),
+      area(
+        "intro",
+        "Introduction",
+        "Speak directly to a local team. We explain what we find, agree the price before we start and tell you what to expect on the day."
+      ),
+      text("buttonLabel", "Primary button", "Get a quote", { buttonColour: true }),
+      url("buttonUrl", "Primary button link", "/contact"),
+      text("secondaryLabel", "Secondary link", "See our work"),
+      url("secondaryUrl", "Secondary link target", "/work"),
+      img("photo", "Section photo", "/themes/plumber/home/services/boiler-service.webp", {
+        helpText: "Recommended: 1200×900px WebP photo under 150 KB",
+      }),
+      text("photoAlt", "Photo description", "Heating engineer servicing a domestic boiler"),
+      text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
+      text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

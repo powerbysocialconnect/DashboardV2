@@ -71,6 +71,26 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "/services#emergencies": "/services#emergencies",
     },
   },
+  why_us: {
+    title: { "why choose us?": "Why choose us?" },
+    intro: {
+      "speak directly to a local team. we explain what we find, agree the price before we start and tell you what to expect on the day.":
+        "Speak directly to a local team. We explain what we find, agree the price before we start and tell you what to expect on the day.",
+    },
+    buttonLabel: { "get a quote": "Get a quote" },
+    buttonUrl: { "/contact": "/contact" },
+    secondaryLabel: { "see our work": "See our work" },
+    secondaryUrl: { "/work": "/work" },
+    photo: {
+      "/themes/plumber/home/services/boiler-service.webp":
+        "/themes/plumber/home/services/boiler-service.webp",
+    },
+    photoAlt: {
+      "heating engineer servicing a domestic boiler": "Heating engineer servicing a domestic boiler",
+    },
+    photoFocalDesktop: { "50% 50%": "50% 50%" },
+    photoFocalMobile: { "50% 50%": "50% 50%" },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

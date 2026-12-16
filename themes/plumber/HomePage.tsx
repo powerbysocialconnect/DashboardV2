@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   Check,
   ChevronRight,
   Clock3,
@@ -193,10 +194,84 @@ function ServicesSection() {
   );
 }
 
+function WhyUsSection() {
+  const { content, link } = usePlumber();
+  const s = content.why_us ?? {};
+  if (s.enabled === false) return null;
+
+  const btn = buttonColourProps(s, "buttonLabel", "main", {
+    bg: "var(--pc-accent)",
+    fg: "var(--pc-accent-text)",
+  });
+  const primaryHref = link(String(s.buttonUrl || "/contact"));
+  const secondaryHref = link(String(s.secondaryUrl || "/work"));
+  const focalDesktop = String(s.photoFocalDesktop || "50% 50%");
+  const focalMobile = String(s.photoFocalMobile || "50% 50%");
+
+  return (
+    <Mark id="why_us">
+      <section className="bp-section">
+        <div className="bp-wrap bp-why-grid">
+          <div className="bp-why-copy">
+            {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
+            {s.intro ? <p className="bp-section-intro">{String(s.intro)}</p> : null}
+
+            {(s.buttonLabel && primaryHref) || (s.secondaryLabel && secondaryHref) ? (
+              <div className="bp-why-actions">
+                {s.buttonLabel && primaryHref ? (
+                  <Link
+                    href={primaryHref}
+                    className={`bp-pill bp-pill--accent ${btn.className}`.trim()}
+                    style={btn.style}
+                  >
+                    <span>{String(s.buttonLabel)}</span>
+                    <ArrowRight size={17} aria-hidden />
+                  </Link>
+                ) : null}
+                {s.secondaryLabel && secondaryHref ? (
+                  <Link href={secondaryHref} className="bp-link-underline">
+                    {String(s.secondaryLabel)}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="bp-why-media">
+            {s.photo ? (
+              <img
+                src={String(s.photo)}
+                alt={String(s.photoAlt || s.title || "")}
+                className="bp-why-photo"
+                style={
+                  {
+                    "--bp-focal-desktop": focalDesktop,
+                    "--bp-focal-mobile": focalMobile,
+                  } as React.CSSProperties
+                }
+              />
+            ) : null}
+            {secondaryHref ? (
+              <Link
+                href={secondaryHref}
+                className="bp-why-badge"
+                aria-label={String(s.secondaryLabel || "See our work")}
+              >
+                <ChevronRight size={20} strokeWidth={2.5} aria-hidden />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
   services: ServicesSection,
+  why_us: WhyUsSection,
   latest_posts: LatestPostsBand,
 };
 

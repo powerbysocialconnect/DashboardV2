@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useMenu } from "./Header";
-import { useSocials } from "./parts";
+import { SocialAnchor, useSocials } from "./parts";
 import { usePortfolio } from "./usePortfolio";
 
 export default function PortfolioFooter() {
@@ -27,13 +27,8 @@ export default function PortfolioFooter() {
         </p>
         {socials.length > 0 ? (
           <p className="foot-social">
-            {socials.map((social, i) => (
-              <React.Fragment key={social.key}>
-                {i > 0 ? <span className="sl">/</span> : null}
-                <a href={social.url || undefined} target="_blank" rel="noopener noreferrer">
-                  {social.label}
-                </a>
-              </React.Fragment>
+            {socials.map((social) => (
+              <SocialAnchor key={social.key} social={social} className="soc-icon" />
             ))}
           </p>
         ) : null}

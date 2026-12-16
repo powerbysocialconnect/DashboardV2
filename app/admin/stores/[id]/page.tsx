@@ -3,8 +3,10 @@
 import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
 
 import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
+import { applySocialLinks } from "@/lib/social/links";
+import { keepEdit, keepLinkEdits } from "@/lib/admin/keepEdits";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -171,6 +173,14 @@ export default function StoreDetailPage() {
   const [footerDescription, setFooterDescription] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [customStorefrontUrl, setCustomStorefrontUrl] = useState("");
+  const loadedForm = useRef<{
+    storeId: string;
+    links: Record<string, string>;
+    headline: string;
+    description: string;
+    logo: string;
+    storefrontUrl: string;
+  } | null>(null);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -263,7 +273,29 @@ export default function StoreDetailPage() {
         ownerProfile = (profileData as Profile) || null;
       }
 
-      setStore({ ...(storeData as unknown as Store), owner: ownerProfile });
+      // Fill the form in the same render that shows it. A later reload of this store
+      // only replaces fields the admin has not edited.
+      const row = storeData as unknown as Store;
+      const links = row.social_links || {};
+      const next = {
+        storeId,
+        links: (Array.isArray(links)
+          ? Object.fromEntries(normalizeSocialLinks(links).map(({ platform, url }) => [platform, url]))
+          : links) as Record<string, string>,
+        headline: row.footer_headline || "",
+        description: row.footer_description || "",
+        logo: row.logo_url || "",
+        storefrontUrl: row.custom_storefront_url || "",
+      };
+      const loaded = loadedForm.current?.storeId === storeId ? loadedForm.current : null;
+      loadedForm.current = next;
+      setSocialLinks((v) => (loaded ? keepLinkEdits(v, loaded.links, next.links) : next.links));
+      setFooterHeadline((v) => (loaded ? keepEdit(v, loaded.headline, next.headline) : next.headline));
+      setFooterDescription((v) => (loaded ? keepEdit(v, loaded.description, next.description) : next.description));
+      setLogoUrl((v) => (loaded ? keepEdit(v, loaded.logo, next.logo) : next.logo));
+      setCustomStorefrontUrl((v) => (loaded ? keepEdit(v, loaded.storefrontUrl, next.storefrontUrl) : next.storefrontUrl));
+
+      setStore({ ...row, owner: ownerProfile });
       setThemeConfig((themeRes.data as StoreThemeConfig) || null);
       setTemplates(listAdminThemes((templatesRes.data as HeadlessTemplate[]) || []));
       setBilling((billingRes.data as StoreBillingSettings) || null);
@@ -273,19 +305,6 @@ export default function StoreDetailPage() {
 
       const tasks = await getOnboardingTasks(supabase, storeId);
       setOnboardingTasks(tasks);
-
-      // Initialize Social & Footer state
-      const sLinks = (storeData as unknown as Store).social_links || {};
-      const fHeadline = (storeData as unknown as Store).footer_headline || "";
-      const fDescription = (storeData as unknown as Store).footer_description || "";
-
-      setSocialLinks(Array.isArray(sLinks)
-        ? Object.fromEntries(normalizeSocialLinks(sLinks).map(({ platform, url }) => [platform, url]))
-        : sLinks);
-      setFooterHeadline(fHeadline);
-      setFooterDescription(fDescription);
-      setLogoUrl((storeData as unknown as Store).logo_url || "");
-      setCustomStorefrontUrl((storeData as unknown as Store).custom_storefront_url || "");
 
       const actions = await loadStoreActions(storeId);
       setAdminActions(actions as typeof adminActions);
@@ -395,23 +414,20 @@ export default function StoreDetailPage() {
 
   const handleSaveSettings = async () => {
     if (!store) return;
-    const ensureAbsoluteUrl = (url: string) => {
-      if (!url) return url;
-      const clean = url.trim();
-      if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
-      return `https://${clean}`;
-    };
-
     setIsSavingSettings(true);
     try {
-      // Clean social links to ensure they are absolute URLs
-      const cleanedSocialLinks = Object.entries(socialLinks).reduce((acc, [key, val]) => {
-        acc[key] = ensureAbsoluteUrl(val as string);
-        return acc;
-      }, {} as Record<string, string>);
+      // Only edited networks are checked and rewritten; mailto:, the order and other keys stay.
+      const saved = store.social_links || {};
+      const social = applySocialLinks(
+        Array.isArray(saved)
+          ? Object.fromEntries(normalizeSocialLinks(saved).map(({ platform, url }) => [platform, url]))
+          : saved,
+        socialLinks,
+      );
+      if (!social.ok) throw new Error(social.error);
 
       const updateData = {
-        social_links: cleanedSocialLinks,
+        social_links: social.links,
         footer_headline: footerHeadline || null,
         footer_description: footerDescription || null,
         logo_url: logoUrl || null,
@@ -423,6 +439,8 @@ export default function StoreDetailPage() {
         .eq("id", storeId);
 
       if (updateError) throw updateError;
+      // Show the saved form of each link ("facebook.com/a" is stored with https://).
+      setSocialLinks(social.links);
 
       await logStoreAction(supabase, {
         store_id: store.id,

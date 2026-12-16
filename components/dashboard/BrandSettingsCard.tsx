@@ -19,33 +19,22 @@ import {
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { downscaleImageToWebP, makeBrowserIconPng } from "@/components/theme-editor/imageResize";
-import {
-  SOCIAL_LABELS,
-  SOCIAL_PLATFORMS,
-  type SocialPlatform,
-} from "@/lib/social/links";
+import { SocialLinksField } from "@/components/dashboard/SocialLinksField";
+import { sameSocialRows, socialPayload, socialRowError, type SocialRow } from "@/lib/social/links";
 import { STORE_NAME_MAX, STORE_NAME_MIN } from "@/lib/stores/brandSettings";
-
-const SOCIAL_PLACEHOLDERS: Record<SocialPlatform, string> = {
-  instagram: "@yourbrand or https://instagram.com/yourbrand",
-  tiktok: "@yourbrand or https://tiktok.com/@yourbrand",
-  x: "@yourbrand or https://x.com/yourbrand",
-  facebook: "yourbrand or https://facebook.com/yourbrand",
-  youtube: "@yourbrand or https://youtube.com/@yourbrand",
-};
 
 type BrandValues = {
   name: string;
   logoUrl: string;
   faviconUrl: string;
-  socialLinks: Record<SocialPlatform, string>;
+  socialRows: SocialRow[];
 };
 
 type Loaded = BrandValues & { hasFooter: boolean };
 
 function sameValues(a: BrandValues, b: BrandValues): boolean {
   if (a.name !== b.name || a.logoUrl !== b.logoUrl || a.faviconUrl !== b.faviconUrl) return false;
-  return SOCIAL_PLATFORMS.every((p) => (a.socialLinks[p] || "") === (b.socialLinks[p] || ""));
+  return sameSocialRows(a.socialRows, b.socialRows);
 }
 
 function SectionHeading({
@@ -79,6 +68,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
   const [saved, setSaved] = useState<Loaded | null>(null);
   const [values, setValues] = useState<BrandValues | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showSocialErrors, setShowSocialErrors] = useState(false);
   const [uploading, setUploading] = useState<"logo" | "favicon" | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -93,7 +83,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         name: data.name || "",
         logoUrl: data.logoUrl || "",
         faviconUrl: data.faviconUrl || "",
-        socialLinks: data.socialLinks,
+        socialRows: data.socialRows ?? [],
         hasFooter: data.hasFooter !== false,
       };
       setSaved(next);
@@ -101,7 +91,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
         name: next.name,
         logoUrl: next.logoUrl,
         faviconUrl: next.faviconUrl,
-        socialLinks: { ...next.socialLinks },
+        socialRows: next.socialRows,
       });
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Could not load your brand settings.");
@@ -165,8 +155,12 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
       if (values.name.trim() !== saved.name) body.name = values.name;
       if (values.logoUrl !== saved.logoUrl) body.logoUrl = values.logoUrl;
       if (values.faviconUrl !== saved.faviconUrl) body.faviconUrl = values.faviconUrl;
-      if (saved.hasFooter && SOCIAL_PLATFORMS.some((p) => (values.socialLinks[p] || "") !== (saved.socialLinks[p] || ""))) {
-        body.socialLinks = values.socialLinks;
+      if (saved.hasFooter && !sameSocialRows(saved.socialRows, values.socialRows)) {
+        if (values.socialRows.some((r) => socialRowError(r, saved.socialRows))) {
+          setShowSocialErrors(true);
+          throw new Error("Check the social links marked above.");
+        }
+        Object.assign(body, socialPayload(saved.socialRows, values.socialRows));
       }
       if (Object.keys(body).length === 0) {
         setSaving(false);
@@ -417,25 +411,16 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
           id="brand-social-heading"
             icon={<Globe className="h-5 w-5" aria-hidden="true" />}
             title="Social links"
-            hint={`Paste a full link or an @username. The icons show in your ${w.site} footer. Leave a box empty to remove it.`}
+            hint={`Add the networks you use and paste a link or @username. Only these show on your ${w.site}, in this order.`}
           />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SOCIAL_PLATFORMS.map((platform) => (
-              <div key={platform}>
-                <label htmlFor={`brand-social-${platform}`} className={ui.label}>
-                  {SOCIAL_LABELS[platform]}
-                </label>
-                <input
-                  id={`brand-social-${platform}`}
-                  className={ui.input}
-                  value={values.socialLinks[platform] || ""}
-                  onChange={(e) =>
-                    patch({ socialLinks: { ...values.socialLinks, [platform]: e.target.value } })
-                  }
-                  placeholder={SOCIAL_PLACEHOLDERS[platform]}
-                />
-              </div>
-            ))}
+          <div className="max-w-2xl">
+            <SocialLinksField
+              idPrefix="brand-social"
+              rows={values.socialRows}
+              saved={saved.socialRows}
+              showErrors={showSocialErrors}
+              onChange={(socialRows) => patch({ socialRows })}
+            />
           </div>
         </section>
       )}
@@ -494,7 +479,7 @@ export function BrandSettingsCard({ storeId }: { storeId: string }) {
                   name: saved.name,
                   logoUrl: saved.logoUrl,
                   faviconUrl: saved.faviconUrl,
-                  socialLinks: { ...saved.socialLinks },
+                  socialRows: saved.socialRows,
                 });
                 setMessage(null);
               }}

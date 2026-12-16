@@ -13,11 +13,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
-import {
-  SOCIAL_PLATFORMS,
-  normaliseSocialUrl,
-  type SocialPlatform,
-} from "@/lib/social/links";
+import { applySocialLinks, socialRows } from "@/lib/social/links";
 import {
   buildMerchantSectionValues,
   getMerchantEditableSections,
@@ -95,19 +91,9 @@ export async function GET(
       : null;
     const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
-    const storedSocial =
-      store.social_links && typeof store.social_links === "object"
-        ? (store.social_links as Record<string, unknown>)
-        : {};
     const socialLinks = Object.fromEntries(
-      SOCIAL_PLATFORMS.map((platform) => {
-        const direct = typeof storedSocial[platform] === "string" ? storedSocial[platform] : "";
-        if (!direct && platform === "x" && typeof storedSocial.twitter === "string") {
-          return [platform, storedSocial.twitter];
-        }
-        return [platform, direct];
-      })
-    ) as Record<SocialPlatform, string>;
+      socialRows(store.social_links).map((r) => [r.platform, r.value])
+    );
 
     const editableSections = getMerchantEditableSections(themeDef);
     const sections = buildMerchantSectionValues(
@@ -238,27 +224,11 @@ export async function PUT(
       if (!rawSocial || typeof rawSocial !== "object" || Array.isArray(rawSocial)) {
         return NextResponse.json({ error: "Invalid socialLinks payload" }, { status: 400 });
       }
-      const socialRec = rawSocial as Record<string, unknown>;
-      nextSocialLinks = { ...prevSocialLinks };
-      for (const platform of SOCIAL_PLATFORMS) {
-        if (!Object.hasOwn(socialRec, platform)) continue;
-        const rawVal = socialRec[platform];
-        if (rawVal !== null && rawVal !== undefined && typeof rawVal !== "string") {
-          return NextResponse.json({ error: `Invalid ${platform} link` }, { status: 400 });
-        }
-        const normalised = normaliseSocialUrl(platform, typeof rawVal === "string" ? rawVal : "");
-        if (!normalised.ok) {
-          return NextResponse.json({ error: normalised.error }, { status: 400 });
-        }
-        if (normalised.url === "") {
-          delete nextSocialLinks[platform];
-        } else {
-          nextSocialLinks[platform] = normalised.url;
-        }
-        if (platform === "x") {
-          delete nextSocialLinks.twitter;
-        }
+      const social = applySocialLinks(prevSocialLinks, rawSocial, body.socialOrder);
+      if (!social.ok) {
+        return NextResponse.json({ error: social.error }, { status: 400 });
       }
+      nextSocialLinks = social.links;
     }
 
     const { data: themeConfig } = await admin

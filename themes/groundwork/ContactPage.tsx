@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { Mark, Photo, TwoTone, pillColour, useSocials } from "./parts";
+import { Mark, Photo, TwoTone, pillColour, SocialAnchor, useSocials } from "./parts";
 import { usePortfolio } from "./usePortfolio";
 
 /**
@@ -169,11 +169,8 @@ export default function ContactPage() {
             </ul>
             {socials.length > 0 ? (
               <p className="soc-links">
-                {socials.map(({ key, label, url }) => (
-                  <a key={key} href={url || undefined} target="_blank" rel="noopener noreferrer">
-                    {label}
-                    <ArrowUpRight className="ic ic-xs" strokeWidth={1.6} aria-hidden />
-                  </a>
+                {socials.map((social) => (
+                  <SocialAnchor key={social.key} social={social} className="soc-icon" />
                 ))}
               </p>
             ) : null}

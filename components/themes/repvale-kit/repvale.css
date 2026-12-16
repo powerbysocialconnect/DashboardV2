@@ -297,3 +297,115 @@
     display: none;
   }
 }
+
+/* Underlined text link used across the home page. */
+[data-pc-theme="repvale"] .rv-underline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-underline-link > span {
+  padding-bottom: 8px;
+  border-bottom: 1px solid currentColor;
+}
+
+/* Campaign hero: phones show the words under the photos, computers over them. */
+[data-pc-theme="repvale"] .rv-hero-photos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  height: clamp(300px, 94vw, 520px);
+}
+
+[data-pc-theme="repvale"] .rv-hero[data-height="medium"] .rv-hero-photos {
+  height: clamp(260px, 76vw, 440px);
+}
+
+[data-pc-theme="repvale"] .rv-hero picture,
+[data-pc-theme="repvale"] .rv-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+[data-pc-theme="repvale"] .rv-hero img {
+  object-fit: cover;
+  object-position: var(--rv-focus-phone);
+}
+
+[data-pc-theme="repvale"] .rv-hero[data-grayscale] img {
+  filter: grayscale(1);
+}
+
+[data-pc-theme="repvale"] .rv-hero-words {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px var(--rv-gutter) 20px;
+  background: var(--rv-soft);
+  text-align: center;
+}
+
+[data-pc-theme="repvale"] .rv-hero-heading {
+  margin: 0;
+  /* The trailing space of the wide tracking would push the words off centre. */
+  padding-left: 0.15em;
+  font-size: clamp(34px, 10.3vw, 48px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .rv-hero {
+    display: grid;
+    padding-inline: var(--rv-gutter);
+  }
+
+  [data-pc-theme="repvale"] .rv-hero > * {
+    grid-area: 1 / 1;
+  }
+
+  [data-pc-theme="repvale"] .rv-hero-photos {
+    gap: 10px;
+    height: clamp(440px, 46.5vw, 670px);
+  }
+
+  [data-pc-theme="repvale"] .rv-hero[data-height="medium"] .rv-hero-photos {
+    height: clamp(380px, 36vw, 520px);
+  }
+
+  [data-pc-theme="repvale"] .rv-hero img {
+    object-position: var(--rv-focus);
+  }
+
+  [data-pc-theme="repvale"] .rv-hero-words {
+    align-self: center;
+    justify-self: center;
+    z-index: 1;
+    gap: 18px;
+    max-width: 100%;
+    margin-bottom: 40px;
+    padding: 0;
+    background: transparent;
+  }
+
+  [data-pc-theme="repvale"] .rv-hero[data-words="light"] .rv-hero-words {
+    color: #fff;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.45);
+  }
+
+  [data-pc-theme="repvale"] .rv-hero-heading {
+    font-size: clamp(44px, 4.6vw, 66px);
+  }
+}

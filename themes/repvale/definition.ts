@@ -70,6 +70,22 @@ const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
     text("accountLabel", "Account link word", "My account"),
     link("accountLink", "Account link", "/orders"),
   ],
+  split_hero: [
+    { key: "heading", label: "Headline (one word or phrase per line)", type: "textarea", defaultValue: "Train\nReset\nRepeat", isDemo: true, isSample: true, liveValue: "New collection" },
+    { key: "linkLabel", label: "Link label", type: "text", defaultValue: "Shop the drop", isDemo: true, isSample: true, liveValue: "Shop all" },
+    link("link", "Link", "/collections/all"),
+    {
+      key: "headingColour",
+      label: "Headline colour over the photos (computers)",
+      type: "select",
+      defaultValue: "dark",
+      options: [
+        { label: "Dark", value: "dark" },
+        { label: "White", value: "light" },
+      ],
+    },
+    { key: "grayscale", label: "Show the photos in black and white", type: "boolean", defaultValue: true },
+  ],
 };
 
 /** Sample headings: a live website shows the plain words until the owner changes them. */
@@ -77,6 +93,40 @@ const SAMPLE_HEADINGS: Record<string, Record<string, string>> = {
   product_slider: { heading: "New arrivals" },
   collection_grid: { heading: "Shop by category" },
 };
+
+const FOCUS = [
+  { label: "Centre", value: "center" },
+  { label: "Top", value: "center top" },
+  { label: "Bottom", value: "center bottom" },
+  { label: "Left", value: "left center" },
+  { label: "Right", value: "right center" },
+];
+const focus = (key: string, label: string): ThemeFieldDefinition => ({ key, label, type: "select", defaultValue: "center", options: FOCUS });
+
+/** The kit's photo panels carry their own words; this design has one headline for all of them. */
+const HERO_PANEL_KEYS = ["image", "mobileImage", "imageAlt"];
+const HERO_ALTS = [
+  "Model in a ribbed training top and leggings, stepping up onto a block",
+  "Model in a black training set with a jacket tied at the waist",
+];
+
+function heroPanels(field: ThemeFieldDefinition): ThemeFieldDefinition {
+  const rows = (field.defaultValue as Record<string, string>[]).map((row, i) => ({
+    image: row.image,
+    imageAlt: HERO_ALTS[i] ?? "",
+    focus: "center",
+    mobileFocus: "center",
+  }));
+  return {
+    ...field,
+    defaultValue: rows,
+    itemFields: [
+      ...(field.itemFields ?? []).filter((f) => HERO_PANEL_KEYS.includes(f.key)),
+      focus("focus", "Keep in view on a computer"),
+      focus("mobileFocus", "Keep in view on a phone"),
+    ],
+  };
+}
 
 /** Header button of the kit, not part of this design: left empty. */
 const EMPTY_BY_DEFAULT: Record<string, string[]> = { header: ["ctaLabel", "ctaLink"] };
@@ -87,6 +137,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
     ...section,
     fields: [
       ...section.fields.map((f) => {
+        if (section.id === "split_hero" && f.key === "panels") return heroPanels(f);
         const live = SAMPLE_HEADINGS[section.id]?.[f.key];
         if (live) return { ...f, isDemo: true, isSample: true, liveValue: live };
         return empty.includes(f.key) ? { ...f, defaultValue: "" } : f;
@@ -96,6 +147,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
   };
 }
 
-export const theme: ThemeDefinition = { ...base, editableSections: base.editableSections.map(adapt) };
+// "display": this design sets its headings in capitals, which the "editorial" preset would undo.
+export const theme: ThemeDefinition = { ...base, typography: "display", editableSections: base.editableSections.map(adapt) };
 export const repvaleTheme = theme;
 export default theme;

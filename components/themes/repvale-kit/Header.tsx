@@ -9,6 +9,7 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { listSocialLinks } from "@/lib/social/links";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { SocialIcon } from "./icons";
 
 /** Instagram, Facebook and Pinterest: only the accounts the website owner has added. */
@@ -112,6 +113,8 @@ export default function RepvaleHeader() {
       </Link>
     ) : null;
 
+  const wishlist = <WishlistLink display="icon" className="kit-icon-button rv-wishlist" />;
+
   return (
     <header className="kit-header rv-header" data-sticky={h.sticky !== false || undefined}>
       <div className="kit-bar rv-bar">
@@ -145,6 +148,7 @@ export default function RepvaleHeader() {
             <>
               {account}
               {search("rv-search-small")}
+              {wishlist}
               {bag}
               {search("rv-search-box")}
             </>
@@ -164,6 +168,7 @@ export default function RepvaleHeader() {
             !isSiteMode ? (
               <div className="rv-drawer-tools">
                 {search("rv-search-small")}
+                {wishlist}
                 {bag}
               </div>
             ) : null
@@ -178,6 +183,7 @@ export default function RepvaleHeader() {
               <div className="rv-drawer-icons">
                 <SocialRow links={social} />
                 {account}
+                {!isSiteMode ? wishlist : null}
                 {!isSiteMode ? bag : null}
               </div>
             </>

@@ -120,8 +120,8 @@ function heroPanels(field: ThemeFieldDefinition): ThemeFieldDefinition {
   const rows = (field.defaultValue as Record<string, string>[]).map((row, i) => ({
     image: row.image,
     imageAlt: HERO_ALTS[i] ?? "",
-    focus: "center",
-    mobileFocus: "center",
+    focus: i === 1 ? "center top" : "center", // The second sample photo is cropped at the head when centred.
+    mobileFocus: i === 1 ? "right center" : "center",
   }));
   return {
     ...field,

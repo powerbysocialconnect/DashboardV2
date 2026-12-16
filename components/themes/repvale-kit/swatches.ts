@@ -11,9 +11,11 @@ const BUILT_IN: Record<string, string> = {
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-/** The dot colour for an option value name; "" when we do not know it. The owner's list wins. */
-export function swatchColour(name: string, own: unknown): string {
+/** The dot colour for an option value name; "" when we do not know it. The product's own colour wins, then the owner's list. */
+export function swatchColour(name: string, own: unknown, productSwatches?: unknown): string {
   const key = name.trim().toLowerCase();
+  const set = Object.entries((productSwatches ?? {}) as Record<string, unknown>).find(([k]) => k.trim().toLowerCase() === key);
+  if (set && HEX.test(str(set[1]).trim())) return str(set[1]).trim();
   const picked = list(own).find((row: KitSection) => str(row.name).trim().toLowerCase() === key);
   const value = picked ? str(picked.colour).trim() : "";
   return HEX.test(value) ? value : BUILT_IN[key] ?? "";

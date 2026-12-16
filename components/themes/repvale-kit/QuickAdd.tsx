@@ -172,7 +172,7 @@ function Picker({ product, onClose }: { product: any; onClose: () => void }) {
                 const others = { ...picked };
                 delete others[group.id];
                 const inStock = variantsWith(product, { ...others, [group.id]: value.id }).some((v: any) => (v.stock ?? 0) > 0);
-                const dot = isColourGroup(group.name) ? swatchColour(value.value, words.swatches) : "";
+                const dot = isColourGroup(group.name) ? swatchColour(value.value, words.swatches, product.custom_content?.swatches) : "";
                 return (
                   <button
                     key={value.id}

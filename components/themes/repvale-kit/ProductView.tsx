@@ -380,7 +380,9 @@ export default function ProductView({ product, store, storeCustomContent, storeT
         optionDisplayValues: Object.fromEntries(groups.map((g) => [g.name, g.values.find((v) => v.id === picked[g.id])?.value ?? ""])),
       }
     : variant;
-  const soldOut = !missing && isSoldOut(product, variant);
+  // Nothing left for the whole product, or for the colour already picked: say so before asking for a size.
+  const noneLeft = matching.length > 0 && matching.every((v: any) => isSoldOut(product, v));
+  const soldOut = noneLeft || (!missing && isSoldOut(product, variant));
   const addLabel = str(buy.addToCartLabel, "Add to bag");
 
   const askForChoice = () => firstMissing.current?.querySelector<HTMLButtonElement>("[role=group] button:not([disabled])")?.focus();
@@ -426,7 +428,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
                     </div>
                     <div className={colour ? "rv-colours" : "rv-sizes"} role="group" aria-label={group.name}>
                       {group.values.map((value) => {
-                        const dot = colour ? swatchColour(value.value, cards.swatches) : "";
+                        const dot = colour ? swatchColour(value.value, cards.swatches, content.swatches) : "";
                         const others = { ...picked, [group.id]: value.id };
                         // A colour is always pickable; a size greys out when that colour has none left.
                         const gone = !colour && !variantsWith(product, others).some((v: any) => !isSoldOut(product, v));
@@ -453,7 +455,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
             : null}
 
           <div className="rv-buy">
-            {missing ? (
+            {missing && !noneLeft ? (
               <button type="button" className="rv-buy-choose" onClick={askForChoice}>
                 {fill(str(buy.selectOptionLabel, "Select a {option}"), "option", missing.name.toLowerCase())}
               </button>
@@ -464,7 +466,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
                 currentPrice={price}
                 currentStock={resolveInventory(product, variant)}
                 isSoldOut={soldOut}
-                isUnavailable={hasOptions && !variant}
+                isUnavailable={hasOptions && !variant && !noneLeft}
                 currency={currency}
                 addToCartLabel={addLabel}
                 showPriceInButton={false}

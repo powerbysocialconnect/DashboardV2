@@ -68,7 +68,7 @@ const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
   header: [
     link("pinterestLink", "Pinterest link (empty hides it)", ""),
     text("accountLabel", "Account link word", "My account"),
-    link("accountLink", "Account link", "/orders"),
+    link("accountLink", "Account link", ""),
   ],
   product_slider: [
     { key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Ribbed staples and layers for your next session.", isDemo: true, isSample: true },

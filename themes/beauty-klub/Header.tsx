@@ -131,6 +131,9 @@ export default function BeautyKlubHeader() {
   }, []);
   // search asks the server for this store's products, so it works on every page (collection, cart too)
   const showSearch = h.showSearch !== false && !isSiteMode;
+  // There is no account page yet: the link shows only once it points somewhere other than the old "/orders" default (a 404).
+  const accountUrl = str(h.accountUrl).trim();
+  const showAccount = h.showAccount !== false && !isSiteMode && Boolean(accountUrl) && !/^\/orders\/?$/.test(accountUrl);
 
   const inner = page !== "home";
   const isProduct = page === "product";
@@ -221,8 +224,8 @@ export default function BeautyKlubHeader() {
                 {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
               </button>
             ) : null}
-            {h.showAccount !== false && !isSiteMode ? (
-              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(str(h.accountUrl))} aria-label={str(h.accountLabel)}>
+            {showAccount ? (
+              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(accountUrl)} aria-label={str(h.accountLabel)}>
                 {action("account", str(h.accountLabel))}
               </a>
             ) : null}
@@ -247,13 +250,11 @@ export default function BeautyKlubHeader() {
           open={navOpen}
           extras={
             // Phones: the account link lives in the menu (search has its own icon in the header row).
-            h.showAccount !== false && !isSiteMode ? (
+            showAccount ? (
               <span className="bk-mobile-only bk-menu-extras">
-                {h.showAccount !== false ? (
-                  <a href={getStoreLink(str(h.accountUrl))}>
-                    <Icon name="account" /> {str(h.accountLabel)}
-                  </a>
-                ) : null}
+                <a href={getStoreLink(accountUrl)}>
+                  <Icon name="account" /> {str(h.accountLabel)}
+                </a>
               </span>
             ) : null
           }

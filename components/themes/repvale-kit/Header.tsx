@@ -55,7 +55,8 @@ export default function RepvaleHeader() {
   const searchLabel = str(h.searchLabel) || "Search";
   const bagLabel = str(h.bagLabel) || "Bag";
   const accountLabel = str(h.accountLabel);
-  const accountHref = kitHref(h.accountLink, getStoreLink);
+  // There is no account page yet: the old "/orders" default may still be saved, and it is a 404.
+  const accountHref = /^\/orders\/?$/.test(str(h.accountLink).trim()) ? "" : kitHref(h.accountLink, getStoreLink);
   const words = h.iconStyle === "text";
   const ctaHref = kitHref(h.ctaLink, getStoreLink);
 

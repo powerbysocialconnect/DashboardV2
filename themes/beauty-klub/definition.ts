@@ -246,7 +246,7 @@ const beautyKlubBase: ThemeDefinition = {
         bool("showBag", "Show bag", true),
         bool("showAccount", "Show account", true),
         bool("showShareOnProduct", "Show share on product pages (mobile)", true),
-        url("accountUrl", "Account link", "/orders"),
+        url("accountUrl", "Account link", ""),
         text("homeLabel", "Logo label (screen readers)", "", "Empty = store name"),
         text("searchLabel", "Search label", "Search"),
         text("bagLabel", "Bag label", "Open your bag"),

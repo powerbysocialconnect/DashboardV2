@@ -632,6 +632,11 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // REPVALE product page labels; its sample review stars are drawn in previews only
+  "explore the studio collection.",
+  "continue to checkout",
+  "secure checkout",
+  "choose delivery to see your total.",
+  "choose a delivery option",
   "complete the look",
   "choose {option}",
   "select a {option}",

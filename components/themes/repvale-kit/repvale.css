@@ -525,7 +525,7 @@
   position: relative;
   aspect-ratio: 5 / 8;
   overflow: hidden;
-  background: #e1dfe2;
+  background: #e1dfe2; /* pc-allow: matches the grey inside the packshot so no box shows */
 }
 
 [data-pc-theme="repvale"] .rv-card-photo > a:first-child {
@@ -2053,4 +2053,86 @@
   [data-pc-theme="repvale"] .rv-look .rv-card-photo {
     aspect-ratio: 321 / 333;
   }
+}
+
+/* Bag */
+[data-pc-theme="repvale"] [data-pc-bag="panel"] { top: 36px; height: calc(100% - 36px); }
+[data-pc-theme="repvale"] [data-pc-bag="panel"] > div { background: var(--pc-bg); }
+[data-pc-theme="repvale"] [data-pc-bag="head"] { padding-inline: 16px; height: 68px; }
+[data-pc-theme="repvale"] [data-pc-bag="title"] {
+  font-family: var(--pc-heading-font);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+[data-pc-theme="repvale"] [data-pc-bag="count"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-pc-theme="repvale"] [data-pc-bag="head"] ~ div { padding-inline: 16px; }
+[data-pc-theme="repvale"] [data-pc-bag="thumb"] { background: var(--pc-bg); }
+[data-pc-theme="repvale"] [data-pc-bag="thumb"] img { object-fit: contain; }
+[data-pc-theme="repvale"] [data-pc-bag="name"] { font-size: 14px; text-transform: none; letter-spacing: 0; }
+[data-pc-theme="repvale"] [data-pc-bag="price"] { align-self: center; font-size: 13px; font-weight: 500; }
+[data-pc-theme="repvale"] [data-pc-bag="variant"] { margin: 0; font-size: 12px; color: var(--pc-text); }
+[data-pc-theme="repvale"] [data-pc-bag="qty"] { border-color: var(--rv-rule); }
+[data-pc-theme="repvale"] [data-pc-bag="remove"] { text-decoration: underline; text-underline-offset: 3px; }
+[data-pc-theme="repvale"] [data-pc-bag="order-note"] button,
+[data-pc-theme="repvale"] [data-pc-bag="discount-toggle"] {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-pc-theme="repvale"] [data-pc-bag="foot"] { border-top: 0; padding-top: 0; background: var(--pc-bg); }
+[data-pc-theme="repvale"] [data-pc-bag="subtotal"],
+[data-pc-theme="repvale"] [data-pc-bag="total"] { border-top: 1px solid var(--rv-rule); padding-top: 14px; }
+[data-pc-theme="repvale"] [data-pc-bag="total"] { border-top: 0; padding-top: 4px; }
+[data-pc-theme="repvale"] [data-pc-bag="subtotal"] span,
+[data-pc-theme="repvale"] [data-pc-bag="total"] span {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pc-text);
+}
+[data-pc-theme="repvale"] [data-pc-bag="total"] span { font-size: 18px; }
+[data-pc-theme="repvale"] [data-pc-bag="pay"],
+[data-pc-theme="repvale"] [data-pc-bag="empty"] > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 48px;
+  padding-inline: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-pc-theme="repvale"] [data-pc-bag="pay"][data-waiting] { background: var(--pc-surface) !important; color: var(--pc-text) !important; border: 1px solid var(--rv-rule); opacity: 1; }
+[data-pc-theme="repvale"] .rv-bag-arrow { width: 16px; height: 16px; margin-left: auto; }
+[data-pc-theme="repvale"] [data-pc-bag="note"] { font-size: 12px; margin-top: 12px; }
+[data-pc-theme="repvale"] [data-pc-bag="continue"] { display: none; }
+[data-pc-theme="repvale"] [data-pc-bag="empty"] { height: auto; justify-content: flex-start; padding-block: 48px; border-top: 0; }
+[data-pc-theme="repvale"] [data-pc-bag="empty"] > div { width: auto; height: auto; background: none; margin-bottom: 20px; }
+[data-pc-theme="repvale"] [data-pc-bag="empty"] > div svg { width: 20px; height: 20px; color: var(--pc-text); }
+[data-pc-theme="repvale"] [data-pc-bag="empty"] h3 {
+  font-family: var(--pc-heading-font);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+[data-pc-theme="repvale"] [data-pc-bag="empty"] p { max-width: none; font-size: 13px; color: var(--pc-text); }
+[data-pc-theme="repvale"] [data-pc-bag="foot"] [data-testid="delivery-options"] legend {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pc-text);
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] [data-pc-bag="panel"] { top: 0; height: 100%; width: 528px; }
+  [data-pc-theme="repvale"] [data-pc-bag="head"],
+  [data-pc-theme="repvale"] [data-pc-bag="head"] ~ div { padding-inline: 32px; }
+  [data-pc-theme="repvale"] [data-pc-bag="head"] { height: 88px; }
+  [data-pc-theme="repvale"] [data-pc-bag="title"] { font-size: 42px; }
 }

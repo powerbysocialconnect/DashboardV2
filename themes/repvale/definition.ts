@@ -254,6 +254,19 @@ const editorialPair: ThemeSectionDefinition = {
   ],
 };
 
+/** The bag's own wording. */
+const BAG_WORDS: Record<string, string> = {
+  emptyTitle: "Your bag is empty.",
+  emptyText: "Explore the studio collection.",
+  checkoutLabel: "Continue to checkout",
+};
+
+const BAG_FIELDS: ThemeFieldDefinition[] = [
+  text("secureLabel", "Line under the checkout button", "Secure checkout"),
+  text("chooseDeliveryText", "Before a delivery option is chosen", "Choose delivery to see your total."),
+  text("chooseDeliveryButton", "Checkout button before delivery is chosen", "Choose a delivery option"),
+];
+
 function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
   const empty = EMPTY_BY_DEFAULT[section.id] ?? [];
   return {
@@ -266,6 +279,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         if (section.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };
         if (section.type === "product_page" && f.key === "deliveryLines")
           return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }, { text: "Returns are accepted within 30 days, unworn and with tags." }] };
+        if (section.id === "cart_words" && f.key in BAG_WORDS) return { ...f, defaultValue: BAG_WORDS[f.key] };
         const live = SAMPLE_HEADINGS[section.id]?.[f.key];
         if (live) return { ...f, isDemo: true, isSample: true, liveValue: live };
         return empty.includes(f.key) ? { ...f, defaultValue: "" } : f;
@@ -274,6 +288,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
       ...(section.id === "footer" ? FOOTER_FIELDS : []),
       ...(section.type === "product_page" ? PRODUCT_FIELDS : []),
       ...(section.type === "size_guide" ? SIZE_GUIDE_FIELDS : []),
+      ...(section.id === "cart_words" ? BAG_FIELDS : []),
     ],
     // The email sign-up is the owner's choice: hidden until they turn it on.
     ...(section.id === "newsletter" ? { defaultEnabled: false } : {}),

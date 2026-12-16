@@ -22,6 +22,20 @@ export interface CartDrawerProps {
   currency?: string;
   subdomain?: string;
   storeId?: string;
+  /** Optional, for a theme that restyles the bag through its data-pc-bag parts. */
+  look?: CartDrawerLook;
+}
+
+export interface CartDrawerLook {
+  /** The discount box opens from a "+" row instead of always showing. */
+  discountCollapsed?: boolean;
+  /** Drawn after the checkout and keep-shopping button words. */
+  actionIcon?: React.ReactNode;
+  /** A line under the checkout button. */
+  footNote?: React.ReactNode;
+  /** While a delivery choice is still to be made: shown instead of the total, and on the button. */
+  chooseDeliveryText?: React.ReactNode;
+  chooseDeliveryButton?: string;
 }
 
 export function CartDrawer(props: CartDrawerProps = {}) {
@@ -52,6 +66,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     discountApplies,
   } = useCart();
   usePriceCheckOnOpen(isCartOpen);
+  const look = props.look;
+  const [discountOpen, setDiscountOpen] = useState(false);
 
   const [couponInput, setCouponInput] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -133,9 +149,13 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const progressPercent = freeBar.percent;
   const deliveryStatusText = freeBar.message;
 
+  const awaitingDelivery = Boolean(look?.chooseDeliveryButton) && !ctx?.isPreview && checkout.mustChoose;
+  const discountShown = !look?.discountCollapsed || discountOpen || Boolean(discount) || Boolean(couponError);
+
   return (
     <>
       <div
+        data-pc-bag="shade"
         className={cn(
           "fixed inset-0 bg-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] backdrop-blur-[2px] z-[60] transition-opacity duration-500",
           isCartOpen ? "opacity-100" : "opacity-0 pointer-events-none"
@@ -144,18 +164,19 @@ export function CartDrawer(props: CartDrawerProps = {}) {
       />
 
       <aside
+        data-pc-bag="panel"
         className={cn(
           "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] shadow-2xl transition-transform duration-500 ease-out",
           isCartOpen ? "translate-x-0" : "translate-x-full"
         )}
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">
-          <div className="flex items-center justify-between px-4 md:px-8 h-16 md:h-20 shrink-0 border-b border-[var(--pc-border)]">
+          <div data-pc-bag="head" className="flex items-center justify-between px-4 md:px-8 h-16 md:h-20 shrink-0 border-b border-[var(--pc-border)]">
             <div className="flex items-baseline gap-3">
-              <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
+              <h2 data-pc-bag="title" className="text-sm font-bold tracking-[0.2em] uppercase text-[var(--pc-text)]">
                 {drawerTitle}
               </h2>
-              <span className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
+              <span data-pc-bag="count" className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                 {itemCount} {itemCount === 1 ? "item" : "items"}
               </span>
             </div>
@@ -185,8 +206,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
             {items.length > 0 ? (
               <div className="py-5 md:py-6 space-y-5 md:space-y-6">
                 {items.map((item: any) => (
-                  <div key={item.id} className="flex gap-4">
-                    <div className="w-20 md:w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
+                  <div key={item.id} data-pc-bag="line" className="flex gap-4">
+                    <div data-pc-bag="thumb" className="w-20 md:w-24 aspect-[3/4] bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden flex-shrink-0">
                       {item.image ? (
                         <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       ) : null}
@@ -195,20 +216,20 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                       <div>
                         <div className="flex justify-between items-start gap-2">
                           <Link href={itemHref(item.product_id || item.id)} onClick={closeCart} className="min-h-[44px] inline-flex items-center group min-w-0">
-                            <h4 className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] transition-colors">
+                            <h4 data-pc-bag="name" className="text-[12px] font-bold text-[var(--pc-text)] uppercase tracking-tight pr-2 group-hover:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] transition-colors">
                               {item.name}
                             </h4>
                           </Link>
-                          <span className="text-[12px] font-bold text-[var(--pc-text)] tabular-nums shrink-0">
+                          <span data-pc-bag="price" className="text-[12px] font-bold text-[var(--pc-text)] tabular-nums shrink-0">
                             {formatPrice(item.price * item.quantity, currency)}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] mt-1">
+                        <p data-pc-bag="variant" className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] mt-1">
                           {item.variant_name || t.defaultVariant}
                         </p>
                       </div>
                       <div className="flex items-center justify-between mt-2">
-                        <div className="inline-flex items-center border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] rounded-[var(--pc-radius)]">
+                        <div data-pc-bag="qty" className="inline-flex items-center border border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] rounded-[var(--pc-radius)]">
                           <button
                             type="button"
                             aria-label="Decrease quantity"
@@ -230,6 +251,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
+                          data-pc-bag="remove"
                           className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[11px] font-medium text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors"
                         >
                           {t.remove}
@@ -240,7 +262,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 ))}
 
                 {cartConfig.orderNoteEnabled && (
-                  <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
+                  <div data-pc-bag="order-note" className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
                     <button
                       type="button"
                       onClick={() => setNoteOpen((prev) => !prev)}
@@ -311,12 +333,25 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   </div>
                 )}
 
-                <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
-                  <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-2.5 text-left">
-                    {t.discountCode}
-                  </p>
+                <div data-pc-bag="discount" className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
+                  {look?.discountCollapsed ? (
+                    <button
+                      type="button"
+                      data-pc-bag="discount-toggle"
+                      onClick={() => setDiscountOpen((prev) => !prev)}
+                      aria-expanded={discountShown}
+                      className="w-full min-h-[44px] flex items-center justify-between text-left text-[var(--pc-text)]"
+                    >
+                      <span>{t.discountCode}</span>
+                      {discountShown ? <Minus className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />}
+                    </button>
+                  ) : (
+                    <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-2.5 text-left">
+                      {t.discountCode}
+                    </p>
+                  )}
 
-                  {discount ? (
+                  {!discountShown ? null : discount ? (
                     <div className="flex items-center justify-between bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] border border-[var(--pc-border)] p-3.5 rounded-[var(--pc-radius)]">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-[var(--pc-accent)] flex items-center justify-center shrink-0">
@@ -348,6 +383,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                       <div className="flex gap-2">
                         <input
                           type="text"
+                          aria-label={t.discountCode}
                           placeholder={t.discountCodePlaceholder}
                           className={cn(
                             "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
@@ -381,7 +417,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 </div>
               </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center py-20 text-center">
+              <div data-pc-bag="empty" className="h-full flex flex-col items-center justify-center py-20 text-center">
                 <div className="w-16 h-16 bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-full flex items-center justify-center mb-6">
                   <ShoppingBag className="w-6 h-6 text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] stroke-[1.25]" />
                 </div>
@@ -397,17 +433,18 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   className="px-8 min-h-[44px] h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest hover:opacity-90 transition-opacity"
                 >
                   {t.continueShopping}
+                  {look?.actionIcon}
                 </button>
               </div>
             )}
           </div>
 
           {items.length > 0 && (
-            <div className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:px-8 md:py-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+            <div data-pc-bag="foot" className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:px-8 md:py-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               {isCartOpen && <PriceCheckNotice currency={currency} />}
               {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs">
+                <div data-pc-bag="subtotal" className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">
                     {t.subtotal}
                   </span>
@@ -432,7 +469,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
+                {awaitingDelivery ? (
+                  <p data-pc-bag="await" className="text-[12px] text-[var(--pc-text)]">{look?.chooseDeliveryText}</p>
+                ) : (
+                <div data-pc-bag="total" className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                     {/* "Total before delivery" by default */}
                     {checkout.totalBeforeDelivery ? t.totalBeforeDelivery : t.total}
@@ -443,6 +483,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                       : formatPrice(checkout.selected || shippingQuote.nothingToShip ? checkout.grandTotal : total, currency)}
                   </span>
                 </div>
+                )}
                 {vatLine && (
                   <p
                     data-testid="drawer-vat-note"
@@ -464,6 +505,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
               )}
               <button
                 type="button"
+                data-pc-bag="pay"
+                data-waiting={awaitingDelivery || undefined}
                 disabled={Boolean(ctx?.isPreview) || !checkout.canPay}
                 aria-busy={checkout.paying}
                 className={cn(
@@ -473,10 +516,13 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 onClick={() => void checkout.pay()}
               >
                 {checkout.paying && <Loader2 className="inline w-4 h-4 mr-2 animate-spin" aria-hidden />}
-                {ctx?.isPreview ? "Preview only" : checkout.paying ? t.goingToPayment : t.goToCheckout}
+                {ctx?.isPreview ? "Preview only" : checkout.paying ? t.goingToPayment : awaitingDelivery ? look?.chooseDeliveryButton : t.goToCheckout}
+                {awaitingDelivery ? null : look?.actionIcon}
               </button>
+              {look?.footNote ? <p data-pc-bag="note">{look.footNote}</p> : null}
               <button
                 type="button"
+                data-pc-bag="continue"
                 onClick={closeCart}
                 className="w-full min-h-[44px] inline-flex items-center justify-center text-[11px] font-bold uppercase tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors text-center"
               >

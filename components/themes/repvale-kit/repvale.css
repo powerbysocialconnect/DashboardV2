@@ -615,12 +615,12 @@
 }
 
 [data-pc-theme="repvale"] .rv-card-name {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-family: var(--pc-font-body);
   font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
   text-transform: none;
 }
 
@@ -628,9 +628,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0;
+  margin: 5px 0 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 
 [data-pc-theme="repvale"] .rv-card-price:has(s) {
@@ -644,14 +645,14 @@
 
 [data-pc-theme="repvale"] .kit-root .rv-dots {
   display: flex;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 7px;
+  margin-top: 9px;
   padding: 1px; /* Room for the ring, which the scrolling row would cut off. */
 }
 
 [data-pc-theme="repvale"] .rv-dots li {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border: 1px solid var(--rv-rule);
   border-radius: 50%;
 }
@@ -696,11 +697,22 @@
   }
 
   [data-pc-theme="repvale"] .rv-card-name {
-    font-size: 16px;
+    font-size: 17px;
+    letter-spacing: 0;
   }
 
   [data-pc-theme="repvale"] .rv-card-price {
+    margin-top: 6px;
     font-size: 15px;
+    letter-spacing: 0.01em;
+  }
+
+  [data-pc-theme="repvale"] .rv-badge {
+    min-width: 52px;
+    padding: 4px 7px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
   }
 
   [data-pc-theme="repvale"] .rv-dots li {
@@ -1106,7 +1118,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1127,7 +1139,7 @@
 [data-pc-theme="repvale"] .kit-root .rv-posts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
+  gap: 56px;
 }
 
 [data-pc-theme="repvale"] .rv-post {
@@ -1137,7 +1149,7 @@
 
 [data-pc-theme="repvale"] .rv-post-photo {
   display: block;
-  aspect-ratio: 27 / 13;
+  aspect-ratio: 356 / 164;
   margin-bottom: 8px;
   overflow: hidden;
   background: var(--rv-soft);
@@ -1204,8 +1216,9 @@
 }
 
 [data-pc-theme="repvale"] .kit-footer .rv-foot-col a {
-  min-height: 32px;
+  min-height: 33px;
   font-size: 13px;
+  font-weight: 500;
 }
 
 [data-pc-theme="repvale"] .rv-foot-row {
@@ -1250,6 +1263,10 @@
     gap: 20px;
   }
 
+  [data-pc-theme="repvale"] .rv-post-photo {
+    aspect-ratio: 27 / 13;
+  }
+
   [data-pc-theme="repvale"] .rv-foot-main {
     grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(0, 192px));
   }
@@ -1271,7 +1288,8 @@
   }
 
   [data-pc-theme="repvale"] .kit-footer .rv-foot-col a {
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 500;
   }
 }
 
@@ -1301,6 +1319,11 @@
   padding-top: 0;
 }
 
+/* Under a page's product grid the posts need clear air (collection mockup). */
+[data-pc-theme="repvale"] .rv-page + .rv-section:has(.rv-posts) {
+  padding-top: 32px;
+}
+
 @media (min-width: 768px) {
   [data-pc-theme="repvale"] .rv-section:has(.rv-cats) {
     padding-block: 24px 48px;
@@ -1308,6 +1331,10 @@
 
   [data-pc-theme="repvale"] .rv-posts-head {
     margin-bottom: 20px;
+  }
+
+  [data-pc-theme="repvale"] .rv-page + .rv-section:has(.rv-posts) {
+    padding-top: 62px;
   }
 }
 
@@ -1391,7 +1418,7 @@
 [data-pc-theme="repvale"] .kit-root .rv-page-title {
   margin: 0;
   font-size: 37px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.01em;
   text-transform: none;
@@ -1599,7 +1626,8 @@
 }
 
 [data-pc-theme="repvale"] .rv-thumbs button {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   padding: 0;
   border: 0;
@@ -1615,13 +1643,16 @@
 
 [data-pc-theme="repvale"] .rv-thumbs small {
   display: block;
+  order: 2;
   padding-block: 6px 0;
   font-size: 11px;
 }
 
+/* The chosen view is underlined under its photo, above the label (mockup). */
 [data-pc-theme="repvale"] .rv-thumbs button::after {
   content: "";
   display: block;
+  order: 1;
   height: 2px;
   margin-top: 4px;
 }
@@ -1637,8 +1668,8 @@
 
 [data-pc-theme="repvale"] .kit-root .rv-product-name {
   margin: 0;
-  font-size: 40px;
-  font-weight: 800;
+  font-size: 37px;
+  font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.01em;
   text-transform: none;
@@ -1710,15 +1741,27 @@
   cursor: pointer;
 }
 
+[data-pc-theme="repvale"] .rv-colours:has(.rv-dot) {
+  gap: 10px;
+}
+
+/* A 36 px swatch (mockup) with the 44 px hit area kept by the ::before. */
 [data-pc-theme="repvale"] .rv-colours button.rv-dot {
-  min-width: 44px;
-  width: 44px;
-  height: 44px;
+  position: relative;
+  min-width: 36px;
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  margin-block: 4px;
   padding: 0;
   border: 1px solid var(--rv-rule);
   border-radius: 50%;
-  /* The colour sits inside a ring of page colour, so the chosen one can be outlined. */
-  box-shadow: inset 0 0 0 4px var(--pc-bg);
+}
+
+[data-pc-theme="repvale"] .rv-colours button.rv-dot::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
 }
 
 [data-pc-theme="repvale"] .rv-colours button.rv-dot[aria-pressed="true"] {
@@ -1811,7 +1854,7 @@
 
 [data-pc-theme="repvale"] .rv-note-body {
   padding-bottom: 14px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -2029,7 +2072,7 @@
   }
 
   [data-pc-theme="repvale"] .kit-root .rv-product-name {
-    font-size: clamp(38px, 3.8vw, 55px);
+    font-size: clamp(36px, 3.65vw, 53px);
   }
 
   [data-pc-theme="repvale"] .rv-product-text {

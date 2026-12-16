@@ -139,23 +139,31 @@ export default function PlumberHeader({
     };
     window.addEventListener("keydown", close);
     window.addEventListener("pointerdown", close);
+    window.addEventListener("focusin", close);
     return () => {
       window.removeEventListener("keydown", close);
       window.removeEventListener("pointerdown", close);
+      window.removeEventListener("focusin", close);
     };
   }, [dropKey]);
 
-  // Focus trap and Escape handling for the mobile drawer
+  // Focus trap and Escape handling for the mobile drawer (including the header close button)
   useEffect(() => {
     if (!open) return;
     const drawer = drawerRef.current;
-    const focusables = () =>
-      Array.from(
+    const focusables = () => {
+      const drawerItems = Array.from(
         drawer?.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
         ) ?? []
       );
-    focusables()[0]?.focus();
+      const closeBtn = burgerRef.current;
+      return closeBtn && !closeBtn.disabled ? [closeBtn, ...drawerItems] : drawerItems;
+    };
+    const initial = drawer?.querySelector<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    (initial ?? burgerRef.current)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

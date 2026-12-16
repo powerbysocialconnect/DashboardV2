@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -24,9 +25,9 @@ export function CTABannerSection({ section }: { section: PageSection & Record<st
     >
       <div className="mx-auto max-w-2xl">
         {section.cta_heading && (
-          <h2 data-editor-field={isPreview ? "cta_heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
+          <PageHeading data-editor-field={isPreview ? "cta_heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
             {section.cta_heading}
-          </h2>
+          </PageHeading>
         )}
         {section.cta_description && (
           <p data-editor-field={isPreview ? "cta_description" : undefined} className="mt-4 text-[14px] leading-relaxed opacity-80">

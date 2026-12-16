@@ -1,6 +1,7 @@
 "use client";
 
 /** Our story: an owner page's picture-and-text part, drawn the REPVALE way. */
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
@@ -9,9 +10,8 @@ import { useKitSection, str } from "@/components/themes/shop-kit/shared";
 import { buttonColourProps, ownerButtonColour, readButtonColour, SECOND_LOOK } from "@/lib/themes/buttonColours";
 import { RichText } from "@/components/themes/sections/page_blocks/RichText";
 
-export default function StoryPage({ section, isFirst }: PageViewData["story"]) {
+export default function StoryPage({ section }: PageViewData["story"]) {
   const { isPreview, settings } = useStorefront();
-  const Heading = isFirst ? "h1" : "h2";
   const link = useStoreLink();
   const words = useKitSection("story_page");
   const image = str(section.image_url) || str(section.image);
@@ -34,9 +34,9 @@ export default function StoryPage({ section, isFirst }: PageViewData["story"]) {
       <div className="rv-story-words">
         {eyebrow ? <p className="rv-meta-line">{eyebrow}</p> : null}
         {str(section.heading) ? (
-          <Heading className="rv-page-title pc-heading" data-editor-field={field("heading")}>
+          <PageHeading className="rv-page-title pc-heading" data-editor-field={field("heading")}>
             {str(section.heading)}
-          </Heading>
+          </PageHeading>
         ) : null}
         {body || section.content_doc ? (
           <div className="rv-story-text">

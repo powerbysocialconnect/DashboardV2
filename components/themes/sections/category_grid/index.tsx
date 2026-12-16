@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
@@ -37,12 +38,12 @@ export function CategoryGridSection({
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2
+            <PageHeading
               data-editor-field="heading"
               className="pc-heading text-2xl md:text-3xl text-[var(--pc-text)] text-center mb-6"
             >
               {heading}
-            </h2>
+            </PageHeading>
           )}
           <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-10 text-center">
             <LayoutGrid className="mx-auto mb-3 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
@@ -77,9 +78,9 @@ export function CategoryGridSection({
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
               {heading}
-            </h2>
+            </PageHeading>
           )}
           <div className="flex flex-wrap gap-3">
             {items.map((cat) => (
@@ -102,9 +103,9 @@ export function CategoryGridSection({
       <section className="w-full pt-10 pb-6 md:pt-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
               {heading}
-            </h2>
+            </PageHeading>
           )}
           <div
             className={cn(
@@ -145,7 +146,7 @@ export function CategoryGridSection({
           {(heading || ctaLabel) && (
             <div className="flex items-end justify-between mb-5 gap-4">
               {heading ? (
-                <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)]">{heading}</h2>
+                <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)]">{heading}</PageHeading>
               ) : (
                 <span />
               )}
@@ -194,9 +195,9 @@ export function CategoryGridSection({
         {(heading || ctaLabel) && (
           <div className="flex items-end justify-between mb-10 gap-4">
             {heading ? (
-              <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-bold tracking-tight text-[var(--pc-text)]">
+              <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-bold tracking-tight text-[var(--pc-text)]">
                 {heading}
-              </h2>
+              </PageHeading>
             ) : (
               <span />
             )}

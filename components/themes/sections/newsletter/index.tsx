@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,7 @@ export function NewsletterSection({
             {quoteCaption && <p data-editor-field={isPreview ? "quoteCaption" : undefined} className="mt-2 text-xs font-semibold">{quoteCaption}</p>}
           </div>
           <div>
-            {heading && <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-xl md:text-2xl mb-3">{heading}</h2>}
+            {heading && <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-xl md:text-2xl mb-3">{heading}</PageHeading>}
             {subheading && <p data-editor-field={isPreview ? "subheading" : undefined} className="mb-3 text-sm opacity-80">{subheading}</p>}
             <form
               method="post"
@@ -111,9 +112,9 @@ export function NewsletterSection({
     >
       <div className="max-w-2xl mx-auto px-6 text-center">
         {heading && (
-          <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6">
+          <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6">
             {heading}
-          </h2>
+          </PageHeading>
         )}
         {subheading && (
           <p data-editor-field={isPreview ? "subheading" : undefined} className="opacity-70 mb-10 text-[14px] uppercase font-bold tracking-widest">

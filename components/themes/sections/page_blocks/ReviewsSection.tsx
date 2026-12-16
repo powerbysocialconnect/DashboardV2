@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import { MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,9 @@ export function ReviewsSection({ section }: { section: PageSection & Record<stri
   return (
     <section className="mx-auto max-w-[1400px] px-6 py-12 md:px-[54px] md:py-16">
       {heading && (
-        <h2 data-editor-field={isPreview ? "review_heading" : undefined} className="pc-heading mb-8 text-2xl font-black uppercase tracking-tight text-[var(--pc-text)] md:text-3xl">
+        <PageHeading data-editor-field={isPreview ? "review_heading" : undefined} className="pc-heading mb-8 text-2xl font-black uppercase tracking-tight text-[var(--pc-text)] md:text-3xl">
           {heading}
-        </h2>
+        </PageHeading>
       )}
       <ul
         className={cn(

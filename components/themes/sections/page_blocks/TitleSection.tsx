@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 import { readTitle, titleSizeClass } from "@/lib/pages/titlePart";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import type { PageSection } from "@/types/database";
+import { usePageHeadingLevel } from "@/components/themes/shared/PageHeading";
 
 /** Big title block. All text is plain React text, so no HTML or CSS can come from the owner. */
 export function TitleSection({ section }: { section: PageSection & Record<string, any> }) {
   const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const t = readTitle(section);
+  const Heading = usePageHeadingLevel(t.level);
   if (!t.text && !t.label && !t.subtitle) return null;
-  const Heading = t.level;
   const center = t.align === "center";
 
   return (

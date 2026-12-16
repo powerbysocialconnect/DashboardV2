@@ -4,6 +4,7 @@
  * Get in touch: the owner page's contact form. It posts to the same address as every
  * theme's form, so messages arrive in Messages; an order number goes in front of the text.
  */
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React, { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
@@ -87,9 +88,9 @@ export default function ContactPage({ section }: PageViewData["contact"]) {
   return (
     <section id={str(section.id) || "contact"} className="rv-page rv-contact kit-wrap">
       {str(section.form_heading) ? (
-        <h1 className="rv-page-title pc-heading" data-editor-field={isPreview ? "form_heading" : undefined}>
+        <PageHeading as="h1" className="rv-page-title pc-heading" data-editor-field={isPreview ? "form_heading" : undefined}>
           {str(section.form_heading)}
-        </h1>
+        </PageHeading>
       ) : null}
       {intro ? <p className="rv-page-intro">{intro}</p> : null}
       <div className="rv-contact-cols">

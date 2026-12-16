@@ -131,7 +131,7 @@ export default async function StorePageRoute(props: PageProps) {
       )}
 
       {/* Page Sections */}
-      <PageSectionsRenderer sections={pageSectionsForPlan} />
+      <PageSectionsRenderer sections={pageSectionsForPlan} title={page.title} titleElsewhere={Boolean(projects?.length)} />
       {GridView && projects && (
         <GridView
           projects={projects}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import { cn } from "@/lib/utils";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
@@ -21,12 +22,12 @@ export function BrandStatementSection({ settings = {} }: { settings?: Record<str
         )}
       >
         {heading && (
-          <h2
+          <PageHeading
             data-editor-field={isPreview ? "heading" : undefined}
             className="pc-heading text-2xl md:text-4xl font-black uppercase tracking-tighter leading-tight mb-6 text-[var(--pc-text)]"
           >
             {heading}
-          </h2>
+          </PageHeading>
         )}
         {body && (
           <p

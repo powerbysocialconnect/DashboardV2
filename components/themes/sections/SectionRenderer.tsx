@@ -34,6 +34,8 @@ import { LogoStripSection } from "./page_blocks/LogoStripSection";
 import { NumbersBarSection } from "./page_blocks/NumbersBarSection";
 import { IconRowBlock } from "./page_blocks/IconRowBlock";
 import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
+import { PageTitleProvider } from "@/components/themes/shared/PageHeading";
+import { pageTitleSection } from "@/lib/pages/pageTitle";
 
 export function SectionRenderer({
   section,
@@ -41,11 +43,11 @@ export function SectionRenderer({
   categories,
   currency,
   subdomain,
-  isFirst,
+  isTitle,
 }: {
   section: (PageSection & Record<string, any>) | Record<string, any>;
-  /** The page's first headed part: its heading is the page title. */
-  isFirst?: boolean;
+  /** Set for an owner page's parts: true on the one whose heading is the page title. */
+  isTitle?: boolean;
   products?: any[];
   categories?: any[];
   currency?: string;
@@ -108,7 +110,7 @@ export function SectionRenderer({
         section.variant === "banner" ? (
           <ImageTextSection section={section as PageSection} />
         ) : (
-          <PageViewSlot view="story" data={{ section, isFirst }}>
+          <PageViewSlot view="story" data={{ section }}>
             <ImageTextSection section={section as PageSection} />
           </PageViewSlot>
         );
@@ -179,7 +181,9 @@ export function SectionRenderer({
       label={typeof section.label === "string" ? section.label : undefined}
       isPreview={Boolean(ctx?.isPreview)}
     >
-      <TextStyleScope section={section}>{content}</TextStyleScope>
+      <TextStyleScope section={section}>
+        {isTitle === undefined ? content : <PageTitleProvider value={isTitle}>{content}</PageTitleProvider>}
+      </TextStyleScope>
     </EditorSectionMarker>
   );
 }
@@ -196,16 +200,21 @@ export function ThemeSectionRenderer(props: {
 
 export function PageSectionsRenderer({
   sections,
+  title,
+  titleElsewhere,
 }: {
   sections: PageSection[];
+  /** The page's name: read aloud as its h1 when no part shows a heading. */
+  title?: string;
+  /** Something else on the page already carries the h1. */
+  titleElsewhere?: boolean;
 }) {
-  const first = (sections as Record<string, any>[]).find(
-    (s) => s.enabled !== false && s.type !== "announcement_bar" && (s.heading || s.title)
-  );
+  const first = titleElsewhere ? undefined : pageTitleSection(sections);
   return (
     <div className="page-sections">
+      {!first && !titleElsewhere && title ? <h1 className="sr-only">{title}</h1> : null}
       {sections.map((section) => (
-        <SectionRenderer key={section.id} section={section} isFirst={section === first} />
+        <SectionRenderer key={section.id} section={section} isTitle={section === first} />
       ))}
     </div>
   );

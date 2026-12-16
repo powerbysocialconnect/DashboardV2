@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -123,9 +124,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
           </p>
         )}
         {heading && (
-          <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
+          <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] mb-6">
             {heading}
-          </h1>
+          </PageHeading>
         )}
         {subheading && (
           <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-base md:text-lg opacity-85 leading-relaxed mb-8 max-w-lg">
@@ -175,9 +176,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               <p data-editor-field={isPreview ? "eyebrow" : undefined} className="text-[13px] mb-6 text-[var(--pc-text)] opacity-85">{eyebrow}</p>
             )}
             {heading && (
-              <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl leading-[1.02] mb-6 text-[var(--pc-text)]">
+              <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl leading-[1.02] mb-6 text-[var(--pc-text)]">
                 {heading}
-              </h1>
+              </PageHeading>
             )}
             {subheading && (
               <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-base md:text-[15px] text-[var(--pc-text)] mb-8">{subheading}</p>
@@ -226,9 +227,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
+              <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-6xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-6">
                 {heading}
-              </h1>
+              </PageHeading>
             )}
             {subheading && (
               <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-base md:text-lg text-[var(--pc-muted)] leading-relaxed mb-8 max-w-lg">
@@ -280,9 +281,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               </p>
             )}
             {heading && (
-              <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
+              <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-3xl md:text-5xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.95] mb-4">
                 {heading}
-              </h1>
+              </PageHeading>
             )}
             {subheading && (
               <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed mb-6">
@@ -314,7 +315,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
         >
           {eyebrow && <p data-editor-field={isPreview ? "eyebrow" : undefined} className="text-base md:text-[17px] mb-3">{eyebrow}</p>}
           {heading && (
-            <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading text-5xl md:text-[57px] leading-none mb-4">{heading}</h1>
+            <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading text-5xl md:text-[57px] leading-none mb-4">{heading}</PageHeading>
           )}
           {subheading && <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-[15px] mb-5">{subheading}</p>}
           {showCta && (
@@ -342,9 +343,9 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             </p>
           )}
           {heading && (
-            <h1 data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
+            <PageHeading as="h1" data-editor-field={isPreview ? "overlayHeading" : undefined} className="pc-heading pc-hero-title text-4xl md:text-7xl font-black uppercase tracking-tighter text-[var(--pc-text)] leading-[0.9] mb-6">
               {heading}
-            </h1>
+            </PageHeading>
           )}
           {subheading && (
             <p data-editor-field={isPreview ? "overlaySubheading" : undefined} className="text-base md:text-lg text-[var(--pc-muted)] max-w-2xl mx-auto mb-8">
@@ -412,7 +413,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
             </p>
           )}
           {heading && (
-            <h1
+            <PageHeading as="h1"
               data-editor-field={isPreview ? "overlayHeading" : undefined}
               className={cn(
                 "pc-heading text-5xl md:text-8xl font-black uppercase tracking-tighter leading-[0.85] mb-8",
@@ -420,7 +421,7 @@ export function HeroSection({ settings = {} }: HeroSectionProps) {
               )}
             >
               {heading}
-            </h1>
+            </PageHeading>
           )}
           {subheading && (
             <p

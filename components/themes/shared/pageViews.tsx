@@ -28,7 +28,7 @@ export interface PageViewData {
   journal: BlogListViewProps;
   post: PostViewProps;
   /** Owner page parts: picture and text, and the contact form. */
-  story: { section: Record<string, any>; isFirst?: boolean };
+  story: { section: Record<string, any> };
   contact: { section: Record<string, any> };
 }
 

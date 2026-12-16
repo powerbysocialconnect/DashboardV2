@@ -5,6 +5,7 @@ export { ImageTextSection } from "./ImageTextBlock";
 export { CTABannerSection } from "./CTABlock";
 export { SpacerSection } from "./SpacerBlock";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -24,9 +25,9 @@ export function FAQSection({ section }: { section: PageSection & Record<string, 
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {section.heading && (
-        <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+        <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
           {section.heading}
-        </h2>
+        </PageHeading>
       )}
       <div data-editor-repeater={isPreview ? "items" : undefined} className="space-y-0 divide-y divide-[var(--pc-border)]">
         {(section.items || []).map((item: any, index: number) => (
@@ -140,9 +141,9 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
       <div className="grid gap-16 md:grid-cols-2">
         <div>
           {section.form_heading && (
-            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            <PageHeading className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
               {section.form_heading}
-            </h2>
+            </PageHeading>
           )}
           {/* Optional intro text (opt-in; sections without it render as before). */}
           {typeof section.intro === "string" && section.intro.trim() && (
@@ -272,12 +273,12 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
       <section className="px-4 md:px-8 lg:px-12 py-12 md:py-16 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
           {section.heading && (
-            <h2
+            <PageHeading
               data-editor-field="heading"
               className="pc-heading mb-6 text-2xl md:text-3xl text-[var(--pc-text)]"
             >
               {section.heading}
-            </h2>
+            </PageHeading>
           )}
           <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-10 text-center">
             <MessageSquareQuote className="mx-auto mb-3 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
@@ -298,7 +299,7 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
       <section className="px-4 md:px-8 lg:px-12 py-14 md:py-20 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
           {section.heading && (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</PageHeading>
           )}
           <div data-editor-repeater={isPreview ? repeaterKey : undefined} className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
             {list.map((t: any, index: number) => (
@@ -322,9 +323,9 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
     <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-5xl">
         {section.heading && (
-          <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+          <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
             {section.heading}
-          </h2>
+          </PageHeading>
         )}
         <div data-editor-repeater={isPreview ? repeaterKey : undefined} className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {list.map((t: any, index: number) => (
@@ -579,12 +580,12 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
           )}
         >
           {title && (
-            <h2
+            <PageHeading
               data-editor-field={isPreview ? titleFieldKey : undefined}
               className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]"
             >
               {title}
-            </h2>
+            </PageHeading>
           )}
           {subtitle && (
             <p
@@ -725,7 +726,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
       <section className="w-full py-6 md:py-8 bg-[var(--pc-bg)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-[54px]">
           {section.heading && (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</PageHeading>
           )}
           <div data-editor-repeater={isPreview ? "tiles" : undefined} className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {tiles.map((tile: any, idx: number) => {
@@ -854,7 +855,7 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <h2
+          <PageHeading
             data-editor-field={isPreview ? "heading" : undefined}
             className={
               section.variant === "editorial"
@@ -863,7 +864,7 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
             }
           >
             {section.heading}
-          </h2>
+          </PageHeading>
         )}
         {section.instagramHandle && (
           <p data-editor-field={isPreview ? "instagramHandle" : undefined} className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>

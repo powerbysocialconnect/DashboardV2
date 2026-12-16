@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React, { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -252,9 +253,9 @@ export function FeaturedProductsSection({
       {(heading || ctaLabel) && (
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-14 gap-4">
           {heading ? (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
               {heading}
-            </h2>
+            </PageHeading>
           ) : (
             <span />
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -33,9 +34,9 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
           </div>
           <div className="px-5 py-7 md:px-11 md:pt-9 md:pb-8 md:[direction:ltr]">
             {section.heading && (
-              <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
+              <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
                 {section.heading}
-              </h2>
+              </PageHeading>
             )}
             {body && <p data-editor-field={isPreview ? "body" : undefined} className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
             {ctaLabel && (
@@ -78,9 +79,9 @@ export function ImageTextSection({ section }: { section: PageSection & Record<st
 
         <div className="md:[direction:ltr]">
           {section.heading && (
-            <h2 data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
               {section.heading}
-            </h2>
+            </PageHeading>
           )}
           {(body || section.content_doc) && (
             <div className="mt-6">

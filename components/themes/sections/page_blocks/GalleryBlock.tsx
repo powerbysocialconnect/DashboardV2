@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cleanGallery, type GalleryPart, type GalleryPhoto } from "@/lib/pages/parts/gallery";
@@ -101,9 +102,9 @@ export function GalleryBlock({
   return (
     <section className="mx-auto w-full max-w-[1400px] overflow-hidden px-4 py-10 sm:px-6 md:py-16">
       {gallery.heading && (
-        <h2 className="pc-heading mb-6 text-2xl font-bold tracking-tight text-[var(--pc-text)] md:mb-8 md:text-3xl">
+        <PageHeading className="pc-heading mb-6 text-2xl font-bold tracking-tight text-[var(--pc-text)] md:mb-8 md:text-3xl">
           {gallery.heading}
-        </h2>
+        </PageHeading>
       )}
 
       {gallery.layout === "slider" ? (

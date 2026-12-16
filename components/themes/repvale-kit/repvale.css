@@ -1239,9 +1239,20 @@
   height: 20px;
 }
 
+/* A long list of links takes the whole line and the payment icons move under it. */
+[data-pc-theme="repvale"] .rv-foot-row {
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+
+/* The first mark lines up with the text above; every link keeps a full tap target. */
 [data-pc-theme="repvale"] .rv-foot-social {
-  flex: 1 1 0;
   min-width: 0;
+  margin-left: -13px;
+}
+
+[data-pc-theme="repvale"] .kit-footer .rv-social a.kit-icon-button {
+  min-height: 44px;
 }
 
 /* Solid brand marks read heavier than the line icons, so they are a little smaller. */

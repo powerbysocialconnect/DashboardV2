@@ -2616,3 +2616,25 @@
     font-size: clamp(44px, 3.75vw, 54px);
   }
 }
+
+/* Page titles at the prototype sizes. */
+[data-pc-theme="lucintric"] .lc-page-head h1,
+[data-pc-theme="lucintric"] .lc-journal-head h1,
+[data-pc-theme="lucintric"] .lc-contact h1 {
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-buy h1 {
+  font-size: 48px;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-buy h1 {
+    font-size: clamp(44px, 4.3vw, 64px);
+  }
+}

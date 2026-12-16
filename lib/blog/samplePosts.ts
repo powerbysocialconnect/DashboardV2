@@ -37,6 +37,7 @@ const NEUTRAL = ["groundwork/desk.jpg", "groundwork/about-desk.jpg", "groundwork
 export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   groundwork: NEUTRAL,
   pegandgable: ["pegandgable/peg-rail-project.webp", "pegandgable/brass-hook-guide.webp", "pegandgable/pine-finish-guide.webp"],
+  lucintric: ["lucintric/editorial.webp", "lucintric/menu-studio.webp", "lucintric/contact-studio.webp"],
   repvale: ["repvale/post-fit.webp", "repvale/post-layers.webp", "repvale/post-care.webp"],
   portfolio: NEUTRAL,
   velune: ["velune/hero.webp", "velune/card-3.webp", "velune/card-2.webp"],

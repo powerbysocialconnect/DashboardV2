@@ -1,0 +1,2784 @@
+/* Lucintric: white and ink activewear theme on the shop kit. Colours and fonts come from the theme tokens. */
+[data-pc-theme="lucintric"] {
+  --lc-gutter: 20px;
+  --lc-heading: var(--pc-font-heading);
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] {
+    --lc-gutter: clamp(32px, 7.5vw, 108px);
+  }
+}
+
+[data-pc-theme="lucintric"] .lc-wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--lc-gutter);
+}
+
+[data-pc-theme="lucintric"] .lc-header button:focus-visible,
+[data-pc-theme="lucintric"] .lc-header a:focus-visible,
+[data-pc-theme="lucintric"] .lc-announce a:focus-visible,
+[data-pc-theme="lucintric"] .lc-range a:focus-visible,
+[data-pc-theme="lucintric"] .lc-story a:focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+/* Announcement */
+[data-pc-theme="lucintric"] .lc-announce {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 20px;
+  min-height: 29px;
+  padding: 4px var(--lc-gutter);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+[data-pc-theme="lucintric"] .lc-announce a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -11px;
+  text-underline-offset: 3px;
+}
+
+[data-pc-theme="lucintric"] .lc-announce a:hover {
+  text-decoration: underline;
+}
+
+[data-pc-theme="lucintric"] .lc-announce-second {
+  display: none;
+}
+
+/* Header */
+[data-pc-theme="lucintric"] .lc-header {
+  position: relative;
+  z-index: 40;
+  background: var(--pc-bg);
+  border-bottom: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-header[data-sticky] {
+  position: sticky;
+  top: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-masthead {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) auto minmax(88px, 1fr);
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: 1440px;
+  min-height: 66px;
+  margin-inline: auto;
+  padding-inline: clamp(6px, 3.08vw, 12px);
+}
+
+[data-pc-theme="lucintric"] .lc-tools,
+[data-pc-theme="lucintric"] .lc-actions {
+  display: flex;
+  align-items: center;
+}
+
+[data-pc-theme="lucintric"] .lc-actions {
+  justify-content: flex-end;
+}
+
+[data-pc-theme="lucintric"] .lc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+
+[data-pc-theme="lucintric"] .lc-wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  font-family: var(--lc-heading);
+  font-size: clamp(26px, 12.1vw - 11.2px, 36px);
+  line-height: 1;
+  letter-spacing: 0.045em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-wordmark img {
+  max-width: 190px;
+  max-height: 44px;
+  object-fit: contain;
+}
+
+[data-pc-theme="lucintric"] .lc-nav,
+[data-pc-theme="lucintric"] .lc-mega {
+  display: none;
+}
+
+/* Phone menu: opens inside the header and scrolls on short screens. */
+[data-pc-theme="lucintric"] .lc-phone-menu {
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--lc-gutter) 12px;
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  border-bottom: 1px solid var(--pc-border);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-phone-menu svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke-width: 1.6;
+}
+
+[data-pc-theme="lucintric"] .lc-phone-row[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+[data-pc-theme="lucintric"] .lc-phone-sub {
+  padding-left: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-header ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-categories a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: 13px;
+  border-bottom: 1px solid var(--pc-border);
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-header .lc-categories a svg,
+[data-pc-theme="lucintric"] .lc-header .lc-feature svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 1.6;
+}
+
+[data-pc-theme="lucintric"] .lc-categories a svg {
+  opacity: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-categories li:first-child a,
+[data-pc-theme="lucintric"] .lc-categories a:hover,
+[data-pc-theme="lucintric"] .lc-categories a:focus-visible {
+  background: var(--pc-surface);
+}
+
+[data-pc-theme="lucintric"] .lc-categories li:first-child a svg,
+[data-pc-theme="lucintric"] .lc-categories a:hover svg,
+[data-pc-theme="lucintric"] .lc-categories a:focus-visible svg {
+  opacity: 1;
+}
+
+[data-pc-theme="lucintric"] .lc-feature {
+  display: block;
+  padding-block: 12px 13px;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-feature img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 4;
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+[data-pc-theme="lucintric"] .lc-feature span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-announce {
+    column-gap: clamp(20px, 8vw, 120px);
+    min-height: 33px;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+
+  [data-pc-theme="lucintric"] .lc-announce-second {
+    display: inline;
+  }
+
+  [data-pc-theme="lucintric"] .lc-masthead {
+    min-height: 73px;
+    padding-inline: var(--lc-gutter);
+  }
+
+  [data-pc-theme="lucintric"] .lc-wordmark {
+    font-size: 53px;
+    letter-spacing: 0.05em;
+  }
+
+  [data-pc-theme="lucintric"] .lc-menu-button,
+  [data-pc-theme="lucintric"] .lc-phone-menu {
+    display: none;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 12px;
+    padding-inline: var(--lc-gutter);
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav a,
+  [data-pc-theme="lucintric"] .lc-nav button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding-inline: 11px;
+    font-size: 11px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav button {
+    padding-inline: 17px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.6;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav a:hover,
+  [data-pc-theme="lucintric"] .lc-nav button:hover,
+  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  /* The home page is the one with the opening photo, so Home is marked there on any address. */
+  [data-pc-theme="lucintric"]:has(.lc-hero) .lc-nav-item[data-home] a,
+  [data-pc-theme="lucintric"] .lc-nav-item[data-current] a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-mega {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    display: grid;
+    grid-template-columns: minmax(0, 273px) minmax(0, 311px);
+    align-items: start;
+    gap: 24px;
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+    padding: 25px 25px 25px 26px;
+    transform: translateX(-50%);
+    border: 1px solid var(--pc-border);
+    border-top: 2px solid var(--pc-text);
+    background: var(--pc-bg);
+  }
+
+  [data-pc-theme="lucintric"] .lc-mega[data-plain] {
+    grid-template-columns: minmax(0, 273px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-mega .lc-feature {
+    padding: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-mega .lc-feature img {
+    aspect-ratio: 10 / 7;
+    object-position: center 31%;
+  }
+}
+
+/* Buttons */
+[data-pc-theme="lucintric"] .lc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 1px solid var(--pc-accent);
+  border-radius: var(--pc-radius);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.6;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-btn-light {
+  border-color: var(--pc-bg);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="lucintric"] .lc-h2 {
+  margin: 0;
+  font-family: var(--lc-heading);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+/* Hero: words are white on a shade, so they stay readable on any photo. */
+[data-pc-theme="lucintric"] .lc-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 477px;
+  overflow: hidden;
+  background: var(--pc-text);
+  color: var(--pc-bg);
+}
+
+[data-pc-theme="lucintric"] .lc-hero picture,
+[data-pc-theme="lucintric"] .lc-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--lc-focus-phone);
+}
+
+[data-pc-theme="lucintric"] .lc-hero::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--pc-text) 76%, transparent));
+}
+
+/* An owner's photo can be bright: the shade follows the words, however long they are. */
+@media (max-width: 680px) {
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo-phone]::after {
+    content: none;
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo-phone] .lc-hero-inner::before {
+    content: "";
+    position: absolute;
+    inset: -72px 0 0;
+    z-index: -1;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--pc-text) 68%, transparent) 72px);
+  }
+}
+
+[data-pc-theme="lucintric"] .lc-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 27px;
+}
+
+[data-pc-theme="lucintric"] .lc-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+[data-pc-theme="lucintric"] .lc-hero h1 {
+  margin: 0;
+  font-family: var(--lc-heading);
+  font-size: clamp(48px, 16.93vw, 66px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-hero p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+[data-pc-theme="lucintric"] .lc-hero .lc-btn {
+  margin-top: 15px;
+}
+
+@media (min-width: 681px) {
+  [data-pc-theme="lucintric"] .lc-hero {
+    align-items: center;
+    min-height: clamp(530px, 44.2vw, 760px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero img {
+    object-position: var(--lc-focus);
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero::after {
+    inset: 0;
+    background: linear-gradient(to right, color-mix(in srgb, var(--pc-text) 24%, transparent), transparent 58%);
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo]::after {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--pc-text) 68%, transparent) 54%,
+      transparent 88%
+    );
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo] .lc-hero-copy {
+    max-width: 50%;
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero-inner {
+    padding-block: 40px 53px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero h1 {
+    max-width: 4.5em;
+    font-size: clamp(70px, 7.1vw, 108px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero p {
+    max-width: 360px;
+    margin-top: 15px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero .lc-btn {
+    margin-top: 25px;
+  }
+}
+
+/* Range: two across on phones, one row on a computer; a lone last card stays on the left. */
+[data-pc-theme="lucintric"] .lc-range {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 36px;
+}
+
+[data-pc-theme="lucintric"] .lc-range > h2 {
+  align-self: flex-start;
+  margin-bottom: 18px;
+}
+
+[data-pc-theme="lucintric"] .lc-range-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 10px;
+  width: 100%;
+}
+
+[data-pc-theme="lucintric"] .lc-range-grid article {
+  width: calc((100% - 10px) / 2);
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-range-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--pc-surface);
+}
+
+[data-pc-theme="lucintric"] .lc-range-grid h3 {
+  margin: 9px 0 4px;
+  font-family: var(--pc-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.21;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-range-grid p {
+  margin: 0;
+  color: var(--pc-muted);
+  font-size: 13px;
+  line-height: 1.21;
+}
+
+[data-pc-theme="lucintric"] .lc-range-more {
+  margin-top: 22px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-h2 {
+    font-size: clamp(44px, 3.75vw, 54px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-story .lc-h2 {
+    font-size: clamp(43px, 4.2vw, 68px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-range {
+    padding-top: 63px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-range > h2 {
+    margin-bottom: 26px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-range-grid {
+    gap: 28px 13px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-range-grid h3 {
+    margin: 12px 0 6px;
+    font-size: 14px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-range-grid article {
+    width: calc((100% - 52px) / 5);
+  }
+
+  [data-pc-theme="lucintric"] .lc-range-more {
+    margin-top: 28px;
+  }
+}
+
+/* Photo and story */
+[data-pc-theme="lucintric"] .lc-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 35px 39px;
+}
+
+@media (max-width: 899px) {
+  [data-pc-theme="lucintric"] .lc-story .lc-h2 {
+    font-size: 45px;
+  }
+}
+
+/* The frame is drawn by the two halves, inside the page gutter. */
+[data-pc-theme="lucintric"] .lc-story > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--pc-text);
+  border-bottom: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-story-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: 26px 20px 32px;
+  border: 1px solid var(--pc-text);
+}
+
+[data-pc-theme="lucintric"] .lc-story-copy:not(:first-child) {
+  border-top: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-story-copy p {
+  max-width: 300px;
+  margin: 9px 0 0;
+  color: var(--pc-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+[data-pc-theme="lucintric"] .lc-story-copy .lc-btn {
+  margin-top: 16px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: 58px 65px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story > img {
+    /* The photo never sets the row's height; the words or the 447px floor do. */
+    contain: size;
+    height: auto;
+    min-height: 447px;
+    aspect-ratio: auto;
+    border: 1px solid var(--pc-text);
+    border-right: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy {
+    padding: 42px 11% 42px 67px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy:not(:first-child) {
+    border-top: 1px solid var(--pc-text);
+    border-left: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy p {
+    margin-top: 16px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy .lc-btn {
+    margin-top: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy:only-child {
+    grid-column: 1 / -1;
+    border: 1px solid var(--pc-text);
+  }
+}
+
+/* Footer: ink, so its colours are the page's reversed. */
+[data-pc-theme="lucintric"] .lc-footer {
+  border: 0;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-footer a:focus-visible {
+  outline: 2px solid var(--pc-accent-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 17px;
+  padding-top: 31px;
+  padding-bottom: 18px;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-brand {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-brand p {
+  margin: 0 0 10px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-brand p:not(.lc-foot-name) {
+  opacity: 0.82;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-brand .lc-foot-name {
+  margin-bottom: 10px;
+  font-family: var(--lc-heading);
+  font-size: 28px;
+  line-height: 0.9;
+  letter-spacing: 0.045em;
+}
+
+[data-pc-theme="lucintric"] .lc-social {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -8px 0 0 -14px !important;
+}
+
+[data-pc-theme="lucintric"] .lc-social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+[data-pc-theme="lucintric"] .lc-social svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-pc-theme="lucintric"] .lc-quick-links h2 {
+  margin: 0 0 8px;
+  font-family: var(--pc-font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-quick-links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-pay {
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--pc-accent-text) 22%, transparent);
+}
+
+[data-pc-theme="lucintric"] .lc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+[data-pc-theme="lucintric"] .lc-chips li {
+  padding: 5px 7px;
+  background: var(--pc-accent-text);
+  color: var(--pc-accent);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.21;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-top: 8px;
+  padding-bottom: 16px;
+  font-size: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-foot-line a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-footer {
+    font-size: 13px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-foot-main {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 30px;
+    padding-top: 42px;
+    padding-bottom: 27px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-foot-pay {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 18px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-foot-brand .lc-foot-name {
+    font-size: 33px;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-pc-theme="lucintric"] .lc-phone-menu svg,
+  [data-pc-theme="lucintric"] .lc-nav svg {
+    transition: transform 160ms ease-out;
+  }
+}
+
+/* ---- Shop, product, bag and contact ---- */
+
+[data-pc-theme="lucintric"] h1,
+[data-pc-theme="lucintric"] .lc-serif {
+  font-family: var(--lc-heading);
+  font-weight: 400;
+}
+
+[data-pc-theme="lucintric"] .lc-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 55px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-crumbs li + li::before {
+  content: "/";
+  margin-right: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-block: 5px 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-page-head h1 {
+  margin: 0;
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-page-head > span {
+  color: var(--pc-muted);
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-under {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-under svg {
+  width: 13px;
+  height: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 1px solid var(--pc-accent);
+  border-radius: var(--pc-radius);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-button:disabled,
+[data-pc-theme="lucintric"] .lc-outline:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+[data-pc-theme="lucintric"] .lc-button svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 24%, var(--pc-bg));
+  border-radius: var(--pc-radius);
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-block {
+  display: flex;
+  width: 100%;
+}
+
+[data-pc-theme="lucintric"] .lc-fine {
+  margin: 8px 0 0;
+  color: var(--pc-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+[data-pc-theme="lucintric"] .lc-center {
+  justify-content: center;
+  text-align: center;
+}
+
+[data-pc-theme="lucintric"] .lc-error {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Shop */
+[data-pc-theme="lucintric"] .lc-shop {
+  padding-bottom: 42px;
+}
+
+[data-pc-theme="lucintric"] .lc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-block: 10px;
+  border-block: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-chips-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: none;
+  margin: -4px calc(-1 * var(--lc-gutter));
+  padding: 4px var(--lc-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+[data-pc-theme="lucintric"] .lc-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 15px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
+  border-radius: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-chip[aria-pressed="true"] {
+  border-color: var(--pc-accent);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+}
+
+[data-pc-theme="lucintric"] .lc-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex: 1 0 100%;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] select,
+[data-pc-theme="lucintric"] .lc-form input,
+[data-pc-theme="lucintric"] .lc-form textarea,
+[data-pc-theme="lucintric"] .lc-discount input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 24%, var(--pc-bg));
+  border-radius: var(--pc-radius);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 16px;
+}
+
+[data-pc-theme="lucintric"] .lc-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-card {
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-card-photo {
+  position: relative;
+  background: var(--pc-surface);
+}
+
+[data-pc-theme="lucintric"] .lc-card-photo > a,
+[data-pc-theme="lucintric"] .lc-card-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+[data-pc-theme="lucintric"] .lc-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 7px;
+  background: var(--pc-bg);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="lucintric"] .lc-quick {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-quick svg {
+  width: 15px;
+  height: 15px;
+}
+
+[data-pc-theme="lucintric"] .lc-quick span {
+  display: none;
+}
+
+[data-pc-theme="lucintric"] .lc-card-copy {
+  padding-top: 7px;
+  display: grid;
+  gap: 2px;
+}
+
+[data-pc-theme="lucintric"] .lc-card-copy h2 {
+  margin: 0;
+  font-family: var(--pc-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+/* Name links keep a 44px tap area without moving the layout. */
+[data-pc-theme="lucintric"] .lc-card-copy h2 a,
+[data-pc-theme="lucintric"] .lc-line h3 a,
+[data-pc-theme="lucintric"] .lc-look-head h3 a,
+[data-pc-theme="lucintric"] .lc-extras li > div > a:first-child {
+  display: inline-block;
+  padding-block: 14px;
+  margin-block: -14px;
+}
+
+[data-pc-theme="lucintric"] .lc-card-copy p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+[data-pc-theme="lucintric"] .lc-card-copy s,
+[data-pc-theme="lucintric"] .lc-price s {
+  margin-right: 6px;
+  color: var(--pc-muted);
+  font-weight: 400;
+}
+
+[data-pc-theme="lucintric"] .lc-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Lines the first dot up with the name and keeps three dots and the count on one row at 390. */
+  margin-left: -14px;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-swatches > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 11px;
+}
+
+/* Colour dots: a 44px tap area around a 14px dot, ringed when picked. */
+[data-pc-theme="lucintric"] .lc-swatches button,
+[data-pc-theme="lucintric"] .lc-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-swatches button::before,
+[data-pc-theme="lucintric"] .lc-dot::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--lc-dot);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-text) 38%, var(--pc-bg));
+}
+
+[data-pc-theme="lucintric"] .lc-swatches button[aria-pressed="true"]::before,
+[data-pc-theme="lucintric"] .lc-dot[aria-pressed="true"]::before {
+  outline: 1px solid var(--pc-text);
+  outline-offset: 3px;
+}
+
+[data-pc-theme="lucintric"] .lc-dot[data-out]::before {
+  opacity: 0.35;
+}
+
+[data-pc-theme="lucintric"] .lc-empty {
+  padding-block: 40px;
+  color: var(--pc-muted);
+  font-size: 14px;
+}
+
+/* Quick add window */
+[data-pc-theme="lucintric"] .lc-picker {
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="lucintric"] .lc-picker::backdrop {
+  background: color-mix(in srgb, var(--pc-text) 55%, transparent);
+}
+
+[data-pc-theme="lucintric"] .lc-picker-inner {
+  padding: 16px;
+}
+
+[data-pc-theme="lucintric"] .lc-picker-top {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: start;
+}
+
+[data-pc-theme="lucintric"] .lc-picker-top img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+[data-pc-theme="lucintric"] .lc-picker-top h2 {
+  margin: 4px 0;
+  font-family: var(--pc-font-body);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+[data-pc-theme="lucintric"] .lc-picker-top p {
+  margin: 0;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-picker fieldset {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-picker legend {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-picker legend b {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--pc-muted);
+}
+
+[data-pc-theme="lucintric"] .lc-picker-values,
+[data-pc-theme="lucintric"] .lc-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-pc-theme="lucintric"] .lc-picker .lc-button {
+  margin-top: 18px;
+}
+
+[data-pc-theme="lucintric"] .lc-size {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 9px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-size[aria-pressed="true"] {
+  border-color: var(--pc-accent);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+}
+
+[data-pc-theme="lucintric"] .lc-size[data-out],
+[data-pc-theme="lucintric"] .lc-size:disabled {
+  color: var(--pc-muted);
+  text-decoration: line-through;
+}
+
+/* Product */
+[data-pc-theme="lucintric"] .lc-pdp {
+  padding-bottom: 42px;
+}
+
+[data-pc-theme="lucintric"] .lc-pdp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+[data-pc-theme="lucintric"] .lc-gallery-col {
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 84%;
+  gap: 9px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-right: calc(-1 * var(--lc-gutter));
+  padding-right: var(--lc-gutter);
+}
+
+[data-pc-theme="lucintric"] .lc-gallery[data-single] {
+  grid-auto-columns: 100%;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: var(--pc-surface);
+  scroll-snap-align: start;
+}
+
+[data-pc-theme="lucintric"] .lc-photo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 7px;
+}
+
+[data-pc-theme="lucintric"] .lc-photo-chips button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 18%, var(--pc-bg));
+  border-radius: 32px;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-photo-chips button[aria-pressed="true"] {
+  border-color: var(--pc-text);
+}
+
+[data-pc-theme="lucintric"] .lc-buy {
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-buy h1 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-subline {
+  margin: 9px 0 0;
+  color: var(--pc-muted);
+  font-size: 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 14px 11px;
+  border-bottom: 1px solid var(--pc-border);
+  min-height: 70px;
+}
+
+[data-pc-theme="lucintric"] .lc-price {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-rating a {
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-stars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-stars svg {
+  width: 12px;
+  height: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-option {
+  padding-top: 3px;
+}
+
+[data-pc-theme="lucintric"] .lc-price-row + .lc-option {
+  padding-top: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-option-name {
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-option-name b {
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-option-name span {
+  color: var(--pc-muted);
+}
+
+[data-pc-theme="lucintric"] .lc-option-name .lc-under {
+  margin-left: auto;
+  margin-block: 0;
+  justify-content: flex-end;
+}
+
+[data-pc-theme="lucintric"] .lc-dots {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: 0;
+  gap: 2px;
+}
+
+[data-pc-theme="lucintric"] .lc-dots + .lc-option,
+[data-pc-theme="lucintric"] .lc-model {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-model {
+  margin-bottom: 0;
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-buy-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+[data-pc-theme="lucintric"] .lc-add {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-add .space-y-2\.5 > button {
+  height: 46px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+}
+
+[data-pc-theme="lucintric"] .lc-heart {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 28%, var(--pc-bg));
+  border-radius: 0;
+  background: var(--pc-bg);
+  backdrop-filter: none;
+}
+
+[data-pc-theme="lucintric"] .lc-heart svg {
+  width: 15px;
+  height: 15px;
+}
+
+[data-pc-theme="lucintric"] .lc-description {
+  padding-top: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-pc-theme="lucintric"] .lc-description p {
+  margin: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-description [data-clamp] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+[data-pc-theme="lucintric"] .lc-accs {
+  margin-top: 8px;
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-acc {
+  border-bottom: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-acc h2 {
+  margin: 0;
+  font-family: var(--pc-font-body);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+[data-pc-theme="lucintric"] .lc-acc h2 button,
+[data-pc-theme="lucintric"] .lc-delivery-info summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+[data-pc-theme="lucintric"] .lc-acc h2 svg,
+[data-pc-theme="lucintric"] .lc-delivery-info summary svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-acc h2 button[aria-expanded="true"] svg,
+[data-pc-theme="lucintric"] .lc-delivery-info[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+[data-pc-theme="lucintric"] .lc-acc-body {
+  padding-bottom: 14px;
+  color: var(--pc-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-pc-theme="lucintric"] .lc-acc-body p {
+  margin: 0 0 8px;
+}
+
+[data-pc-theme="lucintric"] .lc-acc-body ul {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+[data-pc-theme="lucintric"] .lc-table {
+  overflow-x: auto;
+}
+
+[data-pc-theme="lucintric"] .lc-table table {
+  width: 100%;
+  margin-block: 6px 10px;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+[data-pc-theme="lucintric"] .lc-table th,
+[data-pc-theme="lucintric"] .lc-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--pc-border);
+  font-weight: 400;
+  text-align: left;
+}
+
+[data-pc-theme="lucintric"] .lc-table thead th {
+  color: var(--pc-text);
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-look h2,
+[data-pc-theme="lucintric"] .lc-reviews h2 {
+  margin: 24px 0 10px;
+  font-family: var(--lc-heading);
+  font-size: 37px;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-look-item {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 11px;
+  padding-block: 10px;
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-look-item img {
+  width: 100%;
+  height: 100%;
+  min-height: 100px;
+  object-fit: cover;
+  background: var(--pc-surface);
+}
+
+[data-pc-theme="lucintric"] .lc-look-head h3 {
+  margin: 0;
+  font-family: var(--pc-font-body);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+[data-pc-theme="lucintric"] .lc-look-head p {
+  margin: 4px 0 7px;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-look-selects {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+[data-pc-theme="lucintric"] .lc-look-selects select {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-look-item .lc-outline {
+  width: 100%;
+}
+
+[data-pc-theme="lucintric"] .lc-sample-note {
+  margin: 12px 0 0;
+  color: var(--pc-muted);
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-reviews ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-reviews li {
+  padding-block: 14px;
+  border-top: 1px solid var(--pc-border);
+  font-size: 13px;
+}
+
+/* Bag drawer */
+[data-pc-theme="lucintric"] .lc-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  visibility: hidden;
+  background: color-mix(in srgb, var(--pc-text) 42%, transparent);
+  opacity: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-shade[data-open] {
+  visibility: visible;
+  opacity: 1;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 520px);
+  height: 100dvh;
+  visibility: hidden;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  transform: translateX(100%);
+}
+
+[data-pc-theme="lucintric"] .lc-drawer[data-open] {
+  visibility: visible;
+  transform: none;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer .lc-announce {
+  column-gap: 12px;
+  flex: none;
+  letter-spacing: 0.01em;
+  min-height: 38px;
+  padding-inline: 15px;
+  font-size: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 10px 15px 7px;
+  border-bottom: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-head h2 {
+  margin: 0;
+  font-family: var(--lc-heading);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-head > div {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--pc-text) 24%, var(--pc-bg));
+}
+
+[data-pc-theme="lucintric"] .lc-tab[data-close] {
+  border: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-tab[aria-pressed="true"] {
+  border-color: var(--pc-accent);
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+}
+
+[data-pc-theme="lucintric"] .lc-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 15px 20px;
+}
+
+[data-pc-theme="lucintric"] .lc-delivery-info {
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-delivery-info summary {
+  justify-content: flex-start;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-delivery-info summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-pc-theme="lucintric"] .lc-delivery-info summary svg:last-child {
+  margin-left: auto;
+}
+
+[data-pc-theme="lucintric"] .lc-delivery-info p {
+  margin: 0 0 10px;
+  color: var(--pc-muted);
+}
+
+[data-pc-theme="lucintric"] .lc-soft-note,
+[data-pc-theme="lucintric"] .lc-truck {
+  margin: 0;
+  padding: 13px;
+  background: var(--pc-surface);
+  color: var(--pc-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  gap: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-line {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding-block: 13px;
+  border-bottom: 1px solid var(--pc-border);
+  align-items: center;
+}
+
+[data-pc-theme="lucintric"] .lc-line > a img,
+[data-pc-theme="lucintric"] .lc-line > a span {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: var(--pc-surface);
+  height: 100%;
+  min-height: 100px;
+}
+
+[data-pc-theme="lucintric"] .lc-line > a {
+  align-self: stretch;
+}
+
+[data-pc-theme="lucintric"] .lc-line > div {
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-tag {
+  display: inline-block;
+  padding: 3px 5px;
+  background: color-mix(in srgb, var(--pc-text) 8%, var(--pc-bg));
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+[data-pc-theme="lucintric"] .lc-line h3 {
+  margin: 0;
+  font-family: var(--pc-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+[data-pc-theme="lucintric"] .lc-line p {
+  line-height: 1.25;
+  margin: 5px 0 0;
+  color: var(--pc-muted);
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-line .lc-line-price {
+  color: var(--pc-text);
+  font-weight: 600;
+}
+
+/* Heart at the top right, stepper under it. */
+[data-pc-theme="lucintric"] .lc-line > a,
+[data-pc-theme="lucintric"] .lc-line > div:not(.lc-qty) {
+  grid-row: 1 / span 2;
+}
+
+[data-pc-theme="lucintric"] .lc-line > .lc-qty {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+}
+
+[data-pc-theme="lucintric"] .lc-discount .lc-button:disabled {
+  opacity: 1;
+}
+
+[data-pc-theme="lucintric"] .lc-truck {
+  color: var(--pc-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-pc-theme="lucintric"] .lc-truck svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+[data-pc-theme="lucintric"] .lc-line > .lc-heart {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+[data-pc-theme="lucintric"] .lc-qty {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  border: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-qty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+[data-pc-theme="lucintric"] .lc-qty svg {
+  width: 17px;
+  height: 17px;
+}
+
+[data-pc-theme="lucintric"] .lc-qty span {
+  min-width: 18px;
+  font-size: 12px;
+  text-align: center;
+}
+
+[data-pc-theme="lucintric"] .lc-extras {
+  margin-inline: -12px;
+  padding: 12px 15px;
+  background: var(--pc-surface);
+  margin: 11px -15px 0;
+}
+
+[data-pc-theme="lucintric"] .lc-extras h3,
+[data-pc-theme="lucintric"] .lc-discount h3 {
+  margin: 0 0 5px;
+  font-family: var(--lc-heading);
+  font-size: 29px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+[data-pc-theme="lucintric"] .lc-extras > p {
+  margin: 0;
+  color: var(--pc-muted);
+  font-size: 11px;
+}
+
+[data-pc-theme="lucintric"] .lc-extras ul {
+  display: flex;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-extras li {
+  display: grid;
+  grid-template-columns: 53px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 calc(100% - 48px);
+  padding: 5px;
+  background: var(--pc-bg);
+}
+
+[data-pc-theme="lucintric"] .lc-extras li img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+[data-pc-theme="lucintric"] .lc-extras li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-extras li > div > a:first-child {
+  justify-self: start;
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-extras li p {
+  grid-column: 1;
+  margin: 0;
+  min-height: 20px;
+}
+
+[data-pc-theme="lucintric"] .lc-extras li .lc-under {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
+  text-decoration: none;
+}
+
+[data-pc-theme="lucintric"] .lc-note {
+  padding-top: 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-discount {
+  padding-block: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-discount form {
+  display: flex;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+[data-pc-theme="lucintric"] .lc-discount input {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-discount p[role="alert"],
+[data-pc-theme="lucintric"] .lc-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer [data-testid="delivery-picker"] {
+  padding-top: 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-foot {
+  flex: none;
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding: 10px 15px 7px;
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-foot > a.lc-center {
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
+}
+
+[data-pc-theme="lucintric"] .lc-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-drawer-foot .lc-sum > span:last-child,
+[data-pc-theme="lucintric"] .lc-summary h2 + .lc-sum > span:last-child {
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-total {
+  font-weight: 600;
+}
+
+[data-pc-theme="lucintric"] .lc-pay {
+  margin-top: 6px;
+}
+
+[data-pc-theme="lucintric"] .lc-pay-badges {
+  justify-content: center;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="lucintric"] .lc-chips.lc-pay-badges li {
+  padding: 3px 8px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="lucintric"] .lc-bag-empty {
+  padding-block: 32px;
+  font-size: 14px;
+}
+
+[data-pc-theme="lucintric"] .lc-bag-empty h2,
+[data-pc-theme="lucintric"] .lc-bag-empty h3 {
+  margin: 0 0 6px;
+  font-family: var(--lc-heading);
+  font-size: 30px;
+  font-weight: 400;
+}
+
+[data-pc-theme="lucintric"] .lc-bag-empty p {
+  margin: 0 0 16px;
+  color: var(--pc-muted);
+}
+
+/* Bag page */
+[data-pc-theme="lucintric"] .lc-cart {
+  padding-bottom: 42px;
+}
+
+[data-pc-theme="lucintric"] .lc-cart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+[data-pc-theme="lucintric"] .lc-cart-grid > div:first-child {
+  border-top: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-cart-grid > div > .lc-under {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-summary {
+  align-self: start;
+  padding: 17px;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-summary h2 {
+  margin: 0 0 10px;
+  font-family: var(--lc-heading);
+  font-size: 37px;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-summary .lc-discount {
+  margin-block: 10px 0;
+  padding-block: 13px;
+  border-block: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-summary .lc-total {
+  margin-bottom: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-summary .lc-discount h3 {
+  font-size: 29px;
+}
+
+[data-pc-theme="lucintric"] .lc-summary .lc-chips.lc-pay-badges li {
+  background: transparent;
+}
+
+/* Contact */
+[data-pc-theme="lucintric"] .lc-contact {
+  padding-bottom: 42px;
+}
+
+[data-pc-theme="lucintric"] .lc-contact h1 {
+  margin: 0;
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-contact-intro {
+  max-width: 38ch;
+  margin: 13px 0 0;
+  color: var(--pc-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+[data-pc-theme="lucintric"] .lc-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 0;
+  align-items: start;
+}
+
+[data-pc-theme="lucintric"] .lc-form {
+  display: grid;
+  padding-top: 25px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 15px 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-form label {
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+[data-pc-theme="lucintric"] .lc-form textarea {
+  height: 108px;
+  resize: vertical;
+}
+
+[data-pc-theme="lucintric"] .lc-form label em {
+  color: var(--pc-muted);
+  font-style: normal;
+  font-weight: 400;
+}
+
+[data-pc-theme="lucintric"] .lc-form .lc-button {
+  justify-self: start;
+}
+
+[data-pc-theme="lucintric"] .lc-status {
+  margin: 0;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-status:empty {
+  position: absolute;
+}
+
+[data-pc-theme="lucintric"] .lc-care {
+  align-self: start;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-care > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+  object-position: center 75%;
+}
+
+[data-pc-theme="lucintric"] .lc-care > div {
+  padding: 17px;
+}
+
+[data-pc-theme="lucintric"] .lc-care h2 {
+  margin: 0 0 8px;
+  font-family: var(--lc-heading);
+  font-size: 39px;
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+}
+
+[data-pc-theme="lucintric"] .lc-care > div > p:has(a) {
+  margin: 0;
+}
+
+[data-pc-theme="lucintric"] .lc-care p {
+  margin: 0 0 7px;
+  color: var(--pc-muted);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+[data-pc-theme="lucintric"] .lc-care p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pc-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 16px;
+}
+
+[data-pc-theme="lucintric"] .lc-care nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+[data-pc-theme="lucintric"] .lc-care nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid color-mix(in srgb, var(--pc-text) 24%, var(--pc-bg));
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-care nav svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Keyboard focus on everything these pages add */
+[data-pc-theme="lucintric"] :is(.lc-shop, .lc-pdp, .lc-cart, .lc-contact, .lc-drawer, .lc-picker) :is(a, button, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+@media (min-width: 681px) {
+  [data-pc-theme="lucintric"] .lc-sort {
+    flex: none;
+  }
+
+  [data-pc-theme="lucintric"] .lc-sort select {
+    min-width: 140px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 27px 14px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-card-copy {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5px;
+    padding-top: 10px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-quick {
+    padding-inline: 10px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-quick span {
+    display: inline;
+  }
+
+  [data-pc-theme="lucintric"] .lc-extras li {
+    flex-basis: 45%;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer .lc-drawer-head h2 {
+    font-size: 46px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-line {
+    grid-template-columns: 94px minmax(0, 1fr) auto;
+    column-gap: 13px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-form .lc-full,
+  [data-pc-theme="lucintric"] .lc-form .lc-button {
+    grid-column: 1 / -1;
+  }
+
+  [data-pc-theme="lucintric"] .lc-form .lc-button {
+    grid-column: 1;
+  }
+
+  [data-pc-theme="lucintric"] .lc-chips-row {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer .lc-announce {
+    column-gap: 12px;
+    letter-spacing: 0.01em;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-head {
+    padding: 14px 22px 10px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-body {
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-extras {
+    margin-inline: -22px;
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-extras ul {
+    gap: 6px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-drawer-foot {
+    padding-inline: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-care > div {
+    padding: 25px;
+  }
+}
+
+@media (hover: hover) and (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-card-photo .lc-quick {
+    opacity: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-card-photo:hover .lc-quick,
+  [data-pc-theme="lucintric"] .lc-card-photo:focus-within .lc-quick {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-page-head {
+    padding-block: 12px 24px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-toolbar {
+    flex-wrap: nowrap;
+    padding-block: 16px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-chip {
+    min-width: 44px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 22px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-pdp-grid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  [data-pc-theme="lucintric"] .lc-gallery,
+  [data-pc-theme="lucintric"] .lc-gallery[data-single] {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-gallery[data-single] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-pc-theme="lucintric"] .lc-photo-chips {
+    display: none;
+  }
+
+  [data-pc-theme="lucintric"] .lc-buy h1 {
+    font-size: clamp(44px, 4.3vw, 64px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-cart-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-summary {
+    padding: 24px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-contact-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(25px, 8vw, 110px);
+  }
+
+  [data-pc-theme="lucintric"] .lc-shop {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-pdp {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-cart {
+    padding-bottom: 72px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-contact {
+    padding-bottom: 72px;
+  }
+}
+
+/* Mouse screens use the design's smaller field text. Touch screens keep 16px, so they do not zoom in. */
+@media (hover: hover) and (min-width: 681px) {
+  [data-pc-theme="lucintric"] select {
+    font-size: 12px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-form select,
+  [data-pc-theme="lucintric"] .lc-form input,
+  [data-pc-theme="lucintric"] .lc-form textarea,
+  [data-pc-theme="lucintric"] .lc-discount input {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-pc-theme="lucintric"] .lc-drawer {
+    transition: transform 220ms ease-out, visibility 220ms;
+  }
+
+  [data-pc-theme="lucintric"] .lc-shade {
+    transition: opacity 220ms, visibility 220ms;
+  }
+}
+
+/* About and other written pages: any shared heading keeps the serif in normal case. */
+[data-pc-theme="lucintric"] .page-sections h2.pc-heading {
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Written pages line up with the header and footer. */
+[data-pc-theme="lucintric"] .page-sections section[class*="max-w-[1400px]"] {
+  max-width: 1440px;
+  padding-inline: var(--lc-gutter);
+}
+
+/* A shared rule sets every heading inside an aside to 2rem; these keep the theme's sizes. */
+[data-pc-theme="lucintric"] aside.lc-drawer .lc-drawer-head h2 {
+  font-size: 38px !important;
+}
+
+[data-pc-theme="lucintric"] aside.lc-summary:not(#lc) h2 {
+  font-size: 37px !important;
+}
+
+[data-pc-theme="lucintric"] aside.lc-care:not(#lc) h2 {
+  font-size: 39px !important;
+}
+
+@media (min-width: 681px) {
+  [data-pc-theme="lucintric"] aside.lc-drawer .lc-drawer-head h2 {
+    font-size: 46px !important;
+  }
+}
+
+/* About: the Home photo and story, with a page's longer text. */
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text {
+  max-width: 420px;
+  margin-top: 16px;
+  color: var(--pc-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text p {
+  max-width: none;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text p + p {
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-story-right > img {
+    order: 2;
+    border: 1px solid var(--pc-text);
+    border-left: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-right > .lc-story-copy:not(:first-child) {
+    border: 1px solid var(--pc-text);
+    border-right: 0;
+  }
+}
+
+/* Blog: photo cards, the Blog page and a post. */
+[data-pc-theme="lucintric"] .lc-journal-home {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-block: 20px 48px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-home > .lc-btn {
+  align-self: center;
+}
+
+[data-pc-theme="lucintric"] .lc-posts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+[data-pc-theme="lucintric"] .lc-post {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-pc-theme="lucintric"] .lc-post img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-post-meta {
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-post-title {
+  font-family: var(--lc-heading);
+  font-size: 26px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-post:hover .lc-post-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-post:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-cats a:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-pages a:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-home .lc-btn:focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="lucintric"] .lc-posts-note {
+  margin: 0;
+  color: var(--pc-muted);
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal,
+[data-pc-theme="lucintric"] .lc-article {
+  padding-bottom: 56px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head {
+  padding-block: 20px 28px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head h1 {
+  margin: 0;
+  font-family: var(--lc-heading);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.018em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head p {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--pc-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head p.lc-post-meta {
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  margin-bottom: 24px;
+  border-block: 1px solid var(--pc-border);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats a,
+[data-pc-theme="lucintric"] .lc-journal-pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-article .lc-journal-head,
+[data-pc-theme="lucintric"] .lc-article-body,
+[data-pc-theme="lucintric"] .lc-article-tags,
+[data-pc-theme="lucintric"] .lc-article-share {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+[data-pc-theme="lucintric"] .lc-article-cover {
+  display: block;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 0 auto 28px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-body {
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+[data-pc-theme="lucintric"] .lc-article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-tags li {
+  padding: 4px 10px;
+  border: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-article-share {
+  margin-top: 24px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-more {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--pc-border);
+}
+
+@media (min-width: 700px) {
+  [data-pc-theme="lucintric"] .lc-posts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+/* Blog titles match the other page titles. */
+[data-pc-theme="lucintric"] .lc-journal-head h1 {
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+}
+
+[data-pc-theme="lucintric"] .lc-article .lc-post-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Keep faces in the wide post photo. */
+[data-pc-theme="lucintric"] .lc-article-cover {
+  object-position: 50% 0;
+}

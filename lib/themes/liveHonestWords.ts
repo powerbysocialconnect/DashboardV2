@@ -631,6 +631,7 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  "view all posts",
   // REPVALE product page labels; its sample review stars are drawn in previews only
   "explore the studio collection.",
   "continue to checkout",
@@ -854,6 +855,30 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "explore",
   "finish",
   "all",
+  // Lucintric bag, shop, product and contact labels: plain interface words
+  "size, bust, waist, hips", // size table column names; the rows themselves are demo-only
+  "add a little extra",
+  "{tagline} in {colour}",
+  "read more",
+  "read less",
+  "delivery",
+  "add all · {total}",
+  "checkout securely",
+  "{count} item",
+  "{count} items",
+  "saved items",
+  "delivery information",
+  "bag items are not reserved until checkout.",
+  "view full bag",
+  "order summary",
+  "standard delivery",
+  "free",
+  "estimated total",
+  "calculating...",
+  "sort by",
+  "optional",
+  "customer care",
+  "returns",
 ]);
 
 // ─── Core resolution helpers ─────────────────────────────────────────────────
@@ -1196,6 +1221,8 @@ function sanitizeSectionForLive(
   // 2. Section-specific structural rules & empty bar/strip hiding
   switch (sectionType) {
     case "announcement_bar": {
+      // A theme with its own message fields (Lucintric: message, secondMessage) has nothing to judge here.
+      if (next.text === undefined && next.marqueeSecondText === undefined) break;
       const hasPrimary = Boolean(normalizeSampleText(next.text));
       const hasSecondary = Boolean(normalizeSampleText(next.marqueeSecondText));
       if (!hasPrimary && !hasSecondary) {

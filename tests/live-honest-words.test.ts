@@ -621,3 +621,23 @@ test("Gallery: untouched Motion demo photos and the Follow us heading stay on li
   }).sections[0];
   assert.equal(empty.enabled, false);
 });
+
+test("Announcement bar: Lucintric's own message fields stay on a live shop", () => {
+  const bar = (extra: Record<string, unknown>) => ({ id: "announcement_bar", type: "announcement_bar", enabled: true, ...extra });
+  const live = (extra: Record<string, unknown>) => applyLiveHonestWords({ themeCode: "lucintric", sections: [bar(extra)] }).sections[0];
+
+  const own = live({ message: "Our studio is open late on Thursdays", secondMessage: "New colours this week" });
+  assert.equal(own.enabled, true);
+  assert.equal(own.message, "Our studio is open late on Thursdays");
+  assert.equal(own.secondMessage, "New colours this week");
+
+  // Untouched sample lines still give way to the plain live ones.
+  const sample = live({ message: "International shipping available", secondMessage: "Delivery options at checkout" });
+  assert.equal(sample.enabled, true);
+  assert.equal(sample.message, "Explore the collection");
+  assert.equal(sample.secondMessage, "");
+
+  // Themes that use text / marqueeSecondText still hide an empty bar.
+  const empty = applyLiveHonestWords({ themeCode: "sableacre", sections: [bar({ text: "" })] }).sections[0];
+  assert.equal(empty.enabled, false);
+});

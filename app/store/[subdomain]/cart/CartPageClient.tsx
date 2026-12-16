@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
 import DeliveryPicker from "@/components/themes/shared/DeliveryPicker";
 import { vatNote } from "@/lib/stores/brandSettings";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 
 /**
  * CART CONTENT COMPONENT
@@ -310,7 +311,10 @@ export default function CartPage({ shell = {} }: { shell?: Record<string, unknow
 
   return (
     <ThemeShell {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
-      <CartContent store={store} subdomain={subdomain} />
+      {/* A theme with its own bag page draws it here. */}
+      <PageViewSlot view="cart" data={{ store, subdomain }}>
+        <CartContent store={store} subdomain={subdomain} />
+      </PageViewSlot>
     </ThemeShell>
   );
 }

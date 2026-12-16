@@ -283,7 +283,11 @@ export function ThemePreviewClient({
       {page === "product" && selectedProduct && (
         <ProductDetailView product={selectedProduct} store={fixture.store} />
       )}
-      {page === "cart" && <PreviewCartPage />}
+      {page === "cart" && (
+        <PageViewSlot view="cart" data={{ store: fixture.store, subdomain: fixture.store?.subdomain ?? "" }}>
+          <PreviewCartPage />
+        </PageViewSlot>
+      )}
       {page === "collection" && (
         <PageViewSlot view="collection" data={{ slug: "all", title: "", products: fixture.products ?? [] }}>
           <PreviewCollectionPage products={fixture.products} />
@@ -306,7 +310,7 @@ export function ThemePreviewClient({
               shareImageUrl: "",
               updatedAt: fixture.posts[0].publishedAt,
             },
-            more: fixture.posts.slice(0, 3),
+            more: fixture.posts.slice(1, 4),
             url: "",
           }}
         />

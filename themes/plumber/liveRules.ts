@@ -91,6 +91,37 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     photoFocalDesktop: { "50% 50%": "50% 50%" },
     photoFocalMobile: { "50% 50%": "50% 50%" },
   },
+  projects: {
+    title: { "recent projects": "Recent projects" },
+    "items.title": {
+      "a tidier utility room": "A tidier utility room",
+      "heat for a bay window": "Heat for a bay window",
+      "a green-tiled shower room": "A green-tiled shower room",
+    },
+    "items.photo": {
+      "/themes/plumber/home/recent-projects/oak-utility.webp":
+        "/themes/plumber/home/recent-projects/oak-utility.webp",
+      "/themes/plumber/home/recent-projects/window-radiator.webp":
+        "/themes/plumber/home/recent-projects/window-radiator.webp",
+      "/themes/plumber/home/recent-projects/green-bathroom.webp":
+        "/themes/plumber/home/recent-projects/green-bathroom.webp",
+    },
+    "items.photoAlt": {
+      "oak worktop utility room with neat under-counter plumbing":
+        "Oak worktop utility room with neat under-counter plumbing",
+      "white column radiator fitted beneath a bay window":
+        "White column radiator fitted beneath a bay window",
+      "green-tiled walk-in shower room and vanity basin":
+        "Green-tiled walk-in shower room and vanity basin",
+    },
+    "items.photoFocalDesktop": { "50% 50%": "50% 50%" },
+    "items.photoFocalMobile": { "50% 50%": "50% 50%" },
+    "items.linkUrl": {
+      "/work#utility-room": "/work#utility-room",
+      "/work#bay-radiator": "/work#bay-radiator",
+      "/work#green-shower-room": "/work#green-shower-room",
+    },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

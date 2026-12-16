@@ -605,6 +605,62 @@
   box-shadow: 0 6px 18px rgba(16, 36, 59, 0.16);
 }
 
+/* Recent Projects */
+[data-pc-theme="plumber"] .bp-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+[data-pc-theme="plumber"] .bp-project-card {
+  display: block;
+  text-decoration: none;
+  color: var(--bp-ink);
+}
+
+[data-pc-theme="plumber"] .bp-project-media {
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bp-soft);
+  margin-bottom: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-project-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--bp-focal-desktop, 50% 50%);
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+[data-pc-theme="plumber"] .bp-project-card:hover .bp-project-photo {
+  transform: scale(1.03);
+}
+
+[data-pc-theme="plumber"] .bp-project-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+[data-pc-theme="plumber"] .bp-project-title {
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+[data-pc-theme="plumber"] .bp-project-arrow {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+[data-pc-theme="plumber"] .bp-project-card:hover .bp-project-arrow {
+  transform: translateX(3px);
+}
+
 /* Latest Posts (minimal grid until Latest posts commit) */
 
 [data-pc-theme="plumber"] .bp-posts-grid {
@@ -786,6 +842,20 @@
 
   [data-pc-theme="plumber"] .bp-why-photo {
     object-position: var(--bp-focal-mobile, 50% 50%);
+  }
+
+  [data-pc-theme="plumber"] .bp-projects-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 16px;
+  }
+
+  [data-pc-theme="plumber"] .bp-project-photo {
+    object-position: var(--bp-focal-mobile, 50% 50%);
+  }
+
+  [data-pc-theme="plumber"] .bp-project-title {
+    font-size: 22px;
   }
 
   [data-pc-theme="plumber"] .bp-sticky-call {

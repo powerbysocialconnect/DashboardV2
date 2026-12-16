@@ -267,11 +267,65 @@ function WhyUsSection() {
   );
 }
 
+function ProjectsSection() {
+  const { content, link } = usePlumber();
+  const s = content.projects ?? {};
+  if (s.enabled === false) return null;
+
+  const items = (Array.isArray(s.items) ? s.items : []).filter(
+    (item: Record<string, unknown>) => item && !item.hidden && (item.title || item.photo)
+  );
+  if (items.length === 0) return null;
+
+  return (
+    <Mark id="projects">
+      <section className="bp-section">
+        <div className="bp-wrap">
+          {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
+          <div className="bp-projects-grid">
+            {items.map((item: Record<string, unknown>, idx: number) => {
+              const href = link(String(item.linkUrl || "/work"));
+              const focalDesktop = String(item.photoFocalDesktop || "50% 50%");
+              const focalMobile = String(item.photoFocalMobile || "50% 50%");
+              return (
+                <Link key={idx} href={href || "#"} className="bp-project-card">
+                  <div className="bp-project-media">
+                    {item.photo ? (
+                      <img
+                        src={String(item.photo)}
+                        alt={String(item.photoAlt || item.title || "")}
+                        className="bp-project-photo"
+                        style={
+                          {
+                            "--bp-focal-desktop": focalDesktop,
+                            "--bp-focal-mobile": focalMobile,
+                          } as React.CSSProperties
+                        }
+                      />
+                    ) : null}
+                  </div>
+                  <div className="bp-project-foot">
+                    {item.title ? (
+                      <h3 className="bp-display bp-project-title">{String(item.title)}</h3>
+                    ) : null}
+                    <ArrowRight size={16} className="bp-project-arrow" aria-hidden />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
   services: ServicesSection,
   why_us: WhyUsSection,
+  projects: ProjectsSection,
   latest_posts: LatestPostsBand,
 };
 

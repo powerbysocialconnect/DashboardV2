@@ -198,6 +198,46 @@ export const theme: ThemeDefinition = {
       text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
       text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
     ], true),
+    section("projects", "Home: recent projects", [
+      text("title", "Heading", "Recent projects"),
+      list("items", "Project cards", [
+        text("title", "Project title", ""),
+        img("photo", "Project photo", ""),
+        text("photoAlt", "Photo description", ""),
+        text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
+        text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
+        url("linkUrl", "Link target", "/work"),
+        bool("hidden", "Hide project", false),
+      ], [
+        {
+          title: "A tidier utility room",
+          photo: "/themes/plumber/home/recent-projects/oak-utility.webp",
+          photoAlt: "Oak worktop utility room with neat under-counter plumbing",
+          photoFocalDesktop: "50% 50%",
+          photoFocalMobile: "50% 50%",
+          linkUrl: "/work#utility-room",
+          hidden: false,
+        },
+        {
+          title: "Heat for a bay window",
+          photo: "/themes/plumber/home/recent-projects/window-radiator.webp",
+          photoAlt: "White column radiator fitted beneath a bay window",
+          photoFocalDesktop: "50% 50%",
+          photoFocalMobile: "50% 50%",
+          linkUrl: "/work#bay-radiator",
+          hidden: false,
+        },
+        {
+          title: "A green-tiled shower room",
+          photo: "/themes/plumber/home/recent-projects/green-bathroom.webp",
+          photoAlt: "Green-tiled walk-in shower room and vanity basin",
+          photoFocalDesktop: "50% 50%",
+          photoFocalMobile: "50% 50%",
+          linkUrl: "/work#green-shower-room",
+          hidden: false,
+        },
+      ], 9),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

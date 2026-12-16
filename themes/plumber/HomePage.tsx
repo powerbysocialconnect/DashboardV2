@@ -34,6 +34,7 @@ function HeroSection() {
   });
   const callDigits = String(hero.callPhone ?? "").replace(/[^+\d]/g, "");
   const callHref = callDigits ? `tel:${callDigits}` : "";
+  const callLabel = String(hero.callLabel || (hero.callPhone ? `Call ${String(hero.callPhone)}` : "")).trim();
 
   const focalDesktop = String(hero.photoFocalDesktop || "100% 50%");
   const focalMobile = String(hero.photoFocalMobile || "90% 50%");
@@ -46,14 +47,14 @@ function HeroSection() {
             {hero.eyebrow ? <p className="bp-mono bp-hero-eyebrow">{String(hero.eyebrow)}</p> : null}
             <h1 className="bp-display bp-hero-title">{String(hero.heading ?? "")}</h1>
             {hero.intro ? <p className="bp-hero-intro">{String(hero.intro)}</p> : null}
-            {hero.callLabel && callHref ? (
+            {callLabel && callHref ? (
               <div className="bp-hero-actions">
                 <a
                   className={`bp-pill bp-pill--dark ${callBtn.className}`.trim()}
                   style={callBtn.style}
                   href={callHref}
                 >
-                  <span>{String(hero.callLabel)}</span>
+                  <span>{callLabel}</span>
                   <Phone size={18} aria-hidden />
                 </a>
               </div>

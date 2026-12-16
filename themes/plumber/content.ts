@@ -71,7 +71,12 @@ export function resolveContent(
       content.trust.items = (content.trust.items as Section[])
         .filter((item) => item && !item.hidden)
         .map((item) => {
-          if (!item.claim) return item;
+          if (!item.claim) {
+            if (String(item.title ?? "").trim() === "Fixed prices agreed first") {
+              return { ...item, title: "Clear quotes explained first" };
+            }
+            return item;
+          }
           const rawTitle = String(item.title ?? "").trim();
           const rawSub = String(item.subtitle ?? "").trim();
           const title = sampleClaimTitles.has(rawTitle) ? "" : item.title;
@@ -79,6 +84,25 @@ export function resolveContent(
           return { ...item, title, subtitle };
         })
         .filter((item) => String(item.title ?? "").trim() || String(item.subtitle ?? "").trim());
+    }
+    if (content.why_us && content.why_us.intro === demo.why_us?.intro) {
+      content.why_us.intro =
+        "Speak directly to our team. We explain what we find and tell you what to expect on the day.";
+    }
+    if (content.faq && Array.isArray(content.faq.items)) {
+      const neutralFaqAnswers: Record<string, string> = {
+        "Enter your postcode to check the service area for planned work.":
+          "Send us a message with your postcode and we will confirm whether we cover your area.",
+        "We agree a fixed price or clear call-out rate before any work begins.":
+          "We explain how the work will be priced before any visit goes ahead.",
+        "Yes, we service combi, system and regular boilers throughout the year.":
+          "Get in touch with details of your heating or plumbing job and we will let you know how we can help.",
+      };
+      content.faq.items = (content.faq.items as Section[]).map((item) => {
+        if (!item) return item;
+        const ans = String(item.answer ?? "").trim();
+        return neutralFaqAnswers[ans] ? { ...item, answer: neutralFaqAnswers[ans] } : item;
+      });
     }
     if (content.reviews_quote) {
       if (content.reviews_quote.ratingSummary === demo.reviews_quote?.ratingSummary) {

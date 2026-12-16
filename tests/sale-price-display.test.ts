@@ -109,7 +109,7 @@ test("quick add and the cart upsell send the variant the card shows, with its ef
 });
 
 test("live search reads the variant id and default flag so it prices the same variant", () => {
-  assert.ok(/product_variants\(id, price, stock, active, is_default, compare_at_price, sale_price\)/.test(read("lib/storefront/searchProducts.ts")));
+  assert.ok(/product_variants\(id, price, stock, active, is_default, compare_at_price, sale_price, image_url/.test(read("lib/storefront/searchProducts.ts")));
   for (const f of ["app/store/[subdomain]/product/[id]/ProductDetailView.tsx", "themes/beauty-klub/ProductPage.tsx"]) {
     assert.ok(read(f).includes("pickDefaultVariant(product)"), `${f} opens on the shared pick`);
   }

@@ -705,6 +705,51 @@
   color: var(--bp-muted);
 }
 
+/* FAQ */
+[data-pc-theme="plumber"] .bp-faq-list {
+  max-width: 860px;
+  margin-top: 24px;
+  border-top: 1px solid var(--bp-rule);
+}
+
+[data-pc-theme="plumber"] .bp-faq-item {
+  border-bottom: 1px solid var(--bp-rule);
+}
+
+[data-pc-theme="plumber"] .bp-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  background: transparent;
+  border: 0;
+  color: var(--bp-ink);
+  font-family: var(--bp-body);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-pc-theme="plumber"] .bp-faq-icon {
+  color: var(--bp-muted);
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+[data-pc-theme="plumber"] .bp-faq-answer {
+  padding: 0 32px 20px 0;
+}
+
+[data-pc-theme="plumber"] .bp-faq-answer p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--bp-muted);
+}
+
 /* Latest Posts (minimal grid until Latest posts commit) */
 
 [data-pc-theme="plumber"] .bp-posts-grid {
@@ -913,6 +958,19 @@
   }
 
   [data-pc-theme="plumber"] .bp-step-desc {
+    font-size: 14px;
+  }
+
+  [data-pc-theme="plumber"] .bp-faq-list {
+    margin-top: 16px;
+  }
+
+  [data-pc-theme="plumber"] .bp-faq-trigger {
+    padding: 16px 0;
+    font-size: 15px;
+  }
+
+  [data-pc-theme="plumber"] .bp-faq-answer p {
     font-size: 14px;
   }
 

@@ -139,6 +139,28 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
         "We'll explain what was done and flag any work that still needs attention.",
     },
   },
+  faq: {
+    title: { "frequently asked questions": "Frequently asked questions" },
+    "items.question": {
+      "do you cover my address?": "Do you cover my address?",
+      "can i request an appointment online?": "Can I request an appointment online?",
+      "when will i know the price?": "When will I know the price?",
+      "can i book a boiler service?": "Can I book a boiler service?",
+      "do you handle small repairs?": "Do you handle small repairs?",
+    },
+    "items.answer": {
+      "enter your postcode to check the service area for planned work.":
+        "Enter your postcode to check the service area for planned work.",
+      "yes, send us your details using the quick quote form below or on the contact page and we will confirm a slot.":
+        "Yes, send us your details using the quick quote form below or on the Contact page and we will confirm a slot.",
+      "we agree a fixed price or clear call-out rate before any work begins.":
+        "We agree a fixed price or clear call-out rate before any work begins.",
+      "yes, we service combi, system and regular boilers throughout the year.":
+        "Yes, we service combi, system and regular boilers throughout the year.",
+      "yes, from dripping taps and running cisterns to radiator valves and pipework leaks.":
+        "Yes, from dripping taps and running cisterns to radiator valves and pipework leaks.",
+    },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

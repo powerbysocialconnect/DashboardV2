@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,7 +10,9 @@ import {
   Droplets,
   Flame,
   MapPin,
+  Minus,
   Phone,
+  Plus,
   ShieldCheck,
   ShowerHead,
   Star,
@@ -354,6 +356,53 @@ function ProcessSection() {
   );
 }
 
+function FaqSection() {
+  const { content } = usePlumber();
+  const s = content.faq ?? {};
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  if (s.enabled === false) return null;
+
+  const items = (Array.isArray(s.items) ? s.items : []).filter(
+    (item: Record<string, unknown>) => item && !item.hidden && item.question
+  );
+  if (items.length === 0) return null;
+
+  return (
+    <Mark id="faq">
+      <section className="bp-section">
+        <div className="bp-wrap">
+          {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
+          <div className="bp-faq-list">
+            {items.map((item: Record<string, unknown>, idx: number) => {
+              const isOpen = openIdx === idx;
+              return (
+                <div key={idx} className="bp-faq-item">
+                  <button
+                    type="button"
+                    className="bp-faq-trigger"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenIdx(isOpen ? null : idx)}
+                  >
+                    <span>{String(item.question)}</span>
+                    <span className="bp-faq-icon" aria-hidden="true">
+                      {isOpen ? <Minus size={18} /> : <Plus size={18} />}
+                    </span>
+                  </button>
+                  {isOpen && item.answer ? (
+                    <div className="bp-faq-answer">
+                      <p>{String(item.answer)}</p>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
@@ -361,6 +410,7 @@ const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   why_us: WhyUsSection,
   projects: ProjectsSection,
   process: ProcessSection,
+  faq: FaqSection,
   latest_posts: LatestPostsBand,
 };
 

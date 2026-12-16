@@ -266,6 +266,40 @@ export const theme: ThemeDefinition = {
         },
       ], 6),
     ], true),
+    section("faq", "Home & Services: FAQ", [
+      text("title", "Heading", "Frequently asked questions"),
+      list("items", "Questions", [
+        text("question", "Question", ""),
+        area("answer", "Answer", ""),
+        bool("hidden", "Hide question", false),
+      ], [
+        {
+          question: "Do you cover my address?",
+          answer: "Enter your postcode to check the service area for planned work.",
+          hidden: false,
+        },
+        {
+          question: "Can I request an appointment online?",
+          answer: "Yes, send us your details using the quick quote form below or on the Contact page and we will confirm a slot.",
+          hidden: false,
+        },
+        {
+          question: "When will I know the price?",
+          answer: "We agree a fixed price or clear call-out rate before any work begins.",
+          hidden: false,
+        },
+        {
+          question: "Can I book a boiler service?",
+          answer: "Yes, we service combi, system and regular boilers throughout the year.",
+          hidden: false,
+        },
+        {
+          question: "Do you handle small repairs?",
+          answer: "Yes, from dripping taps and running cisterns to radiator valves and pipework leaks.",
+          hidden: false,
+        },
+      ], 10),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

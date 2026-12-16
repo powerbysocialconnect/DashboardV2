@@ -75,3 +75,26 @@ test("the owner's order is kept, and removing a network removes it", () => {
 test("a script address already in the database is never rendered", () => {
   assert.deepEqual(listSocialLinks({ website: "javascript:alert(1)", email: "javascript:alert(1)", _order: "email,website" }), []);
 });
+
+test("the website field takes any domain, but not an email or a script", () => {
+  for (const v of ["pixeo.pl", "kwiaty.de", "studio.io"]) {
+    assert.deepEqual(normaliseSocialUrl("website", v), { ok: true, url: `https://${v}/` });
+    assert.equal(listSocialLinks({ website: v })[0]?.href, `https://${v}/`);
+  }
+  for (const v of ["name@pixeo.pl", "javascript:alert(1)", "pixeo", "two words.pl"]) {
+    assert.equal(normaliseSocialUrl("website", v).ok, false, v);
+  }
+});
+
+test("the bracketed 0 in a WhatsApp number is dropped", () => {
+  assert.deepEqual(normaliseSocialUrl("whatsapp", "+44 (0) 7700 900123"), { ok: true, url: "https://wa.me/447700900123" });
+});
+
+test("saving a whole stored record with one edit leaves mailto and the order alone", () => {
+  const stored = { email: "mailto:a@b.com", _order: "email,instagram", instagram: "https://www.instagram.com/a" };
+  const r = applySocialLinks(stored, { ...stored, facebook: "facebook.com/a" });
+  assert.ok(r.ok);
+  assert.equal(r.links.email, stored.email);
+  assert.equal(r.links._order, stored._order);
+  assert.equal(r.links.facebook, "https://facebook.com/a");
+});

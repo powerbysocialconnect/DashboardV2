@@ -99,12 +99,18 @@ function looksLikeAddress(value: string): boolean {
 }
 
 /** The profile link for a bare handle or number, or null when it is not one. */
+/** The Website field takes any domain ("pixeo.pl", "studio.io"), not only the familiar endings. */
+function isBareDomain(value: string): boolean {
+  return !/\s/.test(value) && /^[^\s/?#@:]+\.(\p{L}{2,}|xn--[a-z0-9-]+)(:\d+)?([/?#]|$)/iu.test(value);
+}
+
 function fromHandle(platform: SocialPlatform, value: string): string | null {
   const { base } = SOCIAL_RULES[platform];
   if (!base) return null;
   if (platform === "whatsapp") {
     if (!/^[+\d][\d\s().-]*$/.test(value)) return null;
-    const digits = value.replace(/\D/g, "").replace(/^00/, "");
+    // "+44 (0) 7700": the bracketed 0 is only dialled inside the country.
+    const digits = value.replace(/\(\s*0\s*\)/g, "").replace(/\D/g, "").replace(/^00/, "");
     // wa.me needs the country code, so a number that starts with 0 cannot work.
     return digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0") ? base + digits : null;
   }
@@ -158,7 +164,7 @@ export function normaliseSocialUrl(
 
   let link: string | null = null;
   if (/^https?:\/\//i.test(value)) link = value;
-  else if (!domainIsHandle && looksLikeAddress(value)) link = `https://${value}`;
+  else if (!domainIsHandle && (looksLikeAddress(value) || (platform === "website" && isBareDomain(value)))) link = `https://${value}`;
 
   if (link) {
     const url = toWebUrl(link);
@@ -186,6 +192,9 @@ export function safeSocialHref(value: unknown): string | null {
  * links saved before these rules keep showing.
  */
 export function socialHref(platform: SocialPlatform, value: unknown): string | null {
+  if (platform === "website" && typeof value === "string" && isBareDomain(value.trim())) {
+    return toWebUrl(`https://${value.trim()}`);
+  }
   if (platform !== "email") return safeSocialHref(value);
   if (typeof value !== "string") return null;
   const address = value.trim().replace(/^mailto:/i, "");

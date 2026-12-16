@@ -80,7 +80,7 @@ export function EditorSocialLinks({
     <div className="space-y-3 border-t pt-4" data-testid="editor-social-links">
       <div>
         <h3 className="text-sm font-semibold">Social links</h3>
-        <p className={`mt-0.5 text-xs ${ui.muted}`}>Only the ones you fill in show on your {siteWord}.</p>
+        <p className={`mt-0.5 text-xs ${ui.muted}`}>Only the ones you fill in show on your {siteWord}. “Save social links” goes live at once, so save before you open another part.</p>
       </div>
       {saved && (
         <SocialLinksField

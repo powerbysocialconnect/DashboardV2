@@ -3,6 +3,7 @@
 import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
 
 import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
+import { applySocialLinks } from "@/lib/social/links";
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -395,23 +396,20 @@ export default function StoreDetailPage() {
 
   const handleSaveSettings = async () => {
     if (!store) return;
-    const ensureAbsoluteUrl = (url: string) => {
-      if (!url) return url;
-      const clean = url.trim();
-      if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
-      return `https://${clean}`;
-    };
-
     setIsSavingSettings(true);
     try {
-      // Clean social links to ensure they are absolute URLs
-      const cleanedSocialLinks = Object.entries(socialLinks).reduce((acc, [key, val]) => {
-        acc[key] = ensureAbsoluteUrl(val as string);
-        return acc;
-      }, {} as Record<string, string>);
+      // Only edited networks are checked and rewritten; mailto:, the order and other keys stay.
+      const saved = store.social_links || {};
+      const social = applySocialLinks(
+        Array.isArray(saved)
+          ? Object.fromEntries(normalizeSocialLinks(saved).map(({ platform, url }) => [platform, url]))
+          : saved,
+        socialLinks,
+      );
+      if (!social.ok) throw new Error(social.error);
 
       const updateData = {
-        social_links: cleanedSocialLinks,
+        social_links: social.links,
         footer_headline: footerHeadline || null,
         footer_description: footerDescription || null,
         logo_url: logoUrl || null,

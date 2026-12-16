@@ -122,6 +122,7 @@ export const theme: ThemeDefinition = {
       text("photoFocalMobile", "Photo focal point (mobile)", "90% 50%"),
     ], true),
     section("trust", "Home: trust strip", [
+      text("ariaLabel", "Section label (for screen readers)", "Key assurances"),
       list("items", "Trust items", [
         text("icon", "Icon (shield-check, star, clock-3, check, phone, map-pin)", "check"),
         text("title", "Title", ""),
@@ -423,6 +424,13 @@ export const theme: ThemeDefinition = {
       text("jobTypeLabel", "Job type field label", "Job type"),
       text("jobTypePlaceholder", "Job type placeholder", "Choose a service"),
       text("submitLabel", "Submit button", "Request my quote", { buttonColour: true }),
+      text("sendingLabel", "Sending button label", "Sending..."),
+      text(
+        "validationError",
+        "Missing fields message",
+        "Please enter your name, phone number, email address, and postcode."
+      ),
+      text("submitError", "Send error message", "Your request could not be sent. Please try again."),
       text("urgentNote", "Urgent call note", "For an urgent job, call 01632 960 214."),
       text("sentHeading", "Sent confirmation heading", "Quote request sent"),
       area("sentBody", "Sent confirmation message", "Thanks — we have received your details and will be in touch soon."),

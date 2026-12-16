@@ -102,7 +102,7 @@ function TrustSection() {
 
   return (
     <Mark id="trust">
-      <section className="bp-trust" aria-label="Key assurances">
+      <section className="bp-trust" aria-label={String(s.ariaLabel || "Key assurances")}>
         <div className="bp-wrap">
           <ul className="bp-trust-grid">
             {items.map((item: Record<string, unknown>, idx: number) => {
@@ -477,12 +477,18 @@ export function ReviewsQuoteSection() {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || "Your request could not be sent. Please try again.");
+        throw new Error(
+          body.error || String(s.submitError || "Your request could not be sent. Please try again.")
+        );
       }
       setStatus("sent");
     } catch (err) {
       setStatus("idle");
-      setError(err instanceof Error ? err.message : "Your request could not be sent. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : String(s.submitError || "Your request could not be sent. Please try again.")
+      );
     }
   }
 
@@ -625,7 +631,11 @@ export function ReviewsQuoteSection() {
                     className={`bp-pill bp-pill--dark ${submitBtn.className}`.trim()}
                     style={submitBtn.style}
                   >
-                    <span>{status === "sending" ? "Sending..." : String(s.submitLabel || "Request my quote")}</span>
+                    <span>
+                      {status === "sending"
+                        ? String(s.sendingLabel || "Sending...")
+                        : String(s.submitLabel || "Request my quote")}
+                    </span>
                     <ArrowRight size={17} aria-hidden />
                   </button>
                 </div>

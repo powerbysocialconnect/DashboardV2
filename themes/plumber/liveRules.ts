@@ -28,6 +28,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     photoFocalMobile: { "90% 50%": "90% 50%" },
   },
   trust: {
+    ariaLabel: { "key assurances": "Key assurances" },
     "items.icon": { "shield-check": "shield-check", star: "star", "clock-3": "clock-3", check: "check" },
     "items.title": {
       "registered engineer": "",
@@ -246,6 +247,15 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     jobTypeLabel: { "job type": "Job type" },
     jobTypePlaceholder: { "choose a service": "Choose a service" },
     submitLabel: { "request my quote": "Request my quote" },
+    sendingLabel: { "sending...": "Sending..." },
+    validationError: {
+      "please enter your name, phone number, email address, and postcode.":
+        "Please enter your name, phone number, email address, and postcode.",
+    },
+    submitError: {
+      "your request could not be sent. please try again.":
+        "Your request could not be sent. Please try again.",
+    },
     urgentNote: { "for an urgent job, call 01632 960 214.": "" },
     sentHeading: { "quote request sent": "Quote request sent" },
     sentBody: {

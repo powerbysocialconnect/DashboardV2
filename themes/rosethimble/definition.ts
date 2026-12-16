@@ -327,7 +327,7 @@ const rosethimbleThemeBase: ThemeDefinition = {
         supportsToggle: false,
         extraFields: [
           { key: "backgroundColor", label: "Footer Background", type: "color", defaultValue: "#D9A59C" },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
           {
             key: "linkColumns",
             label: "Link Columns (Columns style)",

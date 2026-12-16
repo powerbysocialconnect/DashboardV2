@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
 import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkLink, useBkSection, useBrand } from "./shared";
@@ -92,11 +93,11 @@ export default function BeautyKlubFooter() {
   const appOn = s.showApp === true && Boolean(str(s.appText).trim()) && (!live || Boolean(appHref));
   // Store social links (Theme & Design > social) first. The section's links add to them;
   // its sample links (still on "/#footer") only show in the demo while the store has none of its own.
-  const storeSocial = listSocialLinks(store?.social_links).map((l) => ({ label: l.label, url: l.href, external: true }));
+  // The owner's own networks show as icons; the section's text links follow them.
+  const storeSocial = listSocialLinks(store?.social_links);
   const socials = [
-    ...storeSocial,
     ...list(s.socialLinks)
-      .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).toLowerCase()))
+      .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).trim().toLowerCase()))
       .filter((l) => storeSocial.length === 0 || !isSamplePlaceholder(l.url))
       .map((l) => ({ label: str(l.label), url: link(l), external: false }))
       .filter((l): l is { label: string; url: string; external: boolean } => Boolean(l.url)),
@@ -238,7 +239,7 @@ export default function BeautyKlubFooter() {
           ) : null}
         </div>
         ) : null}
-        {copyright || socials.length || !hideBadge ? (
+        {copyright || socials.length || storeSocial.length || !hideBadge ? (
         <div className="bk-footer-line bk-bottom">
           <span className="bk-copy">
             {copyright ? <span>{copyright}</span> : null}
@@ -253,7 +254,8 @@ export default function BeautyKlubFooter() {
               </a>
             )}
           </span>
-          <div>
+          <div className="bk-social">
+            <SocialLinks links={store?.social_links} className="bk-social-icons" iconClassName="w-[18px] h-[18px]" />
             {socials.map((l, i) => (
               <a
                 key={`${l.label}-${i}`}

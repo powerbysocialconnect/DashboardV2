@@ -1,8 +1,6 @@
 import { getPlan } from "@/lib/billing/plans";
 import {
-  SOCIAL_PLATFORMS,
-  normaliseSocialUrl,
-  type SocialPlatform,
+  applySocialLinks,
 } from "@/lib/social/links";
 
 /**
@@ -136,22 +134,9 @@ export function resolveBrowserIcon(store: {
   return null;
 }
 
-export function readSocialLinks(raw: unknown): Record<SocialPlatform, string> {
-  const stored = asRecord(raw);
-  return Object.fromEntries(
-    SOCIAL_PLATFORMS.map((platform) => {
-      const direct = typeof stored[platform] === "string" ? (stored[platform] as string) : "";
-      if (!direct && platform === "x" && typeof stored.twitter === "string") {
-        return [platform, stored.twitter];
-      }
-      return [platform, direct];
-    })
-  ) as Record<SocialPlatform, string>;
-}
-
 /**
  * Turns a request body into the exact store columns to change. Only name, logoUrl,
- * faviconUrl and socialLinks are read; any other key (colours, sections, hero...)
+ * faviconUrl, socialLinks and socialOrder are read; any other key (colours, sections, hero...)
  * is ignored, so saving here can never change theme settings.
  */
 export function planBrandUpdate(current: BrandStoreRow, body: unknown): BrandUpdateResult {
@@ -210,28 +195,9 @@ export function planBrandUpdate(current: BrandStoreRow, body: unknown): BrandUpd
   }
 
   if (Object.hasOwn(input, "socialLinks")) {
-    const raw = input.socialLinks;
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      return { ok: false, error: "Invalid social links." };
-    }
-    const next: Record<string, string> = {};
-    for (const [k, v] of Object.entries(asRecord(current.social_links))) {
-      if (typeof v === "string") next[k] = v;
-    }
-    const rec = raw as Record<string, unknown>;
-    for (const platform of SOCIAL_PLATFORMS) {
-      if (!Object.hasOwn(rec, platform)) continue;
-      const value = rec[platform];
-      if (value !== null && value !== undefined && typeof value !== "string") {
-        return { ok: false, error: `Invalid ${platform} link.` };
-      }
-      const normalised = normaliseSocialUrl(platform, typeof value === "string" ? value : "");
-      if (!normalised.ok) return normalised;
-      if (normalised.url === "") delete next[platform];
-      else next[platform] = normalised.url;
-      if (platform === "x") delete next.twitter;
-    }
-    update.social_links = next;
+    const social = applySocialLinks(current.social_links, input.socialLinks, input.socialOrder);
+    if (!social.ok) return social;
+    update.social_links = social.links;
     fields.push("socialLinks");
   }
 

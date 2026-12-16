@@ -36,11 +36,14 @@ export type ThemeEditorHelpKey =
   | "section.skills"
   | "section.experience"
   | "section.services_page"
+  | "section.service_detail"
   | "section.process"
   | "section.faq"
   | "section.work_page"
   | "section.project_page"
   | "section.contact_page"
+  | "section.blog_page"
+  | "section.blog_post_page"
   | "section.promotional_banner"
   | "section.testimonials"
   | "section.trust"
@@ -262,6 +265,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     title: "Services page",
     text: "Describe each service you offer, what it includes and how it helps.",
   },
+  "section.service_detail": {
+    title: "Service detail page",
+    text: "Shared headings, call box, recent jobs and related advice shown on each service detail view.",
+  },
   "section.process": {
     title: "How you work",
     text: "The steps from first message to finished project.",
@@ -273,6 +280,14 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.work_page": {
     title: "Work page",
     text: "The heading and filter labels for your list of projects.",
+  },
+  "section.blog_page": {
+    title: "Blog page",
+    text: "Header, featured guide, advice cards and bottom callout on your Blog page.",
+  },
+  "section.blog_post_page": {
+    title: "Blog post page",
+    text: "Article layout, pull quote, tip box and callout for an individual guide.",
   },
   "section.project_page": {
     title: "Project page",

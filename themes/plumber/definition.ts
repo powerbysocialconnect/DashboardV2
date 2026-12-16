@@ -96,7 +96,7 @@ export const theme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultEnabled: true, website: true }),
+    createAnnouncementBarSection({ defaultEnabled: false, website: true }),
     createLocalServiceHeaderSection({
       defaults: {
         brandName: "Bracken Pipe & Heat",

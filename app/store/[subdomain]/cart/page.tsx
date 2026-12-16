@@ -16,7 +16,8 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
 
   // Shell only (theme, settings, sections, header/footer pages). Does not count as a
   // storefront page view and does not load the product list.
-  const storefront = await getStorefrontShell(subdomain);
+  // A timed-out theme read falls back to the default design; the cart stays usable.
+  const storefront = await getStorefrontShell(subdomain).catch(() => null);
   const config = storefront?.config;
   const shell = {
     themeCode: config?.themeConfig?.theme_code || "core",

@@ -249,6 +249,24 @@ function contractSection(
   };
 }
 
+/**
+ * Founder rule: every shop theme has the wishlist. These are not there yet; delete a line in the
+ * commit that finishes its theme (the check fails while a finished theme is still listed).
+ */
+const WISHLIST_PENDING = new Set(["beauty-klub", "core", "glowing", "morrowfen", "repvale"]);
+
+/** What a shop theme still misses. Websites (site mode) never have a wishlist. */
+function wishlistGaps(code: string, def: Record<string, any>): string[] {
+  const source = themeSource(code);
+  const header = (def.editableSections || []).find((s: any) => (s?.type || s?.id) === "header");
+  const gaps: string[] = [];
+  if (def.supportsWishlist !== true) gaps.push("supportsWishlist: true");
+  if (!header?.fields?.some((f: any) => f.key === "showWishlist")) gaps.push('the header "Show wishlist" toggle');
+  if (!source.includes("<WishlistLink")) gaps.push("a header heart (WishlistLink)");
+  if (!/\bwishlist:\s*[A-Z]\w*/.test(source)) gaps.push('its own wishlist page view (pageViews "wishlist")');
+  return gaps;
+}
+
 function main() {
   const issues: string[] = [];
   const summaries: string[] = [];
@@ -291,6 +309,16 @@ function main() {
       issues.push(...website.validateWebsiteTheme(def, files));
       for (const a of website.allowedSourceLines(files)) {
         allowed.push(`${a.file}:${a.line} ${a.reason ? `(${a.reason})` : "(NO REASON: fails)"}`);
+      }
+    }
+
+    // Draft themes are bases that no merchant can pick.
+    if (!def.websiteOnly && !def.draft) {
+      const gaps = wishlistGaps(dir, def);
+      if (WISHLIST_PENDING.has(dir)) {
+        if (gaps.length === 0) issues.push(`${code}: the wishlist is done, remove it from WISHLIST_PENDING`);
+      } else if (gaps.length > 0) {
+        issues.push(`${code}: shop theme without a full wishlist, missing ${gaps.join(", ")}`);
       }
     }
 

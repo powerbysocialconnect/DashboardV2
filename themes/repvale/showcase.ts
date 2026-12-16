@@ -41,10 +41,28 @@ const items: Array<{ slug: string; name: string; line: string; price: number; wa
 
 const all = "/collections/all";
 
+const posts = [
+  { slug: "training-fit", title: "How to choose your training fit", category: "Fit guide", day: "2026-12-08", photo: "post-fit", alt: "Close view of a ribbed training top" },
+  { slug: "warm-up-layers", title: "Layers for the warm-up", category: "Layering", day: "2026-11-25", photo: "post-layers", alt: "A zip jacket and leggings laid flat" },
+  { slug: "kit-care", title: "How to care for training kit", category: "Kit care", day: "2026-11-10", photo: "post-care", alt: "Close view of a flat seam on fabric" },
+].map((post) => ({
+  id: `demo-${post.slug}`,
+  title: post.title,
+  slug: post.slug,
+  summary: "",
+  coverUrl: `${IMG}/${post.photo}.webp`,
+  coverAlt: post.alt,
+  category: { id: `demo-${post.slug}`, slug: post.slug, name: post.category },
+  authorName: "",
+  publishedAt: `${post.day}T09:00:00.000Z`,
+  readingMinutes: 3,
+}));
+
 /** Demo data for `?showcase=1`: the sample menu and six products. */
 export const showcase: ThemeShowcase = {
   byDefault: true,
   storeName: "REPVALE",
+  posts,
   products: items.map((item) => ({
     name: item.name,
     price: item.price,

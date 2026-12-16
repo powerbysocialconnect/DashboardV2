@@ -6,6 +6,7 @@ import RepvaleHero from "./Hero";
 import StudioEdit from "./StudioEdit";
 import EditorialPair from "./EditorialPair";
 import CategoryTiles from "./CategoryTiles";
+import LatestPosts from "./LatestPosts";
 
 /** REPVALE's own page blocks; null leaves the block to the shop kit. */
 export function renderRepvaleSection(s: KitSection): React.ReactNode {
@@ -18,6 +19,8 @@ export function renderRepvaleSection(s: KitSection): React.ReactNode {
       return <EditorialPair s={s} />;
     case "collection_grid":
       return <CategoryTiles s={s} />;
+    case "latest_posts":
+      return <LatestPosts s={s} />;
     // Words for the product cards; it has no block of its own.
     case "product_cards":
       return null;

@@ -1,4 +1,5 @@
 import type { ThemeFixtureData } from "@/tests/themes/fixture";
+import type { PostSummary } from "@/lib/blog/loadPosts";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 
 /**
@@ -38,6 +39,8 @@ export interface ThemeShowcase {
   socialLinks?: Record<string, string>;
   /** A demo menu (with submenus); default: the fixture's flat one. */
   headerPages?: NavPage[];
+  /** Demo blog posts, for a theme with a "Latest posts" section. */
+  posts?: PostSummary[];
   /** Show this demo on the plain theme preview too, not only with ?showcase=1. */
   byDefault?: boolean;
 }
@@ -79,6 +82,7 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {} },
     products,
     categories,
+    ...(showcase.posts ? { posts: showcase.posts } : {}),
     ...(showcase.headerPages ? { headerPages: showcase.headerPages as ThemeFixtureData["headerPages"] } : {}),
   };
 }

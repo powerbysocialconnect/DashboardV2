@@ -230,9 +230,78 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         return empty.includes(f.key) ? { ...f, defaultValue: "" } : f;
       }),
       ...(EXTRA_FIELDS[section.id] ?? []),
+      ...(section.id === "footer" ? FOOTER_FIELDS : []),
     ],
+    // The email sign-up is the owner's choice: hidden until they turn it on.
+    ...(section.id === "newsletter" ? { defaultEnabled: false } : {}),
   };
 }
+
+/** Latest posts, on plans with the blog. Field names follow the website themes' section. */
+const latestPosts: ThemeSectionDefinition = {
+  id: "latest_posts",
+  type: "latest_posts",
+  label: "Latest posts",
+  description: "Your newest blog posts, on plans with the blog",
+  supportsToggle: true,
+  defaultEnabled: true,
+  reorderable: true,
+  pages: ["home"],
+  fields: [
+    text("title", "Heading", "Latest posts"),
+    text("linkLabel", "Link to all posts (empty hides it)", ""),
+    {
+      key: "order",
+      label: "Which posts to show",
+      type: "select",
+      defaultValue: "newest",
+      options: [
+        { value: "newest", label: "Newest first (automatic)" },
+        { value: "chosen", label: "Choose posts" },
+      ],
+      hint: "Newest first always shows your latest published posts. Write them in Blog; drafts and scheduled posts never show.",
+    },
+    { key: "limit", label: "How many posts to show", type: "number", defaultValue: 3, min: 1, max: 12 },
+    { key: "chosen", label: "Posts to show, in order", type: "post_multi", defaultValue: [] },
+  ],
+};
+
+const linkList = (key: string, label: string, rows: Array<{ label: string; link: string; sample?: boolean }>): ThemeFieldDefinition => ({
+  key,
+  label,
+  type: "repeater",
+  maxItems: 8,
+  itemFields: [
+    // Sample words only: a live website drops the row until the owner writes their own.
+    sample(text("label", "Link word", "")),
+    link("link", "Link", ""),
+  ],
+  isDemo: true,
+  isSample: true,
+  defaultValue: rows.map(({ label: word, link: href }) => ({ label: word, link: href })),
+});
+
+/** Fields of the footer on top of the kit's. */
+const FOOTER_FIELDS: ThemeFieldDefinition[] = [
+  text("shopHeading", "Shop links heading", "Shop"),
+  linkList("shopLinks", "Shop links", [
+    { label: "Shop all", link: "/collections/all" },
+    { label: "New in", link: "/collections/all" },
+    { label: "Sale", link: "/collections/all" },
+  ]),
+  linkList("helpLinks", "Help links (empty shows your footer menu)", [
+    { label: "Delivery & returns", link: "/delivery-returns" },
+    { label: "Size guide", link: "/size-guide" },
+    { label: "Contact", link: "/contact" },
+  ]),
+  text("aboutHeading", "About links heading", "About"),
+  linkList("aboutLinks", "About links", [
+    { label: "Our story", link: "/about" },
+    { label: "Journal", link: "/blog" },
+  ]),
+  { key: "showPayments", label: "Show the card and wallet icons", type: "boolean", defaultValue: true },
+  text("paymentsLabel", "Payment icons (read aloud)", "Card and wallet payments"),
+];
 
 // "display": this design sets its headings in capitals, which the "editorial" preset would undo.
 /** Words and colour dots on product cards and in the quick add window. */
@@ -265,9 +334,13 @@ const productCards: ThemeSectionDefinition = {
 export const theme: ThemeDefinition = {
   ...base,
   typography: "display",
-  // The editorial pair sits between the product row and the category tiles.
+  // The editorial pair sits between the product row and the category tiles, the posts after them.
   editableSections: [
-    ...base.editableSections.map(adapt).flatMap((s) => (s.id === "product_slider" ? [s, editorialPair] : [s])),
+    ...base.editableSections.map(adapt).flatMap((s) => {
+      if (s.id === "product_slider") return [s, editorialPair];
+      if (s.id === "collection_grid") return [s, latestPosts];
+      return [s];
+    }),
     productCards,
   ],
 };

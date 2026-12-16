@@ -216,7 +216,9 @@ function contractSection(
   if (type === "footer") {
     let file = `themes/${code}/Footer.tsx`;
     // Kit themes have no footer of their own: the kit's footer reads the fields.
-    const kit = themeSource(code).match(/@\/components\/themes\/([a-z0-9-]+-kit)\//)?.[1];
+    // A theme that imports a kit footer by name is checked against that one, not the first kit it imports.
+    const own = themeSource(code);
+    const kit = (own.match(/@\/components\/themes\/([a-z0-9-]+-kit)\/Footer["']/) || own.match(/@\/components\/themes\/([a-z0-9-]+-kit)\//))?.[1];
     if (kit && !fs.existsSync(path.join(ROOT, file))) file = `components/themes/${kit}/Footer.tsx`;
     const exists = fs.existsSync(path.join(ROOT, file));
     return { ...base, source: exists ? readSource([file]) : "", rendered: exists };

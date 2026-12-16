@@ -21,10 +21,10 @@ export function useRepvaleSocial(pinterestLink: unknown): Array<{ platform: stri
   ];
 }
 
-export function SocialRow({ links, className }: { links: Array<{ platform: string; label: string; href: string }>; className?: string }) {
+export function SocialRow({ links, className, label }: { links: Array<{ platform: string; label: string; href: string }>; className?: string; label?: string }) {
   if (links.length === 0) return null;
   return (
-    <ul className={`rv-social ${className ?? ""}`}>
+    <ul className={`rv-social ${className ?? ""}`} aria-label={label || undefined}>
       {links.map((l) => (
         <li key={l.platform}>
           <a href={l.href} target="_blank" rel="noopener noreferrer" className="kit-icon-button" aria-label={l.label}>

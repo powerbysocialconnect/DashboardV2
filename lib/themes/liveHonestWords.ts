@@ -639,6 +639,10 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "size, chest (cm), waist (cm), hips (cm)",
   "fit",
   "fabric and care",
+  // REPVALE latest posts and footer
+  "latest posts",
+  "about",
+  "card and wallet payments",
   // Generic shop headings & CTAs
   "welcome to our store",
   "the new collection",

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
 import { loadHomePosts } from "@/lib/blog/loadHomePosts";
+import { getThemeByCode } from "@/lib/themes/registry";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
 import ThemeRenderer from "@/components/themes/ThemeRenderer";
 import { sanitizeLiveMetadataDescription } from "@/lib/themes/liveHonestWords";
@@ -42,9 +43,11 @@ export default async function StorefrontPage(props: PageProps) {
   const themeToUse = config.themeConfig?.theme_code || "core";
 
   const projects = access.isSiteMode ? await loadProjects(access.client, access.store.id) : [];
-  // Published posts for a website's "Latest posts" section; only when the blog is open (plan with the blog, Blog page shown).
+  // Published posts for "Latest posts" (websites, and shop themes that have the section); only when the blog is open.
+  const wantsPosts =
+    access.isSiteMode || Boolean(getThemeByCode(themeToUse)?.editableSections.some((s) => s.id === "latest_posts"));
   const posts =
-    access.isSiteMode && (await blogIsOpen(access))
+    wantsPosts && (await blogIsOpen(access))
       ? await loadHomePosts(access.client, access.store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
       : [];
 

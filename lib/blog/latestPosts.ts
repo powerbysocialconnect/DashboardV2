@@ -11,7 +11,7 @@
  *   posts and a short note, so the owner can still find and edit it.
  */
 import { planHasBlog } from "./plan";
-import { sampleSummaries } from "./samplePosts";
+import { sampleSummaries, type SampleKind } from "./samplePosts";
 import type { PostSummary } from "./loadPosts";
 
 /** The most posts the owner can ask for. */
@@ -103,6 +103,8 @@ export function latestPostsView(opts: {
   planName: string | null | undefined;
   isPreview: boolean;
   themeCode?: string | null;
+  /** Wording of the editor's sample posts: "store" on shop themes. */
+  sampleKind?: SampleKind;
 }): LatestPostsView {
   const count = latestPostCount(opts.setting);
   const allowed = opts.planName ? latestPostsAllowed(opts.planName) : opts.isPreview;
@@ -125,6 +127,7 @@ export function latestPostsView(opts: {
   // A plan without the blog never draws the section, in the editor preview too.
   if (!allowed) return { show: false, posts: [], note: null };
   if (!opts.isPreview) return { show: real.length > 0, posts: real, note: null };
-  if (opts.posts.length === 0) return { show: true, posts: sampleSummaries("website", opts.themeCode).slice(0, count), note: LATEST_POSTS_NOTE_EMPTY };
+  if (opts.posts.length === 0) return { show: true, posts: sampleSummaries(opts.sampleKind ?? "website", opts.themeCode).slice(0, count),
+    note: opts.sampleKind === "store" ? LATEST_POSTS_NOTE_EMPTY.replace("on your website", "on your store") : LATEST_POSTS_NOTE_EMPTY };
   return { show: true, posts: real, note };
 }

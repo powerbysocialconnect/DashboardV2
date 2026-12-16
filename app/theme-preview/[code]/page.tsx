@@ -185,7 +185,9 @@ export default async function ThemePreviewPage({
         // The owner's visible projects, so the editor preview shows the real ones (Dashboard > Projects).
         if (themeDef.websiteOnly) {
           projects = await loadProjects(access.client, storefront.config.store.id);
-          // Real published posts for "Latest posts"; the section falls back to samples when there are none.
+        }
+        // Real published posts for "Latest posts"; the section falls back to samples when there are none.
+        if (themeDef.websiteOnly || themeDef.editableSections.some((s) => s.id === "latest_posts")) {
           posts = await loadPostPool(access.client, storefront.config.store.id);
         }
       }

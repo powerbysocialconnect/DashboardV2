@@ -22,6 +22,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 
 export function ProductCard({
   product,
@@ -148,6 +149,13 @@ export function ProductCard({
                 {formatPrice(compareAtPrice, currency)}
               </p>
             )}
+          </div>
+          <div className="mt-1.5">
+            <ProductRatingSummary
+              enabled={Boolean(ctx?.reviewsEnabled)}
+              summary={ctx?.reviewSummaries?.[product.id]}
+              compact
+            />
           </div>
         </div>
       </Link>

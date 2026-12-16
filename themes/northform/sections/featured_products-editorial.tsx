@@ -8,6 +8,7 @@ import { getCardPrice, isProductSoldOut, quickAddLine } from "@/lib/commerce/pro
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 
 function getProductSizes(product: any): string[] {
   const groups = product.product_option_groups;
@@ -27,6 +28,7 @@ export function EditorialProductCard({
   currency: string;
 }) {
   const getStoreLink = useStoreLink();
+  const { reviewsEnabled, reviewSummaries } = useStorefront();
   const t = useUIStrings();
   const { addItem } = useCart();
   const { openCart } = useUI();
@@ -100,6 +102,12 @@ export function EditorialProductCard({
           </span>
         </div>
 
+        <ProductRatingSummary
+          enabled={reviewsEnabled}
+          summary={reviewSummaries[product.id]}
+          compact
+        />
+
         {sizes.length > 0 && (
           <div className="flex flex-wrap gap-2 text-[9px] text-[var(--pc-muted)] uppercase tracking-[0.06em]">
             {sizes.map((size) => (
@@ -123,6 +131,7 @@ export default function FeaturedProductsEditorial({
 }) {
   const ctx = useStorefront();
   const getStoreLink = useStoreLink();
+  const { reviewsEnabled, reviewSummaries } = useStorefront();
   const t = useUIStrings();
 
   const products = propProducts ?? ctx.products ?? [];

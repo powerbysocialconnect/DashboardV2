@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
 import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
@@ -21,7 +22,7 @@ export function lineName(product: any, categories: any[]): string {
 
 /** `fit`: the frame is wider than the photos (collection, search, related products). */
 export default function ProductCard({ product, fit, topRight }: { product: any; fit?: boolean; topRight?: React.ReactNode }) {
-  const { currency, categories } = useStorefront();
+  const { currency, categories, reviewsEnabled, reviewSummaries } = useStorefront();
   const getStoreLink = useStoreLink();
   const words = useKitSection("product_cards");
   const price = getCardPrice(product);
@@ -60,6 +61,11 @@ export default function ProductCard({ product, fit, topRight }: { product: any; 
         {formatPrice(price.price, currency)}
         {onSale ? <s>{formatPrice(price.wasPrice as number, currency)}</s> : null}
       </p>
+      <ProductRatingSummary
+        enabled={reviewsEnabled}
+        summary={reviewSummaries[product.id]}
+        compact
+      />
       {colours.length > 0 ? (
         <ul className="rv-dots" aria-label={colours.map((c) => c.name).join(", ")}>
           {colours.slice(0, 5).map((c) => (

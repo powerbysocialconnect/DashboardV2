@@ -18,6 +18,8 @@ import { resolveProductContentFields, resolveProductPageConfig } from "@/lib/the
 import { defaultStoreTabs, resolveProductTabs, themeTabTitles } from "@/lib/products/resolveTabs";
 import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
+import type { Review, ReviewSummary } from "@/lib/reviews/types";
 import {
   buildProductGallery,
   getActiveVariants,
@@ -203,18 +205,18 @@ function Stars({ average }: { average: number }) {
   );
 }
 
-/** Real reviews where the website has them; the owner's samples only in a preview. */
-function Reviews({ product, store, words }: { product: any; store: any; words: KitSection }) {
+/** Real customer reviews with write-a-review form, verified badge, owner replies, and JSON-LD. */
+function Reviews({ product, store }: { product: any; store: any; words: KitSection }) {
   const { reviewsEnabled, isPreview } = useStorefront();
-  const [real, setReal] = useState<Array<{ name: string; rating: number; text: string }>>([]);
-  const [summary, setSummary] = useState<{ average: number; count: number } | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
 
   useEffect(() => {
     let active = true;
     if (!reviewsEnabled || !store?.id || !product?.id) return;
     getProductReviews({ storeId: store.id, productId: product.id, enabled: true }).then((result) => {
       if (!active) return;
-      setReal(result.reviews.map((r: any) => ({ name: r.author, rating: r.rating, text: r.body || r.title || "" })));
+      setReviews(result.reviews);
       setSummary(result.summary);
     });
     return () => {
@@ -222,45 +224,32 @@ function Reviews({ product, store, words }: { product: any; store: any; words: K
     };
   }, [reviewsEnabled, store?.id, product?.id]);
 
-  const samples =
-    real.length === 0 && isPreview
-      ? list(words.sampleReviews)
-          .map((r) => ({ name: str(r.name), rating: Number(r.rating) || 0, text: str(r.text) }))
-          .filter((r) => r.text && r.rating > 0)
-      : [];
-  const rows = real.length > 0 ? real : samples;
-  if (rows.length === 0) return null;
-
-  const count = real.length > 0 ? summary?.count ?? rows.length : rows.length;
-  const average = real.length > 0 && summary ? summary.average : rows.reduce((sum, r) => sum + r.rating, 0) / rows.length;
-  const template =
-    real.length === 0
-      ? str(words.sampleCountLabel, "{count} sample reviews")
-      : count === 1
-        ? str(words.reviewCountOne, "{count} review")
-        : str(words.reviewCountMany, "{count} reviews");
+  if (!reviewsEnabled) return null;
 
   return (
-    <section className="rv-reviews kit-wrap">
-      <h2 className="rv-block-title pc-heading">{str(words.reviewsHeading, "Customer reviews")}</h2>
-      <p className="rv-score">
-        <Stars average={average} />
-        <span className="sr-only">{fill(str(words.ratedLabel, "Rated {average} out of 5"), "average", average.toFixed(1))}. </span>
-        <strong>
-          <span aria-hidden="true">{average.toFixed(1)} / 5 · </span>
-          {fill(template, "count", count)}
-        </strong>
-      </p>
-      <ul>
-        {rows.map((review, i) => (
-          <li key={i}>
-            <strong>{review.name}</strong>
-            <span>{review.rating} / 5</span>
-            <p>{review.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="rv-reviews kit-wrap">
+      <ProductReviewsPanel
+        enabled={reviewsEnabled}
+        summary={summary}
+        reviews={reviews}
+        storeId={store?.id}
+        productId={product?.id}
+        storeName={store?.name}
+        productName={product?.name}
+        isPreview={Boolean(isPreview)}
+        onReviewSubmitted={(rev, status) => {
+          if (status === "published") {
+            setReviews((prev) => {
+              const next = [rev, ...prev];
+              const avg =
+                Math.round((next.reduce((acc, r) => acc + r.rating, 0) / next.length) * 10) / 10;
+              setSummary({ average: avg, count: next.length });
+              return next;
+            });
+          }
+        }}
+      />
+    </div>
   );
 }
 

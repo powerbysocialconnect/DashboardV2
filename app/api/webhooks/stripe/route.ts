@@ -176,6 +176,11 @@ export async function POST(request: NextRequest) {
         await handleChargeRefunded(supabase, event);
         break;
 
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await handleReviewsAddonSubscriptionChange(supabase, event);
+        break;
+
       default:
         // Unhandled event types — log but do not error
         console.log(`[stripe-webhook] Unhandled event type: ${event.type}`);
@@ -231,6 +236,47 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Platform add-on checkout: £10/month Reviews add-on
+  if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {
+    const addonStoreId = session.metadata.storeId;
+    const subId =
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id ?? null;
+
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: true,
+        ...(subId ? { reviews_addon_subscription_id: subId } : {}),
+      })
+      .eq("id", addonStoreId);
+
+    if (session.metadata.userId) {
+      const { data: existingAddon } = await supabase
+        .from("addon_purchases")
+        .select("id")
+        .eq("stripe_session_id", session.id)
+        .maybeSingle();
+
+      if (!existingAddon) {
+        await supabase.from("addon_purchases").insert({
+          user_id: session.metadata.userId,
+          store_id: addonStoreId,
+          addon_slug: "reviews-monthly",
+          stripe_session_id: session.id,
+          stripe_price_id: process.env.STRIPE_ADDON_REVIEWS_MONTHLY ?? null,
+          amount_pence: session.amount_total ?? 1000,
+          source: "buy_extras",
+          status: "paid",
+          details: subId ? { subscription_id: subId } : {},
+        });
+      }
+    }
+    return;
+  }
+
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
   if (!resolved) {
@@ -754,5 +800,46 @@ async function handleChargeRefunded(
         refundId: latestRefund?.id || event.id,
       })
     );
+  }
+}
+
+async function handleReviewsAddonSubscriptionChange(
+  supabase: ReturnType<typeof createAdminClient>,
+  event: Stripe.Event
+) {
+  const subscription = event.data.object as Stripe.Subscription;
+  const isReviewsSub = subscription.metadata?.addons === "reviews-monthly";
+  const storeIdFromMeta = subscription.metadata?.storeId;
+  const active =
+    event.type !== "customer.subscription.deleted" &&
+    (subscription.status === "active" || subscription.status === "trialing");
+
+  if (isReviewsSub && storeIdFromMeta) {
+    // Downgrade/cancel hides reviews on the storefront via storeHasReviews; never deletes review rows.
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: active,
+        reviews_addon_subscription_id: active ? subscription.id : null,
+      })
+      .eq("id", storeIdFromMeta);
+    return;
+  }
+
+  // Fallback lookup by subscription ID in case metadata was omitted
+  const { data: matchingStore } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("reviews_addon_subscription_id", subscription.id)
+    .maybeSingle();
+
+  if (matchingStore) {
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: active,
+        reviews_addon_subscription_id: active ? subscription.id : null,
+      })
+      .eq("id", matchingStore.id);
   }
 }

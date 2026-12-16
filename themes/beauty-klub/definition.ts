@@ -157,7 +157,7 @@ const beautyKlubBase: ThemeDefinition = {
   code: "beauty-klub",
   name: "Beauty Klub",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A bright pink skincare theme with a giant wordmark hero, category circles, brand strip, product shelves, countdown banners and a pink footer.",

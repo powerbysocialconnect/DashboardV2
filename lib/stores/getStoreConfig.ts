@@ -1,4 +1,5 @@
 import { planHasBlog } from "@/lib/blog/plan";
+import { storeHasReviews } from "@/lib/reviews/plan";
 import { checkoutPageActive } from "@/lib/stores/brandSettings";
 import { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -148,7 +149,7 @@ export async function getStoreConfig(
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
-      .select("current_plan_name, branding")
+      .select("current_plan_name, branding, reviews_addon_active")
       .eq("id", storeId)
       .maybeSingle(),
   ]);
@@ -168,6 +169,11 @@ export async function getStoreConfig(
   const checkoutPageOn = checkoutPageActive(adminStoreMeta?.current_plan_name, storeBranding);
   // Lets a footer keep its Blog link on every page, including ones that are not sent the plan.
   const blogOnPlan = planHasBlog(adminStoreMeta?.current_plan_name);
+  // Server-derived plan/add-on gate for customer product reviews (never leaks current_plan_name to browser).
+  const reviewsAllowed = storeHasReviews({
+    current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+    reviews_addon_active: (adminStoreMeta as { reviews_addon_active?: boolean | null } | null)?.reviews_addon_active ?? false,
+  });
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
@@ -247,7 +253,7 @@ export async function getStoreConfig(
         return {
           store: store as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
-          effectiveThemeSettings: { ...mappedSettings, blogOnPlan } as ThemeSettings,
+          effectiveThemeSettings: { ...mappedSettings, blogOnPlan, reviewsAllowed } as ThemeSettings,
           effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,

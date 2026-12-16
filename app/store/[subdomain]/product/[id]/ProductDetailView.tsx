@@ -893,6 +893,21 @@ function DefaultProductDetailView({
         summary={reviewsData.summary}
         reviews={reviewsData.reviews}
         panelStyle={pageConfig.reviewsPanelStyle}
+        storeId={store?.id}
+        productId={product?.id}
+        storeName={store?.name}
+        productName={product?.name}
+        isPreview={Boolean(ctx?.isPreview)}
+        onReviewSubmitted={(rev, status) => {
+          if (status === "published") {
+            setReviewsData((prev) => {
+              const next = [rev, ...prev.reviews];
+              const avg =
+                Math.round((next.reduce((acc, r) => acc + r.rating, 0) / next.length) * 10) / 10;
+              return { summary: { average: avg, count: next.length }, reviews: next };
+            });
+          }
+        }}
       />
 
       {relatedProducts.length > 0 && (

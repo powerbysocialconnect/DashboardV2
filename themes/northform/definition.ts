@@ -62,6 +62,7 @@ const northformThemeBase: ThemeDefinition = {
   name: "NorthForm",
   version: 3,
   supportsWishlist: true,
+  supportsReviews: true,
   description:
     "High-contrast monochrome editorial streetwear theme with full-bleed campaign imagery and serif display typography.",
 

@@ -46,6 +46,7 @@ export interface PlanDefinition {
     checkoutPage: boolean;
     contactEmailNotify: boolean;
     blogSupport?: boolean;
+    reviewsSupport?: boolean;
     customDesign?: boolean;
     /** Quote requests, booking calendar and deposits. Not built yet, so never true. */
     bookings?: boolean;
@@ -185,6 +186,7 @@ const planDefinitions = {
       removeBranding: true,
       checkoutPage: false,
       contactEmailNotify: true,
+      reviewsSupport: true,
     },
     ...listPrice("premium-store"),
     trialDays: 14,
@@ -195,7 +197,7 @@ const planDefinitions = {
   },
   maintenance: {
     name: "maintenance",
-    displayName: "🔧 Store Maintenance",
+    displayName: "Store Maintenance",
     maxProducts: null,
     maxPages: null,
     maxOrdersPerMonth: null,
@@ -251,6 +253,7 @@ const planDefinitions = {
       checkoutPage: true,
       contactEmailNotify: true,
       blogSupport: true,
+      reviewsSupport: true,
     },
     ...listPrice("pro-store"),
     trialDays: 14,
@@ -284,6 +287,7 @@ const planDefinitions = {
       checkoutPage: true,
       contactEmailNotify: true,
       blogSupport: true,
+      reviewsSupport: true,
       customDesign: true,
     },
     priceMonthly: 200,
@@ -587,6 +591,7 @@ const planDefinitions = {
       checkoutPage: true,
       contactEmailNotify: true,
       blogSupport: true,
+      reviewsSupport: true,
       bookings: false,
     },
     ...bundlePrice("website-store-blog"),
@@ -621,6 +626,7 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
+      reviewsSupport: true,
       customDesign: true,
     },
     priceMonthly: 179,
@@ -1035,4 +1041,13 @@ export function isTrialExpiringSoon(
   const remaining = getTrialDaysRemaining(trialEndsAt);
   if (remaining === null) return false;
   return remaining > 0 && remaining <= daysThreshold;
+}
+
+/**
+ * True when the plan includes customer product reviews at no extra charge:
+ * Premium Store, Pro Store, Website + Store + Blog, Custom Store, Custom Site.
+ */
+export function planIncludesReviews(planNameOrSlug: string | null | undefined): boolean {
+  if (!planNameOrSlug || !isRecognizedPlanName(planNameOrSlug)) return false;
+  return getPlan(planNameOrSlug).features.reviewsSupport === true;
 }

@@ -135,7 +135,7 @@ const rosethimbleThemeBase: ThemeDefinition = {
   code: "rosethimble",
   name: "Rosethimble",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A soft, rose-toned skincare theme with a blob hero panel, italic serif headings and landscape product cards.",

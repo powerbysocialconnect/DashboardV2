@@ -7,6 +7,7 @@ import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 import { Icon, bkMoney, categoryName, csv, list, str, useBkSection } from "./shared";
 
 export type CardStyle = "dots" | "sizes" | "plain";
@@ -83,7 +84,7 @@ function productOptionValues(product: any): string[] {
  * fallback the merchant opts into (empty by default), so nothing is invented.
  */
 export function ProductCard({ product, cardStyle }: { product: any; cardStyle: CardStyle }) {
-  const { currency, categories } = useStorefront();
+  const { currency, categories, reviewsEnabled, reviewSummaries } = useStorefront();
   const getStoreLink = useStoreLink();
   const card = useCardSettings();
   const href = getStoreLink(productPath(product));
@@ -134,6 +135,11 @@ export function ProductCard({ product, cardStyle }: { product: any; cardStyle: C
           {wasPrice !== null ? <s className="bk-was">{bkMoney(wasPrice, currency, card.hideZeroDecimals)}</s> : null}
         </b>
       </div>
+      <ProductRatingSummary
+        enabled={reviewsEnabled}
+        summary={reviewSummaries[product.id]}
+        compact
+      />
     </article>
   );
 }

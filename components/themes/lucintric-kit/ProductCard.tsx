@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
 import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
@@ -13,7 +14,7 @@ import { dotColour } from "./dots";
 
 /** A photo with quick add, then the name, price and colour dots. */
 export default function ProductCard({ product }: { product: any }) {
-  const { currency } = useStorefront();
+  const { currency, reviewsEnabled, reviewSummaries } = useStorefront();
   const getStoreLink = useStoreLink();
   const words = useKitSection("product_cards");
   const [picked, setPicked] = useState<string | null>(null);
@@ -66,6 +67,11 @@ export default function ProductCard({ product }: { product: any }) {
           ) : null}
         </div>
       ) : null}
+      <ProductRatingSummary
+        enabled={reviewsEnabled}
+        summary={reviewSummaries[product.id]}
+        compact
+      />
     </article>
   );
 }

@@ -4,6 +4,7 @@
  * can never fail an order, webhook or fulfilment update.
  */
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
+import { storeHasReviews } from "@/lib/reviews/plan";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { sendResendEmail, type ResendSendResult } from "@/lib/email/resend";
@@ -637,5 +638,114 @@ export async function sendOrderRefundedEmail(opts: {
     );
   } catch (err) {
     console.error(`[email] Refunded email error for ${opts.orderId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Sends a one-time "How was your order?" review-request email after fulfilment
+ * when the store has reviews access and the owner has not turned the email off.
+ * Atomically marks `orders.review_request_sent_at` so it is sent at most once per order.
+ */
+export async function sendOrderReviewRequestEmail(opts: {
+  admin: SupabaseClient;
+  orderId: string;
+}): Promise<void> {
+  try {
+    const ctx = await loadOrderForEmail(opts.admin, opts.orderId);
+    if (!ctx) return;
+
+    const storeId = String(ctx.order.store_id || "");
+    if (!storeId || !ctx.brand.storefrontUrl) return;
+
+    const { data: storeRow } = await opts.admin
+      .from("stores")
+      .select("id, current_plan_name, reviews_addon_active, reviews_request_email_enabled")
+      .eq("id", storeId)
+      .maybeSingle();
+
+    if (!storeRow || !storeHasReviews(storeRow)) return;
+    if (storeRow.reviews_request_email_enabled === false) return;
+
+    // Atomically claim the one-time review request per order
+    const { data: claimed } = await opts.admin
+      .from("orders")
+      .update({ review_request_sent_at: new Date().toISOString() })
+      .eq("id", opts.orderId)
+      .is("review_request_sent_at", null)
+      .select("id")
+      .maybeSingle();
+
+    if (!claimed) return;
+
+    const productsList = Array.isArray(ctx.order.products)
+      ? (ctx.order.products as Array<{ product_id?: string; productId?: string; id?: string; name?: string }>)
+      : [];
+    const firstProd = productsList[0];
+    const firstProdId = firstProd?.product_id || firstProd?.productId || firstProd?.id || null;
+    let productHandle: string | null = null;
+    let productName = firstProd?.name || "your purchase";
+    if (firstProdId) {
+      const { data: prodRow } = await opts.admin
+        .from("products")
+        .select("id, handle, name")
+        .eq("id", firstProdId)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (prodRow) {
+        productHandle = prodRow.handle || prodRow.id;
+        productName = prodRow.name || productName;
+      }
+    }
+
+    const baseUrl = ctx.brand.storefrontUrl.replace(/\/$/, "");
+    const reviewUrl = productHandle
+      ? `${baseUrl}/product/${encodeURIComponent(productHandle)}#write-review`
+      : baseUrl;
+
+    const safeStore = escapeHtml(ctx.brand.name);
+    const safeProd = escapeHtml(productName);
+    const safeUrl = escapeHtml(reviewUrl);
+    const subject = `How was your order from ${ctx.brand.name}?`;
+    const text = [
+      `Thank you for your order (${ctx.orderNumber}) from ${ctx.brand.name}.`,
+      "",
+      `We would love to hear what you think of ${productName}.`,
+      `Leave a review here: ${reviewUrl}`,
+    ].join("\n");
+    const html = `<!doctype html>
+<html>
+  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 32px 20px;">
+    <h1 style="font-size: 20px; margin: 0 0 12px;">How was your order?</h1>
+    <p style="margin: 0 0 16px; color: #374151;">Thank you for ordering from <strong>${safeStore}</strong> (order ${escapeHtml(ctx.orderNumber)}).</p>
+    <p style="margin: 0 0 24px; color: #374151;">If you have a moment, let other shoppers know what you thought of <strong>${safeProd}</strong>.</p>
+    <p style="margin: 0 0 24px;">
+      <a href="${safeUrl}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 6px; font-weight: 600;">Write a review</a>
+    </p>
+    <p style="font-size: 12px; color: #6b7280; margin: 0;">Sent by ${safeStore}.</p>
+  </body>
+</html>`;
+
+    await deliver(
+      "review-request",
+      { subject, html, text },
+      {
+        to: ctx.to,
+        fromName: ctx.brand.name,
+        idempotencyKey: `order-review-request/${opts.orderId}`,
+      }
+    );
+  } catch (err) {
+    console.error(
+      `[email] Review request email error for ${opts.orderId}:`,
+      err instanceof Error ? err.message : err
+    );
   }
 }

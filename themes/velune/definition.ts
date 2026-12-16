@@ -35,7 +35,7 @@ const veluneThemeBase: ThemeDefinition = {
   code: "velune",
   name: "Velune",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A soft lilac beauty theme with a split hero, serif headings, lilac strip and pill buttons.",

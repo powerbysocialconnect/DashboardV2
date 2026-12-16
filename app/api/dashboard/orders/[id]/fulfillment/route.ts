@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import {
   sendOrderDeliveredEmail,
+  sendOrderReviewRequestEmail,
   sendOrderShippedEmail,
   sendOrderTrackingUpdatedEmail,
 } from "@/lib/email/send";
@@ -78,21 +79,29 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       : null;
 
     if (becameShipped) {
-      after(() =>
-        sendOrderShippedEmail({
+      after(async () => {
+        await sendOrderShippedEmail({
           admin: adminClient,
           stripe: stripeClient,
           orderId: params.id,
-        })
-      );
+        });
+        await sendOrderReviewRequestEmail({
+          admin: adminClient,
+          orderId: params.id,
+        });
+      });
     } else if (becameDelivered) {
-      after(() =>
-        sendOrderDeliveredEmail({
+      after(async () => {
+        await sendOrderDeliveredEmail({
           admin: adminClient,
           stripe: stripeClient,
           orderId: params.id,
-        })
-      );
+        });
+        await sendOrderReviewRequestEmail({
+          admin: adminClient,
+          orderId: params.id,
+        });
+      });
     } else if (trackingUpdated) {
       after(() =>
         sendOrderTrackingUpdatedEmail({

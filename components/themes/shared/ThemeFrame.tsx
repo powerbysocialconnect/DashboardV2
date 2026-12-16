@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getProductReviewSummaries } from "@/lib/reviews/getProductReviews";
+import type { ReviewSummary } from "@/lib/reviews/types";
 import { UIProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { CartProvider } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { getThemeByCode } from "@/lib/themes/registry";
@@ -84,6 +86,8 @@ export interface StorefrontContextValue {
   cartDrawerConfig: CartDrawerConfig;
   productPageConfig: ProductPageConfig;
   reviewsEnabled: boolean;
+  /** Published rating summaries keyed by product ID (empty when reviews are off or no reviews exist). */
+  reviewSummaries: Record<string, ReviewSummary>;
   /** Theme supports the wishlist and the header's "Show wishlist" is on. */
   wishlistEnabled: boolean;
   isPreview?: boolean;
@@ -221,6 +225,35 @@ export function ThemeFrame({
     [themeDef, liveSettings, store]
   );
 
+  const [reviewSummaries, setReviewSummaries] = useState<Record<string, ReviewSummary>>({});
+  const productIdsKey = useMemo(
+    () =>
+      products
+        .map((p) => (p && typeof p.id === "string" ? p.id : ""))
+        .filter(Boolean)
+        .sort()
+        .join(","),
+    [products]
+  );
+
+  useEffect(() => {
+    if (!reviewsEnabled || isPreview || !store?.id || !productIdsKey) {
+      setReviewSummaries({});
+      return;
+    }
+    let cancelled = false;
+    getProductReviewSummaries({
+      storeId: store.id,
+      productIds: productIdsKey.split(","),
+      enabled: true,
+    }).then((map) => {
+      if (!cancelled) setReviewSummaries(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [reviewsEnabled, isPreview, store?.id, productIdsKey]);
+
   const wishlistEnabled = useMemo(
     () => isWishlistEnabled(themeDef, liveSections, isSiteMode),
     [isSiteMode, themeDef, liveSections]
@@ -247,6 +280,7 @@ export function ThemeFrame({
       cartDrawerConfig,
       productPageConfig,
       reviewsEnabled,
+      reviewSummaries,
       wishlistEnabled,
       isPreview,
       isSiteMode,
@@ -276,6 +310,7 @@ export function ThemeFrame({
       cartDrawerConfig,
       productPageConfig,
       reviewsEnabled,
+      reviewSummaries,
       wishlistEnabled,
       isPreview,
       isSiteMode,

@@ -14,6 +14,7 @@ import { resolveProductContentFields, resolveProductPageConfig } from "@/lib/the
 import { defaultStoreTabs, resolveProductTabs } from "@/lib/products/resolveTabs";
 import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
 import {
   buildProductGallery,
   getCardPrice,
@@ -405,21 +406,29 @@ export default function ProductView({ product, store, storeCustomContent, storeT
         </div>
       </div>
 
-      {real && reviews.reviews.length ? (
-        <section className="lc-reviews" id="lc-reviews">
-          <h2>{str(w.reviewsHeading, "Customer reviews")}</h2>
-          <ul>
-            {reviews.reviews.map((r: any, i: number) => (
-              <li key={r.id ?? i}>
-                <Stars value={r.rating} />
-                <span className="sr-only">{str(w.ratedLabel).replace("{average}", String(r.rating))}</span>
-                {r.title ? <h3>{r.title}</h3> : null}
-                {r.body ? <p>{r.body}</p> : null}
-                <small>{r.author}</small>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {ctx.reviewsEnabled ? (
+        <div className="lc-reviews" id="lc-reviews">
+          <ProductReviewsPanel
+            enabled={ctx.reviewsEnabled}
+            summary={reviews.summary}
+            reviews={reviews.reviews}
+            storeId={store?.id}
+            productId={product?.id}
+            storeName={store?.name}
+            productName={product?.name}
+            isPreview={Boolean(ctx.isPreview)}
+            onReviewSubmitted={(rev, status) => {
+              if (status === "published") {
+                setReviews((prev) => {
+                  const next = [rev, ...prev.reviews];
+                  const avg =
+                    Math.round((next.reduce((acc: number, r: any) => acc + r.rating, 0) / next.length) * 10) / 10;
+                  return { summary: { average: avg, count: next.length }, reviews: next };
+                });
+              }
+            }}
+          />
+        </div>
       ) : null}
     </div>
   );

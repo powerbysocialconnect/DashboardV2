@@ -35,7 +35,7 @@ const motionThemeBase: ThemeDefinition = {
   code: "motion",
   name: "Motion",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A crisp activewear theme with a full-bleed hero, floating copy card, sage strip and square buttons.",

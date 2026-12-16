@@ -263,6 +263,7 @@ function wishlistGaps(code: string, def: Record<string, any>): string[] {
   const header = (def.editableSections || []).find((s: any) => (s?.type || s?.id) === "header");
   const gaps: string[] = [];
   if (def.supportsWishlist !== true) gaps.push("supportsWishlist: true");
+  if (def.supportsReviews !== true) gaps.push("supportsReviews: true");
   if (!header?.fields?.some((f: any) => f.key === "showWishlist")) gaps.push('the header "Show wishlist" toggle');
   if (!source.includes("<WishlistLink")) gaps.push("a header heart (WishlistLink)");
   if (!/\bwishlist:\s*[A-Z]\w*/.test(source)) gaps.push('its own wishlist page view (pageViews "wishlist")');

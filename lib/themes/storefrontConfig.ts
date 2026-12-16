@@ -1,5 +1,6 @@
 import { getPath } from "@/lib/custom-storefront/paths";
 import { orderNotesEnabled } from "@/lib/orders/orderNote";
+import { storeHasReviews } from "@/lib/reviews/plan";
 import type { ContentDoc, TableValue } from "@/lib/custom-storefront/types";
 import type { ThemeDefinition } from "./types";
 
@@ -197,7 +198,8 @@ export function resolveProductPageConfig(
 /**
  * Reviews slot is only active when:
  * 1. The theme declares `supportsReviews: true`
- * 2. The store setting `reviewsEnabled` is explicitly true (default OFF)
+ * 2. The store has reviews access (plan includes it OR reviews add-on active)
+ * 3. The store setting `reviewsEnabled` is explicitly true (default OFF)
  */
 export function resolveReviewsEnabled(
   themeDef?: ThemeDefinition | null,
@@ -205,6 +207,14 @@ export function resolveReviewsEnabled(
   store?: Record<string, any> | null
 ): boolean {
   if (!themeDef?.supportsReviews) return false;
+  if (settings?.reviewsAllowed === false) return false;
+  if (
+    store &&
+    ("current_plan_name" in store || "reviews_addon_active" in store) &&
+    !storeHasReviews(store)
+  ) {
+    return false;
+  }
   if (typeof store?.reviews_enabled === "boolean") return store.reviews_enabled;
   if (typeof settings?.reviewsEnabled === "boolean") return settings.reviewsEnabled;
   return false;

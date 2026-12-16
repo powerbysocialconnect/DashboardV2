@@ -6,6 +6,7 @@ import { CreditCard, Wallet } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { planHasBlog } from "@/lib/blog/plan";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { SocialRow, useRepvaleSocial } from "./Header";
 
@@ -18,7 +19,7 @@ interface FooterLink {
 export default function RepvaleFooter() {
   const s = useKitSection("footer");
   const header = useKitSection("header");
-  const { store, footerPages = [], isPreview, showPlatformBadge } = useStorefront();
+  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const social = useRepvaleSocial(header.pinterestLink);
 
@@ -31,6 +32,8 @@ export default function RepvaleFooter() {
   const links = (value: unknown): FooterLink[] =>
     list(value)
       .filter((row) => str(row.label).trim() && (blog || !/^\/blog(\/|$)/.test(str(row.link).trim())))
+      // A link to a page that is not published would be a 404 for visitors.
+      .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))
       .map((row) => ({ label: str(row.label), href: kitHref(row.link, getStoreLink) }))
       .filter((row) => row.href);
 

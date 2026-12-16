@@ -8,6 +8,20 @@ import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
 import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
 import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
 
+/** Themes read the published page addresses from the settings, to leave out preset links that would 404. */
+async function addPublishedPages(supabase: SupabaseClient, config: NonNullable<Awaited<ReturnType<typeof getStoreConfig>>>) {
+  const { data, error } = await supabase
+    .from("store_pages")
+    .select("slug")
+    .eq("store_id", config.store.id)
+    .eq("is_published", true);
+  if (error || !data) return;
+  config.effectiveThemeSettings = {
+    ...config.effectiveThemeSettings,
+    publishedPageSlugs: data.map((page: { slug: string }) => page.slug),
+  } as typeof config.effectiveThemeSettings;
+}
+
 /**
  * Theme shell only: config, header and footer pages. Reads no catalog products, so cart and
  * checkout pages can use it without counting as a storefront page view or loading the catalog.
@@ -28,6 +42,7 @@ export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: 
     await loadResolvedStoreMenus(supabase, config.store.id),
     probe
   );
+  await addPublishedPages(supabase, config);
   return {
     config,
     headerPages: menuItemsToNavPages(resolvedMenus.header) as NavPage[],
@@ -62,6 +77,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
       .eq("store_id", config.store.id)
       .order("name"),
     loadResolvedStoreMenus(supabase, config.store.id),
+    addPublishedPages(supabase, config),
   ]);
 
   if ([productsRes, categoriesRes].some((result) => result.error)) {

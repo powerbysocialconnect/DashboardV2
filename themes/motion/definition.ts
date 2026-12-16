@@ -166,7 +166,7 @@ const motionThemeBase: ThemeDefinition = {
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
       { style: "minimal" }

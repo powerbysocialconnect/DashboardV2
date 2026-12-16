@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
 export default function NorthformFooter() {
@@ -19,12 +20,6 @@ export default function NorthformFooter() {
   const copyrightText =
     footerSection.copyrightText ||
     `© ${new Date().getFullYear()} ${storeName}`.trim();
-
-  const socialLinks = store?.social_links && typeof store.social_links === "object"
-    ? Object.entries(store.social_links as Record<string, string>).filter(
-        ([, url]) => typeof url === "string" && url.trim().length > 0
-      )
-    : [];
 
   return (
     <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] pt-14 pb-6 px-4 md:px-10">
@@ -49,21 +44,7 @@ export default function NorthformFooter() {
                 {description}
               </p>
             )}
-            {socialLinks.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {socialLinks.map(([platform, url]) => (
-                  <a
-                    key={platform}
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 rounded-full border border-[var(--pc-border)] text-[10px] uppercase tracking-[0.12em] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
-                  >
-                    {platform}
-                  </a>
-                ))}
-              </div>
-            )}
+            <SocialLinks links={store?.social_links} className="flex flex-wrap gap-1 -ml-3" iconClassName="w-[18px] h-[18px]" />
           </div>
 
           <div className="md:col-span-7 flex flex-wrap gap-x-10 gap-y-4 md:justify-end items-start">

@@ -655,3 +655,20 @@
 @media (max-width:1100px){
  [data-pc-theme="groundwork"] .pf .posts-home[data-editor-section],[data-pc-theme="groundwork"] .pf .work-home[data-editor-section],[data-pc-theme="groundwork"] .pf .svc-home[data-editor-section],[data-pc-theme="groundwork"] .pf .reviews[data-editor-section]{padding-inline:10px}
 }
+
+/* Social icons: the owner may have many networks, so every row and column wraps. */
+[data-pc-theme="groundwork"] .pf .socials{max-height:calc(100% - 26px);flex-wrap:wrap-reverse;align-content:flex-start}
+[data-pc-theme="groundwork"] .pf .foot-social,[data-pc-theme="groundwork"] .pf .soc-links{display:flex;flex-wrap:wrap;gap:0}
+[data-pc-theme="groundwork"] .pf .foot-social{justify-content:flex-end;margin-right:-13px}
+[data-pc-theme="groundwork"] .pf .soc-links{margin-left:-12px}
+[data-pc-theme="groundwork"] .pf .foot-social a.soc-icon,[data-pc-theme="groundwork"] .pf .soc-links a.soc-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;color:var(--pc-text)}
+[data-pc-theme="groundwork"] .pf .soc-icon:hover{opacity:.6}
+[data-pc-theme="groundwork"] .pf .soc-icon .ic{width:19px;height:19px}
+/* Stacked footer: take the full width so a long list of networks wraps instead of running off the screen. */
+@media (max-width:720px){
+ [data-pc-theme="groundwork"] .pf .site-footer .foot-links{align-self:stretch;min-width:0}
+ [data-pc-theme="groundwork"] .pf .site-footer .foot-social{justify-content:flex-start;margin:2px 0 0 -13px}
+}
+/* More than five links: a wrapping row under the portrait, so every one shows and the face stays clear. */
+[data-pc-theme="groundwork"] .pf .hero-photo .socials.socials-row{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;max-height:none;gap:6px;margin-top:10px}
+[data-pc-theme="groundwork"] .pf .socials-row .social-btn{border:1px solid var(--pc-border)}

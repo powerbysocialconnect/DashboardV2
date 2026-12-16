@@ -601,20 +601,20 @@ function isTileLinkFromCategory(val: unknown, cat: PickerCategory | null): boole
 
 function isTileLinkUntouched(
   curVal: unknown,
-  sampleVal: unknown,
+  sampleUrls: Set<string>,
   prevCat: PickerCategory | null
 ): boolean {
   const curUrl = extractTileLinkUrl(curVal);
-  const sampleUrl = extractTileLinkUrl(sampleVal);
-  return !curUrl || (Boolean(sampleUrl) && curUrl === sampleUrl) || isTileLinkFromCategory(curVal, prevCat);
+  return !curUrl || sampleUrls.has(curUrl) || isTileLinkFromCategory(curVal, prevCat);
 }
 
 /**
  * Updates a category tile item when the owner picks or clears a category in the editor.
- * - On pick: if title or photo is untouched (empty, equal to sample, or equal to previous
- *   category), clears the override to "" so the tile uses the picked category's name/photo.
- *   If the link field is untouched, sets it to a stable category link reference so LinkPicker
- *   displays "<Category> · Category". Custom owner edits are preserved.
+ * - Matches untouched values against ANY default item in `sampleItems` (not just by position)
+ *   so reordering or deleting tiles still recognizes sample titles, photos, and links.
+ * - On pick: if title or photo is untouched, clears the override to "" so the tile uses the
+ *   picked category's name/photo. If the link field is untouched, sets it to a stable category
+ *   link reference so LinkPicker displays "<Category> · Category". Custom owner edits are preserved.
  * - On clear: restores the sample title, photo, and link ONLY if all fields are still untouched.
  */
 export function applyCategoryPickToTile(
@@ -623,59 +623,87 @@ export function applyCategoryPickToTile(
   nextCategoryId: string,
   opts: {
     sampleItem?: Record<string, unknown> | null;
+    sampleItems?: Record<string, unknown>[];
     prevCategory?: PickerCategory | null;
     nextCategory?: PickerCategory | null;
   } = {}
 ): Record<string, unknown> {
   const next: Record<string, unknown> = { ...item, [categoryFieldKey]: nextCategoryId };
-  const sample = opts.sampleItem ?? {};
+  const allSamples: Record<string, unknown>[] =
+    opts.sampleItems && opts.sampleItems.length > 0
+      ? opts.sampleItems
+      : opts.sampleItem
+        ? [opts.sampleItem]
+        : [];
+  const restoreSample = opts.sampleItem ?? allSamples[0] ?? null;
   const prevCat = opts.prevCategory ?? null;
   const nextCat = opts.nextCategory ?? null;
 
+  const sampleHasKey = (k: string): boolean => allSamples.some((s) => k in s);
+
   const isTitleUntouched = (k: (typeof TILE_TITLE_OVERRIDE_KEYS)[number]): boolean => {
     const cur = cleanStr(next[k]);
-    const sampleVal = cleanStr(sample[k]);
+    if (!cur) return true;
     const prevVal = cleanStr(prevCat?.name);
-    return !cur || (Boolean(sampleVal) && cur === sampleVal) || (Boolean(prevVal) && cur === prevVal);
+    if (prevVal && cur === prevVal) return true;
+    return allSamples.some((s) => {
+      const sv = cleanStr(s[k]);
+      return Boolean(sv) && cur === sv;
+    });
   };
 
   const isImageUntouched = (k: (typeof TILE_IMAGE_OVERRIDE_KEYS)[number]): boolean => {
     const cur = cleanStr(next[k]);
-    const sampleVal = cleanStr(sample[k]);
+    if (!cur) return true;
     const prevVal = cleanStr(prevCat?.image_url);
-    return !cur || (Boolean(sampleVal) && cur === sampleVal) || (Boolean(prevVal) && cur === prevVal);
+    if (prevVal && cur === prevVal) return true;
+    return allSamples.some((s) => {
+      const sv = cleanStr(s[k]);
+      return Boolean(sv) && cur === sv;
+    });
+  };
+
+  const sampleUrlsForKey = (k: (typeof TILE_LINK_OVERRIDE_KEYS)[number]): Set<string> => {
+    const set = new Set<string>();
+    for (const s of allSamples) {
+      const u = extractTileLinkUrl(s[k]);
+      if (u) set.add(u);
+    }
+    return set;
   };
 
   if (!nextCategoryId.trim()) {
-    if (!opts.sampleItem) return next;
+    if (!restoreSample) return next;
     const allUntouched =
-      TILE_TITLE_OVERRIDE_KEYS.every((k) => (!(k in next) && !(k in sample)) || isTitleUntouched(k)) &&
-      TILE_IMAGE_OVERRIDE_KEYS.every((k) => (!(k in next) && !(k in sample)) || isImageUntouched(k)) &&
-      TILE_LINK_OVERRIDE_KEYS.every((k) => (!(k in next) && !(k in sample)) || isTileLinkUntouched(next[k], sample[k], prevCat));
+      TILE_TITLE_OVERRIDE_KEYS.every((k) => (!(k in next) && !sampleHasKey(k)) || isTitleUntouched(k)) &&
+      TILE_IMAGE_OVERRIDE_KEYS.every((k) => (!(k in next) && !sampleHasKey(k)) || isImageUntouched(k)) &&
+      TILE_LINK_OVERRIDE_KEYS.every(
+        (k) => (!(k in next) && !sampleHasKey(k)) || isTileLinkUntouched(next[k], sampleUrlsForKey(k), prevCat)
+      );
 
     if (!allUntouched) return next;
 
     for (const k of TILE_TITLE_OVERRIDE_KEYS) {
-      if (k in sample) next[k] = sample[k];
+      if (k in restoreSample) next[k] = restoreSample[k];
     }
     for (const k of TILE_IMAGE_OVERRIDE_KEYS) {
-      if (k in sample) next[k] = sample[k];
+      if (k in restoreSample) next[k] = restoreSample[k];
     }
     for (const k of TILE_LINK_OVERRIDE_KEYS) {
-      if (k in sample) next[k] = sample[k];
+      if (k in restoreSample) next[k] = restoreSample[k];
     }
     return next;
   }
 
   for (const k of TILE_TITLE_OVERRIDE_KEYS) {
-    if (!(k in next) && !(k in sample)) continue;
+    if (!(k in next) && !sampleHasKey(k)) continue;
     if (isTitleUntouched(k)) {
       next[k] = "";
     }
   }
 
   for (const k of TILE_IMAGE_OVERRIDE_KEYS) {
-    if (!(k in next) && !(k in sample)) continue;
+    if (!(k in next) && !sampleHasKey(k)) continue;
     if (isImageUntouched(k)) {
       next[k] = "";
     }
@@ -690,8 +718,8 @@ export function applyCategoryPickToTile(
       label: nextCat.name,
     };
     for (const k of TILE_LINK_OVERRIDE_KEYS) {
-      if (!(k in next) && !(k in sample)) continue;
-      if (isTileLinkUntouched(next[k], sample[k], prevCat)) {
+      if (!(k in next) && !sampleHasKey(k)) continue;
+      if (isTileLinkUntouched(next[k], sampleUrlsForKey(k), prevCat)) {
         next[k] = catLink;
       }
     }

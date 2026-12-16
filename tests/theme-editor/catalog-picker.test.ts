@@ -827,6 +827,27 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
     assert.equal(clearedCustom.categoryId, "");
     assert.equal(clearedCustom.url, "/pages/winter-guide");
     assert.equal(clearedCustom.title, "");
+
+    // After reordering or deleting tiles, sample matching still works against any default item
+    const sampleTwo = {
+      title: "Hydrate",
+      image: "/images/sample-hydrate.jpg",
+      url: "/#hydrate",
+      categoryId: "",
+    };
+    const reorderedPick = applyCategoryPickToTile(sampleTwo, "categoryId", CAT_ACTIVE.id, {
+      sampleItem: sample, // positional default is now tile 0 ("Brighten"), not tile 1 ("Hydrate")
+      sampleItems: [sample, sampleTwo],
+      nextCategory: CAT_ACTIVE,
+    });
+    assert.equal(reorderedPick.title, "");
+    assert.equal(reorderedPick.image, "");
+    assert.deepEqual(reorderedPick.url, {
+      type: "category",
+      id: CAT_ACTIVE.id,
+      url: "/collections/outerwear",
+      label: "Outerwear",
+    });
   });
 
   it("northform featured_products-editorial honours hideSoldOut using isProductSoldOut", () => {

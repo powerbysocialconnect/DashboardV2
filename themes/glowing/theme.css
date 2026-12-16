@@ -4,13 +4,16 @@
   right: -2px;
   min-width: 18px;
   height: 18px;
-  padding: 0 4px;
+  padding: 0 5px;
   border-radius: 9999px;
   background: var(--pc-accent);
   color: var(--pc-accent-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 [data-pc-theme="glowing"] [data-pc-wishlist-button="inline"] {
@@ -21,8 +24,10 @@
   border-radius: var(--pc-radius);
   background: var(--pc-bg);
   color: var(--pc-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
   justify-content: center;
   gap: 8px;
   opacity: 1;

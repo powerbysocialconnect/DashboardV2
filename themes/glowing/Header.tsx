@@ -121,7 +121,7 @@ export default function GlowingHeader() {
                 >
                   <ShoppingBag className="w-5 h-5" />
                   {totalCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[11px] font-bold leading-none flex items-center justify-center">
                       {totalCount}
                     </span>
                   )}

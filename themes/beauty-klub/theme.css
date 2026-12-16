@@ -68,7 +68,7 @@
 .bk-inner-brand small { font-size: 11px; letter-spacing: .045em; }
 .bk-action-text { font-size: 12px; white-space: nowrap; }
 .bk-icon-button:has(.bk-action-text) { width: auto; border-radius: 0; padding: 0 4px; }
-.bk-bag-count { position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--pc-accent); color: var(--pc-accent-text); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.bk-bag-count { position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: var(--pc-accent); color: var(--pc-accent-text); font-size: 11px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .bk-main-nav { display: flex; justify-content: center; align-items: center; gap: clamp(15px, 4vw, 60px); height: 42px; font-size: 13px; }
 .bk-main-nav > a.bk-nav-highlight { color: var(--bk-strong); font-weight: 700; }
 .bk-main-nav > a { transition: color .15s ease; }
@@ -454,15 +454,18 @@
 [data-pc-theme="beauty-klub"] .bk-wishlist-trigger [data-pc-wishlist-count] {
   top: 1px;
   right: 0;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
   background: var(--pc-accent);
   color: var(--pc-accent-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
 

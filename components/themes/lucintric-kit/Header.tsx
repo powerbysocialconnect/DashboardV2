@@ -10,7 +10,8 @@ import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
-import { editable, kitHref, list, str, useKitDefault, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
+import { usePageHref } from "./links";
+import { editable, list, str, useKitDefault, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
 
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
 
@@ -28,12 +29,12 @@ export function Announcement({ inBag = false }: { inBag?: boolean }) {
   const { isPreview: preview } = useStorefront();
   // Inside the bag the words are a copy: the editor selects them from the top of the page.
   const isPreview = preview && !inBag;
-  const getStoreLink = useStoreLink();
+  const pageHref = usePageHref();
   if (!s.type || s.enabled === false) return null;
   const first = str(s.message).trim();
   const second = str(s.secondMessage).trim();
   const label = str(s.linkLabel).trim();
-  const href = kitHref(s.linkUrl, getStoreLink);
+  const href = pageHref(s.linkUrl);
   if (!first && !second && !(label && href)) return null;
   return (
     <div className="lc-announce" data-editor-section={isPreview ? "announcement_bar" : undefined}>
@@ -54,9 +55,9 @@ export function Announcement({ inBag = false }: { inBag?: boolean }) {
 
 /** The picture beside a submenu, chosen in the header settings by the menu's name. */
 function Feature({ panel, onClick }: { panel: KitSection; onClick: () => void }) {
-  const getStoreLink = useStoreLink();
+  const pageHref = usePageHref();
   const image = str(panel.image);
-  const href = kitHref(panel.link, getStoreLink);
+  const href = pageHref(panel.link);
   const label = str(panel.linkLabel);
   if (!image) return null;
   const inner = (
@@ -142,6 +143,36 @@ export default function LucintricHeader() {
     };
   }, [menuOpen, panel]);
 
+  // Tab runs Shop, then its submenu, then the next menu word, although the submenu sits after the menu row.
+  const onTab = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Tab" || panel === null || !root.current) return;
+    const stops = (selector: string) => Array.from(root.current!.querySelectorAll<HTMLElement>(selector));
+    const toggle = root.current.querySelector<HTMLElement>(`[data-toggle="${panel}"]`);
+    const inside = stops("#lc-panel a[href], #lc-panel button");
+    const row = stops(".lc-nav a[href], .lc-nav button");
+    const next = toggle ? row[row.indexOf(toggle) + 1] : undefined;
+    const first = inside[0];
+    const last = inside[inside.length - 1];
+    if (!toggle || !first) return;
+    const at = event.target as HTMLElement;
+    const to = event.shiftKey ? (at === first ? toggle : undefined) : at === toggle ? first : at === last ? next : undefined;
+    if (!to) return;
+    event.preventDefault();
+    to.focus();
+  };
+
+  // Moving on to another menu word closes the submenu, so Tab does not run through it a second time.
+  const onFocus = (event: React.FocusEvent<HTMLElement>) => {
+    const at = event.target as HTMLElement;
+    if (panel !== null && at.closest(".lc-nav") && at.getAttribute("data-toggle") !== String(panel)) setPanel(null);
+  };
+
+  // An open menu closes once the focus moves to something outside the header.
+  const onBlur = (event: React.FocusEvent<HTMLElement>) => {
+    const to = event.relatedTarget as Node | null;
+    if (to && !event.currentTarget.contains(to)) closeAll();
+  };
+
   if (h.enabled === false) return <Announcement />;
 
   const open = panel === null ? null : headerPages[panel];
@@ -158,7 +189,7 @@ export default function LucintricHeader() {
   return (
     <>
       <Announcement />
-      <header className="lc-header" ref={root} data-sticky={h.sticky !== false || undefined}>
+      <header className="lc-header" ref={root} data-sticky={h.sticky !== false || undefined} onKeyDown={onTab} onFocus={onFocus} onBlur={onBlur}>
         <div className="lc-masthead">
           <div className="lc-tools">
             {headerPages.length > 0 ? (

@@ -824,6 +824,7 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "shop categories",
   "featured brands",
   // Lucintric bag, shop, product and contact labels: plain interface words
+  "size, bust, waist, hips", // size table column names; the rows themselves are demo-only
   "add a little extra",
   "{tagline} in {colour}",
   "read more",
@@ -1190,6 +1191,8 @@ function sanitizeSectionForLive(
   // 2. Section-specific structural rules & empty bar/strip hiding
   switch (sectionType) {
     case "announcement_bar": {
+      // A theme with its own message fields (Lucintric: message, secondMessage) has nothing to judge here.
+      if (next.text === undefined && next.marqueeSecondText === undefined) break;
       const hasPrimary = Boolean(normalizeSampleText(next.text));
       const hasSecondary = Boolean(normalizeSampleText(next.marqueeSecondText));
       if (!hasPrimary && !hasSecondary) {

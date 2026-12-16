@@ -351,8 +351,6 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
         return sample({ ...f, defaultValue: "Functional activewear with a studio point of view." });
       if (s.id === "footer" && f.key === "linksHeading") return { ...f, defaultValue: "Quick links" };
       if (s.id === "footer" && f.key === "address") return sample({ ...f, defaultValue: "London, UK" });
-      if (s.type === "size_guide" && (f.key === "columns" || f.key === "rows" || f.key === "fitNotes"))
-        return shown({ ...f, label: `${f.label} (sample, replace with your own)` });
       if (s.type === "size_guide" && f.key === "title") return { ...f, defaultValue: "Size guide" };
       if (s.type === "product_page" && f.key === "addToCartLabel") return { ...f, defaultValue: "Add to cart" };
       if (s.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };

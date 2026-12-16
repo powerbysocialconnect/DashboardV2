@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
-import { editable, kitHref, str, type KitSection } from "@/components/themes/shop-kit/shared";
+import { editable, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
+import { usePageHref } from "./links";
 import { formatPrice } from "@/lib/currency";
 
 /** The outlined or light button with its arrow; nothing without words and a link. */
@@ -27,7 +28,7 @@ const isOwnPhoto = (src: string) => src !== "" && !src.includes("/themes/lucintr
 
 function Hero({ s }: { s: KitSection }) {
   const { isPreview } = useStorefront();
-  const getStoreLink = useStoreLink();
+  const pageHref = usePageHref();
   const image = str(s.image);
   const phone = str(s.mobileImage);
   const focus = { "--lc-focus": str(s.focus, "center top"), "--lc-focus-phone": str(s.mobileFocus, "80% top") } as React.CSSProperties;
@@ -48,7 +49,7 @@ function Hero({ s }: { s: KitSection }) {
         <div className="lc-hero-copy">
           {str(s.heading) ? <h1 {...editable(isPreview, "heading")}>{str(s.heading)}</h1> : null}
           {str(s.text) ? <p {...editable(isPreview, "text")}>{str(s.text)}</p> : null}
-          <ArrowLink href={kitHref(s.link, getStoreLink)} label={str(s.buttonLabel)} field="buttonLabel" className="lc-btn-light" />
+          <ArrowLink href={pageHref(s.link)} label={str(s.buttonLabel)} field="buttonLabel" className="lc-btn-light" />
         </div>
       </div>
     </section>
@@ -59,6 +60,7 @@ function Hero({ s }: { s: KitSection }) {
 function Range({ s }: { s: KitSection }) {
   const { products, currency, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
+  const pageHref = usePageHref();
   const shown = sliderProducts(s, products);
   if (shown.length === 0) return null;
   return (
@@ -79,14 +81,14 @@ function Range({ s }: { s: KitSection }) {
           </article>
         ))}
       </div>
-      <ArrowLink href={kitHref(s.link, getStoreLink)} label={str(s.linkLabel)} field="linkLabel" className="lc-range-more" />
+      <ArrowLink href={pageHref(s.link)} label={str(s.linkLabel)} field="linkLabel" className="lc-range-more" />
     </section>
   );
 }
 
 function Story({ s }: { s: KitSection }) {
   const { isPreview } = useStorefront();
-  const getStoreLink = useStoreLink();
+  const pageHref = usePageHref();
   return (
     <section className="lc-story lc-wrap">
       {str(s.image) ? (
@@ -99,7 +101,7 @@ function Story({ s }: { s: KitSection }) {
           </h2>
         ) : null}
         {str(s.text) ? <p {...editable(isPreview, "text")}>{str(s.text)}</p> : null}
-        <ArrowLink href={kitHref(s.link, getStoreLink)} label={str(s.linkLabel)} field="linkLabel" />
+        <ArrowLink href={pageHref(s.link)} label={str(s.linkLabel)} field="linkLabel" />
       </div>
     </section>
   );

@@ -9,7 +9,7 @@ import { Mark } from "./parts";
 import { usePlumber } from "./usePlumber";
 
 export default function PlumberWorkPage() {
-  const { content, link } = usePlumber();
+  const { content, link, ownedProjects, projectPages } = usePlumber();
   const wp = content.work_page ?? {};
 
   const [split, setSplit] = useState(50);
@@ -21,13 +21,26 @@ export default function PlumberWorkPage() {
   });
   const quoteHref = link(String(wp.buttonUrl || "/contact"));
 
-  const items = useMemo(
-    () =>
-      (Array.isArray(wp.items) ? wp.items : []).filter(
-        (item: Record<string, unknown>) => item && !item.hidden && item.title
-      ),
-    [wp.items]
-  );
+  const items = useMemo(() => {
+    if (ownedProjects.length > 0) {
+      return ownedProjects.map((p) => ({
+        title: p.title,
+        category: p.category,
+        photo: p.coverUrl,
+        photoAlt: p.title,
+        href: projectPages ? link(`/work/${p.slug}`) : "",
+      }));
+    }
+    return (Array.isArray(wp.items) ? wp.items : [])
+      .filter((item: Record<string, unknown>) => item && !item.hidden && item.title)
+      .map((item: Record<string, unknown>) => ({
+        title: String(item.title ?? ""),
+        category: String(item.category ?? ""),
+        photo: String(item.photo ?? ""),
+        photoAlt: String(item.photoAlt || item.title || ""),
+        href: "",
+      }));
+  }, [ownedProjects, projectPages, link, wp.items]);
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
@@ -154,21 +167,32 @@ export default function PlumberWorkPage() {
               ) : null}
 
               <div className="bp-wp-grid">
-                {filtered.map((item: Record<string, unknown>, idx: number) => (
-                  <article key={idx} className="bp-wp-card">
-                    <div className="bp-wp-card-media">
-                      {item.photo ? (
-                        <img
-                          src={String(item.photo)}
-                          alt={String(item.photoAlt || item.title || "")}
-                          className="bp-wp-card-photo"
-                        />
-                      ) : null}
-                      {item.category ? <span className="bp-wp-card-tag">{String(item.category)}</span> : null}
-                    </div>
-                    <h3 className="bp-display bp-wp-card-title">{String(item.title)}</h3>
-                  </article>
-                ))}
+                {filtered.map((item, idx) => {
+                  const inner = (
+                    <>
+                      <div className="bp-wp-card-media">
+                        {item.photo ? (
+                          <img
+                            src={item.photo}
+                            alt={item.photoAlt || item.title || ""}
+                            className="bp-wp-card-photo"
+                          />
+                        ) : null}
+                        {item.category ? <span className="bp-wp-card-tag">{item.category}</span> : null}
+                      </div>
+                      <h3 className="bp-display bp-wp-card-title">{item.title}</h3>
+                    </>
+                  );
+                  return item.href ? (
+                    <Link key={idx} href={item.href} className="bp-wp-card" style={{ textDecoration: "none", color: "inherit" }}>
+                      {inner}
+                    </Link>
+                  ) : (
+                    <article key={idx} className="bp-wp-card">
+                      {inner}
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </section>

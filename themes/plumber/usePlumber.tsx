@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { getPlan } from "@/lib/billing/plans";
 import { planHasBlog } from "@/lib/blog/plan";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import type { Content } from "./content";
 import { pageAvailable, type MenuKey } from "./menu";
 
@@ -24,7 +25,7 @@ export const ContentProvider = ContentContext.Provider;
 
 export function usePlumber() {
   const content = useContext(ContentContext);
-  const { store, headerPages, footerPages, isPreview, isSiteMode, posts } = useStorefront();
+  const { store, headerPages, footerPages, isPreview, isSiteMode, projects: ownedProjects, posts } = useStorefront();
   const storeLink = useStoreLink();
 
   const maxPages = getPlan(store?.current_plan_name).maxPages;
@@ -33,6 +34,7 @@ export function usePlumber() {
   const published = new Set([...headerPages, ...footerPages].map((p) => String(p.slug || "")));
   const blog = !isSiteMode || planHasBlog(store?.current_plan_name);
   const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published, blog });
+  const projectPages = projectPagesAllowed(store?.current_plan_name, Boolean(isSiteMode));
 
   const link = (raw: unknown): string => {
     const value = String(raw ?? "").trim();
@@ -44,5 +46,5 @@ export function usePlumber() {
     return storeLink(value);
   };
 
-  return { content, store, isPreview: Boolean(isPreview), isEntry, posts, hasPage, link };
+  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, ownedProjects, posts, hasPage, link };
 }

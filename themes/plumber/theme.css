@@ -1072,7 +1072,8 @@
 }
 
 /* Services Page */
-[data-pc-theme="plumber"] .bp-sp-hero {
+[data-pc-theme="plumber"] .bp-sp-hero,
+[data-pc-theme="plumber"] .bp-sd-hero {
   padding: 46px 0 48px;
 }
 
@@ -1539,6 +1540,10 @@
 
   [data-pc-theme="plumber"] .bp-sp-hero {
     padding: 32px 0 34px;
+  }
+
+  [data-pc-theme="plumber"] .bp-sd-hero {
+    padding: 28px 0 22px;
   }
 
   [data-pc-theme="plumber"] .bp-sp-hero-grid {
@@ -2159,6 +2164,8 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  /* Keep the top of the photo, so a portrait is never cut through the head. */
+  object-position: 50% 8%;
   display: block;
 }
 
@@ -2688,6 +2695,9 @@
 /* ── Inner pages: desktop scale to match the 1440 mockups (Diuse UI pass) ── */
 @media (min-width: 960px) {
   /* Service detail */
+  [data-pc-theme="plumber"] .bp-sd-hero { padding: 22px 0; }
+  [data-pc-theme="plumber"] .bp-sd-hero .bp-sp-hero-visual.has-photo { width: 510px; }
+  [data-pc-theme="plumber"] .bp-sd-hero .bp-sp-hero-photo { height: 271px; }
   [data-pc-theme="plumber"] .bp-sd-overview-grid { grid-template-columns: minmax(0, 1fr) 475px; }
   [data-pc-theme="plumber"] .bp-sd-subhead,
   [data-pc-theme="plumber"] .bp-sd-sec-title { font-size: 46px; }
@@ -2707,6 +2717,7 @@
 
   /* About */
   [data-pc-theme="plumber"] .bp-ab-story-grid { grid-template-columns: 570px minmax(0, 1fr); }
+  [data-pc-theme="plumber"] .bp-ab-story-media { border-width: 7px; }
   [data-pc-theme="plumber"] .bp-ab-story-photo { aspect-ratio: 570 / 355; }
   [data-pc-theme="plumber"] .bp-ab-h2 { font-size: 46px; }
   [data-pc-theme="plumber"] .bp-ab-body { font-size: 18px; color: var(--bp-ink); max-width: 650px; }

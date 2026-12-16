@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
-import { resolveCategoryList } from "@/lib/themes/catalogPicker";
+import { selectCategoryGridItems } from "@/lib/themes/catalogPicker";
 
 export function CategoryGridSection({
   settings = {},
@@ -26,13 +26,11 @@ export function CategoryGridSection({
   const ctaLabel = settings.ctaLabel;
   const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
 
-  const selectedIds = Array.isArray(settings.categoryIds) ? settings.categoryIds : [];
-  const items =
-    settings.source === "manual" || selectedIds.length > 0
-      ? selectedIds.length > 0
-        ? resolveCategoryList(selectedIds, categories, { isPreview }).items
-        : categories
-      : categories;
+  const items = selectCategoryGridItems(
+    { source: settings.source, categoryIds: settings.categoryIds },
+    categories,
+    { isPreview, products: ctx?.products }
+  );
 
   if (!items || items.length === 0) {
     if (!isPreview) return null;

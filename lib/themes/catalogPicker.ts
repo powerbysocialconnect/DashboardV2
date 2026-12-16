@@ -128,11 +128,11 @@ export function categoryStatus(
   const cat = categories.find((c) => c.id === id);
   if (!cat) return "missing";
   if (cat.active === false) return "draft";
-  if (opts?.requireProducts) {
+  if (opts?.requireProducts !== false) {
     const knownCount =
       typeof cat.product_count === "number"
         ? cat.product_count
-        : countCategoryProducts(cat.id, opts.products);
+        : countCategoryProducts(cat.id, opts?.products);
     if (knownCount === 0) return "empty";
   }
   return "active";
@@ -205,7 +205,7 @@ export interface ResolveCategoryTileOptions {
   isPreview: boolean;
   /** Sample fallback shown when nothing is picked yet (sample-data rule). */
   sample?: CategoryTileSample;
-  /** When true, a picked category with 0 live products is treated as empty (hidden on live store). */
+  /** When true (default), a picked category with 0 live products is treated as empty (hidden on live store). Set false to allow empty categories. */
   requireProducts?: boolean;
   /** Optional store products list for fallback cover image and empty-category checks. */
   products?: readonly PickerProductLike[];
@@ -429,6 +429,37 @@ export function resolveCategoryList<T extends PickerCategory>(
     missingIds,
     editorNotice: opts.isPreview && missingIds.length > 0 ? CATEGORY_REMOVED_WARNING : null,
   };
+}
+
+/**
+ * Selects categories for a CategoryGridSection (`source: "all" | "manual"`).
+ * - Only filters by `categoryIds` when `source === "manual"` (leftover `categoryIds`
+ *   are ignored when `source` is `"all"` or unset).
+ * - On live stores, hidden (`active === false`) and empty categories are omitted.
+ */
+export function selectCategoryGridItems<T extends PickerCategory>(
+  settings: { source?: unknown; categoryIds?: unknown } | null | undefined,
+  categories: readonly T[],
+  opts: { isPreview: boolean; products?: readonly PickerProductLike[]; requireProducts?: boolean }
+): T[] {
+  const selectedIds = Array.isArray(settings?.categoryIds) ? settings.categoryIds : [];
+  if (settings?.source === "manual" && selectedIds.length > 0) {
+    return resolveCategoryList(selectedIds, categories, {
+      isPreview: opts.isPreview,
+      products: opts.products,
+      requireProducts: opts.requireProducts,
+    }).items;
+  }
+  if (opts.isPreview) {
+    return categories.filter((c) => c.active !== false);
+  }
+  return categories.filter(
+    (c) =>
+      categoryStatus(c.id, categories, {
+        products: opts.products,
+        requireProducts: opts.requireProducts,
+      }) === "active"
+  );
 }
 
 export interface ResolvedProductPickResult<T extends PickerProductLike = PickerProductLike> {

@@ -54,10 +54,10 @@ What the resolver handles automatically:
 - **Picked live category**: returns the category's name, photo (or override), and `/collections/<slug>` link.
 - **Nothing picked yet**: returns the sample tile (sample-data rule) with `tile.editorNotice === "Pick a category"` in preview.
 - **Old saved URL tiles**: tiles saved before the switch (with `link` and no `categoryId`) keep working with `source: "legacy"` and zero data migration.
-- **Deleted, hidden, or empty category**: omitted (`null`) on the live store so shoppers never see a dead link or broken card; shown in editor preview with `tile.editorNotice`.
+- **Deleted, hidden, or empty category**: omitted (`null`) on the live store by default so shoppers never see a dead link, hidden category, or empty collection (uses `category.product_count` populated across the full catalogue by `resolveStorefront`, or `products` if passed); shown in editor preview with `tile.editorNotice`. Pass `requireProducts: false` only if a section explicitly wants to show empty categories.
 
 ## Switching a category list or featured product
 
-- **Category grid (`category_list`)**: declare `{ key: "categoryIds", label: "Categories", type: "category_list", maxItems: 8 }` and read with `resolveCategoryList(settings.categoryIds, categories, { isPreview })`. The shared `CategoryGridSection` already uses this.
+- **Category grid (`category_list`)**: declare `{ key: "categoryIds", label: "Categories", type: "category_list", maxItems: 8 }` and read with `resolveCategoryList(settings.categoryIds, categories, { isPreview, products })` (or `selectCategoryGridItems` for `source: "all" | "manual"` sections). Hidden and empty categories are skipped on live stores by default. The shared `CategoryGridSection` already uses this.
 - **Single featured / hero product (`product_pick`)**: declare `{ key: "productId", label: "Featured product", type: "product_pick" }` and read with `resolvePickedProduct(settings.productId, products, { isPreview, hideSoldOut: settings.hideSoldOut === true })`.
 - **Product shelf (`product_multi`)**: add an optional `{ key: "hideSoldOut", label: "Hide sold-out products", type: "boolean", defaultValue: false }` toggle; the shared `FeaturedProductsSection` already honours `settings.hideSoldOut`, or call `resolvePickedProducts(settings.productIds, products, { isPreview, hideSoldOut })` in custom sections.

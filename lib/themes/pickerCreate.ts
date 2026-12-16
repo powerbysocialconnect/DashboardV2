@@ -1,10 +1,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import { checkProductLimit } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import type { PickerCategory, PickerProductLike } from "./catalogPicker";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const MAX_PICKER_IMAGE_URL_LENGTH = 2048;
+
+/**
+ * Accepts only https:// image URLs within a sensible length limit (no http://,
+ * no relative or protocol-relative paths, no javascript:/data: schemes, no whitespace).
+ */
+export function isValidPickerImageUrl(value: string): boolean {
+  if (!value || value.length > MAX_PICKER_IMAGE_URL_LENGTH) return false;
+  if (/\s/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 export function slugifyCategoryName(name: string): string {
   const base = name
@@ -90,8 +106,12 @@ export async function createPickerCategory(
   }
 
   const imageUrl = typeof input.imageUrl === "string" ? input.imageUrl.trim() : "";
-  if (imageUrl && !isSafeAssetUrl(imageUrl)) {
-    return { ok: false, status: 400, error: "Photo URL must start with / or https://." };
+  if (imageUrl && !isValidPickerImageUrl(imageUrl)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Photo URL must be a valid https:// address (max ${MAX_PICKER_IMAGE_URL_LENGTH} characters).`,
+    };
   }
 
   const active = input.active === false ? false : true;
@@ -191,8 +211,12 @@ export async function createPickerProduct(
   const price = Math.round(rawPrice * 100) / 100;
 
   const imageUrl = typeof input.imageUrl === "string" ? input.imageUrl.trim() : "";
-  if (imageUrl && !isSafeAssetUrl(imageUrl)) {
-    return { ok: false, status: 400, error: "Photo URL must start with / or https://." };
+  if (imageUrl && !isValidPickerImageUrl(imageUrl)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Photo URL must be a valid https:// address (max ${MAX_PICKER_IMAGE_URL_LENGTH} characters).`,
+    };
   }
 
   let categoryId: string | null = null;
@@ -235,20 +259,18 @@ export async function createPickerProduct(
     }
   }
 
-  const active = input.active === false ? false : true;
-
   const { data, error } = await admin
     .from("products")
     .insert({
       store_id: storeId,
       name,
       price,
-      stock: 10,
+      stock: 0,
       category_id: categoryId,
       image_url: imageUrl || null,
       image_urls: imageUrl ? [imageUrl] : [],
-      active,
-      status: active ? "active" : "draft",
+      active: false,
+      status: "draft",
       variants: null,
     })
     .select("id, name, category_id, price, image_urls, active, status, stock")
@@ -277,9 +299,9 @@ export async function createPickerProduct(
       category_id: data.category_id ?? null,
       price: data.price,
       image_urls: Array.isArray(data.image_urls) ? data.image_urls : [],
-      active: data.active !== false,
-      status: data.status ?? (data.active !== false ? "active" : "draft"),
-      stock: data.stock ?? 10,
+      active: false,
+      status: "draft",
+      stock: data.stock ?? 0,
       product_variants: [],
       product_categories: categoryId ? [{ category_id: categoryId }] : [],
     },

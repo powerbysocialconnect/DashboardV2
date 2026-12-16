@@ -381,9 +381,17 @@ export function ProductPicker({
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
-            {isDraft && (
-              <p className="text-[11px] text-amber-800" role="status">
-                {PRODUCT_HIDDEN_WARNING}
+            {isDraft && picked && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-amber-800" role="status">
+                <span>{PRODUCT_HIDDEN_WARNING}</span>
+                <Link
+                  href={`/dashboard/products/${picked.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline hover:text-amber-950"
+                >
+                  Add details in Products
+                </Link>
               </p>
             )}
           </div>
@@ -592,7 +600,19 @@ export function ProductPicker({
                       </p>
                       <ProductStatusBadge product={product} />
                     </div>
-                    <PriceText product={product} currency={currency} />
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <PriceText product={product} currency={currency} />
+                      {product && !isProductLive(product) && (
+                        <Link
+                          href={`/dashboard/products/${product.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-medium text-amber-800 underline hover:text-amber-950"
+                        >
+                          Add details in Products
+                        </Link>
+                      )}
+                    </div>
                   </div>
                   <Button
                     type="button"

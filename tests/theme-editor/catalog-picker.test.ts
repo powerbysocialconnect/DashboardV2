@@ -17,13 +17,27 @@ import {
   resolveCategoryTiles,
   resolvePickedProduct,
   resolvePickedProducts,
+  selectCategoryGridItems,
   type PickerCategory,
   type PickerProductLike,
 } from "../../lib/themes/catalogPicker";
 import { reorderProductIds } from "../../lib/themes/productPickerOrder";
 import { validateThemeConfig } from "../../lib/themes/validateThemeConfig";
+import { buildDefaultThemeConfig } from "../../lib/themes/resolveThemeConfig";
 import { createCategoryTileItemFields } from "../../lib/themes/sectionBuilders";
-import { createPickerCategory, createPickerProduct, slugifyCategoryName } from "../../lib/themes/pickerCreate";
+import {
+  createPickerCategory,
+  createPickerProduct,
+  isValidPickerImageUrl,
+  MAX_PICKER_IMAGE_URL_LENGTH,
+  slugifyCategoryName,
+} from "../../lib/themes/pickerCreate";
+import { lookupPickerProducts } from "../../lib/themes/productPickerSearch";
+import {
+  countAllStorefrontCategoryProducts,
+  prepareStorefrontCategories,
+  tallyCategoryProductCounts,
+} from "../../lib/storefront/categoryProductCounts";
 import type { ThemeDefinition } from "../../lib/themes/types";
 
 const CAT_ACTIVE: PickerCategory = {
@@ -239,19 +253,25 @@ describe("resolveCategoryTile & resolveCategoryTiles", () => {
     });
     assert.equal(draftPreview?.editorNotice, CATEGORY_HIDDEN_WARNING);
 
-    // Empty when requireProducts is set
+    // Empty is hidden by default (without passing requireProducts)
     assert.equal(
       resolveCategoryTile({ categoryId: "cat-empty" }, CATEGORIES, {
         isPreview: false,
-        requireProducts: true,
       }),
       null
     );
     const emptyPreview = resolveCategoryTile({ categoryId: "cat-empty" }, CATEGORIES, {
       isPreview: true,
-      requireProducts: true,
     });
     assert.equal(emptyPreview?.editorNotice, CATEGORY_EMPTY_WARNING);
+
+    // Explicit opt-out keeps empty category visible
+    const optOut = resolveCategoryTile({ categoryId: "cat-empty" }, CATEGORIES, {
+      isPreview: false,
+      requireProducts: false,
+    });
+    assert.equal(optOut?.source, "category");
+    assert.equal(optOut?.categoryId, "cat-empty");
   });
 
   it("filters removed tiles out of resolveCategoryTiles on live stores", () => {
@@ -409,5 +429,254 @@ describe("pickerCreate validation helpers", () => {
     });
     assert.equal(badProd.ok, false);
     assert.equal(badProd.status, 400);
+  });
+
+  it("enforces https-only image URLs with length limit", async () => {
+    assert.equal(isValidPickerImageUrl("https://cdn.example.com/photo.jpg"), true);
+    assert.equal(isValidPickerImageUrl("http://cdn.example.com/photo.jpg"), false);
+    assert.equal(isValidPickerImageUrl("/uploads/photo.jpg"), false);
+    assert.equal(isValidPickerImageUrl("//cdn.example.com/photo.jpg"), false);
+    assert.equal(isValidPickerImageUrl("javascript:alert(1)"), false);
+    assert.equal(isValidPickerImageUrl("https://cdn.example.com/has space.jpg"), false);
+    const tooLong = `https://cdn.example.com/${"a".repeat(MAX_PICKER_IMAGE_URL_LENGTH)}`;
+    assert.equal(isValidPickerImageUrl(tooLong), false);
+
+    const noopClient = {} as never;
+    const httpRes = await createPickerCategory(noopClient, "store-1", {
+      name: "Hats",
+      imageUrl: "http://cdn.example.com/hat.jpg",
+    });
+    assert.equal(httpRes.ok, false);
+    assert.equal(httpRes.status, 400);
+
+    const longRes = await createPickerProduct(noopClient, "store-1", {
+      name: "Hat",
+      price: 15,
+      imageUrl: tooLong,
+    });
+    assert.equal(longRes.ok, false);
+    assert.equal(longRes.status, 400);
+  });
+
+  it("creates quick-create products as Draft with stock 0", async () => {
+    let insertedRow: Record<string, unknown> | null = null;
+    const mockAdmin = {
+      from(table: string) {
+        if (table === "stores") {
+          return {
+            select() {
+              return {
+                eq() {
+                  return {
+                    maybeSingle: async () => ({ data: null, error: null }),
+                  };
+                },
+              };
+            },
+          };
+        }
+        if (table === "products") {
+          return {
+            insert(row: Record<string, unknown>) {
+              insertedRow = row;
+              return {
+                select() {
+                  return {
+                    single: async () => ({
+                      data: { id: "prod-new", ...row },
+                      error: null,
+                    }),
+                  };
+                },
+              };
+            },
+          };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      },
+    } as never;
+
+    const res = await createPickerProduct(mockAdmin, "store-1", {
+      name: "Linen Shirt",
+      price: 49,
+      active: true,
+    });
+    assert.equal(res.ok, true);
+    assert.ok(insertedRow);
+    assert.equal((insertedRow as Record<string, unknown>).active, false);
+    assert.equal((insertedRow as Record<string, unknown>).status, "draft");
+    assert.equal((insertedRow as Record<string, unknown>).stock, 0);
+    if (res.ok) {
+      assert.equal(res.product.active, false);
+      assert.equal(res.product.status, "draft");
+      assert.equal(res.product.stock, 0);
+    }
+  });
+});
+
+describe("storefront hidden/empty categories, >200 cap, and category_grid source", () => {
+  it("drops hidden categories and attaches product_count in prepareStorefrontCategories", () => {
+    const counts = new Map([
+      ["cat-1", 3],
+      ["cat-draft", 5],
+    ]);
+    const result = prepareStorefrontCategories(
+      [
+        { id: "cat-1", name: "Outerwear", slug: "outerwear", active: true },
+        { id: "cat-draft", name: "Hidden", slug: "hidden", active: false },
+        { id: "cat-empty", name: "Empty", slug: "empty", active: null },
+      ],
+      counts
+    );
+    assert.deepEqual(
+      result.map((c) => ({ id: c.id, active: c.active, product_count: c.product_count })),
+      [
+        { id: "cat-1", active: true, product_count: 3 },
+        { id: "cat-empty", active: true, product_count: 0 },
+      ]
+    );
+  });
+
+  it("counts products across multiple pages above the 200 storefront cap and dedupes links", async () => {
+    // Page 1: 1000 rows in cat-1; Page 2: 1 row (product #1001) in cat-old via both primary and join table
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({
+      id: `p-${i}`,
+      category_id: "cat-1",
+      product_categories: [{ category_id: "cat-1" }],
+    }));
+    const page2 = [
+      {
+        id: "p-1000",
+        category_id: "cat-old",
+        product_categories: [{ category_id: "cat-old" }, { category_id: "cat-multi" }],
+      },
+    ];
+
+    const mockSupabase = {
+      from() {
+        return {
+          select() {
+            return {
+              eq() {
+                return this;
+              },
+              order() {
+                return this;
+              },
+              range: async (from: number) => ({
+                data: from === 0 ? page1 : page2,
+                error: null,
+              }),
+            };
+          },
+        };
+      },
+    } as never;
+
+    const counts = await countAllStorefrontCategoryProducts(mockSupabase, "store-1");
+    assert.ok(counts);
+    assert.equal(counts.get("cat-1"), 1000);
+    assert.equal(counts.get("cat-old"), 1);
+    assert.equal(counts.get("cat-multi"), 1);
+
+    // Also verify tallyCategoryProductCounts dedupes primary + join table
+    const direct = tallyCategoryProductCounts(page2);
+    assert.equal(direct.get("cat-old"), 1);
+    assert.equal(direct.get("cat-multi"), 1);
+  });
+
+  it("category_grid ignores leftover categoryIds when source is 'all' and hides hidden/empty on live store", () => {
+    const allLive = selectCategoryGridItems(
+      { source: "all", categoryIds: ["cat-1"] },
+      CATEGORIES,
+      { isPreview: false, products: PRODUCTS }
+    );
+    assert.deepEqual(
+      allLive.map((c) => c.id),
+      ["cat-1", "cat-2"]
+    );
+
+    const manualLive = selectCategoryGridItems(
+      { source: "manual", categoryIds: ["cat-2", "cat-empty", "cat-draft", "cat-1"] },
+      CATEGORIES,
+      { isPreview: false, products: PRODUCTS }
+    );
+    assert.deepEqual(
+      manualLive.map((c) => c.id),
+      ["cat-2", "cat-1"]
+    );
+  });
+
+  it("defaults category_list to [] in buildDefaultThemeConfig", () => {
+    const theme: ThemeDefinition = {
+      code: "test-defaults",
+      name: "Test Defaults",
+      version: 1,
+      editableSections: [
+        {
+          id: "cats",
+          type: "category_grid",
+          label: "Categories",
+          fields: [{ key: "categoryIds", label: "Categories", type: "category_list" }],
+        },
+      ],
+    };
+    const defaults = buildDefaultThemeConfig(theme);
+    assert.deepEqual(defaults.sections.cats.categoryIds, []);
+  });
+
+  it("lookupPickerProducts category filter finds products linked via product_categories", async () => {
+    const targetCat = "11111111-1111-4111-8111-111111111111";
+    const otherCat = "22222222-2222-4222-8222-222222222222";
+    const primaryRow = {
+      id: "p-primary",
+      name: "Primary Coat",
+      category_id: targetCat,
+      created_at: "2026-12-10T00:00:00Z",
+      product_categories: [{ category_id: targetCat }],
+    };
+    const multiCatRow = {
+      id: "p-multi",
+      name: "Multi-Cat Jacket",
+      category_id: otherCat,
+      created_at: "2026-12-12T00:00:00Z",
+      product_categories: [{ category_id: targetCat }],
+    };
+
+    const mockAdmin = {
+      from() {
+        let isInnerJoin = false;
+        const builder = {
+          select(cols: string) {
+            isInnerJoin = cols.includes("product_categories!inner");
+            return builder;
+          },
+          eq() {
+            return builder;
+          },
+          ilike() {
+            return builder;
+          },
+          order() {
+            return builder;
+          },
+          limit: async () => ({
+            data: isInnerJoin ? [primaryRow, multiCatRow] : [primaryRow],
+            error: null,
+          }),
+        };
+        return builder;
+      },
+    } as never;
+
+    const results = (await lookupPickerProducts(mockAdmin, "store-1", {
+      categoryId: targetCat,
+      includeDrafts: true,
+    })) as Array<{ id: string }>;
+
+    assert.deepEqual(
+      results.map((r) => r.id),
+      ["p-multi", "p-primary"]
+    );
   });
 });

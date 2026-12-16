@@ -246,7 +246,15 @@ export function QuickCreateProductDialog({
         setError(data.error || "Could not create product.");
         return;
       }
-      toast.success(`Created "${data.product.name}"`);
+      toast.success(`Saved "${data.product.name}" as a draft`, {
+        description: "Add stock and details in Products before it goes on sale.",
+        action: {
+          label: "Add details in Products",
+          onClick: () => {
+            window.open(`/dashboard/products/${data.product!.id}`, "_blank", "noopener,noreferrer");
+          },
+        },
+      });
       onCreated(data.product);
       reset();
       onOpenChange(false);
@@ -275,7 +283,7 @@ export function QuickCreateProductDialog({
           <DialogHeader>
             <DialogTitle>New product</DialogTitle>
             <DialogDescription>
-              Saves to your store right away and selects it here. Your unsaved editor changes stay safe.
+              Saves as a draft with 0 stock and selects it here. Your unsaved editor changes stay safe.
             </DialogDescription>
           </DialogHeader>
 

@@ -418,6 +418,21 @@
   background: linear-gradient(transparent, color-mix(in srgb, var(--pc-text) 76%, transparent));
 }
 
+/* An owner's photo can be bright: the shade follows the words, however long they are. */
+@media (max-width: 680px) {
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo-phone]::after {
+    content: none;
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo-phone] .lc-hero-inner::before {
+    content: "";
+    position: absolute;
+    inset: -72px 0 0;
+    z-index: -1;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--pc-text) 68%, transparent) 72px);
+  }
+}
+
 [data-pc-theme="lucintric"] .lc-hero-inner {
   position: relative;
   z-index: 1;
@@ -463,6 +478,18 @@
   [data-pc-theme="lucintric"] .lc-hero::after {
     inset: 0;
     background: linear-gradient(to right, color-mix(in srgb, var(--pc-text) 24%, transparent), transparent 58%);
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo]::after {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--pc-text) 68%, transparent) 54%,
+      transparent 88%
+    );
+  }
+
+  [data-pc-theme="lucintric"] .lc-hero[data-own-photo] .lc-hero-copy {
+    max-width: 50%;
   }
 
   [data-pc-theme="lucintric"] .lc-hero-inner {

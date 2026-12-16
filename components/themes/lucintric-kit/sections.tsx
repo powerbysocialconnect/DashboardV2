@@ -22,6 +22,9 @@ export function ArrowLink({ href, label, field, className }: { href: string; lab
   );
 }
 
+/** The sample photos are dark behind the words; an owner's photo may be bright and needs a stronger shade. */
+const isOwnPhoto = (src: string) => src !== "" && !src.includes("/themes/lucintric/");
+
 function Hero({ s }: { s: KitSection }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
@@ -29,7 +32,12 @@ function Hero({ s }: { s: KitSection }) {
   const phone = str(s.mobileImage);
   const focus = { "--lc-focus": str(s.focus, "center top"), "--lc-focus-phone": str(s.mobileFocus, "80% top") } as React.CSSProperties;
   return (
-    <section className="lc-hero" style={focus}>
+    <section
+      className="lc-hero"
+      style={focus}
+      data-own-photo={isOwnPhoto(image || phone) || undefined}
+      data-own-photo-phone={isOwnPhoto(phone || image) || undefined}
+    >
       {image || phone ? (
         <picture>
           {phone ? <source media="(max-width: 680px)" srcSet={phone} /> : null}

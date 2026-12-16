@@ -748,6 +748,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "beauty-klub": 2,
   groundwork: 0,
   "painter": 0,
+  "plumber": 0,
   portfolio: 0,
   // Draft base for the new shop themes: preview only, never offered to owners.
   "shop-base": 2,
@@ -807,7 +808,7 @@ const BASIC_BOTH_LANE_PLANS = new Set(["starter-site"]);
  * "portfolio" alias). Callers that hold the theme definition pass its websiteOnly flag; this set is the
  * default so a caller that only has a code can never skip the lane check. A test keeps it in step with the definitions.
  */
-export const WEBSITE_THEME_CODES: ReadonlySet<string> = new Set(["groundwork", "painter", "portfolio"]);
+export const WEBSITE_THEME_CODES: ReadonlySet<string> = new Set(["groundwork", "painter", "plumber", "portfolio"]);
 
 /** Codes of the shop themes. Every folder in themes/ is listed here or above (a test fails otherwise). */
 export const STORE_THEME_CODES: ReadonlySet<string> = new Set([

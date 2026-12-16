@@ -29,6 +29,7 @@ import {
 
 import { PORTFOLIO_LIVE_RULES } from "@/themes/groundwork/liveRules";
 import { applyDemoFields, auditDemoFields, demoReplacement, holdsDemoWords, usesDemoFields } from "./demoFields";
+import { PLUMBER_LIVE_RULES } from "@/themes/plumber/liveRules";
 import { PAINTER_LIVE_RULES } from "@/themes/painter/liveRules";
 
 export * from "./sampleClaims";
@@ -60,6 +61,7 @@ export const THEME_SCALAR_RULES: ThemeScalarRuleMap = {
 
   groundwork: PORTFOLIO_LIVE_RULES,
   "painter": PAINTER_LIVE_RULES,
+  "plumber": PLUMBER_LIVE_RULES,
   portfolio: PORTFOLIO_LIVE_RULES,
 
   northform: {

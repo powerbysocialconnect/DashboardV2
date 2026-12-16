@@ -4,6 +4,7 @@ import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
 import PostView from "@/components/blog/PostView";
+import { THEME_BLOG_VIEWS } from "@/components/blog/themeViews";
 import { loadPost } from "@/lib/blog/loadPosts";
 import { canPreviewPosts, jsonLd, publicStoreOrigin, storePathPrefix } from "@/lib/blog/storefrontBlog";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
@@ -81,11 +82,13 @@ export default async function BlogPostPage(props: PageProps) {
     ...(image ? { image: image.startsWith("/") ? `${origin}${image}` : image } : {}),
   };
 
+  const View = THEME_BLOG_VIEWS[catalog.config.themeConfig?.theme_code || "core"]?.Post ?? PostView;
+
   return (
     <PortfolioShell access={access} catalog={catalog} projects={await loadProjects(access.client, access.store.id)}>
       {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
       <PageViewSlot view="post" data={{ post, more, url, preview }}>
-        <PostView post={post} more={more} url={url} preview={preview} />
+        <View post={post} more={more} url={url} preview={preview} />
       </PageViewSlot>
     </PortfolioShell>
   );

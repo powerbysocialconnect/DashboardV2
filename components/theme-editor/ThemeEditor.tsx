@@ -138,6 +138,7 @@ const SITE_PAGE_ICONS: Partial<Record<EditorPageType, typeof House>> = {
   services: Wrench,
   work: Briefcase,
   contact: Mail,
+  blog: FileText,
 };
 
 export interface ThemeEditorProps {
@@ -534,6 +535,10 @@ export function ThemeEditor({
     return orderThemeSections(themeDef, sectionOrder);
   }, [themeDef, sectionOrder]);
 
+  const activeOwnerSlug = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId)?.slug : undefined;
+  const activeSectionPage: EditorPageType =
+    activeOwnerSlug === "blog" ? "blog" : ownerPageId ? "page" : editorPage;
+
   // Header and footer parts show on every page; page parts show on the pages they list.
   const visibleSections = useMemo(
     () =>
@@ -542,9 +547,9 @@ export function ThemeEditor({
           // Latest posts is a blog part: not listed on a plan without the blog.
           !(mode === "merchant" && s.id === "latest_posts" && !planHasBlog(planSlug)) &&
           ((s.zone ?? inferSectionZone(s)) !== "page" ||
-            (s.pages ?? ["home"]).includes(editorPage))
+            (s.pages ?? ["home"]).includes(activeSectionPage))
       ),
-    [orderedSections, editorPage, planSlug, mode]
+    [orderedSections, activeSectionPage, planSlug, mode]
   );
 
   // A website plan (no products) or a website-only theme is a website, so the editor says "website".
@@ -555,11 +560,13 @@ export function ThemeEditor({
   const pageTabs = useMemo(
     () =>
       themeDef?.websiteOnly && themeDef.editorPages
-        ? themeDef.editorPages.map((p) => ({ key: p.key, label: p.label, Icon: SITE_PAGE_ICONS[p.key] ?? House }))
+        ? themeDef.editorPages
+            .filter((p) => !(mode === "merchant" && p.key === "blog" && !planHasBlog(planSlug)))
+            .map((p) => ({ key: p.key, label: p.label, Icon: SITE_PAGE_ICONS[p.key] ?? House }))
         : themeDef?.websiteOnly
           ? EDITOR_SWITCH_PAGES.filter((p) => p.key === "home")
           : EDITOR_SWITCH_PAGES,
-    [themeDef]
+    [themeDef, mode, planSlug]
   );
 
   // The parts list is grouped: header parts, this page's own parts, then footer parts.

@@ -4,6 +4,7 @@ import { PortfolioShell } from "@/components/portfolio/PortfolioShell";
 import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
 import BlogListView from "@/components/blog/BlogListView";
+import { THEME_BLOG_VIEWS } from "@/components/blog/themeViews";
 import { loadPostsPage, loadUsedCategories } from "@/lib/blog/loadPosts";
 import { loadProjects } from "@/lib/portfolio/loadProjects";
 import { DEFAULT_UI_STRINGS } from "@/lib/themes/uiStrings";
@@ -42,10 +43,12 @@ export default async function BlogPage(props: PageProps) {
   // An address past the last page is not a page.
   if (result.page > result.totalPages) notFound();
 
+  const ListView = THEME_BLOG_VIEWS[catalog.config.themeConfig?.theme_code || "core"]?.List ?? BlogListView;
+
   return (
     <PortfolioShell access={access} catalog={catalog} projects={await loadProjects(access.client, access.store.id)}>
       <PageViewSlot view="journal" data={{ posts: result.posts, categories, activeCategory: null, page: result.page, totalPages: result.totalPages }}>
-        <BlogListView
+        <ListView
           posts={result.posts}
           categories={categories}
           activeCategory={null}

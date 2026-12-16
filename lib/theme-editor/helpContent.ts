@@ -36,17 +36,23 @@ export type ThemeEditorHelpKey =
   | "section.skills"
   | "section.experience"
   | "section.services_page"
+  | "section.service_detail"
   | "section.process"
   | "section.faq"
   | "section.work_page"
   | "section.project_page"
   | "section.contact_page"
+  | "section.blog_page"
+  | "section.blog_post_page"
   | "section.promotional_banner"
   | "section.testimonials"
   | "section.trust"
   | "section.featured"
   | "section.recent_projects"
   | "section.areas"
+  | "section.why_us"
+  | "section.projects"
+  | "section.reviews_quote"
   | "section.category_circles"
   | "section.hero_wordmark"
   | "section.brand_strip"
@@ -339,6 +345,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     title: "Services page",
     text: "Describe each service you offer, what it includes and how it helps.",
   },
+  "section.service_detail": {
+    title: "Service detail page",
+    text: "Shared headings, call box, recent jobs and related advice shown on each service detail view.",
+  },
   "section.process": {
     title: "How you work",
     text: "The steps from first message to finished project.",
@@ -350,6 +360,14 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.work_page": {
     title: "Work page",
     text: "The heading and filter labels for your list of projects.",
+  },
+  "section.blog_page": {
+    title: "Blog page",
+    text: "Header, featured guide, advice cards and bottom callout on your Blog page.",
+  },
+  "section.blog_post_page": {
+    title: "Blog post page",
+    text: "Article layout, pull quote, tip box and callout for an individual guide.",
   },
   "section.project_page": {
     title: "Project page",
@@ -382,6 +400,18 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.areas": {
     title: "Areas covered",
     text: "List the towns and neighbourhoods you travel to for quotes and decorating work.",
+  },
+  "section.why_us": {
+    title: "Why choose us",
+    text: "Explain how your team works, how you price jobs, and link visitors to your quote form or recent work.",
+  },
+  "section.projects": {
+    title: "Recent projects",
+    text: "Showcase recent jobs with photos and links to your Projects page.",
+  },
+  "section.reviews_quote": {
+    title: "Reviews & quick quote",
+    text: "Pair genuine customer reviews with a quick-quote form that sends enquiries to Messages. Demo claims stay hidden on live websites.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

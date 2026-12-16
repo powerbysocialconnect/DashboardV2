@@ -209,6 +209,8 @@
 
 /* Materials */
 [data-pc-theme="pegandgable"] .pg-mats { padding-top: 90px; }
+/* A live shop hides untouched sample quotes, so the blocks around them keep their own space. */
+[data-pc-theme="pegandgable"] .kit-root > .pg-mats:has(+ .pg-news) { padding-bottom: 80px; }
 [data-pc-theme="pegandgable"] .pg-mats > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px; margin: 45px 0 0; padding: 0; list-style: none; }
 [data-pc-theme="pegandgable"] .pg-mat { display: block; }
 [data-pc-theme="pegandgable"] .pg-mat-photo { display: block; aspect-ratio: 632 / 380; background: var(--pc-surface); }
@@ -304,6 +306,7 @@
 [data-pc-theme="pegandgable"] .pg-product { display: grid; grid-template-columns: minmax(0, 638px) minmax(0, 570px); align-items: start; justify-content: space-between; column-gap: 72px; padding-top: 54px; }
 [data-pc-theme="pegandgable"] .pg-crumbs { grid-column: 1 / -1; margin-bottom: 14px; font-family: var(--pc-font-label); font-size: 13px; font-weight: 500; }
 [data-pc-theme="pegandgable"] .pg-gallery { min-width: 0; }
+[data-pc-theme="pegandgable"] .pg-product:last-child { padding-bottom: 80px; }
 [data-pc-theme="pegandgable"] .pg-gallery-main { position: relative; aspect-ratio: 638 / 643; background: color-mix(in srgb, var(--pc-bg) 30%, white); }
 [data-pc-theme="pegandgable"] .pg-gallery-main img { display: block; width: 100%; height: 100%; object-fit: contain; }
 [data-pc-theme="pegandgable"] .pg-gallery-main .pg-badge { top: 13px; left: 14px; min-width: 69px; }

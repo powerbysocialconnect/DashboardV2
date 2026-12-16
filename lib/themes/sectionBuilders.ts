@@ -508,6 +508,15 @@ export function createCategoryGridSection(
           ],
         },
         {
+          key: "categoryIds",
+          label: "Selected Categories",
+          type: "category_list",
+          maxItems: 8,
+          defaultValue: [],
+          visibleWhen: { field: "source", equals: "manual" },
+          helpText: "Pick the categories to show and drag to set their order.",
+        },
+        {
           key: "columns",
           label: "Grid Columns",
           type: "select",

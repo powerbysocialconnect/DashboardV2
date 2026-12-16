@@ -24,7 +24,11 @@ import {
 import { reorderProductIds } from "../../lib/themes/productPickerOrder";
 import { validateThemeConfig } from "../../lib/themes/validateThemeConfig";
 import { buildDefaultThemeConfig } from "../../lib/themes/resolveThemeConfig";
-import { createCategoryTileItemFields } from "../../lib/themes/sectionBuilders";
+import {
+  createCategoryGridSection,
+  createCategoryTileItemFields,
+} from "../../lib/themes/sectionBuilders";
+import { filterSectionFields } from "../../lib/themes/fieldFiltering";
 import {
   createPickerCategory,
   createPickerProduct,
@@ -608,21 +612,61 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
   });
 
   it("defaults category_list to [] in buildDefaultThemeConfig", () => {
+    const gridSection = createCategoryGridSection();
+    const catIdsField = gridSection.fields.find((f) => f.key === "categoryIds");
+    assert.ok(catIdsField);
+    assert.equal(catIdsField.type, "category_list");
+    assert.deepEqual(catIdsField.visibleWhen, { field: "source", equals: "manual" });
+
     const theme: ThemeDefinition = {
       code: "test-defaults",
       name: "Test Defaults",
       version: 1,
-      editableSections: [
-        {
-          id: "cats",
-          type: "category_grid",
-          label: "Categories",
-          fields: [{ key: "categoryIds", label: "Categories", type: "category_list" }],
-        },
-      ],
+      editableSections: [gridSection],
     };
     const defaults = buildDefaultThemeConfig(theme);
-    assert.deepEqual(defaults.sections.cats.categoryIds, []);
+    assert.deepEqual(defaults.sections.category_grid.categoryIds, []);
+
+    const whenAll = filterSectionFields(gridSection.fields, { source: "all" }, "simple");
+    assert.equal(
+      whenAll.visible.some((f) => f.key === "categoryIds"),
+      false
+    );
+    const whenManual = filterSectionFields(gridSection.fields, { source: "manual" }, "simple");
+    assert.equal(
+      whenManual.visible.some((f) => f.key === "categoryIds"),
+      true
+    );
+
+    const validated = validateThemeConfig(theme, {
+      tokens: {},
+      sections: {
+        category_grid: { source: "manual", categoryIds: ["cat-2"] },
+      },
+    });
+    assert.equal(validated.valid, true);
+    assert.deepEqual(validated.sanitized.sections.category_grid.categoryIds, ["cat-2"]);
+
+    // Manual picks limit the grid in both editor preview and live store
+    const gridSettings = validated.sanitized.sections.category_grid as Record<string, unknown>;
+    const previewManual = selectCategoryGridItems(
+      { source: gridSettings.source, categoryIds: gridSettings.categoryIds },
+      CATEGORIES,
+      { isPreview: true, products: PRODUCTS }
+    );
+    assert.deepEqual(
+      previewManual.map((c) => c.id),
+      ["cat-2"]
+    );
+    const liveManual = selectCategoryGridItems(
+      { source: gridSettings.source, categoryIds: gridSettings.categoryIds },
+      CATEGORIES,
+      { isPreview: false, products: PRODUCTS }
+    );
+    assert.deepEqual(
+      liveManual.map((c) => c.id),
+      ["cat-2"]
+    );
   });
 
   it("lookupPickerProducts category filter finds products linked via product_categories", async () => {

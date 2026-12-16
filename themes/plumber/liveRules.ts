@@ -100,12 +100,130 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
         "Urgent leaks\nPlumbing breakdowns\nCall to check availability",
     },
     "items.buttonLabel": { "view service": "View service" },
-    "items.linkUrl": {
-      "/services#repairs": "/services#repairs",
-      "/services#heating": "/services#heating",
-      "/services#bathrooms": "/services#bathrooms",
-      "/services#emergencies": "/services#emergencies",
+    "items.slug": {
+      repairs: "repairs",
+      heating: "heating",
+      bathrooms: "bathrooms",
+      emergencies: "emergencies",
     },
+    "items.linkUrl": {
+      "/services?service=repairs": "/services?service=repairs",
+      "/services?service=heating": "/services?service=heating",
+      "/services?service=bathrooms": "/services?service=bathrooms",
+      "/services?service=emergencies": "/services?service=emergencies",
+    },
+    "items.detailEyebrow": {
+      "services / repairs": "SERVICES / REPAIRS",
+      "services / heating": "SERVICES / HEATING",
+      "services / bathrooms": "SERVICES / BATHROOMS",
+      "services / emergencies": "SERVICES / EMERGENCIES",
+    },
+    "items.detailHeading": {
+      "plumbing repairs": "Plumbing repairs",
+      "heating & boilers": "Heating & boilers",
+      "bathroom plumbing": "Bathroom plumbing",
+      "emergency plumbing": "Emergency plumbing",
+    },
+    "items.detailIntro": {
+      "help with leaks, fittings and domestic pipework.": "Help with leaks, fittings and domestic pipework.",
+      "boiler servicing, radiator replacements and heating fault checks.":
+        "Boiler servicing, radiator replacements and heating fault checks.",
+      "new taps, showers, basin pipework and planned bathroom refits.":
+        "New taps, showers, basin pipework and planned bathroom refits.",
+      "urgent help for active leaks, burst pipes and sudden breakdowns.":
+        "Urgent help for active leaks, burst pipes and sudden breakdowns.",
+    },
+    "items.detailPhoto": {
+      "/themes/plumber/service-detail/utility-sink.webp": "/themes/plumber/service-detail/utility-sink.webp",
+      "/themes/plumber/services/heating/boiler-inspection.webp": "/themes/plumber/services/heating/boiler-inspection.webp",
+      "/themes/plumber/services/bathrooms/blue-bathroom.webp": "/themes/plumber/services/bathrooms/blue-bathroom.webp",
+      "/themes/plumber/services/emergencies/trap-repair.webp": "/themes/plumber/services/emergencies/trap-repair.webp",
+    },
+    "items.detailPhotoAlt": {
+      "white ceramic basin with brushed brass tap": "White ceramic basin with brushed brass tap",
+      "heating engineer inspecting a domestic boiler": "Heating engineer inspecting a domestic boiler",
+      "modern blue-tiled bathroom with walk-in shower and basin":
+        "Modern blue-tiled bathroom with walk-in shower and basin",
+      "plumber repairing copper pipework and sink trap": "Plumber repairing copper pipework and sink trap",
+    },
+    "items.includedPoints": {
+      "check the reported leak or fault\nexplain the repair and agree the price\ncheck the completed repair with you":
+        "Check the reported leak or fault\nExplain the repair and agree the price\nCheck the completed repair with you",
+      "inspect the boiler, valves and controls\nexplain any fault found and agree the price\ntest heating circulation and hot water":
+        "Inspect the boiler, valves and controls\nExplain any fault found and agree the price\nTest heating circulation and hot water",
+      "review layout, water pressure and waste runs\nagree the scope and schedule before starting\nfit, seal and pressure-test all new fittings":
+        "Review layout, water pressure and waste runs\nAgree the scope and schedule before starting\nFit, seal and pressure-test all new fittings",
+      "talk you through isolating the stopcock\nmake the leak safe and assess the repair\nexplain follow-up work if parts are needed":
+        "Talk you through isolating the stopcock\nMake the leak safe and assess the repair\nExplain follow-up work if parts are needed",
+    },
+    "items.signsPoints": {
+      "a tap keeps dripping after it's shut off.\ndamp appears under a sink or around a fitting.\na fixture is loose or no longer drains as expected.":
+        "A tap keeps dripping after it's shut off.\nDamp appears under a sink or around a fitting.\nA fixture is loose or no longer drains as expected.",
+      "radiators stay cold at the top or take too long to warm.\nboiler pressure drops repeatedly.\nunusual knocking or ticking from pipework.":
+        "Radiators stay cold at the top or take too long to warm.\nBoiler pressure drops repeatedly.\nUnusual knocking or ticking from pipework.",
+      "shower mixer temperature fluctuates or leaks.\nbasin or bath wastes drain slowly.\nplanning a bathroom refresh or fixture swap.":
+        "Shower mixer temperature fluctuates or leaks.\nBasin or bath wastes drain slowly.\nPlanning a bathroom refresh or fixture swap.",
+      "water is actively leaking through a ceiling or wall.\na pipe joint or flexi hose has split.\nyou cannot isolate a leaking valve or cistern.":
+        "Water is actively leaking through a ceiling or wall.\nA pipe joint or flexi hose has split.\nYou cannot isolate a leaking valve or cistern.",
+    },
+    "items.callCardEyebrow": {
+      "need a repair?": "NEED A REPAIR?",
+      "need heating help?": "NEED HEATING HELP?",
+      "planning a bathroom?": "PLANNING A BATHROOM?",
+      "urgent leak or fault?": "URGENT LEAK OR FAULT?",
+    },
+  },
+  service_detail: {
+    includedHeading: { "what's included": "What's included" },
+    signsHeading: { "signs you need a repair": "Signs you need a repair" },
+    callLabel: { "call 01632 960 214": "" },
+    callPhone: { "01632 960 214": "" },
+    quoteLabel: { "get a quote": "Get a quote" },
+    quoteUrl: { "/contact": "/contact" },
+    availabilityNote: { "same-day call-outs (demo)": "" },
+    hoursNote: { "mon–fri · 8 am–5 pm": "" },
+    recentHeading: { "recent repairs": "Recent repairs" },
+    "recentItems.title": {
+      "kitchen mixer repair": "Kitchen mixer repair",
+      "radiator valve check": "Radiator valve check",
+      "utility sink pipework": "Utility sink pipework",
+    },
+    "recentItems.photo": {
+      "/themes/plumber/service-detail/recent-repairs/mixer-repair.webp":
+        "/themes/plumber/service-detail/recent-repairs/mixer-repair.webp",
+      "/themes/plumber/service-detail/recent-repairs/valve-repair.webp":
+        "/themes/plumber/service-detail/recent-repairs/valve-repair.webp",
+      "/themes/plumber/home/hero/utility-room-callout.webp":
+        "/themes/plumber/home/hero/utility-room-callout.webp",
+    },
+    "recentItems.photoAlt": {
+      "plumber fitting a chrome kitchen mixer tap": "Plumber fitting a chrome kitchen mixer tap",
+      "plumber adjusting a brass radiator valve": "Plumber adjusting a brass radiator valve",
+      "plumber fitting pipework under a kitchen sink": "Plumber fitting pipework under a kitchen sink",
+    },
+    "recentItems.linkUrl": { "/work": "/work" },
+    adviceHeading: { "related advice": "Related advice" },
+    "adviceItems.title": {
+      "finding your stopcock": "Finding your stopcock",
+      "planning a bathroom refit": "Planning a bathroom refit",
+      "looking after a shower head": "Looking after a shower head",
+    },
+    "adviceItems.photo": {
+      "/themes/plumber/blog/thumbnails/stopcock-guide.webp":
+        "/themes/plumber/blog/thumbnails/stopcock-guide.webp",
+      "/themes/plumber/blog/thumbnails/bathroom-planning.webp":
+        "/themes/plumber/blog/thumbnails/bathroom-planning.webp",
+      "/themes/plumber/blog/thumbnails/shower-head-care.webp":
+        "/themes/plumber/blog/thumbnails/shower-head-care.webp",
+    },
+    "adviceItems.photoAlt": {
+      "yellow lever stopcock valve on a copper pipe": "Yellow lever stopcock valve on a copper pipe",
+      "bathroom layout sketch with tape measure and tile samples":
+        "Bathroom layout sketch with tape measure and tile samples",
+      "hands wiping a chrome shower head with a yellow cloth":
+        "Hands wiping a chrome shower head with a yellow cloth",
+    },
+    "adviceItems.linkUrl": { "/blog": "/blog" },
   },
   services_page: {
     eyebrow: { services: "SERVICES" },

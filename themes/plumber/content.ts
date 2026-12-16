@@ -55,6 +55,20 @@ export function resolveContent(
         content.services_page.stripButtonLabel = "";
       }
     }
+    if (content.service_detail) {
+      if (content.service_detail.callPhone === demo.service_detail?.callPhone) {
+        content.service_detail.callPhone = "";
+      }
+      if (content.service_detail.callLabel === demo.service_detail?.callLabel) {
+        content.service_detail.callLabel = "";
+      }
+      if (content.service_detail.availabilityNote === demo.service_detail?.availabilityNote) {
+        content.service_detail.availabilityNote = "";
+      }
+      if (content.service_detail.hoursNote === demo.service_detail?.hoursNote) {
+        content.service_detail.hoursNote = "";
+      }
+    }
     if (content.trust && Array.isArray(content.trust.items)) {
       const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
       const sampleClaimTitles = new Set(

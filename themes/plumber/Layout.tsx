@@ -9,6 +9,7 @@ import Header from "./Header";
 import Footer from "./Footer";
 import HomePage from "./HomePage";
 import ServicesPage from "./ServicesPage";
+import ServiceDetailPage from "./ServiceDetailPage";
 import { Mark } from "./parts";
 import { ContentProvider, usePlumber, type PageKey } from "./usePlumber";
 import "./theme.css";
@@ -38,7 +39,11 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
   const { isPreview, isEntry, hasPage } = usePlumber();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const asked = (isPreview ? search?.get("pf") : params?.slug) as (typeof APPROVED_PAGES)[number] | undefined;
+  const rawAsked = isPreview ? search?.get("pf") : params?.slug;
+  const serviceParam = search?.get("service")?.trim() || (rawAsked === "service-detail" ? "repairs" : "");
+  const asked = (rawAsked === "service-detail" ? "services" : rawAsked) as
+    | (typeof APPROVED_PAGES)[number]
+    | undefined;
   const known = asked && APPROVED_PAGES.includes(asked) ? asked : null;
   const offered = known !== null && (!isEntry || hasPage(known));
   const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";
@@ -50,7 +55,9 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
       </Mark>
       <main className="bp-main">
         {page === "home" ? <HomePage order={homeOrder} /> : null}
-        {page === "services" ? <ServicesPage /> : null}
+        {page === "services" ? (
+          serviceParam ? <ServiceDetailPage serviceSlug={serviceParam} /> : <ServicesPage />
+        ) : null}
         {page === "other" ? children : null}
       </main>
       <Footer />

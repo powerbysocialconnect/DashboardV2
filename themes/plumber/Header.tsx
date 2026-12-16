@@ -43,20 +43,26 @@ export function usePlumberMenu(): NavItem[] {
   );
 
   const serviceItems = Array.isArray(content.services?.items) && content.services.items.length > 0
-    ? (content.services.items as Array<{ title?: unknown; linkUrl?: unknown; hidden?: unknown }>)
+    ? (content.services.items as Array<{ title?: unknown; slug?: unknown; linkUrl?: unknown; hidden?: unknown }>)
     : [
-        { title: "Repairs", linkUrl: "/services#repairs", hidden: false },
-        { title: "Heating", linkUrl: "/services#heating", hidden: false },
-        { title: "Bathrooms", linkUrl: "/services#bathrooms", hidden: false },
-        { title: "Emergencies", linkUrl: "/services#emergencies", hidden: false },
+        { title: "Repairs", slug: "repairs", linkUrl: "/services?service=repairs", hidden: false },
+        { title: "Heating", slug: "heating", linkUrl: "/services?service=heating", hidden: false },
+        { title: "Bathrooms", slug: "bathrooms", linkUrl: "/services?service=bathrooms", hidden: false },
+        { title: "Emergencies", slug: "emergencies", linkUrl: "/services?service=emergencies", hidden: false },
       ];
   const serviceChildren: NavItem[] = serviceItems
     .filter((svc) => svc && !svc.hidden)
-    .map((svc, idx) => ({
-      key: `services:item-${idx}`,
-      label: String(svc?.title ?? "").trim(),
-      href: link(String(svc?.linkUrl || `/services#service-${idx + 1}`)),
-    }))
+    .map((svc, idx) => {
+      const slug = String(svc?.slug || svc?.title || `service-${idx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      return {
+        key: `services:item-${idx}`,
+        label: String(svc?.title ?? "").trim(),
+        href: link(String(svc?.linkUrl || `/services?service=${slug}`)),
+      };
+    })
     .filter((c) => c.label && c.href);
 
   const themeMenu: NavItem[] = MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({

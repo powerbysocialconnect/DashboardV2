@@ -9,6 +9,8 @@ import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteSt
 import SableAcreHeader from "./Header";
 import SableAcreFooter from "./Footer";
 import SableAcreSearchPanel from "./SearchPanel";
+import SableAcreWishlist from "./WishlistPage";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { resolveSableAcreRenderSection } from "./liveStandard";
 
 export function resolveSableAcreActiveSections(
@@ -34,6 +36,8 @@ export function resolveSableAcreActiveSections(
     : filteredSections;
 }
 
+const VIEWS: ThemePageViews = { wishlist: SableAcreWishlist };
+
 export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
 
@@ -52,26 +56,28 @@ export default function SableAcreThemeLayout(props: ThemeLayoutProps) {
       footer={SableAcreFooter}
       searchPanel={SableAcreSearchPanel}
     >
-      {children ??
-        activeSections.map((section: any, idx: number) => {
-          const resolved = resolveSableAcreRenderSection(section, { isPreview, isSiteMode, categories });
-          if (!resolved) return null;
-          return (
-            <div
-              key={resolved.id || `${resolved.type}-${idx}`}
-              data-pc-section={resolved.type}
-              style={{ display: "contents" }}
-            >
-              <SectionRenderer
-                section={resolved}
-                products={isSiteMode ? [] : products}
-                categories={isSiteMode ? [] : categories}
-                currency={currency}
-                subdomain={subdomain}
-              />
-            </div>
-          );
-        })}
+      <ThemePageViewsProvider value={VIEWS}>
+        {children ??
+          activeSections.map((section: any, idx: number) => {
+            const resolved = resolveSableAcreRenderSection(section, { isPreview, isSiteMode, categories });
+            if (!resolved) return null;
+            return (
+              <div
+                key={resolved.id || `${resolved.type}-${idx}`}
+                data-pc-section={resolved.type}
+                style={{ display: "contents" }}
+              >
+                <SectionRenderer
+                  section={resolved}
+                  products={isSiteMode ? [] : products}
+                  categories={isSiteMode ? [] : categories}
+                  currency={currency}
+                  subdomain={subdomain}
+                />
+              </div>
+            );
+          })}
+      </ThemePageViewsProvider>
     </ThemeFrame>
   );
 }

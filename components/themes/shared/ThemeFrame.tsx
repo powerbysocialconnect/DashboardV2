@@ -22,7 +22,7 @@ import {
   applyLiveHonestWords,
 } from "@/lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { buildGoogleFontsUrl, resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
+import { buildFontshareUrl, buildGoogleFontsUrl, resolveTokens, tokenStyle, type ResolvedTokens } from "./tokens";
 import { CartDrawer } from "./CartDrawer";
 import { SearchOverlay } from "./SearchOverlay";
 import { NavSidebar, type NavPage } from "./NavSidebar";
@@ -166,8 +166,12 @@ export function ThemeFrame({
   const themeDef = useMemo(() => getThemeByCode(code), [code]);
   const tokens = useMemo(() => resolveTokens(settings, themeDef), [settings, themeDef]);
   const googleFontsUrl = useMemo(
-    () => buildGoogleFontsUrl(tokens.headingFont, tokens.bodyFont),
-    [tokens.headingFont, tokens.bodyFont]
+    () => buildGoogleFontsUrl(tokens.headingFont, tokens.bodyFont, tokens.labelFont),
+    [tokens.headingFont, tokens.bodyFont, tokens.labelFont]
+  );
+  const fontshareUrl = useMemo(
+    () => buildFontshareUrl(tokens.headingFont, tokens.bodyFont, tokens.labelFont),
+    [tokens.headingFont, tokens.bodyFont, tokens.labelFont]
   );
 
   useEffect(() => {
@@ -288,8 +292,8 @@ export function ThemeFrame({
   );
 
   const fontsHref = useMemo(
-    () => googleFontsHref([tokens.headingFont, tokens.bodyFont]),
-    [tokens.headingFont, tokens.bodyFont]
+    () => googleFontsHref([tokens.headingFont, tokens.bodyFont, tokens.labelFont ?? ""].filter(Boolean)),
+    [tokens.headingFont, tokens.bodyFont, tokens.labelFont]
   );
 
   const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;
@@ -314,6 +318,7 @@ export function ThemeFrame({
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"
           >
             {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="default" /> : null}
+            {fontshareUrl ? <link rel="stylesheet" href={fontshareUrl} precedence="default" /> : null}
             {announcementBarSection && announcementBarSection.enabled !== false ? (
               <EditorSectionMarker
                 sectionId={announcementBarSection.id || "announcement_bar"}

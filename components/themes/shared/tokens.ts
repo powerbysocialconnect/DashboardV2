@@ -14,6 +14,7 @@ export const PC_TOKEN_KEYS = [
   "border",
   "headingFont",
   "bodyFont",
+  "labelFont",
   "radius",
   "buttonStyle",
 ] as const;
@@ -30,6 +31,8 @@ export interface ResolvedTokens {
   border: string;
   headingFont: string;
   bodyFont: string;
+  /** Optional mono/eyebrow label font (e.g. IBM Plex Mono, JetBrains Mono). */
+  labelFont?: string;
   radius: number;
   buttonStyle: "solid" | "outline" | "pill";
   /** Site-wide button colours the owner set. Missing or empty = the theme's own look. */
@@ -116,6 +119,9 @@ export function getThemeTokenDefaults(themeDef?: ThemeDefinition): ResolvedToken
     border: sanitizeColor(fromSchema.border, CORE_DEFAULT_TOKENS.border),
     headingFont: coerceFont(fromSchema.headingFont, CORE_DEFAULT_TOKENS.headingFont),
     bodyFont: coerceFont(fromSchema.bodyFont, CORE_DEFAULT_TOKENS.bodyFont),
+    ...(typeof fromSchema.labelFont === "string" && fromSchema.labelFont.trim()
+      ? { labelFont: fromSchema.labelFont.trim() }
+      : {}),
     radius: coerceRadius(fromSchema.radius, 16),
     buttonStyle: coerceButtonStyle(fromSchema.buttonStyle, CORE_DEFAULT_TOKENS.buttonStyle),
     ...(optionalColor(fromSchema.motion_stripBg) ? { motion_stripBg: optionalColor(fromSchema.motion_stripBg) } : {}),
@@ -150,6 +156,11 @@ export function resolveTokens(
     border: sanitizeColor(raw.border, defaults.border),
     headingFont: coerceFont(raw.headingFont, defaults.headingFont),
     bodyFont: coerceFont(raw.bodyFont, defaults.bodyFont),
+    ...(typeof raw.labelFont === "string" && raw.labelFont.trim()
+      ? { labelFont: raw.labelFont.trim() }
+      : defaults.labelFont
+        ? { labelFont: defaults.labelFont }
+        : {}),
     radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
     buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
     buttons: resolveButtonColours(raw, themeDef),
@@ -196,6 +207,7 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-border": tokens.border,
     "--pc-font-heading": cssFontFamily(tokens.headingFont),
     "--pc-font-body": cssFontFamily(tokens.bodyFont),
+    ...(tokens.labelFont ? { "--pc-font-label": cssFontFamily(tokens.labelFont) } : {}),
     "--pc-radius": `${tokens.radius}px`,
     ...siteButtonVars(tokens.buttons ?? {}),
   } as React.CSSProperties;
@@ -221,6 +233,7 @@ export function mapTokensToLegacyThemeSettings(
       (tokens.background as string),
     headingFont: tokens.headingFont as string,
     bodyFont: tokens.bodyFont as string,
+    ...(tokens.labelFont !== undefined ? { labelFont: tokens.labelFont } : {}),
     ...(tokens.background !== undefined ? { background: tokens.background } : {}),
     ...(tokens.surface !== undefined ? { surface: tokens.surface } : {}),
     ...(tokens.text !== undefined ? { text: tokens.text } : {}),
@@ -251,12 +264,14 @@ function normalizeFontFamily(font: string): string {
   return font.replace(/["']/g, "").split(",")[0].trim();
 }
 
-export function buildGoogleFontsUrl(headingFont: string, bodyFont: string): string | null {
+const FONTSHARE_FONTS = new Set(["general sans", "cabinet grotesk"]);
+
+export function buildGoogleFontsUrl(headingFont: string, bodyFont: string, labelFont?: string): string | null {
   const families = Array.from(
     new Set(
-      [headingFont, bodyFont]
+      [headingFont, bodyFont, labelFont ?? ""]
         .map(normalizeFontFamily)
-        .filter((f) => f.length > 0 && !SYSTEM_FONTS.has(f.toLowerCase()))
+        .filter((f) => f.length > 0 && !SYSTEM_FONTS.has(f.toLowerCase()) && !FONTSHARE_FONTS.has(f.toLowerCase()))
     )
   );
   if (families.length === 0) return null;
@@ -264,4 +279,19 @@ export function buildGoogleFontsUrl(headingFont: string, bodyFont: string): stri
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`)
     .join("&");
   return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}
+
+export function buildFontshareUrl(headingFont: string, bodyFont: string, labelFont?: string): string | null {
+  const families = Array.from(
+    new Set(
+      [headingFont, bodyFont, labelFont ?? ""]
+        .map(normalizeFontFamily)
+        .filter((f) => FONTSHARE_FONTS.has(f.toLowerCase()))
+    )
+  );
+  if (families.length === 0) return null;
+  const query = families
+    .map((f) => `f[]=${encodeURIComponent(f.toLowerCase().replace(/\s+/g, "-"))}@400,500,600,700`)
+    .join("&");
+  return `https://api.fontshare.com/v2/css?${query}&display=swap`;
 }

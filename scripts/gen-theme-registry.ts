@@ -32,6 +32,7 @@ const STANDARD_TOKEN_KEYS = new Set([
   "border",
   "headingFont",
   "bodyFont",
+  "labelFont",
   "radius",
   "buttonStyle",
   // Legacy v2 keys allowed during migration

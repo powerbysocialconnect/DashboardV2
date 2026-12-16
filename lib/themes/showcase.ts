@@ -38,6 +38,8 @@ export interface ThemeShowcase {
   socialLinks?: Record<string, string>;
   /** A demo menu (with submenus); default: the fixture's flat one. */
   headerPages?: NavPage[];
+  /** Show this demo on the plain theme preview too, not only with ?showcase=1. */
+  byDefault?: boolean;
 }
 
 function slugify(value: string): string {

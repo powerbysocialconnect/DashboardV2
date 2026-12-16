@@ -43,6 +43,7 @@ const all = "/collections/all";
 
 /** Demo data for `?showcase=1`: the sample menu and six products. */
 export const showcase: ThemeShowcase = {
+  byDefault: true,
   storeName: "REPVALE",
   products: items.map((item) => ({
     name: item.name,

@@ -108,11 +108,13 @@ export default async function ThemePreviewPage({
   } = sanitizePreviewParams(access, sp);
 
   // ?showcase=1 renders the theme with its own demo brand and photos (picker screenshots).
+  // A theme whose demo is `byDefault` shows it on the plain preview too (?showcase=0 turns it off).
   let showcase: ThemeShowcase | null = null;
-  if (sp.showcase === "1" && !storeSubdomain) {
+  if (sp.showcase !== "0" && !storeSubdomain) {
     try {
-      showcase = ((await import(`@/themes/${themeDef.code}/showcase`)) as { showcase: ThemeShowcase })
+      const demo = ((await import(`@/themes/${themeDef.code}/showcase`)) as { showcase: ThemeShowcase })
         .showcase;
+      if (sp.showcase === "1" || demo.byDefault) showcase = demo;
     } catch {
       showcase = null;
     }

@@ -65,6 +65,14 @@ const text = (key: string, label: string, defaultValue: string): ThemeFieldDefin
 const area = (key: string, label: string, defaultValue: string): ThemeFieldDefinition => ({ key, label, type: "textarea", defaultValue });
 const link = (key: string, label: string, defaultValue: string): ThemeFieldDefinition => ({ key, label, type: "url", defaultValue });
 const image = (key: string, label: string): ThemeFieldDefinition => ({ key, label, type: "image", defaultValue: "" });
+const alt = (): ThemeFieldDefinition => text("imageAlt", "Photo description (for screen readers)", "");
+/** Sample words: a live website shows `live` (nothing by default) until the owner changes them. */
+const demo = (field: ThemeFieldDefinition, live = ""): ThemeFieldDefinition => ({
+  ...field,
+  isDemo: true,
+  isSample: true,
+  ...(live ? { liveValue: live } : {}),
+});
 const list = (
   key: string,
   label: string,
@@ -87,8 +95,9 @@ function section(
 export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
   const { content, tokens } = options;
 
-  const header = createHeaderSection({
+  const headerBase = createHeaderSection({
     defaultLogoText: content.logoText,
+    supportsToggle: true,
     extraFields: [
       text("ctaLabel", "Header button label", "Shop all"),
       link("ctaLink", "Header button link", "/collections/all"),
@@ -96,12 +105,13 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       text("closeLabel", "Close menu word", "Close"),
       text("searchLabel", "Search word", "Search"),
       text("bagLabel", "Bag word", "Bag"),
-      list(
+      demo(list(
         "menuPanels",
         "Dropdown pictures",
         [
           text("menu", "Menu link it belongs to (exact name)", ""),
           image("image", "Picture"),
+          alt(),
           text("heading", "Heading", ""),
           text("text", "Short text", ""),
           text("linkLabel", "Link label", ""),
@@ -110,26 +120,34 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
         content.menuPanels,
         8,
         "A picture and words shown inside a dropdown. Change the links and submenus in Dashboard > Menus."
-      ),
+      )),
     ],
   });
+  const header = { ...headerBase, fields: headerBase.fields.map((f) => (f.key === "logoText" ? demo(f) : f)) };
+
+  const announcementBase = createAnnouncementBarSection({ defaultText: content.announcement });
+  const announcement = {
+    ...announcementBase,
+    fields: announcementBase.fields.map((f) => (f.key === "text" ? demo(f) : f)),
+  };
 
   const hero = section("split_hero", "Split-photo hero", "Two or three photos side by side, each with its own words and button", [
-    list(
+    demo(list(
       "panels",
       "Photo panels",
       [
         image("image", "Photo"),
         image("mobileImage", "Phone photo (optional)"),
-        text("eyebrow", "Small label", ""),
-        text("heading", "Heading", ""),
-        text("text", "Short text", ""),
-        { key: "buttonLabel", label: "Button label", type: "text", buttonColour: true, defaultValue: "" },
+        alt(),
+        demo(text("eyebrow", "Small label", "")),
+        demo(text("heading", "Heading", "")),
+        demo(text("text", "Short text", "")),
+        demo({ key: "buttonLabel", label: "Button label", type: "text", buttonColour: true, defaultValue: "" }, "Shop all"),
         link("buttonLink", "Button link", ""),
       ],
       content.heroPanels,
       3
-    ),
+    )),
     {
       key: "height",
       label: "Height",
@@ -143,7 +161,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
   ]);
 
   const slider = section("product_slider", "Product slider", "A sideways row of products", [
-    text("eyebrow", "Small label", content.slider.eyebrow),
+    demo(text("eyebrow", "Small label", content.slider.eyebrow)),
     text("heading", "Heading", content.slider.heading),
     text("linkLabel", "Link label", content.slider.linkLabel),
     link("link", "Link", "/collections/all"),
@@ -171,11 +189,12 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
         { label: "4", value: "4" },
       ],
     },
-    list(
+    demo(list(
       "tiles",
       "Tiles",
       [
         image("image", "Photo"),
+        alt(),
         text("title", "Title", ""),
         text("text", "Short text", ""),
         { key: "buttonLabel", label: "Link label", type: "text", defaultValue: "" },
@@ -183,7 +202,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       ],
       content.collections.tiles,
       12
-    ),
+    )),
   ]);
 
   const newsletter = withFieldDefaults(
@@ -207,6 +226,27 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       text("addToCartLabel", "Add to bag button", "Add to bag"),
       text("sizeGuideLabel", "Size guide link", "Size guide"),
       text("closeLabel", "Close word", "Close"),
+      text("soldOutLabel", "Sold out word", "Sold out"),
+      text("unavailableLabel", "Option not made word", "Unavailable"),
+      text("buyNowLabel", "Buy now button", "Buy it now"),
+      text("addingLabel", "While adding to the bag", "Adding..."),
+      text("quantityLabel", "Quantity word", "Quantity"),
+      text("skuLabel", "Product code label", "SKU:"),
+      text("lowStockText", "Low stock line ({count} is the number)", "Only {count} left"),
+      text("lowStockOptionText", "Low stock line with an option ({variant} is its name)", "Only {count} left in {variant}"),
+      text("categoriesLabel", "Categories label", "Categories:"),
+      text("newBadgeLabel", "New badge", "New"),
+      text("imageAlt", "Product photo description ({product} is the name, {number} the photo)", "{product}"),
+      text("relatedHeading", "Related products heading", "You may also like"),
+      text("relatedLinkLabel", "Related products link (empty hides it)", "Explore all"),
+      list(
+        "deliveryLines",
+        "Delivery and returns lines",
+        [text("text", "Line", "")],
+        [],
+        6,
+        "Short lines under the buy button, such as how long delivery takes. Nothing shows until you add one."
+      ),
     ],
     { ...productOnly, supportsToggle: false, reorderable: false }
   );
@@ -218,15 +258,15 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
     [
       text("title", "Size guide title", "Size guide"),
       text("columns", "Column names, separated by commas", content.sizeGuide.columns),
-      list(
+      demo(list(
         "rows",
         "Sizes",
         [text("size", "Size", ""), text("values", "Measurements, separated by commas", "")],
         content.sizeGuide.rows,
         30
-      ),
+      )),
       text("fitHeading", "Fit notes heading", content.sizeGuide.fitHeading),
-      area("fitNotes", "Fit notes", content.sizeGuide.fitNotes),
+      demo(area("fitNotes", "Fit notes", content.sizeGuide.fitNotes)),
     ],
     productOnly
   );
@@ -237,7 +277,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
     "A table such as size, finish and coverage",
     [
       text("heading", "Heading", content.specs.heading),
-      list(
+      demo(list(
         "rows",
         "Specs",
         [
@@ -247,7 +287,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
         ],
         content.specs.rows,
         40
-      ),
+      )),
     ],
     productOnly
   );
@@ -275,6 +315,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
   );
 
   const footer = createFooterSection({
+    supportsToggle: true,
     extraFields: [
       text("linksHeading", "Links heading", "Help"),
       text("followHeading", "Social links heading", "Follow"),
@@ -320,7 +361,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       },
     ] as ThemeDefinition["editableTokens"],
     editableSections: [
-      createAnnouncementBarSection({ defaultText: content.announcement }),
+      announcement,
       header,
       hero,
       slider,

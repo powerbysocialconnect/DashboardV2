@@ -8,7 +8,7 @@ import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtil
 import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/products/handle";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
-import { editable, kitHref, list, str, useOwnFacts, type KitSection } from "./shared";
+import { editable, kitHref, list, str, type KitSection } from "./shared";
 
 function SectionHead({ s, children }: { s: KitSection; children?: React.ReactNode }) {
   const { isPreview } = useStorefront();
@@ -48,7 +48,7 @@ export function SplitHero({ s }: { s: KitSection }) {
             {str(panel.image) ? (
               <picture>
                 {str(panel.mobileImage) ? <source media="(max-width: 767px)" srcSet={str(panel.mobileImage)} /> : null}
-                <img src={str(panel.image)} alt="" />
+                <img src={str(panel.image)} alt={str(panel.imageAlt)} />
               </picture>
             ) : null}
             {hasWords ? (
@@ -143,7 +143,7 @@ export function CollectionGrid({ s }: { s: KitSection }) {
           const href = kitHref(tile.link, getStoreLink);
           const body = (
             <>
-              <span className="kit-tile-photo">{str(tile.image) ? <img src={str(tile.image)} alt="" loading="lazy" /> : null}</span>
+              <span className="kit-tile-photo">{str(tile.image) ? <img src={str(tile.image)} alt={str(tile.imageAlt)} loading="lazy" /> : null}</span>
               {str(tile.title) ? <span className="kit-tile-title pc-heading">{str(tile.title)}</span> : null}
               {str(tile.text) ? <span className="kit-muted">{str(tile.text)}</span> : null}
               {href && str(tile.buttonLabel) ? <span className="kit-text-link">{str(tile.buttonLabel)}</span> : null}
@@ -190,10 +190,8 @@ export function specRowsFor(rows: KitSection[], product: any): KitSection[] {
 /** Fit notes and specs under the buy area on the product page. */
 export function ProductNotes({ product, sizeGuide, specs }: { product: any; sizeGuide: KitSection; specs: KitSection }) {
   const { isPreview } = useStorefront();
-  const ownNotes = useOwnFacts("size_guide", "fitNotes", sizeGuide.fitNotes);
-  const ownSpecs = useOwnFacts("product_specs", "rows", specs.rows);
-  const notes = sizeGuide.enabled !== false && ownNotes ? str(sizeGuide.fitNotes).trim() : "";
-  const rows = specs.enabled !== false && ownSpecs ? specRowsFor(list(specs.rows), product) : [];
+  const notes = sizeGuide.enabled !== false ? str(sizeGuide.fitNotes).trim() : "";
+  const rows = specs.enabled !== false ? specRowsFor(list(specs.rows), product) : [];
   if (!notes && rows.length === 0) return null;
   return (
     <div className="kit-notes">

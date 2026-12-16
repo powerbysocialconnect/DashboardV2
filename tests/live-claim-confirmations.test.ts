@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAllThemes, getThemeByCode } from "../lib/themes/registry";
+import { getThemeByCode, THEME_REGISTRY } from "../lib/themes/registry";
 import {
   buildDefaultThemeConfig,
   mergeThemeConfigWithDefaults,
@@ -25,6 +25,9 @@ import {
 } from "../lib/themes/useEditorHistory";
 import type { ThemeDefinition } from "../lib/themes/types";
 
+/** Every theme, preview-only drafts included: they must be honest before they go live. */
+const everyTheme = (): ThemeDefinition[] => Array.from(new Set(Object.values(THEME_REGISTRY)));
+
 const ALL_CODES = [
   "beauty-klub",
   "core",
@@ -34,6 +37,7 @@ const ALL_CODES = [
   "northform",
   "rosethimble",
   "sableacre",
+  "shop-base",
   "velune",
 ];
 
@@ -134,8 +138,8 @@ test("Claim fields are recognised by section/field and by claim wording", () => 
 });
 
 test("All 9 themes: a claim field can never go live through a saved confirmation", () => {
-  const themes = getAllThemes().filter((t) => ALL_CODES.includes(t.code));
-  assert.equal(themes.length, 9);
+  const themes = everyTheme().filter((t) => ALL_CODES.includes(t.code));
+  assert.equal(themes.length, 10);
   let totalClaims = 0;
 
   for (const theme of themes) {
@@ -211,10 +215,10 @@ test("All 9 themes: a claim field can never go live through a saved confirmation
 });
 
 test("All 9 themes: normal headings and buttons can still be kept with a confirmation", () => {
-  const themes = getAllThemes().filter((t) => ALL_CODES.includes(t.code));
+  const themes = everyTheme().filter((t) => ALL_CODES.includes(t.code));
   for (const theme of themes) {
     const normal = sampleFieldsOf(theme).filter((f) => !f.claim && typeof f.value === "string");
-    if (theme.code === "core" || theme.code === "northform") {
+    if (theme.code === "core" || theme.code === "northform" || theme.code === "shop-base") {
       // Defaults already neutral: nothing for the owner to confirm.
       assert.equal(normal.length, 0, `${theme.code} defaults are already neutral`);
       continue;

@@ -61,6 +61,9 @@ export default function ProductDetailView({
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
   const extras = useProductPageExtras();
+  const words = extras?.words;
+  const altFor = (name: string, number: number, fallback: string) =>
+    words?.imageAlt ? words.imageAlt.replace("{product}", name).replace("{number}", String(number)) : fallback;
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || ctx?.currency || "GBP";
 
@@ -351,7 +354,7 @@ export default function ProductDetailView({
             >
               <img
                 src={imgUrl}
-                alt={`${product.name} ${idx + 1}`}
+                alt={altFor(product.name, idx + 1, `${product.name} ${idx + 1}`)}
                 className="w-full h-full object-cover"
               />
             </button>
@@ -366,7 +369,7 @@ export default function ProductDetailView({
       {activeImage ? (
         <img
           src={activeImage}
-          alt={product.name}
+          alt={altFor(product.name, Math.max(0, galleryImages.indexOf(activeImage)) + 1, product.name)}
           onClick={() => {
             if (pageConfig.enableZoom) setIsZoomed((z) => !z);
           }}
@@ -385,7 +388,7 @@ export default function ProductDetailView({
               pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
             }`}
           >
-            {isUnavailable ? "Unavailable" : "Sold Out"}
+            {isUnavailable ? words?.unavailable || "Unavailable" : words?.soldOut || "Sold Out"}
           </span>
         </div>
       ) : badgeType === "sale" && hasDiscount ? (
@@ -405,7 +408,7 @@ export default function ProductDetailView({
               pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
             }`}
           >
-            New
+            {words?.newBadge || "New"}
           </span>
         </div>
       ) : null}
@@ -436,7 +439,7 @@ export default function ProductDetailView({
               {imgUrl ? (
                 <img
                   src={imgUrl}
-                  alt={`${product.name} ${idx + 1}`}
+                  alt={altFor(product.name, idx + 1, `${product.name} ${idx + 1}`)}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -521,7 +524,7 @@ export default function ProductDetailView({
             </div>
             {currentSKU && (
               <p className="text-[10px] text-[var(--pc-muted)] tracking-widest uppercase">
-                SKU: {currentSKU}
+                {words?.sku || "SKU:"} {currentSKU}
               </p>
             )}
           </div>
@@ -611,7 +614,7 @@ export default function ProductDetailView({
                                 disabled={!isAvailable}
                               >
                                 {val.value}
-                                {isAvailable && !inStock ? " (Sold out)" : ""}
+                                {isAvailable && !inStock ? ` (${words?.soldOut || "Sold out"})` : ""}
                               </option>
                             );
                           })}
@@ -663,7 +666,7 @@ export default function ProductDetailView({
                                 key={val.id}
                                 type="button"
                                 disabled={!isAvailable}
-                                title={!isAvailable ? "Unavailable" : !inStock ? "Sold out" : undefined}
+                                title={!isAvailable ? words?.unavailable || "Unavailable" : !inStock ? words?.soldOut || "Sold out" : undefined}
                                 onClick={() =>
                                   setSelectedOptions((prev) => ({ ...prev, [key]: valLower }))
                                 }
@@ -682,7 +685,7 @@ export default function ProductDetailView({
                                   !inStock &&
                                   pageConfig.soldOutStyle === "strike-label" && (
                                     <span className="text-[9px] uppercase tracking-wider opacity-80 leading-tight mt-0.5">
-                                      Sold out
+                                      {words?.soldOut || "Sold out"}
                                     </span>
                                   )}
                               </button>
@@ -869,7 +872,7 @@ export default function ProductDetailView({
             {categoriesLabel && (
               <div className="pt-4 border-t border-[var(--pc-border)]">
                 <p className="text-[12px] text-[var(--pc-muted)]">
-                  Categories:{" "}
+                  {words?.categories || "Categories:"}{" "}
                   <span className="text-[var(--pc-text)] font-medium">{categoriesLabel}</span>
                 </p>
               </div>
@@ -915,7 +918,7 @@ export default function ProductDetailView({
                     {relImg ? (
                       <img
                         src={relImg}
-                        alt={rel.name}
+                        alt={altFor(rel.name, 1, rel.name)}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (

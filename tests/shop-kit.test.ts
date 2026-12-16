@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { THEME_REGISTRY, getAllThemes, getThemeCodes } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
 import { shopBaseTheme } from "@/themes/shop-base/definition";
+import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
+import { buildFontshareUrl, buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
 
 const section = (id: string) => {
   const found = shopBaseTheme.editableSections.find((s) => s.id === id);
@@ -54,4 +56,65 @@ test("a fresh website starts with sample content and a mono label font", () => {
   assert.ok((sections.split_hero.panels as unknown[]).length >= 2);
   assert.ok(shopBaseTheme.editableTokens!.some((t) => t.key === "labelFont"));
   assert.doesNotMatch(JSON.stringify(sections), /\bstore\b/i, "websites are never called a store");
+});
+
+const freshSections = () => {
+  const { sections } = buildDefaultThemeConfig(shopBaseTheme);
+  return Object.entries(sections).map(([id, data]) => ({ ...(data as Record<string, unknown>), id, type: id }));
+};
+const filtered = (sections: any[], isPreview = false) =>
+  applyLiveHonestWords({ themeCode: "shop-base", sections, settings: {}, isPreview }).sections;
+
+test("sample words show in previews and never on a live website", () => {
+  const sections = freshSections();
+  assert.match(JSON.stringify(filtered(sections, true)), /New arrivals are in/);
+  const live = JSON.stringify(filtered(sections));
+  for (const word of ["New arrivals are in", "Made to be used", "If you are between sizes", "Add the measurements"]) {
+    assert.ok(!live.includes(word), word);
+  }
+});
+
+test("words the owner typed stay on the live website", () => {
+  const sections = freshSections().map((s: any) =>
+    s.id === "announcement_bar" ? { ...s, text: "Closed on Monday" } : s
+  );
+  assert.match(JSON.stringify(filtered(sections)), /Closed on Monday/);
+});
+
+test("product page words and delivery lines are editable", () => {
+  const keys = section("product_page").fields.map((f) => f.key);
+  for (const key of [
+    "soldOutLabel",
+    "unavailableLabel",
+    "buyNowLabel",
+    "quantityLabel",
+    "skuLabel",
+    "lowStockText",
+    "lowStockOptionText",
+    "relatedHeading",
+    "relatedLinkLabel",
+    "deliveryLines",
+    "imageAlt",
+  ]) {
+    assert.ok(keys.includes(key), key);
+  }
+});
+
+test("photos have editable descriptions, and the header and footer can be hidden", () => {
+  for (const [id, key] of [
+    ["header", "menuPanels"],
+    ["split_hero", "panels"],
+    ["collection_grid", "tiles"],
+  ]) {
+    const field = section(id).fields.find((f) => f.key === key);
+    assert.ok(field?.itemFields?.some((f) => f.key === "imageAlt"), `${id}.${key}`);
+  }
+  assert.equal(section("header").supportsToggle, true);
+  assert.equal(section("footer").supportsToggle, true);
+});
+
+test("a Fontshare label font is never asked from Google", () => {
+  const google = buildGoogleFontsUrl("Inter", "DM Sans", "General Sans") ?? "";
+  assert.ok(!google.includes("General"), google);
+  assert.match(buildFontshareUrl("Inter", "DM Sans", "General Sans") ?? "", /general-sans/);
 });

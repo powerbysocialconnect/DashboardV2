@@ -260,12 +260,14 @@ function normalizeFontFamily(font: string): string {
   return font.replace(/["']/g, "").split(",")[0].trim();
 }
 
-export function buildGoogleFontsUrl(headingFont: string, bodyFont: string): string | null {
+const FONTSHARE_FONTS = new Set(["general sans", "cabinet grotesk"]);
+
+export function buildGoogleFontsUrl(headingFont: string, bodyFont: string, labelFont?: string): string | null {
   const families = Array.from(
     new Set(
-      [headingFont, bodyFont]
+      [headingFont, bodyFont, labelFont ?? ""]
         .map(normalizeFontFamily)
-        .filter((f) => f.length > 0 && !SYSTEM_FONTS.has(f.toLowerCase()))
+        .filter((f) => f.length > 0 && !SYSTEM_FONTS.has(f.toLowerCase()) && !FONTSHARE_FONTS.has(f.toLowerCase()))
     )
   );
   if (families.length === 0) return null;
@@ -273,4 +275,19 @@ export function buildGoogleFontsUrl(headingFont: string, bodyFont: string): stri
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`)
     .join("&");
   return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}
+
+export function buildFontshareUrl(headingFont: string, bodyFont: string, labelFont?: string): string | null {
+  const families = Array.from(
+    new Set(
+      [headingFont, bodyFont, labelFont ?? ""]
+        .map(normalizeFontFamily)
+        .filter((f) => FONTSHARE_FONTS.has(f.toLowerCase()))
+    )
+  );
+  if (families.length === 0) return null;
+  const query = families
+    .map((f) => `f[]=${encodeURIComponent(f.toLowerCase().replace(/\s+/g, "-"))}@400,500,600,700`)
+    .join("&");
+  return `https://api.fontshare.com/v2/css?${query}&display=swap`;
 }

@@ -88,23 +88,37 @@ export default function ShopKitLayout({ theme, ...props }: ThemeLayoutProps & { 
     ) as Partial<UIStrings>;
   }, [sections]);
 
+  const deliveryLines = list(buyWords.deliveryLines)
+    .map((row) => ({ label: str(row.text).trim() }))
+    .filter((row) => row.label);
+
   // The shared drawer and product page read their words from the settings.
   const settings = useMemo(() => {
     const base = (props.settings ?? {}) as Record<string, any>;
     return {
       ...base,
       ...(str(cartWords.title) ? { cartDrawer: { ...(base.cartDrawer ?? base.cart), title: str(cartWords.title) } } : {}),
-      ...(str(buyWords.addToCartLabel)
-        ? { productPage: { ...base.productPage, addToCartLabel: str(buyWords.addToCartLabel) } }
-        : {}),
+      productPage: {
+        ...base.productPage,
+        ...(str(buyWords.addToCartLabel) ? { addToCartLabel: str(buyWords.addToCartLabel) } : {}),
+        ...(str(buyWords.relatedHeading) ? { relatedHeading: str(buyWords.relatedHeading) } : {}),
+        // Emptied by the owner = no link.
+        ...(typeof buyWords.relatedLinkLabel === "string" ? { relatedCtaLabel: buyWords.relatedLinkLabel } : {}),
+        ...(deliveryLines.length > 0 ? { trustRowEnabled: true, trustRowItems: deliveryLines } : {}),
+      },
     };
-  }, [props.settings, cartWords.title, buyWords.addToCartLabel]);
+  }, [
+    props.settings,
+    cartWords.title,
+    buyWords.addToCartLabel,
+    buyWords.relatedHeading,
+    buyWords.relatedLinkLabel,
+    JSON.stringify(deliveryLines),
+  ]);
 
-  // Sample sizes never show on a live website (see useOwnFacts).
-  const sampleRows = theme.editableSections.find((s) => s.id === "size_guide")?.fields.find((f) => f.key === "rows")?.defaultValue;
+  // Sample sizes are already gone on a live website (applyLiveHonestWords).
   const sizeRows = list(sizeGuide.rows);
-  const showSizes =
-    sizeGuide.enabled !== false && sizeRows.length > 0 && (isPreview || JSON.stringify(sizeGuide.rows) !== JSON.stringify(sampleRows));
+  const showSizes = sizeGuide.enabled !== false && sizeRows.length > 0;
   const extras: ProductPageExtras = {
     homeLabel: str(buyWords.homeLabel),
     shopLabel: str(buyWords.shopLabel),
@@ -114,6 +128,19 @@ export default function ShopKitLayout({ theme, ...props }: ThemeLayoutProps & { 
     sizeGuide: showSizes
       ? { columns: csv(sizeGuide.columns), rows: sizeRows.map((row) => [str(row.size), ...csv(row.values)]) }
       : null,
+    words: {
+      soldOut: str(buyWords.soldOutLabel),
+      unavailable: str(buyWords.unavailableLabel),
+      buyNow: str(buyWords.buyNowLabel),
+      adding: str(buyWords.addingLabel),
+      quantity: str(buyWords.quantityLabel),
+      sku: str(buyWords.skuLabel),
+      lowStock: str(buyWords.lowStockText),
+      lowStockOption: str(buyWords.lowStockOptionText),
+      categories: str(buyWords.categoriesLabel),
+      newBadge: str(buyWords.newBadgeLabel),
+      imageAlt: str(buyWords.imageAlt),
+    },
     belowBuy: (product) => <ProductNotes product={product} sizeGuide={sizeGuide} specs={specs} />,
   };
 

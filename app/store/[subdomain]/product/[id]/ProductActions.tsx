@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
 import { cartLineId } from "@/lib/commerce/cartLine";
+import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
 import { startCheckout } from "@/lib/commerce/startCheckout";
 import { toCheckoutItem } from "@/lib/commerce/cartLine";
 import { deliveryChoiceNeeded } from "@/lib/shipping/deliveryChoice";
@@ -53,6 +54,7 @@ export default function ProductActions({
   const router = useRouter();
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
+  const words = useProductPageExtras()?.words;
   const { items, addItem, subtotal, total, discount, discountApplies, orderNote } = useCart();
   const [buyNowLine, setBuyNowLine] = useState<string | null>(null);
   const { openCart } = useUI();
@@ -225,6 +227,8 @@ export default function ProductActions({
 
   const lowStockText = (() => {
     if (!showLowStock) return "";
+    const own = selectedLabel ? words?.lowStockOption : words?.lowStock;
+    if (own) return own.replace("{count}", String(currentStock)).replace("{variant}", selectedLabel);
     if (lowStockTemplate.includes("{variant}")) {
       return lowStockTemplate
         .replace("{count}", String(currentStock))
@@ -239,11 +243,11 @@ export default function ProductActions({
 
   const baseLabel = addToCartLabel.trim() || "Add to Cart";
   const buttonLabel = isAdding
-    ? "Adding..."
+    ? words?.adding || "Adding..."
     : isUnavailable
-      ? "Unavailable"
+      ? words?.unavailable || "Unavailable"
       : isSoldOut
-        ? "Sold Out"
+        ? words?.soldOut || "Sold Out"
         : showPriceInButton
           ? `${baseLabel} · ${formatPrice(unitPrice * effectiveQty, currency)}`
           : baseLabel;
@@ -265,7 +269,7 @@ export default function ProductActions({
           <div className="flex items-center justify-between">
             {showQuantity ? (
               <span className="text-[13px] font-bold uppercase tracking-wider text-[var(--pc-text)]">
-                Quantity
+                {words?.quantity || "Quantity"}
               </span>
             ) : (
               <span />
@@ -313,7 +317,7 @@ export default function ProductActions({
             disabled={isDisabled || Boolean(ctx?.isPreview)}
             className="pc-action-btn h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
           >
-            {isSoldOut ? "Sold Out" : "Buy it now"}
+            {isSoldOut ? words?.soldOut || "Sold Out" : words?.buyNow || "Buy it now"}
           </button>
           <button
             type="button"
@@ -321,7 +325,7 @@ export default function ProductActions({
             disabled={isDisabled}
             className="pc-action-btn h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
           >
-            {isAdding ? "Adding..." : baseLabel}
+            {isAdding ? words?.adding || "Adding..." : baseLabel}
           </button>
         </div>
       ) : (
@@ -342,7 +346,7 @@ export default function ProductActions({
             disabled={Boolean(ctx?.isPreview)}
             className="w-full h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
           >
-            {ctx?.isPreview ? "Preview only" : "Buy it now"}
+            {ctx?.isPreview ? "Preview only" : words?.buyNow || "Buy it now"}
           </button>
         )}
       </div>

@@ -28,6 +28,7 @@ import {
 } from "./sampleClaims";
 
 import { PORTFOLIO_LIVE_RULES } from "@/themes/groundwork/liveRules";
+import { applyDemoFields, auditDemoFields, holdsDemoWords, usesDemoFields } from "./demoFields";
 
 export * from "./sampleClaims";
 
@@ -979,6 +980,10 @@ function computeSampleHint(
 ): string | null {
   const code = normalizeThemeCode(themeCode);
 
+  if (holdsDemoWords(getThemeByCode(code), sectionType, sectionId, fieldKey, currentValue)) {
+    return "Sample words. Your live store does not show these until you change them.";
+  }
+
   // Repeater list hints
   if (Array.isArray(currentValue)) {
     if (currentValue.length === 0) return null;
@@ -1077,7 +1082,10 @@ function sanitizeSectionForLive(
   const sectionType = String(section.type ?? "");
   const sectionId = String(section.id ?? sectionType);
 
-  let next: Record<string, any> = { ...section };
+  // 0. Words the theme's own schema marks as demo (isDemo).
+  let next: Record<string, any> = {
+    ...applyDemoFields(getThemeByCode(code), section, (key, value) => isConfirmationHonoured(sectionType, section, key, value)),
+  };
 
   // 1. Sanitize scalar string fields field-by-field (passing original section as context for paired checks)
   for (const fieldKey of STRING_FIELDS_TO_SANITIZE) {
@@ -1502,7 +1510,11 @@ export function auditThemeDefaultsCoverage(
       }
     }
 
-    // 3. Editable sections
+    // 3. Editable sections (themes that mark demo words are checked field by field)
+    if (usesDemoFields(theme)) {
+      findings.push(...auditDemoFields(theme, SAFE_NEUTRAL_DEFAULTS).map((f) => ({ themeCode: theme.code, ...f })));
+      continue;
+    }
     for (const section of theme.editableSections) {
       for (const field of section.fields) {
         if (field.type === "text" || field.type === "textarea" || field.type === "richtext") {

@@ -8,7 +8,26 @@
 import { createContext, useContext } from "react";
 import type { TableValue } from "@/lib/custom-storefront/types";
 
+/** Words the shared product page otherwise writes itself; empty = its own word. */
+export interface ProductPageWords {
+  soldOut?: string;
+  unavailable?: string;
+  buyNow?: string;
+  adding?: string;
+  quantity?: string;
+  sku?: string;
+  /** "{count}" is the number left. */
+  lowStock?: string;
+  /** Used when an option is picked; "{count}" and "{variant}". */
+  lowStockOption?: string;
+  categories?: string;
+  newBadge?: string;
+  /** Photo description; "{product}" and "{number}". */
+  imageAlt?: string;
+}
+
 export interface ProductPageExtras {
+  words?: ProductPageWords;
   homeLabel?: string;
   shopLabel?: string;
   sizeGuideLabel?: string;

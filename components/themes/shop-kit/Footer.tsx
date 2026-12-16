@@ -15,8 +15,12 @@ export default function ShopKitFooter() {
   const email = str(s.email).trim();
   const phone = str(s.phone).trim();
   const address = str(s.address).trim();
-  const minimal = s.style === "minimal";
+  const hidden = s.enabled === false;
+  const minimal = hidden || s.style === "minimal";
   const copyright = str(s.copyrightText) || (name ? `© ${name}` : "");
+
+  // A hidden footer still carries the platform line where the plan requires it.
+  if (hidden && showPlatformBadge === false) return null;
 
   return (
     <footer className="kit-footer">
@@ -78,7 +82,7 @@ export default function ShopKitFooter() {
         </div>
       ) : null}
       <div className="kit-wrap kit-footer-line">
-        <span {...editable(isPreview, "copyrightText")}>{copyright}</span>
+        {hidden ? <span /> : <span {...editable(isPreview, "copyrightText")}>{copyright}</span>}
         {showPlatformBadge !== false ? (
           <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
             Built with PixeoCommerce

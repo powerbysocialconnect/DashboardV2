@@ -81,6 +81,10 @@ export interface ThemeFieldDefinition {
   pages?: EditorPageType[];
   /** Marks default sample content so UI can show "Sample: replace with your own" */
   isSample?: boolean;
+  /** Demo words: a live website never shows the untouched default (see ./demoFields). */
+  isDemo?: boolean;
+  /** What a live website shows instead of an isDemo default; nothing when absent. */
+  liveValue?: string;
   /** Optional one-click replacement action for sample content */
   sampleAction?: "use_my_products" | "use_my_categories";
 

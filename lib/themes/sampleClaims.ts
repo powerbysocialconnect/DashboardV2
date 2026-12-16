@@ -39,7 +39,13 @@ export const CLAIM_FIELDS_BY_SECTION_TYPE: Readonly<Record<string, ReadonlySet<s
   bk_cart_drawer: new Set(["promoReward", "promoTemplate", "promoDoneText", "deliveryNote", "note"]),
   bk_hero_wordmark: new Set(["text"]),
   bk_wordmark_divider: new Set(["text"]),
-  header: new Set(["logoText", "wordmarkText", "monogramFirst", "monogramSecond", "tagline"]),
+  header: new Set(["logoText", "wordmarkText", "monogramFirst", "monogramSecond", "tagline", "menuPanels"]),
+  // Shop kit: sample offers, collections and measurements.
+  split_hero: new Set(["panels"]),
+  product_slider: new Set(["eyebrow"]),
+  collection_grid: new Set(["tiles"]),
+  size_guide: new Set(["rows", "fitNotes"]),
+  product_specs: new Set(["rows"]),
   footer: new Set(["brandName", "copyrightText", "wordmarkText", "appText", "cityOptions"]),
   // Body copy that names a specific sample product ("Start with the Field Day Jacket.")
   promotional_banner: new Set(["description"]),

@@ -37,8 +37,31 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Escape and a tap elsewhere close the dropdown wherever the focus is (a hover moves none).
+  const nav = useRef<HTMLElement>(null);
+  const openIndex = open?.index ?? null;
+  useEffect(() => {
+    if (openIndex === null) return;
+    const item = () => nav.current?.querySelector<HTMLElement>(`li[data-index="${openIndex}"]`);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const li = item();
+      if (li?.contains(document.activeElement)) li.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
+      close();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!item()?.contains(e.target as Node)) close();
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [openIndex]);
+
   return (
-    <nav className="kit-nav" aria-label="Main">
+    <nav ref={nav} className="kit-nav" aria-label="Main">
       <ul>
         {pages.map((page, index) => {
           const subs = childrenOf(page);
@@ -57,6 +80,7 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
             <li
               key={`${page.title}-${index}`}
               data-open={isOpen || undefined}
+              data-index={index}
               onPointerEnter={(e) => {
                 if (e.pointerType !== "mouse") return;
                 window.clearTimeout(timer.current);
@@ -68,12 +92,6 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
               }}
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Escape" || !isOpen) return;
-                e.stopPropagation();
-                close();
-                e.currentTarget.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
               }}
             >
               <MenuLink page={page} className="kit-nav-link" onClick={close} />
@@ -109,7 +127,7 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
                   </ul>
                   {panel && (str(panel.image) || str(panel.heading) || str(panel.text)) ? (
                     <div className="kit-panel-feature">
-                      {str(panel.image) ? <img src={str(panel.image)} alt="" loading="lazy" /> : null}
+                      {str(panel.image) ? <img src={str(panel.image)} alt={str(panel.imageAlt)} loading="lazy" /> : null}
                       <div>
                         {str(panel.heading) ? <p className="kit-panel-heading">{str(panel.heading)}</p> : null}
                         {str(panel.text) ? <p>{str(panel.text)}</p> : null}
@@ -135,6 +153,27 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
 function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; closeLabel: string; title: string; onClose: () => void }) {
   const [expanded, setExpanded] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Escape closes, and Tab stays inside the drawer while it is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onCloseRef.current();
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")).filter(
+        (el) => el.getClientRects().length > 0
+      );
+      if (items.length === 0) return;
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : at === -1 || at === items.length - 1 ? 0 : at + 1;
+      e.preventDefault();
+      items[next].focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -154,11 +193,8 @@ function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; cl
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
     >
-      <div className="kit-drawer-panel">
+      <div className="kit-drawer-panel" ref={panelRef}>
         <div className="kit-drawer-top">
           <span className="kit-eyebrow">{title}</span>
           <button ref={closeRef} type="button" className="kit-icon-button" onClick={onClose} aria-label={closeLabel}>
@@ -229,6 +265,8 @@ export default function ShopKitHeader() {
   const bagLabel = str(h.bagLabel) || "Bag";
   const ctaHref = kitHref(h.ctaLink, getStoreLink);
   const cta = buttonColourProps(h, "ctaLabel", "main", { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" });
+
+  if (h.enabled === false) return null;
 
   return (
     <header className="kit-header" data-sticky={h.sticky !== false || undefined}>

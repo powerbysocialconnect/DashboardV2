@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAllThemes, getThemeByCode } from "../lib/themes/registry";
+import { getThemeByCode, THEME_REGISTRY } from "../lib/themes/registry";
 import {
   buildDefaultThemeConfig,
   mergeThemeConfigWithDefaults,
@@ -28,7 +28,15 @@ import {
 } from "../lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "../lib/themes/types";
 
+/** Every theme, preview-only drafts included: they must be honest before they go live. */
+const everyTheme = (): ThemeDefinition[] => Array.from(new Set(Object.values(THEME_REGISTRY)));
+
 const FORBIDDEN_LIVE_STRINGS = [
+  "New arrivals are in",
+  "Made to be used",
+  "Put a picture and a few words",
+  "If you are between sizes",
+  "Add the measurements",
   "Complimentary UK delivery on orders over £75",
   "Free UK delivery on orders over £60",
   "Free delivery on qualifying orders",
@@ -97,8 +105,8 @@ function collectEnabledText(sections: any[]): string {
 }
 
 test("Default-coverage guard: every non-empty text default across all 9 themes has an explicit honest live rule", () => {
-  const themes = getAllThemes();
-  assert.equal(themes.length, 10, "Expected all 10 themes in registry");
+  const themes = everyTheme();
+  assert.equal(themes.length, 11, "Expected all 11 themes in registry, drafts included");
 
   const findings = auditThemeDefaultsCoverage(themes);
   assert.deepEqual(
@@ -134,7 +142,7 @@ test("Default-coverage guard: every non-empty text default across all 9 themes h
 });
 
 test("All 9 themes: fresh store, baked defaults, reset-then-publish, preview unchanged, and cart/PDP configs", () => {
-  const themes = getAllThemes();
+  const themes = everyTheme();
 
   for (const theme of themes) {
     // 1. Fresh store (merged with empty stored config)
@@ -330,7 +338,7 @@ test("Retired samples from git history (e.g. 6103863) are neutralized on their o
 });
 
 test("Owner-style content is NEVER stripped across ALL 9 themes (Diuse's 6 probes)", () => {
-  for (const theme of getAllThemes()) {
+  for (const theme of everyTheme()) {
     const res = applyLiveHonestWords({
       themeCode: theme.code,
       sections: [
@@ -553,7 +561,7 @@ test("Idempotency: applying the live filter twice equals once for every theme ru
     }
   }
 
-  for (const theme of getAllThemes()) {
+  for (const theme of everyTheme()) {
     const baked = buildDefaultThemeConfig(theme);
     const sections = sectionsFromMap(baked.sections, theme);
     const once = applyLiveHonestWords({ themeCode: theme.code, sections, settings: {}, isPreview: false });

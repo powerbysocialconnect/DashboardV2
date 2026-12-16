@@ -136,3 +136,5 @@
 [data-pc-theme="motion"] [data-pc-wishlist-shop-all] { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 1.5rem; padding: 0 2rem; border-radius: var(--pc-radius); background: var(--pc-accent); color: var(--pc-accent-text); font-size: 14px; font-weight: 700; }
 [data-pc-theme="motion"] [data-pc-wishlist-shop-all]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
 [data-pc-theme="motion"][data-pc-button="pill"] [data-pc-wishlist-shop-all] { border-radius: 9999px; }
+/* Wishlist cards keep the portrait product photo, so people and products are not cropped */
+[data-pc-theme="motion"] [data-pc-section="featured_products"] [data-pc-wishlist-grid] .group a > div:first-child > :not(.absolute) { aspect-ratio: 4 / 5 !important; height: auto; min-height: 0; object-fit: cover; }

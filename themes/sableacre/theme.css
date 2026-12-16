@@ -100,3 +100,5 @@
 [data-pc-theme="sableacre"] [data-pc-wishlist-shop-all]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
 [data-pc-theme="sableacre"][data-pc-button="pill"] [data-pc-wishlist-shop-all] { border-radius: 9999px; }
 [data-pc-theme="sableacre"] [data-pc-wishlist-count] { border-radius: 0; }
+/* Wishlist cards keep the portrait product photo, so people and products are not cropped */
+[data-pc-theme="sableacre"] [data-pc-section="featured_products"] [data-pc-wishlist-grid] .group a > div:first-child > :not(.absolute) { aspect-ratio: 4 / 5 !important; height: auto; min-height: 0; object-fit: cover; }

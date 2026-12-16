@@ -30,7 +30,7 @@ function StickyPhoneCall() {
   );
 }
 
-const APPROVED_PAGES: PageKey[] = ["services"];
+const APPROVED_PAGES = ["services"] as const;
 
 function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
   const params = useParams<{ slug?: string }>();
@@ -38,7 +38,7 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
   const { isPreview, isEntry, hasPage } = usePlumber();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const asked = (isPreview ? search?.get("pf") : params?.slug) as PageKey | undefined;
+  const asked = (isPreview ? search?.get("pf") : params?.slug) as (typeof APPROVED_PAGES)[number] | undefined;
   const known = asked && APPROVED_PAGES.includes(asked) ? asked : null;
   const offered = known !== null && (!isEntry || hasPage(known));
   const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";

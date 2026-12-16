@@ -121,7 +121,12 @@ export default function RepvaleHeader() {
             className="kit-icon-button kit-menu-button rv-menu-button"
             aria-expanded={menuOpen}
             aria-label={menuLabel}
-            onClick={() => setMenuOpen(true)}
+            onClick={(event) => {
+              // The phone menu hangs from the top of the header, under whatever sits above it.
+              const header = event.currentTarget.closest("header");
+              header?.style.setProperty("--rv-menu-top", `${Math.max(0, header.getBoundingClientRect().top)}px`);
+              setMenuOpen(true);
+            }}
           >
             <Menu aria-hidden="true" />
           </button>

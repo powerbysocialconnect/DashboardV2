@@ -85,9 +85,18 @@
 }
 
 /* Phone menu: the top row repeats the header, the list fills the screen. */
+/* Phone menu: a panel under the announcement that ends after the icons, the page dimmed below. */
+[data-pc-theme="repvale"] .kit-drawer {
+  top: var(--rv-menu-top, 0px);
+  height: auto;
+}
+
 [data-pc-theme="repvale"] .kit-drawer-panel {
   width: 100%;
-  padding: 0 0 32px;
+  height: auto;
+  max-height: 100%;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--rv-rule);
 }
 
 [data-pc-theme="repvale"] .kit-drawer-top {

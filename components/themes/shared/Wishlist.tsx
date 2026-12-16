@@ -52,7 +52,7 @@ export function WishlistButton({
         wishlist.toggle(productId);
       }}
       className={cn(
-        "inline-flex items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pc-accent)]",
+        "inline-flex items-center justify-center text-[var(--pc-text)] transition-opacity [@media(hover:hover)]:hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pc-accent)]",
         variant === "overlay"
           ? "h-11 w-11 rounded-full bg-[color-mix(in_srgb,var(--pc-bg)_85%,transparent)] backdrop-blur-sm"
           : "min-h-11 gap-2 px-1 text-[14px]",
@@ -92,13 +92,16 @@ export function WishlistLink({
       data-pc-wishlist-link={display}
       aria-label={label}
       className={cn(
-        "relative inline-flex min-h-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60",
+        "relative inline-flex min-h-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity [@media(hover:hover)]:hover:opacity-60",
         display === "icon" ? "w-11" : "whitespace-nowrap text-[15px]",
         className
       )}
     >
       {display === "text" ? (
-        label
+        <span className="inline-flex items-center gap-1.5">
+          <Heart aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+          {label}
+        </span>
       ) : (
         <>
           <Heart aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />

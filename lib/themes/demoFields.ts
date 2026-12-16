@@ -20,7 +20,7 @@ export const NEUTRAL_KIT_WORDS: ReadonlySet<string> = new Set(
     "quantity", "sku:", "only {count} left", "only {count} left in {variant}", "categories:", "new",
     "you may also like", "explore all", "{product}", "size", "details", "fit notes", "your bag",
     "your bag is empty", "add something you like and it shows here.", "continue shopping", "subtotal",
-    "total", "total before delivery", "checkout", "going to payment...", "remove", "discount code",
+    "total", "total before delivery", "our story", "blog", "checkout", "going to payment...", "remove", "discount code",
     "enter a code", "apply", "help", "follow", "contact",
     "size, chest (cm), waist (cm)",
   ].map(norm)

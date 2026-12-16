@@ -320,14 +320,15 @@ const contactWords = words("contact_words", "Contact form", "Labels and messages
   text("trapLabel", "Hidden spam trap (never seen)", "Leave this field empty"),
 ]);
 
-const linkList = (key: string, label: string, rows: Array<{ label: string; link: string }>): ThemeFieldDefinition => ({
+// Sample rows go from a live website only while both the word and the link are untouched.
+// The Explore links point at real pages, so they are not sample words at all.
+const linkList = (key: string, label: string, rows: Array<{ label: string; link: string }>, demo = true): ThemeFieldDefinition => ({
   key,
   label,
   type: "repeater",
   maxItems: 8,
-  itemFields: [sample(text("label", "Link word", "")), link("link", "Link", "")],
-  isDemo: true,
-  isSample: true,
+  itemFields: [text("label", "Link word", ""), link("link", "Link", "")],
+  ...(demo ? { isDemo: true, isSample: true } : {}),
   defaultValue: rows,
 });
 
@@ -343,7 +344,7 @@ const FOOTER_FIELDS: ThemeFieldDefinition[] = [
     { label: "Our story", link: "/about" },
     { label: "Blog", link: "/blog" },
     { label: "Contact", link: "/contact" },
-  ]),
+  ], false),
   linkList("helpLinks", "Help links (empty shows your footer menu)", [
     { label: "Delivery", link: "/help" },
     { label: "Returns", link: "/help" },

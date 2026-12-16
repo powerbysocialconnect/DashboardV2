@@ -36,6 +36,8 @@ export interface CartDrawerLook {
   /** While a delivery choice is still to be made: shown instead of the total, and on the button. */
   chooseDeliveryText?: React.ReactNode;
   chooseDeliveryButton?: string;
+  /** Delivery choices sit with the bag lines, above the discount code, not in the foot. */
+  deliveryBeforeDiscount?: boolean;
 }
 
 export function CartDrawer(props: CartDrawerProps = {}) {
@@ -333,6 +335,12 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   </div>
                 )}
 
+                {look?.deliveryBeforeDiscount && !ctx?.isPreview && (
+                  <div data-pc-bag="delivery" className="pt-4 md:pt-5 border-t border-[var(--pc-border)] empty:hidden">
+                    <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} hideChooseNote={Boolean(look.chooseDeliveryButton)} />
+                  </div>
+                )}
+
                 <div data-pc-bag="discount" className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
                   {look?.discountCollapsed ? (
                     <button
@@ -442,7 +450,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           {items.length > 0 && (
             <div data-pc-bag="foot" className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:px-8 md:py-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
               {isCartOpen && <PriceCheckNotice currency={currency} />}
-              {!ctx?.isPreview && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
+              {!ctx?.isPreview && !look?.deliveryBeforeDiscount && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
               <div className="space-y-2">
                 <div data-pc-bag="subtotal" className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">

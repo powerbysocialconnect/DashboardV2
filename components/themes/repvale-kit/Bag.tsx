@@ -12,6 +12,7 @@ export default function Bag() {
     <CartDrawer
       look={{
         discountCollapsed: true,
+        deliveryBeforeDiscount: true,
         actionIcon: <ArrowRight className="rv-bag-arrow" aria-hidden />,
         footNote: str(words.secureLabel),
         chooseDeliveryText: str(words.chooseDeliveryText),

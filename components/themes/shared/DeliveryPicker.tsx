@@ -18,10 +18,13 @@ export default function DeliveryPicker({
   checkout,
   money,
   className = "",
+  hideChooseNote = false,
 }: {
   checkout: DrawerCheckout;
   money: (n: number) => string;
   className?: string;
+  /** The bag already says it on the checkout button. */
+  hideChooseNote?: boolean;
 }) {
   const uid = useId();
   const { quote, options, selected, mustChoose, country, needsPostcode, postcode, postcodeMissing } = checkout;
@@ -76,7 +79,7 @@ export default function DeliveryPicker({
             </label>
           );
         })}
-        {mustChoose ? (
+        {mustChoose && !hideChooseNote ? (
           <p className="text-[12px] font-medium text-[var(--pc-text)]" data-testid="delivery-choose">
             Choose a delivery option
           </p>

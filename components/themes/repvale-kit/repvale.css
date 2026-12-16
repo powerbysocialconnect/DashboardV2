@@ -2445,3 +2445,11 @@
   [data-pc-theme="repvale"] .rv-contact { padding-bottom: 76px; }
   [data-pc-theme="repvale"] .rv-contact-cols { grid-template-columns: minmax(0, 782px) minmax(0, 1fr); gap: 54px; margin-top: 34px; }
 }
+
+/* Delivery choices in the bag: a plain bold heading, as in the mockup. */
+[data-pc-theme="repvale"] [data-pc-bag="delivery"] legend {
+  color: var(--pc-text);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}

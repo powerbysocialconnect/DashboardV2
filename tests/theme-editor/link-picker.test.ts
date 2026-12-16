@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   builtInLinkLabel,
   flattenStructuredLinks,
+  isSafeCustomLinkInput,
   isSafeLinkUrl,
   MAX_LINK_URL_LENGTH,
   normalizeLinkValue,
@@ -16,16 +17,20 @@ import { validateThemeConfig } from "../../lib/themes/validateThemeConfig";
 import type { ThemeDefinition } from "../../lib/themes/types";
 
 describe("linkValue helpers", () => {
-  it("validates safe links (https, relative, hash, mailto, tel) and rejects http/unsafe/overlong", () => {
+  it("validates safe links, preserves saved http:// links, and rejects http:// on new custom input", () => {
     assert.equal(isSafeLinkUrl(""), true);
     assert.equal(isSafeLinkUrl("/"), true);
     assert.equal(isSafeLinkUrl("/pages/about"), true);
     assert.equal(isSafeLinkUrl("#contact"), true);
     assert.equal(isSafeLinkUrl("https://example.com/shop"), true);
+    assert.equal(isSafeLinkUrl("http://example.com"), true);
     assert.equal(isSafeLinkUrl("mailto:hi@example.com"), true);
     assert.equal(isSafeLinkUrl("tel:+44123456789"), true);
 
-    assert.equal(isSafeLinkUrl("http://example.com"), false);
+    assert.equal(isSafeCustomLinkInput("https://example.com/shop"), true);
+    assert.equal(isSafeCustomLinkInput("/pages/about"), true);
+    assert.equal(isSafeCustomLinkInput("http://example.com"), false);
+
     assert.equal(isSafeLinkUrl("//evil.com"), false);
     assert.equal(isSafeLinkUrl("/\\evil.com"), false);
     assert.equal(isSafeLinkUrl("javascript:alert(1)"), false);

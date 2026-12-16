@@ -20,13 +20,15 @@ export const LINK_TYPE_LABELS: Record<LinkTargetType, string> = {
 const SAFE_RELATIVE_URL_RE = /^\/(?![/\\])[^\s]*$/;
 const SAFE_HASH_URL_RE = /^#[a-zA-Z0-9_-][a-zA-Z0-9_.:-]*$/;
 const SAFE_HTTPS_URL_RE = /^https:\/\/[^\s]+$/i;
+const SAFE_HTTP_OR_HTTPS_URL_RE = /^https?:\/\/[^\s]+$/i;
 const SAFE_CONTACT_URL_RE = /^(mailto:[^\s]+|tel:[+\d().\-\s]+)$/i;
 
 const VALID_LINK_TYPES = new Set<string>(["page", "category", "product", "post", "custom"]);
 
 /**
- * Validates that a storefront link URL cannot execute script, use insecure http://,
- * exceed a sensible length limit, or perform protocol-relative open redirects.
+ * Validates that a storefront link URL cannot execute script, exceed a sensible length limit,
+ * or perform protocol-relative open redirects. Allows saved http:// links so existing menus,
+ * pages, and logo strips keep rendering; use isSafeCustomLinkInput for new editor input.
  * Empty string is allowed (optional link).
  */
 export function isSafeLinkUrl(raw: string): boolean {
@@ -37,15 +39,28 @@ export function isSafeLinkUrl(raw: string): boolean {
   if (SAFE_RELATIVE_URL_RE.test(trimmed)) return true;
   if (SAFE_HASH_URL_RE.test(trimmed)) return true;
   if (SAFE_CONTACT_URL_RE.test(trimmed)) return true;
-  if (SAFE_HTTPS_URL_RE.test(trimmed)) {
+  if (SAFE_HTTP_OR_HTTPS_URL_RE.test(trimmed)) {
     try {
       const parsed = new URL(trimmed);
-      return parsed.protocol === "https:" && parsed.hostname.length > 0;
+      return (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.length > 0;
     } catch {
       return false;
     }
   }
   return false;
+}
+
+/**
+ * Stricter validator for NEW custom links entered in the editor: enforces https://
+ * for external URLs (still allowing relative /, #anchor, mailto:, tel:, and empty).
+ */
+export function isSafeCustomLinkInput(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (!isSafeLinkUrl(trimmed)) return false;
+  if (/^http:\/\//i.test(trimmed)) return false;
+  if (SAFE_HTTPS_URL_RE.test(trimmed)) return true;
+  return SAFE_RELATIVE_URL_RE.test(trimmed) || SAFE_HASH_URL_RE.test(trimmed) || SAFE_CONTACT_URL_RE.test(trimmed);
 }
 
 /** True when a stored value is a structured link reference object. */

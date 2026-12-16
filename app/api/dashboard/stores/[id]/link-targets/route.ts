@@ -33,7 +33,12 @@ function matchesSearch(q: string, ...fields: Array<string | undefined | null>): 
   return fields.some((f) => typeof f === "string" && f.toLowerCase().includes(needle));
 }
 
-function builtInPages(isWebsite: boolean, hasBlog: boolean, q: string): LinkTargetOption[] {
+function builtInPages(
+  isWebsite: boolean,
+  hasBlog: boolean,
+  q: string,
+  hasCustomContactPage = false
+): LinkTargetOption[] {
   const candidates: LinkTargetOption[] = [
     {
       type: "page",
@@ -70,7 +75,7 @@ function builtInPages(isWebsite: boolean, hasBlog: boolean, q: string): LinkTarg
     {
       type: "page",
       id: "builtin:contact",
-      label: "Contact",
+      label: hasCustomContactPage ? "Contact form" : "Contact",
       href: "/contact",
       subtitle: "/contact",
       fixed: true,
@@ -196,8 +201,11 @@ export async function GET(
         };
       });
 
+    const hasCustomContactPage = customPages.some(
+      (p) => p.href.toLowerCase() === "/pages/contact" || p.label.trim().toLowerCase() === "contact"
+    );
     const pages: LinkTargetOption[] = wantPages
-      ? [...builtInPages(isWebsite, hasBlog, q), ...customPages]
+      ? [...builtInPages(isWebsite, hasBlog, q, hasCustomContactPage), ...customPages]
       : [];
 
     const categories: LinkTargetOption[] = (

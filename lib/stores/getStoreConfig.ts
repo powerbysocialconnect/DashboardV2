@@ -191,19 +191,27 @@ export async function getStoreConfig(
           sections: rawThemeSettings.sections as Record<string, Record<string, unknown>>,
         });
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
-        const resolvedSections = await resolveThemeConfigLinks(
-          adminClient,
-          store.id,
-          adminStoreMeta?.current_plan_name ?? null,
-          resolved.sections as Record<string, Record<string, unknown>>
-        );
+        const [resolvedSections, resolvedStoredSections] = await Promise.all([
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            resolved.sections as Record<string, Record<string, unknown>>
+          ),
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            sanitized.sections as Record<string, Record<string, unknown>>
+          ),
+        ]);
 
         const fallback = getFallbackCoreConfig();
         const mappedSettings = buildV2EffectiveThemeSettings({
           fallbackSettings: fallback.settings,
           resolvedTokens: resolved.tokens,
           resolvedSections,
-          storedSections: sanitized.sections as Record<string, Record<string, unknown>>,
+          storedSections: resolvedStoredSections,
           rawThemeSettings: rawThemeSettings as unknown as Record<string, unknown>,
           showPlatformBadge,
           checkoutPageActive: checkoutPageOn,

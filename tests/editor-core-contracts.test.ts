@@ -6,7 +6,10 @@ import {
   inferFieldLevel,
   inferSectionZone,
 } from "../lib/themes/fieldFiltering";
-import { isSafeLinkUrl, normalizeLinkValue, resolveLinkUrl } from "../lib/themes/linkValue";
+import { isSafeCustomLinkInput, isSafeLinkUrl, normalizeLinkValue, resolveLinkUrl } from "../lib/themes/linkValue";
+import { buildV2EffectiveThemeSettings } from "../lib/stores/v2ThemeSettings";
+import fs from "node:fs";
+import path from "node:path";
 import {
   MAX_EDITOR_HISTORY,
   createInitialEditorHistoryState,
@@ -61,16 +64,24 @@ test("filterSectionFields enforces Simple vs Advanced mode, visibleWhen, and gro
   assert.equal(inferSectionZone({ id: "hero", type: "hero" }), "page");
 });
 
-test("linkValue blocks unsafe URLs and resolves both string and structured values", () => {
+test("linkValue blocks unsafe URLs, preserves saved http:// links, and enforces https:// on new custom input", () => {
   assert.equal(isSafeLinkUrl("/pages/about"), true);
   assert.equal(isSafeLinkUrl("#featured"), true);
   assert.equal(isSafeLinkUrl("https://example.com/shop"), true);
+  assert.equal(isSafeLinkUrl("http://legacy.example.com/menu"), true);
   assert.equal(isSafeLinkUrl("mailto:hi@example.com"), true);
   assert.equal(isSafeLinkUrl("javascript:alert(1)"), false);
   assert.equal(isSafeLinkUrl("//evil.example/phish"), false);
   assert.equal(isSafeLinkUrl("data:text/html,<script>"), false);
 
+  // New custom input in the editor requires https:// for external links
+  assert.equal(isSafeCustomLinkInput("https://example.com/shop"), true);
+  assert.equal(isSafeCustomLinkInput("/pages/about"), true);
+  assert.equal(isSafeCustomLinkInput("http://legacy.example.com/menu"), false);
+  assert.equal(isSafeCustomLinkInput("javascript:alert(1)"), false);
+
   assert.equal(resolveLinkUrl("/collections/serums"), "/collections/serums");
+  assert.equal(resolveLinkUrl("http://legacy.example.com/menu"), "http://legacy.example.com/menu");
   assert.equal(resolveLinkUrl({ type: "page", id: "p1", url: "/pages/about" }), "/pages/about");
   assert.equal(resolveLinkUrl({ type: "custom", url: "javascript:void(0)" }), "");
   assert.deepEqual(normalizeLinkValue("/pages/about"), {
@@ -78,6 +89,33 @@ test("linkValue blocks unsafe URLs and resolves both string and structured value
     id: null,
     url: "/pages/about",
   });
+});
+
+test("getStoreConfig resolves structured links in storedSections before buildV2EffectiveThemeSettings", () => {
+  const src = fs.readFileSync(
+    path.join(process.cwd(), "lib/stores/getStoreConfig.ts"),
+    "utf8"
+  );
+  assert.match(src, /storedSections:\s*resolvedStoredSections/);
+
+  const settings = buildV2EffectiveThemeSettings({
+    fallbackSettings: {} as unknown as Parameters<typeof buildV2EffectiveThemeSettings>[0]["fallbackSettings"],
+    resolvedTokens: {},
+    resolvedSections: {
+      cart_drawer: { appUrl: "/pages/download-app" },
+    },
+    storedSections: {
+      cart_drawer: { appUrl: "/pages/download-app" },
+    },
+    rawThemeSettings: {},
+    showPlatformBadge: false,
+    checkoutPageActive: false,
+  }) as unknown as Record<string, unknown>;
+  const cartDrawer = (settings.cart_drawer ?? settings.cartDrawer) as Record<string, unknown> | undefined;
+  if (cartDrawer && "appUrl" in cartDrawer) {
+    assert.equal(typeof cartDrawer.appUrl, "string");
+    assert.equal(cartDrawer.appUrl, "/pages/download-app");
+  }
 });
 
 test("editorHistoryReducer supports push, undo, redo, resetSection, and 50-step cap", () => {

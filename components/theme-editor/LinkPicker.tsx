@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   builtInLinkLabel,
-  isSafeLinkUrl,
+  isSafeCustomLinkInput,
   LINK_TYPE_LABELS,
   normalizeLinkValue,
   type LinkTargetType,
@@ -104,6 +104,7 @@ export function LinkPicker({
   const [hasLoaded, setHasLoaded] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
+  const [showTypePill, setShowTypePill] = useState(true);
   const [meta, setMeta] = useState<{ isWebsite: boolean; hasBlog: boolean }>({
     isWebsite: false,
     hasBlog: false,
@@ -124,6 +125,16 @@ export function LinkPicker({
   useEffect(() => {
     setCustomUrl(normalized.url);
   }, [normalized.url]);
+
+  useEffect(() => {
+    const el = triggerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const sync = () => setShowTypePill(el.clientWidth >= 210);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -268,7 +279,7 @@ export function LinkPicker({
 
   const handleApplyCustom = () => {
     const trimmed = customUrl.trim();
-    if (!isSafeLinkUrl(trimmed)) {
+    if (!isSafeCustomLinkInput(trimmed)) {
       setCustomError("Enter a link starting with / or https://");
       return;
     }
@@ -592,8 +603,8 @@ export function LinkPicker({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5">
-            {hasValue && (
-              <span className="rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
+            {hasValue && showTypePill && (
+              <span className="inline-flex rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
                 {LINK_TYPE_LABELS[normalized.type]}
               </span>
             )}

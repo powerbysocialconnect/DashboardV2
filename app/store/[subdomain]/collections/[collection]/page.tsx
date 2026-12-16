@@ -4,6 +4,10 @@ import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@
 import { listSaleProducts } from "@/lib/menus/saleCheck";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
+import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
+import { loadHomePosts } from "@/lib/blog/loadHomePosts";
 import { formatCurrency } from "@/lib/utils";
 import { getCardPrice, getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
@@ -60,6 +64,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
   let collectionTitle = "Shop All";
   let saleOnly = false;
+  let categoryId: string | null = null;
   if (params.collection !== "all") {
     const { data: category } = await supabase
       .from("categories")
@@ -69,6 +74,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       .single();
 
     if (category) {
+      categoryId = category.id;
       collectionTitle = category.name;
       query = query.eq("product_categories.category_id", category.id);
     } else if (params.collection.toLowerCase() === SALE_SLUG) {
@@ -98,6 +104,41 @@ export default async function CollectionPage(props: CollectionPageProps) {
       .eq("active", true)
       .eq("visibility", "visible")
       .order("created_at", { ascending: false });
+  }
+
+  // A theme with its own collection page filters and sorts the catalogue on screen.
+  const themeCode = config.themeConfig?.theme_code || "core";
+  if (themeDrawsPage(themeCode, "collection")) {
+    let shown = storefront.products;
+    if (categoryId) {
+      shown = shown.filter((p: any) => p.product_categories?.some((c: any) => c.category_id === categoryId));
+    } else if (saleOnly) {
+      const refs = await listSaleProducts(supabase, store.id);
+      if (refs && refs.length === 0) notFound();
+      const onSale = new Set((refs ?? []).map((r) => r.id));
+      shown = shown.filter((p) => onSale.has(p.id));
+    }
+    const posts = (await blogIsOpen(access))
+      ? await loadHomePosts(supabase, store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
+      : [];
+    return (
+      <ThemeShell
+        themeCode={themeCode}
+        settings={config.effectiveThemeSettings}
+        sections={config.effectiveHomepageLayout}
+        store={{ ...store, current_plan_name: access.store.current_plan_name, currency: store.currency || "GBP" }}
+        products={shown}
+        categories={storefront.categories}
+        headerPages={headerPages}
+        footerPages={footerPages}
+        posts={posts}
+      >
+        <PageViewSlot
+          view="collection"
+          data={{ slug: params.collection, title: categoryId || saleOnly ? collectionTitle : "", products: shown }}
+        />
+      </ThemeShell>
+    );
   }
 
   let products: Product[] | null;

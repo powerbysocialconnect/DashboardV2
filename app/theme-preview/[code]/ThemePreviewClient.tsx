@@ -3,6 +3,7 @@
 import React, { startTransition, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ThemeRenderer, { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -283,7 +284,11 @@ export function ThemePreviewClient({
         <ProductDetailView product={selectedProduct} store={fixture.store} />
       )}
       {page === "cart" && <PreviewCartPage />}
-      {page === "collection" && <PreviewCollectionPage products={fixture.products} />}
+      {page === "collection" && (
+        <PageViewSlot view="collection" data={{ slug: "all", title: "", products: fixture.products ?? [] }}>
+          <PreviewCollectionPage products={fixture.products} />
+        </PageViewSlot>
+      )}
       {page === "wishlist" && <WishlistView />}
       {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} />}
     </ThemeShell>

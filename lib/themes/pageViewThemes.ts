@@ -1,0 +1,12 @@
+/**
+ * Which themes draw a store page themselves, readable on the server so the route knows
+ * what to load. The matching views are passed by the theme's Layout.tsx.
+ */
+import type { PageViewData } from "@/components/themes/shared/pageViews";
+
+const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
+  repvale: ["collection"],
+};
+
+export const themeDrawsPage = (themeCode: string | null | undefined, view: keyof PageViewData): boolean =>
+  Boolean(OWN_PAGE_VIEWS[String(themeCode ?? "")]?.includes(view));

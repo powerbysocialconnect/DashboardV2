@@ -10,15 +10,17 @@ import { formatPrice } from "@/lib/currency";
 import QuickAdd from "./QuickAdd";
 import { isColourGroup, optionGroups } from "./options";
 import { swatchColour } from "./swatches";
+import FitPhoto from "./FitPhoto";
 
 /** The collection a card sits under, shown as a small line above the name. */
-function lineName(product: any, categories: any[]): string {
+export function lineName(product: any, categories: any[]): string {
   if (product.categories?.name) return product.categories.name;
   const id = product.category_id ?? product.product_categories?.[0]?.category_id;
   return categories.find((c: any) => c.id === id)?.name ?? "";
 }
 
-export default function ProductCard({ product }: { product: any }) {
+/** `fit`: the frame is wider than the photos (collection, search, related products). */
+export default function ProductCard({ product, fit }: { product: any; fit?: boolean }) {
   const { currency, categories } = useStorefront();
   const getStoreLink = useStoreLink();
   const words = useKitSection("product_cards");
@@ -37,10 +39,14 @@ export default function ProductCard({ product }: { product: any }) {
 
   return (
     <article className="rv-card">
-      <div className="rv-card-photo">
+      <div className={fit ? "rv-card-photo rv-fit" : "rv-card-photo"}>
         <Link href={href} tabIndex={-1} aria-hidden="true">
-          <img src={getProductCardImageSrc(images)} alt="" loading="lazy" />
-          {second ? <img src={second} alt="" loading="lazy" className="rv-card-second" /> : null}
+          {fit ? (
+            <FitPhoto src={getProductCardImageSrc(images)} alt="" />
+          ) : (
+            <img src={getProductCardImageSrc(images)} alt="" loading="lazy" />
+          )}
+          {second ? <FitPhoto src={second} alt="" className="rv-card-second" /> : null}
         </Link>
         {badge ? <span className="rv-badge">{badge}</span> : null}
         <QuickAdd product={product} />

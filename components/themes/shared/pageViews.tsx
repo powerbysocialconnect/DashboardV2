@@ -1,0 +1,40 @@
+"use client";
+
+/**
+ * Pages a theme may draw its own way. The store route (or the preview) passes the data and
+ * the page it always drew as children; a theme without its own view keeps that page.
+ */
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+
+export interface PageViewData {
+  collection: {
+    /** Address slug: a category, "all" or "sale". */
+    slug: string;
+    /** Category or sale name; empty for the whole catalogue. */
+    title: string;
+    products: any[];
+  };
+}
+
+export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };
+
+const PageViewsContext = createContext<ThemePageViews | null>(null);
+
+export const ThemePageViewsProvider = PageViewsContext.Provider;
+
+export function usePageView<K extends keyof PageViewData>(view: K): ComponentType<PageViewData[K]> | undefined {
+  return useContext(PageViewsContext)?.[view] as ComponentType<PageViewData[K]> | undefined;
+}
+
+export function PageViewSlot<K extends keyof PageViewData>({
+  view,
+  data,
+  children,
+}: {
+  view: K;
+  data: PageViewData[K];
+  children?: ReactNode;
+}) {
+  const View = usePageView(view) as ComponentType<any> | undefined;
+  return View ? <View {...(data as object)} /> : <>{children}</>;
+}

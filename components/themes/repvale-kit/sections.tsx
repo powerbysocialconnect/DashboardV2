@@ -21,8 +21,9 @@ export function renderRepvaleSection(s: KitSection): React.ReactNode {
       return <CategoryTiles s={s} />;
     case "latest_posts":
       return <LatestPosts s={s} />;
-    // Words for the product cards; it has no block of its own.
+    // Words for the product cards and the collection page; neither is a block of its own.
     case "product_cards":
+    case "collection_page":
       return null;
     default:
       return null;

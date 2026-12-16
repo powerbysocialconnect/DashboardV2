@@ -1214,3 +1214,224 @@
     grid-column: auto;
   }
 }
+
+/* Product photos in a frame of another shape: the frame takes the photo backdrop's own soft
+   gradient and the photo's side edges fade into it, so no lighter box shows. */
+[data-pc-theme="repvale"] .rv-fit {
+  background: linear-gradient(#dfdde0, #e4e2e5); /* pc-allow: matches the backdrop of studio product photos */
+}
+
+[data-pc-theme="repvale"] .rv-fit img.rv-whole {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent); /* pc-allow: mask shape, not a colour */
+}
+
+/* A square packshot keeps its white backdrop across the whole frame. */
+[data-pc-theme="repvale"] .rv-card-photo img.rv-pack,
+[data-pc-theme="repvale"] .rv-fit img.rv-pack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fefefe; /* pc-allow: matches the white backdrop of packshots */
+}
+
+[data-pc-theme="repvale"] .rv-fit img.rv-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The other view replaces the first one, so a cut-out packshot never shows both. */
+@media (hover: hover) {
+  [data-pc-theme="repvale"] .rv-card:hover .rv-card-photo > a img:first-child:not(:only-child) {
+    opacity: 0;
+  }
+}
+
+/* Secondary pages: collection, search, journal, contact */
+[data-pc-theme="repvale"] .rv-page {
+  padding-block: 20px 8px;
+}
+
+[data-pc-theme="repvale"] .rv-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--pc-font-label, var(--pc-font-body));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-page-title {
+  margin: 0;
+  font-size: 37px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-page-intro {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+[data-pc-theme="repvale"] .rv-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+
+[data-pc-theme="repvale"] .rv-filters-toggle,
+[data-pc-theme="repvale"] .rv-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--rv-rule);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-filters-toggle {
+  justify-content: space-between;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-select select {
+  width: 100%;
+  height: 44px;
+  padding: 0 34px 0 12px;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-select option {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-filters-toggle svg,
+[data-pc-theme="repvale"] .rv-select svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-pc-theme="repvale"] .rv-select svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+
+[data-pc-theme="repvale"] .rv-sort {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+[data-pc-theme="repvale"] .rv-filters-panel {
+  display: none;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+[data-pc-theme="repvale"] .rv-filters-panel[data-open] {
+  display: grid;
+}
+
+[data-pc-theme="repvale"] .rv-count {
+  margin: 16px 0 12px;
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+}
+
+[data-pc-theme="repvale"] .rv-grid > li {
+  min-width: 0;
+}
+
+[data-pc-theme="repvale"] .rv-grid .rv-card-photo {
+  aspect-ratio: 4 / 5;
+}
+
+[data-pc-theme="repvale"] .rv-none {
+  padding-block: 24px 48px;
+}
+
+[data-pc-theme="repvale"] .rv-none button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pc-text);
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .rv-page {
+    padding-block: 56px 8px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-page-title {
+    font-size: 63px;
+  }
+
+  [data-pc-theme="repvale"] .rv-page-intro {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+
+  [data-pc-theme="repvale"] .rv-filters {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 36px;
+  }
+
+  [data-pc-theme="repvale"] .rv-filters-toggle {
+    display: none;
+  }
+
+  [data-pc-theme="repvale"] .rv-filters-panel,
+  [data-pc-theme="repvale"] .rv-filters-panel[data-open] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  [data-pc-theme="repvale"] .rv-select {
+    min-width: 140px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 20px;
+  }
+
+  [data-pc-theme="repvale"] .rv-grid .rv-card-photo {
+    aspect-ratio: 27 / 25;
+  }
+}

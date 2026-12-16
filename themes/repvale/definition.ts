@@ -331,6 +331,35 @@ const productCards: ThemeSectionDefinition = {
   ],
 };
 
+/** Words of the collection and search pages: heading, filters, sorting. */
+const collectionPage: ThemeSectionDefinition = {
+  id: "collection_page",
+  type: "collection_page",
+  label: "Collection page",
+  description: "Heading, filters and sorting on the collection and search pages",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    text("eyebrow", "Small line above the heading", "Shop"),
+    sample(text("title", "Heading of the whole collection", "The studio collection"), "Shop all"),
+    sample({ key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Ribbed staples and warm-up layers." }),
+    text("filtersLabel", "Filters button (phones)", "Filters"),
+    text("categoryLabel", "Category filter", "Category"),
+    text("sizeLabel", "Size filter", "Size"),
+    text("colourLabel", "Colour filter", "Colour"),
+    text("sortLabel", "Sort control", "Sort"),
+    text("sortFeaturedLabel", "Sort: your own order", "Featured"),
+    text("sortNewestLabel", "Sort: newest", "Newest"),
+    text("sortLowLabel", "Sort: cheapest first", "Price: low to high"),
+    text("sortHighLabel", "Sort: dearest first", "Price: high to low"),
+    text("countOne", "One product found ({count})", "{count} product"),
+    text("countMany", "Several products found ({count})", "{count} products"),
+    text("emptyText", "Nothing matches", "No products match these filters."),
+    text("clearLabel", "Clear filters link", "Clear filters"),
+  ],
+};
+
 export const theme: ThemeDefinition = {
   ...base,
   typography: "display",
@@ -342,6 +371,7 @@ export const theme: ThemeDefinition = {
       return [s];
     }),
     productCards,
+    collectionPage,
   ],
 };
 export const repvaleTheme = theme;

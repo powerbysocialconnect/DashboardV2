@@ -9,6 +9,7 @@ import "./shop-kit.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { ProductPageExtrasProvider, type ProductPageExtras } from "@/components/themes/shared/productPageExtras";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
 import type { ThemeDefinition } from "@/lib/themes/types";
@@ -57,6 +58,10 @@ export interface ShopKitOverrides {
   renderSection?: (section: KitSection) => React.ReactNode;
   /** Section types that hold words only, with no block in the page body. */
   wordSections?: string[];
+  /** Store pages this theme draws itself. */
+  views?: ThemePageViews;
+  cartDrawer?: React.ComponentType;
+  searchPanel?: React.ComponentType;
 }
 
 export default function ShopKitLayout({
@@ -65,6 +70,9 @@ export default function ShopKitLayout({
   footer = ShopKitFooter,
   renderSection,
   wordSections = [],
+  views,
+  cartDrawer,
+  searchPanel,
   ...props
 }: ThemeLayoutProps & ShopKitOverrides & { theme: ThemeDefinition }) {
   const { children, store, products = [], categories = [] } = props;
@@ -198,8 +206,12 @@ export default function ShopKitLayout({
         header={header}
         footer={footer}
         uiStringOverrides={uiStringOverrides}
+        {...(cartDrawer ? { cartDrawer } : {})}
+        {...(searchPanel ? { searchPanel } : {})}
       >
-        <div className="kit-root">{body}</div>
+        <ThemePageViewsProvider value={views ?? null}>
+          <div className="kit-root">{body}</div>
+        </ThemePageViewsProvider>
       </ThemeFrame>
     </ProductPageExtrasProvider>
   );

@@ -3,6 +3,7 @@
 import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
+import { isStoreId } from "@/lib/admin/editStore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -33,10 +34,22 @@ export default function MerchantThemeEditorPage() {
         return;
       }
 
+      const siteParam = new URLSearchParams(window.location.search).get("site");
+      let filter: [string, string] | null = null;
+      if (isStoreId(siteParam)) {
+        const res = await fetch("/api/dashboard/active-store", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ storeId: siteParam }),
+        }).catch(() => null);
+        if (res?.ok) filter = ["id", siteParam];
+      }
+
       const { data: storeData } = await supabase
         .from("stores")
         .select("id, name, current_plan_name")
-        .eq(...(await activeStoreFilter(user.id)))
+        .eq(...(filter ?? (await activeStoreFilter(user.id))))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

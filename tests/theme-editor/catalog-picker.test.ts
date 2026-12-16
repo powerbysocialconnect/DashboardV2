@@ -27,8 +27,11 @@ import { buildDefaultThemeConfig } from "../../lib/themes/resolveThemeConfig";
 import {
   createCategoryGridSection,
   createCategoryTileItemFields,
+  createFeaturedProductsSection,
+  createPromoTilesSection,
 } from "../../lib/themes/sectionBuilders";
 import { filterSectionFields } from "../../lib/themes/fieldFiltering";
+import { circleItems } from "../../themes/beauty-klub/categoryCircles";
 import {
   createPickerCategory,
   createPickerProduct,
@@ -721,6 +724,38 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
     assert.deepEqual(
       results.map((r) => r.id),
       ["p-multi", "p-primary"]
+    );
+  });
+
+  it("shared shop builders expose category_pick, hideSoldOut, and promo tile categoryId", () => {
+    const featured = createFeaturedProductsSection();
+    assert.equal(featured.fields.find((f) => f.key === "categoryId")?.type, "category_pick");
+    assert.equal(featured.fields.find((f) => f.key === "hideSoldOut")?.type, "boolean");
+
+    const promo = createPromoTilesSection();
+    const tilesField = promo.fields.find((f) => f.key === "tiles");
+    assert.equal(tilesField?.itemFields?.find((f) => f.key === "categoryId")?.type, "category_pick");
+  });
+
+  it("beauty-klub circleItems resolves picked categories and hides hidden/empty on live store", () => {
+    const customResolved = circleItems(
+      "custom",
+      [
+        { categoryId: "cat-1", label: "", image: "", url: "" },
+        { categoryId: "cat-draft", label: "", image: "", url: "" },
+        { categoryId: "cat-empty", label: "", image: "", url: "" },
+        { label: "Legacy Circle", image: "https://cdn.example.com/c.jpg", url: "/collections/all" },
+      ],
+      CATEGORIES,
+      PRODUCTS,
+      false
+    );
+    assert.deepEqual(
+      customResolved.map((c) => ({ label: c.label, url: c.url })),
+      [
+        { label: "Outerwear", url: "/collections/outerwear" },
+        { label: "Legacy Circle", url: "/collections/all" },
+      ]
     );
   });
 });

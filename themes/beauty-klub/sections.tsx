@@ -39,7 +39,7 @@ function CategoryCircles({ s }: { s: S }) {
   const { categories, products, isPreview } = useStorefront();
   // "Use my categories" (default) or the owner's own list; a store without categories shows the list.
   // On a live store a circle whose link leads nowhere is left out; the row reflows.
-  const items = circleItems(s.source, list(s.items), categories, products)
+  const items = circleItems(s.source, list(s.items), categories, products, Boolean(isPreview))
     .map((item) => ({ item, url: link({ label: item.label, url: item.url }) }))
     .filter((c): c is { item: CircleItem; url: string } => Boolean(c.url));
   if (items.length === 0) return null;

@@ -143,7 +143,7 @@ function shelf(opts: {
         ],
         "latest"
       ),
-      { key: "categoryId", label: "Category", type: "category", hint: "Pick the category whose products you want to show." },
+      { key: "categoryId", label: "Category", type: "category_pick", hint: "Pick the category whose products you want to show." },
       { key: "productIds", label: "Hand-picked products", type: "product_multi", defaultValue: [] },
       num("offset", "Skip the first N products", opts.offset, 0, 200),
       num("limit", "Number of products", 4, 1, 12),
@@ -368,7 +368,12 @@ const beautyKlubBase: ThemeDefinition = {
           isSample: true,
           sampleAction: "use_my_categories",
           maxItems: 10,
-          itemFields: [text("label", "Name"), img("image", "Picture"), url("url", "Opens")],
+          itemFields: [
+            { key: "categoryId", label: "Category", type: "category_pick" },
+            text("label", "Name"),
+            img("image", "Picture"),
+            url("url", "Opens"),
+          ],
           defaultValue: [
             { label: "Cleansers", image: `${IMG}/category-1.webp`, url: "/#new" },
             { label: "Serums", image: `${IMG}/category-2.webp`, url: "/#serums" },

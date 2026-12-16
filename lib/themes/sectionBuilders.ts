@@ -757,6 +757,65 @@ export function createTestimonialsSection(
   };
 }
 
+// ─── Category Tile Item Fields (shared kit) ──────────────────────────────────
+
+/**
+ * Standard repeater `itemFields` for a category tile (e.g. "What are you looking for?").
+ * Picking a category fills in title, photo and link automatically; title and photo stay
+ * editable overrides with "Use category name" / "Use category photo" reset buttons.
+ * Old saved tiles with only `link` keep working with no data migration.
+ */
+export function createCategoryTileItemFields(opts?: {
+  includeSubtitle?: boolean;
+  includeBadge?: boolean;
+  extraFields?: ThemeFieldDefinition[];
+}): ThemeFieldDefinition[] {
+  const fields: ThemeFieldDefinition[] = [
+    {
+      key: "categoryId",
+      label: "Category",
+      type: "category_pick",
+      defaultValue: "",
+      hint: "Title, photo and link fill in from the category.",
+    },
+    {
+      key: "title",
+      label: "Title (optional override)",
+      type: "text",
+      defaultValue: "",
+      placeholder: "Uses category name",
+    },
+    {
+      key: "image",
+      label: "Photo (optional override)",
+      type: "image",
+      defaultValue: "",
+      hint: "Uses category photo when left empty.",
+    },
+    ...(opts?.includeSubtitle
+      ? [{ key: "subtitle", label: "Subtitle", type: "text" as const, defaultValue: "" }]
+      : []),
+    ...(opts?.includeBadge
+      ? [{ key: "badge", label: "Badge", type: "text" as const, defaultValue: "" }]
+      : []),
+    {
+      key: "link",
+      label: "Custom link (when no category picked)",
+      type: "url",
+      level: "advanced",
+      defaultValue: "",
+      placeholder: "/collections/all",
+    },
+  ];
+  if (opts?.extraFields && opts.extraFields.length > 0) {
+    const seen = new Set(fields.map((f) => f.key));
+    for (const f of opts.extraFields) {
+      if (!seen.has(f.key)) fields.push(f);
+    }
+  }
+  return fields;
+}
+
 // ─── Theme-level default overrides ───────────────────────────────────────────
 
 /**

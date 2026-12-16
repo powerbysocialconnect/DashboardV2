@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { resolveCategoryList } from "@/lib/themes/catalogPicker";
 
 export function CategoryGridSection({
   settings = {},
@@ -27,8 +28,10 @@ export function CategoryGridSection({
 
   const selectedIds = Array.isArray(settings.categoryIds) ? settings.categoryIds : [];
   const items =
-    settings.source === "manual" && selectedIds.length > 0
-      ? categories.filter((c) => selectedIds.includes(c.id))
+    settings.source === "manual" || selectedIds.length > 0
+      ? selectedIds.length > 0
+        ? resolveCategoryList(selectedIds, categories, { isPreview }).items
+        : categories
       : categories;
 
   if (!items || items.length === 0) {

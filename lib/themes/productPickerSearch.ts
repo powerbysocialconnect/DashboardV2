@@ -12,7 +12,7 @@ export const PICKER_ID_LIMIT = 200;
 export const PICKER_SEARCH_MAX_CHARS = 100;
 
 export const PICKER_PRODUCT_SELECT =
-  "id, name, category_id, price, image_urls, product_variants(price, active)";
+  "id, name, category_id, price, image_urls, active, status, stock, product_variants(price, active), product_categories(category_id)";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,12 +43,15 @@ export type PickerLookupParams = {
   q?: unknown;
   ids?: unknown;
   categoryId?: unknown;
+  /** When true, also returns draft/inactive products so the editor can show Draft badges. */
+  includeDrafts?: boolean;
 };
 
 /**
  * Looks up picker products for one store. When `ids` is given, returns exactly those
- * active products (no name filter, no limit beyond the id cap). Otherwise returns up to
- * PICKER_SEARCH_LIMIT active products, newest first, matching `q` and `categoryId`.
+ * products (no name filter, no limit beyond the id cap). Otherwise returns up to
+ * PICKER_SEARCH_LIMIT products, newest first, matching `q` and `categoryId`.
+ * By default only active products are returned; pass `includeDrafts: true` for editor badges.
  */
 export async function lookupPickerProducts(
   admin: SupabaseClient,
@@ -56,11 +59,14 @@ export async function lookupPickerProducts(
   params: PickerLookupParams
 ) {
   const ids = parsePickerIds(params.ids);
-  const base = admin
+  let base = admin
     .from("products")
     .select(PICKER_PRODUCT_SELECT)
-    .eq("store_id", storeId)
-    .eq("active", true);
+    .eq("store_id", storeId);
+
+  if (!params.includeDrafts) {
+    base = base.eq("active", true);
+  }
 
   if (typeof params.ids === "string" && params.ids.length > 0) {
     if (ids.length === 0) return [];

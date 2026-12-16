@@ -228,6 +228,10 @@ export function FeaturedProductsSection({
     );
   }
 
+  if (settings.hideSoldOut === true) {
+    filtered = filtered.filter((p) => !isProductSoldOut(p));
+  }
+
   if (sortBy === "price_asc") filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
   else if (sortBy === "price_desc") filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
   else if (sortBy === "name_asc") filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));

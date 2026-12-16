@@ -97,6 +97,7 @@ import { PROJECTS_OPENED_EVENT } from "@/lib/theme-editor/manageProjects";
 import { TokenFieldGroup, SingleColoursDisclosure, ColourTokenGroups } from "./ThemeFieldEditor";
 import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
+import type { PickerCategory } from "@/lib/themes/catalogPicker";
 import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
 import { isSitePlanName } from "@/lib/themes/siteMode";
 import { ColorSetPicker } from "./ColorSetPicker";
@@ -269,12 +270,33 @@ export function ThemeEditor({
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
   const draftsByThemeRef = useRef<Record<string, ThemeDraftSnapshot>>({});
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [categories, setCategories] = useState<PickerCategory[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState<PickerProduct[]>([]);
   const [currency, setCurrency] = useState("GBP");
-  // Owner product search and id lookup, next to the config endpoint (dashboard or admin).
+  // Owner product/category lookup and quick-create endpoints, next to the config endpoint (dashboard or admin).
   const productsEndpoint = `${configEndpoint}/products`;
+  const categoriesEndpoint = `${configEndpoint}/categories`;
+  const handleCategoryCreated = useCallback((created: PickerCategory) => {
+    setCategories((prev) => {
+      if (prev.some((c) => c.id === created.id)) return prev;
+      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
+    });
+    setPreviewNonce((n) => n + 1);
+  }, []);
+  const handleProductCreated = useCallback((created: PickerProduct) => {
+    setProducts((prev) => (prev.some((p) => p.id === created.id) ? prev : [created, ...prev]));
+    if (created.category_id) {
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === created.category_id
+            ? { ...c, product_count: (c.product_count ?? 0) + 1 }
+            : c
+        )
+      );
+    }
+    setPreviewNonce((n) => n + 1);
+  }, []);
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   // Phone (under lg) shows one pane at a time; desktop shows all three.
   const [mobilePane, setMobilePane] = useState<"parts" | "preview" | "settings">("parts");
@@ -1457,6 +1479,11 @@ export function ThemeEditor({
                   categories={categories}
                   categoriesLoaded={categoriesLoaded}
                   products={products}
+                  currency={currency}
+                  productsEndpoint={productsEndpoint}
+                  categoriesEndpoint={categoriesEndpoint}
+                  onCategoryCreated={handleCategoryCreated}
+                  onProductCreated={handleProductCreated}
                   uploadEndpoint={uploadEndpoint}
                   tokenValues={tokenValuesWithDefaults}
                   errorPaths={validationErrors.map((e) => e.path)}
@@ -2062,6 +2089,9 @@ export function ThemeEditor({
                           products={products}
                           currency={currency}
                           productsEndpoint={productsEndpoint}
+                          categoriesEndpoint={categoriesEndpoint}
+                          onCategoryCreated={handleCategoryCreated}
+                          onProductCreated={handleProductCreated}
                           uploadEndpoint={uploadEndpoint}
                           tokenValues={tokenValuesWithDefaults}
                           themeCode={themeDef?.code || ""}

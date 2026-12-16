@@ -54,8 +54,9 @@ export async function loadStoreThemeEditorPayload(
   const [
     { data: store },
     { data: themeConfig },
-    { data: categories },
+    { data: rawCategories },
     { data: products },
+    { data: productCategoryLinks },
   ] = await Promise.all([
     admin
       .from("stores")
@@ -69,18 +70,51 @@ export async function loadStoreThemeEditorPayload(
       .maybeSingle(),
     admin
       .from("categories")
-      .select("id, name")
+      .select("id, name, slug, image_url, active")
       .eq("store_id", storeId)
-      .eq("active", true)
       .order("name"),
     admin
       .from("products")
-      .select("id, name, category_id, price, image_urls, product_variants(price, active)")
+      .select("id, name, category_id, price, image_urls, active, status, stock, product_variants(price, active), product_categories(category_id)")
       .eq("store_id", storeId)
-      .eq("active", true)
       .order("created_at", { ascending: false })
       .limit(200),
+    admin
+      .from("products")
+      .select("id, category_id, active, status, product_categories(category_id)")
+      .eq("store_id", storeId)
+      .eq("active", true),
   ]);
+
+  // Count live products per category (primary category_id + join table, deduped per product).
+  const categoryProductCounts = new Map<string, number>();
+  for (const row of (productCategoryLinks ?? []) as Array<{
+    id: string;
+    category_id?: string | null;
+    status?: string | null;
+    product_categories?: Array<{ category_id?: string | null }> | null;
+  }>) {
+    if (row.status === "draft" || row.status === "archived") continue;
+    const catIds = new Set<string>();
+    if (row.category_id) catIds.add(row.category_id);
+    if (Array.isArray(row.product_categories)) {
+      for (const link of row.product_categories) {
+        if (link?.category_id) catIds.add(link.category_id);
+      }
+    }
+    for (const cid of catIds) {
+      categoryProductCounts.set(cid, (categoryProductCounts.get(cid) ?? 0) + 1);
+    }
+  }
+
+  const categories = (rawCategories ?? []).map((c: { id: string; name: string; slug?: string | null; image_url?: string | null; active?: boolean | null }) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug ?? null,
+    image_url: c.image_url ?? null,
+    active: c.active !== false,
+    product_count: categoryProductCounts.get(c.id) ?? 0,
+  }));
 
   if (!store) {
     return null;

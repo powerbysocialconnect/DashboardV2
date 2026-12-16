@@ -106,9 +106,17 @@ export default function RosethimbleHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="relative inline-flex h-11 w-11 shrink-0 justify-center min-h-[44px] items-center whitespace-nowrap text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity md:h-auto md:w-auto md:px-2"
                 >
-                  Bag ({totalCount})
+                  <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
+                  {totalCount > 0 && (
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold tracking-normal text-[var(--pc-accent-text)] md:hidden">
+                      {totalCount}
+                    </span>
+                  )}
+                  <span className="hidden md:inline">
+                    Bag ({totalCount})
+                  </span>
                 </button>
               </>
             ) : (

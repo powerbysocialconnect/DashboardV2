@@ -352,6 +352,7 @@ const rosethimbleThemeBase: ThemeDefinition = {
 
   uiStrings: {
     searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
   },
 
   brandingSpec: {

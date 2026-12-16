@@ -27,7 +27,9 @@ export default function PegFooter() {
   const minimal = hidden || s.style === "minimal";
   const copyright = str(s.copyrightText) || (name ? `© ${name}` : "");
   // Links to the blog only show where the plan has one.
-  const blog = store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
+  // The server's flag first: the cart and checkout pages are not sent the plan itself.
+  const flag = (settings as Record<string, unknown> | undefined)?.blogOnPlan;
+  const blog = typeof flag === "boolean" ? flag : store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
   const links = (value: unknown): FooterLink[] =>
     list(value)
       .filter((row) => str(row.label).trim() && (blog || !/^\/blog(\/|$)/.test(str(row.link).trim())))

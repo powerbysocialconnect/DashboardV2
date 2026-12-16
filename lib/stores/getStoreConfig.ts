@@ -1,3 +1,4 @@
+import { planHasBlog } from "@/lib/blog/plan";
 import { checkoutPageActive } from "@/lib/stores/brandSettings";
 import { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -164,6 +165,8 @@ export async function getStoreConfig(
     !plan.features.removeBranding || !Boolean(storeBranding.hidePlatformBadge);
   // Plan AND owner setting, decided here on the server so the browser never sees the plan itself.
   const checkoutPageOn = checkoutPageActive(adminStoreMeta?.current_plan_name, storeBranding);
+  // Lets a footer keep its Blog link on every page, including ones that are not sent the plan.
+  const blogOnPlan = planHasBlog(adminStoreMeta?.current_plan_name);
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
@@ -229,7 +232,7 @@ export async function getStoreConfig(
         return {
           store: store as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
-          effectiveThemeSettings: mappedSettings,
+          effectiveThemeSettings: { ...mappedSettings, blogOnPlan } as ThemeSettings,
           effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,
@@ -260,6 +263,7 @@ export async function getStoreConfig(
         ...(rawThemeSettings as ThemeSettings),
         showPlatformBadge,
         checkoutPageActive: checkoutPageOn,
+        blogOnPlan,
       } as ThemeSettings,
       effectiveHomepageLayout,
       sectionOverrides,
@@ -270,7 +274,7 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean } = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
@@ -278,6 +282,7 @@ export async function getStoreConfig(
       (branding.accentColor as string) || fallback.settings.accentColor,
     showPlatformBadge,
     checkoutPageActive: checkoutPageOn,
+    blogOnPlan,
   };
 
   return {

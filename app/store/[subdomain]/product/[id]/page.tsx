@@ -4,6 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { isUuid, productPath } from "@/lib/products/handle";
 import { STORE_TABS_SELECT, TAB_OVERRIDES_SELECT } from "@/lib/products/resolveTabs";
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
+import { loadHomePosts } from "@/lib/blog/loadHomePosts";
+import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
 import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
@@ -141,17 +144,22 @@ export default async function ProductPage(props: PageProps) {
     .order("position", { ascending: true });
 
   const themeCode = config.themeConfig?.theme_code || "core";
+  // A theme with its own product page can show the latest posts under the product.
+  const posts = themeDrawsPage(themeCode, "product") && (await blogIsOpen(access))
+    ? await loadHomePosts(createAdminClient(), store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
+    : [];
 
   return (
     <ThemeShell
       themeCode={themeCode}
       settings={config.effectiveThemeSettings}
       sections={config.effectiveHomepageLayout}
-      store={store}
+      store={{ ...store, current_plan_name: access.store.current_plan_name }}
       products={products}
       categories={categories}
       headerPages={headerPages}
       footerPages={footerPages}
+      posts={posts}
     >
       <ProductDetailView
         product={product}

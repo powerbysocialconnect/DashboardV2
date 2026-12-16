@@ -32,14 +32,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  column-gap: 28px;
+  column-gap: 20px;
   min-height: 29px;
   padding: 4px var(--lc-gutter);
   background: var(--pc-accent);
   color: var(--pc-accent-text);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 400;
-  letter-spacing: 0.125em;
+  letter-spacing: 0.02em;
   text-align: center;
 }
 
@@ -48,8 +48,11 @@
   align-items: center;
   min-height: 44px;
   margin-block: -11px;
-  text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+[data-pc-theme="lucintric"] .lc-announce a:hover {
+  text-decoration: underline;
 }
 
 [data-pc-theme="lucintric"] .lc-announce-second {
@@ -73,22 +76,18 @@
   display: grid;
   grid-template-columns: minmax(88px, 1fr) auto minmax(88px, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: 0;
   width: 100%;
   max-width: 1440px;
   min-height: 66px;
   margin-inline: auto;
-  padding-inline: 6px;
+  padding-inline: clamp(6px, 3.08vw, 12px);
 }
 
 [data-pc-theme="lucintric"] .lc-tools,
 [data-pc-theme="lucintric"] .lc-actions {
   display: flex;
   align-items: center;
-}
-
-[data-pc-theme="lucintric"] .lc-tools {
-  margin-right: -4px;
 }
 
 [data-pc-theme="lucintric"] .lc-actions {
@@ -118,9 +117,9 @@
   min-width: 0;
   min-height: 44px;
   font-family: var(--lc-heading);
-  font-size: 37px;
+  font-size: clamp(26px, 12.1vw - 11.2px, 36px);
   line-height: 1;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.045em;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -141,7 +140,7 @@
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--lc-gutter);
+  padding: 0 var(--lc-gutter) 12px;
   border-top: 1px solid var(--pc-border);
 }
 
@@ -160,9 +159,10 @@
 }
 
 [data-pc-theme="lucintric"] .lc-phone-menu svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex: none;
+  stroke-width: 1.6;
 }
 
 [data-pc-theme="lucintric"] .lc-phone-row[aria-expanded="true"] svg {
@@ -190,11 +190,12 @@
   font-size: 13px;
 }
 
-[data-pc-theme="lucintric"] .lc-categories a svg,
-[data-pc-theme="lucintric"] .lc-feature svg {
-  width: 15px;
-  height: 15px;
+[data-pc-theme="lucintric"] .lc-header .lc-categories a svg,
+[data-pc-theme="lucintric"] .lc-header .lc-feature svg {
+  width: 19px;
+  height: 19px;
   flex: none;
+  stroke-width: 1.6;
 }
 
 [data-pc-theme="lucintric"] .lc-categories a svg {
@@ -215,7 +216,7 @@
 
 [data-pc-theme="lucintric"] .lc-feature {
   display: block;
-  padding-block: 12px 0;
+  padding-block: 12px 13px;
   font-size: 12px;
 }
 
@@ -237,7 +238,10 @@
 
 @media (min-width: 900px) {
   [data-pc-theme="lucintric"] .lc-announce {
+    column-gap: clamp(20px, 8vw, 120px);
     min-height: 33px;
+    font-size: 10px;
+    letter-spacing: 0.07em;
   }
 
   [data-pc-theme="lucintric"] .lc-announce-second {
@@ -249,12 +253,9 @@
     padding-inline: var(--lc-gutter);
   }
 
-  [data-pc-theme="lucintric"] .lc-tools {
-    margin: 0;
-  }
-
   [data-pc-theme="lucintric"] .lc-wordmark {
-    font-size: 54px;
+    font-size: 53px;
+    letter-spacing: 0.05em;
   }
 
   [data-pc-theme="lucintric"] .lc-menu-button,
@@ -274,7 +275,7 @@
   [data-pc-theme="lucintric"] .lc-nav button {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 7px;
     min-height: 44px;
     padding-inline: 11px;
     font-size: 11px;
@@ -282,47 +283,31 @@
     text-transform: uppercase;
   }
 
+  [data-pc-theme="lucintric"] .lc-nav button {
+    padding-inline: 17px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
   [data-pc-theme="lucintric"] .lc-nav svg {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.6;
+  }
+
+  [data-pc-theme="lucintric"] .lc-nav a:hover,
+  [data-pc-theme="lucintric"] .lc-nav button:hover,
+  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
   }
 
   [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] svg {
     transform: rotate(180deg);
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button[aria-expanded="true"] {
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  [data-pc-theme="lucintric"] .lc-nav button {
-    padding-inline: 18px;
   }
 
   /* The home page is the one with the opening photo, so Home is marked there on any address. */
@@ -330,7 +315,7 @@
   [data-pc-theme="lucintric"] .lc-nav-item[data-current] a {
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-underline-offset: 8px;
+    text-underline-offset: 6px;
   }
 
   [data-pc-theme="lucintric"] .lc-mega {
@@ -343,7 +328,7 @@
     gap: 24px;
     max-height: calc(100vh - 160px);
     overflow-y: auto;
-    padding: 24px 26px 26px;
+    padding: 25px 25px 25px 26px;
     transform: translateX(-50%);
     border: 1px solid var(--pc-border);
     border-top: 2px solid var(--pc-text);
@@ -360,6 +345,7 @@
 
   [data-pc-theme="lucintric"] .lc-mega .lc-feature img {
     aspect-ratio: 10 / 7;
+    object-position: center 31%;
   }
 }
 
@@ -370,20 +356,21 @@
   justify-content: center;
   gap: 14px;
   min-height: 46px;
-  padding: 8px 17px;
+  padding: 8px 16px;
   border: 1px solid var(--pc-accent);
   border-radius: var(--pc-radius);
   background: var(--pc-accent);
   color: var(--pc-accent-text);
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.11em;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 [data-pc-theme="lucintric"] .lc-btn svg {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.6;
   flex: none;
 }
 
@@ -398,8 +385,8 @@
   font-family: var(--lc-heading);
   font-size: 44px;
   font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.01em;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
   overflow-wrap: anywhere;
 }
 
@@ -408,7 +395,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: 473px;
+  min-height: 477px;
   overflow: hidden;
   background: var(--pc-text);
   color: var(--pc-bg);
@@ -427,8 +414,8 @@
 [data-pc-theme="lucintric"] .lc-hero::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, color-mix(in srgb, var(--pc-text) 80%, transparent), transparent 62%);
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--pc-text) 76%, transparent));
 }
 
 [data-pc-theme="lucintric"] .lc-hero-inner {
@@ -446,26 +433,27 @@
 [data-pc-theme="lucintric"] .lc-hero h1 {
   margin: 0;
   font-family: var(--lc-heading);
-  font-size: clamp(48px, 16.4vw, 64px);
+  font-size: clamp(48px, 16.93vw, 66px);
   font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.015em;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
   overflow-wrap: anywhere;
 }
 
 [data-pc-theme="lucintric"] .lc-hero p {
-  margin: 10px 0 0;
+  margin: 7px 0 0;
   font-size: 13px;
+  line-height: 1.5;
 }
 
 [data-pc-theme="lucintric"] .lc-hero .lc-btn {
-  margin-top: 16px;
+  margin-top: 15px;
 }
 
 @media (min-width: 681px) {
   [data-pc-theme="lucintric"] .lc-hero {
     align-items: center;
-    min-height: clamp(520px, 44.2vw, 760px);
+    min-height: clamp(530px, 44.2vw, 760px);
   }
 
   [data-pc-theme="lucintric"] .lc-hero img {
@@ -473,41 +461,42 @@
   }
 
   [data-pc-theme="lucintric"] .lc-hero::after {
-    background: linear-gradient(to right, color-mix(in srgb, var(--pc-text) 52%, transparent), transparent 58%);
+    inset: 0;
+    background: linear-gradient(to right, color-mix(in srgb, var(--pc-text) 24%, transparent), transparent 58%);
   }
 
   [data-pc-theme="lucintric"] .lc-hero-inner {
-    padding-block: 40px;
+    padding-block: 40px 53px;
   }
 
   [data-pc-theme="lucintric"] .lc-hero h1 {
-    max-width: 3.4em;
-    font-size: clamp(72px, 7.1vw, 108px);
-    line-height: 0.98;
+    max-width: 4.5em;
+    font-size: clamp(70px, 7.1vw, 108px);
   }
 
   [data-pc-theme="lucintric"] .lc-hero p {
     max-width: 360px;
-    margin-top: 24px;
+    margin-top: 15px;
     font-size: 15px;
+    line-height: 1.5;
   }
 
   [data-pc-theme="lucintric"] .lc-hero .lc-btn {
-    margin-top: 22px;
+    margin-top: 25px;
   }
 }
 
-/* Range: two across on phones, one row on a computer; a lone last card sits in the middle. */
+/* Range: two across on phones, one row on a computer; a lone last card stays on the left. */
 [data-pc-theme="lucintric"] .lc-range {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 30px;
+  padding-top: 36px;
 }
 
 [data-pc-theme="lucintric"] .lc-range > h2 {
   align-self: flex-start;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 [data-pc-theme="lucintric"] .lc-range-grid {
@@ -531,17 +520,19 @@
 }
 
 [data-pc-theme="lucintric"] .lc-range-grid h3 {
-  margin: 10px 0 0;
+  margin: 9px 0 4px;
   font-family: var(--pc-font-body);
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.21;
   overflow-wrap: anywhere;
 }
 
 [data-pc-theme="lucintric"] .lc-range-grid p {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--pc-muted);
   font-size: 13px;
+  line-height: 1.21;
 }
 
 [data-pc-theme="lucintric"] .lc-range-more {
@@ -550,23 +541,28 @@
 
 @media (min-width: 900px) {
   [data-pc-theme="lucintric"] .lc-h2 {
-    font-size: clamp(44px, 3.7vw, 53px);
+    font-size: clamp(44px, 3.75vw, 54px);
   }
 
   [data-pc-theme="lucintric"] .lc-story .lc-h2 {
-    font-size: clamp(44px, 4.1vw, 59px);
+    font-size: clamp(43px, 4.2vw, 68px);
   }
 
   [data-pc-theme="lucintric"] .lc-range {
-    padding-top: 62px;
+    padding-top: 63px;
   }
 
   [data-pc-theme="lucintric"] .lc-range > h2 {
-    margin-bottom: 22px;
+    margin-bottom: 26px;
   }
 
   [data-pc-theme="lucintric"] .lc-range-grid {
     gap: 28px 13px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-range-grid h3 {
+    margin: 12px 0 6px;
+    font-size: 14px;
   }
 
   [data-pc-theme="lucintric"] .lc-range-grid article {
@@ -606,7 +602,13 @@
 [data-pc-theme="lucintric"] .lc-story {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding-block: 34px 38px;
+  padding-block: 35px 39px;
+}
+
+@media (max-width: 899px) {
+  [data-pc-theme="lucintric"] .lc-story .lc-h2 {
+    font-size: 45px;
+  }
 }
 
 /* The frame is drawn by the two halves, inside the page gutter. */
@@ -625,7 +627,7 @@
   align-items: flex-start;
   justify-content: center;
   min-width: 0;
-  padding: 22px 20px 32px;
+  padding: 26px 20px 32px;
   border: 1px solid var(--pc-text);
 }
 
@@ -635,20 +637,20 @@
 
 [data-pc-theme="lucintric"] .lc-story-copy p {
   max-width: 300px;
-  margin: 14px 0 0;
+  margin: 9px 0 0;
   color: var(--pc-muted);
   font-size: 14px;
   line-height: 1.65;
 }
 
 [data-pc-theme="lucintric"] .lc-story-copy .lc-btn {
-  margin-top: 26px;
+  margin-top: 16px;
 }
 
 @media (min-width: 900px) {
   [data-pc-theme="lucintric"] .lc-story {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding-block: 58px 66px;
+    padding-block: 58px 65px;
   }
 
   [data-pc-theme="lucintric"] .lc-story > img {
@@ -662,12 +664,20 @@
   }
 
   [data-pc-theme="lucintric"] .lc-story-copy {
-    padding: 40px 40px 40px 66px;
+    padding: 42px 11% 42px 67px;
   }
 
   [data-pc-theme="lucintric"] .lc-story-copy:not(:first-child) {
     border-top: 1px solid var(--pc-text);
     border-left: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy p {
+    margin-top: 16px;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-copy .lc-btn {
+    margin-top: 22px;
   }
 
   [data-pc-theme="lucintric"] .lc-story-copy:only-child {
@@ -681,7 +691,7 @@
   border: 0;
   background: var(--pc-accent);
   color: var(--pc-accent-text);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 [data-pc-theme="lucintric"] .lc-footer ul {
@@ -697,9 +707,9 @@
 
 [data-pc-theme="lucintric"] .lc-foot-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 124px);
-  gap: 24px;
-  padding-top: 26px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 17px;
+  padding-top: 31px;
   padding-bottom: 18px;
 }
 
@@ -709,7 +719,8 @@
 }
 
 [data-pc-theme="lucintric"] .lc-foot-brand p {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
+  line-height: 1.55;
   white-space: pre-line;
 }
 
@@ -718,10 +729,11 @@
 }
 
 [data-pc-theme="lucintric"] .lc-foot-brand .lc-foot-name {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-family: var(--lc-heading);
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 28px;
+  line-height: 0.9;
+  letter-spacing: 0.045em;
 }
 
 [data-pc-theme="lucintric"] .lc-social {
@@ -744,11 +756,11 @@
 }
 
 [data-pc-theme="lucintric"] .lc-quick-links h2 {
-  margin: 0 0 2px;
+  margin: 0 0 8px;
   font-family: var(--pc-font-body);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -760,7 +772,7 @@
 }
 
 [data-pc-theme="lucintric"] .lc-foot-pay {
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--pc-accent-text) 22%, transparent);
 }
 
@@ -771,11 +783,12 @@
 }
 
 [data-pc-theme="lucintric"] .lc-chips li {
-  padding: 3px 7px;
+  padding: 5px 7px;
   background: var(--pc-accent-text);
   color: var(--pc-accent);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 650;
+  line-height: 1.21;
 }
 
 [data-pc-theme="lucintric"] .lc-foot-line {
@@ -786,7 +799,7 @@
   gap: 4px 16px;
   padding-top: 8px;
   padding-bottom: 16px;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 [data-pc-theme="lucintric"] .lc-foot-line a {
@@ -796,21 +809,26 @@
 }
 
 @media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-footer {
+    font-size: 13px;
+  }
+
   [data-pc-theme="lucintric"] .lc-foot-main {
-    grid-template-columns: minmax(0, 2.02fr) minmax(0, 1fr);
-    padding-top: 40px;
-    padding-bottom: 22px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 30px;
+    padding-top: 42px;
+    padding-bottom: 27px;
   }
 
   [data-pc-theme="lucintric"] .lc-foot-pay {
     display: flex;
     justify-content: flex-end;
-    padding-top: 50px;
+    padding-top: 18px;
   }
 
   [data-pc-theme="lucintric"] .lc-foot-brand .lc-foot-name {
-    font-size: 34px;
-    letter-spacing: 0.035em;
+    font-size: 33px;
+    letter-spacing: 0.05em;
   }
 }
 

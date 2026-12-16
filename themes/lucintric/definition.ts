@@ -105,7 +105,7 @@ const announcement = section(
   [
     sample(text("message", "First message", "International shipping available"), "Explore the collection"),
     sample(text("secondMessage", "Second message (hidden on phones)", "Delivery options at checkout")),
-    sample(text("linkLabel", "Link words", "Contact customer care"), "Contact"),
+    sample(text("linkLabel", "Link words", "Contact customer care"), "Contact us"),
     link("linkUrl", "Link (empty hides it)", "/contact"),
   ],
   { supportsToggle: true }

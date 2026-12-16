@@ -32,7 +32,7 @@ export default function ProductCard({ product, fit }: { product: any; fit?: bool
   const colours = optionGroups(product)
     .filter((g) => isColourGroup(g.name))
     .flatMap((g) => g.values)
-    .map((v) => ({ name: v.value, dot: swatchColour(v.value, words.swatches) }))
+    .map((v) => ({ name: v.value, dot: swatchColour(v.value, words.swatches, product.custom_content?.swatches) }))
     .filter((c) => c.dot);
   const line = lineName(product, categories);
   const href = getStoreLink(productPath(product));

@@ -54,6 +54,9 @@ export default function RepvaleFooter() {
     { key: "aboutHeading", heading: str(s.aboutHeading), links: links(s.aboutLinks) },
   ].filter((column) => column.links.length > 0);
 
+  // Card and wallet icons only where payments are connected. The theme demo has no account to ask.
+  const payments = Boolean(store?.stripe_connected ?? isPreview);
+
   const email = str(s.email).trim();
   const phone = str(s.phone).trim();
   const address = str(s.address).trim();
@@ -106,7 +109,7 @@ export default function RepvaleFooter() {
           </div>
           <div className="rv-foot-row">
             <SocialRow links={social} className="rv-foot-social" label={str(s.followHeading)} />
-            {s.showPayments !== false ? (
+            {payments && s.showPayments !== false ? (
               <span className="rv-foot-pay" role="img" aria-label={str(s.paymentsLabel)}>
                 <CreditCard aria-hidden="true" />
                 <Wallet aria-hidden="true" />

@@ -359,7 +359,7 @@ const FOOTER_FIELDS: ThemeFieldDefinition[] = [
     { label: "Our story", link: "/about" },
     { label: "Journal", link: "/blog" },
   ]),
-  { key: "showPayments", label: "Show the card and wallet icons", type: "boolean", defaultValue: true },
+  { key: "showPayments", label: "Show the card and wallet icons (once payments are connected)", type: "boolean", defaultValue: true },
   text("paymentsLabel", "Payment icons (read aloud)", "Card and wallet payments"),
 ];
 

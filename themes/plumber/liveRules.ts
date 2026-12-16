@@ -31,7 +31,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     "items.icon": { "shield-check": "shield-check", star: "star", "clock-3": "clock-3", check: "check" },
     "items.title": {
       "registered engineer": "",
-      "4.9 from 120 reviews": "",
+      "": "",
       "same-day call-outs": "",
       "fixed prices agreed first": "Fixed prices agreed first",
     },
@@ -169,7 +169,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
   reviews_quote: {
     eyebrow: { "reviews & quotes": "REVIEWS & QUOTES" },
     title: { "what customers say": "What customers say" },
-    ratingSummary: { "4.9 from 120 reviews (demo)": "" },
+    ratingSummary: { "": "" },
     "items.quote": {
       "they found the leak and explained the repair before starting.": "",
       "the new radiator heats the room evenly. they left everything tidy.": "",

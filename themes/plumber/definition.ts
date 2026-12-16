@@ -138,7 +138,7 @@ export const theme: ThemeDefinition = {
         },
         {
           icon: "star",
-          title: "4.9 from 120 reviews",
+          title: "",
           subtitle: "Sample rating",
           claim: true,
           hidden: false,
@@ -314,7 +314,7 @@ export const theme: ThemeDefinition = {
     section("reviews_quote", "Home: reviews & quick quote", [
       text("eyebrow", "Small label", "REVIEWS & QUOTES"),
       text("title", "Reviews heading", "What customers say"),
-      text("ratingSummary", "Rating summary (hidden on live until edited)", "4.9 from 120 reviews (demo)"),
+      text("ratingSummary", "Rating summary (hidden on live until edited)", ""),
       list("items", "Featured reviews (hidden on live until edited)", [
         area("quote", "Quote", ""),
         text("author", "Customer name", ""),

@@ -24,8 +24,8 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     callPhone: { "01632 960 214": "" },
     photo: { "/themes/plumber/home/hero/utility-room-callout.webp": "/themes/plumber/home/hero/utility-room-callout.webp" },
     photoAlt: { "plumber fitting pipework under a kitchen sink": "Plumber fitting pipework under a kitchen sink" },
-    photoFocalDesktop: { "50% 45%": "50% 45%" },
-    photoFocalMobile: { "50% 40%": "50% 40%" },
+    photoFocalDesktop: { "100% 50%": "100% 50%" },
+    photoFocalMobile: { "90% 50%": "90% 50%" },
   },
   latest_posts: {
     title: { "latest posts": "Latest posts" },

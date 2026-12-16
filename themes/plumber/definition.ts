@@ -118,8 +118,8 @@ export const theme: ThemeDefinition = {
       text("callPhone", "Call phone number", "01632 960 214"),
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1400×900px WebP photo under 150 KB" }),
       text("photoAlt", "Photo description", "Plumber fitting pipework under a kitchen sink"),
-      text("photoFocalDesktop", "Photo focal point (desktop)", "50% 45%"),
-      text("photoFocalMobile", "Photo focal point (mobile)", "50% 40%"),
+      text("photoFocalDesktop", "Photo focal point (desktop)", "100% 50%"),
+      text("photoFocalMobile", "Photo focal point (mobile)", "90% 50%"),
     ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],

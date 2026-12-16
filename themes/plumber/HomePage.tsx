@@ -20,8 +20,8 @@ function HeroSection() {
   const callDigits = String(hero.callPhone ?? "").replace(/[^+\d]/g, "");
   const callHref = callDigits ? `tel:${callDigits}` : "";
 
-  const focalDesktop = String(hero.photoFocalDesktop || "50% 45%");
-  const focalMobile = String(hero.photoFocalMobile || "50% 40%");
+  const focalDesktop = String(hero.photoFocalDesktop || "100% 50%");
+  const focalMobile = String(hero.photoFocalMobile || "90% 50%");
 
   return (
     <Mark id="hero">
@@ -39,7 +39,7 @@ function HeroSection() {
                   href={callHref}
                 >
                   <span>{String(hero.callLabel)}</span>
-                  <Phone size={15} aria-hidden />
+                  <Phone size={18} aria-hidden />
                 </a>
               </div>
             ) : null}

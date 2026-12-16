@@ -10,6 +10,14 @@ Themes should let shop owners attach real categories and products from their Das
 | `category_list` | `string[]` (category ids) | Multi-select category list with drag-to-reorder, bulk **Add all**, max cap (default 8, set via `maxItems`), and **+ New category** |
 | `product_pick` | `string` (product id) | Searchable single product picker with photo, price, category filter, Active/Draft badge, and **+ New product** |
 | `product_multi` | `string[]` (product ids) | Multi-select product list with drag-to-reorder, category filter, Active/Draft badges, bulk **Add all**, and **+ New product** |
+| `url` | `StructuredLinkValue` or legacy `string` | Shared searchable link picker grouped by **Pages** (Home, Shop all, Blog, Contact, custom pages), **Categories**, **Products**, **Blog posts** (when `planHasBlog`), and **Custom link** (`https://` or `/...`). Websites hide shop groups and use website wording. |
+
+## Shared link picker (`type: "url"`)
+
+Every `url` field (buttons, hero/banner CTAs, footer links, tiles) automatically uses the shared `LinkPicker` in `ThemeFieldEditor`:
+- Stores a stable `{ type, id, url, label }` reference so renaming a page, category, product, or blog post never breaks the link.
+- `getStoreConfig` resolves all references to their current live URLs on render, and resolves deleted, hidden, unpublished, or draft targets to `""` (never a dead link).
+- Old saved string links keep working automatically and show as **Custom link** (or their built-in label for `/`, `/collections/all`, `/blog`, `/contact`).
 
 ## Switching a category-tile section (example: REPVALE tiles)
 

@@ -601,17 +601,17 @@ function FieldInput({
         return (
           <LinkPicker
             storeId={storeId}
-            value={String(value ?? "")}
-            onChange={(next) => onChange(typeof next === "string" ? next : next.url)}
-            valueMode="url"
-            placeholder={placeholder || "Choose a page, category, product, or web address"}
+            value={value as string | { type: "page" | "category" | "product" | "post" | "custom"; id?: string | null; url: string; label?: string } | null | undefined}
+            onChange={(next) => onChange(next)}
+            valueMode="structured"
+            placeholder={placeholder}
           />
         );
       }
       return (
         <Input
           type="url"
-          value={String(value ?? "")}
+          value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder || "https://… or /collections/all"}
         />

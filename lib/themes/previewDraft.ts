@@ -6,6 +6,7 @@ import { EDITOR_MESSAGE_TYPES } from "./editorPreviewBridge";
 import { resolveThemeCode } from "./registry";
 import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
+import { flattenStructuredLinks } from "./linkValue";
 
 type SectionMap = Record<string, Record<string, unknown>>;
 
@@ -80,20 +81,21 @@ export function resolvePreviewDraft(
   }
 
   const resolved = mergeThemeConfigWithDefaults(themeDef, { tokens, sections });
+  const previewSections = flattenStructuredLinks(resolved.sections as SectionMap);
 
   return {
     settings: {
       ...mapTokensToLegacyThemeSettings(resolved.tokens),
       ...tokens,
       ...extractV2StorefrontOverrides({
-        resolvedSections: resolved.sections as SectionMap,
-        storedSections: sections,
+        resolvedSections: previewSections,
+        storedSections: flattenStructuredLinks(sections),
       }),
     },
     sections: orderThemeSections(themeDef, draft.order).map((def) => ({
       id: def.id,
       type: def.type,
-      ...(resolved.sections[def.id] || {}),
+      ...(previewSections[def.id] || {}),
     })),
   };
 }

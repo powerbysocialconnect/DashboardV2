@@ -373,12 +373,16 @@ function AddLink({ storeId, onAdd }: { storeId: string; onAdd: (item: DraftItem)
           disabled={!ready}
           onClick={() => {
             if (!value) return;
+            const menuLinkType: MenuLinkType =
+              value.type === "post" || (value.type === "page" && !value.id)
+                ? "custom"
+                : value.type;
             onAdd(
               newDraftItem({
                 label: (label || value.label || "").trim(),
-                linkType: value.type,
-                targetId: value.type === "custom" ? null : value.id ?? null,
-                targetUrl: value.type === "custom" ? value.url : null,
+                linkType: menuLinkType,
+                targetId: menuLinkType === "custom" ? null : value.id ?? null,
+                targetUrl: menuLinkType === "custom" ? value.url : null,
               })
             );
             setLabel("");
@@ -698,10 +702,14 @@ function Row({
             }
             onChange={(v) => {
               if (typeof v === "string") return;
+              const menuLinkType: MenuLinkType =
+                v.type === "post" || (v.type === "page" && !v.id)
+                  ? "custom"
+                  : v.type;
               onChange({
-                linkType: v.type,
-                targetId: v.type === "custom" ? null : v.id ?? null,
-                targetUrl: v.type === "custom" ? v.url : null,
+                linkType: menuLinkType,
+                targetId: menuLinkType === "custom" ? null : v.id ?? null,
+                targetUrl: menuLinkType === "custom" ? v.url : null,
                 resolvedHref: v.url,
                 targetMissing: false,
               });

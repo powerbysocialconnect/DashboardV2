@@ -8,22 +8,19 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
-  Droplets,
-  Flame,
   MapPin,
   Minus,
   Phone,
   Plus,
   ShieldCheck,
-  ShowerHead,
   Star,
-  Wrench,
 } from "lucide-react";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { Mark } from "./parts";
 import LatestPostsBand from "./LatestPostsBand";
+import { BathIcon, BoilerIcon, BurstPipeIcon, TapRepairIcon } from "./icons";
 import { usePlumber } from "./usePlumber";
 
 function HeroSection() {
@@ -128,11 +125,19 @@ function TrustSection() {
   );
 }
 
-export const SERVICE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
-  wrench: Wrench,
-  flame: Flame,
-  "shower-head": ShowerHead,
-  droplets: Droplets,
+export const SERVICE_ICONS: Record<
+  string,
+  React.ComponentType<{ size?: number | string; className?: string; style?: React.CSSProperties; "aria-hidden"?: boolean }>
+> = {
+  // Plumbing set (UIX Icons). Old Lucide names stay as aliases so saved content keeps working.
+  tap: TapRepairIcon,
+  boiler: BoilerIcon,
+  bath: BathIcon,
+  "burst-pipe": BurstPipeIcon,
+  wrench: TapRepairIcon,
+  flame: BoilerIcon,
+  "shower-head": BathIcon,
+  droplets: BurstPipeIcon,
 };
 
 function ServicesSection() {
@@ -178,12 +183,12 @@ function ServicesSection() {
             {items.length > 0 ? (
               <div className="bp-service-badges">
                 {items.map((item: Record<string, unknown>, idx: number) => {
-                  const Icon = SERVICE_ICONS[String(item.icon || "wrench")] ?? Wrench;
+                  const Icon = SERVICE_ICONS[String(item.icon || "tap")] ?? TapRepairIcon;
                   const href = link(String(item.linkUrl || "/services"));
                   return (
                     <Link key={idx} href={href || "#"} className="bp-service-badge">
                       <span className="bp-service-circle" aria-hidden="true">
-                        <Icon size={28} />
+                        <Icon size="52%" />
                       </span>
                       <span className="bp-service-label">{String(item.title)}</span>
                     </Link>

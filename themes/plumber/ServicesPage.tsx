@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Phone, Wrench } from "lucide-react";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { FaqSection, ProcessSection, ReviewsQuoteSection, SERVICE_ICONS } from "./HomePage";
+import { TapRepairIcon } from "./icons";
 import { Mark } from "./parts";
 import { usePlumber } from "./usePlumber";
 
@@ -91,7 +92,7 @@ export default function PlumberServicesPage() {
           <div className="bp-wrap">
             <div className="bp-sp-cards-grid">
               {items.map((item: Record<string, unknown>, idx: number) => {
-                const Icon = SERVICE_ICONS[String(item.icon || "wrench")] ?? Wrench;
+                const Icon = SERVICE_ICONS[String(item.icon || "tap")] ?? TapRepairIcon;
                 const features = String(item.features ?? "")
                   .split(/\r?\n/)
                   .map((line) => line.trim())
@@ -121,7 +122,7 @@ export default function PlumberServicesPage() {
 
                     <div className="bp-sp-card-body">
                       <span className="bp-sp-card-badge" aria-hidden="true">
-                        <Icon size={22} />
+                        <Icon size={28} />
                       </span>
                       <h2 className="bp-display bp-sp-card-title">{String(item.title)}</h2>
                       {features.length > 0 ? (

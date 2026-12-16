@@ -2511,7 +2511,7 @@
   }
 }
 
-/* About and other written pages: shared headings are heavy capitals, too tight for this serif. */
+/* About and other written pages: any shared heading keeps the serif in normal case. */
 [data-pc-theme="lucintric"] .page-sections h2.pc-heading {
   font-size: clamp(32px, 3.2vw, 44px);
   font-weight: 400;
@@ -2543,4 +2543,242 @@
   [data-pc-theme="lucintric"] aside.lc-drawer .lc-drawer-head h2 {
     font-size: 46px !important;
   }
+}
+
+/* About: the Home photo and story, with a page's longer text. */
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text {
+  max-width: 420px;
+  margin-top: 16px;
+  color: var(--pc-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text p {
+  max-width: none;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+[data-pc-theme="lucintric"] .lc-story-page .lc-story-text p + p {
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  [data-pc-theme="lucintric"] .lc-story-right > img {
+    order: 2;
+    border: 1px solid var(--pc-text);
+    border-left: 0;
+  }
+
+  [data-pc-theme="lucintric"] .lc-story-right > .lc-story-copy:not(:first-child) {
+    border: 1px solid var(--pc-text);
+    border-right: 0;
+  }
+}
+
+/* Blog: photo cards, the Blog page and a post. */
+[data-pc-theme="lucintric"] .lc-journal-home {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-block: 20px 48px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-home > .lc-btn {
+  align-self: center;
+}
+
+[data-pc-theme="lucintric"] .lc-posts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+[data-pc-theme="lucintric"] .lc-post {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-pc-theme="lucintric"] .lc-post img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-post-meta {
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-post-title {
+  font-family: var(--lc-heading);
+  font-size: 26px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-post:hover .lc-post-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+[data-pc-theme="lucintric"] .lc-post:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-cats a:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-pages a:focus-visible,
+[data-pc-theme="lucintric"] .lc-journal-home .lc-btn:focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="lucintric"] .lc-posts-note {
+  margin: 0;
+  color: var(--pc-muted);
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal,
+[data-pc-theme="lucintric"] .lc-article {
+  padding-bottom: 56px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head {
+  padding-block: 20px 28px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head h1 {
+  margin: 0;
+  font-family: var(--lc-heading);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.018em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head p {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--pc-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-head p.lc-post-meta {
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  margin-bottom: 24px;
+  border-block: 1px solid var(--pc-border);
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats a,
+[data-pc-theme="lucintric"] .lc-journal-pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-cats a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+[data-pc-theme="lucintric"] .lc-journal-pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  font-size: 13px;
+}
+
+[data-pc-theme="lucintric"] .lc-article .lc-journal-head,
+[data-pc-theme="lucintric"] .lc-article-body,
+[data-pc-theme="lucintric"] .lc-article-tags,
+[data-pc-theme="lucintric"] .lc-article-share {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+[data-pc-theme="lucintric"] .lc-article-cover {
+  display: block;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 0 auto 28px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-body {
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+[data-pc-theme="lucintric"] .lc-article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-tags li {
+  padding: 4px 10px;
+  border: 1px solid var(--pc-border);
+}
+
+[data-pc-theme="lucintric"] .lc-article-share {
+  margin-top: 24px;
+}
+
+[data-pc-theme="lucintric"] .lc-article-more {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--pc-border);
+}
+
+@media (min-width: 700px) {
+  [data-pc-theme="lucintric"] .lc-posts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+/* Blog titles match the other page titles. */
+[data-pc-theme="lucintric"] .lc-journal-head h1 {
+  font-size: clamp(49px, 6vw, 86px);
+  line-height: 0.98;
+}
+
+[data-pc-theme="lucintric"] .lc-article .lc-post-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Keep faces in the wide post photo. */
+[data-pc-theme="lucintric"] .lc-article-cover {
+  object-position: 50% 0;
 }

@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
 import { editable, str, type KitSection } from "@/components/themes/shop-kit/shared";
@@ -10,18 +9,8 @@ import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtil
 import { productPath } from "@/lib/products/handle";
 import { usePageHref } from "./links";
 import { formatPrice } from "@/lib/currency";
-
-/** The outlined or light button with its arrow; nothing without words and a link. */
-export function ArrowLink({ href, label, field, className }: { href: string; label: string; field: string; className?: string }) {
-  const { isPreview } = useStorefront();
-  if (!href || !label) return null;
-  return (
-    <Link href={href} className={className ? `lc-btn ${className}` : "lc-btn"}>
-      <span {...editable(isPreview, field)}>{label}</span>
-      <ArrowUpRight aria-hidden="true" />
-    </Link>
-  );
-}
+import { ArrowLink } from "./ArrowLink";
+import LatestPosts from "./LatestPosts";
 
 /** The sample photos are dark behind the words; an owner's photo may be bright and needs a stronger shade. */
 const isOwnPhoto = (src: string) => src !== "" && !src.includes("/themes/lucintric/");
@@ -116,10 +105,13 @@ export function renderLucintricSection(s: KitSection): React.ReactNode {
       return <Range s={s} />;
     case "brand_story":
       return <Story s={s} />;
-    // Words for the cards, the shop page and the contact page; none is a block of its own.
+    case "latest_posts":
+      return <LatestPosts s={s} />;
+    // Words for the cards, the shop, blog and contact pages; none is a block of its own.
     case "product_cards":
     case "collection_page":
     case "contact_words":
+    case "journal_page":
     default:
       return null;
   }

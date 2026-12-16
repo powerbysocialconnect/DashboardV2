@@ -94,6 +94,27 @@ const items: Array<{
 
 const all = "/collections/all";
 
+/** Demo blog posts: sample words only, for the design preview. */
+const posts = (
+  [
+    ["layering-for-the-studio", "Layering for the studio", "A light layer for the way in, and what comes off at the door.", "editorial", "Two people in studio layers walking down a stone hall"],
+    ["caring-for-stretch-fabric", "Caring for stretch fabric", "Cool washes and air drying help studio pieces keep their shape.", "menu-studio", "Model stretching in a studio top"],
+    ["what-to-pack-for-class", "What to pack for class", "A short list for the bag by the door.", "contact-studio", "Studio scene with activewear"],
+  ] as const
+).map(([slug, title, summary, photo, coverAlt], i) => ({
+  id: `showcase-post-${i + 1}`,
+  slug,
+  title,
+  summary,
+  coverUrl: file(photo),
+  coverAlt,
+  category: { id: "showcase-blog-studio", slug: "studio", name: "Studio" },
+  authorName: "",
+  publishedAt: `2026-0${5 - i}-12T09:00:00.000Z`,
+  readingMinutes: 2,
+  bodyHtml: `<p>${summary}</p><p>This is a sample post. Write your own in Dashboard > Blog.</p>`,
+}));
+
 /** Demo data for `?showcase=1`: the approved design's menu and products. */
 export const showcase: ThemeShowcase = {
   byDefault: true,
@@ -120,6 +141,7 @@ export const showcase: ThemeShowcase = {
       ...item.extra,
     },
   })),
+  posts,
   demoPages: {
     about: [
       {

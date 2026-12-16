@@ -312,6 +312,53 @@ const FOOTER_FIELDS: ThemeFieldDefinition[] = [
   shown(text("paymentBadges", "Payment badges, separated by commas", "VISA, Mastercard, Apple Pay")),
 ];
 
+/** Latest posts, on plans with the blog. Field names follow the other themes' section. */
+const latestPosts: ThemeSectionDefinition = {
+  id: "latest_posts",
+  type: "latest_posts",
+  label: "Latest posts",
+  description: "Your newest blog posts, on plans with the blog",
+  supportsToggle: true,
+  defaultEnabled: true,
+  reorderable: true,
+  pages: ["home"],
+  fields: [
+    text("title", "Heading", "Latest posts"),
+    text("linkLabel", "Link to all posts (empty hides it)", "View all posts"),
+    {
+      key: "order",
+      label: "Which posts to show",
+      type: "select",
+      defaultValue: "newest",
+      options: [
+        { value: "newest", label: "Newest first (automatic)" },
+        { value: "chosen", label: "Choose posts" },
+      ],
+      hint: "Newest first always shows your latest published posts. Write them in Blog; drafts and scheduled posts never show.",
+    },
+    { key: "limit", label: "How many posts to show", type: "number", defaultValue: 3, min: 1, max: 12 },
+    { key: "chosen", label: "Posts to show, in order", type: "post_multi", defaultValue: [] },
+  ],
+};
+
+/** Words of the blog pages. */
+const journalPage: ThemeSectionDefinition = {
+  id: "journal_page",
+  type: "journal_page",
+  label: "Blog page",
+  description: "Heading and reading options of your blog, on plans with the blog",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    text("homeLabel", "Home link above the heading", "Home"),
+    text("title", "Heading", "Journal"),
+    sample({ key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Notes on studio clothing, fit and fabric." }),
+    { key: "showByline", label: "Show the author and reading time on posts", type: "boolean", defaultValue: false },
+    { key: "showShare", label: "Show share links on posts", type: "boolean", defaultValue: false },
+  ],
+};
+
 /** The kit's sections this design keeps, with its own words. */
 function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
   if (s.id === "announcement_bar") return [announcement];
@@ -391,7 +438,14 @@ const kit: ThemeDefinition = {
     upsellHeading: "Add a little extra",
     upsellMaxItems: 2,
   },
-  editableSections: [...base.editableSections.flatMap(adapt), productCards, collectionPage, contactPage],
+  // The posts sit after the photo and story.
+  editableSections: [
+    ...base.editableSections.flatMap(adapt).flatMap((s) => (s === story ? [s, latestPosts] : [s])),
+    productCards,
+    collectionPage,
+    contactPage,
+    journalPage,
+  ],
 };
 
 /** The product page's own defaults, so its wording is the same before and after the settings are read. */

@@ -2381,3 +2381,12 @@
     transition: opacity 220ms, visibility 220ms;
   }
 }
+
+/* About and other written pages: shared headings are heavy capitals, too tight for this serif. */
+[data-pc-theme="lucintric"] .page-sections h2.pc-heading {
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+}

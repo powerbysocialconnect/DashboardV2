@@ -97,6 +97,7 @@ import { PROJECTS_OPENED_EVENT } from "@/lib/theme-editor/manageProjects";
 import { TokenFieldGroup, SingleColoursDisclosure, ColourTokenGroups } from "./ThemeFieldEditor";
 import { NewsletterAwareSectionFieldGroup, NewsletterPreviewLockBadge } from "./NewsletterPlanContext";
 import type { PickerProduct } from "./ProductPicker";
+import { EditorSocialLinks } from "@/components/theme-editor/EditorSocialLinks";
 import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
 import { isSitePlanName } from "@/lib/themes/siteMode";
 import { ColorSetPicker } from "./ColorSetPicker";
@@ -1471,6 +1472,9 @@ export function ThemeEditor({
                   themeCode={themeDef?.code || ""}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
+                {activeSection.id === "footer" && (
+                  <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
+                )}
                 <div className="border-t pt-3">
                   <Button
                     type="button"
@@ -2079,6 +2083,10 @@ export function ThemeEditor({
                             updateSectionField(section.id, key, val)
                           }
                         />
+
+                        {section.id === "footer" && (
+                          <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
+                        )}
                       </div>
                     </AccordionContent>
                   </AccordionItem>

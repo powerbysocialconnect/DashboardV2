@@ -1,3 +1,5 @@
+import { listSocialLinks, socialOrder, SOCIAL_LABELS, type SocialPlatform } from "@/lib/social/links";
+
 export type SocialLinkSources = {
   /** Links typed in the Hero part (portrait buttons). */
   hero?: { instagram?: unknown; linkedin?: unknown };
@@ -5,21 +7,26 @@ export type SocialLinkSources = {
   footer?: { instagram?: unknown; linkedin?: unknown };
   /** The website's saved social links. */
   saved?: Record<string, unknown> | null;
-  /** Editor preview keeps empty buttons so the owner can see them; the live website hides them. */
+  /** Editor preview keeps empty Instagram and LinkedIn buttons so the owner can see them; the live website hides them. */
   isPreview?: boolean;
 };
 
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const isWebLink = (v: string) => /^https?:\/\//i.test(v);
 
-/** Order for each button: the first Hero, Footer or saved link that is a real http(s) link. A live button without one is hidden; the editor preview keeps it. */
+/**
+ * Every network the website has, in the owner's order. For Instagram and LinkedIn the first
+ * real http(s) link wins: Hero, then Footer, then the saved list.
+ */
 export function resolveSocialLinks({ hero, footer, saved, isPreview }: SocialLinkSources) {
+  const shared = new Map(listSocialLinks(saved).map((l) => [l.platform, l.href]));
   const pick = (key: "instagram" | "linkedin") => {
     const all = [clean(hero?.[key]), clean(footer?.[key]), clean(saved?.[key])];
-    return all.find(isWebLink) ?? (isPreview ? all.find(Boolean) ?? "" : "");
+    return all.find(isWebLink) ?? shared.get(key) ?? (isPreview ? all.find(Boolean) ?? "" : "");
   };
-  return [
-    { key: "instagram" as const, label: "Instagram", url: pick("instagram") },
-    { key: "linkedin" as const, label: "LinkedIn", url: pick("linkedin") },
-  ].filter((s) => isPreview || isWebLink(s.url));
+  return socialOrder(saved).flatMap((key: SocialPlatform) => {
+    const sample = key === "instagram" || key === "linkedin";
+    const url = sample ? pick(key) : shared.get(key) ?? "";
+    return url || (sample && isPreview) ? [{ key, label: SOCIAL_LABELS[key], url }] : [];
+  });
 }

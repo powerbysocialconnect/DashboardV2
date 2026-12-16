@@ -39,6 +39,7 @@ export default function MotionFooter() {
             )}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-5">
+            {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} className="flex flex-wrap justify-center" />}
             {footerPages.map((page, idx) => (
               <StorefrontNavLink
                 key={page.id || `${page.slug}-${idx}`}

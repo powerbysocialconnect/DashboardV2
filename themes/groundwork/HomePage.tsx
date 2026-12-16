@@ -4,7 +4,7 @@ import { aboutButton } from "./menu";
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, useSocials } from "./parts";
+import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, SocialAnchor, useSocials } from "./parts";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { PAGE_PATHS, usePortfolio } from "./usePortfolio";
 import { homeProjects } from "./projects";
@@ -122,11 +122,9 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
           <div className="hero-photo">
             <Photo className="portrait" src={hero.photo} alt={hero.photoAlt} />
             {hero.showSocials !== false && socials.length > 0 ? (
-              <div className="socials">
-                {socials.map(({ key, label, url, Icon }) => (
-                  <a key={key} className="social-btn" href={url || undefined} aria-label={label} target="_blank" rel="noopener noreferrer">
-                    <Icon className="ic" aria-hidden />
-                  </a>
+              <div className={socials.length > 5 ? "socials socials-row" : "socials"}>
+                {socials.map((social) => (
+                  <SocialAnchor key={social.key} social={social} className="social-btn" />
                 ))}
               </div>
             ) : null}

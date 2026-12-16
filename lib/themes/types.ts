@@ -238,6 +238,8 @@ export interface ThemeDefinition {
    * even in the editor preview, so nothing shop-related is reachable by keyboard or screen reader.
    */
   websiteOnly?: boolean;
+  /** A preview-only base theme: left out of every theme list, and unknown in production. */
+  draft?: boolean;
   /**
    * The pages a website theme lists in the editor's page tabs, in order. A website has no Product or
    * Cart page, so the tabs show these instead; each section lists the pages it appears on in `pages`.

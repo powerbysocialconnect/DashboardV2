@@ -32,6 +32,7 @@ const STANDARD_TOKEN_KEYS = new Set([
   "border",
   "headingFont",
   "bodyFont",
+  "labelFont",
   "radius",
   "buttonStyle",
   // Legacy v2 keys allowed during migration
@@ -226,11 +227,16 @@ function pickTheme(mod: Record<string, any>): ThemeDefinition {
   return withButtonColours(mod.theme || mod.default || mod.coreTheme || mod.glowingTheme);
 }
 
-export const THEME_REGISTRY: Record<string, ThemeDefinition> = {
+const ALL_THEMES: Record<string, ThemeDefinition> = {
 ${entries
   .map((e) => `  "${e.code}": pickTheme(${e.exportName}_mod),`)
   .join("\n")}
 };
+
+// Draft (preview-only) themes can be opened while developing; production does not know them.
+export const THEME_REGISTRY: Record<string, ThemeDefinition> = Object.fromEntries(
+  Object.entries(ALL_THEMES).filter(([, t]) => !t.draft || process.env.NODE_ENV !== "production")
+);
 
 export const THEME_CODE_ALIASES: Record<string, string> = {
   portfolio: "groundwork",
@@ -241,7 +247,7 @@ export function resolveThemeCode(code: string): string {
 }
 
 export function getAllThemes(): ThemeDefinition[] {
-  return Object.values(THEME_REGISTRY);
+  return Object.values(THEME_REGISTRY).filter((t) => !t.draft);
 }
 
 export function getThemeByCode(code: string): ThemeDefinition | undefined {
@@ -249,7 +255,7 @@ export function getThemeByCode(code: string): ThemeDefinition | undefined {
 }
 
 export function getThemeCodes(): string[] {
-  return Object.keys(THEME_REGISTRY);
+  return getAllThemes().map((t) => t.code);
 }
 `;
 

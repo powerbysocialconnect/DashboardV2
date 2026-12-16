@@ -4,6 +4,7 @@ import { readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import {
   PLANS,
+  STORE_THEME_CODES,
   WEBSITE_THEME_CODES,
   getPlanLane,
   getThemeAccess,
@@ -101,6 +102,13 @@ test("WEBSITE_THEME_CODES matches the websiteOnly flag in every theme definition
     assert.equal(WEBSITE_THEME_CODES.has(code), flags[code], code);
   }
   assert.ok(Object.values(flags).some(Boolean), "no website theme found");
+});
+
+test("every theme folder is registered in exactly one lane", () => {
+  for (const code of themeFolders) {
+    const lanes = Number(STORE_THEME_CODES.has(code)) + Number(WEBSITE_THEME_CODES.has(code));
+    assert.equal(lanes, 1, `add "${code}" to STORE_THEME_CODES or WEBSITE_THEME_CODES (and to PixeoCommerce lib/theme-lanes.ts)`);
+  }
 });
 
 test("full matrix, built-in fallback tier: 17 plans x every theme", async () => {

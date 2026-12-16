@@ -14,6 +14,7 @@ export const PC_TOKEN_KEYS = [
   "border",
   "headingFont",
   "bodyFont",
+  "labelFont",
   "radius",
   "buttonStyle",
 ] as const;
@@ -30,6 +31,8 @@ export interface ResolvedTokens {
   border: string;
   headingFont: string;
   bodyFont: string;
+  /** Small labels, prices and sizes. Only themes that declare it set it. */
+  labelFont?: string;
   radius: number;
   buttonStyle: "solid" | "outline" | "pill";
   /** Site-wide button colours the owner set. Missing or empty = the theme's own look. */
@@ -150,6 +153,7 @@ export function resolveTokens(
     border: sanitizeColor(raw.border, defaults.border),
     headingFont: coerceFont(raw.headingFont, defaults.headingFont),
     bodyFont: coerceFont(raw.bodyFont, defaults.bodyFont),
+    ...(coerceFont(raw.labelFont, labelDefault(themeDef)) ? { labelFont: coerceFont(raw.labelFont, labelDefault(themeDef)) } : {}),
     radius: coerceRadius(raw.radius, themeDef ? defaults.radius : CORE_DEFAULT_TOKENS.radius),
     buttonStyle: coerceButtonStyle(raw.buttonStyle, defaults.buttonStyle),
     buttons: resolveButtonColours(raw, themeDef),
@@ -160,6 +164,10 @@ export function resolveTokens(
       ? { motion_stripText: optionalColor(raw.motion_stripText) ?? defaults.motion_stripText }
       : {}),
   };
+}
+
+function labelDefault(themeDef?: ThemeDefinition): string {
+  return coerceFont(themeDef?.editableTokens?.find((t) => t.key === "labelFont")?.defaultValue, "");
 }
 
 /** Only colours the owner really chose (valid, and not the "Auto" value) are kept. */
@@ -196,6 +204,7 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-border": tokens.border,
     "--pc-font-heading": cssFontFamily(tokens.headingFont),
     "--pc-font-body": cssFontFamily(tokens.bodyFont),
+    ...(tokens.labelFont ? { "--pc-font-label": cssFontFamily(tokens.labelFont) } : {}),
     "--pc-radius": `${tokens.radius}px`,
     ...siteButtonVars(tokens.buttons ?? {}),
   } as React.CSSProperties;

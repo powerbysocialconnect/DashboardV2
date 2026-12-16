@@ -35,6 +35,7 @@ import {
   ProductReviewsPanel,
 } from "@/components/themes/shared/ProductReviewsSlot";
 import ProductActions from "./ProductActions";
+import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 
@@ -59,6 +60,7 @@ export default function ProductDetailView({
 }: ProductDetailViewProps) {
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
+  const extras = useProductPageExtras();
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || ctx?.currency || "GBP";
 
@@ -221,6 +223,8 @@ export default function ProductDetailView({
     () => resolveProductContentFields(product, storeCustomContent, categoriesLabel),
     [product, storeCustomContent, categoriesLabel]
   );
+
+  const sizeGuide = contentFields.sizeGuide ?? extras?.sizeGuide ?? null;
 
   const infoBlocks = useMemo(() => {
     const blocks: {
@@ -475,11 +479,11 @@ export default function ProductDetailView({
       {pageConfig.showBreadcrumbs && (
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-[var(--pc-muted)]">
           <Link href={getStoreLink("/")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
-            Home
+            {extras?.homeLabel || "Home"}
           </Link>
           <span>/</span>
           <Link href={getStoreLink("/collections/all")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
-            Shop
+            {extras?.shopLabel || "Shop"}
           </Link>
           <span>/</span>
           <span className="text-[var(--pc-text)] font-medium truncate">{product.name}</span>
@@ -565,14 +569,14 @@ export default function ProductDetailView({
                             </span>
                           ) : null}
                         </h3>
-                        {contentFields.sizeGuide &&
+                        {sizeGuide &&
                           (key === "size" || key === "length") && (
                             <button
                               type="button"
                               onClick={() => setSizeGuideOpen(true)}
                               className="text-[11px] underline underline-offset-2 text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
                             >
-                              Size guide
+                              {extras?.sizeGuideLabel || "Size guide"}
                             </button>
                           )}
                       </div>
@@ -860,6 +864,8 @@ export default function ProductDetailView({
               </div>
             )}
 
+            {extras?.belowBuy?.(product)}
+
             {categoriesLabel && (
               <div className="pt-4 border-t border-[var(--pc-border)]">
                 <p className="text-[12px] text-[var(--pc-muted)]">
@@ -931,7 +937,7 @@ export default function ProductDetailView({
         </section>
       )}
 
-      {sizeGuideOpen && contentFields.sizeGuide && (
+      {sizeGuideOpen && sizeGuide && (
         <div
           className="fixed inset-0 z-[80] bg-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] flex items-center justify-center p-4"
           onClick={() => setSizeGuideOpen(false)}
@@ -941,10 +947,10 @@ export default function ProductDetailView({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="pc-heading text-lg font-bold text-[var(--pc-text)]">Size guide</h3>
+              <h3 className="pc-heading text-lg font-bold text-[var(--pc-text)]">{extras?.sizeGuideTitle || "Size guide"}</h3>
               <button
                 type="button"
-                aria-label="Close size guide"
+                aria-label={extras?.closeLabel || "Close size guide"}
                 onClick={() => setSizeGuideOpen(false)}
                 className="p-1 hover:opacity-60"
               >
@@ -955,7 +961,7 @@ export default function ProductDetailView({
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--pc-border)]">
-                    {contentFields.sizeGuide.columns.map((col, idx) => (
+                    {sizeGuide.columns.map((col, idx) => (
                       <th key={idx} className="py-2 pr-4 font-bold uppercase tracking-wider text-[var(--pc-text)]">
                         {col}
                       </th>
@@ -963,7 +969,7 @@ export default function ProductDetailView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--pc-border)]">
-                  {contentFields.sizeGuide.rows.map((row, rIdx) => (
+                  {sizeGuide.rows.map((row, rIdx) => (
                     <tr key={rIdx}>
                       {row.map((cell, cIdx) => (
                         <td key={cIdx} className="py-2 pr-4 text-[var(--pc-muted)]">

@@ -434,7 +434,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 )}
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-[color-mix(in_srgb,var(--pc-text)_3%,transparent)]">
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
-                    {checkout.totalBeforeDelivery ? "Total before delivery" : t.total}
+                    {/* "Total before delivery" by default */}
+                    {checkout.totalBeforeDelivery ? t.totalBeforeDelivery : t.total}
                   </span>
                   <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg" data-testid="drawer-total">
                     {!shippingQuote.settled && !ctx?.isPreview
@@ -472,7 +473,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 onClick={() => void checkout.pay()}
               >
                 {checkout.paying && <Loader2 className="inline w-4 h-4 mr-2 animate-spin" aria-hidden />}
-                {ctx?.isPreview ? "Preview only" : checkout.paying ? "Going to payment..." : t.goToCheckout}
+                {ctx?.isPreview ? "Preview only" : checkout.paying ? t.goingToPayment : t.goToCheckout}
               </button>
               <button
                 type="button"

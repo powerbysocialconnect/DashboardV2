@@ -174,11 +174,15 @@ function readSource(files: string[]): string {
 function themeSource(code: string): string {
   const dir = path.join(THEMES_DIR, code);
   if (!fs.existsSync(dir)) return "";
-  return fs
+  const own = fs
     .readdirSync(dir)
     .filter((f) => /\.(ts|tsx)$/.test(f) && !/^(definition|showcase|fixture)\.ts$/.test(f))
     .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
     .join("\n");
+  // A theme built on a shared kit renders its sections from the kit folder.
+  const kits = [...own.matchAll(/@\/components\/themes\/([a-z0-9-]+-kit)\//g)].map((m) => `components/themes/${m[1]}`);
+  const shared = [...new Set(kits)].flatMap((kit) => listFiles(path.join(ROOT, kit)).filter((f) => /\.tsx?$/.test(f)).map(rel));
+  return [own, readSource(shared)].join("\n");
 }
 
 function hasCase(source: string, type: string): boolean {
@@ -210,7 +214,10 @@ function contractSection(
   }
 
   if (type === "footer") {
-    const file = `themes/${code}/Footer.tsx`;
+    let file = `themes/${code}/Footer.tsx`;
+    // Kit themes have no footer of their own: the kit's footer reads the fields.
+    const kit = themeSource(code).match(/@\/components\/themes\/([a-z0-9-]+-kit)\//)?.[1];
+    if (kit && !fs.existsSync(path.join(ROOT, file))) file = `components/themes/${kit}/Footer.tsx`;
     const exists = fs.existsSync(path.join(ROOT, file));
     return { ...base, source: exists ? readSource([file]) : "", rendered: exists };
   }

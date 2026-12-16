@@ -13,6 +13,8 @@ export interface UIStrings {
   discount: string;
   total: string;
   goToCheckout: string;
+  totalBeforeDelivery: string;
+  goingToPayment: string;
   defaultVariant: string;
   offSuffix: string;
   /** Shown for a code that only gives free delivery. */
@@ -99,6 +101,8 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
   discount: "Discount",
   total: "Total",
   goToCheckout: "Go to Checkout",
+  totalBeforeDelivery: "Total before delivery",
+  goingToPayment: "Going to payment...",
   defaultVariant: "One Size / Default",
   offSuffix: "OFF",
   freeDelivery: "Free delivery",

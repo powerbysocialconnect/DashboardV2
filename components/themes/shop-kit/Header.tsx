@@ -1,0 +1,284 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
+import type { NavPage } from "@/components/themes/shared/NavSidebar";
+import { editable, kitHref, list, str, useKitDefault, useKitSection } from "./shared";
+
+function MenuLink({ page, className, onClick }: { page: NavPage; className?: string; onClick?: () => void }) {
+  const getStoreLink = useStoreLink();
+  const { href, external, openInNewTab } = resolveNavPageLink(page, getStoreLink);
+  const target = openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  return external || href.startsWith("#") ? (
+    <a href={href} className={className} onClick={onClick} {...target}>
+      {page.title}
+    </a>
+  ) : (
+    <Link href={href} className={className} onClick={onClick} {...target}>
+      {page.title}
+    </Link>
+  );
+}
+
+const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
+
+/** Desktop menu: a submenu opens on mouse over or with its arrow button; Escape closes it. */
+function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<string, any>[] }) {
+  const [open, setOpen] = useState<{ index: number; byHover: boolean } | null>(null);
+  const timer = useRef<number>(0);
+  const getStoreLink = useStoreLink();
+  const close = () => setOpen(null);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return (
+    <nav className="kit-nav" aria-label="Main">
+      <ul>
+        {pages.map((page, index) => {
+          const subs = childrenOf(page);
+          if (subs.length === 0) {
+            return (
+              <li key={`${page.title}-${index}`}>
+                <MenuLink page={page} className="kit-nav-link" />
+              </li>
+            );
+          }
+          const isOpen = open?.index === index;
+          const panel = panels.find((p) => str(p.menu).trim().toLowerCase() === page.title.trim().toLowerCase());
+          const panelLink = panel ? kitHref(panel.link, getStoreLink) : "";
+          const id = `kit-submenu-${index}`;
+          return (
+            <li
+              key={`${page.title}-${index}`}
+              data-open={isOpen || undefined}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== "mouse") return;
+                window.clearTimeout(timer.current);
+                setOpen((now) => (now?.index === index ? now : { index, byHover: true }));
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType !== "mouse") return;
+                timer.current = window.setTimeout(close, 120);
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape" || !isOpen) return;
+                e.stopPropagation();
+                close();
+                e.currentTarget.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
+              }}
+            >
+              <MenuLink page={page} className="kit-nav-link" onClick={close} />
+              <button
+                type="button"
+                className="kit-nav-toggle"
+                aria-expanded={isOpen}
+                aria-controls={id}
+                aria-label={page.title}
+                onClick={() =>
+                  setOpen((now) => (now?.index === index && !now.byHover ? null : { index, byHover: false }))
+                }
+              >
+                <ChevronDown aria-hidden="true" />
+              </button>
+              <div className="kit-panel" id={id} hidden={!isOpen}>
+                <div className="kit-panel-inner">
+                  <ul className="kit-panel-links">
+                    {subs.map((sub, i) => (
+                      <li key={`${sub.title}-${i}`}>
+                        <MenuLink page={sub} onClick={close} />
+                        {childrenOf(sub).length > 0 ? (
+                          <ul>
+                            {childrenOf(sub).map((leaf, j) => (
+                              <li key={`${leaf.title}-${j}`}>
+                                <MenuLink page={leaf} onClick={close} />
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                  {panel && (str(panel.image) || str(panel.heading) || str(panel.text)) ? (
+                    <div className="kit-panel-feature">
+                      {str(panel.image) ? <img src={str(panel.image)} alt="" loading="lazy" /> : null}
+                      <div>
+                        {str(panel.heading) ? <p className="kit-panel-heading">{str(panel.heading)}</p> : null}
+                        {str(panel.text) ? <p>{str(panel.text)}</p> : null}
+                        {panelLink && str(panel.linkLabel) ? (
+                          <Link href={panelLink} className="kit-text-link" onClick={close}>
+                            {str(panel.linkLabel)}
+                          </Link>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** Phone menu: a slide-in list where a tap on the arrow opens the submenu. */
+function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; closeLabel: string; title: string; onClose: () => void }) {
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  return (
+    <div
+      className="kit-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+    >
+      <div className="kit-drawer-panel">
+        <div className="kit-drawer-top">
+          <span className="kit-eyebrow">{title}</span>
+          <button ref={closeRef} type="button" className="kit-icon-button" onClick={onClose} aria-label={closeLabel}>
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        <ul>
+          {pages.map((page, index) => {
+            const subs = childrenOf(page);
+            const isOpen = expanded === index;
+            const id = `kit-phone-submenu-${index}`;
+            return (
+              <li key={`${page.title}-${index}`}>
+                <div className="kit-drawer-row">
+                  <MenuLink page={page} onClick={onClose} />
+                  {subs.length > 0 ? (
+                    <button
+                      type="button"
+                      className="kit-icon-button"
+                      aria-expanded={isOpen}
+                      aria-controls={id}
+                      aria-label={page.title}
+                      onClick={() => setExpanded(isOpen ? null : index)}
+                    >
+                      <ChevronDown aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+                {subs.length > 0 ? (
+                  <ul id={id} hidden={!isOpen} className="kit-drawer-sub">
+                    {subs.flatMap((sub, i) => [
+                      <li key={`${sub.title}-${i}`}>
+                        <MenuLink page={sub} onClick={onClose} />
+                      </li>,
+                      ...childrenOf(sub).map((leaf, j) => (
+                        <li key={`${leaf.title}-${i}-${j}`} className="kit-drawer-leaf">
+                          <MenuLink page={leaf} onClick={onClose} />
+                        </li>
+                      )),
+                    ])}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export default function ShopKitHeader() {
+  const h = useKitSection("header");
+  const { store, headerPages = [], isPreview, isSiteMode } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const { openCart, openSearch } = useUI();
+  const { items } = useCart();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sampleLogo = useKitDefault("header", "logoText");
+
+  const typed = str(h.logoText).trim();
+  const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed;
+  const count = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  const words = h.iconStyle === "text";
+  const menuLabel = str(h.menuLabel) || "Menu";
+  const searchLabel = str(h.searchLabel) || "Search";
+  const bagLabel = str(h.bagLabel) || "Bag";
+  const ctaHref = kitHref(h.ctaLink, getStoreLink);
+  const cta = buttonColourProps(h, "ctaLabel", "main", { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" });
+
+  return (
+    <header className="kit-header" data-sticky={h.sticky !== false || undefined}>
+      <div className="kit-bar">
+        {headerPages.length > 0 ? (
+          <button
+            ref={menuButton}
+            type="button"
+            className="kit-icon-button kit-menu-button"
+            aria-expanded={menuOpen}
+            aria-label={menuLabel}
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu aria-hidden="true" />
+          </button>
+        ) : null}
+        <Link href={getStoreLink("/")} className="kit-logo">
+          {store?.logo_url ? <img src={store.logo_url} alt={name} /> : <span {...editable(isPreview, "logoText")}>{name}</span>}
+        </Link>
+        <DesktopMenu pages={headerPages} panels={list(h.menuPanels)} />
+        <div className="kit-actions">
+          {!isSiteMode ? (
+            <>
+              <button type="button" className="kit-icon-button" onClick={openSearch} aria-label={searchLabel}>
+                {words ? <span>{searchLabel}</span> : <Search aria-hidden="true" />}
+              </button>
+              <button type="button" className="kit-icon-button kit-bag" onClick={openCart} aria-label={`${bagLabel} (${count})`}>
+                {words ? <span>{bagLabel}</span> : <ShoppingBag aria-hidden="true" />}
+                {count > 0 ? <span className="kit-count">{count}</span> : null}
+              </button>
+            </>
+          ) : null}
+          {ctaHref && str(h.ctaLabel) ? (
+            <Link href={ctaHref} className={`kit-pill kit-header-cta ${cta.className}`} style={cta.style}>
+              <span {...editable(isPreview, "ctaLabel")}>{str(h.ctaLabel)}</span>
+            </Link>
+          ) : null}
+        </div>
+      </div>
+      {menuOpen ? (
+        <PhoneMenu
+          pages={headerPages}
+          title={menuLabel}
+          closeLabel={str(h.closeLabel) || "Close"}
+          onClose={() => {
+            setMenuOpen(false);
+            menuButton.current?.focus();
+          }}
+        />
+      ) : null}
+    </header>
+  );
+}

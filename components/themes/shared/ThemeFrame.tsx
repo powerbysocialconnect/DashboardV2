@@ -60,6 +60,8 @@ export interface ThemeFrameProps extends ThemeLayoutProps {
   /** Optional theme-owned search panel; replaces the shared SearchOverlay when set. Only one is ever rendered. */
   searchPanel?: React.ComponentType<any>;
   home?: React.ReactNode;
+  /** Words the owner typed for shared parts (bag, search); they win over the theme's own. */
+  uiStringOverrides?: Partial<UIStrings>;
 }
 
 export interface StorefrontContextValue {
@@ -161,6 +163,7 @@ export function ThemeFrame({
   searchPanel: SearchPanelComponent,
   home,
   children,
+  uiStringOverrides,
 }: ThemeFrameProps) {
   const code = String(themeCode || "core").toLowerCase();
   const themeDef = useMemo(() => getThemeByCode(code), [code]);
@@ -183,7 +186,10 @@ export function ThemeFrame({
       link.href = googleFontsUrl;
     }
   }, [googleFontsUrl]);
-  const uiStrings = useMemo(() => resolveUIStrings(themeDef?.uiStrings), [themeDef]);
+  const uiStrings = useMemo(
+    () => resolveUIStrings({ ...themeDef?.uiStrings, ...uiStringOverrides }),
+    [themeDef, uiStringOverrides]
+  );
   const subdomain = store?.subdomain || "";
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || "GBP";
@@ -288,8 +294,8 @@ export function ThemeFrame({
   );
 
   const fontsHref = useMemo(
-    () => googleFontsHref([tokens.headingFont, tokens.bodyFont]),
-    [tokens.headingFont, tokens.bodyFont]
+    () => googleFontsHref([tokens.headingFont, tokens.bodyFont, tokens.labelFont ?? ""]),
+    [tokens.headingFont, tokens.bodyFont, tokens.labelFont]
   );
 
   const cartSubdomain = isPreview && subdomain ? `preview_${subdomain}` : subdomain;

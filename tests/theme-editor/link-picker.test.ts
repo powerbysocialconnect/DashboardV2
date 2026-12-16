@@ -238,15 +238,18 @@ describe("resolveThemeConfigLinks", () => {
 describe("mergeBuiltInAndCustomPages", () => {
   it("emits /<slug> for owner pages, deduplicates shadowed built-in routes, and tags colliding titles with Your page", () => {
     assert.equal(builtInLinkLabel("/work"), "Work");
+    assert.equal(builtInLinkLabel("/services"), "Services");
+    assert.equal(builtInLinkLabel("/about"), "About");
+    assert.equal(builtInLinkLabel("/projects"), "Projects");
 
     const builtIns = [
       { type: "page" as const, id: "builtin:home", label: "Home", href: "/", subtitle: "/", fixed: true },
-      { type: "page" as const, id: "builtin:work", label: "Work", href: "/work", subtitle: "/work", fixed: true },
       { type: "page" as const, id: "builtin:blog", label: "Blog", href: "/blog", subtitle: "/blog", fixed: true },
     ];
     const custom = [
       { id: "p-contact", title: "Contact", slug: "contact" },
       { id: "p-work", title: "Work", slug: "work" },
+      { id: "p-services", title: "Services", slug: "services" },
       { id: "p-blog", title: "Blog", slug: "blog" },
       { id: "p-blog-alt", title: "Blog", slug: "journal" },
       { id: "p-about", title: "Our story", slug: "our-story" },
@@ -257,21 +260,23 @@ describe("mergeBuiltInAndCustomPages", () => {
       merged.map((p) => ({ label: p.label, href: p.href, hint: p.hint })),
       [
         { label: "Home", href: "/", hint: undefined },
-        { label: "Work", href: "/work", hint: undefined },
         { label: "Blog", href: "/blog", hint: undefined },
         { label: "Contact", href: "/contact", hint: undefined },
+        { label: "Work", href: "/work", hint: undefined },
+        { label: "Services", href: "/services", hint: undefined },
         { label: "Blog", href: "/journal", hint: "Your page" },
         { label: "Our story", href: "/our-story", hint: undefined },
       ]
     );
 
-    // Without a published contact page, no phantom Contact row is added
-    const withoutContact = mergeBuiltInAndCustomPages(builtIns, [{ id: "p-about", title: "About", slug: "about" }], {
+    // Without published contact or work pages, no phantom Contact or Work rows are added
+    const withoutContactOrWork = mergeBuiltInAndCustomPages(builtIns, [{ id: "p-about", title: "About", slug: "about" }], {
       hasBlog: true,
     });
-    assert.equal(withoutContact.some((p) => p.href === "/contact"), false);
+    assert.equal(withoutContactOrWork.some((p) => p.href === "/contact"), false);
+    assert.equal(withoutContactOrWork.some((p) => p.href === "/work"), false);
 
-    // Without a blog plan, an owner's own /blog page is kept without a hint
+    // Without an open built-in blog, an owner's own /blog page is kept without a hint
     const noBlog = mergeBuiltInAndCustomPages(
       builtIns.filter((b) => b.href !== "/blog"),
       [{ id: "p-blog", title: "Blog", slug: "blog" }],

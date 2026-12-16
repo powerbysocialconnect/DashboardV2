@@ -37,7 +37,7 @@ function matchesSearch(q: string, ...fields: Array<string | undefined | null>): 
 
 function builtInPages(
   isWebsite: boolean,
-  hasBlog: boolean,
+  showBuiltInBlog: boolean,
   q: string
 ): Array<LinkTargetOption & { type: "page" }> {
   const candidates: Array<LinkTargetOption & { type: "page" }> = [
@@ -49,18 +49,8 @@ function builtInPages(
       subtitle: "/",
       fixed: true,
     },
-    ...(isWebsite
+    ...(!isWebsite
       ? [
-          {
-            type: "page" as const,
-            id: "builtin:work",
-            label: "Work",
-            href: "/work",
-            subtitle: "/work",
-            fixed: true,
-          },
-        ]
-      : [
           {
             type: "page" as const,
             id: "builtin:shop-all",
@@ -69,8 +59,9 @@ function builtInPages(
             subtitle: "/collections/all",
             fixed: true,
           },
-        ]),
-    ...(hasBlog
+        ]
+      : []),
+    ...(showBuiltInBlog
       ? [
           {
             type: "page" as const,
@@ -181,16 +172,52 @@ export async function GET(
         })()
       : Promise.resolve({ data: [] });
 
-    const [pagesRes, catsRes, prodsRes, postsRes] = await Promise.all([
+    const blogAvailabilityQuery =
+      wantPages && hasBlog
+        ? isWebsite
+          ? access.admin
+              .from("store_pages")
+              .select("is_published")
+              .eq("store_id", storeId)
+              .eq("slug", "blog")
+              .maybeSingle()
+          : access.admin
+              .from("blog_posts")
+              .select("id")
+              .eq("store_id", storeId)
+              .in("status", ["published", "scheduled"])
+              .not("published_at", "is", null)
+              .lte("published_at", nowIso)
+              .not("slug", "is", null)
+              .neq("slug", "")
+              .limit(1)
+        : Promise.resolve({ data: null });
+
+    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes] = await Promise.all([
       pagesQuery,
       categoriesQuery,
       productsQuery,
       postsQuery,
+      blogAvailabilityQuery,
     ]);
+
+    const showBuiltInBlog = (() => {
+      if (!wantPages || !hasBlog) return false;
+      if (isWebsite) {
+        const row = blogAvailRes.data as { is_published?: boolean | null } | null;
+        // Matches lib/blog/blogRoute.ts blogIsOpen: if a Blog page row exists and is hidden, /blog 404s.
+        return !row || row.is_published !== false;
+      }
+      // Matches app/store/[subdomain]/blog/page.tsx: a shop with zero published posts 404s on /blog.
+      const rows = (blogAvailRes.data ?? []) as Array<{ id: string }>;
+      return rows.length > 0;
+    })();
 
     const rawCustomPages = (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>;
     const pages: LinkTargetOption[] = wantPages
-      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, hasBlog, q), rawCustomPages, { hasBlog })
+      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, showBuiltInBlog, q), rawCustomPages, {
+          hasBlog: showBuiltInBlog,
+        })
       : [];
 
     const categories: LinkTargetOption[] = (

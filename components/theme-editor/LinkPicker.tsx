@@ -352,8 +352,20 @@ export function LinkPicker({
   }, [highlightedIndex]);
 
   const hasValue = Boolean(normalized.url);
+  const matchedLoadedTarget = useMemo(() => {
+    if (!normalized.url) return null;
+    const urlLower = normalized.url.trim().toLowerCase();
+    const pool = [...targets.pages, ...targets.categories, ...targets.products, ...targets.posts];
+    if (normalized.id) {
+      const byId = pool.find((item) => item.type === normalized.type && item.id === normalized.id);
+      if (byId) return byId;
+    }
+    return pool.find((item) => item.href.trim().toLowerCase() === urlLower) ?? null;
+  }, [normalized.id, normalized.type, normalized.url, targets]);
+
+  const effectiveType: LinkTargetType = matchedLoadedTarget ? matchedLoadedTarget.type : normalized.type;
   const displayLabel =
-    normalized.label || builtInLinkLabel(normalized.url) || normalized.url || "";
+    matchedLoadedTarget?.label || normalized.label || builtInLinkLabel(normalized.url) || normalized.url || "";
   const effectivePlaceholder =
     placeholder ||
     (meta.isWebsite
@@ -600,7 +612,7 @@ export function LinkPicker({
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {hasValue ? (
-              <TargetIcon type={normalized.type} className="h-3.5 w-3.5 shrink-0 text-foreground/75" />
+              <TargetIcon type={effectiveType} className="h-3.5 w-3.5 shrink-0 text-foreground/75" />
             ) : (
               <Link2 className="h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden="true" />
             )}
@@ -611,7 +623,7 @@ export function LinkPicker({
           <span className="flex shrink-0 items-center gap-1.5">
             {hasValue && showTypePill && (
               <span className="inline-flex rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
-                {LINK_TYPE_LABELS[normalized.type]}
+                {LINK_TYPE_LABELS[effectiveType]}
               </span>
             )}
             <ChevronDown className="h-3.5 w-3.5 text-foreground/70" aria-hidden="true" />

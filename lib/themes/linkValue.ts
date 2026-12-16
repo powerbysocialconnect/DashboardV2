@@ -70,7 +70,7 @@ export function isStructuredLinkValue(value: unknown): value is StructuredLinkVa
   return typeof rec.type === "string" && VALID_LINK_TYPES.has(rec.type) && typeof rec.url === "string";
 }
 
-/** Friendly label for built-in storefront/website paths when saved as plain strings. */
+/** Friendly label for common built-in / starter storefront & website paths when saved as plain strings. */
 export function builtInLinkLabel(url: string): string | null {
   const clean = url.trim().toLowerCase();
   if (clean === "/") return "Home";
@@ -78,6 +78,8 @@ export function builtInLinkLabel(url: string): string | null {
   if (clean === "/blog") return "Blog";
   if (clean === "/contact") return "Contact";
   if (clean === "/work") return "Work";
+  if (clean === "/about") return "About";
+  if (clean === "/services") return "Services";
   if (clean === "/projects") return "Projects";
   return null;
 }
@@ -167,10 +169,10 @@ export interface PageLinkCandidate {
 }
 
 /**
- * Merges built-in pages (Home, Shop all, Blog, Work) with published owner pages:
+ * Merges built-in pages (Home, Shop all, Blog when live) with published owner pages:
  * - Emits storefront page paths at `/<slug>` (matching `app/store/[subdomain]/[slug]/page.tsx`).
  * - Suppresses an owner page whose `/<slug>` is already served by a built-in route
- *   (e.g. `/blog` on blog plans, `/work` on websites) so owners never see duplicates.
+ *   (e.g. `/blog` when built-in Blog is active) so owners never see duplicates.
  * - Adds a subtle "Your page" hint on any remaining custom page that shares a title
  *   with a built-in page (e.g. a custom page titled "Blog" at `/journal`).
  */

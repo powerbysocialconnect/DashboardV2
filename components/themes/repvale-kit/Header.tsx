@@ -2,34 +2,35 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, Pin, Search, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowRight, Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { listSocialLinks } from "@/lib/social/links";
+import { listSocialLinks, type SocialPlatform } from "@/lib/social/links";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
-import { SocialIcon } from "./icons";
 
-/** Instagram, Facebook and Pinterest: only the accounts the website owner has added. */
-export function useRepvaleSocial(pinterestLink: unknown): Array<{ platform: string; label: string; href: string }> {
+type RepvaleSocialLink = { platform: SocialPlatform; label: string; href: string };
+
+/** The store's social links. The older header Pinterest field only fills in when the list has no Pinterest. */
+export function useRepvaleSocial(pinterestLink: unknown): RepvaleSocialLink[] {
   const { store } = useStorefront();
+  const links = listSocialLinks(store?.social_links);
   const pinterest = str(pinterestLink).trim();
-  return [
-    ...listSocialLinks(store?.social_links),
-    ...(/^https?:\/\//i.test(pinterest) ? [{ platform: "pinterest", label: "Pinterest", href: pinterest }] : []),
-  ];
+  if (!/^https?:\/\//i.test(pinterest) || links.some((l) => l.platform === "pinterest")) return links;
+  return [...links, { platform: "pinterest", label: "Pinterest", href: pinterest }];
 }
 
-export function SocialRow({ links, className, label }: { links: Array<{ platform: string; label: string; href: string }>; className?: string; label?: string }) {
+export function SocialRow({ links, className, label }: { links: RepvaleSocialLink[]; className?: string; label?: string }) {
   if (links.length === 0) return null;
   return (
     <ul className={`rv-social ${className ?? ""}`} aria-label={label || undefined}>
       {links.map((l) => (
         <li key={l.platform}>
-          <a href={l.href} target="_blank" rel="noopener noreferrer" className="kit-icon-button" aria-label={l.label}>
-            {l.platform === "pinterest" ? <Pin aria-hidden="true" /> : <SocialIcon platform={l.platform} label={l.label} />}
+          <a {...socialLinkProps(l.platform, l.label, l.href)} className="kit-icon-button">
+            <SocialIcon platform={l.platform} />
           </a>
         </li>
       ))}
@@ -143,7 +144,8 @@ export default function RepvaleHeader() {
               <span {...editable(isPreview, "ctaLabel")}>{str(h.ctaLabel)}</span>
             </Link>
           ) : null}
-          <SocialRow links={social} className="rv-header-social" />
+          {/* The bar has room for the first three; the footer and phone menu show all. */}
+          <SocialRow links={social.slice(0, 3)} className="rv-header-social" />
           {!isSiteMode ? (
             <>
               {account}

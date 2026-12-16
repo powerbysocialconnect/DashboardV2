@@ -109,8 +109,7 @@ export const showcase: ThemeShowcase = {
       categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
     },
   })),
-  socialLinks: { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/" },
-  sections: { header: { pinterestLink: "https://www.pinterest.com/" } },
+  socialLinks: { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", pinterest: "https://www.pinterest.com/" },
   headerPages: [
     { title: "New in", slug: "", href: all },
     {

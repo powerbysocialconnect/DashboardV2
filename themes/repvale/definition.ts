@@ -45,18 +45,18 @@ const base = createShopKitTheme({
     },
     menuPanels: [],
     sizeGuide: {
-      columns: "Size, Chest (cm), Waist (cm), Hips (cm)",
+      columns: "Size, Bust, Waist",
       rows: [
-        { size: "XS", values: "84–89, 66–71, 89–94" },
-        { size: "S", values: "90–95, 72–77, 95–100" },
-        { size: "M", values: "96–101, 78–83, 101–106" },
-        { size: "L", values: "102–108, 84–90, 107–113" },
-        { size: "XL", values: "109–116, 91–98, 114–120" },
+        { size: "XS", values: "80–84, 61–65" },
+        { size: "S", values: "85–89, 66–70" },
+        { size: "M", values: "90–94, 71–75" },
+        { size: "L", values: "95–100, 76–81" },
+        { size: "XL", values: "101–108, 82–89" },
       ],
-      fitHeading: "Fit",
-      fitNotes: "Close, stretchy fit. Take your usual size, or size up for a looser feel.",
+      fitHeading: "Fit notes",
+      fitNotes: "Close fit. Between sizes? Compare your bust and waist measurements with the size guide.",
     },
-    specs: { heading: "Fabric and care", rows: [{ label: "Care", value: "Wash cold with like colours. No softener.", category: "" }] },
+    specs: { heading: "Fabric & care", rows: [{ label: "Care", value: "Wash cold with like colours. No softener.", category: "" }] },
   },
 });
 
@@ -93,6 +93,44 @@ const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
     { key: "grayscale", label: "Show the photos in black and white", type: "boolean", defaultValue: true },
   ],
 };
+
+/** Words and sample content of the product page, on top of the kit's. */
+const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
+  text("chooseOptionLabel", "Above an option not yet picked ({option})", "Choose {option}"),
+  text("selectOptionLabel", "Add button before an option is picked ({option})", "Select a {option}"),
+  { key: "photoNames", label: "Photo names, in order, separated by commas", type: "text", defaultValue: "Front, Back, Rib detail, Side", isDemo: true, isSample: true },
+  text("deliveryHeading", "Delivery and returns heading", "Delivery & returns"),
+  text("reviewsHeading", "Reviews heading", "Customer reviews"),
+  text("reviewCountOne", "One review ({count})", "{count} review"),
+  text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
+  text("sampleCountLabel", "Count of the sample reviews ({count})", "{count} sample reviews"),
+  text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
+  {
+    key: "sampleReviews",
+    label: "Sample reviews (shown in previews only)",
+    type: "repeater",
+    maxItems: 6,
+    itemFields: [
+      { key: "name", label: "Name", type: "text", defaultValue: "", isDemo: true, isSample: true },
+      { key: "rating", label: "Rating out of 5", type: "text", defaultValue: "5" },
+      { key: "text", label: "Review", type: "textarea", defaultValue: "", isDemo: true, isSample: true },
+    ],
+    isDemo: true,
+    isSample: true,
+    defaultValue: [
+      { name: "Alia B.", rating: "5", text: "The rib tank stays put when I reach overhead." },
+      { name: "Marin C.", rating: "5", text: "The size guide helped me find a close fit." },
+      { name: "Rory K.", rating: "4", text: "Great for layering. I’d size up between sizes." },
+    ],
+  },
+  { key: "lookProducts", label: "Products under the reviews (empty picks them for you)", type: "product_multi", defaultValue: [] },
+];
+
+/** The size window: lines above and below the sample table. */
+const SIZE_GUIDE_FIELDS: ThemeFieldDefinition[] = [
+  { key: "intro", label: "Line above the table", type: "text", defaultValue: "Body measurements in centimetres", isDemo: true, isSample: true },
+  { key: "note", label: "Line under the table", type: "text", defaultValue: "Measure around the fullest part of your bust.", isDemo: true, isSample: true },
+];
 
 /** Sample headings: a live website shows the plain words until the owner changes them. */
 const SAMPLE_HEADINGS: Record<string, Record<string, string>> = {
@@ -225,12 +263,17 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         if (section.id === "split_hero" && f.key === "panels") return heroPanels(f);
         if (section.id === "collection_grid" && f.key === "tiles") return categoryTiles(f);
         if (section.id === "collection_grid" && f.key === "columns") return { ...f, defaultValue: "2" };
+        if (section.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };
+        if (section.type === "product_page" && f.key === "deliveryLines")
+          return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }, { text: "Returns are accepted within 30 days, unworn and with tags." }] };
         const live = SAMPLE_HEADINGS[section.id]?.[f.key];
         if (live) return { ...f, isDemo: true, isSample: true, liveValue: live };
         return empty.includes(f.key) ? { ...f, defaultValue: "" } : f;
       }),
       ...(EXTRA_FIELDS[section.id] ?? []),
       ...(section.id === "footer" ? FOOTER_FIELDS : []),
+      ...(section.type === "product_page" ? PRODUCT_FIELDS : []),
+      ...(section.type === "size_guide" ? SIZE_GUIDE_FIELDS : []),
     ],
     // The email sign-up is the owner's choice: hidden until they turn it on.
     ...(section.id === "newsletter" ? { defaultEnabled: false } : {}),

@@ -1435,3 +1435,512 @@
     aspect-ratio: 27 / 25;
   }
 }
+
+/* Product page */
+[data-pc-theme="repvale"] .rv-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 16px;
+}
+
+[data-pc-theme="repvale"] .rv-crumbs {
+  margin-bottom: 8px;
+  font-family: var(--pc-font-label, var(--pc-font-body));
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-crumbs a {
+  display: inline-block;
+  padding-block: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-gallery ul,
+[data-pc-theme="repvale"] .rv-reviews ul,
+[data-pc-theme="repvale"] .rv-look ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pc-theme="repvale"] .rv-gallery-grid {
+  display: none;
+}
+
+[data-pc-theme="repvale"] .rv-gallery .rv-fit {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-pc-theme="repvale"] .rv-gallery-main {
+  aspect-ratio: 33 / 38;
+}
+
+[data-pc-theme="repvale"] .rv-gallery ul.rv-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+[data-pc-theme="repvale"] .rv-thumbs button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-thumbs .rv-fit {
+  display: block;
+  aspect-ratio: 1.07;
+}
+
+[data-pc-theme="repvale"] .rv-thumbs small {
+  display: block;
+  padding-block: 6px 0;
+  font-size: 11px;
+}
+
+[data-pc-theme="repvale"] .rv-thumbs button::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-thumbs button[aria-pressed="true"]::after {
+  background: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-buybox {
+  min-width: 0;
+  padding-top: 20px;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-product-name {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-product-price {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-product-price s {
+  color: var(--pc-muted);
+  font-weight: 400;
+}
+
+[data-pc-theme="repvale"] .rv-product-text {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+[data-pc-theme="repvale"] .rv-option {
+  margin-top: 16px;
+}
+
+[data-pc-theme="repvale"] .rv-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-option-head button {
+  min-height: 44px;
+  margin-block: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-colours,
+[data-pc-theme="repvale"] .rv-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-colours button,
+[data-pc-theme="repvale"] .rv-sizes button {
+  min-width: 54px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--rv-rule);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-colours button.rv-dot {
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rv-rule);
+  border-radius: 50%;
+  /* The colour sits inside a ring of page colour, so the chosen one can be outlined. */
+  box-shadow: inset 0 0 0 4px var(--pc-bg);
+}
+
+[data-pc-theme="repvale"] .rv-colours button.rv-dot[aria-pressed="true"] {
+  border: 2px solid var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-sizes button[aria-pressed="true"],
+[data-pc-theme="repvale"] .rv-colours button:not(.rv-dot)[aria-pressed="true"] {
+  border-color: var(--pc-text);
+  background: var(--pc-text);
+  color: var(--pc-bg);
+}
+
+[data-pc-theme="repvale"] .rv-sizes button:disabled {
+  color: var(--pc-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+[data-pc-theme="repvale"] .rv-buy {
+  margin-top: 16px;
+}
+
+[data-pc-theme="repvale"] .rv-buy button.rv-buy-choose,
+[data-pc-theme="repvale"] .rv-buy .space-y-2\.5 > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-buy button:disabled {
+  cursor: not-allowed;
+}
+
+[data-pc-theme="repvale"] .rv-buy svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-pc-theme="repvale"] .rv-notes {
+  margin-top: 22px;
+  border-top: 1px solid var(--rv-rule);
+}
+
+[data-pc-theme="repvale"] .rv-note {
+  border-bottom: 1px solid var(--rv-rule);
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-note h2 {
+  margin: 0;
+  font-family: var(--pc-font-body);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-note h2 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-note h2 svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-note-body {
+  padding-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+[data-pc-theme="repvale"] .rv-note-body p,
+[data-pc-theme="repvale"] .rv-note-body dl,
+[data-pc-theme="repvale"] .rv-note-body ul {
+  margin: 0;
+}
+
+[data-pc-theme="repvale"] .rv-note-body p + p {
+  margin-top: 6px;
+}
+
+[data-pc-theme="repvale"] .rv-note-body dt {
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-note-body dd {
+  margin: 0 0 6px;
+}
+
+[data-pc-theme="repvale"] .rv-note-body ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+[data-pc-theme="repvale"] .rv-reviews,
+[data-pc-theme="repvale"] .rv-look {
+  padding-top: 36px;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-block-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 18px 0 24px;
+  font-size: 14px;
+}
+
+[data-pc-theme="repvale"] .rv-stars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-stars > span {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+[data-pc-theme="repvale"] .rv-stars svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+[data-pc-theme="repvale"] .rv-stars i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+[data-pc-theme="repvale"] .rv-stars i svg {
+  fill: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-reviews li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding-block: 10px 20px;
+  border-top: 1px solid var(--rv-rule);
+  font-size: 15px;
+}
+
+[data-pc-theme="repvale"] .rv-reviews li span {
+  font-size: 13px;
+}
+
+[data-pc-theme="repvale"] .rv-reviews li p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+[data-pc-theme="repvale"] .rv-look {
+  padding-bottom: 48px;
+}
+
+[data-pc-theme="repvale"] .rv-look ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin-top: 20px;
+}
+
+[data-pc-theme="repvale"] .rv-look .rv-card-photo {
+  aspect-ratio: 4 / 5;
+}
+
+/* Size guide window */
+[data-pc-theme="repvale"] .rv-guide {
+  width: min(570px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--pc-text);
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-guide::backdrop {
+  background: color-mix(in srgb, var(--pc-text) 35%, transparent);
+}
+
+[data-pc-theme="repvale"] .rv-guide-body {
+  position: relative;
+  padding: 20px;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-guide h2 {
+  margin: 0;
+  padding-right: 44px;
+  font-size: 28px;
+  font-weight: 800;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-guide-close {
+  position: absolute;
+  top: 16px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-guide-intro {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+[data-pc-theme="repvale"] .rv-guide-scroll {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+[data-pc-theme="repvale"] .rv-guide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+[data-pc-theme="repvale"] .rv-guide th,
+[data-pc-theme="repvale"] .rv-guide td {
+  padding: 9px 1px;
+  border-top: 1px solid var(--rv-rule);
+}
+
+[data-pc-theme="repvale"] .rv-guide-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .rv-product {
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+    column-gap: clamp(20px, 3.4vw, 48px);
+    align-items: start;
+    padding-top: 40px;
+  }
+
+  [data-pc-theme="repvale"] .rv-crumbs {
+    grid-column: 1 / -1;
+  }
+
+  [data-pc-theme="repvale"] .rv-gallery ul.rv-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  [data-pc-theme="repvale"] .rv-gallery ul.rv-gallery-grid[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-pc-theme="repvale"] .rv-gallery-grid li {
+    aspect-ratio: 341 / 408;
+  }
+
+  [data-pc-theme="repvale"] .rv-gallery-phone {
+    display: none;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-product-name {
+    font-size: clamp(38px, 3.8vw, 55px);
+  }
+
+  [data-pc-theme="repvale"] .rv-product-text {
+    font-size: 17px;
+  }
+
+  [data-pc-theme="repvale"] .rv-reviews,
+  [data-pc-theme="repvale"] .rv-look {
+    padding-top: 72px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-block-title {
+    font-size: 22px;
+  }
+
+  [data-pc-theme="repvale"] .rv-look {
+    padding-bottom: 80px;
+  }
+
+  [data-pc-theme="repvale"] .rv-look ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  [data-pc-theme="repvale"] .rv-look .rv-card-photo {
+    aspect-ratio: 321 / 333;
+  }
+}

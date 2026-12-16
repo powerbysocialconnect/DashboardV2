@@ -38,6 +38,7 @@ import ProductActions from "./ProductActions";
 import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
+import { usePageView } from "@/components/themes/shared/pageViews";
 
 interface ProductDetailViewProps {
   product: any;
@@ -52,7 +53,13 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export default function ProductDetailView({
+/** A theme may draw this page itself; the others get the shared one. */
+export default function ProductDetailView(props: ProductDetailViewProps) {
+  const View = usePageView("product");
+  return View ? <View key={props.product?.id} {...props} /> : <DefaultProductDetailView {...props} />;
+}
+
+function DefaultProductDetailView({
   product,
   store,
   storeCustomContent,

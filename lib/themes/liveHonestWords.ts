@@ -631,6 +631,20 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // REPVALE product page labels; its sample review stars are drawn in previews only
+  "complete the look",
+  "choose {option}",
+  "select a {option}",
+  "delivery & returns",
+  "customer reviews",
+  "{count} review",
+  "{count} reviews",
+  "{count} sample reviews",
+  "rated {average} out of 5",
+  "size, bust, waist",
+  "fabric & care",
+  "5",
+  "4",
   // REPVALE size table, product notes and account link
   "my account",
   "quick add",

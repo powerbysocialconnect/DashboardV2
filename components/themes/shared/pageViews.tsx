@@ -14,6 +14,14 @@ export interface PageViewData {
     title: string;
     products: any[];
   };
+  /** The same props the shared product page gets. */
+  product: {
+    product: any;
+    store: any;
+    subdomain?: string;
+    storeCustomContent?: any;
+    storeTabs?: any[] | null;
+  };
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

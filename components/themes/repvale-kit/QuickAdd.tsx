@@ -8,11 +8,11 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { getCardPrice, getProductCardImageSrc, hasVariants, isProductSoldOut, resolveImage, resolvePrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, getProductCardImageSrc, hasVariants, isProductSoldOut, resolvePrice } from "@/lib/commerce/productUtils";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";
-import { isColourGroup, optionGroups, variantsWith } from "./options";
+import { bagImage, isColourGroup, optionGroups, variantsWith } from "./options";
 import { swatchColour } from "./swatches";
 
 /** Words shared by the card button and its window. */
@@ -77,7 +77,7 @@ export default function QuickAdd({ product }: { product: any }) {
       variant_name: null,
       name: product.name,
       price: getCardPrice(product).price,
-      image: resolveImage(product),
+      image: bagImage(product),
       quantity: 1,
     });
   };
@@ -130,7 +130,7 @@ function Picker({ product, onClose }: { product: any; onClose: () => void }) {
       variant_selections: Object.fromEntries(names),
       name: product.name,
       price,
-      image: resolveImage(product, variant),
+      image: bagImage(product, variant),
       quantity: 1,
     });
   };

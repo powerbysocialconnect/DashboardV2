@@ -40,6 +40,7 @@ const items: Array<{ slug: string; name: string; line: string; price: number; wa
 ];
 
 const all = "/collections/all";
+const TANK_VIEWS = [`${IMG}/tank-back.webp`, `${IMG}/tank-rib.webp`, `${IMG}/tank-profile.webp`];
 
 const posts = [
   { slug: "training-fit", title: "How to choose your training fit", category: "Fit guide", day: "2026-12-08", photo: "post-fit", alt: "Close view of a ribbed training top" },
@@ -68,11 +69,17 @@ export const showcase: ThemeShowcase = {
     price: item.price,
     ...(item.was ? { compareAtPrice: item.was } : {}),
     image: `${IMG}/${item.slug}.webp`,
-    gallery: [`${IMG}/${item.slug}-flat.webp`],
-    description: "A sample product description. Yours comes from Dashboard > Products.",
+    // The tank has back, detail and side views; the others fall back to their packshot.
+    gallery: item.slug === "studio-rib-tank" ? TANK_VIEWS : [`${IMG}/${item.slug}-flat.webp`],
+    description:
+      item.slug === "studio-rib-tank"
+        ? "A close-fitting rib tank with a square neckline. Wear it for a studio session or as a base under a layer."
+        : "A sample product description. Yours comes from Dashboard > Products.",
     extra: {
       ...options(item.slug, item.price, item.was ?? null, item.colours),
       new_arrival: Boolean(item.isNew),
+      bag_image: `${IMG}/${item.slug}-flat.webp`,
+      ...(item.slug === "studio-rib-tank" ? { product_categories: [{ categories: { name: "Training tops" } }] } : {}),
       categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
     },
   })),

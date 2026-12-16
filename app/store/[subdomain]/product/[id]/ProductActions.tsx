@@ -32,6 +32,10 @@ interface ProductActionsProps {
   showLowStockNote?: boolean;
   lowStockThreshold?: number;
   lowStockTemplate?: string;
+  /** Drawn after the label on the add button. */
+  buttonIcon?: React.ReactNode;
+  /** Photo shown in the bag, when a theme wants another than the main one. */
+  cartImage?: string;
 }
 
 export default function ProductActions({
@@ -50,6 +54,8 @@ export default function ProductActions({
   showLowStockNote = true,
   lowStockThreshold = 5,
   lowStockTemplate = "Only {count} left",
+  buttonIcon,
+  cartImage,
 }: ProductActionsProps) {
   const router = useRouter();
   const ctx = useStorefrontOptional();
@@ -70,7 +76,7 @@ export default function ProductActions({
   const unitPrice = currentPrice + (resolvedModifiers.ok ? resolvedModifiers.total : 0);
 
   const cartType = ctx?.cartDrawerConfig?.cartType ?? "drawer";
-  const mainImage = resolveImage(product, selectedVariant);
+  const mainImage = cartImage || resolveImage(product, selectedVariant);
   const effectiveQty = showQuantity ? quantity : 1;
   const maxQuantity = Math.max(1, currentStock || 1);
   const isDisabled = isSoldOut || isUnavailable || isAdding;
@@ -337,6 +343,7 @@ export default function ProductActions({
           className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
         >
           <span>{buttonLabel}</span>
+          {buttonIcon}
         </button>
 
         {showBuyNow && !isSoldOut && !isUnavailable && (

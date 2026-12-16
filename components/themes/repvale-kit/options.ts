@@ -1,5 +1,5 @@
 /** Reading a product's options and variants for the cards and the quick add window. */
-import { getActiveVariants } from "@/lib/commerce/productUtils";
+import { getActiveVariants, resolveImage } from "@/lib/commerce/productUtils";
 
 export interface OptionGroup {
   id: string;
@@ -35,3 +35,7 @@ export function variantsWith(product: any, picked: Record<string, string>): any[
 }
 
 export const isColourGroup = (name: string) => /^colou?r$/i.test(name.trim());
+
+/** The bag shows the packshot where the sample data carries one, else the usual photo. */
+export const bagImage = (product: any, variant?: any): string =>
+  variant?.image_url || product?.bag_image || resolveImage(product, variant);

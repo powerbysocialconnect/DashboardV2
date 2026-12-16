@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useMenu } from "./Header";
-import { useSocials } from "./parts";
+import { SocialAnchor, useSocials } from "./parts";
 import { usePainter } from "./usePainter";
 
 export default function PainterFooter() {
@@ -55,24 +55,9 @@ export default function PainterFooter() {
 
         {socials.length > 0 ? (
           <div className="ao-footer-social-row">
-            {socials.map(({ key, label, url, Icon }) =>
-              url ? (
-                <a
-                  key={key}
-                  className="ao-footer-social"
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                >
-                  <Icon size={18} aria-hidden />
-                </a>
-              ) : (
-                <span key={key} className="ao-footer-social" aria-label={label}>
-                  <Icon size={18} aria-hidden />
-                </span>
-              )
-            )}
+            {socials.map((social) => (
+              <SocialAnchor key={social.key} social={social} className="ao-footer-social" />
+            ))}
           </div>
         ) : null}
 

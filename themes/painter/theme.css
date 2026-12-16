@@ -1208,17 +1208,28 @@
 
 [data-pc-theme="painter"] .ao-footer-social-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 14px;
-  margin-bottom: 18px;
+  margin: 0 -13px 10px;
 }
 
 [data-pc-theme="painter"] .ao-footer-social {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 44px;
+  height: 44px;
   color: rgba(247, 243, 235, 0.85);
   text-decoration: none;
+}
+
+[data-pc-theme="painter"] a.ao-footer-social[href]:hover {
+  color: var(--ao-paper);
+}
+
+[data-pc-theme="painter"] .ao-footer-social-icon {
+  width: 18px;
+  height: 18px;
 }
 
 [data-pc-theme="painter"] .ao-footer-bottom {
@@ -1303,5 +1314,11 @@
   [data-pc-theme="painter"] .ao-footer-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
+  }
+}
+
+@media (max-width: 719px) {
+  [data-pc-theme="painter"] .ao-footer-social-row {
+    justify-content: flex-start;
   }
 }

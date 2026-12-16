@@ -15,6 +15,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PostSummary } from "./loadPosts";
+import { SAMPLE_PACKS, type SampleBlogPost } from "../themes/sample-packs";
 
 export type SampleKind = "website" | "store";
 
@@ -47,6 +48,11 @@ export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   glowing: ["glowing/lifestyle.jpg", "glowing/hero.jpg", "glowing/social-1.jpg"],
   morrowfen: ["morrowfen/editorial.webp", "morrowfen/hero.webp", "morrowfen/hero-inset.webp"],
   sableacre: ["sableacre/editorial.webp", "sableacre/hero.webp", "sableacre/hero-inset.webp"],
+  painter: [
+    "painter/blog/thumbnails/paint-finish-samples.webp",
+    "painter/blog/thumbnails/floor-protection.webp",
+    "painter/blog/thumbnails/painted-threshold.webp",
+  ],
 };
 
 export function samplePhotosFor(themeCode?: string | null): string[] {
@@ -57,6 +63,53 @@ const CATEGORIES = [
   { slug: "news", name: "News", position: 0 },
   { slug: "stories", name: "Stories", position: 1 },
 ] as const;
+
+interface SampleCategory {
+  slug: string;
+  name: string;
+  position: number;
+}
+
+function categorySlug(name: string): string {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "journal";
+}
+
+function packBlogPosts(themeCode?: string | null): SampleBlogPost[] | null {
+  if (!themeCode || !(themeCode in SAMPLE_PACKS)) return null;
+  const pack = SAMPLE_PACKS[themeCode as keyof typeof SAMPLE_PACKS];
+  if (!("blogPosts" in pack) || !Array.isArray(pack.blogPosts) || pack.blogPosts.length === 0) return null;
+  return pack.blogPosts;
+}
+
+function resolveSamplePosts(kind: SampleKind, themeCode?: string | null): { posts: SamplePost[]; categories: SampleCategory[] } {
+  const packPosts = packBlogPosts(themeCode);
+  if (!packPosts) {
+    return {
+      posts: copy(kind),
+      categories: CATEGORIES.map((c) => ({ ...c })),
+    };
+  }
+  const seen = new Map<string, SampleCategory>();
+  const posts: SamplePost[] = packPosts.map((p, i) => {
+    const name = p.category.trim() || "Journal";
+    const slug = categorySlug(name);
+    if (!seen.has(slug)) {
+      seen.set(slug, { slug, name, position: seen.size });
+    }
+    return {
+      title: p.title,
+      slug: p.slug,
+      summary: p.summary,
+      paragraphs: p.paragraphs,
+      list: p.list,
+      category: slug as SamplePost["category"],
+      picture: (i % 3) as 0 | 1 | 2,
+      alt: p.title,
+      daysAgo: p.daysAgo,
+    };
+  });
+  return { posts, categories: [...seen.values()] };
+}
 
 function copy(kind: SampleKind): SamplePost[] {
   const place = kind === "website" ? "website" : "store";
@@ -134,16 +187,18 @@ export async function ensureSamplePosts(
     if ((had.count ?? 0) > 0) return { created: 0, skipped: "has-posts" };
   }
 
+  const { posts: sampleList, categories } = resolveSamplePosts(opts.kind, opts.themeCode);
+
   const cats = await admin
     .from("blog_categories")
-    .upsert(CATEGORIES.map((c) => ({ store_id: storeId, ...c })), { onConflict: "store_id,slug", ignoreDuplicates: true })
+    .upsert(categories.map((c) => ({ store_id: storeId, ...c })), { onConflict: "store_id,slug", ignoreDuplicates: true })
     .select("id, slug");
   if (cats.error) {
     console.error("[blog samples]", storeId, cats.error.message);
     return { created: 0, skipped: "error" };
   }
   let ids = new Map((cats.data ?? []).map((c: { id: string; slug: string }) => [c.slug, c.id]));
-  if (ids.size < CATEGORIES.length) {
+  if (ids.size < categories.length) {
     const all = await admin.from("blog_categories").select("id, slug").eq("store_id", storeId);
     ids = new Map((all.data ?? []).map((c: { id: string; slug: string }) => [c.slug, c.id]));
   }
@@ -151,7 +206,7 @@ export async function ensureSamplePosts(
   const photos = samplePhotosFor(opts.themeCode);
   const now = opts.now ?? new Date();
   const author = (opts.authorName ?? "").slice(0, 80);
-  const rows = copy(opts.kind).map((p) => ({
+  const rows = sampleList.map((p) => ({
     store_id: storeId,
     title: p.title,
     slug: p.slug,
@@ -173,7 +228,8 @@ export async function ensureSamplePosts(
   return { created: inserted.data?.length ?? 0 };
 }
 
-export const SAMPLE_POST_SLUGS = (kind: SampleKind) => copy(kind).map((p) => p.slug);
+export const SAMPLE_POST_SLUGS = (kind: SampleKind, themeCode?: string | null) =>
+  resolveSamplePosts(kind, themeCode).posts.map((p) => p.slug);
 
 /**
  * The same three sample posts as plain list cards, for the editor preview and the demo of the
@@ -181,8 +237,9 @@ export const SAMPLE_POST_SLUGS = (kind: SampleKind) => copy(kind).map((p) => p.s
  */
 export function sampleSummaries(kind: SampleKind, themeCode?: string | null, now: Date = new Date()): PostSummary[] {
   const photos = samplePhotosFor(themeCode);
-  const names = new Map<string, string>(CATEGORIES.map((c) => [c.slug, c.name]));
-  return copy(kind).map((p) => ({
+  const { posts: sampleList, categories } = resolveSamplePosts(kind, themeCode);
+  const names = new Map<string, string>(categories.map((c) => [c.slug, c.name]));
+  return sampleList.map((p) => ({
     id: `sample-${p.slug}`,
     title: p.title,
     slug: p.slug,

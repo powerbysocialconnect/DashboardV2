@@ -104,9 +104,9 @@ function collectEnabledText(sections: any[]): string {
   return parts.join("\n");
 }
 
-test("Default-coverage guard: every non-empty text default across all 9 themes has an explicit honest live rule", () => {
+test("Default-coverage guard: every non-empty text default across all themes has an explicit honest live rule", () => {
   const themes = everyTheme();
-  assert.equal(themes.length, 14, "Expected all 14 themes in registry, drafts included");
+  assert.equal(themes.length, 15, "Expected all 15 themes in registry, drafts included");
 
   const findings = auditThemeDefaultsCoverage(themes);
   assert.deepEqual(

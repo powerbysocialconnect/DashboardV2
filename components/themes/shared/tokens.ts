@@ -119,6 +119,9 @@ export function getThemeTokenDefaults(themeDef?: ThemeDefinition): ResolvedToken
     border: sanitizeColor(fromSchema.border, CORE_DEFAULT_TOKENS.border),
     headingFont: coerceFont(fromSchema.headingFont, CORE_DEFAULT_TOKENS.headingFont),
     bodyFont: coerceFont(fromSchema.bodyFont, CORE_DEFAULT_TOKENS.bodyFont),
+    ...(typeof fromSchema.labelFont === "string" && fromSchema.labelFont.trim()
+      ? { labelFont: fromSchema.labelFont.trim() }
+      : {}),
     radius: coerceRadius(fromSchema.radius, 16),
     buttonStyle: coerceButtonStyle(fromSchema.buttonStyle, CORE_DEFAULT_TOKENS.buttonStyle),
     ...(optionalColor(fromSchema.motion_stripBg) ? { motion_stripBg: optionalColor(fromSchema.motion_stripBg) } : {}),
@@ -230,6 +233,7 @@ export function mapTokensToLegacyThemeSettings(
       (tokens.background as string),
     headingFont: tokens.headingFont as string,
     bodyFont: tokens.bodyFont as string,
+    ...(tokens.labelFont !== undefined ? { labelFont: tokens.labelFont } : {}),
     ...(tokens.background !== undefined ? { background: tokens.background } : {}),
     ...(tokens.surface !== undefined ? { surface: tokens.surface } : {}),
     ...(tokens.text !== undefined ? { text: tokens.text } : {}),

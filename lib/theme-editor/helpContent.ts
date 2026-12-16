@@ -43,6 +43,10 @@ export type ThemeEditorHelpKey =
   | "section.contact_page"
   | "section.promotional_banner"
   | "section.testimonials"
+  | "section.trust"
+  | "section.featured"
+  | "section.recent_projects"
+  | "section.areas"
   | "section.category_circles"
   | "section.hero_wordmark"
   | "section.brand_strip"
@@ -362,6 +366,22 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.testimonials": {
     title: "Customer quotes",
     text: "Show genuine customer feedback only, and make sure you have permission to share it.",
+  },
+  "section.trust": {
+    title: "Trust highlights",
+    text: "Short credentials and guarantees. Sample claims stay hidden on live websites until you replace them.",
+  },
+  "section.featured": {
+    title: "Featured work",
+    text: "Highlight one finish, craft detail, or approach with a photo and a link.",
+  },
+  "section.recent_projects": {
+    title: "Recent projects",
+    text: "A curated row of finished rooms or projects linked from your home page.",
+  },
+  "section.areas": {
+    title: "Areas covered",
+    text: "List the towns and neighbourhoods you travel to for quotes and decorating work.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { applySamplePosts } from "@/lib/blog/applySamplePosts";
+import { applySampleHeaderMenu } from "@/lib/menus/applySampleHeaderMenu";
 import { applySampleProjects } from "@/lib/portfolio/applySampleProjects";
 import { starterLabelsFor } from "@/lib/themes/starterCopy";
 import { ensureThemeStarterPages } from "@/lib/themes/starterPages";
@@ -21,6 +22,8 @@ export async function applyThemeStarterPages(admin: SupabaseClient, storeId: str
     website: Boolean(theme?.websiteOnly),
   });
   if (result.error) console.error("[starter pages]", themeCode, storeId, result.error);
+  const menuResult = await applySampleHeaderMenu(admin, storeId, themeCode);
+  if (menuResult.error) console.error("[sample header menu]", themeCode, storeId, menuResult.error);
   await applySamplePosts(admin, storeId, { themeCode });
   await applySampleProjects(admin, storeId, { themeCode });
   return result;

@@ -23,7 +23,7 @@ export const BLOG_LIMITS = {
 } as const;
 
 /** Sample posts use the demo photos the themes already ship (public/themes/<theme>/<file>). Every other picture must be the site's own upload. */
-const THEME_PHOTO = /^\/themes\/[a-z0-9-]+\/[a-z0-9._-]+\.(?:jpe?g|webp|png)$/i;
+const THEME_PHOTO = /^\/themes\/[a-z0-9-]+(?:\/[a-z0-9._-]+)+\.(?:jpe?g|webp|png)$/i;
 
 export type PostStatus = "draft" | "scheduled" | "published";
 

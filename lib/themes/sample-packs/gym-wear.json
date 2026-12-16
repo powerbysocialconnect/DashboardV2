@@ -1,0 +1,266 @@
+{
+  "isDemo": true,
+  "demoNotice": "Demo content for the Gym wear shop theme. Store owners can edit or replace every word, product, price, and photo.",
+  "theme": "gym-wear",
+  "kind": "store",
+  "brandName": "Repvale Athletics",
+  "tagline": "Technical training layers built for daily sessions",
+  "currency": "GBP",
+  "currencySymbol": "£",
+  "fonts": {
+    "heading": null,
+    "body": null,
+    "mono": null
+  },
+  "menu": [
+    {
+      "label": "Shop",
+      "href": "/collections/all",
+      "children": [
+        { "label": "Training tops", "href": "/collections/training-tops" },
+        { "label": "Shorts & leggings", "href": "/collections/shorts-leggings" },
+        { "label": "Outerwear & bags", "href": "/collections/outerwear-bags" }
+      ]
+    },
+    { "label": "Collections", "href": "/collections" },
+    { "label": "Size guide", "href": "/size-guide" },
+    { "label": "Blog", "href": "/blog" },
+    { "label": "Contact", "href": "/contact" }
+  ],
+  "hero": {
+    "eyebrow": "Demo store · Gym wear",
+    "heading": "Built for heavy sets and early miles.",
+    "subheading": "Breathable interlock knits, four-way stretch shorts, and heavyweight warm-up layers.",
+    "ctaLabel": "Shop new arrivals",
+    "ctaHref": "/collections/all"
+  },
+  "collectionPage": {
+    "heading": "All training kit",
+    "subheading": "Breathable tops, squat-proof bottoms, and heavyweight layers priced in £.",
+    "filters": [
+      { "key": "category", "label": "Category", "options": ["Training Tops", "Shorts & Leggings", "Outerwear & Bags"] },
+      { "key": "size", "label": "Size", "options": ["XS", "S", "M", "L", "XL", "One Size"] },
+      { "key": "colour", "label": "Colour", "options": ["Obsidian", "Black", "Charcoal", "Espresso", "Forest", "Chalk"] },
+      { "key": "label", "label": "Tag", "options": ["New", "Sale"] }
+    ],
+    "sortOptions": ["Featured", "Newest", "Price: Low to high", "Price: High to low"]
+  },
+  "collections": [
+    { "name": "Training Tops", "slug": "training-tops", "description": "Sweat-wicking tees, tanks, and seamless long sleeves." },
+    { "name": "Shorts & Leggings", "slug": "shorts-leggings", "description": "Squat-proof bottoms with secure phone pockets." },
+    { "name": "Outerwear & Bags", "slug": "outerwear-bags", "description": "Heavyweight hoodies and gym duffels." }
+  ],
+  "products": [
+    {
+      "isDemo": true,
+      "name": "Pace Seamless Tee",
+      "slug": "pace-seamless-tee",
+      "badge": "New",
+      "price": 34,
+      "category": "Training Tops",
+      "description": "Lightweight ventilated knit with raglan sleeves for unrestricted overhead movement.",
+      "variants": ["Obsidian", "Slate Grey", "Sage"],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "fitNotes": "Athletic tailored fit. Take your usual size, or size up for a looser drape."
+    },
+    {
+      "isDemo": true,
+      "name": "Stride 7-Inch Training Short",
+      "slug": "stride-7-inch-short",
+      "price": 42,
+      "category": "Shorts & Leggings",
+      "description": "Four-way stretch woven fabric with zipped side pockets and internal drawcord.",
+      "variants": ["Charcoal", "Deep Navy"],
+      "sizes": ["S", "M", "L", "XL"],
+      "fitNotes": "Mid-thigh 7-inch inseam with split hem."
+    },
+    {
+      "isDemo": true,
+      "name": "Apex High-Rise Legging",
+      "slug": "apex-high-rise-legging",
+      "badge": "Sale",
+      "price": 54,
+      "compareAtPrice": 62,
+      "category": "Shorts & Leggings",
+      "description": "Brushed compressive interlock fabric with contoured waistband and zero front seam.",
+      "variants": ["Espresso", "Black", "Forest"],
+      "sizes": ["XS", "S", "M", "L", "XL"],
+      "fitNotes": "True to size with firm waist support."
+    },
+    {
+      "isDemo": true,
+      "name": "Core Ribbed Studio Tank",
+      "slug": "core-ribbed-studio-tank",
+      "badge": "New",
+      "price": 28,
+      "category": "Training Tops",
+      "description": "Soft-touch cotton-modal rib with racerback cut and bound armholes.",
+      "variants": ["Chalk", "Black"],
+      "sizes": ["XS", "S", "M", "L"],
+      "fitNotes": "Cropped just above the hip bone."
+    },
+    {
+      "isDemo": true,
+      "name": "Warm-Up Heavyweight Hoodie",
+      "slug": "warm-up-heavyweight-hoodie",
+      "price": 68,
+      "category": "Outerwear & Bags",
+      "description": "440gsm loop-back cotton fleece with double-lined hood and dropped shoulders.",
+      "variants": ["Ash Marl", "Charcoal"],
+      "sizes": ["S", "M", "L", "XL"],
+      "fitNotes": "Relaxed boxy fit designed to layer over tees."
+    },
+    {
+      "isDemo": true,
+      "name": "Transit 35L Gym Duffel",
+      "slug": "transit-35l-gym-duffel",
+      "price": 58,
+      "category": "Outerwear & Bags",
+      "description": "Water-resistant ripstop bag with ventilated shoe compartment and padded strap.",
+      "variants": ["Black"],
+      "sizes": ["One Size"],
+      "fitNotes": "Fits standard gym lockers (52 x 26 x 26 cm)."
+    }
+  ],
+  "sizeGuide": [
+    { "size": "XS", "chestCm": "84–89", "waistCm": "66–71", "hipCm": "89–94" },
+    { "size": "S", "chestCm": "90–95", "waistCm": "72–77", "hipCm": "95–100" },
+    { "size": "M", "chestCm": "96–101", "waistCm": "78–83", "hipCm": "101–106" },
+    { "size": "L", "chestCm": "102–108", "waistCm": "84–90", "hipCm": "107–113" },
+    { "size": "XL", "chestCm": "109–116", "waistCm": "91–98", "hipCm": "114–120" }
+  ],
+  "reviews": [
+    {
+      "isDemo": true,
+      "claim": true,
+      "note": "Demo only — hidden on live stores until real customer reviews are submitted.",
+      "quote": "The Pace Seamless Tee stays light even at the end of a 60-minute conditioning block.",
+      "author": "Liam Carter",
+      "rating": 5
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "note": "Demo only — hidden on live stores until real customer reviews are submitted.",
+      "quote": "Apex leggings stay put during box jumps and never roll at the waist.",
+      "author": "Maya Patel",
+      "rating": 5
+    }
+  ],
+  "faq": [
+    {
+      "isDemo": true,
+      "question": "How do I pick the right size?",
+      "answer": "Check the size guide table on each product page for chest, waist, and hip measurements in centimetres."
+    },
+    {
+      "isDemo": true,
+      "question": "How should I wash technical fabrics?",
+      "answer": "Machine wash cold at 30°C with similar colours, skip fabric softener, and air dry away from direct heat."
+    },
+    {
+      "isDemo": true,
+      "question": "Can I exchange a size if it does not fit?",
+      "answer": "Demo note: replace this with your store's own returns and exchange policy before going live."
+    }
+  ],
+  "cart": {
+    "heading": "Your bag",
+    "emptyTitle": "Your bag is empty",
+    "emptyBody": "Add training tops, shorts, or gym bags to preview your order.",
+    "emptyCtaLabel": "Shop all kit",
+    "checkoutLabel": "Checkout",
+    "subtotalLabel": "Subtotal",
+    "shippingNote": "Shipping calculated at checkout"
+  },
+  "search": {
+    "heading": "Search kit",
+    "placeholder": "Search tees, leggings, hoodies, bags...",
+    "emptyTitle": "No matching products",
+    "emptyBody": "Try another keyword or browse our training collections.",
+    "popularTerms": ["Seamless tee", "Legging", "Hoodie", "Gym duffel"]
+  },
+  "about": {
+    "eyebrow": "Our story",
+    "heading": "Designed for daily sessions, tested in Manchester.",
+    "paragraphs": [
+      "Repvale Athletics is a demo gym-wear store showing how activewear brands can present fabric specs, size guides, and clean lookbook grids.",
+      "Store owners can replace this story with their own workshop background, fabric testing notes, and community training clubs."
+    ],
+    "highlights": [
+      { "label": "Fabric weight", "value": "440gsm fleece & interlock" },
+      { "label": "Dispatch", "value": "Next working day (demo)" },
+      { "label": "Sizing", "value": "XS to XL + One Size bags" }
+    ]
+  },
+  "blogPage": {
+    "heading": "Journal",
+    "subheading": "Fabric care, layering notes, and training updates.",
+    "readMoreLabel": "Read article",
+    "backToBlogLabel": "Back to journal"
+  },
+  "blogPosts": [
+    {
+      "isDemo": true,
+      "title": "How to care for technical training fabrics",
+      "slug": "how-to-care-for-technical-training-fabrics",
+      "summary": "Simple laundry habits that keep stretch and breathability intact.",
+      "category": "Care",
+      "daysAgo": 2,
+      "paragraphs": [
+        "This is a sample blog post for your store. Technical nylon and elastane blends work best when washed cool and without fabric softener.",
+        "Fabric softeners coat fibres and reduce moisture wicking, so a gentle 30°C wash and line dry keeps kit feeling new."
+      ],
+      "list": [
+        "Turn printed or seamless tops inside out",
+        "Wash at 30°C without fabric conditioner",
+        "Air dry flat rather than tumble drying"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "Layering for early morning gym commutes",
+      "slug": "layering-for-early-morning-gym-commutes",
+      "summary": "Building a three-piece kit that works from cold pavements to warm studios.",
+      "category": "Guides",
+      "daysAgo": 8,
+      "paragraphs": [
+        "This is a sample blog post for your store. Start with a breathable base tee, add a heavyweight loop-back hoodie, and pack spare socks in a ventilated pocket.",
+        "Update this post in your dashboard with your own training stories or seasonal kit guides."
+      ],
+      "list": []
+    },
+    {
+      "isDemo": true,
+      "title": "Welcome to our activewear journal",
+      "slug": "welcome-to-our-activewear-journal",
+      "summary": "A first sample post you can edit or delete from Blog in your dashboard.",
+      "category": "News",
+      "daysAgo": 15,
+      "paragraphs": [
+        "This is a sample post on your store. Replace it with fabric notes, sizing tips, or community training events.",
+        "You can edit or delete any sample post in the Blog section of your dashboard."
+      ],
+      "list": []
+    }
+  ],
+  "newsletter": {
+    "heading": "Join the Repvale list",
+    "subheading": "Early access to new kit drops and restock notes.",
+    "buttonLabel": "Subscribe"
+  },
+  "contact": {
+    "heading": "Contact Repvale Athletics",
+    "subheading": "Questions about sizing, restocks, or team orders? Send us a note.",
+    "phone": "0161 496 0318",
+    "email": "hello@repvale.example",
+    "address": "Unit 12, Ancoats Mill Yard, Manchester M4 6BG",
+    "hours": "Mon–Fri 9:00–17:00",
+    "formHeading": "Send a message",
+    "formButton": "Send message"
+  },
+  "footer": {
+    "summary": "Repvale Athletics — Demo store content for PixeoCommerce.",
+    "copyright": "Demo store · Repvale Athletics"
+  }
+}

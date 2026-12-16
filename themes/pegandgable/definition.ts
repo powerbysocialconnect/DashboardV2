@@ -415,6 +415,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
             if (f.key === "bagLabel") return { ...f, defaultValue: "Cart" };
             return f;
           }),
+          { key: "showWishlist", label: "Show wishlist", type: "boolean" as const, defaultValue: true },
           text("accountLabel", "Account link word", "My account"),
           link("accountLink", "Account link (empty hides it)", ""),
         ],
@@ -522,6 +523,7 @@ const own = new Map([hero, trustBar, materials, homeReviews, latestPosts].map((s
 const kit: ThemeDefinition = {
   ...base,
   typography: "display",
+  supportsWishlist: true,
   editableSections: [
     ...TOP.map((id) => adapted.get(id)!),
     ...HOME.map((id) => own.get(id) ?? adapted.get(id)!),

@@ -30,6 +30,8 @@ export interface PageViewData {
   /** Owner page parts: picture and text, and the contact form. */
   story: { section: Record<string, any> };
   contact: { section: Record<string, any> };
+  /** Saved products, newest first. `ready` is false until this device's list has loaded. */
+  wishlist: { products: any[]; ready: boolean };
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

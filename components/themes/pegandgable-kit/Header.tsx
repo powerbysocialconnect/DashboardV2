@@ -7,6 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { listSocialLinks } from "@/lib/social/links";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { SocialIcon } from "./icons";
@@ -98,6 +99,9 @@ export default function PegHeader() {
     </button>
   );
 
+  // Shows nothing when the wishlist is switched off, and never on a website.
+  const wishlist = <WishlistLink className="kit-icon-button pg-wishlist" />;
+
   const account =
     accountHref && accountLabel ? (
       <Link href={accountHref} className="kit-icon-button pg-account" aria-label={accountLabel} onClick={() => setMenuOpen(false)}>
@@ -120,6 +124,7 @@ export default function PegHeader() {
             <>
               {account}
               {search("pg-search-small")}
+              {wishlist}
               {bag}
             </>
           ) : null}
@@ -155,6 +160,7 @@ export default function PegHeader() {
             !isSiteMode ? (
               <div className="pg-drawer-tools">
                 {search("pg-search-small")}
+                <span className="pg-drawer-wishlist" onClick={() => setMenuOpen(false)}>{wishlist}</span>
                 {bag}
               </div>
             ) : null

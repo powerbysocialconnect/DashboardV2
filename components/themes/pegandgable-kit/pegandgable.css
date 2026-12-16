@@ -69,6 +69,11 @@
   line-height: 14px;
   text-align: center;
 }
+/* The shared wishlist link, drawn like the search and cart icons beside it. */
+[data-pc-theme="pegandgable"] .pg-wishlist svg { stroke-width: 2; }
+[data-pc-theme="pegandgable"] .pg-header [data-pc-wishlist-count] { position: absolute; right: 6px; top: 5px; min-width: 14px; height: 14px; padding-inline: 3px; border-radius: 7px; font-size: 9px; line-height: 14px; }
+[data-pc-theme="pegandgable"] .pg-drawer-wishlist { display: contents; }
+[data-pc-theme="pegandgable"] [data-pc-wishlist-button="inline"] { padding-inline: 0; }
 [data-pc-theme="pegandgable"] .pg-header-cta { margin-right: 10px; }
 @media (min-width: 1024px) {
   [data-pc-theme="pegandgable"] .pg-bar > .pg-menu-button { display: none; }
@@ -270,6 +275,12 @@
 [data-pc-theme="pegandgable"] .pg-foot-social a { width: 44px; height: 44px; justify-content: center; }
 [data-pc-theme="pegandgable"] .pg-footer .pg-foot-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-top: 9px; padding-bottom: 20px; font-size: 13px; line-height: 20px; }
 [data-pc-theme="pegandgable"] .pg-foot-line::before { content: ""; width: 100%; border-top: 1px solid var(--pc-bg); margin-bottom: 4px; }
+
+/* Wishlist */
+[data-pc-theme="pegandgable"] .pg-wishlist-page { padding-bottom: 95px; }
+[data-pc-theme="pegandgable"] .pg-wishlist-page .pg-grid > li { position: relative; display: flex; flex-direction: column; }
+[data-pc-theme="pegandgable"] .pg-wishlist-page [data-pc-wishlist-button] { position: absolute; top: 8px; right: 8px; background: var(--pc-bg); }
+[data-pc-theme="pegandgable"] .pg-wishlist-page .pg-wishlist-empty { margin-top: 42px; border-top: 1px solid var(--pg-rule); }
 
 /* Collection, search, journal, contact */
 [data-pc-theme="pegandgable"] .pg-page { padding-top: 93px; }
@@ -664,7 +675,7 @@
 @media (max-width: 359px) {
   [data-pc-theme="pegandgable"] { --pg-pad: 16px; }
   [data-pc-theme="pegandgable"] .pg-logo { font-size: 22px; }
-  [data-pc-theme="pegandgable"] .pg-bar .kit-icon-button { width: 34px; }
+  [data-pc-theme="pegandgable"] .pg-header .pg-bar .kit-icon-button { width: 40px; min-width: 40px; }
   [data-pc-theme="pegandgable"] .pg-hero-card { right: 16px; left: 16px; }
   [data-pc-theme="pegandgable"] .pg-hero-buttons .pg-btn { padding: 0 6px 0 9px; gap: 4px; font-size: 13px; }
   [data-pc-theme="pegandgable"] .pg-spot-label { width: 122px; }

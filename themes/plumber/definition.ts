@@ -337,12 +337,12 @@ export const theme: ThemeDefinition = {
         },
         {
           question: "Will I know the cost before you start?",
-          answer: "Yes. We explain the repair and agree the price before any work begins.",
+          answer: "We explain how the work will be priced before any visit goes ahead.",
           hidden: false,
         },
         {
           question: "Can you repair a tap without replacing it?",
-          answer: "Often, yes. We check the washer, cartridge and seals first and only suggest a new tap if a repair will not last.",
+          answer: "Tell us about the tap and we will let you know whether a repair or a replacement makes sense.",
           hidden: false,
         },
         {

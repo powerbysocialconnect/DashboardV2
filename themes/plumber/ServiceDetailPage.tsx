@@ -232,11 +232,8 @@ export default function PlumberServiceDetailPage({ serviceSlug }: { serviceSlug:
       </Mark>
 
       <ProcessSection />
-      {Array.isArray(sd.faqItems) && sd.faqItems.length > 0 ? (
-        <FaqSection
-          markId="service_detail"
-          override={{ enabled: sd.faqEnabled !== false, title: sd.faqHeading, items: sd.faqItems }}
-        />
+      {sd.faqEnabled === false ? null : Array.isArray(sd.faqItems) && sd.faqItems.length > 0 ? (
+        <FaqSection markId="service_detail" override={{ title: sd.faqHeading, items: sd.faqItems }} />
       ) : (
         <FaqSection />
       )}

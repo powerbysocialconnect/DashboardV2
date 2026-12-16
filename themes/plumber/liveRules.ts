@@ -202,6 +202,23 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "plumber fitting pipework under a kitchen sink": "Plumber fitting pipework under a kitchen sink",
     },
     "recentItems.linkUrl": { "/work": "/work" },
+    faqHeading: { "frequently asked questions": "Frequently asked questions" },
+    "faqItems.question": {
+      "what should i tell you about a leak?": "What should I tell you about a leak?",
+      "will i know the cost before you start?": "Will I know the cost before you start?",
+      "can you repair a tap without replacing it?": "Can you repair a tap without replacing it?",
+      "what areas do you cover?": "What areas do you cover?",
+    },
+    "faqItems.answer": {
+      "tell us where it is, when you spotted it and whether it is getting worse.":
+        "Tell us where it is, when you spotted it and whether it is getting worse.",
+      "we explain how the work will be priced before any visit goes ahead.":
+        "We explain how the work will be priced before any visit goes ahead.",
+      "tell us about the tap and we will let you know whether a repair or a replacement makes sense.":
+        "Tell us about the tap and we will let you know whether a repair or a replacement makes sense.",
+      "share your postcode and we will confirm whether we can help.":
+        "Share your postcode and we will confirm whether we can help.",
+    },
     adviceHeading: { "related advice": "Related advice" },
     "adviceItems.title": {
       "finding your stopcock": "Finding your stopcock",

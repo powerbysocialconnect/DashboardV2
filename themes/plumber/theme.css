@@ -2754,3 +2754,27 @@
 [data-pc-theme="plumber"] .bp-ct-info-value { color: var(--bp-ink); }
 [data-pc-theme="plumber"] .bp-ab-item-title { font-weight: 400; }
 [data-pc-theme="plumber"] .bp-ab-item-sub { color: var(--bp-ink); }
+/* Contact info phone/email links: 44px tap target */
+[data-pc-theme="plumber"] a.bp-ct-info-value {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0;
+}
+/* 44px tap targets for small text links (Sage review) */
+[data-pc-theme="plumber"] a.bp-link-underline,
+[data-pc-theme="plumber"] a.bp-footer-text,
+[data-pc-theme="plumber"] a.bp-emergency-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: -12px;
+  margin-bottom: -12px;
+}
+[data-pc-theme="plumber"] a.bp-footer-link { display: flex; align-items: center; min-height: 44px; }
+[data-pc-theme="plumber"] a.bp-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+[data-pc-theme="plumber"] a.bp-nav-link { min-width: 44px; justify-content: center; }

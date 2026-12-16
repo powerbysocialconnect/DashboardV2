@@ -664,3 +664,8 @@
 [data-pc-theme="groundwork"] .pf .foot-social a.soc-icon,[data-pc-theme="groundwork"] .pf .soc-links a.soc-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;color:var(--pc-text)}
 [data-pc-theme="groundwork"] .pf .soc-icon:hover{opacity:.6}
 [data-pc-theme="groundwork"] .pf .soc-icon .ic{width:19px;height:19px}
+/* Stacked footer: take the full width so a long list of networks wraps instead of running off the screen. */
+@media (max-width:720px){
+ [data-pc-theme="groundwork"] .pf .site-footer .foot-links{align-self:stretch;min-width:0}
+ [data-pc-theme="groundwork"] .pf .site-footer .foot-social{justify-content:flex-start;margin:2px 0 0 -13px}
+}

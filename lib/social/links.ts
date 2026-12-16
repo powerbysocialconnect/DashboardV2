@@ -220,7 +220,9 @@ export function socialRows(links: unknown): Array<{ platform: SocialPlatform; va
   const record = asRecord(links);
   return socialOrder(links).flatMap((platform) => {
     const value = storedValue(record, platform);
-    return value ? [{ platform, value }] : [];
+    if (!value) return [];
+    // Owners type a plain address; the mailto: prefix is only how it is stored.
+    return [{ platform, value: platform === "email" ? value.replace(/^mailto:/i, "") : value }];
   });
 }
 

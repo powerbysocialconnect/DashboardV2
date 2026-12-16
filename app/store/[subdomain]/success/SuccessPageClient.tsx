@@ -53,9 +53,9 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
         {/* Typography */}
         <div className="space-y-4">
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-black">
-            &mdash; Thank You
+            Thank You
           </h1>
-          <p className="text-gray-400 text-lg md:text-xl font-medium max-w-md mx-auto leading-relaxed">
+          <p className="text-gray-600 text-lg md:text-xl font-medium max-w-md mx-auto leading-relaxed">
             Your order has been received and is being processed.
             A confirmation email will be sent to you shortly.
           </p>
@@ -64,7 +64,7 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
         {/* Order Reference */}
         {sessionId && (
           <div className="pt-8 border-t border-black/[0.05]">
-            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-400 mb-2 font-black">Order Reference</p>
+            <p className="text-xs uppercase font-bold tracking-[0.2em] text-gray-600 mb-2 font-black">Order Reference</p>
             <code className="text-[13px] font-bold text-black bg-gray-50 px-3 py-1.5 rounded uppercase tracking-tighter">
               {sessionId.slice(-12)}
             </code>
@@ -75,12 +75,12 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
         <div className="pt-8 flex flex-col items-center justify-center gap-6">
           <Link
             href={`/store/${subdomain}`}
-            className="group flex items-center gap-3 text-[11px] font-black uppercase tracking-[0.2em] text-black border-b-2 border-black pb-1 hover:gap-5 transition-all"
+            className="group flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] text-black border-b-2 border-black pb-1 hover:gap-5 transition-all"
           >
             Continue Shopping <ArrowRight className="w-4 h-4" />
           </Link>
           {!degraded && (
-            <p className="text-[10px] text-gray-300 uppercase font-bold tracking-widest">
+            <p className="text-xs text-gray-600 uppercase font-bold tracking-widest">
               Redirecting to homepage in {countdown}s
             </p>
           )}
@@ -88,10 +88,10 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
 
         {/* Secondary Links */}
         <div className="pt-20">
-            <div className="flex justify-center items-center gap-4 text-gray-300">
+            <div className="flex justify-center items-center gap-4 text-gray-600">
               <ShoppingBag className="w-4 h-4" />
-              <span className="w-px h-4 bg-gray-200" />
-              <p className="text-[10px] uppercase font-bold tracking-[0.25em]">PixeoCommerce Checkout</p>
+              <span className="w-px h-4 bg-gray-400" />
+              <p className="text-xs uppercase font-bold tracking-[0.25em]">PixeoCommerce Checkout</p>
             </div>
         </div>
       </div>

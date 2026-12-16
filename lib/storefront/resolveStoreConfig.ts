@@ -92,7 +92,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const failedRead = [productsRes, categoriesRes].find((result) => result.error);
   if (failedRead?.error) throw failedRead.error;
 
-  const loadedProducts = (productsRes.data || []) as Product[];
+  const loadedProducts = (productsRes.data || []) as unknown as Product[];
   const categoryCounts =
     loadedProducts.length >= STOREFRONT_PRODUCT_LIMIT
       ? await countAllStorefrontCategoryProducts(supabase, config.store.id)

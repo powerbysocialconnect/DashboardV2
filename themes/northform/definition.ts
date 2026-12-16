@@ -191,7 +191,6 @@ const northformThemeBase: ThemeDefinition = {
   ],
 
   uiStrings: {
-    removeFromWishlist: "Saved to wishlist",
     goToCheckout: "Proceed to Checkout",
     searchPlaceholder: "Search products",
   },

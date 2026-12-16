@@ -272,7 +272,7 @@ export const theme: ThemeDefinition = {
         text("photoAlt", "Photo description", ""),
         text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
         text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
-        url("linkUrl", "Link target", "/work"),
+        url("linkUrl", "Link target", ""),
         bool("hidden", "Hide project", false),
       ], [
         {
@@ -281,7 +281,7 @@ export const theme: ThemeDefinition = {
           photoAlt: "Oak worktop utility room with neat under-counter plumbing",
           photoFocalDesktop: "50% 50%",
           photoFocalMobile: "50% 50%",
-          linkUrl: "/work#utility-room",
+          linkUrl: "",
           hidden: false,
         },
         {
@@ -290,7 +290,7 @@ export const theme: ThemeDefinition = {
           photoAlt: "White column radiator fitted beneath a bay window",
           photoFocalDesktop: "50% 50%",
           photoFocalMobile: "50% 50%",
-          linkUrl: "/work#bay-radiator",
+          linkUrl: "",
           hidden: false,
         },
         {
@@ -299,7 +299,7 @@ export const theme: ThemeDefinition = {
           photoAlt: "Green-tiled walk-in shower room and vanity basin",
           photoFocalDesktop: "50% 50%",
           photoFocalMobile: "50% 50%",
-          linkUrl: "/work#green-shower-room",
+          linkUrl: "",
           hidden: false,
         },
       ], 9),

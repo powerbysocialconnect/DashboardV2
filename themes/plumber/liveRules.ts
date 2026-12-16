@@ -174,11 +174,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
     "items.photoFocalDesktop": { "50% 50%": "50% 50%" },
     "items.photoFocalMobile": { "50% 50%": "50% 50%" },
-    "items.linkUrl": {
-      "/work#utility-room": "/work#utility-room",
-      "/work#bay-radiator": "/work#bay-radiator",
-      "/work#green-shower-room": "/work#green-shower-room",
-    },
+    "items.linkUrl": { "": "" },
   },
   process: {
     title: { "how we work": "How we work" },

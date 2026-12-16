@@ -38,7 +38,8 @@ export function usePlumber() {
     const value = String(raw ?? "").trim();
     if (!value) return "";
     if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
-    const key = (Object.keys(PAGE_PATHS) as MenuKey[]).find((k) => PAGE_PATHS[k] === value);
+    const basePath = value.split("#")[0].split("?")[0] || "/";
+    const key = (Object.keys(PAGE_PATHS) as MenuKey[]).find((k) => PAGE_PATHS[k] === basePath);
     if (key && !hasPage(key)) return "";
     return storeLink(value);
   };

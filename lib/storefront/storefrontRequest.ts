@@ -28,7 +28,9 @@ export const getStorefrontRequest = cache(async (subdomain: string) => {
     .eq("subdomain", subdomain.toLowerCase())
     .maybeSingle();
 
-  if (error || !store || (store.access_mode !== "public" && store.access_mode !== "password")) {
+  // A read error (for example a statement timeout) is not "no store": throw so the error page can retry.
+  if (error) throw error;
+  if (!store || (store.access_mode !== "public" && store.access_mode !== "password")) {
     return null;
   }
 

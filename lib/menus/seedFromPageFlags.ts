@@ -23,7 +23,8 @@ export async function loadSeedItems(admin: SupabaseClient, storeId: string, loca
   // Only a place with no flagged page can be showing theme links.
   if (pickLegacyPages(pages, location).length === 0) {
     const { getStoreConfig } = await import("@/lib/stores/getStoreConfig");
-    const config = await getStoreConfig(admin, storeId);
+    // A failed store read keeps the old behaviour here (no theme links), now that getStoreConfig throws on errors.
+    const config = await getStoreConfig(admin, storeId).catch(() => null);
     themeCode = config?.themeConfig?.theme_code ?? null;
     sections = (config?.effectiveHomepageLayout as unknown as any[]) ?? [];
     if (themeCode === "beauty-klub") {

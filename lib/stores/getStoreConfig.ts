@@ -132,9 +132,11 @@ export async function getStoreConfig(
     .from("stores")
     .select(PUBLIC_STORE_SELECT)
     .eq("id", storeId)
-    .single();
+    .maybeSingle();
 
-  if (storeError || !store) return null;
+  // A read error (for example a statement timeout) is not "no store": throw so the error page can retry.
+  if (storeError) throw storeError;
+  if (!store) return null;
 
   // The public gate above runs on the caller's client. Theme configs and plan
   // columns (current_plan_name) are not readable by anon, so read them with the

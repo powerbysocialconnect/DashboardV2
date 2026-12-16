@@ -131,7 +131,7 @@ export default async function StorePageRoute(props: PageProps) {
       )}
 
       {/* Page Sections */}
-      <PageSectionsRenderer sections={pageSectionsForPlan} title={page.title} titleElsewhere={Boolean(projects?.length)} singleTitle={String(themeCode) === "repvale"} />
+      <PageSectionsRenderer sections={pageSectionsForPlan} title={page.title} titleElsewhere={Boolean(projects?.length)} singleTitle={["repvale", "pegandgable"].includes(String(themeCode))} />
       {GridView && projects && (
         <GridView
           projects={projects}

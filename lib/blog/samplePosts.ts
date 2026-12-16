@@ -36,6 +36,7 @@ const NEUTRAL = ["groundwork/desk.jpg", "groundwork/about-desk.jpg", "groundwork
 /** Three demo photos per theme, picked by eye: people and workspaces, no products, no brand marks. */
 export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   groundwork: NEUTRAL,
+  pegandgable: ["pegandgable/peg-rail-project.webp", "pegandgable/brass-hook-guide.webp", "pegandgable/pine-finish-guide.webp"],
   repvale: ["repvale/post-fit.webp", "repvale/post-layers.webp", "repvale/post-care.webp"],
   portfolio: NEUTRAL,
   velune: ["velune/hero.webp", "velune/card-3.webp", "velune/card-2.webp"],

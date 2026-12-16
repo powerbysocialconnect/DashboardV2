@@ -67,6 +67,9 @@ export type ThemeEditorHelpKey =
   | "section.image_text"
   | "section.campaign_banner"
   | "section.split_hero"
+  | "section.trust_bar"
+  | "section.materials"
+  | "section.home_reviews"
   | "section.product_slider"
   | "section.editorial_pair"
   | "section.collection_grid"
@@ -93,8 +96,20 @@ const productRowHelp: ThemeEditorHelpContent = {
 
 export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpContent> = {
   "section.split_hero": {
-    title: "Two main pictures",
-    text: "The two large pictures and the message at the top of your home page. Use clear photos and describe each one for people using screen readers.",
+    title: "Main picture area",
+    text: "The large pictures and the message at the top of your home page. Use clear photos and describe each one for people using screen readers.",
+  },
+  "section.trust_bar": {
+    title: "Reassurance strip",
+    text: "Short promises such as delivery and returns. Only write ones your store really keeps.",
+  },
+  "section.materials": {
+    title: "Material pictures",
+    text: "Two large pictures that lead shoppers to what things are made of. Check that each link opens the right page.",
+  },
+  "section.home_reviews": {
+    title: "Customer words",
+    text: "Only add quotes real customers gave you, with permission. The sample quotes never show on your live store.",
   },
   "section.product_slider": {
     title: "Sliding row of products",

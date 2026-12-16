@@ -751,6 +751,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   // Draft base for the new shop themes: preview only, never offered to owners.
   "shop-base": 2,
   repvale: 2,
+  pegandgable: 2,
 };
 
 /**
@@ -819,6 +820,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "beauty-klub",
   "shop-base",
   "repvale",
+  "pegandgable",
 ]);
 
 /** The lane a theme belongs to. */

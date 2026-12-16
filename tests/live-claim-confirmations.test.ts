@@ -36,6 +36,7 @@ const ALL_CODES = [
   "motion",
   "northform",
   "repvale",
+  "pegandgable",
   "rosethimble",
   "sableacre",
   "shop-base",
@@ -140,7 +141,7 @@ test("Claim fields are recognised by section/field and by claim wording", () => 
 
 test("All 9 themes: a claim field can never go live through a saved confirmation", () => {
   const themes = everyTheme().filter((t) => ALL_CODES.includes(t.code));
-  assert.equal(themes.length, 11);
+  assert.equal(themes.length, 12);
   let totalClaims = 0;
 
   for (const theme of themes) {
@@ -157,10 +158,11 @@ test("All 9 themes: a claim field can never go live through a saved confirmation
         id: f.sectionId,
         type: f.sectionType,
       });
-      // REPVALE's sample announcement has plain words to fall back on, so its hint names them.
+      // Some sample announcements have plain words to fall back on, so their hint names them.
+      const fallbackWords = ({ repvale: "Explore the collection", pegandgable: "Explore the shop" } as Record<string, string>)[theme.code];
       const expected =
-        theme.code === "repvale" && f.sectionType === "announcement_bar" && f.fieldKey === "text"
-          ? 'Sample words. Until you write your own, your live store shows "Explore the collection".'
+        fallbackWords && f.sectionType === "announcement_bar" && f.fieldKey === "text"
+          ? `Sample words. Until you write your own, your live store shows "${fallbackWords}".`
           : CLAIM_HINT;
       assert.deepEqual(
         state,

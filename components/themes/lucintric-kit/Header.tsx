@@ -23,9 +23,11 @@ function subPages(page: NavPage): NavPage[] {
 }
 
 /** The two short messages and the contact link above the header. */
-function Announcement() {
+export function Announcement({ inBag = false }: { inBag?: boolean }) {
   const s = useKitSection("announcement_bar");
-  const { isPreview } = useStorefront();
+  const { isPreview: preview } = useStorefront();
+  // Inside the bag the words are a copy: the editor selects them from the top of the page.
+  const isPreview = preview && !inBag;
   const getStoreLink = useStoreLink();
   if (!s.type || s.enabled === false) return null;
   const first = str(s.message).trim();

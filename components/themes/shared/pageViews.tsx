@@ -30,6 +30,8 @@ export interface PageViewData {
   /** Owner page parts: picture and text, and the contact form. */
   story: { section: Record<string, any> };
   contact: { section: Record<string, any> };
+  /** The full bag page. */
+  cart: { store: any; subdomain: string };
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

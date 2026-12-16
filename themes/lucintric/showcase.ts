@@ -1,36 +1,95 @@
 import type { ThemeShowcase } from "@/lib/themes/showcase";
 
 const IMG = "/themes/lucintric";
-const SIZES = ["XS", "S", "M", "L", "XL"];
+const SIZES = ["XXS", "XS", "S", "M", "L", "XL"];
+const HEX: Record<string, string> = { Slate: "#566278", Black: "#171717", Clay: "#90766c", "Deep olive": "#484e45", Chalk: "#e6e0d5" }; // pc-allow: garment colours for the sample product dots, not theme colours
 
-/** Size options, so the demo product page asks for a size before adding. */
-function sized(key: string, price: number) {
-  const values = SIZES.map((value) => ({ id: `ov-${key}-${value}`, value }));
+type Group = { name: "Colour" | "Size"; values: string[] };
+
+/** Colour and size options with every combination in stock, so the demo asks the same questions a real shop would. */
+function options(key: string, price: number, groups: Group[], size: string) {
+  const made = groups.map((group, position) => ({
+    id: `og-${key}-${position}`,
+    name: group.name,
+    position,
+    product_option_values: group.values.map((value, i) => ({ id: `ov-${key}-${position}-${i}`, value })),
+  }));
+  const combos = made.reduce<Array<Array<{ group: string; id: string; value: string }>>>(
+    (rows, g) => rows.flatMap((row) => g.product_option_values.map((v) => [...row, { group: g.id, ...v }])),
+    [[]]
+  );
+  const first = (combo: (typeof combos)[number]) =>
+    combo.every((v) => {
+      const values = made.find((g) => g.id === v.group)!.product_option_values;
+      // Start on the model's size where there is one, else on each option's first value.
+      return values.some((x) => x.value === size) ? v.value === size : values[0].id === v.id;
+    });
+  const start = combos.findIndex(first);
   return {
-    product_option_groups: [{ id: `og-${key}-size`, name: "Size", position: 0, product_option_values: values }],
-    product_variants: values.map((size, i) => ({
+    product_option_groups: made,
+    product_variants: combos.map((combo, i) => ({
       id: `var-${key}-${i}`,
-      sku: `DEMO-${key}-${size.value}`,
+      sku: `DEMO-${key}-${i}`,
       price,
       compare_at_price: null,
       stock: 5,
       active: true,
-      is_default: i === 2,
-      product_variant_options: [{ option_value_id: size.id, product_option_values: { ...size, option_group_id: `og-${key}-size` } }],
+      is_default: i === start,
+      product_variant_options: combo.map((v) => ({
+        option_value_id: v.id,
+        product_option_values: { id: v.id, value: v.value, option_group_id: v.group },
+      })),
     })),
   };
 }
 
-/** The first five fill "Shop the Range". */
-const items: Array<{ slug: string; name: string; price: number; image: string; gallery?: string[]; oneSize?: boolean }> = [
-  { slug: "form-cycle-short", name: "Form Cycle Short", price: 50, image: "range-cycle-short", gallery: ["cycle-short", "look-cycle-short"] },
-  { slug: "axis-crossback-bra", name: "Axis Crossback Bra", price: 32.95, image: "range-axis-bra", gallery: ["axis-front", "axis-side", "axis-back", "axis-strap"] },
-  { slug: "form-legging", name: "Form Legging", price: 46.95, image: "range-form-legging", gallery: ["form-legging", "look-form-legging"] },
-  { slug: "fold-studio-crop", name: "Fold Studio Crop", price: 40, image: "range-fold-crop", gallery: ["fold-crop"] },
-  { slug: "line-unitard", name: "Line Unitard", price: 58, image: "range-line-unitard", gallery: ["line-unitard"] },
-  { slug: "studio-set", name: "Studio Set", price: 78, image: "studio-set" },
-  { slug: "crew-socks", name: "Studio Crew Socks", price: 12, image: "crew-socks", oneSize: true },
-  { slug: "training-loop", name: "Training Loop", price: 10, image: "training-loop", oneSize: true },
+const colour = (...values: string[]): Group => ({ name: "Colour", values });
+const size: Group = { name: "Size", values: SIZES };
+const file = (name: string) => `${IMG}/${name}.webp`;
+
+/** The design's eight pieces. The first five also fill "Shop the range". */
+const items: Array<{
+  slug: string;
+  name: string;
+  price: number;
+  /** The photo in the shop grid. */
+  card: string;
+  range?: string;
+  /** Product page photos, first one first. */
+  photos: string[];
+  bag?: string;
+  category: number;
+  groups: Group[];
+  extra?: Record<string, unknown>;
+  content?: Record<string, unknown>;
+  description?: string;
+}> = [
+  { slug: "form-cycle-short", name: "Form Cycle Short", price: 50, card: "cycle-short", range: "range-cycle-short", photos: ["look-cycle-short", "cycle-short"], category: 2, groups: [size, colour("Black", "Deep olive")] },
+  {
+    slug: "axis-crossback-bra",
+    name: "Axis Crossback Bra",
+    price: 32.95,
+    card: "axis-bra",
+    range: "range-axis-bra",
+    photos: ["axis-front", "axis-side", "axis-back", "axis-strap"],
+    bag: "bag-axis-bra",
+    category: 1,
+    groups: [colour("Slate", "Black", "Clay", "Deep olive", "Chalk"), size],
+    description:
+      "A scoop front and slim crossed straps keep the fit light for studio sessions. Cut from a smooth stretch fabric with a wide underband. This is sample copy: yours comes from Dashboard > Products.",
+    extra: { new_arrival: true },
+    content: {
+      collection_label: "Light-support studio bra",
+      tabs: { details: { intro: "Light support, scoop neckline and crossed back straps. Machine wash cold and air dry." } },
+      related: { mode: "manual", ids: ["showcase-prod-1", "showcase-prod-3"] },
+    },
+  },
+  { slug: "form-legging", name: "Form Legging", price: 46.95, card: "form-legging", range: "range-form-legging", photos: ["look-form-legging", "form-legging"], bag: "bag-form-legging", category: 2, groups: [size, colour("Black", "Slate", "Deep olive")] },
+  { slug: "fold-studio-crop", name: "Fold Studio Crop", price: 40, card: "fold-crop", range: "range-fold-crop", photos: ["fold-crop"], category: 1, groups: [colour("Clay", "Black"), size] },
+  { slug: "line-unitard", name: "Line Unitard", price: 58, card: "line-unitard", range: "range-line-unitard", photos: ["line-unitard"], category: 3, groups: [colour("Black", "Deep olive"), size] },
+  { slug: "axis-studio-set", name: "Axis Studio Set", price: 79.9, card: "studio-set", photos: ["studio-set"], category: 3, groups: [colour("Slate", "Black"), size] },
+  { slug: "studio-crew-socks", name: "Studio Crew Socks", price: 14, card: "crew-socks", photos: ["crew-socks"], bag: "bag-crew-socks", category: 4, groups: [colour("Chalk", "Black")] },
+  { slug: "training-loop", name: "Training Loop", price: 18, card: "training-loop", photos: ["training-loop"], bag: "bag-training-loop", category: 4, groups: [colour("Black", "Deep olive")] },
 ];
 
 const all = "/collections/all";
@@ -39,15 +98,26 @@ const all = "/collections/all";
 export const showcase: ThemeShowcase = {
   byDefault: true,
   storeName: "LUCINTRIC",
+  categories: [
+    { name: "Tops", image: file("fold-crop") },
+    { name: "Bottoms", image: file("cycle-short") },
+    { name: "Matching Sets", image: file("studio-set") },
+    { name: "Accessories", image: file("crew-socks") },
+  ],
   products: items.map((item) => ({
     name: item.name,
     price: item.price,
-    image: `${IMG}/${item.gallery?.[0] ?? item.image}.webp`,
-    gallery: (item.gallery ?? []).slice(1).map((file) => `${IMG}/${file}.webp`),
-    description: "A sample product description. Yours comes from Dashboard > Products.",
+    image: file(item.photos[0]),
+    gallery: item.photos.slice(1).map(file),
+    description: item.description ?? "A sample product description. Yours comes from Dashboard > Products.",
     extra: {
-      ...(item.oneSize ? {} : sized(item.slug, item.price)),
-      range_image: `${IMG}/${item.image}.webp`,
+      ...options(item.slug, item.price, item.groups, "S"),
+      category_id: `showcase-cat-${item.category}`,
+      card_image: file(item.card),
+      ...(item.range ? { range_image: file(item.range) } : {}),
+      ...(item.bag ? { bag_image: file(item.bag) } : {}),
+      custom_content: { swatches: HEX, ...item.content },
+      ...item.extra,
     },
   })),
   demoPages: {
@@ -64,7 +134,7 @@ export const showcase: ThemeShowcase = {
         ctaLink: all,
       },
     ],
-    contact: [{ id: "demo-contact", type: "contact_form", form_heading: "Get in touch" }],
+    contact: [{ id: "demo-contact", type: "contact_form", form_heading: "Get in touch." }],
   },
   socialLinks: { instagram: "https://www.instagram.com/" },
   headerPages: [

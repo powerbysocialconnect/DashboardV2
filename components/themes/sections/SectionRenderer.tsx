@@ -36,6 +36,7 @@ import { IconRowBlock } from "./page_blocks/IconRowBlock";
 import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
 import { PageTitleProvider } from "@/components/themes/shared/PageHeading";
 import { pageTitleSection } from "@/lib/pages/pageTitle";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 export function SectionRenderer({
   section,
@@ -202,19 +203,33 @@ export function PageSectionsRenderer({
   sections,
   title,
   titleElsewhere,
+  singleTitle,
 }: {
   sections: PageSection[];
   /** The page's name: read aloud as its h1 when no part shows a heading. */
   title?: string;
   /** Something else on the page already carries the h1. */
   titleElsewhere?: boolean;
+  /**
+   * One h1 per page, on its first shown heading. Only for themes drawn for it: other themes
+   * style headings by tag, so their parts keep their own levels.
+   */
+  singleTitle?: boolean;
 }) {
-  const first = titleElsewhere ? undefined : pageTitleSection(sections);
+  const ctx = useStorefrontOptional();
+  const picks = Boolean(singleTitle && !titleElsewhere);
+  const first = picks
+    ? pageTitleSection(sections, {
+        isPreview: Boolean(ctx?.isPreview),
+        siteMode: Boolean(ctx?.isSiteMode || isSiteModeStore(ctx?.store)),
+        categories: ctx?.categories,
+      })
+    : undefined;
   return (
     <div className="page-sections">
-      {!first && !titleElsewhere && title ? <h1 className="sr-only">{title}</h1> : null}
+      {picks && !first && title ? <h1 className="sr-only">{title}</h1> : null}
       {sections.map((section) => (
-        <SectionRenderer key={section.id} section={section} isTitle={section === first} />
+        <SectionRenderer key={section.id} section={section} isTitle={singleTitle ? section === first : undefined} />
       ))}
     </div>
   );

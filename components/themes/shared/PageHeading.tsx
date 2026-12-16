@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * A section heading that knows its place on an owner's page: the page's first headed part is the
- * h1 and every other part is an h2. Outside such a page (the home page) each keeps its own level.
+ * A section heading that knows its place on an owner's page. Where a theme asks for one title
+ * per page (REPVALE), the first shown heading is the h1 and every other part is an h2. Everywhere
+ * else (other themes, every home page) each heading keeps its own level.
  */
 import React, { createContext, useContext } from "react";
 

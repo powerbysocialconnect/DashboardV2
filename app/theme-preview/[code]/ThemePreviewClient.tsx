@@ -311,9 +311,9 @@ export function ThemePreviewClient({
           }}
         />
       )}
-      {fixture.demoPages?.[page] && <PageSectionsRenderer sections={fixture.demoPages[page]} />}
+      {fixture.demoPages?.[page] && <PageSectionsRenderer sections={fixture.demoPages[page]} singleTitle={themeCode === "repvale"} />}
       {page === "wishlist" && <WishlistView />}
-      {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} title={fixture.customPage.title} />}
+      {page === "page" && <PageSectionsRenderer sections={fixture.customPage.content_json} title={fixture.customPage.title} singleTitle={themeCode === "repvale"} />}
     </ThemeShell>
   );
 }

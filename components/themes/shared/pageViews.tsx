@@ -27,6 +27,9 @@ export interface PageViewData {
   /** The blog list, on the main page and on a category. */
   journal: BlogListViewProps;
   post: PostViewProps;
+  /** Owner page parts: picture and text, and the contact form. */
+  story: { section: Record<string, any> };
+  contact: { section: Record<string, any> };
 }
 
 export type ThemePageViews = { [K in keyof PageViewData]?: ComponentType<PageViewData[K]> };

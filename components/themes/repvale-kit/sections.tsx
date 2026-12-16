@@ -25,6 +25,8 @@ export function renderRepvaleSection(s: KitSection): React.ReactNode {
     case "product_cards":
     case "collection_page":
     case "journal_page":
+    case "story_page":
+    case "contact_words":
       return null;
     default:
       return null;

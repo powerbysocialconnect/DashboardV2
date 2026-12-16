@@ -13,5 +13,5 @@ import { repvaleTheme } from "./definition";
 import { REPVALE_VIEWS } from "@/components/themes/repvale-kit/views";
 
 export default function RepvaleThemeLayout(props: ThemeLayoutProps) {
-  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} footer={RepvaleFooter} cartDrawer={RepvaleBag} searchPanel={RepvaleSearch} renderSection={renderRepvaleSection} wordSections={["product_cards", "collection_page", "journal_page"]} views={REPVALE_VIEWS} />;
+  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} footer={RepvaleFooter} cartDrawer={RepvaleBag} searchPanel={RepvaleSearch} renderSection={renderRepvaleSection} wordSections={["product_cards", "collection_page", "journal_page", "story_page", "contact_words"]} views={REPVALE_VIEWS} />;
 }

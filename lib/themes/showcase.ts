@@ -41,6 +41,8 @@ export interface ThemeShowcase {
   headerPages?: NavPage[];
   /** Demo blog posts, for a theme with a "Latest posts" section. */
   posts?: PostSummary[];
+  /** Demo owner pages, shown at ?page=<name> on the theme preview. */
+  demoPages?: Record<string, Record<string, unknown>[]>;
   /** Show this demo on the plain theme preview too, not only with ?showcase=1. */
   byDefault?: boolean;
 }
@@ -83,6 +85,7 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     products,
     categories,
     ...(showcase.posts ? { posts: showcase.posts } : {}),
+    ...(showcase.demoPages ? { demoPages: showcase.demoPages } : {}),
     ...(showcase.headerPages ? { headerPages: showcase.headerPages as ThemeFixtureData["headerPages"] } : {}),
   };
 }

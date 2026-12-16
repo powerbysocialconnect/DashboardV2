@@ -1,0 +1,50 @@
+"use client";
+
+/** Our story: an owner page's picture-and-text part, drawn the REPVALE way. */
+import React from "react";
+import Link from "next/link";
+import type { PageViewData } from "@/components/themes/shared/pageViews";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useKitSection, str } from "@/components/themes/shop-kit/shared";
+import { RichText } from "@/components/themes/sections/page_blocks/RichText";
+
+export default function StoryPage({ section }: PageViewData["story"]) {
+  const { isPreview } = useStorefront();
+  const link = useStoreLink();
+  const words = useKitSection("story_page");
+  const image = str(section.image_url) || str(section.image);
+  const body = str(section.content) || str(section.body);
+  const eyebrow = str(section.eyebrow) || str(words.eyebrow);
+  const ctaLabel = str(section.ctaLabel);
+  const ctaLink = str(section.ctaLink) || "/collections/all";
+  const right = (section.image_position ?? section.imagePosition) === "right";
+  const field = (name: string) => (isPreview ? name : undefined);
+
+  return (
+    <section className={`rv-story kit-wrap${right ? " rv-story-right" : ""}${image ? "" : " rv-story-plain"}`}>
+      {image ? (
+        <span className="rv-story-photo">
+          <img src={image} alt={str(section.image_alt) || str(section.imageAlt)} />
+        </span>
+      ) : null}
+      <div className="rv-story-words">
+        {eyebrow ? <p className="rv-meta-line">{eyebrow}</p> : null}
+        {str(section.heading) ? (
+          <h1 className="rv-page-title pc-heading" data-editor-field={field("heading")}>
+            {str(section.heading)}
+          </h1>
+        ) : null}
+        {body || section.content_doc ? (
+          <div className="rv-story-text">
+            <RichText doc={section.content_doc} fallbackText={body} />
+          </div>
+        ) : null}
+        {ctaLabel ? (
+          <Link className="rv-story-link" href={ctaLink.startsWith("http") ? ctaLink : link(ctaLink)}>
+            <span data-editor-field={field("ctaLabel")}>{ctaLabel}</span>
+          </Link>
+        ) : null}
+      </div>
+    </section>
+  );
+}

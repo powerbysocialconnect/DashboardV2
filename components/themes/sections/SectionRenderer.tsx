@@ -4,6 +4,7 @@ import React from "react";
 import type { PageSection } from "@/types/database";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
 import { lookRender, type PartLook } from "@/lib/pages/parts/look";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { HeroSection } from "./hero/index";
 import { FeaturedProductsSection } from "./featured_products/index";
@@ -100,7 +101,14 @@ export function SectionRenderer({
       break;
     case "image_text":
     case "image_with_text":
-      content = <ImageTextSection section={section as PageSection} />;
+      content =
+        section.variant === "banner" ? (
+          <ImageTextSection section={section as PageSection} />
+        ) : (
+          <PageViewSlot view="story" data={{ section }}>
+            <ImageTextSection section={section as PageSection} />
+          </PageViewSlot>
+        );
       break;
     case "faq_accordion":
     case "faq":
@@ -110,7 +118,11 @@ export function SectionRenderer({
       content = <FaqBlock section={section as PageSection} />;
       break;
     case "contact_form":
-      content = <ContactSection section={section as PageSection} />;
+      content = (
+        <PageViewSlot view="contact" data={{ section }}>
+          <ContactSection section={section as PageSection} />
+        </PageViewSlot>
+      );
       break;
     case "cta_banner":
       content = <CTABannerSection section={section as PageSection} />;

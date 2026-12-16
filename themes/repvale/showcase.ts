@@ -74,6 +74,22 @@ export const showcase: ThemeShowcase = {
   byDefault: true,
   storeName: "REPVALE",
   posts,
+  demoPages: {
+    about: [
+      {
+        id: "demo-story",
+        type: "image_text",
+        heading: "Made for studio time",
+        content: "Repvale makes clothing for training, warming up and getting on with your day.",
+        image_url: `${IMG}/about.webp`,
+        image_alt: "Training with dumbbells in a sunlit studio",
+        image_position: "left",
+        ctaLabel: "Shop the collection",
+        ctaLink: "/collections/all",
+      },
+    ],
+    contact: [{ id: "demo-contact", type: "contact_form", form_heading: "Get in touch" }],
+  },
   products: items.map((item) => ({
     name: item.name,
     price: item.price,

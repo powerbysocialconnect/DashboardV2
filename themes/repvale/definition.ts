@@ -440,6 +440,46 @@ const journalPage: ThemeSectionDefinition = {
   ],
 };
 
+/** The small line above the heading of picture-and-text pages, such as Our story. */
+const storyPage: ThemeSectionDefinition = {
+  id: "story_page",
+  type: "story_page",
+  label: "Story pages",
+  description: "Pages with a picture next to text, such as Our story",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [sample(text("eyebrow", "Small line above the heading (empty hides it)", "Our story"))],
+};
+
+/** Words of the contact form. */
+const contactWords: ThemeSectionDefinition = {
+  id: "contact_words",
+  type: "contact_words",
+  label: "Contact form",
+  description: "Labels and messages of the contact form on your pages",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    text("intro", "Line under the heading (used when the page has none)", "Questions about an item or an order? Send us a message."),
+    text("nameLabel", "Name", "Name"),
+    text("namePlaceholder", "Name box hint", "Your name"),
+    text("emailLabel", "Email", "Email address"),
+    text("emailPlaceholder", "Email box hint", "you@example.com"),
+    { key: "showOrder", label: "Ask for an order number", type: "boolean", defaultValue: true },
+    text("orderLabel", "Order number", "Order number (optional)"),
+    text("orderPlaceholder", "Order number box hint", "Order number"),
+    text("needPlaceholder", "Choice box before a choice is made", "Choose one"),
+    text("messageLabel", "Message", "Message"),
+    text("messagePlaceholder", "Message box hint", "How can we help?"),
+    text("sendLabel", "Send button", "Send message"),
+    text("sentText", "After sending", "Thanks, your message has been sent."),
+    text("errorText", "Sending failed", "Your message could not be sent. Please try again."),
+    text("trapLabel", "Hidden spam trap (never seen)", "Leave this field empty"),
+  ],
+};
+
 export const theme: ThemeDefinition = {
   ...base,
   typography: "display",
@@ -453,6 +493,8 @@ export const theme: ThemeDefinition = {
     productCards,
     collectionPage,
     journalPage,
+    storyPage,
+    contactWords,
   ],
 };
 export const repvaleTheme = theme;

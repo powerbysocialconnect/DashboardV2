@@ -7,7 +7,7 @@ import { planHasBlog } from "@/lib/blog/plan";
 import type { Content } from "./content";
 import { pageAvailable, type MenuKey } from "./menu";
 
-export type PageKey = "home" | "about" | "services" | "work" | "project" | "contact";
+export type PageKey = "home" | "about" | "services" | "work" | "project" | "contact" | "blog" | "blog-post";
 export type { MenuKey };
 
 export const PAGE_PATHS: Record<MenuKey, string> = {

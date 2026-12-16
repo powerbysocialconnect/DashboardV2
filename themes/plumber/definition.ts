@@ -609,6 +609,136 @@ export const theme: ThemeDefinition = {
       text("successHomeLabel", "Back to home button", "Back to home"),
       text("successBlogLabel", "Read advice button", "Read our advice"),
     ], true),
+    section("blog_page", "Blog page (plans with blog)", [
+      text("eyebrow", "Small label", "BLOG"),
+      text("heading", "Main heading", "Plumbing advice"),
+      area("intro", "Introduction", "Guides for looking after your home and planning plumbing work."),
+      text("buttonLabel", "Browse button label", "Browse the guides", { buttonColour: true }),
+      text("featuredMeta", "Featured label & date", "FEATURED GUIDE · 8 DEC 2026"),
+      text("featuredTitle", "Featured post title", "Planning a radiator replacement"),
+      img("featuredPhoto", "Featured photo", "/themes/plumber/blog/thumbnails/radiator-measure.webp", {
+        helpText: "Recommended: 1200×1200px WebP photo under 150 KB",
+      }),
+      text("featuredPhotoAlt", "Featured photo description", "Tape measure held against a white column radiator"),
+      text("featuredButtonLabel", "Featured button label", "Read the guide"),
+      url("featuredUrl", "Featured link", "/blog"),
+      text("allFilterLabel", "All filter label", "All"),
+      list("items", "Advice posts", [
+        text("category", "Category (Guides, Planning, Care)", ""),
+        text("title", "Post title", ""),
+        img("photo", "Thumbnail photo", ""),
+        text("photoAlt", "Photo description", ""),
+        url("linkUrl", "Link target", "/blog"),
+        bool("hidden", "Hide post", false),
+      ], [
+        {
+          category: "Guides",
+          title: "Choosing a tap for your basin",
+          photo: "/themes/plumber/blog/thumbnails/tap-aerator.webp",
+          photoAlt: "Matte black basin mixer tap on a white ceramic sink",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+        {
+          category: "Planning",
+          title: "Before the plumber arrives",
+          photo: "/themes/plumber/blog/thumbnails/visit-prep.webp",
+          photoAlt: "Plumbing toolbox beside copper pipework",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+        {
+          category: "Care",
+          title: "When a tap starts to drip",
+          photo: "/themes/plumber/blog/thumbnails/radiator-measure.webp",
+          photoAlt: "Tape measure held against a white column radiator",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+        {
+          category: "Guides",
+          title: "Finding your stopcock",
+          photo: "/themes/plumber/blog/thumbnails/stopcock-guide.webp",
+          photoAlt: "Yellow lever stopcock valve on a copper pipe",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+        {
+          category: "Planning",
+          title: "Planning a bathroom refit",
+          photo: "/themes/plumber/blog/thumbnails/bathroom-planning.webp",
+          photoAlt: "Bathroom layout sketch with tape measure and tile samples",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+        {
+          category: "Care",
+          title: "Looking after a shower head",
+          photo: "/themes/plumber/blog/thumbnails/shower-head-care.webp",
+          photoAlt: "Hands wiping a chrome shower head with a yellow cloth",
+          linkUrl: "/blog",
+          hidden: false,
+        },
+      ], 12),
+      text("stripTitle", "Bottom strip heading", "Need a plumber?"),
+      text("stripButtonLabel", "Bottom strip button", "Get a quote", { buttonColour: true }),
+      url("stripButtonUrl", "Bottom strip link", "/contact"),
+    ], true),
+    section("blog_post_page", "Blog post page (plans with blog)", [
+      text("eyebrow", "Small label", "BLOG / GUIDE"),
+      text("heading", "Post title", "Planning a radiator replacement"),
+      area("intro", "Introduction", "Measurements and questions to bring to your installer."),
+      text("buttonLabel", "Read button label", "Read the guide"),
+      text("meta", "Meta line", "Guide · 8 Dec 2026 · 4 min read · Dan Mercer (sample)"),
+      img("coverPhoto", "Cover photo", "/themes/plumber/blog-post/radiator-and-valve.webp", {
+        helpText: "Recommended: 1200×1200px WebP photo under 150 KB",
+      }),
+      text("coverPhotoAlt", "Cover photo description", "Close-up of a white radiator and brass valve"),
+      text("sec1Heading", "Section 1 heading", "Start with the radiator and the room"),
+      area(
+        "sec1Body",
+        "Section 1 paragraph 1",
+        "Before you choose a replacement, write down the existing radiator's width and height. Take one photo straight on and another that shows where the pipes enter. A new radiator of the same width can still have different connections."
+      ),
+      area(
+        "sec1Body2",
+        "Section 1 paragraph 2",
+        "Check how the room is used. Note any draughts or furniture in front of the radiator and whether some parts of the room stay cooler than others. These details help a plumber understand the heating problem before the visit."
+      ),
+      area(
+        "pullQuote",
+        "Pull quote",
+        "“A photo of the pipe connections is often as useful as the measurements.”"
+      ),
+      text("sec2Heading", "Section 2 heading", "Leave room for the valves and pipework"),
+      area(
+        "sec2Body",
+        "Section 2 paragraph 1",
+        "Measure the space beside the radiator as well as the wall above and below it. Curtains, skirting and built-in furniture can limit the space for valves and affect access for future servicing."
+      ),
+      area(
+        "sec2Body2",
+        "Section 2 paragraph 2",
+        "Mention any plans to move the radiator. The quote may need to include new pipework, making good the wall or lifting part of the floor."
+      ),
+      text("tipLabel", "Tip label", "Tip"),
+      area("tipBody", "Tip text", "Photograph the valve and the route of each pipe before furniture is moved back."),
+      text("sec3Heading", "Section 3 heading", "Ask what the quote includes"),
+      area(
+        "sec3Body",
+        "Section 3 paragraph 1",
+        "Ask if the quote covers taking away the old radiator, fitting valves and checking the heating afterwards. If you supply the replacement yourself, confirm who will check that it suits the room and the existing setup."
+      ),
+      area(
+        "sec3Body2",
+        "Section 3 paragraph 2",
+        "Keep the measurements and photos together so the installer can see the same information you used when choosing the radiator."
+      ),
+      text("ctaHeading", "Article CTA heading", "Need help with this?"),
+      text("callLabel", "Call button label", "Call 01632 960 214", { buttonColour: true }),
+      text("callPhone", "Call phone number", "01632 960 214"),
+      text("moreHeading", "More advice heading", "More advice"),
+    ], true),
     section("process", "Home & Services: how we work", [
       text("title", "Heading", "How we work"),
       list("steps", "Steps", [

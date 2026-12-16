@@ -97,6 +97,13 @@ export function resolveContent(
         content.contact_page.successUrgentNote = "";
       }
     }
+    if (content.blog_post_page) {
+      if (content.blog_post_page.callPhone === demo.blog_post_page?.callPhone) content.blog_post_page.callPhone = "";
+      if (content.blog_post_page.callLabel === demo.blog_post_page?.callLabel) content.blog_post_page.callLabel = "";
+      if (content.blog_post_page.meta === demo.blog_post_page?.meta) {
+        content.blog_post_page.meta = "Guide · 4 min read";
+      }
+    }
     if (content.trust && Array.isArray(content.trust.items)) {
       const demoItems = Array.isArray(demo.trust?.items) ? (demo.trust.items as Section[]) : [];
       const sampleClaimTitles = new Set(

@@ -13,6 +13,8 @@ import ServiceDetailPage from "./ServiceDetailPage";
 import WorkPage from "./WorkPage";
 import AboutPage from "./AboutPage";
 import ContactPage from "./ContactPage";
+import BlogPage from "./BlogPage";
+import BlogPostPage from "./BlogPostPage";
 import { Mark } from "./parts";
 import { ContentProvider, usePlumber, type PageKey } from "./usePlumber";
 import "./theme.css";
@@ -34,7 +36,7 @@ function StickyPhoneCall() {
   );
 }
 
-const APPROVED_PAGES = ["services", "work", "about", "contact"] as const;
+const APPROVED_PAGES = ["services", "work", "about", "contact", "blog", "blog-post"] as const;
 
 function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?: unknown[] }) {
   const params = useParams<{ slug?: string }>();
@@ -51,7 +53,7 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
     | (typeof APPROVED_PAGES)[number]
     | undefined;
   const known = asked && APPROVED_PAGES.includes(asked) ? asked : null;
-  const offered = known !== null && (!isEntry || hasPage(known));
+  const offered = known !== null && (!isEntry || hasPage(known === "blog-post" ? "blog" : known));
   const page: PageKey | "other" = known && offered ? known : children ? "other" : "home";
 
   return (
@@ -67,6 +69,8 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
         {page === "work" ? <WorkPage /> : null}
         {page === "about" ? <AboutPage /> : null}
         {page === "contact" ? <ContactPage initialSent={Boolean(quoteSentParam)} /> : null}
+        {page === "blog" ? <BlogPage /> : null}
+        {page === "blog-post" ? <BlogPostPage /> : null}
         {page === "other" ? children : null}
       </main>
       <Footer />

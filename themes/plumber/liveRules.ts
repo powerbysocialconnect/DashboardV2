@@ -426,6 +426,114 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     successHomeLabel: { "back to home": "Back to home" },
     successBlogLabel: { "read our advice": "Read our advice" },
   },
+  blog_page: {
+    eyebrow: { blog: "BLOG" },
+    heading: { "plumbing advice": "Plumbing advice" },
+    intro: {
+      "guides for looking after your home and planning plumbing work.":
+        "Guides for looking after your home and planning plumbing work.",
+    },
+    buttonLabel: { "browse the guides": "Browse the guides" },
+    featuredMeta: { "featured guide · 8 dec 2026": "FEATURED GUIDE · 8 DEC 2026" },
+    featuredTitle: { "planning a radiator replacement": "Planning a radiator replacement" },
+    featuredPhoto: {
+      "/themes/plumber/blog/thumbnails/radiator-measure.webp":
+        "/themes/plumber/blog/thumbnails/radiator-measure.webp",
+    },
+    featuredPhotoAlt: {
+      "tape measure held against a white column radiator": "Tape measure held against a white column radiator",
+    },
+    featuredButtonLabel: { "read the guide": "Read the guide" },
+    featuredUrl: { "/blog": "/blog" },
+    allFilterLabel: { all: "All" },
+    "items.category": { guides: "Guides", planning: "Planning", care: "Care" },
+    "items.title": {
+      "choosing a tap for your basin": "Choosing a tap for your basin",
+      "before the plumber arrives": "Before the plumber arrives",
+      "when a tap starts to drip": "When a tap starts to drip",
+      "finding your stopcock": "Finding your stopcock",
+      "planning a bathroom refit": "Planning a bathroom refit",
+      "looking after a shower head": "Looking after a shower head",
+    },
+    "items.photo": {
+      "/themes/plumber/blog/thumbnails/tap-aerator.webp": "/themes/plumber/blog/thumbnails/tap-aerator.webp",
+      "/themes/plumber/blog/thumbnails/visit-prep.webp": "/themes/plumber/blog/thumbnails/visit-prep.webp",
+      "/themes/plumber/blog/thumbnails/radiator-measure.webp": "/themes/plumber/blog/thumbnails/radiator-measure.webp",
+      "/themes/plumber/blog/thumbnails/stopcock-guide.webp": "/themes/plumber/blog/thumbnails/stopcock-guide.webp",
+      "/themes/plumber/blog/thumbnails/bathroom-planning.webp":
+        "/themes/plumber/blog/thumbnails/bathroom-planning.webp",
+      "/themes/plumber/blog/thumbnails/shower-head-care.webp":
+        "/themes/plumber/blog/thumbnails/shower-head-care.webp",
+    },
+    "items.photoAlt": {
+      "matte black basin mixer tap on a white ceramic sink": "Matte black basin mixer tap on a white ceramic sink",
+      "plumbing toolbox beside copper pipework": "Plumbing toolbox beside copper pipework",
+      "tape measure held against a white column radiator": "Tape measure held against a white column radiator",
+      "yellow lever stopcock valve on a copper pipe": "Yellow lever stopcock valve on a copper pipe",
+      "bathroom layout sketch with tape measure and tile samples":
+        "Bathroom layout sketch with tape measure and tile samples",
+      "hands wiping a chrome shower head with a yellow cloth":
+        "Hands wiping a chrome shower head with a yellow cloth",
+    },
+    "items.linkUrl": { "/blog": "/blog" },
+    stripTitle: { "need a plumber?": "Need a plumber?" },
+    stripButtonLabel: { "get a quote": "Get a quote" },
+    stripButtonUrl: { "/contact": "/contact" },
+  },
+  blog_post_page: {
+    eyebrow: { "blog / guide": "BLOG / GUIDE" },
+    heading: { "planning a radiator replacement": "Planning a radiator replacement" },
+    intro: {
+      "measurements and questions to bring to your installer.":
+        "Measurements and questions to bring to your installer.",
+    },
+    buttonLabel: { "read the guide": "Read the guide" },
+    meta: { "guide · 8 dec 2026 · 4 min read · dan mercer (sample)": "" },
+    coverPhoto: {
+      "/themes/plumber/blog-post/radiator-and-valve.webp": "/themes/plumber/blog-post/radiator-and-valve.webp",
+    },
+    coverPhotoAlt: { "close-up of a white radiator and brass valve": "Close-up of a white radiator and brass valve" },
+    sec1Heading: { "start with the radiator and the room": "Start with the radiator and the room" },
+    sec1Body: {
+      "before you choose a replacement, write down the existing radiator's width and height. take one photo straight on and another that shows where the pipes enter. a new radiator of the same width can still have different connections.":
+        "Before you choose a replacement, write down the existing radiator's width and height. Take one photo straight on and another that shows where the pipes enter. A new radiator of the same width can still have different connections.",
+    },
+    sec1Body2: {
+      "check how the room is used. note any draughts or furniture in front of the radiator and whether some parts of the room stay cooler than others. these details help a plumber understand the heating problem before the visit.":
+        "Check how the room is used. Note any draughts or furniture in front of the radiator and whether some parts of the room stay cooler than others. These details help a plumber understand the heating problem before the visit.",
+    },
+    pullQuote: {
+      "“a photo of the pipe connections is often as useful as the measurements.”":
+        "“A photo of the pipe connections is often as useful as the measurements.”",
+    },
+    sec2Heading: { "leave room for the valves and pipework": "Leave room for the valves and pipework" },
+    sec2Body: {
+      "measure the space beside the radiator as well as the wall above and below it. curtains, skirting and built-in furniture can limit the space for valves and affect access for future servicing.":
+        "Measure the space beside the radiator as well as the wall above and below it. Curtains, skirting and built-in furniture can limit the space for valves and affect access for future servicing.",
+    },
+    sec2Body2: {
+      "mention any plans to move the radiator. the quote may need to include new pipework, making good the wall or lifting part of the floor.":
+        "Mention any plans to move the radiator. The quote may need to include new pipework, making good the wall or lifting part of the floor.",
+    },
+    tipLabel: { tip: "Tip" },
+    tipBody: {
+      "photograph the valve and the route of each pipe before furniture is moved back.":
+        "Photograph the valve and the route of each pipe before furniture is moved back.",
+    },
+    sec3Heading: { "ask what the quote includes": "Ask what the quote includes" },
+    sec3Body: {
+      "ask if the quote covers taking away the old radiator, fitting valves and checking the heating afterwards. if you supply the replacement yourself, confirm who will check that it suits the room and the existing setup.":
+        "Ask if the quote covers taking away the old radiator, fitting valves and checking the heating afterwards. If you supply the replacement yourself, confirm who will check that it suits the room and the existing setup.",
+    },
+    sec3Body2: {
+      "keep the measurements and photos together so the installer can see the same information you used when choosing the radiator.":
+        "Keep the measurements and photos together so the installer can see the same information you used when choosing the radiator.",
+    },
+    ctaHeading: { "need help with this?": "Need help with this?" },
+    callLabel: { "call 01632 960 214": "" },
+    callPhone: { "01632 960 214": "" },
+    moreHeading: { "more advice": "More advice" },
+  },
   process: {
     title: { "how we work": "How we work" },
     "steps.number": { "1": "1", "2": "2", "3": "3" },

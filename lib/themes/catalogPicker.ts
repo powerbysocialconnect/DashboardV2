@@ -573,3 +573,51 @@ export function resolvePickedProducts<T extends PickerProductLike>(
     editorNotice: opts.isPreview && missingIds.length > 0 ? PRODUCT_REMOVED_WARNING : null,
   };
 }
+
+const TILE_TITLE_OVERRIDE_KEYS = ["title", "label", "name", "heading"] as const;
+const TILE_IMAGE_OVERRIDE_KEYS = ["image", "photo", "imageUrl"] as const;
+
+/**
+ * Updates a category tile item when the owner picks a category in the editor.
+ * If the tile's title or photo is still untouched (empty, equal to its sample default,
+ * or equal to the previously picked category), clears the override to "" so the tile
+ * automatically uses the newly picked category's name and photo.
+ * Any custom title or photo the owner already edited away from the sample is preserved.
+ */
+export function applyCategoryPickToTile(
+  item: Record<string, unknown>,
+  categoryFieldKey: string,
+  nextCategoryId: string,
+  opts: {
+    sampleItem?: Record<string, unknown> | null;
+    prevCategory?: PickerCategory | null;
+  } = {}
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...item, [categoryFieldKey]: nextCategoryId };
+  if (!nextCategoryId.trim()) return next;
+
+  const sample = opts.sampleItem ?? {};
+  const prevCat = opts.prevCategory ?? null;
+
+  for (const k of TILE_TITLE_OVERRIDE_KEYS) {
+    if (!(k in next) && !(k in sample)) continue;
+    const cur = cleanStr(next[k]);
+    const sampleVal = cleanStr(sample[k]);
+    const prevVal = cleanStr(prevCat?.name);
+    if (!cur || (sampleVal && cur === sampleVal) || (prevVal && cur === prevVal)) {
+      next[k] = "";
+    }
+  }
+
+  for (const k of TILE_IMAGE_OVERRIDE_KEYS) {
+    if (!(k in next) && !(k in sample)) continue;
+    const cur = cleanStr(next[k]);
+    const sampleVal = cleanStr(sample[k]);
+    const prevVal = cleanStr(prevCat?.image_url);
+    if (!cur || (sampleVal && cur === sampleVal) || (prevVal && cur === prevVal)) {
+      next[k] = "";
+    }
+  }
+
+  return next;
+}

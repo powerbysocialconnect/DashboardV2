@@ -149,13 +149,17 @@ export default function FeaturedProductsEditorial({
       );
     }
 
+    if (settings.hideSoldOut === true) {
+      list = list.filter((p) => !isProductSoldOut(p));
+    }
+
     if (sortBy === "price_asc") list.sort((a, b) => (a.price || 0) - (b.price || 0));
     else if (sortBy === "price_desc") list.sort((a, b) => (b.price || 0) - (a.price || 0));
     else if (sortBy === "name_asc") list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     else if (sortBy === "oldest") list.reverse();
 
     return list;
-  }, [products, sourceType, productIds, categoryId, sortBy]);
+  }, [products, sourceType, productIds, categoryId, sortBy, settings.hideSoldOut]);
 
   // On a live store the second shelf starts after the first one, so the same
   // products never repeat back to back. When nothing is left, it is hidden.

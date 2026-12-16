@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   addPickerId,
   addPickerIdsBulk,
+  applyCategoryPickToTile,
   CATEGORY_EMPTY_WARNING,
   CATEGORY_HIDDEN_WARNING,
   CATEGORY_REMOVED_WARNING,
@@ -757,5 +760,41 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
         { label: "Legacy Circle", url: "/collections/all" },
       ]
     );
+  });
+
+  it("applyCategoryPickToTile replaces untouched sample title/photo and keeps custom owner edits", () => {
+    const sample = { title: "Brighten", image: "/images/sample-brighten.jpg", categoryId: "" };
+    const untouched = applyCategoryPickToTile(sample, "categoryId", CAT_ACTIVE.id, {
+      sampleItem: sample,
+    });
+    assert.equal(untouched.categoryId, CAT_ACTIVE.id);
+    assert.equal(untouched.title, "");
+    assert.equal(untouched.image, "");
+
+    const resolvedUntouched = resolveCategoryTile(untouched, CATEGORIES, {
+      isPreview: true,
+      sample: { title: "Brighten", image: "/images/sample-brighten.jpg" },
+      products: PRODUCTS,
+    });
+    assert.equal(resolvedUntouched?.title, "Outerwear");
+    assert.equal(resolvedUntouched?.image, "https://cdn.example.com/outerwear.jpg");
+
+    const customized = applyCategoryPickToTile(
+      { title: "My Winter Picks", image: "https://cdn.example.com/my-custom.jpg", categoryId: "" },
+      "categoryId",
+      CAT_ACTIVE.id,
+      { sampleItem: sample }
+    );
+    assert.equal(customized.title, "My Winter Picks");
+    assert.equal(customized.image, "https://cdn.example.com/my-custom.jpg");
+  });
+
+  it("northform featured_products-editorial honours hideSoldOut using isProductSoldOut", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "themes/northform/sections/featured_products-editorial.tsx"),
+      "utf8"
+    );
+    assert.match(src, /settings\.hideSoldOut\s*===\s*true/);
+    assert.match(src, /!isProductSoldOut\(/);
   });
 });

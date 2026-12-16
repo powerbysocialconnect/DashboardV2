@@ -36,7 +36,7 @@ import {
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
 import { CategoryPicker } from "./CategoryPicker";
 import { PostPicker } from "./PostPicker";
-import { DEFAULT_CATEGORY_LIST_MAX, type PickerCategory } from "@/lib/themes/catalogPicker";
+import { applyCategoryPickToTile, DEFAULT_CATEGORY_LIST_MAX, type PickerCategory } from "@/lib/themes/catalogPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
 import { ManageProjectsLink } from "./ManageProjectsLink";
@@ -173,9 +173,23 @@ function RepeaterField({
     if (moreHasError) setMoreOpen(true);
   }, [moreHasError]);
 
+  const defaultItems = Array.isArray(field.defaultValue)
+    ? (field.defaultValue as Record<string, unknown>[])
+    : [];
+
   const updateItem = (index: number, key: string, val: unknown) => {
     const updated = [...items];
-    updated[index] = { ...updated[index], [key]: val };
+    const current = updated[index] ?? {};
+    if (categoryPickField && key === categoryPickField.key && typeof val === "string") {
+      const prevId = String(current[key] ?? "").trim();
+      const prevCategory = prevId ? categoriesById.get(prevId) ?? null : null;
+      updated[index] = applyCategoryPickToTile(current, key, val, {
+        sampleItem: defaultItems[index] ?? null,
+        prevCategory,
+      });
+    } else {
+      updated[index] = { ...current, [key]: val };
+    }
     onChange(updated);
   };
 
@@ -296,7 +310,11 @@ function RepeaterField({
           )}
         </div>
         <FieldInput
-          field={sub}
+          field={
+            isTitleOverrideField && pickedCat && !hasCustomTitle
+              ? { ...sub, placeholder: pickedCat.name }
+              : sub
+          }
           value={item[sub.key]}
           categories={categories}
           products={products}
@@ -317,9 +335,20 @@ function RepeaterField({
           </p>
         )}
         {isImageOverrideField && !hasCustomImage && pickedCat && (
-          <p className="text-[11px] text-muted-foreground">
-            {pickedCat.image_url ? "Using category photo." : "Category has no photo yet."}
-          </p>
+          <div className="flex items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+            {pickedCat.image_url ? (
+              <>
+                <img
+                  src={pickedCat.image_url}
+                  alt={pickedCat.name}
+                  className="h-8 w-8 rounded border object-cover shrink-0"
+                />
+                <span>Using category photo.</span>
+              </>
+            ) : (
+              <span>Category has no photo yet.</span>
+            )}
+          </div>
         )}
         {(sub as ThemeFieldDefinition).buttonColour && (
           <ButtonColourControl

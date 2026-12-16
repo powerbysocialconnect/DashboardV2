@@ -762,14 +762,26 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
     );
   });
 
-  it("applyCategoryPickToTile replaces untouched sample title/photo and keeps custom owner edits", () => {
-    const sample = { title: "Brighten", image: "/images/sample-brighten.jpg", categoryId: "" };
+  it("applyCategoryPickToTile replaces untouched sample title/photo/link, keeps custom edits, and restores sample on clear only when untouched", () => {
+    const sample = {
+      title: "Brighten",
+      image: "/images/sample-brighten.jpg",
+      url: "/#new",
+      categoryId: "",
+    };
     const untouched = applyCategoryPickToTile(sample, "categoryId", CAT_ACTIVE.id, {
       sampleItem: sample,
+      nextCategory: CAT_ACTIVE,
     });
     assert.equal(untouched.categoryId, CAT_ACTIVE.id);
     assert.equal(untouched.title, "");
     assert.equal(untouched.image, "");
+    assert.deepEqual(untouched.url, {
+      type: "category",
+      id: CAT_ACTIVE.id,
+      url: "/collections/outerwear",
+      label: "Outerwear",
+    });
 
     const resolvedUntouched = resolveCategoryTile(untouched, CATEGORIES, {
       isPreview: true,
@@ -779,14 +791,42 @@ describe("storefront hidden/empty categories, >200 cap, and category_grid source
     assert.equal(resolvedUntouched?.title, "Outerwear");
     assert.equal(resolvedUntouched?.image, "https://cdn.example.com/outerwear.jpg");
 
+    // Clearing the category when all fields are still untouched restores the sample values
+    const clearedUntouched = applyCategoryPickToTile(untouched, "categoryId", "", {
+      sampleItem: sample,
+      prevCategory: CAT_ACTIVE,
+    });
+    assert.equal(clearedUntouched.categoryId, "");
+    assert.equal(clearedUntouched.title, "Brighten");
+    assert.equal(clearedUntouched.image, "/images/sample-brighten.jpg");
+    assert.equal(clearedUntouched.url, "/#new");
+
+    // Custom owner title, photo, and link are preserved on pick
     const customized = applyCategoryPickToTile(
-      { title: "My Winter Picks", image: "https://cdn.example.com/my-custom.jpg", categoryId: "" },
+      {
+        title: "My Winter Picks",
+        image: "https://cdn.example.com/my-custom.jpg",
+        url: "/pages/winter-guide",
+        categoryId: "",
+      },
       "categoryId",
       CAT_ACTIVE.id,
-      { sampleItem: sample }
+      { sampleItem: sample, nextCategory: CAT_ACTIVE }
     );
     assert.equal(customized.title, "My Winter Picks");
     assert.equal(customized.image, "https://cdn.example.com/my-custom.jpg");
+    assert.equal(customized.url, "/pages/winter-guide");
+
+    // Clearing when ANY field was customized does NOT overwrite with sample
+    const clearedCustom = applyCategoryPickToTile(
+      { ...untouched, url: "/pages/winter-guide" },
+      "categoryId",
+      "",
+      { sampleItem: sample, prevCategory: CAT_ACTIVE }
+    );
+    assert.equal(clearedCustom.categoryId, "");
+    assert.equal(clearedCustom.url, "/pages/winter-guide");
+    assert.equal(clearedCustom.title, "");
   });
 
   it("northform featured_products-editorial honours hideSoldOut using isProductSoldOut", () => {

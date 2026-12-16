@@ -183,9 +183,11 @@ function RepeaterField({
     if (categoryPickField && key === categoryPickField.key && typeof val === "string") {
       const prevId = String(current[key] ?? "").trim();
       const prevCategory = prevId ? categoriesById.get(prevId) ?? null : null;
+      const nextCategory = val.trim() ? categoriesById.get(val.trim()) ?? null : null;
       updated[index] = applyCategoryPickToTile(current, key, val, {
         sampleItem: defaultItems[index] ?? null,
         prevCategory,
+        nextCategory,
       });
     } else {
       updated[index] = { ...current, [key]: val };

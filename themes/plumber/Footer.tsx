@@ -4,27 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { usePlumberMenu } from "./Header";
 import { Mark } from "./parts";
+import { SocialIcon, SocialLinks } from "@/components/themes/shared/SocialLinks";
+import { listSocialLinks, socialHref } from "@/lib/social/links";
 import { usePlumber } from "./usePlumber";
-
-function InstagramIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <path d="M17.5 6.5h.01" />
-    </svg>
-  );
-}
 
 export default function PlumberFooter() {
   const { content, store, isPreview } = usePlumber();
@@ -35,8 +17,25 @@ export default function PlumberFooter() {
   const phone = String(f.phone ?? "").trim();
   const phoneDigits = phone.replace(/[^+\d]/g, "");
   const email = String(f.email ?? "").trim();
-  const instagramUrl = String(f.instagramUrl || (store?.social_links as Record<string, string> | undefined)?.instagram || "").trim();
-  const showInstagram = Boolean(instagramUrl) || isPreview;
+  // The footer's own Instagram link wins over the saved one.
+  const saved = (store?.social_links ?? {}) as Record<string, string>;
+  const override = String(f.instagramUrl ?? "").trim();
+  const socialLinks = socialHref("instagram", override) ? { ...saved, instagram: override } : saved;
+  const links = listSocialLinks(socialLinks);
+  // The editor keeps an Instagram sample so the website owner can see where it goes.
+  const showSample = isPreview && !links.some((l) => l.platform === "instagram");
+  const count = links.length + (showSample ? 1 : 0);
+  const socials =
+    count > 0 ? (
+      <div className="bp-footer-socials">
+        {showSample ? (
+          <span className="bp-footer-social" aria-label="Instagram">
+            <SocialIcon platform="instagram" className="bp-footer-social-icon" />
+          </span>
+        ) : null}
+        <SocialLinks links={socialLinks} className="bp-footer-social-list" iconClassName="bp-footer-social-icon" />
+      </div>
+    ) : null;
   const copyright = String(f.copyright || (brandName ? `© ${new Date().getFullYear()} ${brandName}` : "")).trim();
 
   return (
@@ -74,25 +73,11 @@ export default function PlumberFooter() {
                 ))}
               </nav>
 
-              {showInstagram ? (
-                instagramUrl ? (
-                  <a
-                    className="bp-footer-social"
-                    href={instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram"
-                  >
-                    <InstagramIcon />
-                  </a>
-                ) : (
-                  <span className="bp-footer-social" aria-label="Instagram">
-                    <InstagramIcon />
-                  </span>
-                )
-              ) : null}
+              {count === 1 ? socials : null}
             </div>
           </div>
+
+          {count > 1 ? socials : null}
 
           <div className="bp-footer-bottom">
             <span>{copyright}</span>

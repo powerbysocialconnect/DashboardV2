@@ -11,9 +11,9 @@ import {
   planBrandUpdate,
   readBrowserIcon,
   readPricesIncludeVat,
-  readSocialLinks,
   readUseCheckoutPage,
 } from "@/lib/stores/brandSettings";
+import { socialRows } from "@/lib/social/links";
 
 /**
  * Brand and logo: store name, logo, browser icon and social links.
@@ -55,7 +55,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
       checkoutPagePlanNeeded: CHECKOUT_PAGE_PLAN_NEEDED,
       // What is saved. The storefront only uses it while the plan still includes the option.
       useCheckoutPage: readUseCheckoutPage(store.branding) && planAllowsCheckoutPage(store.current_plan_name),
-      socialLinks: readSocialLinks(store.social_links),
+      socialRows: socialRows(store.social_links),
       hasFooter: themeDef ? themeHasFooter(themeDef) : true,
       themeCode,
     });

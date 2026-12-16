@@ -8,26 +8,18 @@ import { buttonColourProps, readButtonColour, type ButtonColourLook } from "@/li
 import theme from "./definition";
 import { usePortfolio } from "./usePortfolio";
 import { resolveSocialLinks } from "./socials";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
+
+/** One icon link; an empty sample button (editor preview only) has no address. */
+export function SocialAnchor({ social, className }: { social: ReturnType<typeof resolveSocialLinks>[number]; className: string }) {
+  return (
+    <a {...socialLinkProps(social.key, social.label, social.url)} href={social.url || undefined} className={className}>
+      <SocialIcon platform={social.key} className="ic" />
+    </a>
+  );
+}
 
 const LABELS: Record<string, string> = Object.fromEntries(theme.editableSections.map((s) => [s.id, s.label]));
-
-type IconProps = { className?: string; "aria-hidden"?: boolean };
-const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-/** Brand marks are not part of the icon set, so they are drawn here. */
-const Instagram = (props: IconProps) => (
-  <svg {...stroke} {...props}>
-    <rect x="3" y="3" width="18" height="18" rx="5" />
-    <circle cx="12" cy="12" r="4" />
-    <path d="M17.5 6.5h.01" />
-  </svg>
-);
-const Linkedin = (props: IconProps) => (
-  <svg {...stroke} {...props}>
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
 
 export const CLIENT_MARKS: Record<string, React.ComponentType<{ className?: string }>> = {
   mountain: Mountain,
@@ -115,7 +107,7 @@ export function useSocials(urls?: { instagram?: unknown; linkedin?: unknown }) {
     saved: (store?.social_links ?? {}) as Record<string, string>,
     isPreview,
   });
-  return links.map((s) => ({ ...s, Icon: s.key === "instagram" ? Instagram : Linkedin }));
+  return links;
 }
 
 /** Click-to-edit in the editor preview: stamps the section's id on its first element. Live sites render it untouched. */

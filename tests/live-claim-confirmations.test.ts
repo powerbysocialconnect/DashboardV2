@@ -35,6 +35,7 @@ const ALL_CODES = [
   "morrowfen",
   "motion",
   "northform",
+  "repvale",
   "rosethimble",
   "sableacre",
   "shop-base",
@@ -139,7 +140,7 @@ test("Claim fields are recognised by section/field and by claim wording", () => 
 
 test("All 9 themes: a claim field can never go live through a saved confirmation", () => {
   const themes = everyTheme().filter((t) => ALL_CODES.includes(t.code));
-  assert.equal(themes.length, 10);
+  assert.equal(themes.length, 11);
   let totalClaims = 0;
 
   for (const theme of themes) {

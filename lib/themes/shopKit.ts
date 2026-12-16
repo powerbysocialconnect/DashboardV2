@@ -347,7 +347,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       font("headingFont", "Heading font"),
       font("bodyFont", "Body font"),
       font("labelFont", "Small label font"),
-      { key: "radius", label: "Corner rounding", type: "text", defaultValue: tokens.radius },
+      { key: "radius", label: "Corner rounding", type: "text", defaultValue: String(tokens.radius) },
       {
         key: "buttonStyle",
         label: "Button shape",

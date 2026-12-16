@@ -49,7 +49,24 @@ function cartDrawerWords(words: KitSection): Array<[unknown, keyof UIStrings]> {
   ];
 }
 
-export default function ShopKitLayout({ theme, ...props }: ThemeLayoutProps & { theme: ThemeDefinition }) {
+/** What a theme built on the kit may draw its own way. */
+export interface ShopKitOverrides {
+  header?: React.ComponentType;
+  footer?: React.ComponentType;
+  /** A theme's own block; null leaves it to the kit. */
+  renderSection?: (section: KitSection) => React.ReactNode;
+  /** Section types that hold words only, with no block in the page body. */
+  wordSections?: string[];
+}
+
+export default function ShopKitLayout({
+  theme,
+  header = ShopKitHeader,
+  footer = ShopKitFooter,
+  renderSection,
+  wordSections = [],
+  ...props
+}: ThemeLayoutProps & ShopKitOverrides & { theme: ThemeDefinition }) {
   const { children, store, products = [], categories = [] } = props;
   const isPreview = Boolean(props.isPreview);
   const sections = useMemo<KitSection[]>(() => {
@@ -148,10 +165,10 @@ export default function ShopKitLayout({ theme, ...props }: ThemeLayoutProps & { 
   const body = hasPageContent
     ? children
     : sections
-        .filter((s) => s && s.enabled !== false && !NOT_IN_BODY.has(s.type))
+        .filter((s) => s && s.enabled !== false && !NOT_IN_BODY.has(s.type) && !wordSections.includes(s.type))
         .map((section, index) => {
           const key = section.id || `${section.type}-${index}`;
-          const own = renderKitSection(section);
+          const own = renderSection?.(section) ?? renderKitSection(section);
           if (!own) {
             return (
               <SectionRenderer
@@ -178,8 +195,8 @@ export default function ShopKitLayout({ theme, ...props }: ThemeLayoutProps & { 
         themeCode={theme.code}
         settings={settings}
         sections={sections}
-        header={ShopKitHeader}
-        footer={ShopKitFooter}
+        header={header}
+        footer={footer}
         uiStringOverrides={uiStringOverrides}
       >
         <div className="kit-root">{body}</div>

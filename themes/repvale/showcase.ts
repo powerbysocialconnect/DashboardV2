@@ -1,0 +1,80 @@
+import type { ThemeShowcase } from "@/lib/themes/showcase";
+
+const IMG = "/themes/repvale";
+const SIZES = ["XS", "S", "M", "L", "XL"];
+
+/** Size and colour options, so cards show colour dots and ask for a size before adding. */
+function options(key: string, price: number, compareAt: number | null, colours: string[]) {
+  const colourValues = colours.map((value, i) => ({ id: `ov-${key}-c${i}`, value }));
+  const sizeValues = SIZES.map((value) => ({ id: `ov-${key}-${value}`, value }));
+  return {
+    product_option_groups: [
+      { id: `og-${key}-colour`, name: "Colour", position: 0, product_option_values: colourValues },
+      { id: `og-${key}-size`, name: "Size", position: 1, product_option_values: sizeValues },
+    ],
+    product_variants: colourValues.flatMap((colour, c) =>
+      sizeValues.map((size, s) => ({
+        id: `var-${key}-${c}-${s}`,
+        sku: `DEMO-${key}-${c}-${size.value}`,
+        price,
+        compare_at_price: compareAt,
+        stock: 5,
+        active: true,
+        is_default: c === 0 && s === 2,
+        product_variant_options: [
+          { option_value_id: colour.id, product_option_values: { ...colour, option_group_id: `og-${key}-colour` } },
+          { option_value_id: size.id, product_option_values: { ...size, option_group_id: `og-${key}-size` } },
+        ],
+      }))
+    ),
+  };
+}
+
+const items: Array<{ slug: string; name: string; line: string; price: number; was?: number; isNew?: boolean; colours: string[] }> = [
+  { slug: "studio-rib-tank", name: "Studio Rib Tank", line: "Studio Rib", price: 32, isNew: true, colours: ["Sage", "Ink"] },
+  { slug: "form-legging", name: "Form 7/8 Legging", line: "Form", price: 52, colours: ["Ink", "Slate"] },
+  { slug: "warm-up-half-zip", name: "Warm-up Half Zip", line: "Warm-up", price: 65, isNew: true, colours: ["Stone", "Chalk"] },
+  { slug: "studio-short", name: "Studio Short", line: "Studio", price: 30, was: 38, colours: ["Slate", "Ink"] },
+  { slug: "studio-flare", name: "Form Flare", line: "Form", price: 56, colours: ["Slate", "Ink"] },
+  { slug: "interval-jacket", name: "Interval Jacket", line: "Warm-up", price: 72, colours: ["Stone", "Ink"] },
+];
+
+const all = "/collections/all";
+
+/** Demo data for `?showcase=1`: the sample menu and six products. */
+export const showcase: ThemeShowcase = {
+  storeName: "REPVALE",
+  products: items.map((item) => ({
+    name: item.name,
+    price: item.price,
+    ...(item.was ? { compareAtPrice: item.was } : {}),
+    image: `${IMG}/${item.slug}.webp`,
+    gallery: [`${IMG}/${item.slug}-flat.webp`],
+    description: "A sample product description. Yours comes from Dashboard > Products.",
+    extra: {
+      ...options(item.slug, item.price, item.was ?? null, item.colours),
+      // New products carry the badge for a while after they are added.
+      created_at: item.isNew ? new Date().toISOString() : "2026-01-05T00:00:00.000Z",
+      categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
+    },
+  })),
+  socialLinks: { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/" },
+  sections: { header: { pinterestLink: "https://www.pinterest.com/" } },
+  headerPages: [
+    { title: "New in", slug: "", href: all },
+    {
+      title: "Shop",
+      slug: "",
+      href: all,
+      children: [
+        { title: "Studio collection", slug: "", href: all },
+        { title: "Training tops", slug: "", href: all },
+        { title: "Leggings & shorts", slug: "", href: all },
+        { title: "Warm-up layers", slug: "", href: all },
+      ],
+    },
+    { title: "Sale", slug: "", href: all },
+    { title: "Our story", slug: "about" },
+    { title: "Journal", slug: "", href: "/blog" },
+  ],
+};

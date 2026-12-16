@@ -1,0 +1,299 @@
+/* REPVALE: black and white gym wear theme on the shop kit. */
+[data-pc-theme="repvale"] {
+  --rv-gutter: 17px;
+  --rv-rule: var(--pc-border);
+  --rv-soft: var(--pc-surface);
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] {
+    --rv-gutter: 48px;
+  }
+}
+
+[data-pc-theme="repvale"] .kit-header,
+[data-pc-theme="repvale"] .kit-root,
+[data-pc-theme="repvale"] .kit-footer {
+  --kit-edge: var(--rv-gutter);
+}
+
+[data-pc-theme="repvale"] [data-pc-announcement-bar] {
+  padding-block: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Header */
+[data-pc-theme="repvale"] .rv-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px;
+  height: 64px;
+  padding-inline: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-menu-button {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+[data-pc-theme="repvale"] .rv-logo {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
+  gap: 0;
+}
+
+[data-pc-theme="repvale"] .rv-social {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-pc-theme="repvale"] .rv-social-word {
+  font-size: 12px;
+}
+
+[data-pc-theme="repvale"] .rv-header .kit-icon-button svg,
+[data-pc-theme="repvale"] .kit-drawer .kit-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-pc-theme="repvale"] .rv-header-social,
+[data-pc-theme="repvale"] .rv-actions .rv-account,
+[data-pc-theme="repvale"] .rv-actions .rv-search-box,
+[data-pc-theme="repvale"] .rv-header-cta,
+[data-pc-theme="repvale"] .rv-search-small .rv-search-word {
+  display: none;
+}
+
+/* Phone menu: the top row repeats the header, the list fills the screen. */
+[data-pc-theme="repvale"] .kit-drawer-panel {
+  width: 100%;
+  padding: 0 0 32px;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  height: 64px;
+  padding-inline: 4px;
+  border-bottom: 1px solid var(--rv-rule);
+}
+
+[data-pc-theme="repvale"] .kit-drawer-top > button {
+  justify-self: start;
+}
+
+[data-pc-theme="repvale"] .rv-drawer-tools {
+  display: flex;
+  justify-self: end;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-panel > ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 9px 0;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-panel > ul > li {
+  border: 0;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-row a,
+[data-pc-theme="repvale"] .rv-drawer-account {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-left: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .kit-header .kit-drawer-sub {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-sub a {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 8px 0 23px;
+  color: var(--pc-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-sub a svg {
+  width: 18px;
+  height: 18px;
+  visibility: hidden;
+}
+
+[data-pc-theme="repvale"] .kit-drawer-sub li:first-child a,
+[data-pc-theme="repvale"] .kit-drawer-sub a:hover,
+[data-pc-theme="repvale"] .kit-drawer-sub a:focus-visible {
+  background: var(--rv-soft);
+}
+
+[data-pc-theme="repvale"] .kit-drawer-sub li:first-child a svg,
+[data-pc-theme="repvale"] .kit-drawer-sub a:hover svg,
+[data-pc-theme="repvale"] .kit-drawer-sub a:focus-visible svg {
+  visibility: visible;
+}
+
+[data-pc-theme="repvale"] .rv-drawer-account {
+  margin-inline: 9px;
+}
+
+[data-pc-theme="repvale"] .rv-drawer-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 21px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--rv-rule);
+}
+
+/* The computer header: menu left, name centred, icons and search right. */
+@media (min-width: 1200px) {
+  [data-pc-theme="repvale"] .rv-bar {
+    gap: 24px;
+    padding-inline: var(--rv-gutter);
+  }
+
+  [data-pc-theme="repvale"] .kit-header .rv-menu-button {
+    display: none;
+  }
+
+  [data-pc-theme="repvale"] .kit-header .kit-nav {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+  }
+
+  [data-pc-theme="repvale"] .kit-header .kit-nav > ul {
+    gap: 22px;
+  }
+
+  [data-pc-theme="repvale"] .kit-nav-link {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  [data-pc-theme="repvale"] .kit-nav-toggle {
+    width: 18px;
+  }
+
+  [data-pc-theme="repvale"] .rv-logo {
+    font-size: 34px;
+  }
+
+  [data-pc-theme="repvale"] .rv-header-social {
+    display: flex;
+    margin-right: 8px;
+  }
+
+  [data-pc-theme="repvale"] .rv-actions .rv-account,
+  [data-pc-theme="repvale"] .rv-header-cta {
+    display: inline-flex;
+  }
+
+  [data-pc-theme="repvale"] .rv-actions .rv-search-small {
+    display: none;
+  }
+
+  [data-pc-theme="repvale"] .rv-actions .rv-search-box {
+    display: inline-flex;
+    justify-content: space-between;
+    width: 136px;
+    margin-left: 14px;
+    border-bottom: 1px solid var(--pc-text);
+    border-radius: 0;
+    font-size: 13px;
+  }
+
+  /* A small list under its own menu word. */
+  [data-pc-theme="repvale"] .kit-header .kit-nav > ul > li {
+    position: relative;
+  }
+
+  [data-pc-theme="repvale"] .kit-panel {
+    right: auto;
+    left: -10px;
+    width: max-content;
+    min-width: 236px;
+    border: 1px solid var(--rv-rule);
+    border-top: 0;
+  }
+
+  [data-pc-theme="repvale"] .kit-panel-inner {
+    flex-direction: column;
+    gap: 12px;
+    padding: 6px 8px 8px;
+  }
+
+  [data-pc-theme="repvale"] .kit-header .kit-panel-links {
+    display: block;
+  }
+
+  [data-pc-theme="repvale"] .kit-panel-links a {
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 44px;
+    padding-inline: 12px 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  [data-pc-theme="repvale"] .kit-panel-links a svg {
+    width: 16px;
+    height: 16px;
+    visibility: hidden;
+  }
+
+  [data-pc-theme="repvale"] .kit-panel-links > li:first-child > a,
+  [data-pc-theme="repvale"] .kit-panel-links a:hover,
+  [data-pc-theme="repvale"] .kit-panel-links a:focus-visible {
+    background: var(--rv-soft);
+  }
+
+  [data-pc-theme="repvale"] .kit-panel-links > li:first-child > a svg,
+  [data-pc-theme="repvale"] .kit-panel-links a:hover svg,
+  [data-pc-theme="repvale"] .kit-panel-links a:focus-visible svg {
+    visibility: visible;
+  }
+}
+
+/* Below that width the menu button replaces the row of links. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  [data-pc-theme="repvale"] .kit-header .kit-menu-button {
+    display: inline-flex;
+  }
+
+  [data-pc-theme="repvale"] .kit-header .kit-nav {
+    display: none;
+  }
+}

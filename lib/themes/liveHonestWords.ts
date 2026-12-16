@@ -631,6 +631,11 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // REPVALE size table, product notes and account link
+  "my account",
+  "size, chest (cm), waist (cm), hips (cm)",
+  "fit",
+  "fabric and care",
   // Generic shop headings & CTAs
   "welcome to our store",
   "the new collection",

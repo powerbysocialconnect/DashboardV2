@@ -11,17 +11,19 @@ import { buttonColourProps } from "@/lib/themes/buttonColours";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "./shared";
 
-function MenuLink({ page, className, onClick }: { page: NavPage; className?: string; onClick?: () => void }) {
+export function MenuLink({ page, className, onClick, after }: { page: NavPage; className?: string; onClick?: () => void; after?: React.ReactNode }) {
   const getStoreLink = useStoreLink();
   const { href, external, openInNewTab } = resolveNavPageLink(page, getStoreLink);
   const target = openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   return external || href.startsWith("#") ? (
     <a href={href} className={className} onClick={onClick} {...target}>
       {page.title}
+      {after}
     </a>
   ) : (
     <Link href={href} className={className} onClick={onClick} {...target}>
       {page.title}
+      {after}
     </Link>
   );
 }
@@ -29,7 +31,7 @@ function MenuLink({ page, className, onClick }: { page: NavPage; className?: str
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
 
 /** Desktop menu: a submenu opens on mouse over or with its arrow button; Escape closes it. */
-function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<string, any>[] }) {
+export function DesktopMenu({ pages, panels, itemIcon }: { pages: NavPage[]; panels: Record<string, any>[]; itemIcon?: React.ReactNode }) {
   const [open, setOpen] = useState<{ index: number; byHover: boolean } | null>(null);
   const timer = useRef<number>(0);
   const getStoreLink = useStoreLink();
@@ -112,7 +114,7 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
                   <ul className="kit-panel-links">
                     {subs.map((sub, i) => (
                       <li key={`${sub.title}-${i}`}>
-                        <MenuLink page={sub} onClick={close} />
+                        <MenuLink page={sub} onClick={close} after={itemIcon} />
                         {childrenOf(sub).length > 0 ? (
                           <ul>
                             {childrenOf(sub).map((leaf, j) => (
@@ -150,8 +152,35 @@ function DesktopMenu({ pages, panels }: { pages: NavPage[]; panels: Record<strin
 }
 
 /** Phone menu: a slide-in list where a tap on the arrow opens the submenu. */
-function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; closeLabel: string; title: string; onClose: () => void }) {
-  const [expanded, setExpanded] = useState<number | null>(null);
+export function PhoneMenu({
+  pages,
+  closeLabel,
+  title,
+  onClose,
+  brand,
+  tools,
+  footer,
+  itemIcon,
+  openFirst,
+}: {
+  pages: NavPage[];
+  closeLabel: string;
+  title: string;
+  onClose: () => void;
+  /** Shown in the top row instead of the title word, after the close button. */
+  brand?: React.ReactNode;
+  /** Buttons at the end of the top row. */
+  tools?: React.ReactNode;
+  /** Extra links under the menu. */
+  footer?: React.ReactNode;
+  itemIcon?: React.ReactNode;
+  /** Start with the first submenu open. */
+  openFirst?: boolean;
+}) {
+  const [expanded, setExpanded] = useState<number | null>(() => {
+    const first = openFirst ? pages.findIndex((page) => childrenOf(page).length > 0) : -1;
+    return first < 0 ? null : first;
+  });
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -196,10 +225,12 @@ function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; cl
     >
       <div className="kit-drawer-panel" ref={panelRef}>
         <div className="kit-drawer-top">
-          <span className="kit-eyebrow">{title}</span>
+          {brand ? null : <span className="kit-eyebrow">{title}</span>}
           <button ref={closeRef} type="button" className="kit-icon-button" onClick={onClose} aria-label={closeLabel}>
             <X aria-hidden="true" />
           </button>
+          {brand}
+          {tools}
         </div>
         <ul>
           {pages.map((page, index) => {
@@ -227,7 +258,7 @@ function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; cl
                   <ul id={id} hidden={!isOpen} className="kit-drawer-sub">
                     {subs.flatMap((sub, i) => [
                       <li key={`${sub.title}-${i}`}>
-                        <MenuLink page={sub} onClick={onClose} />
+                        <MenuLink page={sub} onClick={onClose} after={itemIcon} />
                       </li>,
                       ...childrenOf(sub).map((leaf, j) => (
                         <li key={`${leaf.title}-${i}-${j}`} className="kit-drawer-leaf">
@@ -241,6 +272,7 @@ function PhoneMenu({ pages, closeLabel, title, onClose }: { pages: NavPage[]; cl
             );
           })}
         </ul>
+        {footer}
       </div>
     </div>
   );

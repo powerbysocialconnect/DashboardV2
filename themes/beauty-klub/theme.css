@@ -449,3 +449,8 @@
 .bk-black-button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }
 .bk-black-button:hover:not(:disabled) { background: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-text))); }
 .bk-discount-form button { color: var(--pc-btn-fg, var(--pc-bg)); background: var(--pc-btn-bg, var(--pc-text)); border-color: var(--pc-btn-bg, var(--pc-text)); }
+
+/* The owner's social icons sit before the section's text links and take the footer's text colour. */
+.bk-footer-line > div.bk-social { align-items: center; justify-content: flex-end; min-width: 0; }
+.bk-footer-line .bk-social-icons { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.bk-footer-line .bk-social-icons a { color: inherit; }

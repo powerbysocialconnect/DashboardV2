@@ -41,10 +41,16 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
 
+  // REPVALE cards show colour dots and ask for a size before adding, so they need the options too.
+  const cardsNeedOptions = String(config.themeConfig?.theme_code) === "repvale";
+  const productColumns: string = cardsNeedOptions
+    ? "*, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
+    : "*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)";
+
   const [productsRes, categoriesRes, resolvedMenus] = await Promise.all([
     supabase
       .from("products")
-      .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
+      .select(productColumns)
       .eq("store_id", config.store.id)
       .eq("active", true)
       .eq("visibility", "visible")
@@ -76,7 +82,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
 
   return {
     config,
-    products: (productsRes.data || []) as Product[],
+    products: (productsRes.data || []) as unknown as Product[],
     categories: categoriesRes.data || [],
     headerPages,
     footerPages,

@@ -53,8 +53,7 @@ export const showcase: ThemeShowcase = {
     description: "A sample product description. Yours comes from Dashboard > Products.",
     extra: {
       ...options(item.slug, item.price, item.was ?? null, item.colours),
-      // New products carry the badge for a while after they are added.
-      created_at: item.isNew ? new Date().toISOString() : "2026-01-05T00:00:00.000Z",
+      new_arrival: Boolean(item.isNew),
       categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
     },
   })),

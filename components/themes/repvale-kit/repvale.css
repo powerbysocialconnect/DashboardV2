@@ -413,3 +413,425 @@
     font-size: clamp(44px, 4.6vw, 66px);
   }
 }
+
+/* Section headings */
+[data-pc-theme="repvale"] .rv-section {
+  padding-block: 32px;
+}
+
+[data-pc-theme="repvale"] .rv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+[data-pc-theme="repvale"] .rv-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+[data-pc-theme="repvale"] .rv-view-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--pc-text);
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-arrow svg {
+  box-sizing: content-box;
+  width: 14px;
+  height: 14px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--rv-soft);
+}
+
+[data-pc-theme="repvale"] .rv-intro {
+  margin: 4px 0 16px;
+  font-size: 13px;
+}
+
+/* Product row and cards */
+[data-pc-theme="repvale"] .kit-root .rv-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 42%;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+[data-pc-theme="repvale"] .rv-row > li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+[data-pc-theme="repvale"] .rv-progress {
+  height: 2px;
+  margin-top: 12px;
+  background: var(--rv-rule);
+}
+
+[data-pc-theme="repvale"] .rv-progress span {
+  display: block;
+  height: 100%;
+  background: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-card-photo {
+  position: relative;
+  aspect-ratio: 5 / 8;
+  overflow: hidden;
+  background: #e1dfe2;
+}
+
+[data-pc-theme="repvale"] .rv-card-photo > a:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-pc-theme="repvale"] .rv-card-photo > a img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-pc-theme="repvale"] .rv-card-second {
+  opacity: 0;
+}
+
+[data-pc-theme="repvale"] .rv-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 36px;
+  padding: 3px 6px;
+  background: var(--pc-text);
+  color: var(--pc-bg);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+[data-pc-theme="repvale"] .rv-quick {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pc-text);
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-quick span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pc-bg);
+}
+
+[data-pc-theme="repvale"] .rv-quick svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  [data-pc-theme="repvale"] .rv-quick {
+    opacity: 0;
+  }
+
+  [data-pc-theme="repvale"] .rv-card:hover .rv-quick,
+  [data-pc-theme="repvale"] .rv-card:focus-within .rv-quick {
+    opacity: 1;
+  }
+
+  [data-pc-theme="repvale"] .rv-card:hover .rv-card-second {
+    opacity: 1;
+  }
+}
+
+[data-pc-theme="repvale"] .rv-card-line {
+  margin: 8px 0 0;
+  color: var(--pc-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-card-name {
+  margin: 2px 0 0;
+  font-family: var(--pc-font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-card-price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+[data-pc-theme="repvale"] .rv-card-price s {
+  color: var(--pc-muted);
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+[data-pc-theme="repvale"] .rv-dots li {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--rv-rule);
+  border-radius: 50%;
+}
+
+[data-pc-theme="repvale"] .rv-dots li:first-child {
+  outline: 1px solid var(--pc-text);
+  outline-offset: 0;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .rv-section {
+    padding-block: 64px;
+  }
+
+  [data-pc-theme="repvale"] .rv-title {
+    font-size: 24px;
+  }
+
+  [data-pc-theme="repvale"] .rv-intro {
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-row {
+    grid-auto-columns: calc((100% - 54px) / 4);
+    gap: 18px;
+  }
+
+  [data-pc-theme="repvale"] .rv-progress {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  [data-pc-theme="repvale"] .kit-root .rv-row {
+    grid-auto-columns: calc((100% - 90px) / 6);
+  }
+}
+
+/* Quick add window: a sheet from the bottom on phones, centred on computers. */
+[data-pc-theme="repvale"] .rv-picker {
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  border: 0;
+  padding: 0;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-picker::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+[data-pc-theme="repvale"] .rv-picker-inner {
+  display: grid;
+  gap: 16px;
+  padding: 16px var(--rv-gutter) 24px;
+}
+
+[data-pc-theme="repvale"] .rv-picker-top {
+  display: grid;
+  grid-template-columns: 72px 1fr 44px;
+  gap: 12px;
+  align-items: start;
+}
+
+[data-pc-theme="repvale"] .rv-picker-top img {
+  width: 72px;
+  aspect-ratio: 5 / 8;
+  object-fit: cover;
+}
+
+[data-pc-theme="repvale"] .rv-picker-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: none;
+}
+
+[data-pc-theme="repvale"] .rv-picker-price {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-picker-view {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-pc-theme="repvale"] .rv-picker-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--pc-text);
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-picker fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+[data-pc-theme="repvale"] .rv-picker legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+[data-pc-theme="repvale"] .rv-picker-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-pc-theme="repvale"] .rv-picker-value,
+[data-pc-theme="repvale"] .rv-picker-colour {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 44px;
+  border: 1px solid var(--rv-rule);
+  padding: 0 10px;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-picker-value[aria-pressed="true"] {
+  border-color: var(--pc-text);
+  background: var(--pc-text);
+  color: var(--pc-bg);
+}
+
+[data-pc-theme="repvale"] .rv-picker-value:disabled {
+  color: var(--pc-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+[data-pc-theme="repvale"] .rv-picker-colour {
+  min-width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  width: 44px;
+}
+
+[data-pc-theme="repvale"] .rv-picker-colour span {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+[data-pc-theme="repvale"] .rv-picker-colour[aria-pressed="true"] {
+  border-color: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .rv-picker-colour:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+[data-pc-theme="repvale"] .rv-picker-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border: 0;
+  padding: 0 16px;
+  background: var(--pc-text);
+  color: var(--pc-bg);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-pc-theme="repvale"] .rv-picker-add:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+[data-pc-theme="repvale"] .rv-picker-add svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .rv-picker {
+    width: 420px;
+    margin: auto;
+  }
+
+  [data-pc-theme="repvale"] .rv-picker-inner {
+    padding: 20px 24px 24px;
+  }
+}

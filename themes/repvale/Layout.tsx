@@ -9,5 +9,5 @@ import "@/components/themes/repvale-kit/repvale.css";
 import { repvaleTheme } from "./definition";
 
 export default function RepvaleThemeLayout(props: ThemeLayoutProps) {
-  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} renderSection={renderRepvaleSection} />;
+  return <ShopKitLayout {...props} theme={repvaleTheme} header={RepvaleHeader} renderSection={renderRepvaleSection} wordSections={["product_cards"]} />;
 }

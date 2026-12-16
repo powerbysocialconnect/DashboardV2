@@ -70,6 +70,9 @@ const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
     text("accountLabel", "Account link word", "My account"),
     link("accountLink", "Account link", "/orders"),
   ],
+  product_slider: [
+    { key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Ribbed staples and layers for your next session.", isDemo: true, isSample: true },
+  ],
   split_hero: [
     { key: "heading", label: "Headline (one word or phrase per line)", type: "textarea", defaultValue: "Train\nReset\nRepeat", isDemo: true, isSample: true, liveValue: "New collection" },
     { key: "linkLabel", label: "Link label", type: "text", defaultValue: "Shop the drop", isDemo: true, isSample: true, liveValue: "Shop all" },
@@ -148,6 +151,37 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
 }
 
 // "display": this design sets its headings in capitals, which the "editorial" preset would undo.
-export const theme: ThemeDefinition = { ...base, typography: "display", editableSections: base.editableSections.map(adapt) };
+/** Words and colour dots on product cards and in the quick add window. */
+const productCards: ThemeSectionDefinition = {
+  id: "product_cards",
+  type: "product_cards",
+  label: "Product cards",
+  description: "Badges, quick add words and colour dots on product photos",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    text("newLabel", "New badge", "New"),
+    text("saleLabel", "Sale badge", "Sale"),
+    text("quickAddLabel", "Quick add button (read aloud)", "Quick add"),
+    text("chooseLabel", "Button before the options are chosen", "Choose your options"),
+    text("viewLabel", "Link to the product page", "View product"),
+    {
+      key: "swatches",
+      label: "Colour dots",
+      type: "repeater",
+      itemFields: [text("name", "Colour name, as on the product", ""), text("colour", "Colour code, such as #9aa592", "")],
+      defaultValue: [],
+      maxItems: 40,
+      hint: "Common colour names already have a dot. Add your own colour names here.",
+    },
+  ],
+};
+
+export const theme: ThemeDefinition = {
+  ...base,
+  typography: "display",
+  editableSections: [...base.editableSections.map(adapt), productCards],
+};
 export const repvaleTheme = theme;
 export default theme;

@@ -633,6 +633,9 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // REPVALE size table, product notes and account link
   "my account",
+  "quick add",
+  "choose your options",
+  "view product",
   "size, chest (cm), waist (cm), hips (cm)",
   "fit",
   "fabric and care",

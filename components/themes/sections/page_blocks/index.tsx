@@ -14,6 +14,7 @@ import { buttonStyleClasses } from "@/lib/pages/parts/buttonStyle";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { liveCollectionTiles, socialGridImages } from "@/lib/themes/liveSectionContent";
+import { resolveCategoryTile } from "@/lib/themes/catalogPicker";
 import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
@@ -717,7 +718,33 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
-  const rawTiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const categories = ctx?.categories ?? [];
+  const products = ctx?.products ?? [];
+  const inputTiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const rawTiles = inputTiles
+    .map((tile: any) => {
+      const catId = typeof tile?.categoryId === "string" ? tile.categoryId.trim() : "";
+      if (!catId) return tile;
+      const resolved = resolveCategoryTile(
+        {
+          categoryId: catId,
+          title: tile.title,
+          image: tile.image,
+          link: tile.buttonLink,
+        },
+        categories,
+        { isPreview, products }
+      );
+      if (!resolved) return null;
+      return {
+        ...tile,
+        title: resolved.title,
+        image: resolved.image,
+        buttonLink: resolved.link,
+        editorNotice: resolved.editorNotice,
+      };
+    })
+    .filter(Boolean);
   const tiles = liveCollectionTiles(rawTiles, Boolean(ctx?.isPreview));
   if (tiles.length === 0) return null;
   if (section.variant === "caption-below") {

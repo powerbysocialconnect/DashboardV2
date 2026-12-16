@@ -389,6 +389,7 @@ export function createPromoTilesSection(
           maxItems: 6,
           defaultValue: defaults,
           itemFields: [
+            { key: "categoryId", label: "Category", type: "category_pick" },
             { key: "image", label: "Tile Image", type: "image" },
             { key: "title", label: "Title", type: "text" },
             { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true },
@@ -434,13 +435,24 @@ export function createFeaturedProductsSection(
           ],
           helpText: "Choose how products are selected for this section.",
         },
-        { key: "categoryId", label: "Selected Category", type: "category", helpText: "Leave empty to show all products" },
+        {
+          key: "categoryId",
+          label: "Selected Category",
+          type: "category_pick",
+          helpText: "Pick a category or leave empty to show all products.",
+        },
         {
           key: "productIds",
           label: "Manual Products",
           type: "product_multi",
           defaultValue: [],
           helpText: "Used when Product Source is Manual Selection.",
+        },
+        {
+          key: "hideSoldOut",
+          label: "Hide sold-out products",
+          type: "boolean",
+          defaultValue: false,
         },
         {
           key: "sortBy",

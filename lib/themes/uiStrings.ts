@@ -56,6 +56,7 @@ export interface UIStrings {
   wishlist: string;
   addToWishlist: string;
   removeFromWishlist: string;
+  savedToWishlist: string;
   wishlistEmptyTitle: string;
   wishlistEmptyDescription: string;
 
@@ -135,7 +136,8 @@ export const DEFAULT_UI_STRINGS: UIStrings = {
 
   wishlist: "Wishlist",
   addToWishlist: "Save to wishlist",
-  removeFromWishlist: "Saved to wishlist",
+  removeFromWishlist: "Remove from wishlist",
+  savedToWishlist: "Saved to wishlist",
   wishlistEmptyTitle: "Your wishlist is empty",
   wishlistEmptyDescription: "Tap the heart on any product to save it here.",
 

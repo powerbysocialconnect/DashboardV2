@@ -36,7 +36,9 @@ export function WishlistButton({
   if (!enabled || !productId) return null;
 
   const saved = wishlist.has(productId);
-  const label = saved ? t.removeFromWishlist : t.addToWishlist;
+  const label = saved ? t.savedToWishlist : t.addToWishlist;
+  // A saved button shows its state; screen readers and tooltips also hear what a click does.
+  const action = saved ? `${t.savedToWishlist}, ${t.removeFromWishlist.toLowerCase()}` : t.addToWishlist;
 
   return (
     <button
@@ -44,8 +46,8 @@ export function WishlistButton({
       data-pc-wishlist-button={variant}
       data-saved={saved ? "true" : "false"}
       aria-pressed={saved}
-      aria-label={label}
-      title={label}
+      aria-label={action}
+      title={action}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

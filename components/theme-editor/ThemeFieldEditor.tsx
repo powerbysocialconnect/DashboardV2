@@ -34,7 +34,9 @@ import {
   parseHex,
 } from "@/lib/themes/buttonColours";
 import { ProductPicker, type PickerProduct } from "./ProductPicker";
+import { CategoryPicker } from "./CategoryPicker";
 import { PostPicker } from "./PostPicker";
+import { applyCategoryPickToTile, DEFAULT_CATEGORY_LIST_MAX, type PickerCategory } from "@/lib/themes/catalogPicker";
 import { isSectionFieldVisible } from "@/lib/themes/productSourceVisibility";
 import { LinkPicker } from "./LinkPicker";
 import { ManageProjectsLink } from "./ManageProjectsLink";
@@ -96,25 +98,33 @@ function RepeaterField({
   products,
   currency,
   productsEndpoint,
+  categoriesEndpoint,
   uploadEndpoint,
+  storeId,
   sectionId,
   errorPaths = [],
   focus = null,
   isSampleItem,
+  onCategoryCreated,
+  onProductCreated,
 }: {
   field: ThemeFieldDefinition;
   items: Record<string, unknown>[];
   onChange: (val: unknown) => void;
-  categories: { id: string; name: string }[];
+  categories: PickerCategory[];
   products: PickerProduct[];
   currency: string;
   productsEndpoint?: string;
+  categoriesEndpoint?: string;
   uploadEndpoint?: string;
+  storeId?: string;
   sectionId: string;
   errorPaths?: string[];
   focus?: { sectionId: string; repeaterKey?: string; blockIndex?: number; fieldKey?: string; nonce: number } | null;
   /** True when this item still holds unconfirmed sample words; its closed row then shows a marker. */
   isSampleItem?: (item: Record<string, unknown>) => boolean;
+  onCategoryCreated?: (category: PickerCategory) => void;
+  onProductCreated?: (product: PickerProduct) => void;
 }) {
   const allItemFields = field.itemFields ?? [];
   // The button colour fields are drawn as one control under their button's text field.
@@ -163,9 +173,28 @@ function RepeaterField({
     if (moreHasError) setMoreOpen(true);
   }, [moreHasError]);
 
+  const defaultItems = Array.isArray(field.defaultValue)
+    ? (field.defaultValue as Record<string, unknown>[])
+    : [];
+
   const updateItem = (index: number, key: string, val: unknown) => {
     const updated = [...items];
-    updated[index] = { ...updated[index], [key]: val };
+    const current = updated[index] ?? {};
+    if (categoryPickField && key === categoryPickField.key && typeof val === "string") {
+      const prevId = String(current[key] ?? "").trim();
+      const prevCategory = prevId ? categoriesById.get(prevId) ?? null : null;
+      const nextCategory = val.trim() ? categoriesById.get(val.trim()) ?? null : null;
+      updated[index] = applyCategoryPickToTile(current, key, val, {
+        sampleItem: defaultItems[index] ?? defaultItems[0] ?? null,
+        sampleItems: defaultItems,
+        existingItems: items,
+        itemIndex: index,
+        prevCategory,
+        nextCategory,
+      });
+    } else {
+      updated[index] = { ...current, [key]: val };
+    }
     onChange(updated);
   };
 
@@ -194,21 +223,62 @@ function RepeaterField({
     setOpenIndex((cur) => (cur === index ? target : cur === target ? index : cur));
   };
 
+  const categoryPickField = itemFields.find((sub) => sub.type === "category_pick");
+  const categoriesById = React.useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+
+  const pickedCategoryOf = (item: Record<string, unknown>): PickerCategory | null => {
+    if (!categoryPickField) return null;
+    const id = String(item[categoryPickField.key] ?? "").trim();
+    return id ? categoriesById.get(id) ?? null : null;
+  };
+
+  const categoryTileStateOf = (item: Record<string, unknown>): "none" | "missing" | "draft" | "ok" | null => {
+    if (!categoryPickField) return null;
+    const id = String(item[categoryPickField.key] ?? "").trim();
+    if (!id) {
+      const linkVal = String(item.link ?? "").trim();
+      return linkVal && linkVal !== "/collections/all" ? "ok" : "none";
+    }
+    const cat = categoriesById.get(id);
+    if (!cat) return "missing";
+    if (cat.active === false) return "draft";
+    return "ok";
+  };
+
   const titleOf = (item: Record<string, unknown>, idx: number) => {
     const text = itemFields.find(
       (sub) => (sub.type === "text" || sub.type === "textarea") && String(item[sub.key] ?? "").trim()
     );
     if (text) return String(item[text.key]).trim();
+    const cat = pickedCategoryOf(item);
+    if (cat) return cat.name;
     return `${hasPicture ? "Picture" : "Item"} ${idx + 1}`;
   };
 
   const picOf = (item: Record<string, unknown>) => {
     const img = itemFields.find((sub) => sub.type === "image" && String(item[sub.key] ?? "").trim());
-    return img ? String(item[img.key]) : null;
+    if (img) return String(item[img.key]);
+    const cat = pickedCategoryOf(item);
+    return cat?.image_url || null;
   };
 
-  const renderSub = (sub: ThemeFieldDefinition | ThemeTokenDefinition, item: Record<string, unknown>, idx: number) =>
-    sub.type === "boolean" ? (
+  const renderSub = (sub: ThemeFieldDefinition | ThemeTokenDefinition, item: Record<string, unknown>, idx: number) => {
+    const pickedCat = pickedCategoryOf(item);
+    const isTitleOverrideField =
+      Boolean(pickedCat) &&
+      sub.type === "text" &&
+      (sub.key === "title" || sub.key === "label" || sub.key === "name" || sub.key === "heading");
+    const isImageOverrideField =
+      Boolean(pickedCat) &&
+      sub.type === "image" &&
+      (sub.key === "image" || sub.key === "photo" || sub.key === "imageUrl");
+    const hasCustomTitle = isTitleOverrideField && String(item[sub.key] ?? "").trim() !== "";
+    const hasCustomImage = isImageOverrideField && String(item[sub.key] ?? "").trim() !== "";
+
+    return sub.type === "boolean" ? (
       <div key={sub.key} className="flex items-center justify-between gap-4">
         <Label htmlFor={`sw-${sectionId}_${field.key}_${idx}_${sub.key}`} className="min-w-0 flex-1 text-xs">{sub.label}</Label>
         <Switch
@@ -221,19 +291,70 @@ function RepeaterField({
       </div>
     ) : (
       <div key={sub.key} className="space-y-1">
-        <Label className="text-xs">{sub.label}</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">{sub.label}</Label>
+          {hasCustomTitle && (
+            <button
+              type="button"
+              className="text-[11px] font-medium text-primary hover:underline"
+              onClick={() => updateItem(idx, sub.key, "")}
+              data-testid={`reset-category-name-${idx}`}
+            >
+              Use category name
+            </button>
+          )}
+          {hasCustomImage && (
+            <button
+              type="button"
+              className="text-[11px] font-medium text-primary hover:underline"
+              onClick={() => updateItem(idx, sub.key, "")}
+              data-testid={`reset-category-photo-${idx}`}
+            >
+              Use category photo
+            </button>
+          )}
+        </div>
         <FieldInput
-          field={sub}
+          field={
+            isTitleOverrideField && pickedCat && !hasCustomTitle
+              ? { ...sub, placeholder: pickedCat.name }
+              : sub
+          }
           value={item[sub.key]}
           categories={categories}
           products={products}
           currency={currency}
           productsEndpoint={productsEndpoint}
+          categoriesEndpoint={categoriesEndpoint}
           uploadEndpoint={uploadEndpoint}
+          storeId={storeId}
           sectionId={`${sectionId}_${field.key}_${idx}`}
           compact={true}
+          onCategoryCreated={onCategoryCreated}
+          onProductCreated={onProductCreated}
           onChange={(v) => updateItem(idx, sub.key, v)}
         />
+        {isTitleOverrideField && !hasCustomTitle && pickedCat && (
+          <p className="text-[11px] text-muted-foreground">
+            Using category name: {pickedCat.name}
+          </p>
+        )}
+        {isImageOverrideField && !hasCustomImage && pickedCat && (
+          <div className="flex items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+            {pickedCat.image_url ? (
+              <>
+                <img
+                  src={pickedCat.image_url}
+                  alt={pickedCat.name}
+                  className="h-8 w-8 rounded border object-cover shrink-0"
+                />
+                <span>Using category photo.</span>
+              </>
+            ) : (
+              <span>Category has no photo yet.</span>
+            )}
+          </div>
+        )}
         {(sub as ThemeFieldDefinition).buttonColour && (
           <ButtonColourControl
             labelKey={sub.key}
@@ -244,6 +365,7 @@ function RepeaterField({
         )}
       </div>
     );
+  };
 
   return (
     <div className="space-y-2">
@@ -253,6 +375,7 @@ function RepeaterField({
         const name = titleOf(item, idx);
         const bodyId = `rep-${sectionId}-${field.key}-${idx}`;
         const sampleItem = isSampleItem ? isSampleItem(item) : false;
+        const catTileState = categoryTileStateOf(item);
         // "More options" inside an open row: marked when the item is sample words and a field behind it has text.
         const sampleInRowMore =
           sampleItem &&
@@ -280,6 +403,21 @@ function RepeaterField({
                 )}
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                   <span className="w-full min-w-0 truncate text-sm font-medium">{name}</span>
+                  {!isOpen && catTileState === "missing" && (
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-900">
+                      Category removed
+                    </span>
+                  )}
+                  {!isOpen && catTileState === "draft" && (
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-900">
+                      Draft category
+                    </span>
+                  )}
+                  {!isOpen && catTileState === "none" && (
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-border bg-muted/60 px-1.5 text-[10px] font-medium leading-4 text-muted-foreground">
+                      Pick a category
+                    </span>
+                  )}
                   {!isOpen && sampleItem && <SampleWordsMarker />}
                 </span>
                 {isOpen ? (
@@ -376,12 +514,15 @@ function FieldInput({
   compact = false,
   currency = "GBP",
   productsEndpoint,
+  categoriesEndpoint,
   pickerLimit = null,
+  onCategoryCreated,
+  onProductCreated,
 }: {
   field: ThemeFieldDefinition | ThemeTokenDefinition;
   value: unknown;
   onChange: (val: unknown) => void;
-  categories?: { id: string; name: string }[];
+  categories?: PickerCategory[];
   products?: PickerProduct[];
   contextValues?: Record<string, unknown>;
   /** Current theme colours, so an automatic section colour shows its real swatch. */
@@ -392,10 +533,14 @@ function FieldInput({
   compact?: boolean;
   /** Store currency for product prices in the picker. */
   currency?: string;
-  /** Owner product search endpoint for the picker. */
+  /** Owner product search & create endpoint for the picker. */
   productsEndpoint?: string;
+  /** Owner category create endpoint for the picker. */
+  categoriesEndpoint?: string;
   /** The section's "Number of products", used by the product picker hint. */
   pickerLimit?: number | null;
+  onCategoryCreated?: (category: PickerCategory) => void;
+  onProductCreated?: (product: PickerProduct) => void;
 }) {
   const fieldType = field.type;
   const placeholder =
@@ -490,17 +635,17 @@ function FieldInput({
         return (
           <LinkPicker
             storeId={storeId}
-            value={String(value ?? "")}
-            onChange={(next) => onChange(typeof next === "string" ? next : next.url)}
-            valueMode="url"
-            placeholder={placeholder || "Choose a page, category, product, or web address"}
+            value={value as string | { type: "page" | "category" | "product" | "post" | "custom"; id?: string | null; url: string; label?: string } | null | undefined}
+            onChange={(next) => onChange(next)}
+            valueMode="structured"
+            placeholder={placeholder}
           />
         );
       }
       return (
         <Input
           type="url"
-          value={String(value ?? "")}
+          value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder || "https://… or /collections/all"}
         />
@@ -603,6 +748,7 @@ function FieldInput({
 
     case "category": {
       const safe = value ? String(value) : "__all__";
+      const activeCats = categories.filter((c) => c.active !== false);
       return (
         <Select
           value={safe}
@@ -613,7 +759,7 @@ function FieldInput({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="__all__">All Products (No Filter)</SelectItem>
-            {categories.map((c) => (
+            {activeCats.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 {c.name}
               </SelectItem>
@@ -623,18 +769,72 @@ function FieldInput({
       );
     }
 
+    case "category_pick": {
+      return (
+        <CategoryPicker
+          mode="single"
+          categories={categories}
+          value={typeof value === "string" ? value : ""}
+          onChangeSingle={(id) => onChange(id)}
+          categoriesEndpoint={categoriesEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          onCategoryCreated={onCategoryCreated}
+        />
+      );
+    }
+
+    case "category_list": {
+      const f = field as ThemeFieldDefinition;
+      const selectedIds = Array.isArray(value) ? (value as string[]) : [];
+      const maxItems = f.maxItems ?? f.max ?? DEFAULT_CATEGORY_LIST_MAX;
+      return (
+        <CategoryPicker
+          mode="multi"
+          categories={categories}
+          selectedIds={selectedIds}
+          onChangeMulti={(ids) => onChange(ids)}
+          maxItems={maxItems}
+          categoriesEndpoint={categoriesEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          onCategoryCreated={onCategoryCreated}
+        />
+      );
+    }
+
+    case "product_pick": {
+      const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
+      return (
+        <ProductPicker
+          mode="single"
+          products={products}
+          value={typeof value === "string" ? value : ""}
+          onChangeSingle={(id) => onChange(id)}
+          categoryId={selectedCategoryId}
+          categories={categories}
+          currency={currency}
+          productsEndpoint={productsEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          onProductCreated={onProductCreated}
+        />
+      );
+    }
+
     case "product_multi": {
       const selectedIds = Array.isArray(value) ? (value as string[]) : [];
       const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
       return (
         <ProductPicker
+          mode="multi"
           products={products}
           selectedIds={selectedIds}
           onChange={(ids) => onChange(ids)}
           categoryId={selectedCategoryId}
+          categories={categories}
           limit={pickerLimit}
           currency={currency}
           productsEndpoint={productsEndpoint}
+          uploadEndpoint={uploadEndpoint}
+          onProductCreated={onProductCreated}
         />
       );
     }
@@ -682,8 +882,12 @@ function FieldInput({
           products={products}
           currency={currency}
           productsEndpoint={productsEndpoint}
+          categoriesEndpoint={categoriesEndpoint}
           uploadEndpoint={uploadEndpoint}
+          storeId={storeId}
           sectionId={sectionId}
+          onCategoryCreated={onCategoryCreated}
+          onProductCreated={onProductCreated}
         />
       );
     }
@@ -916,6 +1120,9 @@ export function SectionFieldGroup({
   tokenValues,
   currency = "GBP",
   productsEndpoint,
+  categoriesEndpoint,
+  onCategoryCreated,
+  onProductCreated,
   errorPaths = [],
   focus = null,
   themeCode = "",
@@ -924,7 +1131,7 @@ export function SectionFieldGroup({
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   onReset?: () => void;
-  categories?: { id: string; name: string }[];
+  categories?: PickerCategory[];
   /** True once the store's categories have loaded, so an empty list really means none. */
   categoriesLoaded?: boolean;
   products?: PickerProduct[];
@@ -933,8 +1140,12 @@ export function SectionFieldGroup({
   tokenValues?: Record<string, unknown>;
   /** Store currency, shown on product prices in the picker. */
   currency?: string;
-  /** Owner product search endpoint for the picker. */
+  /** Owner product search & create endpoint for the picker. */
   productsEndpoint?: string;
+  /** Owner category create endpoint for the picker. */
+  categoriesEndpoint?: string;
+  onCategoryCreated?: (category: PickerCategory) => void;
+  onProductCreated?: (product: PickerProduct) => void;
   /** Validation error paths; an error behind a closed line opens it. */
   errorPaths?: string[];
   /** A preview click target: opens its row and "More options" when needed. */
@@ -1094,10 +1305,14 @@ export function SectionFieldGroup({
             products={products}
             currency={currency}
             productsEndpoint={productsEndpoint}
+            categoriesEndpoint={categoriesEndpoint}
             uploadEndpoint={uploadEndpoint}
+            storeId={storeId}
             sectionId={section.id}
             errorPaths={errorPaths}
             focus={focusHere}
+            onCategoryCreated={onCategoryCreated}
+            onProductCreated={onProductCreated}
             isSampleItem={
               isUnconfirmedSample(liveSampleState)
                 ? (item) => isLiveSampleListItem(themeCode, section.type, section.id, field.key, item, sectionContext)
@@ -1123,7 +1338,10 @@ export function SectionFieldGroup({
           sectionId={section.id}
           currency={currency}
           productsEndpoint={productsEndpoint}
+          categoriesEndpoint={categoriesEndpoint}
           pickerLimit={safePickerLimit}
+          onCategoryCreated={onCategoryCreated}
+          onProductCreated={onProductCreated}
           onChange={(v) => onChange(field.key, v)}
         />
         {field.buttonColour && (
@@ -1135,7 +1353,13 @@ export function SectionFieldGroup({
             defaults={{ fill: hexOf(tokenValues?.accent), text: hexOf(tokenValues?.accentText) }}
           />
         )}
-        {showSampleCirclesNotice(section, values, field.key, categoriesLoaded, categories.length) && (
+        {showSampleCirclesNotice(
+          section,
+          values,
+          field.key,
+          categoriesLoaded,
+          categories.filter((c) => c.active !== false).length
+        ) && (
           <p
             className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900"
             data-testid="sample-circles-notice"

@@ -27,6 +27,17 @@ export function moveProductId(ids: string[], index: number, direction: -1 | 1): 
   return next;
 }
 
+/** Drag-reorder: move the item at `from` to `to`, returning a new array. */
+export function reorderProductIds(ids: string[], from: number, to: number): string[] {
+  if (from === to || from < 0 || from >= ids.length || to < 0 || to >= ids.length) {
+    return [...ids];
+  }
+  const next = [...ids];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 /** True when the store shows fewer products than the owner has hand-picked. */
 export function pickedCountExceedsLimit(pickedCount: number, limit: number | null | undefined): boolean {
   return typeof limit === "number" && Number.isFinite(limit) && limit > 0 && pickedCount > limit;

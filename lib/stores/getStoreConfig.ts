@@ -11,6 +11,7 @@ import type {
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
+import { resolveThemeConfigLinks } from "@/lib/themes/resolveLinks";
 import { extractStoredSectionOrder, orderThemeSections } from "@/lib/themes/sectionOrder";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
@@ -195,13 +196,27 @@ export async function getStoreConfig(
           sections: rawThemeSettings.sections as Record<string, Record<string, unknown>>,
         });
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
+        const [resolvedSections, resolvedStoredSections] = await Promise.all([
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            resolved.sections as Record<string, Record<string, unknown>>
+          ),
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            sanitized.sections as Record<string, Record<string, unknown>>
+          ),
+        ]);
 
         const fallback = getFallbackCoreConfig();
         const mappedSettings = buildV2EffectiveThemeSettings({
           fallbackSettings: fallback.settings,
           resolvedTokens: resolved.tokens,
-          resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
-          storedSections: sanitized.sections as Record<string, Record<string, unknown>>,
+          resolvedSections,
+          storedSections: resolvedStoredSections,
           rawThemeSettings: rawThemeSettings as unknown as Record<string, unknown>,
           showPlatformBadge,
           checkoutPageActive: checkoutPageOn,
@@ -214,7 +229,7 @@ export async function getStoreConfig(
         );
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
-          resolved.sections as Record<string, Record<string, unknown>>,
+          resolvedSections,
           sectionOrder
         );
         const siteContent = extractRawSiteContent(rawThemeSettings);

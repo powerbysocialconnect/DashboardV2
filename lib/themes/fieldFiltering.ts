@@ -142,8 +142,16 @@ export const MAX_VISIBLE_PART_CONTROLS = 6;
 /** Item fields a list row shows when open; the rest sit behind "More options". */
 export const MAX_VISIBLE_ROW_FIELDS = 4;
 
-/** Picture, link and text fields come before other item fields so the owner's core inputs stay on show. */
-const ROW_PRIORITY: Record<string, number> = { image: 0, url: 1, text: 2, textarea: 3, richtext: 3 };
+/** Category/product pickers, picture, link and text fields come first so core inputs stay on show. */
+const ROW_PRIORITY: Record<string, number> = {
+  category_pick: 0,
+  product_pick: 0,
+  image: 1,
+  url: 2,
+  text: 3,
+  textarea: 4,
+  richtext: 4,
+};
 
 function rowPriority(field: ThemeFieldDefinition): number {
   return ROW_PRIORITY[field.type] ?? 4;

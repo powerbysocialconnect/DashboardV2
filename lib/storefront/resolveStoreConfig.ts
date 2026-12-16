@@ -7,6 +7,14 @@ import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
 import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
 import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
+import {
+  countAllStorefrontCategoryProducts,
+  prepareStorefrontCategories,
+  STOREFRONT_PRODUCT_LIMIT,
+  tallyCategoryProductCounts,
+  type ProductCategoryRow,
+  type RawStorefrontCategory,
+} from "@/lib/storefront/categoryProductCounts";
 
 /** Themes read the published page addresses from the settings, to leave out preset links that would 404. */
 async function addPublishedPages(supabase: SupabaseClient, config: NonNullable<Awaited<ReturnType<typeof getStoreConfig>>>) {
@@ -70,10 +78,10 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
       .eq("active", true)
       .eq("visibility", "visible")
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(STOREFRONT_PRODUCT_LIMIT),
     supabase
       .from("categories")
-      .select("id, name, slug, image_url")
+      .select("id, name, slug, image_url, active")
       .eq("store_id", config.store.id)
       .order("name"),
     loadResolvedStoreMenus(supabase, config.store.id),
@@ -84,11 +92,21 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const failedRead = [productsRes, categoriesRes].find((result) => result.error);
   if (failedRead?.error) throw failedRead.error;
 
+  const loadedProducts = (productsRes.data || []) as Product[];
+  const categoryCounts =
+    loadedProducts.length >= STOREFRONT_PRODUCT_LIMIT
+      ? await countAllStorefrontCategoryProducts(supabase, config.store.id)
+      : tallyCategoryProductCounts(loadedProducts as unknown as ProductCategoryRow[]);
+  const categories = prepareStorefrontCategories(
+    (categoriesRes.data || []) as RawStorefrontCategory[],
+    categoryCounts
+  );
+
   const liveMenus = await applyLiveMenuLinks(
     supabase,
     config,
     resolvedMenus,
-    (productsRes.data || []) as any[]
+    loadedProducts as any[]
   );
 
   const headerPages: NavPage[] = menuItemsToNavPages(liveMenus.header);
@@ -98,8 +116,8 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
 
   return {
     config,
-    products: (productsRes.data || []) as unknown as Product[],
-    categories: categoriesRes.data || [],
+    products: loadedProducts,
+    categories,
     headerPages,
     footerPages,
     menus: liveMenus,

@@ -27,6 +27,9 @@ export type ThemeFieldType =
   | "select"
   | "color"
   | "category"
+  | "category_pick"
+  | "category_list"
+  | "product_pick"
   | "product_multi"
   | "post_multi"
   | "repeater";

@@ -66,12 +66,14 @@ export default async function CollectionPage(props: CollectionPageProps) {
   let saleOnly = false;
   let categoryId: string | null = null;
   if (params.collection !== "all") {
-    const { data: category } = await supabase
+    const { data: rawCategory } = await supabase
       .from("categories")
-      .select("id, name")
+      .select("id, name, active")
       .eq("store_id", store.id)
       .ilike("slug", params.collection)
       .single();
+
+    const category = rawCategory && rawCategory.active !== false ? rawCategory : null;
 
     if (category) {
       categoryId = category.id;

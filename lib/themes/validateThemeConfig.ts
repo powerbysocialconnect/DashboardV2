@@ -7,6 +7,7 @@
 
 import { sanitizeConfirmedSamples } from "./sampleClaims";
 import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
+import { isSafeLinkUrl, isStructuredLinkValue, normalizeLinkValue } from "@/lib/themes/linkValue";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -84,8 +85,7 @@ function validateScalarField(
       return value;
     }
 
-    case "image":
-    case "url": {
+    case "image": {
       if (typeof value !== "string") {
         errors.push({ path, message: `"${field.label}" must be a string URL` });
         return undefined;
@@ -95,6 +95,26 @@ function validateScalarField(
         return undefined;
       }
       return value;
+    }
+
+    case "url": {
+      if (typeof value === "string") {
+        if (value.length > 0 && !isSafeLinkUrl(value) && !isSafeAssetUrl(value)) {
+          errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or https://)` });
+          return undefined;
+        }
+        return value;
+      }
+      if (isStructuredLinkValue(value)) {
+        const trimmedUrl = value.url.trim();
+        if (trimmedUrl.length > 0 && !isSafeLinkUrl(trimmedUrl)) {
+          errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or https://)` });
+          return undefined;
+        }
+        return normalizeLinkValue(value);
+      }
+      errors.push({ path, message: `"${field.label}" must be a string URL or link reference` });
+      return undefined;
     }
 
     case "number": {
@@ -146,9 +166,31 @@ function validateScalarField(
       return String(value);
     }
 
-    case "category": {
+    case "category":
+    case "category_pick": {
       if (typeof value !== "string") {
-        errors.push({ path, message: `\"${field.label}\" must be a category id string` });
+        errors.push({ path, message: `"${field.label}" must be a category id string` });
+        return undefined;
+      }
+      return value;
+    }
+
+    case "category_list": {
+      if (!Array.isArray(value)) {
+        errors.push({ path, message: `"${field.label}" must be an array of category ids` });
+        return [];
+      }
+      const ids = value.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+      if (ids.length !== value.length) {
+        errors.push({ path, message: `"${field.label}" contains invalid category ids` });
+      }
+      const cap = field.maxItems ?? field.max ?? 50;
+      return Array.from(new Set(ids)).slice(0, cap);
+    }
+
+    case "product_pick": {
+      if (typeof value !== "string") {
+        errors.push({ path, message: `"${field.label}" must be a product id string` });
         return undefined;
       }
       return value;

@@ -389,6 +389,7 @@ export function createPromoTilesSection(
           maxItems: 6,
           defaultValue: defaults,
           itemFields: [
+            { key: "categoryId", label: "Category", type: "category_pick" },
             { key: "image", label: "Tile Image", type: "image" },
             { key: "title", label: "Title", type: "text" },
             { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true },
@@ -434,13 +435,24 @@ export function createFeaturedProductsSection(
           ],
           helpText: "Choose how products are selected for this section.",
         },
-        { key: "categoryId", label: "Selected Category", type: "category", helpText: "Leave empty to show all products" },
+        {
+          key: "categoryId",
+          label: "Selected Category",
+          type: "category_pick",
+          helpText: "Pick a category or leave empty to show all products.",
+        },
         {
           key: "productIds",
           label: "Manual Products",
           type: "product_multi",
           defaultValue: [],
           helpText: "Used when Product Source is Manual Selection.",
+        },
+        {
+          key: "hideSoldOut",
+          label: "Hide sold-out products",
+          type: "boolean",
+          defaultValue: false,
         },
         {
           key: "sortBy",
@@ -506,6 +518,15 @@ export function createCategoryGridSection(
             { label: "All Categories", value: "all" },
             { label: "Selected Categories", value: "manual" },
           ],
+        },
+        {
+          key: "categoryIds",
+          label: "Selected Categories",
+          type: "category_list",
+          maxItems: 8,
+          defaultValue: [],
+          visibleWhen: { field: "source", equals: "manual" },
+          helpText: "Pick the categories to show and drag to set their order.",
         },
         {
           key: "columns",
@@ -755,6 +776,65 @@ export function createTestimonialsSection(
       opts.defaultVariant
     ),
   };
+}
+
+// ─── Category Tile Item Fields (shared kit) ──────────────────────────────────
+
+/**
+ * Standard repeater `itemFields` for a category tile (e.g. "What are you looking for?").
+ * Picking a category fills in title, photo and link automatically; title and photo stay
+ * editable overrides with "Use category name" / "Use category photo" reset buttons.
+ * Old saved tiles with only `link` keep working with no data migration.
+ */
+export function createCategoryTileItemFields(opts?: {
+  includeSubtitle?: boolean;
+  includeBadge?: boolean;
+  extraFields?: ThemeFieldDefinition[];
+}): ThemeFieldDefinition[] {
+  const fields: ThemeFieldDefinition[] = [
+    {
+      key: "categoryId",
+      label: "Category",
+      type: "category_pick",
+      defaultValue: "",
+      hint: "Title, photo and link fill in from the category.",
+    },
+    {
+      key: "title",
+      label: "Title (optional override)",
+      type: "text",
+      defaultValue: "",
+      placeholder: "Uses category name",
+    },
+    {
+      key: "image",
+      label: "Photo (optional override)",
+      type: "image",
+      defaultValue: "",
+      hint: "Uses category photo when left empty.",
+    },
+    ...(opts?.includeSubtitle
+      ? [{ key: "subtitle", label: "Subtitle", type: "text" as const, defaultValue: "" }]
+      : []),
+    ...(opts?.includeBadge
+      ? [{ key: "badge", label: "Badge", type: "text" as const, defaultValue: "" }]
+      : []),
+    {
+      key: "link",
+      label: "Custom link (when no category picked)",
+      type: "url",
+      level: "advanced",
+      defaultValue: "",
+      placeholder: "/collections/all",
+    },
+  ];
+  if (opts?.extraFields && opts.extraFields.length > 0) {
+    const seen = new Set(fields.map((f) => f.key));
+    for (const f of opts.extraFields) {
+      if (!seen.has(f.key)) fields.push(f);
+    }
+  }
+  return fields;
 }
 
 // ─── Theme-level default overrides ───────────────────────────────────────────

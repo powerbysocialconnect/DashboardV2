@@ -180,6 +180,7 @@ const veluneThemeBase: ThemeDefinition = {
 
   uiStrings: {
     searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
   },
 
   productPage: {

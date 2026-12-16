@@ -120,7 +120,7 @@ export default function VeluneHeader() {
                 >
                   <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
                   {totalCount > 0 && (
-                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
                       {totalCount}
                     </span>
                   )}

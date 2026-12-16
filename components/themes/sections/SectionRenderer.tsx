@@ -41,8 +41,11 @@ export function SectionRenderer({
   categories,
   currency,
   subdomain,
+  isFirst,
 }: {
   section: (PageSection & Record<string, any>) | Record<string, any>;
+  /** The page's first headed part: its heading is the page title. */
+  isFirst?: boolean;
   products?: any[];
   categories?: any[];
   currency?: string;
@@ -105,7 +108,7 @@ export function SectionRenderer({
         section.variant === "banner" ? (
           <ImageTextSection section={section as PageSection} />
         ) : (
-          <PageViewSlot view="story" data={{ section }}>
+          <PageViewSlot view="story" data={{ section, isFirst }}>
             <ImageTextSection section={section as PageSection} />
           </PageViewSlot>
         );
@@ -196,10 +199,13 @@ export function PageSectionsRenderer({
 }: {
   sections: PageSection[];
 }) {
+  const first = (sections as Record<string, any>[]).find(
+    (s) => s.enabled !== false && s.type !== "announcement_bar" && (s.heading || s.title)
+  );
   return (
     <div className="page-sections">
       {sections.map((section) => (
-        <SectionRenderer key={section.id} section={section} />
+        <SectionRenderer key={section.id} section={section} isFirst={section === first} />
       ))}
     </div>
   );

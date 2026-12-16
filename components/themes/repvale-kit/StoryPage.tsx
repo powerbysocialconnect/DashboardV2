@@ -6,10 +6,12 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useKitSection, str } from "@/components/themes/shop-kit/shared";
+import { buttonColourProps, ownerButtonColour, readButtonColour, SECOND_LOOK } from "@/lib/themes/buttonColours";
 import { RichText } from "@/components/themes/sections/page_blocks/RichText";
 
-export default function StoryPage({ section }: PageViewData["story"]) {
-  const { isPreview } = useStorefront();
+export default function StoryPage({ section, isFirst }: PageViewData["story"]) {
+  const { isPreview, settings } = useStorefront();
+  const Heading = isFirst ? "h1" : "h2";
   const link = useStoreLink();
   const words = useKitSection("story_page");
   const image = str(section.image_url) || str(section.image);
@@ -18,6 +20,8 @@ export default function StoryPage({ section }: PageViewData["story"]) {
   const ctaLabel = str(section.ctaLabel);
   const ctaLink = str(section.ctaLink) || "/collections/all";
   const right = (section.image_position ?? section.imagePosition) === "right";
+  const button = buttonColourProps(section, "ctaLabel", "main", SECOND_LOOK);
+  const filled = readButtonColour(section, "ctaLabel").fill ?? ownerButtonColour((settings as any)?.buttonFill, "buttonFill");
   const field = (name: string) => (isPreview ? name : undefined);
 
   return (
@@ -30,9 +34,9 @@ export default function StoryPage({ section }: PageViewData["story"]) {
       <div className="rv-story-words">
         {eyebrow ? <p className="rv-meta-line">{eyebrow}</p> : null}
         {str(section.heading) ? (
-          <h1 className="rv-page-title pc-heading" data-editor-field={field("heading")}>
+          <Heading className="rv-page-title pc-heading" data-editor-field={field("heading")}>
             {str(section.heading)}
-          </h1>
+          </Heading>
         ) : null}
         {body || section.content_doc ? (
           <div className="rv-story-text">
@@ -40,7 +44,11 @@ export default function StoryPage({ section }: PageViewData["story"]) {
           </div>
         ) : null}
         {ctaLabel ? (
-          <Link className="rv-story-link" href={ctaLink.startsWith("http") ? ctaLink : link(ctaLink)}>
+          <Link
+            className={`rv-story-link ${button.className}`}
+            style={filled ? { ...button.style, paddingInline: 20, borderBottomColor: "transparent" } : button.style}
+            data-pc-button=""
+            href={ctaLink.startsWith("http") ? ctaLink : link(ctaLink)}>
             <span data-editor-field={field("ctaLabel")}>{ctaLabel}</span>
           </Link>
         ) : null}

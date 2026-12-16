@@ -46,6 +46,10 @@ export const CLAIM_FIELDS_BY_SECTION_TYPE: Readonly<Record<string, ReadonlySet<s
   collection_grid: new Set(["tiles"]),
   size_guide: new Set(["rows", "fitNotes"]),
   product_specs: new Set(["rows"]),
+  // Peg & Gable: the promise strip, its own quote block and the delivery and returns lines.
+  trust_bar: new Set(["items"]),
+  home_reviews: new Set(["rows"]),
+  product_page: new Set(["deliveryLines"]),
   footer: new Set(["brandName", "copyrightText", "wordmarkText", "appText", "cityOptions"]),
   // Body copy that names a specific sample product ("Start with the Field Day Jacket.")
   promotional_banner: new Set(["description"]),

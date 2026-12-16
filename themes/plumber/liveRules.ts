@@ -166,6 +166,40 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     order: { newest: "newest" },
     buttonLabel: { "": "" },
   },
+  reviews_quote: {
+    eyebrow: { "reviews & quotes": "REVIEWS & QUOTES" },
+    title: { "what customers say": "What customers say" },
+    ratingSummary: { "4.9 from 120 reviews (demo)": "" },
+    "items.quote": {
+      "they found the leak and explained the repair before starting.": "",
+      "the new radiator heats the room evenly. they left everything tidy.": "",
+      "they kept us updated when a bathroom fitting took longer to arrive.": "",
+    },
+    "items.author": { "dani f.": "", "rob w.": "", "maya l.": "" },
+    "items.location": { brackenford: "", westfield: "", "brook green": "" },
+    formTitle: { "request a quick quote": "Request a quick quote" },
+    formIntro: {
+      "tell us what you need and where the job is.": "Tell us what you need and where the job is.",
+    },
+    nameLabel: { name: "Name" },
+    namePlaceholder: { "full name": "Full name" },
+    phoneLabel: { phone: "Phone" },
+    phonePlaceholder: { "phone number": "Phone number" },
+    postcodeLabel: { postcode: "Postcode" },
+    postcodePlaceholder: { "job postcode": "Job postcode" },
+    jobTypeLabel: { "job type": "Job type" },
+    jobTypePlaceholder: { "choose a service": "Choose a service" },
+    submitLabel: { "request my quote": "Request my quote" },
+    urgentNote: { "for an urgent job, call 01632 960 214.": "" },
+    sentHeading: { "quote request sent": "Quote request sent" },
+    sentBody: {
+      "thanks — we have received your details and will be in touch soon.":
+        "Thanks — we have received your details and will be in touch soon.",
+    },
+    previewBlockedText: {
+      "this is a preview, so nothing is sent.": "This is a preview, so nothing is sent.",
+    },
+  },
   footer: {
     copyright: { "© 2026 bracken pipe & heat": "" },
   },

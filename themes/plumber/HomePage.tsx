@@ -19,6 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
+import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { Mark } from "./parts";
 import LatestPostsBand from "./LatestPostsBand";
@@ -403,6 +404,219 @@ function FaqSection() {
   );
 }
 
+function ReviewsQuoteSection() {
+  const { content, store, isPreview } = usePlumber();
+  const { subdomain } = useStorefront();
+  const s = content.reviews_quote ?? {};
+  const [values, setValues] = useState({ name: "", phone: "", postcode: "", jobType: "", pc_hp: "" });
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
+
+  if (s.enabled === false) return null;
+
+  const reviews = (Array.isArray(s.items) ? s.items : []).filter(
+    (item: Record<string, unknown>) => item && !item.hidden && item.quote
+  );
+  const hasReviewsColumn = Boolean(s.title || s.ratingSummary || reviews.length > 0);
+  const jobOptions = (Array.isArray(content.services?.items) ? content.services.items : [])
+    .filter((item: Record<string, unknown>) => item && !item.hidden && item.title)
+    .map((item: Record<string, unknown>) => String(item.title));
+
+  const submitBtn = buttonColourProps(s, "submitLabel", "second", {
+    bg: "var(--pc-text)",
+    fg: "var(--pc-bg)",
+  });
+
+  const setField = (key: keyof typeof values) => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (status === "sending") return;
+    if (isPreview) {
+      setError(String(s.previewBlockedText || "This is a preview, so nothing is sent."));
+      return;
+    }
+    if (!values.name.trim() || !values.phone.trim() || !values.postcode.trim()) {
+      setError("Please enter your name, phone number, and postcode.");
+      return;
+    }
+    setStatus("sending");
+    setError("");
+    try {
+      const message = [
+        `Quick quote request`,
+        `Phone: ${values.phone.trim()}`,
+        `Postcode: ${values.postcode.trim()}`,
+        values.jobType ? `Job type: ${values.jobType}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const response = await fetch("/api/storefront/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeId: store?.id,
+          subdomain,
+          name: values.name.trim(),
+          email: "quick-quote@no-email.local",
+          message,
+          pc_hp: values.pc_hp,
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Your request could not be sent. Please try again.");
+      }
+      setStatus("sent");
+    } catch (err) {
+      setStatus("idle");
+      setError(err instanceof Error ? err.message : "Your request could not be sent. Please try again.");
+    }
+  }
+
+  return (
+    <Mark id="reviews_quote">
+      <section className="bp-rq-band">
+        <div className={`bp-wrap bp-rq-grid ${hasReviewsColumn ? "" : "bp-rq-grid--single"}`.trim()}>
+          {hasReviewsColumn ? (
+            <div className="bp-rq-reviews">
+              {s.eyebrow ? <p className="bp-mono bp-rq-eyebrow">{String(s.eyebrow)}</p> : null}
+              {s.title ? <h2 className="bp-display bp-h2 bp-rq-heading">{String(s.title)}</h2> : null}
+              {s.ratingSummary ? (
+                <div className="bp-rq-rating">
+                  <span className="bp-rq-stars" aria-hidden="true">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
+                    ))}
+                  </span>
+                  <span className="bp-rq-rating-text">{String(s.ratingSummary)}</span>
+                </div>
+              ) : null}
+
+              {reviews.length > 0 ? (
+                <div className="bp-rq-cards">
+                  {reviews.map((item: Record<string, unknown>, idx: number) => {
+                    const meta = [item.author, item.location]
+                      .map((v) => String(v ?? "").trim())
+                      .filter(Boolean)
+                      .join(" · ");
+                    return (
+                      <article key={idx} className="bp-review-card">
+                        <p className="bp-review-quote">“{String(item.quote)}”</p>
+                        {meta ? <p className="bp-mono bp-review-meta">{meta}</p> : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="bp-quote-card">
+            {s.formTitle ? <h3 className="bp-display bp-quote-title">{String(s.formTitle)}</h3> : null}
+            {s.formIntro ? <p className="bp-quote-intro">{String(s.formIntro)}</p> : null}
+
+            {status === "sent" ? (
+              <div className="bp-quote-sent" role="status">
+                <p className="bp-quote-sent-title">{String(s.sentHeading || "Quote request sent")}</p>
+                <p className="bp-quote-sent-body">
+                  {String(s.sentBody || "Thanks — we have received your details and will be in touch soon.")}
+                </p>
+              </div>
+            ) : (
+              <form className="bp-quote-form" onSubmit={handleSubmit} noValidate>
+                <input
+                  type="text"
+                  name="pc_hp"
+                  value={values.pc_hp}
+                  onChange={setField("pc_hp")}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="bp-hp"
+                />
+                <div className="bp-quote-fields">
+                  <label className="bp-field">
+                    <span className="bp-field-label">{String(s.nameLabel || "Name")}</span>
+                    <input
+                      type="text"
+                      className="bp-input"
+                      placeholder={String(s.namePlaceholder || "Full name")}
+                      value={values.name}
+                      onChange={setField("name")}
+                      required
+                    />
+                  </label>
+                  <label className="bp-field">
+                    <span className="bp-field-label">{String(s.phoneLabel || "Phone")}</span>
+                    <input
+                      type="tel"
+                      className="bp-input"
+                      placeholder={String(s.phonePlaceholder || "Phone number")}
+                      value={values.phone}
+                      onChange={setField("phone")}
+                      required
+                    />
+                  </label>
+                  <label className="bp-field">
+                    <span className="bp-field-label">{String(s.postcodeLabel || "Postcode")}</span>
+                    <input
+                      type="text"
+                      className="bp-input"
+                      placeholder={String(s.postcodePlaceholder || "Job postcode")}
+                      value={values.postcode}
+                      onChange={setField("postcode")}
+                      required
+                    />
+                  </label>
+                  <label className="bp-field">
+                    <span className="bp-field-label">{String(s.jobTypeLabel || "Job type")}</span>
+                    <select
+                      className="bp-input bp-select"
+                      value={values.jobType}
+                      onChange={setField("jobType")}
+                    >
+                      <option value="">{String(s.jobTypePlaceholder || "Choose a service")}</option>
+                      {jobOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                {error ? (
+                  <p className="bp-quote-error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+
+                <div className="bp-quote-actions">
+                  <button
+                    type="submit"
+                    disabled={status === "sending"}
+                    className={`bp-pill bp-pill--dark ${submitBtn.className}`.trim()}
+                    style={submitBtn.style}
+                  >
+                    <span>{status === "sending" ? "Sending..." : String(s.submitLabel || "Request my quote")}</span>
+                    <ArrowRight size={17} aria-hidden />
+                  </button>
+                </div>
+
+                {s.urgentNote ? <p className="bp-quote-urgent">{String(s.urgentNote)}</p> : null}
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
@@ -412,6 +626,7 @@ const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   process: ProcessSection,
   faq: FaqSection,
   latest_posts: LatestPostsBand,
+  reviews_quote: ReviewsQuoteSection,
 };
 
 export default function PlumberHomePage({ order }: { order?: unknown[] }) {

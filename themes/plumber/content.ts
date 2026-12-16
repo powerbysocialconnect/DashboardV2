@@ -57,6 +57,24 @@ export function resolveContent(
         return item.title !== base.title || item.subtitle !== base.subtitle;
       });
     }
+    if (content.reviews_quote) {
+      if (content.reviews_quote.ratingSummary === demo.reviews_quote?.ratingSummary) {
+        content.reviews_quote.ratingSummary = "";
+      }
+      if (content.reviews_quote.urgentNote === demo.reviews_quote?.urgentNote) {
+        content.reviews_quote.urgentNote = "";
+      }
+      if (Array.isArray(content.reviews_quote.items)) {
+        const demoReviews = Array.isArray(demo.reviews_quote?.items) ? (demo.reviews_quote.items as Section[]) : [];
+        content.reviews_quote.items = (content.reviews_quote.items as Section[]).filter((item, idx) => {
+          if (!item || item.hidden) return false;
+          if (!item.claim) return true;
+          const base = demoReviews[idx];
+          if (!base) return true;
+          return item.quote !== base.quote || item.author !== base.author;
+        });
+      }
+    }
     if (content.footer) {
       if (storeName && content.footer.brandName === demo.footer.brandName) {
         content.footer.brandName = storeName;

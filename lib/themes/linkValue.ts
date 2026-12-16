@@ -154,3 +154,50 @@ export function flattenStructuredLinks<T>(value: T): T {
   }
   return value;
 }
+
+export interface PageLinkCandidate {
+  type: "page";
+  id: string;
+  label: string;
+  href: string;
+  subtitle?: string;
+  hint?: string;
+  fixed?: boolean;
+}
+
+/**
+ * Merges built-in pages (Home, Shop all, Blog, Contact) with published owner pages:
+ * - Suppresses an owner page whose slug is rendered directly by a built-in route
+ *   (`/contact` renders `store_pages` slug `contact`; `/blog` takes precedence over slug `blog` on blog plans)
+ *   so owners never see duplicate "Contact" or "Blog" rows.
+ * - Adds a subtle "Your page" hint on any remaining custom page that shares a title
+ *   with a built-in page (e.g. a custom page titled "Contact" at `/pages/contact-us`).
+ */
+export function mergeBuiltInAndCustomPages(
+  builtIns: PageLinkCandidate[],
+  customPages: Array<{ id: string; title: string; slug: string }>,
+  options: { hasBlog: boolean }
+): PageLinkCandidate[] {
+  const builtInTitles = new Set(builtIns.map((p) => p.label.trim().toLowerCase()));
+  const mergedCustom: PageLinkCandidate[] = [];
+
+  for (const p of customPages) {
+    const slug = p.slug?.trim();
+    if (!slug) continue;
+    const slugLower = slug.toLowerCase();
+    if (slugLower === "contact") continue;
+    if (options.hasBlog && slugLower === "blog") continue;
+
+    const titleLower = p.title.trim().toLowerCase();
+    mergedCustom.push({
+      type: "page",
+      id: p.id,
+      label: p.title,
+      href: `/pages/${slug}`,
+      subtitle: `/pages/${slug}`,
+      ...(builtInTitles.has(titleLower) ? { hint: "Your page" } : {}),
+    });
+  }
+
+  return [...builtIns, ...mergedCustom];
+}

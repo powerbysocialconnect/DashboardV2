@@ -6,6 +6,7 @@ import {
   isSafeCustomLinkInput,
   isSafeLinkUrl,
   MAX_LINK_URL_LENGTH,
+  mergeBuiltInAndCustomPages,
   normalizeLinkValue,
   type StructuredLinkValue,
 } from "../../lib/themes/linkValue";
@@ -231,5 +232,43 @@ describe("resolveThemeConfigLinks", () => {
     // On a Starter plan (no blog): blog post link resolves to ""
     const starterResolved = await resolveThemeConfigLinks(mockAdmin, "store-1", "Starter", sections);
     assert.equal(starterResolved.tiles.items[4].url, "");
+  });
+});
+
+describe("mergeBuiltInAndCustomPages", () => {
+  it("deduplicates owner contact/blog pages matching built-in routes and tags colliding titles with Your page", () => {
+    const builtIns = [
+      { type: "page" as const, id: "builtin:home", label: "Home", href: "/", subtitle: "/", fixed: true },
+      { type: "page" as const, id: "builtin:blog", label: "Blog", href: "/blog", subtitle: "/blog", fixed: true },
+      { type: "page" as const, id: "builtin:contact", label: "Contact", href: "/contact", subtitle: "/contact", fixed: true },
+    ];
+    const custom = [
+      { id: "p-contact", title: "Contact", slug: "contact" },
+      { id: "p-contact-alt", title: "Contact", slug: "contact-us" },
+      { id: "p-blog", title: "Blog", slug: "blog" },
+      { id: "p-blog-alt", title: "Blog", slug: "journal" },
+      { id: "p-about", title: "Our story", slug: "our-story" },
+    ];
+
+    const merged = mergeBuiltInAndCustomPages(builtIns, custom, { hasBlog: true });
+    assert.deepEqual(
+      merged.map((p) => ({ label: p.label, href: p.href, hint: p.hint })),
+      [
+        { label: "Home", href: "/", hint: undefined },
+        { label: "Blog", href: "/blog", hint: undefined },
+        { label: "Contact", href: "/contact", hint: undefined },
+        { label: "Contact", href: "/pages/contact-us", hint: "Your page" },
+        { label: "Blog", href: "/pages/journal", hint: "Your page" },
+        { label: "Our story", href: "/pages/our-story", hint: undefined },
+      ]
+    );
+
+    // Without a blog plan, an owner's own /pages/blog page is kept without a hint
+    const noBlog = mergeBuiltInAndCustomPages(
+      builtIns.filter((b) => b.href !== "/blog"),
+      [{ id: "p-blog", title: "Blog", slug: "blog" }],
+      { hasBlog: false }
+    );
+    assert.equal(noBlog.some((p) => p.href === "/pages/blog" && !p.hint), true);
   });
 });

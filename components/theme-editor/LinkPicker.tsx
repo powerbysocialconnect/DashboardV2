@@ -32,6 +32,7 @@ export interface LinkTargetOption {
   label: string;
   href: string;
   subtitle?: string;
+  hint?: string;
   imageUrl?: string | null;
   /** A built-in address (such as Home, Shop all, Blog, Contact) saved without a DB row id. */
   fixed?: boolean;
@@ -534,6 +535,11 @@ export function LinkPicker({
                                     <span className="truncate font-medium text-foreground">
                                       {item.label}
                                     </span>
+                                    {item.hint && (
+                                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                                        {item.hint}
+                                      </span>
+                                    )}
                                   </span>
                                   <span className="flex shrink-0 items-center gap-1.5 max-w-[48%]">
                                     {item.subtitle && (

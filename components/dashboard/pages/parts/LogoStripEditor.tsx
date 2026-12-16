@@ -137,7 +137,7 @@ function LogoRow({
       </div>
       {error && <p className={ui.error}>{error}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+      <div className="space-y-4">
         <Field
           label={item.image_url ? "Logo name (for screen readers)" : "Brand name (if no picture)"}
           htmlFor={`${pid}-logo-name-${index}`}

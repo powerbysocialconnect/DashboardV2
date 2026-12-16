@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { mergeBuiltInAndCustomPages } from "@/lib/themes/linkValue";
 
 export interface LinkTargetOption {
   type: "page" | "category" | "product" | "post";
@@ -9,6 +10,7 @@ export interface LinkTargetOption {
   label: string;
   href: string;
   subtitle?: string;
+  hint?: string;
   imageUrl?: string | null;
   /** A built-in address (such as Home, Shop all, Blog, Contact) saved without a DB row id. */
   fixed?: boolean;
@@ -36,10 +38,9 @@ function matchesSearch(q: string, ...fields: Array<string | undefined | null>): 
 function builtInPages(
   isWebsite: boolean,
   hasBlog: boolean,
-  q: string,
-  hasCustomContactPage = false
-): LinkTargetOption[] {
-  const candidates: LinkTargetOption[] = [
+  q: string
+): Array<LinkTargetOption & { type: "page" }> {
+  const candidates: Array<LinkTargetOption & { type: "page" }> = [
     {
       type: "page",
       id: "builtin:home",
@@ -75,7 +76,7 @@ function builtInPages(
     {
       type: "page",
       id: "builtin:contact",
-      label: hasCustomContactPage ? "Contact form" : "Contact",
+      label: "Contact",
       href: "/contact",
       subtitle: "/contact",
       fixed: true,
@@ -186,26 +187,9 @@ export async function GET(
       postsQuery,
     ]);
 
-    const customPages: LinkTargetOption[] = (
-      (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>
-    )
-      .filter((p) => Boolean(p.slug?.trim()))
-      .map((p) => {
-        const slug = p.slug.trim();
-        return {
-          type: "page",
-          id: p.id,
-          label: p.title,
-          href: `/pages/${slug}`,
-          subtitle: `/pages/${slug}`,
-        };
-      });
-
-    const hasCustomContactPage = customPages.some(
-      (p) => p.href.toLowerCase() === "/pages/contact" || p.label.trim().toLowerCase() === "contact"
-    );
+    const rawCustomPages = (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>;
     const pages: LinkTargetOption[] = wantPages
-      ? [...builtInPages(isWebsite, hasBlog, q, hasCustomContactPage), ...customPages]
+      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, hasBlog, q), rawCustomPages, { hasBlog })
       : [];
 
     const categories: LinkTargetOption[] = (

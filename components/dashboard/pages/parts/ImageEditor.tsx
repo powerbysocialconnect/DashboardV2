@@ -38,14 +38,12 @@ export function ImageEditor({ part, onChange, storeId }: PartEditorProps) {
           ))}
         </div>
       </fieldset>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label="Button words (optional)" htmlFor={`${pid}-bl`}>
-          <input id={`${pid}-bl`} className={ui.input} value={part.ctaLabel || ""} placeholder={w.imageButtonExample} onChange={(e) => onChange({ ...part, ctaLabel: e.target.value })} />
-        </Field>
-        <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
-          <LinkPicker storeId={storeId} value={part.ctaLink || ""} onChange={(v) => onChange({ ...part, ctaLink: String(typeof v === "string" ? v : v.url) })} />
-        </Field>
-      </div>
+      <Field label="Button words (optional)" htmlFor={`${pid}-bl`}>
+        <input id={`${pid}-bl`} className={ui.input} value={part.ctaLabel || ""} placeholder={w.imageButtonExample} onChange={(e) => onChange({ ...part, ctaLabel: e.target.value })} />
+      </Field>
+      <Field label="Where the button goes" htmlFor={`${pid}-bu`}>
+        <LinkPicker storeId={storeId} value={part.ctaLink || ""} onChange={(v) => onChange({ ...part, ctaLink: String(typeof v === "string" ? v : v.url) })} />
+      </Field>
     </div>
   );
 }

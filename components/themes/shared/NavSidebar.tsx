@@ -98,8 +98,8 @@ export function NavSidebar(props: NavSidebarProps = {}) {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto space-y-10">
-          <nav className="space-y-6">
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-10">
+          <nav className="shrink-0 space-y-6">
             {navLinks.map((link) => (
               <div key={link.key}>
                 {link.external || link.openInNewTab ? (
@@ -164,7 +164,7 @@ export function NavSidebar(props: NavSidebarProps = {}) {
             )}
           </nav>
 
-          <div className="pt-8 border-t border-[var(--pc-border)] space-y-6">
+          <div className="mt-auto shrink-0 pt-8 border-t border-[var(--pc-border)] space-y-6">
             {listSocialLinks(socialLinks).length > 0 && (
               <div className="space-y-2">
                 <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--pc-muted)]">

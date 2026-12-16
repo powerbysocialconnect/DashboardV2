@@ -122,6 +122,23 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "/work#green-shower-room": "/work#green-shower-room",
     },
   },
+  process: {
+    title: { "how we work": "How we work" },
+    "steps.number": { "1": "1", "2": "2", "3": "3" },
+    "steps.title": {
+      "tell us what's happening": "Tell us what's happening",
+      "agree the visit": "Agree the visit",
+      "review the work": "Review the work",
+    },
+    "steps.description": {
+      "describe the fault and where it is. we'll check which service fits the issue.":
+        "Describe the fault and where it is. We'll check which service fits the issue.",
+      "we'll confirm the appointment and explain how the work will be priced.":
+        "We'll confirm the appointment and explain how the work will be priced.",
+      "we'll explain what was done and flag any work that still needs attention.":
+        "We'll explain what was done and flag any work that still needs attention.",
+    },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

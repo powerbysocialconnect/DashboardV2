@@ -661,6 +661,50 @@
   transform: translateX(3px);
 }
 
+/* How We Work */
+[data-pc-theme="plumber"] .bp-steps-grid {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+[data-pc-theme="plumber"] .bp-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+[data-pc-theme="plumber"] .bp-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--bp-accent);
+  color: var(--bp-ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+[data-pc-theme="plumber"] .bp-step-title {
+  font-size: 26px;
+  line-height: 1.05;
+  margin-bottom: 8px;
+}
+
+[data-pc-theme="plumber"] .bp-step-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--bp-muted);
+}
+
 /* Latest Posts (minimal grid until Latest posts commit) */
 
 [data-pc-theme="plumber"] .bp-posts-grid {
@@ -856,6 +900,20 @@
 
   [data-pc-theme="plumber"] .bp-project-title {
     font-size: 22px;
+  }
+
+  [data-pc-theme="plumber"] .bp-steps-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-top: 18px;
+  }
+
+  [data-pc-theme="plumber"] .bp-step-title {
+    font-size: 23px;
+  }
+
+  [data-pc-theme="plumber"] .bp-step-desc {
+    font-size: 14px;
   }
 
   [data-pc-theme="plumber"] .bp-sticky-call {

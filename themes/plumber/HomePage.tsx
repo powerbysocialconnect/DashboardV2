@@ -320,12 +320,47 @@ function ProjectsSection() {
   );
 }
 
+function ProcessSection() {
+  const { content } = usePlumber();
+  const s = content.process ?? {};
+  if (s.enabled === false) return null;
+
+  const steps = (Array.isArray(s.steps) ? s.steps : []).filter(
+    (step: Record<string, unknown>) => step && !step.hidden && (step.title || step.description)
+  );
+  if (steps.length === 0) return null;
+
+  return (
+    <Mark id="process">
+      <section className="bp-section">
+        <div className="bp-wrap">
+          {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
+          <ol className="bp-steps-grid">
+            {steps.map((step: Record<string, unknown>, idx: number) => (
+              <li key={idx} className="bp-step-item">
+                <span className="bp-step-num" aria-hidden="true">
+                  {String(step.number || idx + 1)}
+                </span>
+                <div className="bp-step-body">
+                  {step.title ? <h3 className="bp-display bp-step-title">{String(step.title)}</h3> : null}
+                  {step.description ? <p className="bp-step-desc">{String(step.description)}</p> : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
   services: ServicesSection,
   why_us: WhyUsSection,
   projects: ProjectsSection,
+  process: ProcessSection,
   latest_posts: LatestPostsBand,
 };
 

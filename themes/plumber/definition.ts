@@ -238,6 +238,34 @@ export const theme: ThemeDefinition = {
         },
       ], 9),
     ], true),
+    section("process", "Home & Services: how we work", [
+      text("title", "Heading", "How we work"),
+      list("steps", "Steps", [
+        text("number", "Step number", ""),
+        text("title", "Step title", ""),
+        area("description", "Step description", ""),
+        bool("hidden", "Hide step", false),
+      ], [
+        {
+          number: "1",
+          title: "Tell us what's happening",
+          description: "Describe the fault and where it is. We'll check which service fits the issue.",
+          hidden: false,
+        },
+        {
+          number: "2",
+          title: "Agree the visit",
+          description: "We'll confirm the appointment and explain how the work will be priced.",
+          hidden: false,
+        },
+        {
+          number: "3",
+          title: "Review the work",
+          description: "We'll explain what was done and flag any work that still needs attention.",
+          hidden: false,
+        },
+      ], 6),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

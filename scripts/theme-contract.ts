@@ -253,7 +253,7 @@ function contractSection(
  * Founder rule: every shop theme has the wishlist. These are not there yet; delete a line in the
  * commit that finishes its theme (the check fails while a finished theme is still listed).
  */
-const WISHLIST_PENDING = new Set(["beauty-klub", "glowing", "morrowfen", "repvale"]);
+const WISHLIST_PENDING = new Set<string>([]);
 // Core is the fallback theme, not one a shop picks, so like a website it needs no wishlist.
 const WISHLIST_EXEMPT = new Set(["core"]);
 

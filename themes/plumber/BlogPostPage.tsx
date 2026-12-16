@@ -3,17 +3,22 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Phone, Wrench } from "lucide-react";
+import type { PostViewProps } from "@/components/blog/PostView";
+import ShareRow from "@/components/blog/ShareRow";
+import { useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { fillText, formatPostDate } from "@/lib/blog/format";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { ReviewsQuoteSection } from "./HomePage";
 import { Mark } from "./parts";
 import { usePlumber } from "./usePlumber";
 
-export default function PlumberBlogPostPage() {
+export default function PlumberBlogPostPage({ live }: { live?: PostViewProps }) {
   const { content, hasPage, isPreview, link } = usePlumber();
+  const ui = useUIStrings();
   const post = content.blog_post_page ?? {};
   const sd = content.service_detail ?? {};
 
-  if (!hasPage("blog") && !isPreview) return null;
+  if (!live && !hasPage("blog") && !isPreview) return null;
 
   const callPhone = String(post.callPhone ?? "").trim();
   const callDigits = callPhone.replace(/[^+\d]/g, "");
@@ -23,6 +28,135 @@ export default function PlumberBlogPostPage() {
     bg: "var(--pc-text)",
     fg: "var(--pc-bg)",
   });
+
+  if (live) {
+    const livePost = live.post;
+    const eyebrowBase = String(post.eyebrow || ui.blog).trim();
+    const metaLine = [
+      livePost.category?.name,
+      formatPostDate(livePost.publishedAt),
+      fillText(ui.minRead, { minutes: livePost.readingMinutes }),
+      livePost.authorName ? fillText(ui.byAuthor, { name: livePost.authorName }) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    return (
+      <>
+        <Mark id="blog_post_page">
+          <section className="bp-hero-wrap bp-sp-hero">
+            <div className="bp-wrap bp-sp-hero-grid">
+              <div className="bp-sp-hero-copy">
+                <p className="bp-mono bp-sp-eyebrow">
+                  {livePost.category ? `${eyebrowBase} / ${livePost.category.name.toUpperCase()}` : eyebrowBase}
+                </p>
+                <h1 className="bp-display bp-sp-title">{livePost.title}</h1>
+                {livePost.summary ? <p className="bp-sp-intro">{livePost.summary}</p> : null}
+                {post.buttonLabel ? (
+                  <div className="bp-sp-hero-actions">
+                    <a href="#article-body" className="bp-pill bp-pill--dark">
+                      <span>{String(post.buttonLabel)}</span>
+                      <ArrowRight size={17} aria-hidden />
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="bp-sp-hero-visual is-badge">
+                <span className="bp-sp-hero-circle" aria-hidden="true">
+                  <Wrench size={46} />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <article id="article-body" className="bp-section bp-bp-article-section">
+            <div className="bp-bp-article">
+              {live.preview ? (
+                <p role="status" className="bp-bp-tip" style={{ marginBottom: 24 }}>
+                  {ui.previewNotice}
+                </p>
+              ) : null}
+              {metaLine ? <p className="bp-bp-meta">{metaLine}</p> : null}
+              {livePost.coverUrl ? (
+                <div className="bp-bp-cover">
+                  <img
+                    src={livePost.coverUrl}
+                    alt={livePost.coverAlt || livePost.title}
+                    className="bp-bp-cover-img"
+                  />
+                </div>
+              ) : null}
+
+              <div
+                className="bp-bp-p pc-prose"
+                // Sanitised by the platform loader.
+                dangerouslySetInnerHTML={{ __html: livePost.bodyHtml }}
+              />
+
+              {livePost.tags.length > 0 ? (
+                <div className="bp-wp-filters" style={{ marginTop: 24 }}>
+                  {livePost.tags.map((tag) => (
+                    <span key={tag} className="bp-wp-filter">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              {!live.preview ? (
+                <div style={{ marginTop: 24 }}>
+                  <ShareRow url={live.url} title={livePost.title} />
+                </div>
+              ) : null}
+
+              {post.ctaHeading || (callLabel && callHref) ? (
+                <div className="bp-bp-cta-box">
+                  {post.ctaHeading ? <h2 className="bp-display bp-bp-cta-title">{String(post.ctaHeading)}</h2> : null}
+                  {callLabel && callHref ? (
+                    <a
+                      href={callHref}
+                      className={`bp-pill bp-pill--dark ${callBtn.className}`.trim()}
+                      style={callBtn.style}
+                    >
+                      <span>{callLabel}</span>
+                      <Phone size={16} aria-hidden />
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </article>
+        </Mark>
+
+        {live.more.length > 0 ? (
+          <section className="bp-section bp-sd-cards-section">
+            <div className="bp-wrap">
+              {post.moreHeading ? <h2 className="bp-display bp-sd-sec-title">{String(post.moreHeading)}</h2> : null}
+              <div className="bp-sd-photo-row">
+                {live.more.map((m) => (
+                  <Link key={m.id} href={link(`/blog/${m.slug}`)} className="bp-sd-photo-card">
+                    {m.coverUrl ? (
+                      <div className="bp-sd-photo-media">
+                        <img
+                          src={m.coverUrl}
+                          alt={m.coverAlt || m.title}
+                          className="bp-sd-photo-img"
+                        />
+                      </div>
+                    ) : null}
+                    <h3 className="bp-display bp-sd-photo-title">{m.title}</h3>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        <ReviewsQuoteSection />
+      </>
+    );
+  }
 
   const adviceItems = (Array.isArray(sd.adviceItems) ? sd.adviceItems : []).filter(
     (item: Record<string, unknown>) => item && !item.hidden && item.title

@@ -45,8 +45,16 @@ function Site({ children, homeOrder }: { children?: React.ReactNode; homeOrder?:
   const { isPreview, isEntry, hasPage } = usePlumber();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const isBlogRoute = /\/blog(\/|$)/.test(pathname);
+  const isProjectRoute = /\/work\/[^/]+/.test(pathname);
   const workRoute = !params?.slug && /\/work\/?$/.test(pathname);
-  const rawAsked = isPreview ? search?.get("pf") : workRoute ? "work" : params?.slug;
+  const rawAsked = isPreview
+    ? search?.get("pf")
+    : isBlogRoute || isProjectRoute
+      ? undefined
+      : workRoute
+        ? "work"
+        : params?.slug;
   const serviceParam = search?.get("service")?.trim() || (rawAsked === "service-detail" ? "repairs" : "");
   const quoteSentParam = isPreview && (rawAsked === "quote-success" || search?.get("quote") === "sent");
   const asked = (rawAsked === "service-detail" ? "services" : rawAsked === "quote-success" ? "contact" : rawAsked) as

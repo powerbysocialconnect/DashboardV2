@@ -2,6 +2,7 @@ export function isPlumberSection(type: string | undefined): boolean {
   switch (type) {
     case "plumber_hero":
     case "plumber_trust":
+    case "plumber_services":
     case "local_service_latest_posts":
       return true;
     default:

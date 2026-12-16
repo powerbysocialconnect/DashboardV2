@@ -51,13 +51,15 @@ export default function PlumberHeader({
   );
 
   const serviceItems = Array.isArray(content.services?.items) && content.services.items.length > 0
-    ? (content.services.items as Array<{ title?: unknown; linkUrl?: unknown }>)
+    ? (content.services.items as Array<{ title?: unknown; linkUrl?: unknown; hidden?: unknown }>)
     : [
-        { title: "Emergency plumbing", linkUrl: "/services#emergency" },
-        { title: "Boilers & heating", linkUrl: "/services#boilers" },
-        { title: "Bathrooms", linkUrl: "/services#bathrooms" },
+        { title: "Repairs", linkUrl: "/services#repairs", hidden: false },
+        { title: "Heating", linkUrl: "/services#heating", hidden: false },
+        { title: "Bathrooms", linkUrl: "/services#bathrooms", hidden: false },
+        { title: "Emergencies", linkUrl: "/services#emergencies", hidden: false },
       ];
   const serviceChildren: NavItem[] = serviceItems
+    .filter((svc) => svc && !svc.hidden)
     .map((svc, idx) => ({
       key: `services:item-${idx}`,
       label: String(svc?.title ?? "").trim(),

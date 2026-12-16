@@ -159,6 +159,27 @@ export const theme: ThemeDefinition = {
         },
       ], 6),
     ], true),
+    section("services", "Home & Services: plumbing services", [
+      text("title", "Heading", "Plumbing services"),
+      area("intro", "Introduction", "Get help with an urgent problem or plan your next installation."),
+      img("photo", "Section photo", "/themes/plumber/home/services/under-sink-repair.webp", {
+        helpText: "Recommended: 1200×900px WebP photo under 150 KB",
+      }),
+      text("photoAlt", "Photo description", "Plumber turning a red stopcock isolation valve"),
+      text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
+      text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
+      list("items", "Service badges (also feeds the Services dropdown)", [
+        text("icon", "Icon (wrench, flame, shower-head, droplets)", "wrench"),
+        text("title", "Label", ""),
+        url("linkUrl", "Link target", "/services"),
+        bool("hidden", "Hide service", false),
+      ], [
+        { icon: "wrench", title: "Repairs", linkUrl: "/services#repairs", hidden: false },
+        { icon: "flame", title: "Heating", linkUrl: "/services#heating", hidden: false },
+        { icon: "shower-head", title: "Bathrooms", linkUrl: "/services#bathrooms", hidden: false },
+        { icon: "droplets", title: "Emergencies", linkUrl: "/services#emergencies", hidden: false },
+      ], 8),
+    ], true),
     createLocalServiceLatestPostsSection({
       pages: ["home"],
       defaults: {

@@ -1,7 +1,20 @@
 "use client";
 
 import React from "react";
-import { Check, Clock3, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
+import Link from "next/link";
+import {
+  Check,
+  ChevronRight,
+  Clock3,
+  Droplets,
+  Flame,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  ShowerHead,
+  Star,
+  Wrench,
+} from "lucide-react";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { Mark } from "./parts";
@@ -110,9 +123,80 @@ function TrustSection() {
   );
 }
 
+const SERVICE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
+  wrench: Wrench,
+  flame: Flame,
+  "shower-head": ShowerHead,
+  droplets: Droplets,
+};
+
+function ServicesSection() {
+  const { content, link } = usePlumber();
+  const s = content.services ?? {};
+  if (s.enabled === false) return null;
+
+  const items = (Array.isArray(s.items) ? s.items : []).filter(
+    (item: Record<string, unknown>) => item && !item.hidden && item.title
+  );
+  const focalDesktop = String(s.photoFocalDesktop || "50% 50%");
+  const focalMobile = String(s.photoFocalMobile || "50% 50%");
+
+  return (
+    <Mark id="services">
+      <section className="bp-section">
+        <div className="bp-wrap bp-services-grid">
+          <div className="bp-services-media">
+            {s.photo ? (
+              <img
+                src={String(s.photo)}
+                alt={String(s.photoAlt || s.title || "")}
+                className="bp-services-photo"
+                style={
+                  {
+                    "--bp-focal-desktop": focalDesktop,
+                    "--bp-focal-mobile": focalMobile,
+                  } as React.CSSProperties
+                }
+              />
+            ) : null}
+          </div>
+
+          <div className="bp-services-copy">
+            {s.title ? (
+              <h2 className="bp-display bp-h2 bp-h2--accent-chevron">
+                <ChevronRight size={24} strokeWidth={3} className="bp-accent-chevron" aria-hidden />
+                <span>{String(s.title)}</span>
+              </h2>
+            ) : null}
+            {s.intro ? <p className="bp-section-intro">{String(s.intro)}</p> : null}
+
+            {items.length > 0 ? (
+              <div className="bp-service-badges">
+                {items.map((item: Record<string, unknown>, idx: number) => {
+                  const Icon = SERVICE_ICONS[String(item.icon || "wrench")] ?? Wrench;
+                  const href = link(String(item.linkUrl || "/services"));
+                  return (
+                    <Link key={idx} href={href || "#"} className="bp-service-badge">
+                      <span className="bp-service-circle" aria-hidden="true">
+                        <Icon size={24} />
+                      </span>
+                      <span className="bp-service-label">{String(item.title)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    </Mark>
+  );
+}
+
 const SECTIONS: Partial<Record<HomePartId, React.ComponentType>> = {
   hero: HeroSection,
   trust: TrustSection,
+  services: ServicesSection,
   latest_posts: LatestPostsBand,
 };
 

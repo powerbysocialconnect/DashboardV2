@@ -42,6 +42,35 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
       "before work begins": "Before work begins",
     },
   },
+  services: {
+    title: { "plumbing services": "Plumbing services" },
+    intro: {
+      "get help with an urgent problem or plan your next installation.":
+        "Get help with an urgent problem or plan your next installation.",
+    },
+    photo: {
+      "/themes/plumber/home/services/under-sink-repair.webp":
+        "/themes/plumber/home/services/under-sink-repair.webp",
+    },
+    photoAlt: {
+      "plumber turning a red stopcock isolation valve": "Plumber turning a red stopcock isolation valve",
+    },
+    photoFocalDesktop: { "50% 50%": "50% 50%" },
+    photoFocalMobile: { "50% 50%": "50% 50%" },
+    "items.icon": { wrench: "wrench", flame: "flame", "shower-head": "shower-head", droplets: "droplets" },
+    "items.title": {
+      repairs: "Repairs",
+      heating: "Heating",
+      bathrooms: "Bathrooms",
+      emergencies: "Emergencies",
+    },
+    "items.linkUrl": {
+      "/services#repairs": "/services#repairs",
+      "/services#heating": "/services#heating",
+      "/services#bathrooms": "/services#bathrooms",
+      "/services#emergencies": "/services#emergencies",
+    },
+  },
   latest_posts: {
     title: { "latest posts": "Latest posts" },
     order: { newest: "newest" },

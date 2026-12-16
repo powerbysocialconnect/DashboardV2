@@ -844,3 +844,210 @@
     padding: 20px 24px 24px;
   }
 }
+
+/* Editorial pair */
+[data-pc-theme="repvale"] .kit-root .rv-pair {
+  display: grid;
+  gap: 12px;
+}
+
+[data-pc-theme="repvale"] .rv-duo {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  aspect-ratio: 6 / 5;
+  min-width: 0;
+}
+
+/* Matched to the grey behind the full-length photos, so no box shows around the model. */
+[data-pc-theme="repvale"] .rv-duo-side {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #bab9bb; /* pc-allow: matches the backdrop of the sample photos */
+}
+
+[data-pc-theme="repvale"] .rv-duo-figure {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  height: 80%;
+  aspect-ratio: 1 / 3;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(to right, transparent, black 16%, black 84%, transparent); /* pc-allow: mask shape, not a colour */
+}
+
+[data-pc-theme="repvale"] .rv-duo-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent); /* pc-allow: mask shape, not a colour */
+}
+
+[data-pc-theme="repvale"] .rv-duo-link,
+[data-pc-theme="repvale"] .rv-duo-caption {
+  position: absolute;
+  left: 9px;
+  right: 6px;
+  color: var(--pc-text);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-duo-link {
+  top: 0;
+  right: auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+[data-pc-theme="repvale"] .rv-duo-caption {
+  bottom: 10px;
+  margin: 0;
+  white-space: pre-line;
+}
+
+[data-pc-theme="repvale"] .rv-duo-large {
+  position: relative;
+  min-height: 0;
+  background: var(--rv-soft);
+}
+
+[data-pc-theme="repvale"] .rv-duo-large img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-pc-theme="repvale"] [data-grayscale] img {
+  filter: grayscale(1);
+}
+
+/* Category tiles */
+[data-pc-theme="repvale"] .rv-cats-eyebrow {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-cats-title {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-cats-title::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 1px;
+  margin: 8px auto 0;
+  background: var(--pc-text);
+}
+
+[data-pc-theme="repvale"] .kit-root .rv-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+[data-pc-theme="repvale"] .rv-cat {
+  position: relative;
+  display: block;
+  aspect-ratio: 10 / 9;
+  overflow: hidden;
+  background: var(--rv-soft);
+}
+
+[data-pc-theme="repvale"] .rv-cat img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-pc-theme="repvale"] .rv-cat-words {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 36px 10px 10px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent); /* pc-allow: shade behind words on a photo */
+  color: #fff; /* pc-allow: words over a photo */
+}
+
+[data-pc-theme="repvale"] .rv-cat-name {
+  padding-bottom: 5px;
+  border-bottom: 1px solid currentColor;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+[data-pc-theme="repvale"] .rv-cat-text {
+  font-size: 11px;
+}
+
+@media (min-width: 768px) {
+  [data-pc-theme="repvale"] .kit-root .rv-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  [data-pc-theme="repvale"] .rv-duo-link,
+  [data-pc-theme="repvale"] .rv-duo-caption {
+    left: 24px;
+    font-size: 11px;
+  }
+
+  [data-pc-theme="repvale"] .rv-duo-link {
+    top: 12px;
+  }
+
+  [data-pc-theme="repvale"] .rv-duo-caption {
+    bottom: 30px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-cats {
+    gap: 16px;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-cats[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-cats[data-columns="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  [data-pc-theme="repvale"] .rv-cat {
+    aspect-ratio: 27 / 16;
+  }
+
+  [data-pc-theme="repvale"] .kit-root .rv-cats-title {
+    margin-bottom: 20px;
+    font-size: 18px;
+  }
+
+  [data-pc-theme="repvale"] .rv-cat-words {
+    padding: 60px 20px 18px;
+  }
+
+  [data-pc-theme="repvale"] .rv-cat-name {
+    font-size: 15px;
+  }
+}

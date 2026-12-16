@@ -73,6 +73,9 @@ const EXTRA_FIELDS: Record<string, ThemeFieldDefinition[]> = {
   product_slider: [
     { key: "intro", label: "Short line under the heading", type: "textarea", defaultValue: "Ribbed staples and layers for your next session.", isDemo: true, isSample: true },
   ],
+  collection_grid: [
+    { key: "grayscale", label: "Show the photos in black and white", type: "boolean", defaultValue: true },
+  ],
   split_hero: [
     { key: "heading", label: "Headline (one word or phrase per line)", type: "textarea", defaultValue: "Train\nReset\nRepeat", isDemo: true, isSample: true, liveValue: "New collection" },
     { key: "linkLabel", label: "Link label", type: "text", defaultValue: "Shop the drop", isDemo: true, isSample: true, liveValue: "Shop all" },
@@ -134,6 +137,85 @@ function heroPanels(field: ThemeFieldDefinition): ThemeFieldDefinition {
 /** Header button of the kit, not part of this design: left empty. */
 const EMPTY_BY_DEFAULT: Record<string, string[]> = { header: ["ctaLabel", "ctaLink"] };
 
+/** Where each sample category photo is framed. */
+const TILE_FOCUS = ["center 35%", "center 35%", "center 45%", "center 30%"];
+
+function categoryTiles(field: ThemeFieldDefinition): ThemeFieldDefinition {
+  return {
+    ...field,
+    defaultValue: (field.defaultValue as Record<string, string>[]).map((row, i) => ({ ...row, focus: TILE_FOCUS[i] ?? "center" })),
+    itemFields: [
+      ...(field.itemFields ?? []),
+      { key: "focus", label: "Keep in view", type: "select", defaultValue: "center", options: [...FOCUS, ...TILE_FOCUS_OPTIONS] },
+    ],
+  };
+}
+
+const TILE_FOCUS_OPTIONS = [
+  { label: "A little above centre", value: "center 45%" },
+  { label: "Upper third", value: "center 35%" },
+  { label: "Near the top", value: "center 30%" },
+];
+
+/** Two editorial tiles under the product row. */
+const PAIR = [
+  {
+    image: `${IMG}/set-full.webp`,
+    imageAlt: "Model standing in a ribbed training top and leggings",
+    linkLabel: "Shop training sets",
+    link: "/collections/all",
+    caption: "Ribbed staples\nfor studio days",
+    largeImage: `${IMG}/set-portrait.webp`,
+    largeImageAlt: "Close portrait of a model in a ribbed training top",
+  },
+  {
+    image: `${IMG}/layers-full.webp`,
+    imageAlt: "Model standing in a warm-up jacket and trousers",
+    linkLabel: "Shop warm-up layers",
+    link: "/collections/all",
+    caption: "Soft layers\nfor after training",
+    largeImage: `${IMG}/layers-portrait.webp`,
+    largeImageAlt: "Model sitting in a warm-up jacket after training",
+  },
+];
+
+const sample = (field: ThemeFieldDefinition, liveValue = ""): ThemeFieldDefinition => ({
+  ...field,
+  isDemo: true,
+  isSample: true,
+  ...(liveValue ? { liveValue } : {}),
+});
+const image = (key: string, label: string): ThemeFieldDefinition => ({ key, label, type: "image", defaultValue: "" });
+
+const editorialPair: ThemeSectionDefinition = {
+  id: "editorial_pair",
+  type: "editorial_pair",
+  label: "Editorial pair",
+  description: "Two tiles, each with a full-length photo, a large portrait and a link",
+  supportsToggle: true,
+  defaultEnabled: true,
+  reorderable: true,
+  fields: [
+    sample({
+      key: "panels",
+      label: "Tiles",
+      type: "repeater",
+      maxItems: 4,
+      itemFields: [
+        image("image", "Full-length photo"),
+        sample(text("imageAlt", "Full-length photo description (for screen readers)", "")),
+        image("largeImage", "Large photo"),
+        sample(text("largeImageAlt", "Large photo description (for screen readers)", "")),
+        sample(text("linkLabel", "Link label", ""), "Shop all"),
+        link("link", "Link", ""),
+        sample({ key: "caption", label: "Caption (a new line starts a new row)", type: "textarea", defaultValue: "" }),
+      ],
+      defaultValue: PAIR,
+    }),
+    { key: "grayscale", label: "Show the photos in black and white", type: "boolean", defaultValue: true },
+  ],
+};
+
 function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
   const empty = EMPTY_BY_DEFAULT[section.id] ?? [];
   return {
@@ -141,6 +223,8 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
     fields: [
       ...section.fields.map((f) => {
         if (section.id === "split_hero" && f.key === "panels") return heroPanels(f);
+        if (section.id === "collection_grid" && f.key === "tiles") return categoryTiles(f);
+        if (section.id === "collection_grid" && f.key === "columns") return { ...f, defaultValue: "2" };
         const live = SAMPLE_HEADINGS[section.id]?.[f.key];
         if (live) return { ...f, isDemo: true, isSample: true, liveValue: live };
         return empty.includes(f.key) ? { ...f, defaultValue: "" } : f;
@@ -181,7 +265,11 @@ const productCards: ThemeSectionDefinition = {
 export const theme: ThemeDefinition = {
   ...base,
   typography: "display",
-  editableSections: [...base.editableSections.map(adapt), productCards],
+  // The editorial pair sits between the product row and the category tiles.
+  editableSections: [
+    ...base.editableSections.map(adapt).flatMap((s) => (s.id === "product_slider" ? [s, editorialPair] : [s])),
+    productCards,
+  ],
 };
 export const repvaleTheme = theme;
 export default theme;

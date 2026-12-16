@@ -257,7 +257,6 @@ const SPECS: Record<string, SectionSpec> = {
       unavailableLabel: { label: "Unavailable button words" },
       addingLabel: { label: "Words while adding" },
       showWishlist: { label: "Show the save button" },
-      saveLabel: { label: "Save button label (screen readers)", when: { field: "showWishlist", equals: true } },
       availabilityLabel: { label: "Availability link words", hint: "Leave empty to hide the link." },
       availabilityUrl: { label: "Availability link opens" },
       showDescription: { label: "Show the description under the button (desktop)" },

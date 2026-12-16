@@ -581,7 +581,6 @@ const beautyKlubBase: ThemeDefinition = {
         text("unavailableLabel", "Unavailable label", "Unavailable"),
         text("addingLabel", "Adding label", "Adding..."),
         bool("showWishlist", "Show save button", true),
-        text("saveLabel", "Save label (screen readers)", "Save"),
         text("availabilityLabel", "Availability link text", "", "Leave empty to hide the link"),
         url("availabilityUrl", "Availability link", "/#footer"),
         bool("showDescription", "Show the product description under the button (desktop)", true),

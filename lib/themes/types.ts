@@ -34,7 +34,7 @@ export type ThemeFieldType =
 export type FieldLevel = "simple" | "advanced";
 export type FieldGroup = "content" | "layout" | "style";
 export type EditorZone = "header" | "page" | "footer";
-export type EditorPageType = "home" | "product" | "cart" | "contact" | "page" | "about" | "services" | "work";
+export type EditorPageType = "home" | "product" | "cart" | "contact" | "page" | "about" | "services" | "work" | "blog";
 
 export interface FieldVisibilityCondition {
   /** Sibling field key in the same section (or repeater item) */

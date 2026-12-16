@@ -70,6 +70,9 @@ export function resolveContent(
       }
     }
     if (content.work_page) {
+      if (content.work_page.intro === demo.work_page?.intro) {
+        content.work_page.intro = "Plumbing and heating projects.";
+      }
       if (content.work_page.compareTitle === demo.work_page?.compareTitle) {
         content.work_page.compareTitle = "";
       }

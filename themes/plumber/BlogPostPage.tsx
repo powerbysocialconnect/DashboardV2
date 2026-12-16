@@ -52,14 +52,6 @@ export default function PlumberBlogPostPage({ live }: { live?: PostViewProps }) 
                 </p>
                 <h1 className="bp-display bp-sp-title">{livePost.title}</h1>
                 {livePost.summary ? <p className="bp-sp-intro">{livePost.summary}</p> : null}
-                {post.buttonLabel ? (
-                  <div className="bp-sp-hero-actions">
-                    <a href="#article-body" className="bp-pill bp-pill--dark">
-                      <span>{String(post.buttonLabel)}</span>
-                      <ArrowRight size={17} aria-hidden />
-                    </a>
-                  </div>
-                ) : null}
               </div>
 
               <div className="bp-sp-hero-visual is-badge">
@@ -110,7 +102,7 @@ export default function PlumberBlogPostPage({ live }: { live?: PostViewProps }) 
                 </div>
               ) : null}
 
-              {post.ctaHeading || (callLabel && callHref) ? (
+              {(callLabel && callHref) || link("/contact") ? (
                 <div className="bp-bp-cta-box">
                   {post.ctaHeading ? <h2 className="bp-display bp-bp-cta-title">{String(post.ctaHeading)}</h2> : null}
                   {callLabel && callHref ? (
@@ -122,7 +114,16 @@ export default function PlumberBlogPostPage({ live }: { live?: PostViewProps }) 
                       <span>{callLabel}</span>
                       <Phone size={16} aria-hidden />
                     </a>
-                  ) : null}
+                  ) : (
+                    <Link
+                      href={link("/contact")}
+                      className={`bp-pill bp-pill--dark ${callBtn.className}`.trim()}
+                      style={callBtn.style}
+                    >
+                      <span>Get a quote</span>
+                      <ArrowRight size={16} aria-hidden />
+                    </Link>
+                  )}
                 </div>
               ) : null}
             </div>

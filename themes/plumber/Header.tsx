@@ -220,9 +220,11 @@ export default function PlumberHeader({
   const ctaHref = link(String(s.ctaUrl || "/contact"));
   const ctaBtn = buttonColourProps(s, "ctaLabel", "main", { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" });
 
+  const emergencyBarVisible = content.announcement_bar?.enabled !== false;
+
   return (
     <div className="bp-header-wrap">
-      {emergencyPhone && emergencyDigits ? (
+      {emergencyBarVisible && emergencyPhone && emergencyDigits ? (
         <div className="bp-emergency-bar">
           <a className="bp-emergency-link" href={`tel:${emergencyDigits}`}>
             <Phone size={13} aria-hidden />

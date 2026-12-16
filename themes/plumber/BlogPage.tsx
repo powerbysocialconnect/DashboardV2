@@ -59,6 +59,7 @@ export default function PlumberBlogPage({ live }: { live?: BlogListViewProps }) 
   if (live) {
     const activeCatObj = live.categories.find((c) => c.slug === live.activeCategory);
     const featured = !live.activeCategory && live.page === 1 ? live.posts[0] : undefined;
+    const gridPosts = featured ? live.posts.slice(1) : live.posts;
     const base = live.activeCategory ? `/blog/category/${live.activeCategory}` : "/blog";
     const pageHref = (n: number) => link(n <= 1 ? base : `${base}?page=${n}`);
 
@@ -146,9 +147,9 @@ export default function PlumberBlogPage({ live }: { live?: BlogListViewProps }) 
 
             {live.posts.length === 0 ? (
               <p className="bp-sp-intro">{ui.noPosts}</p>
-            ) : (
+            ) : gridPosts.length > 0 ? (
               <div className="bp-bl-grid">
-                {live.posts.map((post) => (
+                {gridPosts.map((post) => (
                   <Link key={post.id} href={link(`/blog/${post.slug}`)} className="bp-bl-card">
                     {post.coverUrl ? (
                       <div className="bp-bl-card-media">
@@ -164,7 +165,7 @@ export default function PlumberBlogPage({ live }: { live?: BlogListViewProps }) 
                   </Link>
                 ))}
               </div>
-            )}
+            ) : null}
 
             {live.totalPages > 1 ? (
               <nav className="bp-wp-filters" style={{ marginTop: 32, justifyContent: "space-between" }} aria-label="Pagination">

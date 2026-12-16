@@ -19,7 +19,10 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
   hero: {
     eyebrow: { "plumbing, heating & bathrooms": "PLUMBING, HEATING & BATHROOMS" },
     heading: { "fast, friendly plumbing when you need it": "Fast, friendly plumbing when you need it" },
-    intro: { "local help with leaks, boilers and bathroom plumbing.": "Local help with leaks, boilers and bathroom plumbing." },
+    intro: {
+      "boilers, leaks and bathrooms across your area. clear quotes explained before we start.":
+        "Boilers, leaks and bathrooms across your area. Clear quotes explained before we start.",
+    },
     callLabel: { "call 01632 960 214": "" },
     callPhone: { "01632 960 214": "" },
     photo: { "/themes/plumber/home/hero/utility-room-callout.webp": "/themes/plumber/home/hero/utility-room-callout.webp" },
@@ -317,7 +320,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     heading: { "see the difference": "See the difference" },
     intro: {
       "before and after photographs from plumbing and heating projects.":
-        "Before and after photographs from plumbing and heating projects.",
+        "Plumbing and heating projects.",
     },
     buttonLabel: { "get a quote": "Get a quote" },
     buttonUrl: { "/contact": "/contact" },

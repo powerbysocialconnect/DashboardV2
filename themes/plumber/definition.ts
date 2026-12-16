@@ -22,12 +22,15 @@ const list = (key: string, label: string, itemFields: ThemeFieldDefinition[], de
 
 const PAGES: Record<string, EditorPageType[]> = {
   services: ["home", "services"],
+  service_detail: ["services"],
   latest_posts: ["home", "work", "contact"],
   about_page: ["about"],
   services_page: ["services"],
   work_page: ["work"],
   project_page: ["work"],
   contact_page: ["contact"],
+  blog_page: ["blog"],
+  blog_post_page: ["blog"],
 };
 
 const section = (
@@ -93,7 +96,7 @@ export const theme: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultEnabled: false, website: true }),
+    createAnnouncementBarSection({ defaultEnabled: true, website: true }),
     createLocalServiceHeaderSection({
       defaults: {
         brandName: "Bracken Pipe & Heat",
@@ -113,7 +116,7 @@ export const theme: ThemeDefinition = {
     section("hero", "Home: hero", [
       text("eyebrow", "Small label", "PLUMBING, HEATING & BATHROOMS"),
       text("heading", "Main heading", "Fast, friendly plumbing when you need it"),
-      area("intro", "Introduction", "Local help with leaks, boilers and bathroom plumbing."),
+      area("intro", "Introduction", "Boilers, leaks and bathrooms across your area. Clear quotes explained before we start."),
       text("callLabel", "Call button label", "Call 01632 960 214", { buttonColour: true }),
       text("callPhone", "Call phone number", "01632 960 214"),
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1400×900px WebP photo under 150 KB" }),

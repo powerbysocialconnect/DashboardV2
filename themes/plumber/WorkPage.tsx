@@ -93,7 +93,7 @@ export default function PlumberWorkPage() {
           </div>
         </section>
 
-        {wp.beforePhoto && wp.afterPhoto ? (
+        {ownedProjects.length === 0 && wp.beforePhoto && wp.afterPhoto ? (
           <section className="bp-section bp-wp-compare-section">
             <div className="bp-wrap">
               <div className="bp-wp-compare">

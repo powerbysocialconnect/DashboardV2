@@ -92,7 +92,7 @@ export default function PlumberThemeLayout(props: ThemeLayoutProps) {
     () => resolveContent(props.sections, { isPreview: Boolean(props.isPreview), store: props.store ?? {} }),
     [props.sections, props.isPreview, props.store]
   );
-  const frameSections = useMemo(() => [content.announcement_bar], [content]);
+  const frameSections = useMemo(() => [], []);
   const homeOrder = useMemo(
     () => (Array.isArray(props.sections) ? props.sections.map((s) => (s && typeof s === "object" ? s.id : undefined)) : []),
     [props.sections]

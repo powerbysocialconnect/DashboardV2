@@ -56,5 +56,5 @@ export function usePainter() {
   const projectLink = (project: PainterProject) =>
     projectPages ? storeLink(`/work/${project.slug}`) : storeLink(`/work#${project.slug}`);
 
-  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, projects, posts, hasPage, link, projectLink };
+  return { content, store, isPreview: Boolean(isPreview), isEntry, projectPages, projects, isSampleProjects: isSample, posts, hasPage, link, projectLink };
 }

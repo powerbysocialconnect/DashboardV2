@@ -11,7 +11,7 @@ import type { PainterProject } from "./projects";
 import { usePainter } from "./usePainter";
 
 export default function WorkPage() {
-  const { content, projects, projectPages, projectLink } = usePainter();
+  const { content, projects, isSampleProjects, isPreview, projectPages, projectLink } = usePainter();
   const s = content.work_page ?? {};
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<PainterProject | null>(null);
@@ -74,6 +74,7 @@ export default function WorkPage() {
             </div>
 
             <div className="ao-explore-head">
+              {isSampleProjects && !isPreview ? <p className="ao-mono">Sample projects</p> : null}
               {s.exploreTitle ? <h2 className="ao-display ao-h2">{String(s.exploreTitle)}</h2> : null}
 
               {categories.length > 1 ? (

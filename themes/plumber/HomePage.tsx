@@ -186,13 +186,22 @@ function ServicesSection() {
                 {items.map((item: Record<string, unknown>, idx: number) => {
                   const Icon = SERVICE_ICONS[String(item.icon || "tap")] ?? TapRepairIcon;
                   const href = link(String(item.linkUrl || "/services"));
-                  return (
-                    <Link key={idx} href={href || "#"} className="bp-service-badge">
+                  const inner = (
+                    <>
                       <span className="bp-service-circle" aria-hidden="true">
                         <Icon size="52%" />
                       </span>
                       <span className="bp-service-label">{String(item.title)}</span>
+                    </>
+                  );
+                  return href ? (
+                    <Link key={idx} href={href} className="bp-service-badge">
+                      {inner}
                     </Link>
+                  ) : (
+                    <div key={idx} className="bp-service-badge bp-service-badge--static">
+                      {inner}
+                    </div>
                   );
                 })}
               </div>
@@ -294,11 +303,11 @@ function ProjectsSection() {
           {s.title ? <h2 className="bp-display bp-h2">{String(s.title)}</h2> : null}
           <div className="bp-projects-grid">
             {items.map((item: Record<string, unknown>, idx: number) => {
-              const href = link(String(item.linkUrl || "/work"));
+              const href = link(item.linkUrl);
               const focalDesktop = String(item.photoFocalDesktop || "50% 50%");
               const focalMobile = String(item.photoFocalMobile || "50% 50%");
-              return (
-                <Link key={idx} href={href || "#"} className="bp-project-card">
+              const inner = (
+                <>
                   <div className="bp-project-media">
                     {item.photo ? (
                       <img
@@ -318,9 +327,18 @@ function ProjectsSection() {
                     {item.title ? (
                       <h3 className="bp-display bp-project-title">{String(item.title)}</h3>
                     ) : null}
-                    <ArrowRight size={16} className="bp-project-arrow" aria-hidden />
+                    {href ? <ArrowRight size={16} className="bp-project-arrow" aria-hidden /> : null}
                   </div>
+                </>
+              );
+              return href ? (
+                <Link key={idx} href={href} className="bp-project-card">
+                  {inner}
                 </Link>
+              ) : (
+                <div key={idx} className="bp-project-card bp-project-card--static">
+                  {inner}
+                </div>
               );
             })}
           </div>

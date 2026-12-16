@@ -538,7 +538,7 @@
   transition: transform 0.15s ease;
 }
 
-[data-pc-theme="plumber"] .bp-service-badge:hover .bp-service-circle {
+[data-pc-theme="plumber"] a.bp-service-badge:hover .bp-service-circle {
   transform: translateY(-2px);
 }
 
@@ -637,7 +637,7 @@
   transition: transform 0.25s ease;
 }
 
-[data-pc-theme="plumber"] .bp-project-card:hover .bp-project-photo {
+[data-pc-theme="plumber"] a.bp-project-card:hover .bp-project-photo {
   transform: scale(1.03);
 }
 
@@ -658,7 +658,7 @@
   transition: transform 0.2s ease;
 }
 
-[data-pc-theme="plumber"] .bp-project-card:hover .bp-project-arrow {
+[data-pc-theme="plumber"] a.bp-project-card:hover .bp-project-arrow {
   transform: translateX(3px);
 }
 

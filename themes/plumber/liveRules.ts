@@ -106,8 +106,14 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
     buttonLabel: { "get a quote": "Get a quote" },
     buttonUrl: { "/contact": "/contact" },
-    photo: { "": "" },
-    photoAlt: { "": "" },
+    photo: {
+      "/themes/plumber/services/header/engineer-at-work.webp":
+        "/themes/plumber/services/header/engineer-at-work.webp",
+    },
+    photoAlt: {
+      "plumber adjusting a radiator valve in a living room":
+        "Plumber adjusting a radiator valve in a living room",
+    },
     photoFocalDesktop: { "50% 50%": "50% 50%" },
     photoFocalMobile: { "50% 50%": "50% 50%" },
     stripTitle: { "not sure what you need?": "Not sure what you need?" },

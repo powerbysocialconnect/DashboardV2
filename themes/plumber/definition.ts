@@ -236,10 +236,10 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "Help with home repairs, boilers, bathrooms and urgent plumbing."),
       text("buttonLabel", "Quote button label", "Get a quote", { buttonColour: true }),
       url("buttonUrl", "Quote button link", "/contact"),
-      img("photo", "Optional header photo (leaves the wrench badge when blank)", "", {
-        helpText: "Recommended: 1200×900px WebP photo under 150 KB",
+      img("photo", "Optional header photo (leaves the wrench badge when blank)", "/themes/plumber/services/header/engineer-at-work.webp", {
+        helpText: "Recommended: 1200×675px WebP photo under 150 KB",
       }),
-      text("photoAlt", "Photo description", ""),
+      text("photoAlt", "Photo description", "Plumber adjusting a radiator valve in a living room"),
       text("photoFocalDesktop", "Photo focal point (desktop)", "50% 50%"),
       text("photoFocalMobile", "Photo focal point (mobile)", "50% 50%"),
       text("stripTitle", "Emergency strip heading", "Not sure what you need?"),

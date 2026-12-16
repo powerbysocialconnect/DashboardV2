@@ -1074,7 +1074,7 @@
 
 [data-pc-theme="plumber"] .bp-sp-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 32px;
   align-items: center;
 }
@@ -1097,6 +1097,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-sp-hero-visual.is-badge {
+  min-width: 240px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1114,14 +1115,17 @@
 }
 
 [data-pc-theme="plumber"] .bp-sp-hero-visual.has-photo {
-  border-radius: 20px;
+  width: 420px;
+  max-width: 100%;
+  justify-self: end;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--bp-soft);
 }
 
 [data-pc-theme="plumber"] .bp-sp-hero-photo {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 240px;
   object-fit: cover;
   object-position: var(--bp-focal-desktop, 50% 50%);
   display: block;
@@ -1546,7 +1550,7 @@
     font-size: 15px;
   }
 
-  [data-pc-theme="plumber"] .bp-sp-hero-visual.is-badge {
+  [data-pc-theme="plumber"] .bp-sp-hero-visual {
     display: none;
   }
 

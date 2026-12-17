@@ -99,7 +99,7 @@
 /* Product */
 .sb-pdp { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
 .sb-gallery-grid { display: none; }
-.sb-gallery-main { display: block; width: 100%; aspect-ratio: 358 / 421; object-fit: cover; background: var(--pc-surface); }
+.sb-gallery-main { display: block; width: 100%; aspect-ratio: 358 / 421; object-fit: cover; object-position: 50% 0; background: var(--pc-surface); }
 .sb-gallery-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 13px; }
 .sb-gallery-row ul { display: flex; flex-wrap: wrap; gap: 9px; }
 .sb-gallery-row button { display: block; width: 64px; height: 76px; overflow: hidden; }
@@ -142,6 +142,7 @@
 .sb-related > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sb-related .sb-card { text-align: left; }
 .sb-related .sb-card-photo { aspect-ratio: 174 / 207; }
+.sb-related .sb-card-photo img { object-position: 50% 0; }
 .sb-related .sb-card-name { font-size: 13px; line-height: 18px; }
 .sb-related .sb-card-price { font-size: 13px; }
 
@@ -208,7 +209,6 @@
   .sb-logo { gap: 5px; font-size: 24px; margin-left: 0; }
   .sb-logo span { max-width: 320px; }
   .sb-logo i { width: 7px; height: 7px; margin-top: -18px; }
-  .sb-header[data-product] .sb-logo i { display: none; }
   .sb-actions { gap: 7px; }
   .sb-crumbs { font-size: 15px; padding-top: 23px; }
   .sb-filters-button { font-size: 17px; margin-top: 21px; }

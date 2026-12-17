@@ -3,6 +3,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
+import { formatStoreLink } from "@/lib/storefront/storeLink";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
 import { startCheckout } from "./startCheckout";
@@ -38,6 +40,8 @@ export function useDrawerCheckout(opts: {
   const [knownCountry, setKnownCountry] = useState("");
   const router = useContext(AppRouterContext);
   const storefront = useStorefrontOptional();
+  const hostShortUrls = useStorefrontShortUrls();
+  const shortUrls = hostShortUrls && !opts.isPreview;
   // Pro and Custom stores whose owner turned on the checkout page: the bag opens /checkout instead of
   // paying here. The server decides this (plan AND setting); a plan downgrade switches it off by itself.
   const checkoutPageMode = Boolean(storefront?.checkoutPageActive) && !opts.isPreview;
@@ -103,7 +107,7 @@ export function useDrawerCheckout(opts: {
   const pay = useCallback(async () => {
     if (blocked || payingRef.current || !storeId) return;
     if (checkoutPageMode) {
-      const checkoutHref = `/store/${opts.subdomain}/checkout`;
+      const checkoutHref = formatStoreLink("/checkout", opts.subdomain, shortUrls);
       if (router) router.push(checkoutHref);
       else window.location.assign(checkoutHref);
       return;
@@ -116,6 +120,7 @@ export function useDrawerCheckout(opts: {
       storeId,
       subdomain: opts.subdomain,
       origin: window.location.origin,
+      shortUrls,
       items,
       orderNote: opts.orderNoteOn ? orderNote || null : null,
       discountCode: discountApplies ? discount?.code || null : null,
@@ -140,7 +145,7 @@ export function useDrawerCheckout(opts: {
     }
     payingRef.current = false;
     setPaying(false);
-  }, [blocked, checkoutPageMode, router, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices]);
+  }, [blocked, checkoutPageMode, router, storeId, items, opts.subdomain, opts.orderNoteOn, orderNote, discountApplies, discount, subtotal, total, quote.nothingToShip, quotedCountry, needsPostcode, postcode, selected, applyServerPrices, shortUrls]);
 
   return {
     quote,

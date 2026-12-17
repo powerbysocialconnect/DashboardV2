@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
-import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
+import { formatStoreLink } from "@/lib/storefront/storeLink";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice, { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
@@ -27,6 +29,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
   const { items, subtotal, total, discount, applyDiscount, removeDiscount, orderNote, setOrderNote, pricesConfirmed, applyServerPrices, discountApplies, priceStatus, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
+  const getStoreLink = useStoreLink();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
 
@@ -109,8 +112,8 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
           discount_code: discountApplies ? discount?.code || null : null,
           expected_subtotal: subtotal,
           expected_discount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
-          success_url: `${window.location.origin}/store/${subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${window.location.origin}/store/${subdomain}/checkout`,
+          success_url: `${window.location.origin}${getStoreLink("/success")}?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${window.location.origin}${getStoreLink("/checkout")}`,
           customer_details: form,
           shipping_address: { country: form.country, postcode: form.zip || null },
           shipping_rate_id: selectedShippingId || null
@@ -146,7 +149,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
         <div className="text-center space-y-8">
            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[var(--pc-text)]">&mdash; your bag</h1>
            <p className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] text-lg">Your bag is currently empty.</p>
-           <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
+           <Link href={getStoreLink("/")} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase text-[var(--pc-text)]">
              Continue shopping &mdash;
            </Link>
         </div>
@@ -351,7 +354,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
                                 )}
                               </div>
                               <div className="space-y-1">
-                                <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
+                                <Link href={getStoreLink(`/product/${item.product_id}`)} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                   {item.name}
                                 </Link>
                                 {item.variant_name ? (
@@ -532,6 +535,7 @@ function CheckoutContent({ store, subdomain }: { store: any, subdomain: string }
 export default function CheckoutPage({ shell = {} }: { shell?: Record<string, unknown> }) {
   const params = useParams<{ subdomain: string }>();
   const subdomain = params.subdomain;
+  const shortUrls = useStorefrontShortUrls();
   const supabase = createClient();
 
   const [store, setStore] = useState<any>(null);
@@ -566,7 +570,7 @@ export default function CheckoutPage({ shell = {} }: { shell?: Record<string, un
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center">
         <h1 className="text-xl font-semibold">Checkout is temporarily paused</h1>
-        <Link className="underline" href={"/store/" + subdomain}>Continue browsing</Link>
+        <Link className="underline" href={formatStoreLink("/", subdomain, shortUrls)}>Continue browsing</Link>
       </main>
     );
   }

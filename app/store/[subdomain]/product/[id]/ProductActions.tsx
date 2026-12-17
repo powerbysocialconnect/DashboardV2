@@ -6,6 +6,7 @@ import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
 import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
@@ -59,6 +60,7 @@ export default function ProductActions({
 }: ProductActionsProps) {
   const router = useRouter();
   const ctx = useStorefrontOptional();
+  const hostShortUrls = useStorefrontShortUrls();
   const getStoreLink = useStoreLink();
   const words = useProductPageExtras()?.words;
   const { items, addItem, subtotal, total, discount, discountApplies, orderNote } = useCart();
@@ -192,6 +194,7 @@ export default function ProductActions({
             storeId,
             subdomain: ctx?.subdomain || "",
             origin: window.location.origin,
+            shortUrls: hostShortUrls && !ctx?.isPreview,
             items: items as any,
             orderNote: ctx?.cartDrawerConfig?.orderNoteEnabled ? orderNote || null : null,
             discountCode: discountApplies ? discount?.code || null : null,

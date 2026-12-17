@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getStorefrontRequest, getStorefrontShell } from "@/lib/storefront/storefrontRequest";
+import { storePathPrefix } from "@/lib/blog/storefrontBlog";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import CheckoutPageClient from "./CheckoutPageClient";
 
@@ -27,7 +28,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ subdo
   const config = storefront?.config;
   const settings = config?.effectiveThemeSettings as (Record<string, unknown> | undefined);
   if (settings?.checkoutPageActive !== true) {
-    redirect(`/store/${subdomain}/cart`);
+    redirect(`${await storePathPrefix(subdomain)}/cart`);
   }
 
   const shell = {

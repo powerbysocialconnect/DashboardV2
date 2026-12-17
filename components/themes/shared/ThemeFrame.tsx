@@ -31,6 +31,8 @@ import { NavSidebar, type NavPage } from "./NavSidebar";
 import { EditorPreviewBridge } from "./EditorPreviewBridge";
 import { EditorSectionMarker } from "./EditorSectionMarker";
 import { AnnouncementBarSection } from "../sections/page_blocks/index";
+import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
+import { formatStoreLink } from "@/lib/storefront/storeLink";
 import "./editorial.css";
 
 export type { NavPage };
@@ -116,14 +118,12 @@ export function useStorefrontOptional(): StorefrontContextValue | null {
 
 export function useStoreLink(): (path: string) => string {
   const ctx = useContext(StorefrontContext);
+  const hostShortUrls = useStorefrontShortUrls();
   const subdomain = ctx?.subdomain || "";
+  const shortUrls = hostShortUrls && !ctx?.isPreview;
   return useCallback(
-    (path: string) => {
-      const cleanPath = path.startsWith("/") ? path : `/${path}`;
-      // pc-allow: single getStoreLink implementation
-      return subdomain ? `/store/${subdomain}${cleanPath}` : cleanPath;
-    },
-    [subdomain]
+    (path: string) => formatStoreLink(path, subdomain, shortUrls),
+    [subdomain, shortUrls]
   );
 }
 

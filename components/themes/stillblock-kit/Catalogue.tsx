@@ -3,7 +3,7 @@
 /** The catalogue: path line, filters drawer, product grid and page numbers. Home and collection pages. */
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
@@ -185,8 +185,8 @@ export function Catalogue({ products, title }: { products: any[]; title?: string
       <h1 className="sr-only">{title || catalog}</h1>
       {s.showFilters !== false ? (
         <button type="button" className="sb-filters-button pc-heading" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <SlidersHorizontal aria-hidden="true" />
           <span {...editable(isPreview, "filtersLabel")}>{str(s.filtersLabel)}</span>
+          <Filter aria-hidden="true" />
         </button>
       ) : null}
 

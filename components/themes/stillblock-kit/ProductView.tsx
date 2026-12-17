@@ -29,7 +29,8 @@ import {
   resolveInventory,
   resolvePrice,
 } from "@/lib/commerce/productUtils";
-import ProductCard, { money, useCurrency } from "./ProductCard";
+import { formatPrice } from "@/lib/currency";
+import ProductCard, { useCurrency } from "./ProductCard";
 import { optionGroups, variantsWith, type OptionGroup } from "./options";
 
 const fill = (template: string, key: string, value: string) => template.replace(`{${key}}`, value);
@@ -157,11 +158,12 @@ function SizeGuide({
   );
 }
 
-function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+function Fold({ title, field, children }: { title: string; field?: string; children: React.ReactNode }) {
+  const { isPreview } = useStorefront();
   return (
     <details>
       <summary>
-        <span>{title}</span>
+        <span {...(field ? editable(isPreview, field) : {})}>{title}</span>
         <Plus className="sb-fold-plus" aria-hidden="true" />
         <Minus className="sb-fold-minus" aria-hidden="true" />
       </summary>
@@ -192,7 +194,7 @@ function Reviews({ product, store, title }: { product: any; store: any; title: s
   if (!reviewsEnabled) return null;
 
   return (
-    <Fold title={title}>
+    <Fold title={title} field="reviewsHeading">
       <ProductReviewsPanel
         enabled={reviewsEnabled}
         summary={summary}
@@ -327,8 +329,8 @@ export default function ProductView({ product, store, storeCustomContent, storeT
         <div className="sb-buybox" data-editor-section={isPreview ? "product_page" : undefined}>
           <h1 className="pc-heading">{product.name}</h1>
           <p className="sb-product-price">
-            {money(price, currency)}
-            {wasPrice && wasPrice > price ? <s>{money(wasPrice, currency)}</s> : null}
+            {formatPrice(price, currency)}
+            {wasPrice && wasPrice > price ? <s>{formatPrice(wasPrice, currency)}</s> : null}
           </p>
           {descriptionHtml ? (
             <div className="sb-product-text" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
@@ -416,8 +418,8 @@ export default function ProductView({ product, store, storeCustomContent, storeT
           </div>
 
           <div className="sb-folds">
-            {folds.details ? <Fold title={str(buy.detailsHeading)}>{folds.details}</Fold> : null}
-            {folds.delivery ? <Fold title={str(buy.deliveryHeading)}>{folds.delivery}</Fold> : null}
+            {folds.details ? <Fold title={str(buy.detailsHeading)} field="detailsHeading">{folds.details}</Fold> : null}
+            {folds.delivery ? <Fold title={str(buy.deliveryHeading)} field="deliveryHeading">{folds.delivery}</Fold> : null}
             {folds.others.map((fold) => (
               <Fold key={fold.key} title={fold.title}>
                 {fold.body}
@@ -429,9 +431,11 @@ export default function ProductView({ product, store, storeCustomContent, storeT
       </div>
 
       {config.showRelatedProducts && related.length > 0 ? (
-        <section className="sb-related">
+        <section className="sb-related" data-editor-section={isPreview ? "product_page" : undefined}>
           <div className="sb-related-head">
-            <h2 className="pc-heading">{str(buy.relatedHeading)}</h2>
+            <h2 className="pc-heading" {...editable(isPreview, "relatedHeading")}>
+              {str(buy.relatedHeading)}
+            </h2>
             {relatedLabel ? (
               <Link href={getStoreLink("/collections/all")} className="sb-link">
                 {relatedLabel}

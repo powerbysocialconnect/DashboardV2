@@ -76,7 +76,7 @@ function Wordmark({ name }: { name: string }) {
 
 export default function Footer() {
   const s = useKitSection("footer");
-  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const { store, footerPages = [], isPreview, isSiteMode, showPlatformBadge, settings } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const name = str(s.brandName) || str(store?.name);
@@ -100,7 +100,7 @@ export default function Footer() {
         return { label: page.title, href: link.href, newTab: link.openInNewTab };
       });
   // A new shop with no footer menu yet still links to the catalogue, so the column is never empty.
-  const links = menuLinks.length
+  const links = menuLinks.length || isSiteMode
     ? menuLinks
     : [{ label: "Catalog", href: getStoreLink("/collections/all"), newTab: false }];
   const social = listSocialLinks(store?.social_links);

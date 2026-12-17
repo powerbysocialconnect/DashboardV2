@@ -38,6 +38,30 @@ function formatReviewDate(raw: string): string {
   });
 }
 
+/** Five stars filled to the exact average (4.5 shows four and a half stars). */
+function AverageStars({ value, sizeClass }: { value: number; sizeClass: string }) {
+  return (
+    <div className="flex items-center gap-0.5" aria-label={`Rated ${value.toFixed(1)} out of 5`}>
+      {Array.from({ length: 5 }).map((_, idx) => {
+        const fill = Math.max(0, Math.min(1, value - idx));
+        return (
+          <span key={idx} className={`relative inline-block ${sizeClass}`} aria-hidden="true">
+            <Star className={`absolute inset-0 ${sizeClass} text-[var(--pc-muted)] opacity-50`} />
+            {fill > 0 && (
+              <span
+                className="absolute inset-y-0 left-0 overflow-hidden"
+                style={{ width: `${fill * 100}%` }}
+              >
+                <Star className={`${sizeClass} fill-[var(--pc-text)] text-[var(--pc-text)]`} />
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProductRatingSummary({
   enabled,
   summary,
@@ -57,24 +81,7 @@ export function ProductRatingSummary({
         className="inline-flex items-center gap-1.5 text-[11px] text-[var(--pc-text)]"
         data-pc-card-rating="true"
       >
-        <div
-          className="flex items-center gap-0.5"
-          aria-label={`Rated ${summary.average.toFixed(1)} out of 5`}
-        >
-          {Array.from({ length: 5 }).map((_, idx) => {
-            const filled = idx < Math.round(summary.average);
-            return (
-              <Star
-                key={idx}
-                className={`w-3 h-3 ${
-                  filled
-                    ? "fill-[var(--pc-text)] text-[var(--pc-text)]"
-                    : "text-[var(--pc-muted)] opacity-50"
-                }`}
-              />
-            );
-          })}
-        </div>
+        <AverageStars value={summary.average} sizeClass="w-3 h-3" />
         <span className="font-medium tabular-nums">{summary.average.toFixed(1)}</span>
         <span className="text-[var(--pc-muted)] tabular-nums">({summary.count})</span>
       </div>
@@ -87,24 +94,7 @@ export function ProductRatingSummary({
       className="inline-flex items-center gap-2 text-xs text-[var(--pc-text)] hover:opacity-80 transition-opacity"
       data-pc-rating-summary="true"
     >
-      <div
-        className="flex items-center gap-0.5"
-        aria-label={`Rated ${summary.average.toFixed(1)} out of 5`}
-      >
-        {Array.from({ length: 5 }).map((_, idx) => {
-          const filled = idx < Math.round(summary.average);
-          return (
-            <Star
-              key={idx}
-              className={`w-3.5 h-3.5 ${
-                filled
-                  ? "fill-[var(--pc-text)] text-[var(--pc-text)]"
-                  : "text-[var(--pc-muted)] opacity-50"
-              }`}
-            />
-          );
-        })}
-      </div>
+      <AverageStars value={summary.average} sizeClass="w-3.5 h-3.5" />
       <span className="font-semibold tabular-nums">{summary.average.toFixed(1)} / 5</span>
       <span className="text-[var(--pc-muted)] tabular-nums">
         ({summary.count} {summary.count === 1 ? "review" : "reviews"})
@@ -139,7 +129,8 @@ export function ProductReviewsPanel({
   const [expanded, setExpanded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [formOpen, setFormOpen] = useState(false);
-  const [rating, setRating] = useState(5);
+  // Starts empty so the shopper picks their own rating (no nudge towards 5).
+  const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -186,6 +177,11 @@ export function ProductReviewsPanel({
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
+
+    if (rating < 1) {
+      setError("Please choose a star rating.");
+      return;
+    }
 
     if (isPreview) {
       setSuccessMessage("Preview mode: customer reviews can be submitted on your live store.");
@@ -243,7 +239,7 @@ export function ProductReviewsPanel({
       setBody("");
       setAuthorName("");
       setAuthorEmail("");
-      setRating(5);
+      setRating(0);
       setFormOpen(false);
     } catch {
       setError("Network error while submitting your review. Please try again.");
@@ -313,7 +309,9 @@ export function ProductReviewsPanel({
                 </button>
               );
             })}
-            <span className="ml-2 text-xs text-[var(--pc-muted)]">{rating} / 5</span>
+            <span className="ml-2 text-xs text-[var(--pc-muted)]">
+              {rating > 0 ? `${rating} / 5` : "Choose a rating"}
+            </span>
           </div>
         </div>
 
@@ -615,18 +613,7 @@ export function ProductReviewsPanel({
           </h2>
           {displaySummary && displaySummary.count > 0 && (
             <div className="mt-1.5 flex items-center gap-2 text-sm text-[var(--pc-muted)] tabular-nums">
-              <div className="flex items-center gap-0.5">
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <Star
-                    key={idx}
-                    className={`w-3.5 h-3.5 ${
-                      idx < Math.round(displaySummary.average)
-                        ? "fill-[var(--pc-text)] text-[var(--pc-text)]"
-                        : "text-[var(--pc-muted)] opacity-50"
-                    }`}
-                  />
-                ))}
-              </div>
+              <AverageStars value={displaySummary.average} sizeClass="w-3.5 h-3.5" />
               <span>
                 {displaySummary.average.toFixed(1)} / 5 · {displaySummary.count}{" "}
                 {displaySummary.count === 1 ? "review" : "reviews"}

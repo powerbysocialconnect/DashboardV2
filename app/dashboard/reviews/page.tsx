@@ -466,7 +466,7 @@ export default function DashboardReviewsPage() {
               </div>
               <ul className="space-y-2.5 text-sm text-[#141312]">
                 {[
-                  "Star ratings on product pages, product cards, and Google search results (JSON-LD)",
+                  "Star ratings on product pages, product cards, and Google search results",
                   "Verified buyer badges matched automatically to paid orders",
                   "One automatic post-fulfilment review request email per order",
                   "Full moderation: approve before publishing, hide, delete, and reply as your store",
@@ -519,7 +519,7 @@ export default function DashboardReviewsPage() {
                   href="/dashboard/billing?plan=premium-store"
                   className={cn(ui.button, "w-full")}
                 >
-                  Upgrade to Premium
+                  Upgrade to Premium Store
                 </Link>
               </div>
 

@@ -368,10 +368,14 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
 
           <strong className="bk-desktop-only bk-price">{money(unitPrice)}</strong>
-          <ProductRatingSummary
-            enabled={reviewsEnabled}
-            summary={reviewsData.summary}
-          />
+          {reviewsEnabled && reviewsData.summary && reviewsData.summary.count > 0 ? (
+            <div style={{ margin: "6px 0 18px" }}>
+              <ProductRatingSummary
+                enabled={reviewsEnabled}
+                summary={reviewsData.summary}
+              />
+            </div>
+          ) : null}
 
           {modifierDefs.length > 0 ? (
             <div className="bk-modifiers">

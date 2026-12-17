@@ -22,6 +22,9 @@
 }
 
 .kl-root {
+  --sw-panel: #efefec;
+  --sw-drawer: #efefec;
+  --sw-card: #e6e6e1;
   --kl-bg: var(--pc-bg, #efefec);
   --kl-surface: var(--pc-surface, #ffffff);
   --kl-card: #e6e6e1;

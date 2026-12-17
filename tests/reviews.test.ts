@@ -540,7 +540,56 @@ test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on fla
         (u) =>
           u.table === "stores" &&
           u.patch.reviews_addon_active === false &&
-          u.patch.reviews_addon_subscription_id === null
+          u.patch.reviews_addon_subscription_id === null &&
+          u.patch.reviews_addon_subscription_item_id === null
+      )
+    );
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+  }
+});
+
+test("handleReviewsAddonDelete deletes ONLY the subscription item when bundled in a plan subscription", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  try {
+    const req = new NextRequest(
+      "http://localhost:3000/api/dashboard/stores/s1/reviews-addon",
+      { method: "DELETE" }
+    );
+    const { createSupabase, createAdmin, updates } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_growth_plan_123",
+      reviews_addon_subscription_item_id: "si_reviews_item_456",
+    });
+    const cancelledSubs: string[] = [];
+    const deletedItems: string[] = [];
+    const res = await handleReviewsAddonDelete(req, "s1", {
+      createSupabase,
+      createAdmin,
+      cancelSubscription: async (_key, subId) => {
+        cancelledSubs.push(subId);
+      },
+      deleteSubscriptionItem: async (_key, itemId) => {
+        deletedItems.push(itemId);
+      },
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.cancelled, true);
+    assert.equal(json.mode, "item");
+    assert.deepEqual(deletedItems, ["si_reviews_item_456"]);
+    assert.deepEqual(cancelledSubs, [], "must NOT cancel the bundled plan subscription");
+    assert.ok(
+      updates.some(
+        (u) =>
+          u.table === "stores" &&
+          u.patch.reviews_addon_active === false &&
+          u.patch.reviews_addon_subscription_id === null &&
+          u.patch.reviews_addon_subscription_item_id === null
       )
     );
   } finally {

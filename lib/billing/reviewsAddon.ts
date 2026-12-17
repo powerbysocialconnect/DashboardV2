@@ -22,6 +22,7 @@ export interface ReviewsAddonDeps {
     sessionId: string
   ) => Promise<Stripe.Checkout.Session>;
   cancelSubscription?: (stripeKey: string, subscriptionId: string) => Promise<void>;
+  deleteSubscriptionItem?: (stripeKey: string, subscriptionItemId: string) => Promise<void>;
 }
 
 export async function setStorefrontReviewsEnabled(
@@ -265,31 +266,64 @@ export async function handleReviewsAddonConfirmGet(
 }
 
 /**
- * Cancels an active £10/month Reviews add-on subscription in Stripe (if present)
- * and clears the store's add-on flags. Used both when an owner cancels a redundant
- * add-on after upgrading to a plan that includes reviews, and automatically on
- * admin plan upgrades.
+ * Cancels an active £10/month (£100/year) Reviews add-on in Stripe and clears the
+ * store's add-on flags.
+ *
+ * - Bundled add-on (when `reviews_addon_subscription_item_id` is set): deletes ONLY
+ *   that recurring subscription item so the store's main plan subscription stays active.
+ * - Standalone add-on (bought later from /dashboard/reviews, item ID is null):
+ *   cancels the standalone `reviews_addon_subscription_id` subscription.
  */
 export async function cancelReviewsAddonSubscription(
   admin: ReturnType<typeof createAdminClient>,
   storeId: string,
-  deps: Pick<ReviewsAddonDeps, "cancelSubscription"> = {}
-): Promise<{ cancelled: boolean; subscriptionId: string | null }> {
+  deps: Pick<ReviewsAddonDeps, "cancelSubscription" | "deleteSubscriptionItem"> = {}
+): Promise<{
+  cancelled: boolean;
+  subscriptionId: string | null;
+  subscriptionItemId: string | null;
+  mode: "item" | "subscription" | "none";
+}> {
   const { data: store } = await admin
     .from("stores")
-    .select("id, reviews_addon_active, reviews_addon_subscription_id")
+    .select(
+      "id, reviews_addon_active, reviews_addon_subscription_id, reviews_addon_subscription_item_id"
+    )
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store) return { cancelled: false, subscriptionId: null };
-
-  const subId = (store.reviews_addon_subscription_id as string | null) ?? null;
-  if (!store.reviews_addon_active && !subId) {
-    return { cancelled: false, subscriptionId: null };
+  if (!store) {
+    return { cancelled: false, subscriptionId: null, subscriptionItemId: null, mode: "none" };
   }
 
-  if (subId) {
-    const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const subId = (store.reviews_addon_subscription_id as string | null) ?? null;
+  const itemId = (store.reviews_addon_subscription_item_id as string | null) ?? null;
+  if (!store.reviews_addon_active && !subId && !itemId) {
+    return { cancelled: false, subscriptionId: null, subscriptionItemId: null, mode: "none" };
+  }
+
+  let mode: "item" | "subscription" | "none" = "none";
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+
+  if (itemId) {
+    mode = "item";
+    if (stripeKey) {
+      try {
+        if (deps.deleteSubscriptionItem) {
+          await deps.deleteSubscriptionItem(stripeKey, itemId);
+        } else {
+          await new Stripe(stripeKey).subscriptionItems.del(itemId);
+        }
+      } catch (err: unknown) {
+        const code = (err as { code?: string; statusCode?: number } | null)?.code;
+        const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+        if (code !== "resource_missing" && statusCode !== 404) {
+          throw err;
+        }
+      }
+    }
+  } else if (subId) {
+    mode = "subscription";
     if (stripeKey) {
       try {
         if (deps.cancelSubscription) {
@@ -312,10 +346,11 @@ export async function cancelReviewsAddonSubscription(
     .update({
       reviews_addon_active: false,
       reviews_addon_subscription_id: null,
+      reviews_addon_subscription_item_id: null,
     })
     .eq("id", storeId);
 
-  return { cancelled: true, subscriptionId: subId };
+  return { cancelled: true, subscriptionId: subId, subscriptionItemId: itemId, mode };
 }
 
 /**

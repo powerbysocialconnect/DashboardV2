@@ -196,7 +196,12 @@ export default function BillingPage() {
       }
       setStore((prev) =>
         prev
-          ? ({ ...prev, reviews_addon_active: false, reviews_addon_subscription_id: null } as Store)
+          ? ({
+              ...prev,
+              reviews_addon_active: false,
+              reviews_addon_subscription_id: null,
+              reviews_addon_subscription_item_id: null,
+            } as Store)
           : prev
       );
       setAddonNotice(

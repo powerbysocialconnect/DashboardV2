@@ -52,7 +52,7 @@ test("the checkout page is used only when the plan allows it and the setting is 
 test("server and storefront wiring follow the plan and setting", () => {
   const page = read("app/store/[subdomain]/checkout/page.tsx");
   assert.match(page, /checkoutPageActive !== true/);
-  assert.match(page, /redirect\(`\/store\/\$\{subdomain\}\/cart`\)/);
+  assert.match(page, /redirect\(`\$\{await storePathPrefix\(subdomain\)\}\/cart`\)/);
   assert.match(read("lib/stores/getStoreConfig.ts"), /checkoutPageActive\(/);
   const brand = read("app/api/dashboard/stores/[id]/brand/route.ts");
   assert.match(brand, /checkoutPageAvailable/);

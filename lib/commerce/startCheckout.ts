@@ -20,6 +20,8 @@ export interface StartCheckoutInput {
   country?: string | null;
   postcode?: string | null;
   shippingRateId?: string | null;
+  /** True when the shopper is on the store's own host (subdomain or custom domain) so return URLs omit /store/<sub>. */
+  shortUrls?: boolean;
 }
 
 export type StartCheckoutResult =
@@ -32,6 +34,7 @@ export const CHECKOUT_FALLBACK_MESSAGE = "We could not start the payment. Please
 export function buildCheckoutBody(input: StartCheckoutInput) {
   const country = (input.country || "").trim().toUpperCase();
   const postcode = (input.postcode || "").trim();
+  const prefix = input.shortUrls ? "" : `/store/${input.subdomain}`;
   return {
     items: input.items.map((item) => toCheckoutItem(item)),
     order_note: input.orderNote || null,
@@ -40,8 +43,8 @@ export function buildCheckoutBody(input: StartCheckoutInput) {
     expected_discount: input.expectedDiscount,
     ...(country ? { shipping_address: { country, postcode: postcode || null } } : {}),
     ...(input.shippingRateId ? { shipping_rate_id: input.shippingRateId } : {}),
-    success_url: `${input.origin}/store/${input.subdomain}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.origin}/store/${input.subdomain}/cart`,
+    success_url: `${input.origin}${prefix}/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${input.origin}${prefix}/cart`,
   };
 }
 

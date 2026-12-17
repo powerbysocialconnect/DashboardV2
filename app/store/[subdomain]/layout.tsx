@@ -6,6 +6,7 @@ import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { resolveBrowserIcon } from "@/lib/stores/brandSettings";
 import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import StorefrontPasswordPage from "@/components/storefront/StorefrontPasswordPage";
+import { StorefrontHostProvider } from "@/components/storefront/StorefrontHostProvider";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -67,8 +68,11 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
     );
   }
 
+  const requestHeaders = await headers();
+  const shortUrls = Boolean(requestHeaders.get("x-store-pathname"));
+
   return (
-    <>
+    <StorefrontHostProvider shortUrls={shortUrls}>
       {ownerPreview && (
         <div className="border-b border-[#E9DFD4] bg-[#FAF7F2] px-4 py-2 text-center text-sm font-medium text-[#18181B]">
           Preview: {access.isSiteMode ? "website" : "store"} is password protected
@@ -81,6 +85,6 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
         </div>
       )}
       {children}
-    </>
+    </StorefrontHostProvider>
   );
 }

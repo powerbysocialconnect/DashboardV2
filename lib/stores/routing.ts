@@ -10,7 +10,8 @@ export interface ResolvedHostRecord {
 
 export type HostRoutingDecision =
   | { action: "redirect_platform"; targetHost: string; status: 308 }
-  | { action: "redirect_primary"; targetHost: string; status: 308 }
+  | { action: "redirect_primary"; targetHost: string; pathname?: string; status: 308 }
+  | { action: "redirect_short_path"; pathname: string; status: 308 }
   | { action: "redirect_external"; targetUrl: string; status: 307 }
   | {
       action: "rewrite_store";
@@ -19,6 +20,22 @@ export type HostRoutingDecision =
       isCustomDomain: boolean;
     }
   | { action: "next" };
+
+/**
+ * If `pathname` starts with `/store/<subdomain>` (case-insensitive on the slug),
+ * returns the clean short path ("/" or "/..."). Otherwise returns null.
+ */
+export function stripStorePrefix(pathname: string, subdomain: string): string | null {
+  const sub = subdomain.trim().toLowerCase();
+  if (!sub) return null;
+  const prefix = `/store/${sub}`;
+  const lower = pathname.toLowerCase();
+  if (lower === prefix) return "/";
+  if (lower.startsWith(`${prefix}/`)) {
+    return pathname.slice(prefix.length) || "/";
+  }
+  return null;
+}
 
 export function isPlatformDomainHost(host: string, rootDomain: string): boolean {
   const cleanHost = host.split(":")[0].toLowerCase();
@@ -220,11 +237,13 @@ export function resolveHostRouting(params: {
   }
 
   if (!shouldBypassCanonicalRedirect(pathname)) {
+    const strippedPath = stripStorePrefix(pathname, resolvedHost.subdomain);
     const primary = resolvedHost.primary_domain?.toLowerCase() ?? null;
     if (primary && cleanHost !== primary) {
       return {
         action: "redirect_primary",
         targetHost: primary,
+        ...(strippedPath ? { pathname: strippedPath } : {}),
         status: 308,
       };
     }
@@ -243,6 +262,14 @@ export function resolveHostRouting(params: {
         action: "redirect_external",
         targetUrl: externalTarget,
         status: 307,
+      };
+    }
+
+    if (strippedPath) {
+      return {
+        action: "redirect_short_path",
+        pathname: strippedPath,
+        status: 308,
       };
     }
 

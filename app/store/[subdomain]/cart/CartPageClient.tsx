@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
-import { useStorefrontOptional, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { formatPrice } from "@/lib/currency";
@@ -41,6 +41,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   const { items, subtotal, total, updateQuantity, removeItem, discount, applyDiscount , orderNote, setOrderNote, discountApplies, lineProblems } = useCart();
   usePriceCheckOnOpen();
   const storefront = useStorefrontOptional();
+  const getStoreLink = useStoreLink();
   const orderNoteOn = storefront?.cartDrawerConfig?.orderNoteEnabled ?? false;
   const orderNoteLabel = storefront?.cartDrawerConfig?.orderNoteLabel || "Order note";
 
@@ -84,7 +85,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
             {items.length === 0 ? (
               <div className="py-20">
                 <p className="text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] text-lg mb-8">Your bag is currently empty.</p>
-                <Link href={`/store/${subdomain}`} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase">
+                <Link href={getStoreLink("/")} className="inline-block border-b-2 border-[var(--pc-text)] pb-1 font-bold text-sm tracking-widest uppercase">
                   Continue shopping &mdash;
                 </Link>
               </div>
@@ -120,7 +121,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                               )}
                             </div>
                             <div className="space-y-1 min-w-0">
-                              <Link href={`/store/${subdomain}/product/${item.product_id}`} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
+                              <Link href={getStoreLink(`/product/${item.product_id}`)} className="text-[15px] font-bold text-[var(--pc-text)] hover:opacity-60 transition-opacity uppercase tracking-tight">
                                 {item.name}
                               </Link>
                               {(item as any).variant_name && (
@@ -209,7 +210,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
                     )}
 
                     <div className="pt-8">
-                      <Link href={`/store/${subdomain}`} className="inline-block border-b border-[var(--pc-text)] pb-1 font-bold text-[12px] tracking-widest uppercase">
+                      <Link href={getStoreLink("/")} className="inline-block border-b border-[var(--pc-text)] pb-1 font-bold text-[12px] tracking-widest uppercase">
                         Continue shopping &mdash;
                       </Link>
                     </div>

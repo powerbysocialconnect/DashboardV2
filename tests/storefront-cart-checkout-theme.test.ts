@@ -34,7 +34,7 @@ for (const [name, page, client] of [["cart", cartPage, cartClient]] as const) {
 
 test("the checkout address redirects to the cart page and the page code stays for the Pro and Custom option", () => {
   const redirectPage = read("app/store/[subdomain]/checkout/page.tsx");
-  assert.match(redirectPage, /redirect\(`\/store\/\$\{subdomain\}\/cart`\)/);
+  assert.match(redirectPage, /redirect\(`\$\{await storePathPrefix\(subdomain\)\}\/cart`\)/);
   assert.equal(existsSync(path.join(root, "app/store/[subdomain]/checkout/CheckoutPageClient.tsx")), true);
 });
 

@@ -177,7 +177,8 @@ test("production app enforces storefront access through HTML, metadata, SEO and 
   assert.match((await send(api + "/categories", { headers })).text, /Private Fixture Collection/);
   assert.match((await send(api + "/pages", { headers })).text, /Private Fixture Page/);
   const prefixed = await send("/store/private-shop" + detailPath, { headers });
-  assert.equal(prefixed.status, 200);
+  assert.equal(prefixed.status, 308);
+  assert.equal(new URL(prefixed.headers.location, "http://" + host).pathname, detailPath);
   assert.match(prefixed.headers["cache-control"], /no-store/);
   assert.match(apiRead.headers["cache-control"], /no-store/);
   const checkout = await send(api + "/checkout", { method: "POST", headers });

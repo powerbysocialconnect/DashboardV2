@@ -7,6 +7,7 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
 import { blogIsOpen } from "@/lib/blog/blogRoute";
+import { storePathPrefix } from "@/lib/blog/storefrontBlog";
 import { loadHomePosts } from "@/lib/blog/loadHomePosts";
 import { formatCurrency } from "@/lib/utils";
 import { getCardPrice, getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
@@ -174,6 +175,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
   const totalProducts = count || 0;
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
+  const pathPrefix = await storePathPrefix(params.subdomain);
 
   return (
     <ThemeShell
@@ -203,7 +205,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
             products.map((product: Product) => (
-              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} />
+              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} pathPrefix={pathPrefix} />
             ))
           ) : (
             <div className="col-span-full py-40 text-center border-t border-black/[0.05]">
@@ -219,7 +221,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
           <div className="mt-24 flex items-center justify-center gap-8 border-t border-black/[0.05] pt-12">
             {currentPage > 1 ? (
               <Link
-                href={`/store/${params.subdomain}/collections/${params.collection}?page=${currentPage - 1}`}
+                href={`${pathPrefix}/collections/${params.collection}?page=${currentPage - 1}`}
                 className="group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] hover:text-gray-500 transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -239,7 +241,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
                 return (
                   <Link
                     key={pageNum}
-                    href={`/store/${params.subdomain}/collections/${params.collection}?page=${pageNum}`}
+                    href={`${pathPrefix}/collections/${params.collection}?page=${pageNum}`}
                     className={`text-[11px] font-bold uppercase tracking-[0.15em] transition-colors ${
                       isCurrent ? "text-black border-b-2 border-black pb-1" : "text-gray-300 hover:text-black"
                     }`}
@@ -252,7 +254,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
             {currentPage < totalPages ? (
               <Link
-                href={`/store/${params.subdomain}/collections/${params.collection}?page=${currentPage + 1}`}
+                href={`${pathPrefix}/collections/${params.collection}?page=${currentPage + 1}`}
                 className="group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] hover:text-gray-500 transition-colors"
               >
                 Next
@@ -274,7 +276,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 /**
  * Local ProductItem component to match the Core theme aesthetic perfectly.
  */
-function ProductItem({ product, currency, subdomain }: { product: Product; currency: string; subdomain: string }) {
+function ProductItem({ product, currency, pathPrefix }: { product: Product; currency: string; pathPrefix: string }) {
   // The same price the product page and the checkout use (sale price while a sale runs, the
   // default variant's own price), with the old price struck through.
   const { price, wasPrice } = getCardPrice(product);
@@ -286,7 +288,7 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
   return (
     <div className="relative">
     <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
-    <Link href={`/store/${subdomain}${productPath(product)}`} className="group block">
+    <Link href={`${pathPrefix}${productPath(product)}`} className="group block">
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-100 mb-6">
         {/* Images */}
         <img

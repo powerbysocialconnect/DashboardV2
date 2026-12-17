@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { CheckCircle2, ArrowRight, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import type { Store } from "@/types/database";
@@ -14,6 +15,7 @@ import type { Store } from "@/types/database";
  */
 function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any, subdomain: string, sessionId: string | null, degraded: boolean }) {
   const router = useRouter();
+  const getStoreLink = useStoreLink();
   const { clearCart, isHydrated } = useCart();
   const [countdown, setCountdown] = useState(7);
 
@@ -29,7 +31,7 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
         if (prev <= 1) {
           clearInterval(timer);
           // In fallback mode (theme read failed) stay on the order confirmation.
-          if (!degraded) router.push(`/store/${subdomain}`);
+          if (!degraded) router.push(getStoreLink("/"));
           return 0;
         }
         return prev - 1;
@@ -37,7 +39,7 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [subdomain, router, degraded]);
+  }, [subdomain, router, degraded, getStoreLink]);
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-6 py-20 bg-white font-sans">
@@ -74,7 +76,7 @@ function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any,
         {/* Action Buttons */}
         <div className="pt-8 flex flex-col items-center justify-center gap-6">
           <Link
-            href={`/store/${subdomain}`}
+            href={getStoreLink("/")}
             className="group flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] text-black border-b-2 border-black pb-1 hover:gap-5 transition-all"
           >
             Continue Shopping <ArrowRight className="w-4 h-4" />

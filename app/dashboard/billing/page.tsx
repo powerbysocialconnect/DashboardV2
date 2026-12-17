@@ -205,7 +205,7 @@ export default function BillingPage() {
           : prev
       );
       setAddonNotice(
-        "Reviews add-on cancelled. Customer reviews remain included in your current plan."
+        "Reviews add-on cancelled straight away; any unused time is credited. Customer reviews remain included in your current plan."
       );
     } catch {
       setAddonNotice("Could not cancel the Reviews add-on.");
@@ -231,7 +231,7 @@ export default function BillingPage() {
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              Your plan now includes customer reviews. Cancel the £10/month Reviews add-on so you aren&apos;t charged twice.
+              Your plan now includes customer reviews. Cancel the Reviews add-on straight away so you aren&apos;t charged twice; any unused time is credited.
             </p>
           </div>
           <Button

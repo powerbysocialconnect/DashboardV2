@@ -9,6 +9,35 @@ import {
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const REVIEWS_ADDON_ENV = "STRIPE_ADDON_REVIEWS_MONTHLY";
+export const REVIEWS_ADDON_YEARLY_ENV = "STRIPE_ADDON_REVIEWS_YEARLY";
+
+export class ReviewsAddonCancelError extends Error {
+  readonly status: number;
+  readonly publicMessage: string;
+
+  constructor(publicMessage: string, status = 500) {
+    super(publicMessage);
+    this.name = "ReviewsAddonCancelError";
+    this.status = status;
+    this.publicMessage = publicMessage;
+  }
+}
+
+export function isReviewsAddonPriceId(priceId?: string | null): boolean {
+  if (!priceId) return false;
+  const monthly = process.env[REVIEWS_ADDON_ENV];
+  const yearly = process.env[REVIEWS_ADDON_YEARLY_ENV];
+  return Boolean((monthly && priceId === monthly) || (yearly && priceId === yearly));
+}
+
+function isStandaloneReviewsSubscription(sub: Stripe.Subscription): boolean {
+  const addonsMeta = (sub.metadata?.addons ?? "").trim().toLowerCase();
+  const isReviewsMeta = addonsMeta === REVIEWS_ADDON_SLUG || addonsMeta === "reviews-yearly";
+  if (!isReviewsMeta) return false;
+  if (sub.metadata?.planSlug || sub.metadata?.planName) return false;
+  const items = sub.items?.data ?? [];
+  return items.length === 1;
+}
 
 export interface ReviewsAddonDeps {
   createSupabase?: typeof createServerSupabaseClient;
@@ -21,6 +50,10 @@ export interface ReviewsAddonDeps {
     stripeKey: string,
     sessionId: string
   ) => Promise<Stripe.Checkout.Session>;
+  retrieveSubscription?: (
+    stripeKey: string,
+    subscriptionId: string
+  ) => Promise<Stripe.Subscription>;
   cancelSubscription?: (stripeKey: string, subscriptionId: string) => Promise<void>;
   deleteSubscriptionItem?: (stripeKey: string, subscriptionItemId: string) => Promise<void>;
 }
@@ -174,9 +207,11 @@ export async function handleReviewsAddonPost(
 
     return NextResponse.json({ sessionId: session.id, url: session.url });
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Failed to start Reviews add-on checkout";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[reviews-addon] Failed to start checkout:", err);
+    return NextResponse.json(
+      { error: "Could not start Reviews add-on checkout. Please try again." },
+      { status: 500 }
+    );
   }
 }
 
@@ -259,9 +294,11 @@ export async function handleReviewsAddonConfirmGet(
 
     return NextResponse.json({ ok: true, addonActive: true, subscriptionId: subId });
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Failed to confirm Reviews add-on checkout";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[reviews-addon] Failed to confirm checkout:", err);
+    return NextResponse.json(
+      { error: "Could not confirm Reviews add-on checkout. Please try again." },
+      { status: 500 }
+    );
   }
 }
 
@@ -271,13 +308,21 @@ export async function handleReviewsAddonConfirmGet(
  *
  * - Bundled add-on (when `reviews_addon_subscription_item_id` is set): deletes ONLY
  *   that recurring subscription item so the store's main plan subscription stays active.
- * - Standalone add-on (bought later from /dashboard/reviews, item ID is null):
- *   cancels the standalone `reviews_addon_subscription_id` subscription.
+ * - When `reviews_addon_subscription_item_id` is null and `reviews_addon_subscription_id`
+ *   is set: retrieves the Stripe subscription first. Cancels the whole subscription ONLY
+ *   if it is a standalone reviews subscription (`metadata.addons` is `reviews-monthly` or
+ *   `reviews-yearly`, with no plan metadata and no other items). Otherwise finds the
+ *   reviews item by price ID (`STRIPE_ADDON_REVIEWS_MONTHLY` / `STRIPE_ADDON_REVIEWS_YEARLY`)
+ *   and deletes ONLY that item. If neither can be determined, throws an error and changes
+ *   nothing in Stripe or the database.
  */
 export async function cancelReviewsAddonSubscription(
   admin: ReturnType<typeof createAdminClient>,
   storeId: string,
-  deps: Pick<ReviewsAddonDeps, "cancelSubscription" | "deleteSubscriptionItem"> = {}
+  deps: Pick<
+    ReviewsAddonDeps,
+    "retrieveSubscription" | "cancelSubscription" | "deleteSubscriptionItem"
+  > = {}
 ): Promise<{
   cancelled: boolean;
   subscriptionId: string | null;
@@ -302,17 +347,58 @@ export async function cancelReviewsAddonSubscription(
     return { cancelled: false, subscriptionId: null, subscriptionItemId: null, mode: "none" };
   }
 
-  let mode: "item" | "subscription" | "none" = "none";
   const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKey) {
+    console.error("[reviews-addon] STRIPE_SECRET_KEY missing during cancel for store", storeId);
+    throw new ReviewsAddonCancelError(
+      "Billing is not configured right now. Please try again later.",
+      503
+    );
+  }
+
+  let mode: "item" | "subscription" | "none" = "none";
+  let resolvedItemId: string | null = itemId;
 
   if (itemId) {
     mode = "item";
-    if (stripeKey) {
+    try {
+      if (deps.deleteSubscriptionItem) {
+        await deps.deleteSubscriptionItem(stripeKey, itemId);
+      } else {
+        await new Stripe(stripeKey).subscriptionItems.del(itemId);
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: string; statusCode?: number } | null)?.code;
+      const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+      if (code !== "resource_missing" && statusCode !== 404) {
+        throw err;
+      }
+    }
+  } else if (subId) {
+    let sub: Stripe.Subscription | null = null;
+    try {
+      sub = deps.retrieveSubscription
+        ? await deps.retrieveSubscription(stripeKey, subId)
+        : await new Stripe(stripeKey).subscriptions.retrieve(subId);
+    } catch (err: unknown) {
+      const code = (err as { code?: string; statusCode?: number } | null)?.code;
+      const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+      if (code === "resource_missing" || statusCode === 404) {
+        sub = null;
+      } else {
+        throw err;
+      }
+    }
+
+    if (!sub || sub.status === "canceled") {
+      mode = "subscription";
+    } else if (isStandaloneReviewsSubscription(sub)) {
+      mode = "subscription";
       try {
-        if (deps.deleteSubscriptionItem) {
-          await deps.deleteSubscriptionItem(stripeKey, itemId);
+        if (deps.cancelSubscription) {
+          await deps.cancelSubscription(stripeKey, subId);
         } else {
-          await new Stripe(stripeKey).subscriptionItems.del(itemId);
+          await new Stripe(stripeKey).subscriptions.cancel(subId);
         }
       } catch (err: unknown) {
         const code = (err as { code?: string; statusCode?: number } | null)?.code;
@@ -321,15 +407,30 @@ export async function cancelReviewsAddonSubscription(
           throw err;
         }
       }
-    }
-  } else if (subId) {
-    mode = "subscription";
-    if (stripeKey) {
+    } else {
+      const items = sub.items?.data ?? [];
+      const matchedReviewsItem = items.find((it) =>
+        isReviewsAddonPriceId(typeof it.price === "string" ? it.price : it.price?.id)
+      );
+
+      if (!matchedReviewsItem) {
+        console.error(
+          "[reviews-addon] Refusing to cancel subscription without confirmed standalone metadata or matching reviews price item",
+          { storeId, subId, itemCount: items.length }
+        );
+        throw new ReviewsAddonCancelError(
+          "Could not safely identify the Reviews add-on on your subscription. Nothing was changed; please contact support.",
+          409
+        );
+      }
+
+      mode = "item";
+      resolvedItemId = matchedReviewsItem.id;
       try {
-        if (deps.cancelSubscription) {
-          await deps.cancelSubscription(stripeKey, subId);
+        if (deps.deleteSubscriptionItem) {
+          await deps.deleteSubscriptionItem(stripeKey, matchedReviewsItem.id);
         } else {
-          await new Stripe(stripeKey).subscriptions.cancel(subId);
+          await new Stripe(stripeKey).subscriptionItems.del(matchedReviewsItem.id);
         }
       } catch (err: unknown) {
         const code = (err as { code?: string; statusCode?: number } | null)?.code;
@@ -350,13 +451,14 @@ export async function cancelReviewsAddonSubscription(
     })
     .eq("id", storeId);
 
-  return { cancelled: true, subscriptionId: subId, subscriptionItemId: itemId, mode };
+  return { cancelled: true, subscriptionId: subId, subscriptionItemId: resolvedItemId, mode };
 }
 
 /**
  * DELETE /api/dashboard/stores/[id]/reviews-addon
- * Cancels the store's £10/month Reviews add-on subscription (e.g. after upgrading
- * to a plan that already includes reviews).
+ * Cancels the store's £10/month (£100/year) Reviews add-on immediately
+ * (deleting only the subscription item when bundled, or cancelling the standalone
+ * add-on subscription).
  */
 export async function handleReviewsAddonDelete(
   _request: NextRequest,
@@ -390,8 +492,13 @@ export async function handleReviewsAddonDelete(
     const result = await cancelReviewsAddonSubscription(admin, storeId, deps);
     return NextResponse.json({ ok: true, ...result });
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Failed to cancel Reviews add-on";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (err instanceof ReviewsAddonCancelError) {
+      return NextResponse.json({ error: err.publicMessage }, { status: err.status });
+    }
+    console.error("[reviews-addon] Failed to cancel add-on:", err);
+    return NextResponse.json(
+      { error: "Could not cancel the Reviews add-on. Please try again." },
+      { status: 500 }
+    );
   }
 }

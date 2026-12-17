@@ -124,6 +124,7 @@ export default function DashboardReviewsPage() {
   // Action states
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [cancelAddonBusy, setCancelAddonBusy] = useState(false);
+  const [confirmCancelAddonOpen, setConfirmCancelAddonOpen] = useState(false);
   const [settingsBusy, setSettingsBusy] = useState<string | null>(null);
   const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
   const [replyingId, setReplyingId] = useState<string | null>(null);
@@ -240,8 +241,11 @@ export default function DashboardReviewsPage() {
       }
       setBanner({
         tone: "ok",
-        text: "Reviews add-on cancelled. Reviews stay active because they are included in your plan.",
+        text: data?.includedInPlan
+          ? "Reviews add-on cancelled. Reviews stay active because they are included in your plan, and any unused time is credited."
+          : "Reviews add-on cancelled. Reviews turned off straight away, any unused time is credited, and your saved reviews are kept safely.",
       });
+      setConfirmCancelAddonOpen(false);
       await loadReviews(storeId);
     } catch {
       setBanner({
@@ -523,7 +527,7 @@ export default function DashboardReviewsPage() {
                   Add Reviews for £10/month
                 </p>
                 <p className="text-xs text-[#6B625D]">
-                  Cancel any time. Saved reviews are never deleted if you pause.
+                  Cancel any time. Reviews turn off straight away, any unused time is credited, and saved reviews are never deleted.
                 </p>
               </div>
 
@@ -583,10 +587,22 @@ export default function DashboardReviewsPage() {
             Approve, hide, or reply to customer product reviews for {data.storeName}.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E0C2] bg-[#E4F4E8] px-3 py-1 text-xs font-medium text-[#14532D]">
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          {data.includedInPlan ? "Included in plan" : "Reviews add-on (£10/mo)"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E0C2] bg-[#E4F4E8] px-3 py-1 text-xs font-medium text-[#14532D]">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {data.includedInPlan ? "Included in plan" : "Reviews add-on (£10/mo)"}
+          </span>
+          {!data.includedInPlan && data.addonActive && (
+            <button
+              type="button"
+              disabled={cancelAddonBusy}
+              onClick={() => setConfirmCancelAddonOpen(true)}
+              className="inline-flex items-center rounded-full border border-[#E5E0DA] bg-white px-3 py-1 text-xs font-medium text-[#4A433F] hover:bg-[#F5F3F1] disabled:opacity-50"
+            >
+              Cancel add-on
+            </button>
+          )}
+        </div>
       </div>
 
       {bannerBox}
@@ -599,7 +615,7 @@ export default function DashboardReviewsPage() {
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              Your plan now includes customer reviews. Cancel the £10/month Reviews add-on so you aren&apos;t charged twice.
+              Your plan now includes customer reviews. Cancel the Reviews add-on straight away so you aren&apos;t charged twice; any unused time is credited.
             </p>
           </div>
           <button
@@ -1009,6 +1025,36 @@ export default function DashboardReviewsPage() {
           })}
         </div>
       )}
+
+      {/* Cancel Reviews add-on confirmation dialog */}
+      <AlertDialog
+        open={confirmCancelAddonOpen}
+        onOpenChange={(open) => {
+          if (!open && !cancelAddonBusy) setConfirmCancelAddonOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel the Reviews add-on?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Reviews turn off straight away; any unused time is credited. Your main store plan stays active and your saved reviews are never deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelAddonBusy}>Keep add-on</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={cancelAddonBusy}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleCancelRedundantAddon();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {cancelAddonBusy ? "Cancelling…" : "Cancel Reviews add-on"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete confirmation dialog */}
       <AlertDialog

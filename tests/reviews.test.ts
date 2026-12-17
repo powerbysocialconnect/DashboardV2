@@ -509,7 +509,7 @@ test("isReviewsAddonSubscriptionActive keeps reviews on while past_due, hides on
   assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.deleted", "active"), false);
 });
 
-test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on flags", async () => {
+test("handleReviewsAddonDelete cancels standalone Stripe subscription and clears add-on flags", async () => {
   const prevKey = process.env.STRIPE_SECRET_KEY;
   process.env.STRIPE_SECRET_KEY = "sk_test_fake";
   try {
@@ -527,6 +527,13 @@ test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on fla
     const res = await handleReviewsAddonDelete(req, "s1", {
       createSupabase,
       createAdmin,
+      retrieveSubscription: async () =>
+        ({
+          id: "sub_redundant_123",
+          status: "active",
+          metadata: { storeId: "s1", addons: REVIEWS_ADDON_SLUG },
+          items: { data: [{ id: "si_standalone_1", price: { id: "price_reviews_m" } }] },
+        }) as any,
       cancelSubscription: async (_key, subId) => {
         cancelledSubs.push(subId);
       },
@@ -534,6 +541,7 @@ test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on fla
     assert.equal(res.status, 200);
     const json = await res.json();
     assert.equal(json.cancelled, true);
+    assert.equal(json.mode, "subscription");
     assert.deepEqual(cancelledSubs, ["sub_redundant_123"]);
     assert.ok(
       updates.some(
@@ -547,6 +555,231 @@ test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on fla
   } finally {
     if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = prevKey;
+  }
+});
+
+test("handleReviewsAddonDelete (bundled, item id null) retrieves sub, finds reviews item by price id, and deletes ONLY that item", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  const prevMonthly = process.env[REVIEWS_ADDON_ENV];
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  process.env[REVIEWS_ADDON_ENV] = "price_reviews_monthly_test";
+  try {
+    const req = new NextRequest(
+      "http://localhost:3000/api/dashboard/stores/s1/reviews-addon",
+      { method: "DELETE" }
+    );
+    const { createSupabase, createAdmin, updates } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_bundled_plan_789",
+      reviews_addon_subscription_item_id: null,
+    });
+    const cancelledSubs: string[] = [];
+    const deletedItems: string[] = [];
+    const res = await handleReviewsAddonDelete(req, "s1", {
+      createSupabase,
+      createAdmin,
+      retrieveSubscription: async () =>
+        ({
+          id: "sub_bundled_plan_789",
+          status: "active",
+          metadata: { planSlug: "growth-store", addons: REVIEWS_ADDON_SLUG },
+          items: {
+            data: [
+              { id: "si_plan_growth", price: { id: "price_growth_monthly" } },
+              { id: "si_reviews_found", price: { id: "price_reviews_monthly_test" } },
+            ],
+          },
+        }) as any,
+      cancelSubscription: async (_key, subId) => {
+        cancelledSubs.push(subId);
+      },
+      deleteSubscriptionItem: async (_key, itemId) => {
+        deletedItems.push(itemId);
+      },
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.cancelled, true);
+    assert.equal(json.mode, "item");
+    assert.equal(json.subscriptionItemId, "si_reviews_found");
+    assert.deepEqual(deletedItems, ["si_reviews_found"]);
+    assert.deepEqual(cancelledSubs, [], "must NEVER cancel the bundled plan subscription");
+    assert.ok(
+      updates.some(
+        (u) =>
+          u.table === "stores" &&
+          u.patch.reviews_addon_active === false &&
+          u.patch.reviews_addon_subscription_id === null &&
+          u.patch.reviews_addon_subscription_item_id === null
+      )
+    );
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+    if (prevMonthly === undefined) delete process.env[REVIEWS_ADDON_ENV];
+    else process.env[REVIEWS_ADDON_ENV] = prevMonthly;
+  }
+});
+
+test("handleReviewsAddonDelete (bundled, item id null, unknown price) returns 409 and changes nothing", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  const prevMonthly = process.env[REVIEWS_ADDON_ENV];
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  delete process.env[REVIEWS_ADDON_ENV];
+  try {
+    const req = new NextRequest(
+      "http://localhost:3000/api/dashboard/stores/s1/reviews-addon",
+      { method: "DELETE" }
+    );
+    const { createSupabase, createAdmin, updates } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_bundled_plan_789",
+      reviews_addon_subscription_item_id: null,
+    });
+    const cancelledSubs: string[] = [];
+    const deletedItems: string[] = [];
+    const res = await handleReviewsAddonDelete(req, "s1", {
+      createSupabase,
+      createAdmin,
+      retrieveSubscription: async () =>
+        ({
+          id: "sub_bundled_plan_789",
+          status: "active",
+          metadata: { planSlug: "growth-store", addons: REVIEWS_ADDON_SLUG },
+          items: {
+            data: [
+              { id: "si_plan_growth", price: { id: "price_growth_monthly" } },
+              { id: "si_reviews_unmatched", price: { id: "price_unknown_reviews" } },
+            ],
+          },
+        }) as any,
+      cancelSubscription: async (_key, subId) => {
+        cancelledSubs.push(subId);
+      },
+      deleteSubscriptionItem: async (_key, itemId) => {
+        deletedItems.push(itemId);
+      },
+    });
+    assert.equal(res.status, 409);
+    assert.deepEqual(cancelledSubs, []);
+    assert.deepEqual(deletedItems, []);
+    assert.equal(updates.length, 0, "must NOT clear DB flags when item cannot be determined");
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+    if (prevMonthly === undefined) delete process.env[REVIEWS_ADDON_ENV];
+    else process.env[REVIEWS_ADDON_ENV] = prevMonthly;
+  }
+});
+
+test("handleReviewsAddonDelete fails with 503 and keeps DB flags intact when STRIPE_SECRET_KEY is missing", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    const req = new NextRequest(
+      "http://localhost:3000/api/dashboard/stores/s1/reviews-addon",
+      { method: "DELETE" }
+    );
+    const { createSupabase, createAdmin, updates } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_active_123",
+      reviews_addon_subscription_item_id: "si_reviews_123",
+    });
+    const res = await handleReviewsAddonDelete(req, "s1", {
+      createSupabase,
+      createAdmin,
+    });
+    assert.equal(res.status, 503);
+    assert.equal(updates.length, 0, "must NOT clear DB flags when Stripe key is missing");
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+  }
+});
+
+test("reviewsAddon handlers never leak raw Stripe error messages in 500 responses", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  const prevPrice = process.env[REVIEWS_ADDON_ENV];
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  process.env[REVIEWS_ADDON_ENV] = "price_reviews_m";
+  const secretLeak = "Stripe internal detail: cus_secret_999 invalid";
+  try {
+    // POST
+    {
+      const req = new NextRequest("http://localhost:3000/api/dashboard/stores/s1/reviews-addon", {
+        method: "POST",
+      });
+      const { createSupabase, createAdmin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+        current_plan_name: "growth-store",
+        reviews_addon_active: false,
+      });
+      const res = await handleReviewsAddonPost(req, "s1", {
+        createSupabase,
+        createAdmin,
+        createCheckoutSession: async () => {
+          throw new Error(secretLeak);
+        },
+      });
+      assert.equal(res.status, 500);
+      const json = await res.json();
+      assert.ok(!String(json.error).includes("cus_secret_999"));
+    }
+    // GET confirm
+    {
+      const req = new NextRequest(
+        "http://localhost:3000/api/dashboard/stores/s1/reviews-addon?session_id=cs_test_err"
+      );
+      const { createSupabase, createAdmin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+      });
+      const res = await handleReviewsAddonConfirmGet(req, "s1", {
+        createSupabase,
+        createAdmin,
+        retrieveCheckoutSession: async () => {
+          throw new Error(secretLeak);
+        },
+      });
+      assert.equal(res.status, 500);
+      const json = await res.json();
+      assert.ok(!String(json.error).includes("cus_secret_999"));
+    }
+    // DELETE
+    {
+      const req = new NextRequest("http://localhost:3000/api/dashboard/stores/s1/reviews-addon", {
+        method: "DELETE",
+      });
+      const { createSupabase, createAdmin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+        reviews_addon_active: true,
+        reviews_addon_subscription_id: "sub_err",
+        reviews_addon_subscription_item_id: "si_err",
+      });
+      const res = await handleReviewsAddonDelete(req, "s1", {
+        createSupabase,
+        createAdmin,
+        deleteSubscriptionItem: async () => {
+          throw new Error(secretLeak);
+        },
+      });
+      assert.equal(res.status, 500);
+      const json = await res.json();
+      assert.ok(!String(json.error).includes("cus_secret_999"));
+    }
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+    if (prevPrice === undefined) delete process.env[REVIEWS_ADDON_ENV];
+    else process.env[REVIEWS_ADDON_ENV] = prevPrice;
   }
 });
 

@@ -97,7 +97,6 @@ export type ThemeEditorHelpKey =
   | "section.story_page"
   | "section.contact_words"
   | "section.catalog_grid"
-  | "section.search_overlay"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -438,10 +437,6 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.kerbline_categories": {
     title: "Shop by category",
     text: "Add up to eight category links to help shoppers jump straight to outerwear, tees, bottoms or accessories.",
-  },
-  "section.search_overlay": {
-    title: "Instant search",
-    text: "Choose the search overlay heading and optional popular search terms. Leave popular searches blank to show your store categories.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

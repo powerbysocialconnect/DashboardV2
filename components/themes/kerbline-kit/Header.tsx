@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, Search, User, X } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
@@ -175,11 +175,6 @@ export default function KerblineHeader() {
                   <CartCountBadge count={itemCount} />
                 </button>
               </>
-            ) : null}
-            {h.showAccount !== false ? (
-              <Link href={getStoreLink("/account")} className="kl-icon-btn" aria-label="Account" onClick={closeAll}>
-                <User size={18} aria-hidden="true" />
-              </Link>
             ) : null}
           </div>
         </div>

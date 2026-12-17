@@ -93,12 +93,16 @@ export default function Footer() {
     .map((row) => ({ label: str(row.label), href: kitHref(row.link, getStoreLink), newTab: false }))
     .filter((row) => row.href);
   // With no links typed, the pages from the owner's footer menu show.
-  const links = list(s.links).length
+  const menuLinks = list(s.links).length
     ? typed
     : footerPages.map((page) => {
         const link = resolveNavPageLink(page, getStoreLink);
         return { label: page.title, href: link.href, newTab: link.openInNewTab };
       });
+  // A new shop with no footer menu yet still links to the catalogue, so the column is never empty.
+  const links = menuLinks.length
+    ? menuLinks
+    : [{ label: "Catalog", href: getStoreLink("/collections/all"), newTab: false }];
   const social = listSocialLinks(store?.social_links);
   // The privacy link sits apart, beside the social icons, on wide screens.
   const isLegal = (href: string) => /\/privacy/i.test(href);

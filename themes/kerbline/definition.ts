@@ -214,7 +214,6 @@ const UNSHOWN_PRODUCT_WORDS = ["quantityLabel", "skuLabel", "categoriesLabel", "
 
 const HEADER_FIELDS: ThemeFieldDefinition[] = [
   { key: "showWishlist", label: "Show wishlist", type: "boolean", defaultValue: true },
-  { key: "showAccount", label: "Show account link", type: "boolean", defaultValue: true },
 ];
 
 const FOOTER_LINKS = [

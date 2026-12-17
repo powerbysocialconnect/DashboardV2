@@ -959,6 +959,22 @@
     font-size: 16px;
   }
 }
+.kl-pdp-desc p,
+.kl-pdp-desc ul,
+.kl-pdp-desc ol {
+  margin: 0 0 10px;
+}
+.kl-pdp-desc ul,
+.kl-pdp-desc ol {
+  padding-left: 20px;
+}
+.kl-pdp-desc > div > :last-child {
+  margin-bottom: 0;
+}
+.kl-pdp-desc a {
+  color: var(--kl-ink);
+  text-decoration: underline;
+}
 .kl-opt-label {
   display: flex;
   align-items: center;

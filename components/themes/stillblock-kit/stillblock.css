@@ -2,11 +2,15 @@
 
 [data-pc-mode] {
   /* pc-allow: the demo's search window is lighter than the page in Light and a step up in Dark */
-  --sw-panel: light-dark(#F7F7F4, #202222);
+  --sw-panel: #F7F7F4;
   --sw-drawer: var(--pc-bg);
   --sw-card: var(--pc-surface);
   --sb-inset: 16px;
 }
+/* Plain mode selectors, not light-dark(): the build rewrites light-dark() into
+   variables that live shops never set, which left the footer with no background. */
+/* pc-allow: the search window a step up from the page in Dark */
+[data-pc-mode="dark"] { --sw-panel: #202222; }
 
 .sb-header, .sb-footer, .sb-catalogue, .sb-product, .sb-filters, .sb-guide { font-family: var(--pc-font-body); font-size: 15px; line-height: 1.5; }
 .sb-header ul, .sb-footer ul, .sb-catalogue ul, .sb-product ul { list-style: none; margin: 0; padding: 0; }
@@ -150,7 +154,7 @@
 /* Footer: dark in both modes */
 .sb-footer {
   /* pc-allow: the footer stays near black in Light and Dark */
-  background: light-dark(#101110, #0F1010);
+  background: #101110;
   /* pc-allow: white words on the dark footer */
   color: #FFFFFF;
   padding: 28px 16px 44px;
@@ -158,6 +162,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
+/* pc-allow: the footer's near black in Dark */
+[data-pc-mode="dark"] .sb-footer { background: #0F1010; }
 .sb-footer > * { grid-column: 1 / -1; min-width: 0; }
 .sb-footer :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .sb-footer p { margin: 0; }

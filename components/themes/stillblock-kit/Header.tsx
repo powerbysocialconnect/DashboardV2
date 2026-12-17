@@ -28,6 +28,9 @@ export default function Header() {
   const accountLabel = str(h.accountLabel) || "Account";
   const searchLabel = str(h.searchLabel) || "Search";
   const menuLabel = str(h.menuLabel) || "Menu";
+  // A new shop with no menu pages yet still gets a way into the catalogue.
+  const navPages =
+    headerPages.length > 0 || isSiteMode ? headerPages : [{ title: "Catalog", slug: "", href: "/collections/all", auto: true }];
   const onProduct = /\/product\//.test(pathname);
 
   if (h.enabled === false) return null;
@@ -44,7 +47,7 @@ export default function Header() {
   return (
     <header className="sb-header" data-sticky={h.sticky !== false || undefined} data-product={onProduct || undefined}>
       <div className="sb-bar">
-        {headerPages.length > 0 ? (
+        {navPages.length > 0 ? (
           <button
             ref={menuButton}
             type="button"
@@ -60,7 +63,7 @@ export default function Header() {
           {logo}
         </Link>
         <div className="sb-nav">
-          <DesktopMenu pages={headerPages} panels={[]} itemIcon={<ArrowUpRight aria-hidden="true" />} />
+          <DesktopMenu pages={navPages} panels={[]} itemIcon={<ArrowUpRight aria-hidden="true" />} />
         </div>
         <div className="sb-actions">
           {!isSiteMode ? (
@@ -79,7 +82,7 @@ export default function Header() {
       </div>
       {menuOpen ? (
         <PhoneMenu
-          pages={headerPages}
+          pages={navPages}
           title={menuLabel}
           closeLabel={str(h.closeLabel) || "Close"}
           itemIcon={<ArrowUpRight aria-hidden="true" />}

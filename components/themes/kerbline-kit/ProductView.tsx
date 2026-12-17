@@ -22,6 +22,7 @@ import {
   resolvePrice,
 } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
+import { htmlToPlainText, looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { isColourGroup, optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
 import { swatchColour } from "@/components/themes/repvale-kit/swatches";
@@ -125,9 +126,17 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const guideRows = list(guide.rows);
   const hasSizeGuide = Boolean(content.sizeGuide ?? extras?.sizeGuide ?? guideRows.length > 0);
 
-  const descriptionText = String(product.description || content.detailsIntro || "");
+  // Descriptions saved from the product editor are HTML: show the formatting, never the raw tags.
+  const rawDescription = String(product.description || content.detailsIntro || "").trim();
+  const descriptionIsHtml = looksLikeHtml(rawDescription);
+  const descriptionHtml = useMemo(
+    () => (descriptionIsHtml ? sanitizeProductHtml(rawDescription) : ""),
+    [descriptionIsHtml, rawDescription],
+  );
+  const descriptionText = descriptionIsHtml ? htmlToPlainText(rawDescription) : rawDescription;
   const detailsBody = content.detailsIntro || descriptionText;
-  const shortDesc = descriptionText.length > 180 && !descOpen ? `${descriptionText.slice(0, 180)}…` : descriptionText;
+  const descLong = descriptionText.length > 180;
+  const shortDesc = descLong && !descOpen ? `${descriptionText.slice(0, 180)}…` : descriptionText;
 
   return (
     <section className="kl-product kl-wrap">
@@ -183,8 +192,12 @@ export default function ProductView({ product, store, storeCustomContent }: Page
 
           {descriptionText ? (
             <div className="kl-pdp-desc">
-              <p>{shortDesc}</p>
-              {descriptionText.length > 180 ? (
+              {descriptionHtml && (descOpen || !descLong) ? (
+                <div dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+              ) : (
+                <p>{shortDesc}</p>
+              )}
+              {descLong ? (
                 <button
                   type="button"
                   style={{ marginTop: 6, fontWeight: 700, textDecoration: "underline", color: "var(--kl-ink)" }}

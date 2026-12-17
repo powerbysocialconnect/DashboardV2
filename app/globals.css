@@ -222,3 +222,25 @@ header .pc-store-name.pc-name-fit.pc-name-fit {
 [data-pxc-column] > * + * {
   margin-top: 1rem;
 }
+
+/* iPhone Safari zooms in when a field under 16px is focused, or when a
+   button is double-tapped, and the page stays zoomed (cart cut off on the
+   right). Stop both on every store theme and the dashboard. iOS only, so
+   the design is unchanged everywhere else. */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

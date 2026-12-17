@@ -147,6 +147,7 @@ const categoriesSection = section(
         { ...text("label", "Category name", ""), isSample: true },
         link("link", "Link", "/collections/all"),
       ],
+      isDemo: true,
       isSample: true,
       defaultValue: [
         { label: "Outerwear", link: "/collections/all?cat=Outerwear" },
@@ -231,6 +232,7 @@ const FOOTER_FIELDS: ThemeFieldDefinition[] = [
     type: "repeater",
     maxItems: 8,
     itemFields: [{ ...text("label", "Link label", ""), isSample: true }, link("link", "Link", "")],
+    isDemo: true,
     isSample: true,
     defaultValue: FOOTER_LINKS,
   },

@@ -111,6 +111,7 @@ CREATE POLICY product_reviews_owner_delete
 ALTER TABLE public.stores
   ADD COLUMN IF NOT EXISTS reviews_addon_active boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS reviews_addon_subscription_id text,
+  ADD COLUMN IF NOT EXISTS reviews_addon_subscription_item_id text,
   ADD COLUMN IF NOT EXISTS reviews_auto_publish boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS reviews_request_email_enabled boolean NOT NULL DEFAULT true;
 
@@ -131,6 +132,9 @@ BEGIN
   END IF;
   IF NEW.reviews_addon_subscription_id IS DISTINCT FROM OLD.reviews_addon_subscription_id THEN
     RAISE EXCEPTION 'Cannot modify protected store column: reviews_addon_subscription_id';
+  END IF;
+  IF NEW.reviews_addon_subscription_item_id IS DISTINCT FROM OLD.reviews_addon_subscription_item_id THEN
+    RAISE EXCEPTION 'Cannot modify protected store column: reviews_addon_subscription_item_id';
   END IF;
   RETURN NEW;
 END;

@@ -138,10 +138,12 @@ export default function CollectionView({ title, products }: PageViewData["collec
       </div>
 
       {shown.length > 0 ? (
-        <div className="kl-grid-4">
-          {shown.map((product: any) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div className="kl-col-grid-wrap">
+          <div className="kl-grid-4">
+            {shown.map((product: any) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
         </div>
       ) : (
         <p {...editable(isPreview, "emptyText")}>{str(s.emptyText, "No pieces match these filters.")}</p>
@@ -171,58 +173,55 @@ export default function CollectionView({ title, products }: PageViewData["collec
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <div className="kl-filter-panel">
-            <div className="kl-filter-head">
-              <h2 className="kl-display" style={{ fontSize: 22 }}>
+          <div className="kl-drawer kl-drawer--left">
+            <div className="kl-drawer-head">
+              <h2 className="kl-display kl-drawer-title">
                 {str(s.filtersTitle, "Filters")}
               </h2>
-              <button type="button" className="kl-icon-btn" onClick={() => setDrawerOpen(false)} aria-label="Close filters">
+              <button type="button" className="kl-close-btn" onClick={() => setDrawerOpen(false)} aria-label="Close filters">
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
 
             {catOptions.length > 0 ? (
               <div className="kl-filter-group">
-                <h3>Category</h3>
-                <div className="kl-filter-options">
-                  <button
-                    type="button"
-                    className="kl-chip"
-                    aria-pressed={category === ""}
-                    onClick={() => {
+                <h3 className="kl-filter-heading">Category</h3>
+                <label className="kl-check-row">
+                  <input
+                    type="checkbox"
+                    checked={category === ""}
+                    onChange={() => {
                       setCategory("");
                       setPage(1);
                     }}
-                  >
-                    {str(s.allLabel, "All")}
-                  </button>
-                  {catOptions.map((c: any) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="kl-chip"
-                      aria-pressed={category === String(c.id)}
-                      onClick={() => {
-                        setCategory(String(c.id));
+                  />
+                  <span>{str(s.allLabel, "All")}</span>
+                </label>
+                {catOptions.map((c: any) => (
+                  <label key={c.id} className="kl-check-row">
+                    <input
+                      type="checkbox"
+                      checked={category === String(c.id)}
+                      onChange={() => {
+                        setCategory((cur) => (cur === String(c.id) ? "" : String(c.id)));
                         setPage(1);
                       }}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+                    />
+                    <span>{c.name}</span>
+                  </label>
+                ))}
               </div>
             ) : null}
 
             {sizeOptions.length > 0 ? (
               <div className="kl-filter-group">
-                <h3>Size</h3>
-                <div className="kl-filter-options">
+                <h3 className="kl-filter-heading">Size</h3>
+                <div className="kl-sizes" style={{ marginBottom: 0 }}>
                   {sizeOptions.map((sz) => (
                     <button
                       key={sz}
                       type="button"
-                      className="kl-chip"
+                      className={`kl-size-btn${size === sz ? " is-active" : ""}`}
                       aria-pressed={size === sz}
                       onClick={() => {
                         setSize((cur) => (cur === sz ? "" : sz));

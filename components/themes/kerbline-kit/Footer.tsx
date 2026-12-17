@@ -28,12 +28,15 @@ export default function KerblineFooter() {
     .map((row) => ({ label: str(row.label), href: kitHref(row.link, getStoreLink), newTab: false }))
     .filter((row) => row.href);
 
-  const links = typed.length
+  const allLinks = typed.length
     ? typed
     : footerPages.map((page) => {
         const link = resolveNavPageLink(page, getStoreLink);
         return { label: page.title, href: link.href, newTab: Boolean(link.openInNewTab) };
       });
+  const privacyIdx = allLinks.findIndex((l) => /privacy/i.test(l.label));
+  const privacyLink = privacyIdx >= 0 ? allLinks[privacyIdx] : null;
+  const mainLinks = privacyIdx >= 0 ? allLinks.filter((_, i) => i !== privacyIdx) : allLinks;
 
   const social = listSocialLinks(store?.social_links);
   const copyright = str(s.copyrightText) || `© ${name}`;
@@ -96,14 +99,32 @@ export default function KerblineFooter() {
             )}
 
             <nav className="kl-footer-links" aria-label="Footer">
-              {links.map((link, i) => (
+              {mainLinks.map((link, i) => (
                 <Link key={`${link.label}-${i}`} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {link.label}
                 </Link>
               ))}
+              {privacyLink ? (
+                <Link
+                  className="kl-footer-pp"
+                  href={privacyLink.href}
+                  {...(privacyLink.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
+                  {privacyLink.label}
+                </Link>
+              ) : null}
             </nav>
 
             <div className="kl-footer-right">
+              {privacyLink ? (
+                <Link
+                  className="kl-footer-pp-desk"
+                  href={privacyLink.href}
+                  {...(privacyLink.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
+                  {privacyLink.label}
+                </Link>
+              ) : null}
               {social.length > 0 ? (
                 <ul className="kl-social">
                   {social.map((l) => (
@@ -119,7 +140,7 @@ export default function KerblineFooter() {
                 {copyright}
               </p>
               {showPlatformBadge !== false ? (
-                <a className="kl-footer-copy" href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
+                <a className="kl-footer-copy kl-footer-platform" href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
                   Built with PixeoCommerce
                 </a>
               ) : null}

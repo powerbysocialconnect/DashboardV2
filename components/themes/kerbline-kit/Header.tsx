@@ -117,7 +117,7 @@ export default function KerblineHeader() {
                 if (subs.length === 0) {
                   return (
                     <li key={`${page.title}-${idx}`} className="kl-nav-item">
-                      <MenuLink page={page} className="kl-nav-link" onClick={closeAll} />
+                      <MenuLink page={page} className="kl-nav-link" onClick={closeAll} aria-current={currentAttr(page)} />
                     </li>
                   );
                 }

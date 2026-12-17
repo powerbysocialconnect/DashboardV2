@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
@@ -135,34 +135,42 @@ export default function ProductView({ product, store, storeCustomContent }: Page
         <span>{product.name}</span>
       </nav>
 
-      <div className="kl-product-grid">
-        <div className="kl-gallery">
-          <div className="kl-gallery-main">
+      <div className="kl-pdp">
+        <div className="kl-pdp-gallery">
+          <div className="kl-pdp-main">
             {gallery[activeImg] ? <img src={gallery[activeImg]} alt={product.name} /> : null}
           </div>
           {gallery.length > 1 ? (
-            <div className="kl-thumbs">
-              {gallery.map((src, idx) => (
-                <button
-                  key={`${src}-${idx}`}
-                  type="button"
-                  className="kl-thumb-btn"
-                  aria-current={activeImg === idx ? "true" : undefined}
-                  aria-label={`View photo ${idx + 1}`}
-                  onClick={() => setActiveImg(idx)}
-                >
-                  <img src={src} alt="" />
-                </button>
-              ))}
+            <div className="kl-pdp-stack">
+              {gallery.slice(1).map((src, idx) => {
+                const realIdx = idx + 1;
+                return (
+                  <button
+                    key={`${src}-${realIdx}`}
+                    type="button"
+                    className={`kl-pdp-thumb ${idx === 0 ? "kl-pdp-thumb--back" : "kl-pdp-thumb--detail"}`}
+                    aria-current={activeImg === realIdx ? "true" : undefined}
+                    aria-label={`View photo ${realIdx + 1}`}
+                    onClick={() => setActiveImg(realIdx)}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                );
+              })}
             </div>
+          ) : null}
+          {gallery.length > 1 ? (
+            <p className="kl-pdp-counter" aria-live="polite">
+              {activeImg + 1} / {gallery.length}
+            </p>
           ) : null}
         </div>
 
         <div className="kl-prod-info">
-          <h1 className="kl-prod-title">{product.name}</h1>
+          <h1 className="kl-display kl-pdp-title">{product.name}</h1>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <p className="kl-prod-price">
+            <p className="kl-pdp-price">
               {compareAt && compareAt > price ? <s>{formatPrice(compareAt, currency)}</s> : null}
               {formatPrice(price, currency)}
             </p>
@@ -170,7 +178,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           </div>
 
           {descriptionText ? (
-            <div style={{ fontSize: 15, lineHeight: 1.6, color: "var(--kl-muted)" }}>
+            <div className="kl-pdp-desc">
               <p>{shortDesc}</p>
               {descriptionText.length > 180 ? (
                 <button
@@ -186,27 +194,55 @@ export default function ProductView({ product, store, storeCustomContent }: Page
 
           {groups.map((group) => {
             const isCol = isColourGroup(group.name);
+            const selectedVal = group.values.find((v) => v.id === picked[group.id])?.value ?? "";
             return (
               <div key={group.id}>
-                <div className="kl-option-label">
+                <div className={`kl-opt-label${isCol ? " kl-opt-label--inline" : ""}`}>
                   <span>{isCol ? str(w.colourName, "Colour") : str(w.sizeName, "Size")}</span>
-                  {!isCol && hasSizeGuide ? (
+                  {isCol ? (
+                    <span>{selectedVal}</span>
+                  ) : hasSizeGuide ? (
                     <button type="button" style={{ textDecoration: "underline", fontWeight: 600 }} onClick={() => setGuideOpen(true)}>
                       {str(guide.title, "Size guide")}
                     </button>
                   ) : null}
                 </div>
-                <div className="kl-option-row" role="group" aria-label={group.name}>
+                <div className={isCol ? "kl-swatches" : "kl-sizes"} role="group" aria-label={group.name}>
                   {group.values.map((val) => {
                     const nextPicked = { ...picked, [group.id]: val.id };
                     const match = variantsWith(product, nextPicked)[0];
                     const oos = !match || (match.stock !== null && match.stock !== undefined && match.stock <= 0) || match.active === false;
+                    const active = picked[group.id] === val.id;
+                    if (isCol) {
+                      const low = val.value.trim().toLowerCase();
+                      const bg = low.includes("lime")
+                        ? "var(--kl-lime)"
+                        : low.includes("chalk") || low.includes("white")
+                          ? "var(--kl-surface)"
+                          : low.includes("charcoal") || low.includes("grey") || low.includes("gray")
+                            ? "var(--kl-muted)"
+                            : undefined;
+                      return (
+                        <button
+                          key={val.id}
+                          type="button"
+                          className={`kl-swatch${active ? " is-active" : ""}`}
+                          aria-pressed={active}
+                          aria-label={val.value}
+                          data-oos={oos ? "true" : undefined}
+                          onClick={() => setPicked(nextPicked)}
+                        >
+                          <span className="kl-swatch-inner" style={bg ? { background: bg } : undefined} />
+                        </button>
+                      );
+                    }
                     return (
                       <button
                         key={val.id}
                         type="button"
-                        className="kl-size-btn"
-                        aria-pressed={picked[group.id] === val.id}
+                        className={`kl-size-btn${active ? " is-active" : ""}`}
+                        aria-pressed={active}
+                        disabled={oos}
                         data-oos={oos ? "true" : undefined}
                         onClick={() => setPicked(nextPicked)}
                       >
@@ -220,16 +256,16 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           })}
 
           <div className="kl-add-row">
-            <button type="button" className="kl-add-btn" disabled={soldOut} onClick={handleAdd}>
+            <button type="button" className="kl-btn kl-btn--lime" style={{ flex: 1 }} disabled={soldOut} onClick={handleAdd}>
               {soldOut ? str(w.outOfStockLabel, "Out of stock") : str(w.addToCartLabel, "Add to cart")}
             </button>
             <WishlistButton productId={product.id} variant="inline" />
           </div>
 
-          <div className="kl-acc">
-            <button type="button" aria-expanded={openAcc === "details"} onClick={() => setOpenAcc((v) => (v === "details" ? null : "details"))}>
+          <div className="kl-acc-item">
+            <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "details"} onClick={() => setOpenAcc((v) => (v === "details" ? null : "details"))}>
               <span>{str(w.detailsHeading, "Details & materials")}</span>
-              <ChevronDown size={16} aria-hidden="true" />
+              <span className="kl-acc-plus" aria-hidden="true" />
             </button>
             {openAcc === "details" ? (
               <div className="kl-acc-body">
@@ -239,10 +275,10 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           </div>
 
           {deliveryLines.length > 0 ? (
-            <div className="kl-acc">
-              <button type="button" aria-expanded={openAcc === "delivery"} onClick={() => setOpenAcc((v) => (v === "delivery" ? null : "delivery"))}>
+            <div className="kl-acc-item">
+              <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "delivery"} onClick={() => setOpenAcc((v) => (v === "delivery" ? null : "delivery"))}>
                 <span>{str(w.deliveryHeading, "Delivery & returns")}</span>
-                <ChevronDown size={16} aria-hidden="true" />
+                <span className="kl-acc-plus" aria-hidden="true" />
               </button>
               {openAcc === "delivery" ? (
                 <div className="kl-acc-body">
@@ -271,10 +307,8 @@ export default function ProductView({ product, store, storeCustomContent }: Page
 
       {related.length > 0 ? (
         <div className="kl-related">
-          <div className="kl-section-head">
-            <h2 className="kl-display kl-sec-title-lg">{str(w.relatedHeading, "MORE FROM THE DROP")}</h2>
-          </div>
-          <div className="kl-grid-4">
+          <h2 className="kl-display kl-related-title">{str(w.relatedHeading, "YOU MAY ALSO LIKE")}</h2>
+          <div className="kl-related-grid">
             {related.map((item: any) => (
               <ProductCard key={item.id} product={item} />
             ))}

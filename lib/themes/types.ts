@@ -214,6 +214,17 @@ export interface ThemeBrandingDefinition extends Omit<ThemeBrandingSpec, "hero">
   hero?: ThemeBrandingSpec["hero"];
 }
 
+/** The colours one colour mode swaps in. */
+export interface ThemePalette {
+  background: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+  accentText: string;
+  border: string;
+}
+
 export interface ThemeDefinition {
   code: string;
   name: string;
@@ -229,6 +240,8 @@ export interface ThemeDefinition {
   productPage?: Partial<ProductPageConfig>;
   cartDrawer?: Partial<CartDrawerConfig>;
   editableTokens?: ThemeTokenDefinition[];
+  /** A second palette the owner can switch to with the `colorMode` token. The token colours are Light. */
+  colorModes?: { dark: ThemePalette };
   /** What the main and second button look like on Auto, and which buttons each controls. Defaults in lib/themes/buttonColours.ts. */
   buttonLooks?: { main?: ThemeButtonLook; second?: ThemeButtonLook };
   editableSections: ThemeSectionDefinition[];

@@ -334,6 +334,7 @@ export function ThemeFrame({
           <div
             data-pc-theme={themeDef?.code ?? code}
             data-pc-button={tokens.buttonStyle}
+            data-pc-mode={tokens.colorMode}
             data-pc-type={themeDef?.typography === "editorial" ? "editorial" : undefined}
             style={tokenStyle(tokens)}
             className="pc-body min-h-screen flex flex-col overflow-x-clip bg-[var(--pc-bg)] text-[var(--pc-text)] selection:bg-[var(--pc-accent)] selection:text-[var(--pc-accent-text)]"

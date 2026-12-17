@@ -85,10 +85,6 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
           stripe: stripeClient,
           orderId: params.id,
         });
-        await sendOrderReviewRequestEmail({
-          admin: adminClient,
-          orderId: params.id,
-        });
       });
     } else if (becameDelivered) {
       after(async () => {

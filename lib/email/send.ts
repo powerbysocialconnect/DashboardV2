@@ -674,6 +674,20 @@ export async function sendOrderReviewRequestEmail(opts: {
     if (!storeRow || !storeHasReviews(storeRow)) return;
     if (storeRow.reviews_request_email_enabled === false) return;
 
+    // Respect the storefront reviews switch: do not email shoppers when reviews are turned off
+    const { data: themeRow } = await opts.admin
+      .from("store_theme_configs")
+      .select("theme_settings")
+      .eq("store_id", storeId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const themeSettings =
+      themeRow?.theme_settings && typeof themeRow.theme_settings === "object"
+        ? (themeRow.theme_settings as Record<string, unknown>)
+        : {};
+    if (themeSettings.reviewsEnabled !== true) return;
+
     // Atomically claim the one-time review request per order
     const { data: claimed } = await opts.admin
       .from("orders")

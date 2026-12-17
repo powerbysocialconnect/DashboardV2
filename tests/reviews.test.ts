@@ -3,6 +3,7 @@ import test from "node:test";
 import { NextRequest } from "next/server";
 import { getPlan, planIncludesReviews } from "../lib/billing/plans";
 import {
+  isReviewsAddonSubscriptionActive,
   isWebsiteOnlyPlanForReviews,
   REVIEWS_ADDON_SLUG,
   storeCanPurchaseReviewsAddon,
@@ -12,7 +13,9 @@ import {
   buildProductReviewJsonLd,
   buildReviewSummary,
   checkReviewRateLimit,
+  escapeIlikePattern,
   sanitizeReviewText,
+  serializeReviewJsonLd,
   validateReviewSubmission,
 } from "../lib/reviews/validation";
 import { resolveReviewsEnabled } from "../lib/themes/storefrontConfig";
@@ -20,6 +23,7 @@ import { getThemeByCode } from "../lib/themes/registry";
 import { getNavTree } from "../lib/dashboard/navigation";
 import {
   handleReviewsAddonConfirmGet,
+  handleReviewsAddonDelete,
   handleReviewsAddonPost,
   REVIEWS_ADDON_ENV,
 } from "../lib/billing/reviewsAddon";
@@ -451,6 +455,92 @@ test("handleReviewsAddonConfirmGet activates add-on and switches storefront revi
         (u) =>
           u.table === "store_theme_configs" &&
           (u.patch.theme_settings as any)?.reviewsEnabled === true
+      )
+    );
+  } finally {
+    if (prevKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = prevKey;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 5. Security & lifecycle regressions (Sage review)
+// ---------------------------------------------------------------------------
+
+test("serializeReviewJsonLd escapes </script breakout and U+2028/U+2029", () => {
+  const jsonLd = buildProductReviewJsonLd({
+    productName: "Mug </script><script>alert(1)</script>",
+    summary: { average: 5, count: 1 },
+    reviews: [
+      {
+        id: "r-xss",
+        author: "Alex",
+        rating: 5,
+        title: "Great </script\u2028line\u2029para",
+        body: "Still valid JSON after escaping.",
+        createdAt: "2026-12-17T00:00:00.000Z",
+        verified: false,
+      },
+    ],
+  });
+  assert.ok(jsonLd);
+  const serialized = serializeReviewJsonLd(jsonLd);
+  assert.ok(!serialized.includes("<"), "raw '<' must never appear in script JSON-LD");
+  assert.ok(!serialized.toLowerCase().includes("</script"), "must not contain closing script tag");
+  assert.ok(!serialized.includes("\u2028"), "must escape U+2028");
+  assert.ok(!serialized.includes("\u2029"), "must escape U+2029");
+  assert.ok(serialized.includes("\\u003c/script"));
+  const parsed = JSON.parse(serialized);
+  assert.equal(parsed.review[0].name, "Great </script\u2028line\u2029para");
+});
+
+test("escapeIlikePattern neutralises LIKE wildcards such as %@x.co", () => {
+  assert.equal(escapeIlikePattern("%@x.co"), "\\%@x.co");
+  assert.equal(escapeIlikePattern("a_b\\c%@x.co"), "a\\_b\\\\c\\%@x.co");
+  assert.equal(escapeIlikePattern("shopper@example.com"), "shopper@example.com");
+});
+
+test("isReviewsAddonSubscriptionActive keeps reviews on while past_due, hides on canceled/unpaid/deleted", () => {
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.updated", "active"), true);
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.updated", "trialing"), true);
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.updated", "past_due"), true);
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.updated", "canceled"), false);
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.updated", "unpaid"), false);
+  assert.equal(isReviewsAddonSubscriptionActive("customer.subscription.deleted", "active"), false);
+});
+
+test("handleReviewsAddonDelete cancels Stripe subscription and clears add-on flags", async () => {
+  const prevKey = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  try {
+    const req = new NextRequest(
+      "http://localhost:3000/api/dashboard/stores/s1/reviews-addon",
+      { method: "DELETE" }
+    );
+    const { createSupabase, createAdmin, updates } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_redundant_123",
+    });
+    const cancelledSubs: string[] = [];
+    const res = await handleReviewsAddonDelete(req, "s1", {
+      createSupabase,
+      createAdmin,
+      cancelSubscription: async (_key, subId) => {
+        cancelledSubs.push(subId);
+      },
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.cancelled, true);
+    assert.deepEqual(cancelledSubs, ["sub_redundant_123"]);
+    assert.ok(
+      updates.some(
+        (u) =>
+          u.table === "stores" &&
+          u.patch.reviews_addon_active === false &&
+          u.patch.reviews_addon_subscription_id === null
       )
     );
   } finally {

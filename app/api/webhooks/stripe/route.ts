@@ -13,6 +13,7 @@ import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
+import { isReviewsAddonSubscriptionActive } from "@/lib/reviews/plan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -813,9 +814,7 @@ async function handleReviewsAddonSubscriptionChange(
   const subscription = event.data.object as Stripe.Subscription;
   const isReviewsSub = subscription.metadata?.addons === "reviews-monthly";
   const storeIdFromMeta = subscription.metadata?.storeId;
-  const active =
-    event.type !== "customer.subscription.deleted" &&
-    (subscription.status === "active" || subscription.status === "trialing");
+  const active = isReviewsAddonSubscriptionActive(event.type, subscription.status);
 
   if (isReviewsSub && storeIdFromMeta) {
     // Downgrade/cancel hides reviews on the storefront via storeHasReviews; never deletes review rows.

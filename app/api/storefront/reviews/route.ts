@@ -5,6 +5,7 @@ import type { Review, ReviewSummary } from "@/lib/reviews/types";
 import {
   buildReviewSummary,
   checkReviewRateLimit,
+  escapeIlikePattern,
   validateReviewSubmission,
 } from "@/lib/reviews/validation";
 
@@ -221,13 +222,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
-    // Check duplicate review for same email + product
+    // Check duplicate review for same email + product (authorEmail is already lowercased)
     const { data: existing } = await admin
       .from("product_reviews")
       .select("id")
       .eq("store_id", storeId)
       .eq("product_id", productId)
-      .ilike("author_email", authorEmail)
+      .eq("author_email", authorEmail)
       .maybeSingle();
 
     if (existing) {
@@ -244,7 +245,7 @@ export async function POST(request: NextRequest) {
       .from("customers")
       .select("id")
       .eq("store_id", storeId)
-      .ilike("email", authorEmail)
+      .ilike("email", escapeIlikePattern(authorEmail))
       .limit(5);
 
     const customerIds = ((customerRows ?? []) as Array<{ id: string }>).map((c) => c.id);

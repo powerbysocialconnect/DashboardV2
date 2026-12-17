@@ -62,3 +62,16 @@ export function storeHasReviews(
   if (planIncludesReviews(store.current_plan_name)) return true;
   return store.reviews_addon_active === true;
 }
+
+/**
+ * Stripe subscription status rule for the £10/month Reviews add-on:
+ * keep reviews active while active, trialing, or past_due (grace while Stripe retries);
+ * hide reviews only when deleted, canceled, or unpaid.
+ */
+export function isReviewsAddonSubscriptionActive(
+  eventType: string,
+  status: string | null | undefined
+): boolean {
+  if (eventType === "customer.subscription.deleted") return false;
+  return status === "active" || status === "trialing" || status === "past_due";
+}

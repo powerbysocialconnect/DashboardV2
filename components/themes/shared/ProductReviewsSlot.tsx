@@ -3,7 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, MessageSquare, Star } from "lucide-react";
 import type { Review, ReviewSummary } from "@/lib/reviews/types";
-import { buildProductReviewJsonLd } from "@/lib/reviews/validation";
+import {
+  buildProductReviewJsonLd,
+  serializeReviewJsonLd,
+} from "@/lib/reviews/validation";
 
 const PAGE_SIZE = 6;
 
@@ -517,7 +520,7 @@ export function ProductReviewsPanel({
         {jsonLd && (
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            dangerouslySetInnerHTML={{ __html: serializeReviewJsonLd(jsonLd) }}
           />
         )}
         {showSamples && (
@@ -598,7 +601,7 @@ export function ProductReviewsPanel({
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeReviewJsonLd(jsonLd) }}
         />
       )}
       {showSamples && (

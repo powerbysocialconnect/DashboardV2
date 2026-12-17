@@ -67,8 +67,7 @@ CREATE POLICY product_reviews_owner_read
   FOR SELECT
   TO authenticated
   USING (
-    status = 'published'
-    OR EXISTS (
+    EXISTS (
       SELECT 1 FROM public.stores s
       WHERE s.id = product_reviews.store_id
         AND s.owner_id = auth.uid()
@@ -114,6 +113,34 @@ ALTER TABLE public.stores
   ADD COLUMN IF NOT EXISTS reviews_addon_subscription_id text,
   ADD COLUMN IF NOT EXISTS reviews_auto_publish boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS reviews_request_email_enabled boolean NOT NULL DEFAULT true;
+
+-- Protect billing-controlled reviews add-on columns from direct owner UPDATEs
+CREATE OR REPLACE FUNCTION public.protect_stores_reviews_addon_columns() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path TO 'public'
+AS $$
+DECLARE v_is_admin boolean := false;
+BEGIN
+  IF auth.role() = 'service_role' OR (auth.role() IS NULL AND auth.uid() IS NULL AND session_user IN ('postgres', 'supabase_admin')) THEN RETURN NEW; END IF;
+  IF auth.uid() IS NOT NULL THEN
+    SELECT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true) INTO v_is_admin;
+    IF v_is_admin THEN RETURN NEW; END IF;
+  END IF;
+  IF NEW.reviews_addon_active IS DISTINCT FROM OLD.reviews_addon_active THEN
+    RAISE EXCEPTION 'Cannot modify protected store column: reviews_addon_active';
+  END IF;
+  IF NEW.reviews_addon_subscription_id IS DISTINCT FROM OLD.reviews_addon_subscription_id THEN
+    RAISE EXCEPTION 'Cannot modify protected store column: reviews_addon_subscription_id';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_stores_reviews_addon_columns ON public.stores;
+CREATE TRIGGER trg_protect_stores_reviews_addon_columns
+  BEFORE UPDATE ON public.stores
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_stores_reviews_addon_columns();
 
 -- Track one-time review request email per fulfilled order
 ALTER TABLE public.orders

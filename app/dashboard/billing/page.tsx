@@ -24,8 +24,9 @@ import {
   type OfferAction,
 } from "@/lib/billing/storePlanOffers";
 import { WEBSITE_PLANS_LIVE } from "@/lib/billing/websitePlans";
+import { planIncludesReviews } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
-import { Check, Clock, ExternalLink, Receipt } from "lucide-react";
+import { AlertCircle, Check, Clock, ExternalLink, Receipt } from "lucide-react";
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 
@@ -83,6 +84,8 @@ export default function BillingPage() {
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [requestedPlan, setRequestedPlan] = useState<string | null>(null);
+  const [cancelAddonBusy, setCancelAddonBusy] = useState(false);
+  const [addonNotice, setAddonNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setRequestedPlan(readRequestedPlan());
@@ -174,6 +177,38 @@ export default function BillingPage() {
     detail = "Change your plan at any time. Upgrades apply straight away.";
   }
 
+  const reviewsIncludedAndAddonActive =
+    planIncludesReviews(planName) &&
+    Boolean((store as { reviews_addon_active?: boolean | null } | null)?.reviews_addon_active);
+
+  async function handleCancelReviewsAddon() {
+    if (!store?.id || cancelAddonBusy) return;
+    setCancelAddonBusy(true);
+    setAddonNotice(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${store.id}/reviews-addon`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAddonNotice(json?.error || "Could not cancel the Reviews add-on.");
+        return;
+      }
+      setStore((prev) =>
+        prev
+          ? ({ ...prev, reviews_addon_active: false, reviews_addon_subscription_id: null } as Store)
+          : prev
+      );
+      setAddonNotice(
+        "Reviews add-on cancelled. Customer reviews remain included in your current plan."
+      );
+    } catch {
+      setAddonNotice("Could not cancel the Reviews add-on.");
+    } finally {
+      setCancelAddonBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-10">
       <div>
@@ -182,6 +217,36 @@ export default function BillingPage() {
           Your plan, what it includes, and how to change it.
         </p>
       </div>
+
+      {reviewsIncludedAndAddonActive && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              Your plan now includes customer reviews. Cancel the £10/month Reviews add-on so you aren&apos;t charged twice.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={cancelAddonBusy}
+            onClick={handleCancelReviewsAddon}
+            className="shrink-0"
+          >
+            {cancelAddonBusy ? "Cancelling…" : "Cancel £10/mo add-on"}
+          </Button>
+        </div>
+      )}
+
+      {addonNotice && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {addonNotice}
+        </p>
+      )}
 
       {/* Current plan */}
       <Card data-testid="current-plan-card">

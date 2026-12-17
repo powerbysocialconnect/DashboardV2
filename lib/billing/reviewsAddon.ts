@@ -21,6 +21,7 @@ export interface ReviewsAddonDeps {
     stripeKey: string,
     sessionId: string
   ) => Promise<Stripe.Checkout.Session>;
+  cancelSubscription?: (stripeKey: string, subscriptionId: string) => Promise<void>;
 }
 
 export async function setStorefrontReviewsEnabled(
@@ -259,6 +260,103 @@ export async function handleReviewsAddonConfirmGet(
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to confirm Reviews add-on checkout";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+/**
+ * Cancels an active £10/month Reviews add-on subscription in Stripe (if present)
+ * and clears the store's add-on flags. Used both when an owner cancels a redundant
+ * add-on after upgrading to a plan that includes reviews, and automatically on
+ * admin plan upgrades.
+ */
+export async function cancelReviewsAddonSubscription(
+  admin: ReturnType<typeof createAdminClient>,
+  storeId: string,
+  deps: Pick<ReviewsAddonDeps, "cancelSubscription"> = {}
+): Promise<{ cancelled: boolean; subscriptionId: string | null }> {
+  const { data: store } = await admin
+    .from("stores")
+    .select("id, reviews_addon_active, reviews_addon_subscription_id")
+    .eq("id", storeId)
+    .maybeSingle();
+
+  if (!store) return { cancelled: false, subscriptionId: null };
+
+  const subId = (store.reviews_addon_subscription_id as string | null) ?? null;
+  if (!store.reviews_addon_active && !subId) {
+    return { cancelled: false, subscriptionId: null };
+  }
+
+  if (subId) {
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (stripeKey) {
+      try {
+        if (deps.cancelSubscription) {
+          await deps.cancelSubscription(stripeKey, subId);
+        } else {
+          await new Stripe(stripeKey).subscriptions.cancel(subId);
+        }
+      } catch (err: unknown) {
+        const code = (err as { code?: string; statusCode?: number } | null)?.code;
+        const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+        if (code !== "resource_missing" && statusCode !== 404) {
+          throw err;
+        }
+      }
+    }
+  }
+
+  await admin
+    .from("stores")
+    .update({
+      reviews_addon_active: false,
+      reviews_addon_subscription_id: null,
+    })
+    .eq("id", storeId);
+
+  return { cancelled: true, subscriptionId: subId };
+}
+
+/**
+ * DELETE /api/dashboard/stores/[id]/reviews-addon
+ * Cancels the store's £10/month Reviews add-on subscription (e.g. after upgrading
+ * to a plan that already includes reviews).
+ */
+export async function handleReviewsAddonDelete(
+  _request: NextRequest,
+  storeId: string,
+  deps: ReviewsAddonDeps = {}
+) {
+  try {
+    const createSupabase = deps.createSupabase ?? createServerSupabaseClient;
+    const createAdmin = deps.createAdmin ?? createAdminClient;
+    const supabase = await createSupabase();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const admin = createAdmin();
+    const { data: store } = await admin
+      .from("stores")
+      .select("id, owner_id")
+      .eq("id", storeId)
+      .maybeSingle();
+
+    if (!store || store.owner_id !== user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const result = await cancelReviewsAddonSubscription(admin, storeId, deps);
+    return NextResponse.json({ ok: true, ...result });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to cancel Reviews add-on";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

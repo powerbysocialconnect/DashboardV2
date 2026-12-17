@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   handleReviewsAddonConfirmGet,
+  handleReviewsAddonDelete,
   handleReviewsAddonPost,
 } from "@/lib/billing/reviewsAddon";
 
@@ -18,4 +19,12 @@ export async function POST(
 ) {
   const { id } = await props.params;
   return handleReviewsAddonPost(request, id);
+}
+
+export async function DELETE(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  const { id } = await props.params;
+  return handleReviewsAddonDelete(request, id);
 }

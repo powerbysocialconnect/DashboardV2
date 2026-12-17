@@ -123,6 +123,7 @@ export default function DashboardReviewsPage() {
 
   // Action states
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [cancelAddonBusy, setCancelAddonBusy] = useState(false);
   const [settingsBusy, setSettingsBusy] = useState<string | null>(null);
   const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
   const [replyingId, setReplyingId] = useState<string | null>(null);
@@ -220,6 +221,37 @@ export default function DashboardReviewsPage() {
       return dateSort === "newest" ? tb - ta : ta - tb;
     });
   }, [data?.reviews, statusFilter, ratingFilter, productFilter, verifiedFilter, dateSort]);
+
+  async function handleCancelRedundantAddon() {
+    if (!storeId || cancelAddonBusy) return;
+    setCancelAddonBusy(true);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/reviews-addon`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBanner({
+          tone: "err",
+          text: json?.error || "Could not cancel the Reviews add-on.",
+        });
+        return;
+      }
+      setBanner({
+        tone: "ok",
+        text: "Reviews add-on cancelled. Reviews stay active because they are included in your plan.",
+      });
+      await loadReviews(storeId);
+    } catch {
+      setBanner({
+        tone: "err",
+        text: "Could not cancel the Reviews add-on.",
+      });
+    } finally {
+      setCancelAddonBusy(false);
+    }
+  }
 
   async function handleStartAddonCheckout() {
     if (!storeId || checkoutBusy) return;
@@ -558,6 +590,35 @@ export default function DashboardReviewsPage() {
       </div>
 
       {bannerBox}
+
+      {data.includedInPlan && data.addonActive && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-lg border border-[#F0D594] bg-[#FFF8E6] px-4 py-3 text-sm text-[#5C3F00] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              Your plan now includes customer reviews. Cancel the £10/month Reviews add-on so you aren&apos;t charged twice.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={cancelAddonBusy}
+            onClick={handleCancelRedundantAddon}
+            className={cn(ui.button, "shrink-0 whitespace-nowrap")}
+          >
+            {cancelAddonBusy ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Cancelling…
+              </>
+            ) : (
+              "Cancel £10/mo add-on"
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Settings card */}
       <section aria-label="Review settings" className={cn(ui.panel, "p-5 sm:p-6")}>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, planIncludesReviews } from "@/lib/billing/plans";
+import { cancelReviewsAddonSubscription } from "@/lib/billing/reviewsAddon";
 import { normalizePlanSlug } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { handlePlanDowngradeDomainCheck } from "@/lib/domains/downgrade";
@@ -151,6 +152,15 @@ export async function handleAdminStorePlanPut(
   });
 
   await deps.checkDowngradeDomain(storeId, canonicalSlug);
+
+  // If the new plan includes customer reviews, cancel any redundant £10/month add-on subscription
+  if (planIncludesReviews(canonicalSlug)) {
+    try {
+      await cancelReviewsAddonSubscription(adminClient, storeId);
+    } catch (err) {
+      console.error("[admin-plan-update] Failed to auto-cancel reviews add-on:", err);
+    }
+  }
 
   return NextResponse.json({
     success: true,

@@ -132,6 +132,24 @@ export function buildProductReviewJsonLd(args: {
   };
 }
 
+/**
+ * Serializes JSON-LD safely for embedding inside a <script type="application/ld+json"> tag,
+ * escaping "<" (prevents "</script>" breakout) and Unicode line/paragraph separators.
+ */
+export function serializeReviewJsonLd(jsonLd: Record<string, unknown>): string {
+  return JSON.stringify(jsonLd)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+/**
+ * Escapes LIKE/ILIKE wildcard characters (%, _, \) so user input is matched literally.
+ */
+export function escapeIlikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 // Simple sliding-window rate limiter per IP and per email (5 submissions / 15 min)
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX_PER_KEY = 5;

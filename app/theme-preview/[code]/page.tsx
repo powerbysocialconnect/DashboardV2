@@ -150,6 +150,8 @@ export default async function ThemePreviewPage({
     let storefront = null;
     let projects: ProjectSummary[] = [];
     let posts: PostSummary[] = [];
+    // The website's real plan, so blog parts (Latest posts, Blog link) follow it in the editor too.
+    let planName: string | null = null;
     let customPageRow: {
       title: string;
       slug: string;
@@ -163,6 +165,7 @@ export default async function ThemePreviewPage({
     const mayPreviewDrafts = access.isAdmin || access.canEditDraft;
     try {
       const access = await getStorefrontRequest(storeSubdomain);
+      planName = access?.store?.current_plan_name ?? null;
       storefront = await getStorefrontCatalog(storeSubdomain);
       if (access?.client && storefront) {
         let pageQuery = access.client
@@ -230,6 +233,7 @@ export default async function ThemePreviewPage({
         currency: realCurrency,
         description: realStore.description ?? "",
         social_links: realStore.social_links ?? {},
+        ...(planName ? { current_plan_name: planName } : {}),
       } as any,
       products: storefront.products as any,
       categories: storefront.categories as any,
@@ -267,7 +271,8 @@ export default async function ThemePreviewPage({
       ...previewData,
       store: {
         ...previewData.store,
-        current_plan_name: "entry-website",
+        // A real website keeps its own plan; the theme demo (no website yet) stands in as a plain website plan.
+        current_plan_name: (previewData.store as any)?.current_plan_name || "entry-website",
         isSiteMode: true,
       } as any,
     };

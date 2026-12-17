@@ -158,6 +158,16 @@ export interface ThemeEditorProps {
 
 const TOAST_OPTS = { position: "bottom-right" as const };
 
+/** Theme parts that belong to the blog; hidden in the editor on plans without it (founder, 15 Dec 2026). */
+const BLOG_PART_IDS: ReadonlySet<string> = new Set([
+  "latest_posts",
+  "journal_page",
+  "blog_page",
+  "blog_post_page",
+  "painter_latest_posts",
+  "local_service_latest_posts",
+]);
+
 interface ThemeDraftSnapshot {
   tokens: Record<string, unknown>;
   sections: Record<string, Record<string, unknown>>;
@@ -544,8 +554,8 @@ export function ThemeEditor({
     () =>
       orderedSections.filter(
         (s) =>
-          // Latest posts is a blog part: not listed on a plan without the blog.
-          !(mode === "merchant" && s.id === "latest_posts" && !planHasBlog(planSlug)) &&
+          // Blog parts (Latest posts, Blog page): not listed on a plan without the blog.
+          !(mode === "merchant" && (BLOG_PART_IDS.has(String(s.id)) || BLOG_PART_IDS.has(String(s.type))) && !planHasBlog(planSlug)) &&
           ((s.zone ?? inferSectionZone(s)) !== "page" ||
             (s.pages ?? ["home"]).includes(activeSectionPage))
       ),

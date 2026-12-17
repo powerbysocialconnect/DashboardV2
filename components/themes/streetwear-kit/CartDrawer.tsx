@@ -36,9 +36,6 @@ export default function StreetCartDrawer({ icon = "stillblock", shopAllLabel = "
             <span>{shopAllLabel}</span>
             <ArrowRight aria-hidden />
           </Link>
-          <button type="button" className="sw-quiet" onClick={close}>
-            {t.continueShopping}
-          </button>
         </div>
       ),
     }),

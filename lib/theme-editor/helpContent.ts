@@ -53,6 +53,10 @@ export type ThemeEditorHelpKey =
   | "section.why_us"
   | "section.projects"
   | "section.reviews_quote"
+  | "section.kerbline_hero"
+  | "section.kerbline_featured"
+  | "section.kerbline_categories"
+  | "section.search_overlay"
   | "section.category_circles"
   | "section.hero_wordmark"
   | "section.brand_strip"
@@ -422,6 +426,22 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.reviews_quote": {
     title: "Reviews & quick quote",
     text: "Pair genuine customer reviews with a quick-quote form that sends enquiries to Messages. Demo claims stay hidden on live websites.",
+  },
+  "section.kerbline_hero": {
+    title: "Campaign hero",
+    text: "Your opening campaign photo, headline and button. Keep the main subject centred and link to a real collection.",
+  },
+  "section.kerbline_featured": {
+    title: "Featured drop",
+    text: "Highlight a campaign or capsule collection with an editorial photo, short story and button.",
+  },
+  "section.kerbline_categories": {
+    title: "Shop by category",
+    text: "Add up to eight category links to help shoppers jump straight to outerwear, tees, bottoms or accessories.",
+  },
+  "section.search_overlay": {
+    title: "Instant search",
+    text: "Choose the search overlay heading and optional popular search terms. Leave popular searches blank to show your store categories.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

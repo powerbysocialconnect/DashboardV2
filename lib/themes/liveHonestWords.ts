@@ -635,7 +635,7 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
-  // Stillblock catalogue, product and cart interface words
+  // Stillblock & Kerbline catalogue, product and cart interface words
   "catalog",
   "price",
   "min",
@@ -650,14 +650,21 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "size {size} is out of stock.",
   "out of stock",
   "details and care",
+  "details & materials",
   "delivery and returns",
   "reviews",
   "size, chest (cm), length (cm)",
+  "size, chest (cm), length (cm), sleeve (cm)",
   "your cart is empty",
   "browse the catalogue to get started.",
+  "nothing added yet.",
+  "promo code",
   "popular searches",
   "try a product name or a broader search.",
   "privacy policy",
+  "apply filters",
+  "clear all",
+  "no pieces match these filters.",
   "view all posts",
   // REPVALE product page labels; its sample review stars are drawn in previews only
   "explore the studio collection.",

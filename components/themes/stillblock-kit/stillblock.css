@@ -304,5 +304,5 @@
 
 /* Wider photos than the 1440 mockup: keep heads in the crop. */
 @media (min-width: 1441px) {
-  .sb-gallery-grid img { object-position: 50% 0; }
+  .sb-gallery-grid:not([data-count="1"]) img { object-position: 50% 0; }
 }

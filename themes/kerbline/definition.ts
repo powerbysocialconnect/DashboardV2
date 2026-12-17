@@ -147,7 +147,6 @@ const categoriesSection = section(
         { ...text("label", "Category name", ""), isSample: true },
         link("link", "Link", "/collections/all"),
       ],
-      isDemo: true,
       isSample: true,
       defaultValue: [
         { label: "Outerwear", link: "/collections/all?cat=Outerwear" },

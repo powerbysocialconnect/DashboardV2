@@ -295,9 +295,9 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       if (s.id === "product_slider" && f.key === "heading") return sample(f, "Latest products");
       if (s.id === "product_slider" && f.key === "limit") return { ...f, defaultValue: 4 };
       if (s.id === "newsletter" && f.key === "heading") return sample({ ...f, defaultValue: "GET DROP NOTES" }, "Newsletter");
-      if (s.id === "newsletter" && f.key === "text") return { ...f, defaultValue: "New releases and restocks by email." };
+      if (s.id === "newsletter" && f.key === "subheading") return sample({ ...f, defaultValue: "New releases and restocks by email." }, "Sign up for news by email.");
       if (s.id === "newsletter" && f.key === "emailPlaceholder") return { ...f, defaultValue: "Email address" };
-      if (s.id === "newsletter" && f.key === "submitLabel") return { ...f, defaultValue: "Subscribe" };
+      if (s.id === "newsletter" && f.key === "buttonLabel") return { ...f, defaultValue: "Subscribe" };
       if (s.id === "newsletter" && f.key === "successMessage") return { ...f, defaultValue: "Subscribed to drop notes." };
       if (s.id === "footer" && f.key === "brandName") return { ...f, defaultValue: "" };
       if (s.type === "size_guide" && f.key === "title") return { ...f, defaultValue: "Size guide" };

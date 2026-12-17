@@ -68,9 +68,9 @@ export default function KerblineFooter() {
                     {str(news.heading)}
                   </h2>
                 ) : null}
-                {str(news.text) ? (
-                  <p className="kl-footer-sub" {...editable(isPreview, "text")}>
-                    {str(news.text)}
+                {str(news.subheading) ? (
+                  <p className="kl-footer-sub" {...editable(isPreview, "subheading")}>
+                    {str(news.subheading)}
                   </p>
                 ) : null}
                 <form
@@ -88,7 +88,7 @@ export default function KerblineFooter() {
                     placeholder={str(news.emailPlaceholder) || "Email address"}
                     aria-label={str(news.emailPlaceholder) || "Email address"}
                   />
-                  <button type="submit" aria-label={str(news.submitLabel) || "Subscribe"}>
+                  <button type="submit" aria-label={str(news.buttonLabel) || "Subscribe"}>
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </form>
@@ -147,7 +147,11 @@ export default function KerblineFooter() {
             </div>
           </div>
 
-          <p className="kl-footer-wordmark" {...editable(isPreview, "brandName")}>
+          <p
+            className="kl-footer-wordmark"
+            style={{ ["--kl-chars" as string]: Math.max(String(name).trim().length, 4) }}
+            {...editable(isPreview, "brandName")}
+          >
             {name}
           </p>
         </div>

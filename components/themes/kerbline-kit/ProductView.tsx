@@ -9,7 +9,7 @@ import { useProductPageExtras } from "@/components/themes/shared/productPageExtr
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { ProductRatingSummary, ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
 import type { Review, ReviewSummary } from "@/lib/reviews/types";
-import { list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { editable, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { resolveProductContentFields } from "@/lib/themes/storefrontConfig";
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
 import {
@@ -67,7 +67,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const gallery = useMemo(() => buildProductGallery(product, variant).filter(Boolean), [product, variant]);
   const [activeImg, setActiveImg] = useState(0);
   const [descOpen, setDescOpen] = useState(false);
-  const [openAcc, setOpenAcc] = useState<string | null>("details");
+  const [openAcc, setOpenAcc] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [reviewsData, setReviewsData] = useState<ReviewSummary | null>(() => ctx.reviewSummaries[product.id] ?? null);
   const [reviewsList, setReviewsList] = useState<Review[]>([]);
@@ -166,7 +166,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           ) : null}
         </div>
 
-        <div className="kl-prod-info">
+        <div className="kl-prod-info" data-editor-section={ctx.isPreview ? "product_page" : undefined}>
           <h1 className="kl-display kl-pdp-title">{product.name}</h1>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -256,7 +256,13 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           })}
 
           <div className="kl-add-row">
-            <button type="button" className="kl-btn kl-btn--lime" style={{ flex: 1 }} disabled={soldOut} onClick={handleAdd}>
+            <button
+              type="button"
+              className="kl-btn kl-btn--lime"
+              disabled={soldOut}
+              onClick={handleAdd}
+              {...editable(Boolean(ctx.isPreview), soldOut ? "outOfStockLabel" : "addToCartLabel")}
+            >
               {soldOut ? str(w.outOfStockLabel, "Out of stock") : str(w.addToCartLabel, "Add to cart")}
             </button>
             <WishlistButton productId={product.id} variant="inline" />
@@ -264,7 +270,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
 
           <div className="kl-acc-item">
             <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "details"} onClick={() => setOpenAcc((v) => (v === "details" ? null : "details"))}>
-              <span>{str(w.detailsHeading, "Details & materials")}</span>
+              <span {...editable(Boolean(ctx.isPreview), "detailsHeading")}>{str(w.detailsHeading, "Details & materials")}</span>
               <span className="kl-acc-plus" aria-hidden="true" />
             </button>
             {openAcc === "details" ? (
@@ -277,7 +283,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
           {deliveryLines.length > 0 ? (
             <div className="kl-acc-item">
               <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "delivery"} onClick={() => setOpenAcc((v) => (v === "delivery" ? null : "delivery"))}>
-                <span>{str(w.deliveryHeading, "Delivery & returns")}</span>
+                <span {...editable(Boolean(ctx.isPreview), "deliveryHeading")}>{str(w.deliveryHeading, "Delivery & returns")}</span>
                 <span className="kl-acc-plus" aria-hidden="true" />
               </button>
               {openAcc === "delivery" ? (
@@ -306,8 +312,8 @@ export default function ProductView({ product, store, storeCustomContent }: Page
       ) : null}
 
       {related.length > 0 ? (
-        <div className="kl-related">
-          <h2 className="kl-display kl-related-title">{str(w.relatedHeading, "YOU MAY ALSO LIKE")}</h2>
+        <div className="kl-related" data-editor-section={ctx.isPreview ? "product_page" : undefined}>
+          <h2 className="kl-display kl-related-title" {...editable(Boolean(ctx.isPreview), "relatedHeading")}>{str(w.relatedHeading, "YOU MAY ALSO LIKE")}</h2>
           <div className="kl-related-grid">
             {related.map((item: any) => (
               <ProductCard key={item.id} product={item} />

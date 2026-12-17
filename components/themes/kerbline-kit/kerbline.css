@@ -14,13 +14,6 @@
   font-display: swap;
 }
 
-/* Shared streetwear-kit panel, drawer, and card tokens */
-:root {
-  --sw-panel: #efefec;
-  --sw-drawer: #efefec;
-  --sw-card: #e6e6e1;
-}
-
 .kl-root {
   --sw-panel: #efefec;
   --sw-drawer: #efefec;
@@ -608,6 +601,13 @@
   right: 8px;
   z-index: 2;
 }
+/* Square white wishlist button on cards, as in the demo */
+.kl-card-wish[data-pc-wishlist-button] {
+  border-radius: 0;
+  background: var(--kl-white);
+  backdrop-filter: none;
+  color: var(--kl-dark);
+}
 .kl-card-badge {
   position: absolute;
   top: 10px;
@@ -659,7 +659,7 @@
 
 /* Collection & filter drawer */
 .kl-collection {
-  padding: 0 0 64px;
+  padding-bottom: 64px;
 }
 .kl-crumbs {
   display: flex;
@@ -839,7 +839,7 @@
 
 /* Product Detail Page */
 .kl-product {
-  padding: 0 0 64px;
+  padding-bottom: 64px;
 }
 .kl-pdp {
   display: grid;
@@ -1029,9 +1029,32 @@
 }
 .kl-add-row {
   display: flex;
+  flex-direction: column;
   gap: 10px;
   align-items: stretch;
   margin-bottom: 20px;
+}
+.kl-add-row > .kl-btn {
+  width: 100%;
+}
+/* Shared wishlist button as the demo's outlined "Save to wishlist" button */
+.kl-add-row [data-pc-wishlist-button="inline"] {
+  width: 100%;
+  min-height: 50px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 22px;
+  border: 1px solid var(--kl-rule);
+  font-family: var(--kl-font-display);
+  font-size: 14px;
+  color: var(--kl-ink);
+}
+@media (min-width: 960px) {
+  .kl-add-row [data-pc-wishlist-button="inline"] {
+    min-height: 52px;
+    font-size: 15px;
+  }
 }
 .kl-acc-item {
   border-top: 1px solid var(--kl-rule);
@@ -1149,6 +1172,7 @@
 /* Footer: dark #101110 with lime wordmark inside .kl-wrap */
 .kl-footer {
   background: var(--kl-dark);
+  container-type: inline-size;
   color: var(--kl-white);
   padding: 28px 0 0;
   overflow: hidden;
@@ -1328,7 +1352,8 @@
 .kl-footer-wordmark {
   margin: 0 0 16px;
   font-family: var(--kl-font-display);
-  font-size: clamp(44px, 11.2vw, 148px);
+  /* Fills the footer width like the demo, whatever the brand name length */
+  font-size: clamp(32px, calc((min(100cqw, 1440px) - 2 * var(--kl-pad)) / (var(--kl-chars, 8) * 0.7)), 320px);
   line-height: 0.9;
   letter-spacing: -0.03em;
   text-transform: uppercase;
@@ -1340,4 +1365,13 @@
   .kl-footer-wordmark {
     margin-bottom: 8px;
   }
+}
+
+/* Search field: filled surface like the demo */
+.kl-root .sw-field {
+  background: var(--kl-surface);
+  border-color: var(--kl-rule);
+}
+.kl-root .sw-field:focus-within {
+  border-color: var(--kl-ink);
 }

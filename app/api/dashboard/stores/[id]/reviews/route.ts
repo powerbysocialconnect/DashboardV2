@@ -6,6 +6,7 @@ import {
   storeCanPurchaseReviewsAddon,
   storeHasReviews,
 } from "@/lib/reviews/plan";
+import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
 import type { DashboardReview, ReviewStatus } from "@/lib/reviews/types";
 
 /**
@@ -150,6 +151,20 @@ export async function GET(
       name: p.name,
     }));
 
+    const { data: themeRow } = await access.admin
+      .from("store_theme_configs")
+      .select("theme_settings")
+      .eq("store_id", storeId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const themeSettings =
+      themeRow?.theme_settings && typeof themeRow.theme_settings === "object"
+        ? (themeRow.theme_settings as Record<string, unknown>)
+        : {};
+    const reviewsEnabledOnStorefront = themeSettings.reviewsEnabled === true;
+
     return NextResponse.json(
       {
         storeName: storeRow.name,
@@ -160,6 +175,7 @@ export async function GET(
         canPurchaseAddon,
         addonActive: Boolean(storeRow.reviews_addon_active),
         settings: {
+          reviewsEnabled: reviewsEnabledOnStorefront,
           autoPublish: Boolean(storeRow.reviews_auto_publish),
           requestEmailEnabled: storeRow.reviews_request_email_enabled !== false,
         },
@@ -191,6 +207,7 @@ export async function PATCH(
     }
 
     const body = (await request.json().catch(() => ({}))) as {
+      reviewsEnabled?: unknown;
       autoPublish?: unknown;
       requestEmailEnabled?: unknown;
     };
@@ -203,16 +220,27 @@ export async function PATCH(
       patch.reviews_request_email_enabled = body.requestEmailEnabled;
     }
 
-    if (Object.keys(patch).length === 0) {
+    const hasStorefrontToggle = typeof body.reviewsEnabled === "boolean";
+    if (Object.keys(patch).length === 0 && !hasStorefrontToggle) {
       return NextResponse.json({ error: "No settings provided" }, { status: 400 });
     }
 
-    const { error } = await access.admin.from("stores").update(patch).eq("id", storeId);
-    if (error) {
-      return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
+    if (Object.keys(patch).length > 0) {
+      const { error } = await access.admin.from("stores").update(patch).eq("id", storeId);
+      if (error) {
+        return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
+      }
     }
 
-    return NextResponse.json({ ok: true, ...patch });
+    if (hasStorefrontToggle) {
+      await setStorefrontReviewsEnabled(access.admin, storeId, body.reviewsEnabled as boolean);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      ...patch,
+      ...(hasStorefrontToggle ? { reviewsEnabled: body.reviewsEnabled } : {}),
+    });
   } catch (err: unknown) {
     console.error("[dashboard/reviews PATCH]", err);
     return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });

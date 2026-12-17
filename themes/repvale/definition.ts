@@ -110,29 +110,6 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("selectOptionLabel", "Add button before an option is picked ({option})", "Select a {option}"),
   { key: "photoNames", label: "Photo names, in order, separated by commas", type: "text", defaultValue: "Front, Back, Rib detail, Side", isDemo: true, isSample: true },
   text("deliveryHeading", "Delivery and returns heading", "Delivery & returns"),
-  text("reviewsHeading", "Reviews heading", "Customer reviews"),
-  text("reviewCountOne", "One review ({count})", "{count} review"),
-  text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
-  text("sampleCountLabel", "Count of the sample reviews ({count})", "{count} sample reviews"),
-  text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
-  {
-    key: "sampleReviews",
-    label: "Sample reviews (shown in previews only)",
-    type: "repeater",
-    maxItems: 6,
-    itemFields: [
-      { key: "name", label: "Name", type: "text", defaultValue: "", isDemo: true, isSample: true },
-      { key: "rating", label: "Rating out of 5", type: "text", defaultValue: "5" },
-      { key: "text", label: "Review", type: "textarea", defaultValue: "", isDemo: true, isSample: true },
-    ],
-    isDemo: true,
-    isSample: true,
-    defaultValue: [
-      { name: "Alia B.", rating: "5", text: "The rib tank stays put when I reach overhead." },
-      { name: "Marin C.", rating: "5", text: "The size guide helped me find a close fit." },
-      { name: "Rory K.", rating: "4", text: "Great for layering. I’d size up between sizes." },
-    ],
-  },
   { key: "lookProducts", label: "Products under the reviews (empty picks them for you)", type: "product_multi", defaultValue: [] },
 ];
 

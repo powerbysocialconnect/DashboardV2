@@ -285,6 +285,7 @@ export async function getStoreConfig(
         showPlatformBadge,
         checkoutPageActive: checkoutPageOn,
         blogOnPlan,
+        reviewsAllowed,
       } as ThemeSettings,
       effectiveHomepageLayout,
       sectionOverrides,
@@ -295,7 +296,7 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean } = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean; reviewsAllowed?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
@@ -304,6 +305,7 @@ export async function getStoreConfig(
     showPlatformBadge,
     checkoutPageActive: checkoutPageOn,
     blogOnPlan,
+    reviewsAllowed,
   };
 
   return {

@@ -399,7 +399,10 @@ export function ProductReviewsPanel({
         </div>
 
         {error && (
-          <p className="text-xs text-red-600" role="alert">
+          <p
+            className="rounded-[var(--pc-radius)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-3 py-2 text-xs font-medium text-[var(--pc-text)]"
+            role="alert"
+          >
             {error}
           </p>
         )}

@@ -270,7 +270,6 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("detailsHeading", "Details heading", "Product details"),
   text("deliveryHeading", "Delivery heading", "Delivery"),
   text("addAllLabel", "Add every item button ({total})", "Add all · {total}"),
-  text("reviewsHeading", "Reviews heading", "Customer reviews"),
   text("reviewCountOne", "One review ({count})", "{count} review"),
   text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
   text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),

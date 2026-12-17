@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import {
+  isWebsiteOnlyPlanForReviews,
+  planIncludesReviews,
+} from "@/lib/reviews/plan";
 import { siteSubscription, type SiteSubscription } from "@/lib/billing/siteSubscription";
 import { createClient } from "@/lib/supabase/client";
 import type { Store, StoreBillingSettings, StoreAdminAction } from "@/types/database";
@@ -419,7 +423,17 @@ export default function BillingPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {resolveStorePlan(store).plan?.displayName ?? "No plan"}
+                    <div className="flex flex-col gap-1">
+                      <span>{resolveStorePlan(store).plan?.displayName ?? "No plan"}</span>
+                      {!isWebsiteOnlyPlanForReviews(store.current_plan_name) &&
+                        (planIncludesReviews(store.current_plan_name) ? (
+                          <span className="text-[11px] text-muted-foreground">Reviews: Included</span>
+                        ) : (store as any).reviews_addon_active ? (
+                          <span className="text-[11px] font-medium text-emerald-700">
+                            Reviews add-on (£10/mo)
+                          </span>
+                        ) : null)}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {(() => {

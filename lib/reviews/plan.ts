@@ -14,6 +14,7 @@ export const REVIEWS_PAUSED_MESSAGE =
  * Custom Site is NOT in this set — it includes reviews.
  */
 const WEBSITE_ONLY_NO_REVIEWS_PLANS = new Set<string>([
+  "basic-site",
   "entry-site",
   "growth-site",
   "maintenance-site",

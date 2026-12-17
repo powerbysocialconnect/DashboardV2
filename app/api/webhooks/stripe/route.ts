@@ -12,6 +12,7 @@ import { recheckDeliveryZone } from "@/lib/shipping/deliveryRecheck";
 import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
+import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -252,6 +253,8 @@ async function handleCheckoutCompleted(
         ...(subId ? { reviews_addon_subscription_id: subId } : {}),
       })
       .eq("id", addonStoreId);
+
+    await setStorefrontReviewsEnabled(supabase, addonStoreId, true, true);
 
     if (session.metadata.userId) {
       const { data: existingAddon } = await supabase

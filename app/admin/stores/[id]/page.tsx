@@ -57,6 +57,10 @@ import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
 import { PLANS, UNIQUE_PLANS } from "@/lib/billing/plans";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import {
+  isWebsiteOnlyPlanForReviews,
+  planIncludesReviews,
+} from "@/lib/reviews/plan";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 
@@ -923,6 +927,18 @@ export default function StoreDetailPage() {
                     {new Date(store.trial_ends_at).toLocaleDateString()}
                   </p>
                 )}
+                <div className="mt-2 pt-2 border-t text-xs text-muted-foreground flex items-center justify-between gap-2">
+                  <span>Reviews</span>
+                  {isWebsiteOnlyPlanForReviews(store.current_plan_name) ? (
+                    <span>Not offered (website)</span>
+                  ) : planIncludesReviews(store.current_plan_name) ? (
+                    <Badge variant="secondary" className="text-[11px]">Included</Badge>
+                  ) : (store as any).reviews_addon_active ? (
+                    <Badge variant="default" className="text-[11px]">Add-on (£10/mo)</Badge>
+                  ) : (
+                    <span>Not enabled</span>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>

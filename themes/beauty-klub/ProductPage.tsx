@@ -19,6 +19,12 @@ import ProductModifiers, { type ModifierValues } from "@/components/themes/share
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import {
+  ProductRatingSummary,
+  ProductReviewsPanel,
+} from "@/components/themes/shared/ProductReviewsSlot";
+import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import type { ProductReviewsResult } from "@/lib/reviews/types";
 import { SaveButton, useCardSettings } from "./ProductCard";
 import { ProductShelf } from "./sections";
 import { Icon, bkMoney, categoryName, cssVars, isOn, list, str, useBkLink, useBkSection } from "./shared";
@@ -115,7 +121,28 @@ function Gallery({ images, name, s }: { images: string[]; name: string; s: Recor
 /** P1-P5: Beauty Klub product page. */
 export default function BeautyKlubProductPage({ product }: { product: any }) {
   const router = useRouter();
-  const { store, currency, cartDrawerConfig } = useStorefront();
+  const { store, currency, cartDrawerConfig, reviewsEnabled, isPreview, productPageConfig } = useStorefront();
+  const [reviewsData, setReviewsData] = useState<ProductReviewsResult>({
+    summary: null,
+    reviews: [],
+  });
+  useEffect(() => {
+    let active = true;
+    if (!reviewsEnabled || !store?.id || !product?.id) {
+      setReviewsData({ summary: null, reviews: [] });
+      return;
+    }
+    getProductReviews({
+      storeId: store.id,
+      productId: product.id,
+      enabled: true,
+    }).then((res) => {
+      if (active) setReviewsData(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reviewsEnabled, store?.id, product?.id]);
   const getStoreLink = useStoreLink();
   const link = useBkLink();
   const { addItem } = useCart();
@@ -341,6 +368,10 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
 
           <strong className="bk-desktop-only bk-price">{money(unitPrice)}</strong>
+          <ProductRatingSummary
+            enabled={reviewsEnabled}
+            summary={reviewsData.summary}
+          />
 
           {modifierDefs.length > 0 ? (
             <div className="bk-modifiers">
@@ -403,6 +434,21 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
         </div>
       </section>
+      {reviewsEnabled ? (
+        <div className="bk-container pb-14">
+          <ProductReviewsPanel
+            enabled={reviewsEnabled}
+            summary={reviewsData.summary}
+            reviews={reviewsData.reviews}
+            panelStyle={productPageConfig?.reviewsPanelStyle}
+            storeId={store?.id}
+            storeName={store?.name}
+            productId={product?.id}
+            productName={str(product?.name)}
+            isPreview={isPreview}
+          />
+        </div>
+      ) : null}
       {isOn(pairings) ? <ProductShelf s={pairings} exclude={product.id} /> : null}
     </div>
   );

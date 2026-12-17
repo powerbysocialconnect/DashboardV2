@@ -15,6 +15,7 @@ import Link from "next/link";
 import { productPath } from "@/lib/products/handle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
+import { StorefrontCardRating } from "@/components/themes/shared/StorefrontCardRating";
 
 interface CollectionPageProps {
   params: Promise<{ subdomain: string; collection: string }>;
@@ -183,7 +184,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         ...store,
         currency: store.currency || "GBP",
       }}
-      products={[]}
+      products={products || []}
       headerPages={headerPages}
       footerPages={footerPages}
     >
@@ -321,6 +322,7 @@ function ProductItem({ product, currency, subdomain }: { product: Product; curre
             <s className="ml-2 text-gray-400">{formatCurrency(wasPrice, currency)}</s>
           ) : null}
         </p>
+        <StorefrontCardRating productId={product.id} />
       </div>
     </Link>
     </div>

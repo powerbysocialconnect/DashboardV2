@@ -17,6 +17,50 @@ export interface ReviewsAddonDeps {
     stripeKey: string,
     params: Stripe.Checkout.SessionCreateParams
   ) => Promise<{ id: string; url: string | null }>;
+  retrieveCheckoutSession?: (
+    stripeKey: string,
+    sessionId: string
+  ) => Promise<Stripe.Checkout.Session>;
+}
+
+export async function setStorefrontReviewsEnabled(
+  admin: ReturnType<typeof createAdminClient>,
+  storeId: string,
+  enabled: boolean,
+  onlyIfUnset = false
+): Promise<boolean> {
+  const { data: existing } = await admin
+    .from("store_theme_configs")
+    .select("id, theme_code, theme_settings")
+    .eq("store_id", storeId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const currentSettings =
+    existing?.theme_settings && typeof existing.theme_settings === "object"
+      ? ({ ...(existing.theme_settings as Record<string, unknown>) } as Record<string, unknown>)
+      : {};
+
+  if (onlyIfUnset && typeof currentSettings.reviewsEnabled === "boolean") {
+    return currentSettings.reviewsEnabled;
+  }
+
+  const nextSettings = { ...currentSettings, reviewsEnabled: enabled };
+  if (existing?.id) {
+    await admin
+      .from("store_theme_configs")
+      .update({ theme_settings: nextSettings, updated_at: new Date().toISOString() })
+      .eq("id", existing.id);
+  } else {
+    await admin.from("store_theme_configs").insert({
+      store_id: storeId,
+      theme_code: "core",
+      theme_settings: { themeCode: "core", version: 2, tokens: {}, sections: {}, ...nextSettings },
+      homepage_layout: [],
+    });
+  }
+  return enabled;
 }
 
 export async function handleReviewsAddonPost(
@@ -130,6 +174,91 @@ export async function handleReviewsAddonPost(
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to start Reviews add-on checkout";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+/**
+ * GET /api/dashboard/stores/[id]/reviews-addon?session_id=cs_...
+ * Confirms a completed Stripe Checkout session on return to /dashboard/reviews
+ * (ensures immediate activation even when webhooks are delayed or running locally).
+ */
+export async function handleReviewsAddonConfirmGet(
+  request: NextRequest,
+  storeId: string,
+  deps: ReviewsAddonDeps = {}
+) {
+  try {
+    const createSupabase = deps.createSupabase ?? createServerSupabaseClient;
+    const createAdmin = deps.createAdmin ?? createAdminClient;
+    const supabase = await createSupabase();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const sessionId = request.nextUrl.searchParams.get("session_id")?.trim() || "";
+    if (!sessionId || !sessionId.startsWith("cs_")) {
+      return NextResponse.json({ error: "Missing or invalid session_id" }, { status: 400 });
+    }
+
+    const admin = createAdmin();
+    const { data: store } = await admin
+      .from("stores")
+      .select("id, owner_id")
+      .eq("id", storeId)
+      .maybeSingle();
+
+    if (!store || store.owner_id !== user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) {
+      return NextResponse.json({ error: "Stripe is not configured" }, { status: 503 });
+    }
+
+    const session = deps.retrieveCheckoutSession
+      ? await deps.retrieveCheckoutSession(stripeKey, sessionId)
+      : await new Stripe(stripeKey).checkout.sessions.retrieve(sessionId);
+
+    const isMatchingStore = session.metadata?.storeId === storeId;
+    const isReviewsAddon = session.metadata?.addons === REVIEWS_ADDON_SLUG;
+    const isPaid =
+      session.payment_status === "paid" ||
+      session.payment_status === "no_payment_required" ||
+      session.status === "complete";
+
+    if (!isMatchingStore || !isReviewsAddon || !isPaid) {
+      return NextResponse.json(
+        { error: "Checkout session is not a completed Reviews add-on for this store" },
+        { status: 400 }
+      );
+    }
+
+    const subId =
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id ?? null;
+
+    await admin
+      .from("stores")
+      .update({
+        reviews_addon_active: true,
+        ...(subId ? { reviews_addon_subscription_id: subId } : {}),
+      })
+      .eq("id", storeId);
+
+    await setStorefrontReviewsEnabled(admin, storeId, true, true);
+
+    return NextResponse.json({ ok: true, addonActive: true, subscriptionId: subId });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to confirm Reviews add-on checkout";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

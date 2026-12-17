@@ -22,6 +22,7 @@ import {
   resolvePrice,
 } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
+import { cartLineId } from "@/lib/commerce/cartLine";
 import { isColourGroup, optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
@@ -92,18 +93,19 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const handleAdd = () => {
     if (soldOut) return;
     addItem({
-      productId: product.id,
-      variantId: variant?.id ?? null,
-      name: product.name,
-      price,
-      image: gallery[0] || "",
-      quantity: 1,
-      variantLabel: variant
+      id: cartLineId(product.id, variant?.id ?? null),
+      product_id: product.id,
+      variant_id: variant?.id ?? null,
+      variant_name: variant
         ? groups
             .map((g) => g.values.find((v) => v.id === picked[g.id])?.value)
             .filter(Boolean)
             .join(" / ")
-        : undefined,
+        : null,
+      name: product.name,
+      price,
+      image: gallery[0] || "",
+      quantity: 1,
     });
     openCart();
   };

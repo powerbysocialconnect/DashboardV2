@@ -1,0 +1,141 @@
+"use client";
+
+/** News sign-up, links, social icons, copyright and the large name across the bottom. */
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
+import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { listSocialLinks } from "@/lib/social/links";
+import { planHasBlog } from "@/lib/blog/plan";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+
+function News() {
+  const s = useKitSection("newsletter");
+  const { isPreview } = useStorefront();
+  const [status, setStatus] = useState("");
+  if (!s.type || s.enabled === false) return null;
+  const form = resolveNewsletterFormConfig(s, Boolean(isPreview));
+  if (!form.visible) return null;
+  const label = str(s.buttonLabel) || "Sign up";
+  const hint = str(s.placeholder);
+
+  return (
+    <div className="sb-news" data-editor-section={isPreview ? String(s.id) : undefined}>
+      <h2 className="pc-heading" {...editable(isPreview, "heading")}>
+        {str(s.heading)}
+      </h2>
+      {str(s.subheading) ? <p {...editable(isPreview, "subheading")}>{str(s.subheading)}</p> : null}
+      <form
+        method="post"
+        action={form.action}
+        target={form.action ? "_blank" : undefined}
+        onSubmit={(e) => {
+          if (isPreview) {
+            e.preventDefault();
+            setStatus("Preview only: sign-ups are not sent.");
+          } else if (form.closed) {
+            e.preventDefault();
+            setStatus(NEWSLETTER_CLOSED_TEXT);
+          }
+        }}
+      >
+        <input type="email" name={form.fieldName} required placeholder={hint} aria-label={hint || label} autoComplete="email" />
+        <button type="submit" aria-label={label}>
+          <ArrowRight aria-hidden="true" />
+        </button>
+      </form>
+      <p className="sb-news-status" role="status">
+        {status}
+      </p>
+    </div>
+  );
+}
+
+export default function Footer() {
+  const s = useKitSection("footer");
+  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const getStoreLink = useStoreLink();
+
+  const name = str(s.brandName) || str(store?.name);
+  const hidden = s.enabled === false;
+  const minimal = hidden || s.style === "minimal";
+  const copyright = str(s.copyrightText) || (name ? `© ${name}` : "");
+  // Links to the blog only show where the plan has one.
+  const blog = store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
+
+  const typed = list(s.links)
+    .filter((row) => str(row.label).trim() && (blog || !/^\/blog(\/|$)/.test(str(row.link).trim())))
+    // A link to a page that is not published would be a 404 for visitors.
+    .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))
+    .map((row) => ({ label: str(row.label), href: kitHref(row.link, getStoreLink), newTab: false }))
+    .filter((row) => row.href);
+  // With no links typed, the pages from the owner's footer menu show.
+  const links = list(s.links).length
+    ? typed
+    : footerPages.map((page) => {
+        const link = resolveNavPageLink(page, getStoreLink);
+        return { label: page.title, href: link.href, newTab: link.openInNewTab };
+      });
+  const social = listSocialLinks(store?.social_links);
+  // The privacy link sits apart, beside the social icons, on wide screens.
+  const isLegal = (href: string) => /\/privacy/i.test(href);
+  const legal = links.filter((row) => isLegal(row.href));
+
+  // A hidden footer still carries the platform line where the plan requires it.
+  if (hidden && showPlatformBadge === false) return null;
+
+  return (
+    <footer className="sb-footer">
+      {!minimal ? (
+        <div className="sb-footer-top">
+          <News />
+          <ul className="sb-footer-links">
+            {links.map((row, i) => (
+              <li key={`${row.label}-${i}`} data-legal={isLegal(row.href) || undefined}>
+                <Link href={row.href} {...(row.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                  {row.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="sb-footer-side">
+        {!minimal && legal.length > 0 ? (
+          <div className="sb-footer-legal">
+            {legal.map((row) => (
+              <Link key={row.href} href={row.href} {...(row.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                {row.label}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        {!minimal && social.length > 0 ? (
+          <ul className="sb-social">
+            {social.map(({ platform, label, href }) => (
+              <li key={platform}>
+                <a {...socialLinkProps(platform, label, href)}>
+                  <SocialIcon platform={platform} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {!hidden ? <p {...editable(isPreview, "copyrightText")}>{copyright}</p> : null}
+        {showPlatformBadge !== false ? <p className="sb-badge">Built with PixeoCommerce</p> : null}
+      </div>
+      {!minimal && s.showWordmark !== false && name ? (
+        // Stretched to the full width, whatever the store is called.
+        <svg className="sb-wordmark" viewBox="0 0 1000 132" aria-hidden="true">
+          <text x="0" y="122" textLength="1000" lengthAdjust="spacingAndGlyphs">
+            {name.toUpperCase()}
+          </text>
+        </svg>
+      ) : null}
+    </footer>
+  );
+}

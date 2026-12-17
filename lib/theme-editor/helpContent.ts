@@ -92,6 +92,8 @@ export type ThemeEditorHelpKey =
   | "section.journal_page"
   | "section.story_page"
   | "section.contact_words"
+  | "section.catalog_grid"
+  | "section.search_overlay"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -148,6 +150,14 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.cart_words": {
     title: "Shopping bag words",
     text: "The words shoppers read in the side bag and at the checkout button.",
+  },
+  "section.catalog_grid": {
+    title: "Catalogue",
+    text: "The product grid on your home and collection pages: columns, filters and the words around them.",
+  },
+  "section.search_overlay": {
+    title: "Search window",
+    text: "The words in the search window and the popular searches shoppers can tap.",
   },
   "section.product_cards": {
     title: "Product cards",

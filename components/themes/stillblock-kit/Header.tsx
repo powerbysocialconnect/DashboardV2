@@ -1,0 +1,94 @@
+"use client";
+
+/** Logo left, menu in the middle, search, wishlist, account and cart on the right. */
+import React, { useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Menu, Search, User } from "lucide-react";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
+import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { CartButton } from "@/components/themes/streetwear-kit/CartIcon";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+
+export default function Header() {
+  const h = useKitSection("header");
+  const { store, headerPages = [], isPreview, isSiteMode } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const { openSearch } = useUI();
+  const pathname = usePathname() ?? "";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sampleLogo = useKitDefault("header", "logoText");
+
+  const typed = str(h.logoText).trim();
+  const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed;
+  const account = kitHref(h.accountLink, getStoreLink);
+  const accountLabel = str(h.accountLabel) || "Account";
+  const searchLabel = str(h.searchLabel) || "Search";
+  const menuLabel = str(h.menuLabel) || "Menu";
+  const onProduct = /\/product\//.test(pathname);
+
+  if (h.enabled === false) return null;
+
+  const logo = store?.logo_url ? (
+    <img src={store.logo_url} alt={name} />
+  ) : (
+    <>
+      <span {...editable(isPreview, "logoText")}>{name}</span>
+      {h.showLogoMark !== false ? <i aria-hidden="true" /> : null}
+    </>
+  );
+
+  return (
+    <header className="sb-header" data-sticky={h.sticky !== false || undefined} data-product={onProduct || undefined}>
+      <div className="sb-bar">
+        {headerPages.length > 0 ? (
+          <button
+            ref={menuButton}
+            type="button"
+            className="sb-icon sb-burger"
+            aria-expanded={menuOpen}
+            aria-label={menuLabel}
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu aria-hidden="true" />
+          </button>
+        ) : null}
+        <Link href={getStoreLink("/")} className="sb-logo pc-heading">
+          {logo}
+        </Link>
+        <div className="sb-nav">
+          <DesktopMenu pages={headerPages} panels={[]} itemIcon={<ArrowUpRight aria-hidden="true" />} />
+        </div>
+        <div className="sb-actions">
+          {!isSiteMode ? (
+            <button type="button" className="sb-icon" onClick={openSearch} aria-label={searchLabel}>
+              <Search aria-hidden="true" />
+            </button>
+          ) : null}
+          {h.showWishlist !== false ? <WishlistLink display="icon" className="sb-wishlist-link" /> : null}
+          {account ? (
+            <Link href={account} className="sb-icon sb-account" aria-label={accountLabel}>
+              <User aria-hidden="true" />
+            </Link>
+          ) : null}
+          {!isSiteMode ? <CartButton variant="stillblock" label={str(h.bagLabel) || "Cart"} /> : null}
+        </div>
+      </div>
+      {menuOpen ? (
+        <PhoneMenu
+          pages={headerPages}
+          title={menuLabel}
+          closeLabel={str(h.closeLabel) || "Close"}
+          itemIcon={<ArrowUpRight aria-hidden="true" />}
+          onClose={() => {
+            setMenuOpen(false);
+            menuButton.current?.focus();
+          }}
+        />
+      ) : null}
+    </header>
+  );
+}

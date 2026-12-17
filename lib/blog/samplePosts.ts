@@ -40,6 +40,7 @@ export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   pegandgable: ["pegandgable/peg-rail-project.webp", "pegandgable/brass-hook-guide.webp", "pegandgable/pine-finish-guide.webp"],
   lucintric: ["lucintric/editorial.webp", "lucintric/menu-studio.webp", "lucintric/contact-studio.webp"],
   repvale: ["repvale/post-fit.webp", "repvale/post-layers.webp", "repvale/post-care.webp"],
+  stillblock: ["stillblock/product/circuit-detail.png", "stillblock/catalog/field-utility-jacket.png", "stillblock/catalog/dune-pullover.png"],
   portfolio: NEUTRAL,
   velune: ["velune/hero.webp", "velune/card-3.webp", "velune/card-2.webp"],
   motion: ["motion/hero.webp", "motion/card-2.webp", "motion/card-1.webp"],

@@ -200,7 +200,10 @@ const footer: ThemeSectionDefinition = {
         footerLink("About", "/about"),
         footerLink("Privacy Policy", "/privacy-policy"),
       ],
-      hint: "A link to a page you have not published stays hidden.",
+      // Sample rows: a live website drops untouched ones and shows the footer menu pages instead.
+      isDemo: true,
+      isSample: true,
+      hint: "These are sample links. Until you change them, your live website shows your footer menu pages. A link to a page you have not published stays hidden.",
     },
     flag("showWordmark", "Large name across the bottom", true),
   ],

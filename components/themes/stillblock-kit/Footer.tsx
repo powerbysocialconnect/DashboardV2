@@ -55,6 +55,25 @@ function News() {
   );
 }
 
+/**
+ * The large name across the bottom. A name of 6 letters or more fills the width; a longer one
+ * scales down evenly instead of being squeezed. A short name keeps its own shape, from the left.
+ */
+function Wordmark({ name }: { name: string }) {
+  const text = name.toUpperCase();
+  const chars = Array.from(text.trim()).length;
+  const fill = chars >= 6;
+  // About 0.7 of the font size per letter in the heading font.
+  const width = fill ? Math.max(1000, Math.round(chars * 92)) : 1000;
+  return (
+    <svg className="sb-wordmark" viewBox={`0 0 ${width} 132`} aria-hidden="true">
+      <text x="0" y="122" {...(fill ? { textLength: width, lengthAdjust: "spacingAndGlyphs" } : {})}>
+        {text}
+      </text>
+    </svg>
+  );
+}
+
 export default function Footer() {
   const s = useKitSection("footer");
   const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
@@ -129,12 +148,7 @@ export default function Footer() {
         {showPlatformBadge !== false ? <p className="sb-badge">Built with PixeoCommerce</p> : null}
       </div>
       {!minimal && s.showWordmark !== false && name ? (
-        // Stretched to the full width, whatever the store is called.
-        <svg className="sb-wordmark" viewBox="0 0 1000 132" aria-hidden="true">
-          <text x="0" y="122" textLength="1000" lengthAdjust="spacingAndGlyphs">
-            {name.toUpperCase()}
-          </text>
-        </svg>
+        <Wordmark name={name} />
       ) : null}
     </footer>
   );

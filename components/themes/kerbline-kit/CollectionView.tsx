@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -27,14 +28,29 @@ function productSizes(product: any): string[] {
 export default function CollectionView({ title, products }: PageViewData["collection"]) {
   const { isPreview, categories } = useStorefront();
   const getStoreLink = useStoreLink();
+  const searchParams = useSearchParams();
   const s = useKitSection("collection_page");
 
+  const catParam = (searchParams?.get("cat") ?? "").trim().toLowerCase();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [category, setCategory] = useState("");
   const [size, setSize] = useState("");
   const [priceBand, setPriceBand] = useState("");
   const [sort, setSort] = useState("featured");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    if (!catParam) return;
+    const match = categories.find(
+      (c: any) =>
+        String(c.name ?? "").trim().toLowerCase() === catParam ||
+        String(c.slug ?? "").trim().toLowerCase() === catParam
+    );
+    if (match) {
+      setCategory(String(match.id));
+      setPage(1);
+    }
+  }, [catParam, categories]);
 
   useEffect(() => {
     if (!drawerOpen) return;

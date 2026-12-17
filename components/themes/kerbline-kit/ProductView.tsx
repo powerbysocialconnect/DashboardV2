@@ -24,6 +24,7 @@ import {
 import { formatPrice } from "@/lib/currency";
 import { cartLineId } from "@/lib/commerce/cartLine";
 import { isColourGroup, optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
+import { swatchColour } from "@/components/themes/repvale-kit/swatches";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import ProductCard from "./ProductCard";
@@ -125,6 +126,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const hasSizeGuide = Boolean(content.sizeGuide ?? extras?.sizeGuide ?? guideRows.length > 0);
 
   const descriptionText = String(product.description || content.detailsIntro || "");
+  const detailsBody = content.detailsIntro || descriptionText;
   const shortDesc = descriptionText.length > 180 && !descOpen ? `${descriptionText.slice(0, 180)}…` : descriptionText;
 
   return (
@@ -217,13 +219,14 @@ export default function ProductView({ product, store, storeCustomContent }: Page
                     const active = picked[group.id] === val.id;
                     if (isCol) {
                       const low = val.value.trim().toLowerCase();
-                      const bg = low.includes("lime")
-                        ? "var(--kl-lime)"
-                        : low.includes("chalk") || low.includes("white")
-                          ? "var(--kl-surface)"
-                          : low.includes("charcoal") || low.includes("grey") || low.includes("gray")
-                            ? "var(--kl-muted)"
-                            : undefined;
+                      const mapped = swatchColour(val.value, undefined, product?.swatches);
+                      const bg =
+                        mapped ||
+                        (low.includes("lime")
+                          ? "var(--kl-lime)"
+                          : low.includes("washed black")
+                            ? "var(--kl-ink)"
+                            : "var(--kl-muted)");
                       return (
                         <button
                           key={val.id}
@@ -231,10 +234,11 @@ export default function ProductView({ product, store, storeCustomContent }: Page
                           className={`kl-swatch${active ? " is-active" : ""}`}
                           aria-pressed={active}
                           aria-label={val.value}
+                          title={val.value}
                           data-oos={oos ? "true" : undefined}
                           onClick={() => setPicked(nextPicked)}
                         >
-                          <span className="kl-swatch-inner" style={bg ? { background: bg } : undefined} />
+                          <span className="kl-swatch-inner" style={{ background: bg }} />
                         </button>
                       );
                     }
@@ -270,17 +274,15 @@ export default function ProductView({ product, store, storeCustomContent }: Page
             <WishlistButton productId={product.id} variant="inline" />
           </div>
 
-          <div className="kl-acc-item">
-            <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "details"} onClick={() => setOpenAcc((v) => (v === "details" ? null : "details"))}>
-              <span {...editable(Boolean(ctx.isPreview), "detailsHeading")}>{str(w.detailsHeading, "Details & materials")}</span>
-              <span className="kl-acc-plus" aria-hidden="true" />
-            </button>
-            {openAcc === "details" ? (
-              <div className="kl-acc-body">
-                {content.detailsIntro || descriptionText || "Technical streetwear construction."}
-              </div>
-            ) : null}
-          </div>
+          {detailsBody ? (
+            <div className="kl-acc-item">
+              <button type="button" className="kl-acc-btn" aria-expanded={openAcc === "details"} onClick={() => setOpenAcc((v) => (v === "details" ? null : "details"))}>
+                <span {...editable(Boolean(ctx.isPreview), "detailsHeading")}>{str(w.detailsHeading, "Details & materials")}</span>
+                <span className="kl-acc-plus" aria-hidden="true" />
+              </button>
+              {openAcc === "details" ? <div className="kl-acc-body">{detailsBody}</div> : null}
+            </div>
+          ) : null}
 
           {deliveryLines.length > 0 ? (
             <div className="kl-acc-item">

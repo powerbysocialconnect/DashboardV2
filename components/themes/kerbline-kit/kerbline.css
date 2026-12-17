@@ -1301,7 +1301,7 @@
   .kl-footer-links a {
     min-height: 0;
   }
-  .kl-footer-pp {
+  .kl-footer-links a.kl-footer-pp {
     display: none;
   }
   .kl-footer-pp-desk {

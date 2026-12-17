@@ -8,7 +8,7 @@
  *
  * This file must stay plain data (no React): the registry generator evaluates it.
  */
-import type { ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "./types";
+import type { ThemeDefinition, ThemePalette, ThemeFieldDefinition, ThemeSectionDefinition } from "./types";
 import {
   createAnnouncementBarSection,
   createFooterSection,
@@ -16,6 +16,7 @@ import {
   createNewsletterSection,
   withFieldDefaults,
 } from "@/lib/themes/sectionBuilders";
+import { searchOverlaySection } from "@/lib/themes/searchOverlaySection";
 
 export interface ShopKitPanel {
   image: string;
@@ -59,6 +60,14 @@ export interface ShopKitOptions {
   draft?: boolean;
   tokens: ShopKitTokens;
   content: ShopKitContent;
+  /** One line shown in theme lists. */
+  description?: string;
+  /** The Dark palette. Given: the owner gets a Light / Dark setting. */
+  darkTokens?: ThemePalette;
+  /** Say "cart" instead of "bag" in the default words. */
+  cartWord?: "bag" | "cart";
+  /** Given: adds the settings of the instant search overlay; these are its sample search chips. */
+  popularSearches?: string[];
 }
 
 const text = (key: string, label: string, defaultValue: string): ThemeFieldDefinition => ({ key, label, type: "text", defaultValue });
@@ -94,6 +103,7 @@ function section(
 
 export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
   const { content, tokens } = options;
+  const isCart = options.cartWord === "cart";
 
   const headerBase = createHeaderSection({
     defaultLogoText: content.logoText,
@@ -104,7 +114,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       text("menuLabel", "Menu button word (phones)", "Menu"),
       text("closeLabel", "Close menu word", "Close"),
       text("searchLabel", "Search word", "Search"),
-      text("bagLabel", "Bag word", "Bag"),
+      text("bagLabel", "Bag word", isCart ? "Cart" : "Bag"),
       demo(list(
         "menuPanels",
         "Dropdown pictures",
@@ -223,7 +233,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
     [
       text("homeLabel", "Home link word", "Home"),
       text("shopLabel", "Shop link word", "Shop"),
-      text("addToCartLabel", "Add to bag button", "Add to bag"),
+      text("addToCartLabel", "Add to bag button", isCart ? "Add to cart" : "Add to bag"),
       text("sizeGuideLabel", "Size guide link", "Size guide"),
       text("closeLabel", "Close word", "Close"),
       text("soldOutLabel", "Sold out word", "Sold out"),
@@ -297,9 +307,9 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
     "Cart drawer words",
     "Words in the bag that slides in from the side",
     [
-      text("title", "Title", "Your bag"),
-      text("emptyTitle", "Empty bag heading", "Your bag is empty"),
-      text("emptyText", "Empty bag text", "Add something you like and it shows here."),
+      text("title", "Title", isCart ? "Your cart" : "Your bag"),
+      text("emptyTitle", "Empty bag heading", isCart ? "Your cart is empty" : "Your bag is empty"),
+      text("emptyText", "Empty bag text", isCart ? "Browse the catalogue to get started." : "Add something you like and it shows here."),
       text("continueLabel", "Keep shopping button", "Continue shopping"),
       text("subtotalLabel", "Subtotal word", "Subtotal"),
       text("totalLabel", "Total word", "Total"),
@@ -333,10 +343,25 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
     code: options.code,
     name: options.name,
     version: options.version ?? 1,
+    ...(options.description ? { description: options.description } : {}),
+    ...(options.darkTokens ? { colorModes: { dark: options.darkTokens } } : {}),
     ...(options.draft ? { draft: true } : {}),
     supportsReviews: true,
     typography: "editorial",
     editableTokens: [
+      ...(options.darkTokens
+        ? [{
+            key: "colorMode",
+            label: "Colour mode",
+            type: "select" as const,
+            defaultValue: "light",
+            helpText: "Dark uses the theme's own dark page colours. Your page and text colours apply in Light.",
+            options: [
+              { label: "Light", value: "light" },
+              { label: "Dark", value: "dark" },
+            ],
+          }]
+        : []),
       color("background", "Page background"),
       color("surface", "Panels and cards"),
       color("text", "Text"),
@@ -371,6 +396,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
       sizeGuide,
       specs,
       cart,
+      ...(options.popularSearches ? [searchOverlaySection(options.popularSearches)] : []),
       footer,
     ],
   };

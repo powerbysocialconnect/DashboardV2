@@ -20,7 +20,7 @@ import { ProductNotes, renderKitSection } from "./sections";
 import { csv, list, str, type KitSection } from "./shared";
 
 /** Sections that are drawn by the header, footer, drawer or product page, not in the page body. */
-const NOT_IN_BODY = new Set(["announcement_bar", "header", "footer", "product_page", "size_guide", "product_specs", "cart_words"]);
+const NOT_IN_BODY = new Set(["announcement_bar", "header", "footer", "product_page", "size_guide", "product_specs", "cart_words", "search_overlay"]);
 
 function defaultSections(theme: ThemeDefinition): KitSection[] {
   return theme.editableSections.map((section) => ({

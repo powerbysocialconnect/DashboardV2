@@ -278,7 +278,7 @@ export function PhoneMenu({
   );
 }
 
-export default function ShopKitHeader() {
+export default function ShopKitHeader({ cartIcon }: { cartIcon?: React.ReactNode } = {}) {
   const h = useKitSection("header");
   const { store, headerPages = [], isPreview, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
@@ -326,7 +326,7 @@ export default function ShopKitHeader() {
                 {words ? <span>{searchLabel}</span> : <Search aria-hidden="true" />}
               </button>
               <button type="button" className="kit-icon-button kit-bag" onClick={openCart} aria-label={`${bagLabel} (${count})`}>
-                {words ? <span>{bagLabel}</span> : <ShoppingBag aria-hidden="true" />}
+                {words ? <span>{bagLabel}</span> : cartIcon ?? <ShoppingBag aria-hidden="true" />}
                 {count > 0 ? <span className="kit-count">{count}</span> : null}
               </button>
             </>

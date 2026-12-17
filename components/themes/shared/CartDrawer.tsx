@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
 import DeliveryPicker from "./DeliveryPicker";
 import { vatNote } from "@/lib/stores/brandSettings";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
+import { useDialogKeys } from "./useDialogKeys";
 
 export interface CartDrawerProps {
   currency?: string;
@@ -36,6 +37,12 @@ export interface CartDrawerLook {
   /** While a delivery choice is still to be made: shown instead of the total, and on the button. */
   chooseDeliveryText?: React.ReactNode;
   chooseDeliveryButton?: string;
+  /** Replaces the whole empty-bag block. */
+  empty?: (close: () => void) => React.ReactNode;
+  /** A "Delivery" money row between the subtotal and the total. */
+  deliveryRow?: boolean;
+  /** A real dialog: Esc closes, focus moves in and stays in, then returns; unreachable when closed. */
+  modal?: boolean;
   /** Delivery choices sit with the bag lines, above the discount code, not in the foot. */
   deliveryBeforeDiscount?: boolean;
 }
@@ -103,6 +110,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     };
   }, [isCartOpen]);
 
+  const panelRef = useRef<HTMLElement>(null);
+  const modal = Boolean(look?.modal);
+  useDialogKeys(modal && isCartOpen, panelRef, closeCart);
+
   const upsellProducts = useMemo(() => {
     if (!cartConfig.upsellEnabled || !Array.isArray(products) || products.length === 0) {
       return [];
@@ -166,6 +177,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
       />
 
       <aside
+        ref={panelRef}
+        {...(modal
+          ? { role: "dialog", "aria-modal": true, "aria-label": drawerTitle, tabIndex: -1, inert: !isCartOpen }
+          : {})}
         data-pc-bag="panel"
         className={cn(
           "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] shadow-2xl transition-transform duration-500 ease-out",
@@ -424,6 +439,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   )}
                 </div>
               </div>
+            ) : look?.empty ? (
+              look.empty(closeCart)
             ) : (
               <div data-pc-bag="empty" className="h-full flex flex-col items-center justify-center py-20 text-center">
                 <div className="w-16 h-16 bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-full flex items-center justify-center mb-6">
@@ -474,6 +491,14 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     </span>
                     <span className="font-bold text-[var(--pc-text)] tabular-nums">
                       -{formatPrice(subtotal - total, currency)}
+                    </span>
+                  </div>
+                )}
+                {look?.deliveryRow && !ctx?.isPreview && checkout.selected && !shippingQuote.nothingToShip && (
+                  <div data-pc-bag="delivery-cost" className="flex justify-between items-center text-xs">
+                    <span>Delivery</span>
+                    <span className="tabular-nums">
+                      {checkout.selected.amount > 0 ? formatPrice(checkout.selected.amount, currency) : "Free"}
                     </span>
                   </div>
                 )}

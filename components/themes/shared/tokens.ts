@@ -35,6 +35,8 @@ export interface ResolvedTokens {
   labelFont?: string;
   radius: number;
   buttonStyle: "solid" | "outline" | "pill";
+  /** Set only for themes with a Dark palette: which one the owner picked. */
+  colorMode?: "light" | "dark";
   /** Site-wide button colours the owner set. Missing or empty = the theme's own look. */
   buttons?: Partial<Record<ButtonTokenKey, string>>;
   /** Strip band behind the service strip. Unset means the section's own default. */
@@ -145,7 +147,30 @@ export function resolveTokens(
 ): ResolvedTokens {
   const defaults = getThemeTokenDefaults(themeDef);
   const raw = (settings ?? {}) as Record<string, unknown>;
+  const resolved = resolveLightTokens(raw, defaults, themeDef);
+  const dark = themeDef?.colorModes?.dark;
+  if (!dark) return resolved;
+  const fallbackMode = themeDef?.editableTokens?.find((t) => t.key === "colorMode")?.defaultValue;
+  const mode = (raw.colorMode ?? fallbackMode) === "dark" ? "dark" : "light";
+  if (mode === "light") return { ...resolved, colorMode: mode };
+  // Page colours always come from the Dark palette, so a light background saved by the owner
+  // can never sit under Dark text. An accent the owner really changed is kept in both modes.
+  const ownAccent =
+    resolved.accent.toLowerCase() !== defaults.accent.toLowerCase() ||
+    resolved.accentText.toLowerCase() !== defaults.accentText.toLowerCase();
+  return {
+    ...resolved,
+    colorMode: mode,
+    background: dark.background,
+    surface: dark.surface,
+    text: dark.text,
+    muted: dark.muted,
+    border: dark.border,
+    ...(ownAccent ? {} : { accent: dark.accent, accentText: dark.accentText }),
+  };
+}
 
+function resolveLightTokens(raw: Record<string, unknown>, defaults: ResolvedTokens, themeDef?: ThemeDefinition): ResolvedTokens {
   return {
     background: sanitizeColor(raw.background ?? raw.backgroundColor, defaults.background),
     surface: sanitizeColor(raw.surface, defaults.surface),
@@ -209,6 +234,8 @@ export function tokenStyle(tokens: ResolvedTokens): React.CSSProperties {
     "--pc-font-body": cssFontFamily(tokens.bodyFont),
     ...(tokens.labelFont ? { "--pc-font-label": cssFontFamily(tokens.labelFont) } : {}),
     "--pc-radius": `${tokens.radius}px`,
+    // Lets native controls and CSS light-dark() follow the owner's choice.
+    ...(tokens.colorMode ? { colorScheme: tokens.colorMode } : {}),
     ...siteButtonVars(tokens.buttons ?? {}),
   } as React.CSSProperties;
 }
@@ -242,6 +269,7 @@ export function mapTokensToLegacyThemeSettings(
     ...(tokens.accentText !== undefined ? { accentText: tokens.accentText } : {}),
     ...(tokens.border !== undefined ? { border: tokens.border } : {}),
     ...(tokens.radius !== undefined ? { radius: tokens.radius } : {}),
+    ...(tokens.colorMode !== undefined ? { colorMode: tokens.colorMode } : {}),
     ...(tokens.buttonStyle !== undefined ? { buttonStyle: tokens.buttonStyle } : {}),
     // Site-wide button colours travel with the other theme settings.
     ...Object.fromEntries(BUTTON_TOKEN_KEYS.filter((k) => tokens[k] !== undefined).map((k) => [k, tokens[k]])),

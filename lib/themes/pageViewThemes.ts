@@ -8,6 +8,7 @@ const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
   repvale: ["collection", "product", "journal", "post", "story", "contact"],
   pegandgable: ["collection", "product", "journal", "post", "story", "contact"],
   lucintric: ["collection", "product", "journal", "post", "story", "contact"],
+  kerbline: ["collection", "product", "journal", "post"],
 };
 
 export const themeDrawsPage = (themeCode: string | null | undefined, view: keyof PageViewData): boolean =>

@@ -635,6 +635,18 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  "out of stock",
+  "details & materials",
+  "size, chest (cm), length (cm), sleeve (cm)",
+  "your cart is empty",
+  "nothing added yet.",
+  "promo code",
+  "popular searches",
+  "try a product name or a broader search.",
+  "catalog",
+  "apply filters",
+  "clear all",
+  "no pieces match these filters.",
   "view all posts",
   // REPVALE product page labels; its sample review stars are drawn in previews only
   "explore the studio collection.",

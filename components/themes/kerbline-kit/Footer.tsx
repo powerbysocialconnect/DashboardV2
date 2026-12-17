@@ -1,0 +1,144 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { planHasBlog } from "@/lib/blog/plan";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import { listSocialLinks } from "@/lib/social/links";
+import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
+import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+
+export default function KerblineFooter() {
+  const s = useKitSection("footer");
+  const news = useKitSection("newsletter");
+  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const [closedStatus, setClosedStatus] = useState("");
+
+  const name = str(s.brandName) || str(store?.name) || "KERBLINE";
+  const hidden = s.enabled === false;
+  const blog = store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
+  const typed = list(s.quickLinks)
+    .filter((row) => str(row.label).trim() && (blog || !/^\/blog(\/|$)/.test(str(row.link).trim())))
+    .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))
+    .map((row) => ({ label: str(row.label), href: kitHref(row.link, getStoreLink), newTab: false }))
+    .filter((row) => row.href);
+
+  const links = typed.length
+    ? typed
+    : footerPages.map((page) => {
+        const link = resolveNavPageLink(page, getStoreLink);
+        return { label: page.title, href: link.href, newTab: Boolean(link.openInNewTab) };
+      });
+
+  const social = listSocialLinks(store?.social_links);
+  const copyright = str(s.copyrightText) || `© ${name}`;
+  const form = resolveNewsletterFormConfig(news, Boolean(isPreview));
+
+  const handleNewsletter = (event: React.FormEvent<HTMLFormElement>) => {
+    if (isPreview) {
+      event.preventDefault();
+      setClosedStatus(str(news.successMessage) || "Subscribed to drop notes.");
+      return;
+    }
+    if (form.closed) {
+      event.preventDefault();
+      setClosedStatus(NEWSLETTER_CLOSED_TEXT);
+    }
+  };
+
+  if (hidden && showPlatformBadge === false) return null;
+
+  return (
+    <footer className="kl-footer">
+      {!hidden ? (
+        <div className="kl-wrap">
+          <div className="kl-footer-top">
+            {news.enabled !== false && form.visible ? (
+              <div data-editor-section={isPreview ? "newsletter" : undefined}>
+                {str(news.heading) ? (
+                  <h2 className="kl-display kl-footer-title" {...editable(isPreview, "heading")}>
+                    {str(news.heading)}
+                  </h2>
+                ) : null}
+                {str(news.text) ? (
+                  <p className="kl-footer-sub" {...editable(isPreview, "text")}>
+                    {str(news.text)}
+                  </p>
+                ) : null}
+                <form
+                  className="kl-news-form"
+                  method="post"
+                  action={form.action}
+                  target={form.action ? "_blank" : undefined}
+                  rel={form.action ? "noopener" : undefined}
+                  onSubmit={handleNewsletter}
+                >
+                  <input
+                    type="email"
+                    name={form.fieldName}
+                    required
+                    placeholder={str(news.emailPlaceholder) || "Email address"}
+                    aria-label={str(news.emailPlaceholder) || "Email address"}
+                  />
+                  <button type="submit" aria-label={str(news.submitLabel) || "Subscribe"}>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </form>
+                {closedStatus ? <p className="kl-news-msg">{closedStatus}</p> : null}
+              </div>
+            ) : (
+              <div />
+            )}
+
+            <nav className="kl-footer-links" aria-label="Footer">
+              {links.map((link, i) => (
+                <Link key={`${link.label}-${i}`} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="kl-footer-right">
+              {social.length > 0 ? (
+                <ul className="kl-social">
+                  {social.map((l) => (
+                    <li key={l.platform}>
+                      <a {...socialLinkProps(l.platform, l.label, l.href)}>
+                        <SocialIcon platform={l.platform} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="kl-footer-copy" {...editable(isPreview, "copyrightText")}>
+                {copyright}
+              </p>
+              {showPlatformBadge !== false ? (
+                <a className="kl-footer-copy" href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
+                  Built with PixeoCommerce
+                </a>
+              ) : null}
+            </div>
+          </div>
+
+          <p className="kl-footer-wordmark" {...editable(isPreview, "brandName")}>
+            {name}
+          </p>
+        </div>
+      ) : (
+        <div className="kl-wrap">
+          {showPlatformBadge !== false ? (
+            <a className="kl-footer-copy" href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
+              Built with PixeoCommerce
+            </a>
+          ) : null}
+        </div>
+      )}
+    </footer>
+  );
+}

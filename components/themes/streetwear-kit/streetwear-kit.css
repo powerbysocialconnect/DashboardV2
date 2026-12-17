@@ -141,7 +141,8 @@
 .sw-bag [data-pc-bag="qty"] { border-color: var(--pc-border); }
 .sw-bag [data-pc-bag="qty"] span { font-size: 14px; font-weight: 400; min-width: 40px; }
 .sw-bag [data-pc-bag="remove"] { font-size: 13px; }
-.sw-bag [data-pc-bag="delivery"] { border-top: 0; }
+.sw-bag [data-pc-bag="delivery"],
+.sw-bag [data-pc-bag="order-note"] { border-top: 0; }
 .sw-bag [data-testid="delivery-options"] legend { font-family: var(--pc-font-heading); font-size: 15px; letter-spacing: 0; color: var(--pc-text); }
 .sw-bag [data-testid="delivery-options"] label span { font-size: 15px; font-weight: 400; }
 .sw-bag [data-testid="delivery-options"] input { accent-color: var(--pc-text); }
@@ -182,9 +183,26 @@
   color: var(--pc-text);
 }
 .sw-bag [data-pc-bag="continue"] svg { display: none; }
-.sw-empty { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 8px; padding-top: 120px; border-top: 1px solid var(--pc-border); }
+.sw-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 128px; }
 .sw-empty > svg { width: 38px; height: 38px; }
 .sw-empty h3 { margin-top: 22px; font-size: 20px; }
 .sw-empty p { margin-top: 14px; font-size: 14px; color: var(--pc-muted); }
 .sw-empty .sw-primary { margin-top: 28px; text-align: left; }
 .sw-empty .sw-quiet { margin-top: 8px; }
+
+/* Titles are capitals in both designs; these outrank the editorial "no capitals" rule. */
+.sw-search .sw-search-head h2,
+.sw-search .sw-search-box h3.sw-label,
+.sw-bag [data-pc-bag="panel"] [data-pc-bag="title"],
+.sw-bag [data-pc-bag="panel"] [data-testid="delivery-options"] legend { text-transform: uppercase !important; }
+
+/* One inset rule under the drawer head. */
+.sw-bag [data-pc-bag="head"] { position: relative; border-bottom-color: transparent; }
+.sw-bag [data-pc-bag="head"]::after { content: ""; position: absolute; inset: auto 16px 0; border-bottom: 1px solid var(--pc-border); }
+@media (min-width: 768px) {
+  .sw-bag [data-pc-bag="panel"] [data-pc-bag="head"],
+  .sw-bag [data-pc-bag="panel"] > div > div.overflow-y-auto,
+  .sw-bag [data-pc-bag="panel"] [data-pc-bag="foot"] { padding-inline: 25px; }
+  .sw-bag [data-pc-bag="head"]::after { inset-inline: 25px; }
+}
+.sw-bag [data-pc-bag="panel"]:has(.sw-empty) [data-pc-bag="count"] { visibility: hidden; }

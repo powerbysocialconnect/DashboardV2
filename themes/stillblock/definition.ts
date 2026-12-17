@@ -195,7 +195,6 @@ const footer: ThemeSectionDefinition = {
       maxItems: 8,
       itemFields: [text("label", "Words", ""), link("link", "Link", "")],
       defaultValue: [
-        footerLink("Home", "/"),
         footerLink("Catalog", "/collections/all"),
         footerLink("About", "/about"),
         footerLink("Privacy Policy", "/privacy-policy"),

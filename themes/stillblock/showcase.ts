@@ -94,7 +94,6 @@ export const showcase: ThemeShowcase = {
   }),
   socialLinks: { instagram: "https://www.instagram.com/" },
   headerPages: [
-    { title: "Home", slug: "", href: "/" },
     {
       title: "Catalog",
       slug: "",

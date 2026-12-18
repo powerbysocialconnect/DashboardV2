@@ -192,7 +192,8 @@ export default function FeaturedProductsEditorial({
   if (!ctx.isPreview && isSecondShelf && sourceType === "latest" && totalPool === 0) return null;
 
   return (
-    <section className="max-w-[1440px] mx-auto px-4 md:px-10 py-12 md:py-16">
+    <section className="w-full py-12 md:py-16">
+      <div className="max-w-[1440px] mx-auto px-4 md:px-10">
       {(heading || hasMore) && (
         <div className="relative flex flex-col items-center text-center mb-8">
           {heading && (
@@ -269,6 +270,7 @@ export default function FeaturedProductsEditorial({
           </Link>
         </div>
       )}
+      </div>
     </section>
   );
 }

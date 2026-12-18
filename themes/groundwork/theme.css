@@ -672,3 +672,31 @@
 /* More than five links: a wrapping row under the portrait, so every one shows and the face stays clear. */
 [data-pc-theme="groundwork"] .pf .hero-photo .socials.socials-row{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;max-height:none;gap:6px;margin-top:10px}
 [data-pc-theme="groundwork"] .pf .socials-row .social-btn{border:1px solid var(--pc-border)}
+
+/* Per-section background and text colours: full-bleed across .page with inner padding preserved,
+   and accent/muted/border variables recomputed from --section-fg so contrast stays readable. */
+[data-pc-theme="groundwork"] .pf .page :is(.site-header, .site-footer, .pf-main section:not(.band):not(.cta-box)):is([data-pc-section-bg="1"], [data-pc-section-colours][data-pc-section-bg="1"] > :first-child){
+  margin-inline:calc(-1 * var(--pad));
+  padding-inline:var(--pad);
+  max-width:none;
+}
+[data-pc-theme="groundwork"] .pf .page :is(.split, .work-home, .svc-home, .reviews, .posts-home):is([data-pc-section-bg="1"], [data-pc-section-colours][data-pc-section-bg="1"] > :first-child){
+  padding-bottom:48px;
+}
+[data-pc-theme="groundwork"] .pf [data-pc-section-colours][data-pc-section-fg="1"] > :first-child,
+[data-pc-theme="groundwork"] .pf [data-pc-section-fg="1"]:not([data-pc-section-colours]){
+  --tone2:color-mix(in srgb, var(--section-fg) 76%, transparent);
+  --tone2-dark:color-mix(in srgb, var(--section-fg) 76%, transparent);
+  --label:color-mix(in srgb, var(--section-fg) 84%, transparent);
+  --label-on-dark:color-mix(in srgb, var(--section-fg) 84%, transparent);
+  --pc-muted:color-mix(in srgb, var(--section-fg) 78%, transparent);
+  --pc-border:color-mix(in srgb, var(--section-fg) 22%, transparent);
+}
+[data-pc-theme="groundwork"] .pf :is([data-pc-section-colours][data-pc-section-fg="1"] > :first-child, [data-pc-section-fg="1"]:not([data-pc-section-colours])) .chip{
+  background:color-mix(in srgb, var(--section-fg) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--section-fg) 22%, transparent);
+  color:color-mix(in srgb, var(--section-fg) 86%, transparent);
+}
+[data-pc-theme="groundwork"] .pf :is([data-pc-section-colours][data-pc-section-fg="1"] > :first-child, [data-pc-section-fg="1"]:not([data-pc-section-colours])) .avail{
+  border:1px solid color-mix(in srgb, var(--section-fg) 20%, transparent);
+}

@@ -2826,3 +2826,16 @@
 [data-pc-theme="plumber"] .bp-footer-contact a.bp-footer-text { min-height: 44px; }
 [data-pc-theme="plumber"] .bp-ct-info-value { display: flex; align-items: center; min-height: 44px; margin-top: -6px; }
 [data-pc-theme="plumber"] .bp-ct-info-label { margin-bottom: 0; }
+
+/* Per-section background and text colours: recompute theme-scoped variables from --section-bg / --section-fg */
+[data-pc-theme="plumber"] [data-pc-section-colours][data-pc-section-bg="1"] > :first-child,
+[data-pc-theme="plumber"] [data-pc-section-bg="1"]:not([data-pc-section-colours]) {
+  --bp-paper: var(--section-bg);
+  --bp-soft: color-mix(in srgb, var(--section-bg) 92%, var(--section-fg, var(--pc-text)) 8%);
+}
+[data-pc-theme="plumber"] [data-pc-section-colours][data-pc-section-fg="1"] > :first-child,
+[data-pc-theme="plumber"] [data-pc-section-fg="1"]:not([data-pc-section-colours]) {
+  --bp-ink: var(--section-fg);
+  --bp-muted: color-mix(in srgb, var(--section-fg) 76%, transparent);
+  --bp-rule: color-mix(in srgb, var(--section-fg) 22%, transparent);
+}

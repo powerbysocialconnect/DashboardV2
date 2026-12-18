@@ -230,6 +230,49 @@ export function toSwatchHex(value: unknown, fallback: string): string {
 }
 
 /**
+ * Section types that hold settings or wording for overlays, product-page widgets,
+ * cards, or sub-page chrome rather than a standalone section rendered through
+ * `SectionColourScope`. The editor hides "Section colours" for these so owners
+ * never see a control that has no visual effect.
+ */
+export const UNSCOPED_SECTION_TYPES = new Set<string>([
+  "product_page",
+  "size_guide",
+  "product_specs",
+  "cart_words",
+  "search_overlay",
+  "product_cards",
+  "collection_page",
+  "journal_page",
+  "story_page",
+  "contact_words",
+  "bk_utility_bar",
+  "bk_category_nav",
+  "bk_product_card",
+  "bk_breadcrumb",
+  "bk_product_main",
+  "bk_product_accordions",
+  "bk_sticky_buy_bar",
+  "bk_pairings",
+  "bk_cart_drawer",
+]);
+
+/**
+ * Returns true when the given theme section definition renders through a
+ * `SectionColourScope` wrapper and should show the "Section colours" editor group.
+ */
+export function supportsSectionColours(
+  sectionDef?: { type?: string; supportsSectionColours?: boolean } | null
+): boolean {
+  if (!sectionDef) return false;
+  if (typeof sectionDef.supportsSectionColours === "boolean") {
+    return sectionDef.supportsSectionColours;
+  }
+  if (!sectionDef.type) return true;
+  return !UNSCOPED_SECTION_TYPES.has(sectionDef.type);
+}
+
+/**
  * Marks legacy section-level colour fields (`backgroundColor`, `bgColor`, `textColor`)
  * with `isSectionColourField: true` so the editor renders them once inside the
  * shared "Section colours" group with no duplicate controls, while keeping the

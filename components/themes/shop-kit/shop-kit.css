@@ -652,3 +652,9 @@
 [data-pc-theme]:has(.kit-root) aside.translate-x-full {
   box-shadow: none;
 }
+
+/* Per-section background: full-bleed on .kit-section.kit-wrap while keeping content aligned */
+[data-pc-theme] .kit-section.kit-wrap:is([data-pc-section-bg="1"], [data-pc-section-colours][data-pc-section-bg="1"] > :first-child) {
+  max-width: none;
+  padding-inline: max(var(--kit-edge), calc((100% - 1440px) / 2 + var(--kit-edge)));
+}

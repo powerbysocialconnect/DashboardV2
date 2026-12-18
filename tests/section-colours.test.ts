@@ -9,6 +9,8 @@ import {
   sectionColourInlineStyle,
   sectionColourVars,
   sectionContrastStatus,
+  supportsSectionColours,
+  UNSCOPED_SECTION_TYPES,
 } from "@/lib/themes/sectionColours";
 import {
   getAllowedFieldPaths,
@@ -242,5 +244,68 @@ describe("per-section background and text colours", () => {
       validateSection(invalidSection),
       "Section background colour must be a valid hex colour"
     );
+  });
+
+  it("hides Section colours on non-visual/unscoped section types across all themes", () => {
+    // Sections that only hold copy/settings for overlays, cards, or sub-page widgets
+    // must never expose a dead Section colours control in the editor.
+    const mustBeHidden = [
+      "product_page",
+      "size_guide",
+      "product_specs",
+      "cart_words",
+      "search_overlay",
+      "product_cards",
+      "collection_page",
+      "journal_page",
+      "story_page",
+      "contact_words",
+      "bk_utility_bar",
+      "bk_category_nav",
+      "bk_product_card",
+      "bk_breadcrumb",
+      "bk_product_main",
+      "bk_product_accordions",
+      "bk_sticky_buy_bar",
+      "bk_pairings",
+      "bk_cart_drawer",
+    ];
+
+    for (const theme of getAllThemes()) {
+      for (const sec of theme.editableSections) {
+        if (mustBeHidden.includes(sec.type)) {
+          assert.equal(
+            supportsSectionColours(sec),
+            false,
+            `${theme.code}.${sec.id} (${sec.type}) must not show Section colours`
+          );
+        }
+        if (UNSCOPED_SECTION_TYPES.has(sec.type)) {
+          assert.equal(
+            supportsSectionColours(sec),
+            false,
+            `${theme.code}.${sec.id} (${sec.type}) is unscoped`
+          );
+        }
+      }
+    }
+
+    // Visual sections across themes keep the control enabled.
+    const groundwork = getThemeByCode("groundwork");
+    const stillblock = getThemeByCode("stillblock");
+    const northform = getThemeByCode("northform");
+    const beautyKlub = getThemeByCode("beauty-klub");
+    assert.ok(groundwork && stillblock && northform && beautyKlub);
+
+    assert.equal(supportsSectionColours(groundwork.editableSections.find((s) => s.id === "hero")), true);
+    assert.equal(supportsSectionColours(groundwork.editableSections.find((s) => s.id === "services")), true);
+    assert.equal(supportsSectionColours(stillblock.editableSections.find((s) => s.id === "catalog_grid")), true);
+    assert.equal(supportsSectionColours(stillblock.editableSections.find((s) => s.id === "newsletter")), true);
+    assert.equal(supportsSectionColours(stillblock.editableSections.find((s) => s.id === "product_page")), false);
+    assert.equal(supportsSectionColours(northform.editableSections.find((s) => s.id === "featured_products")), true);
+    assert.equal(supportsSectionColours(beautyKlub.editableSections.find((s) => s.id === "hero_wordmark")), true);
+    assert.equal(supportsSectionColours(beautyKlub.editableSections.find((s) => s.id === "cart_drawer")), false);
+    assert.equal(supportsSectionColours({ type: "hero", supportsSectionColours: false }), false);
+    assert.equal(supportsSectionColours({ type: "product_page", supportsSectionColours: true }), true);
   });
 });

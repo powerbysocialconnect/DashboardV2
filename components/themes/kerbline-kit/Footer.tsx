@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SectionColourScope } from "@/components/themes/shared/SectionColourScope";
 import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
@@ -62,7 +63,8 @@ export default function KerblineFooter() {
         <div className="kl-wrap">
           <div className="kl-footer-top">
             {news.enabled !== false && form.visible ? (
-              <div data-editor-section={isPreview ? "newsletter" : undefined}>
+              <SectionColourScope section={news}>
+                <div data-editor-section={isPreview ? "newsletter" : undefined}>
                 {str(news.heading) ? (
                   <h2 className="kl-display kl-footer-title" {...editable(isPreview, "heading")}>
                     {str(news.heading)}
@@ -93,7 +95,8 @@ export default function KerblineFooter() {
                   </button>
                 </form>
                 {closedStatus ? <p className="kl-news-msg">{closedStatus}</p> : null}
-              </div>
+                </div>
+              </SectionColourScope>
             ) : (
               <div />
             )}

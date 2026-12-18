@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { AlertTriangle, Palette, RotateCcw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   SECTION_COLOUR_GROUP_LABEL,
   SECTION_COLOUR_LOW_CONTRAST_WARNING,
+  isSectionHexColour,
   sectionContrastStatus,
   toSwatchHex,
 } from "@/lib/themes/sectionColours";
@@ -24,7 +25,38 @@ function SectionColourRow({
   fallbackHex: string;
   onChange: (next: string) => void;
 }) {
+  // Non-null only while the user is typing an incomplete/invalid hex value.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? value;
+  const invalidDraft = draft !== null;
   const isCustom = value.trim().length > 0;
+
+  const handleTextChange = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setDraft(null);
+      onChange("");
+      return;
+    }
+    if (isSectionHexColour(trimmed)) {
+      setDraft(null);
+      onChange(trimmed);
+    } else {
+      setDraft(raw);
+    }
+  };
+
+  const handleBlur = () => {
+    if (draft === null) return;
+    const trimmed = draft.trim();
+    setDraft(null);
+    if (!trimmed && value) {
+      onChange("");
+    } else if (isSectionHexColour(trimmed) && trimmed !== value) {
+      onChange(trimmed);
+    }
+  };
+
   return (
     <div className="space-y-1.5">
       <label htmlFor={`${id}-hex`} className="block text-xs font-medium text-foreground">
@@ -35,22 +67,29 @@ function SectionColourRow({
           id={id}
           type="color"
           value={toSwatchHex(value, fallbackHex)}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setDraft(null);
+            onChange(e.target.value);
+          }}
           aria-label={label}
           className="h-11 w-11 shrink-0 cursor-pointer rounded border border-border bg-background p-0.5 md:h-9 md:w-10"
         />
         <Input
           id={`${id}-hex`}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+          value={shown}
+          onChange={(e) => handleTextChange(e.target.value)}
+          onBlur={handleBlur}
           placeholder="Use theme colours"
           aria-label={`${label} (hex)`}
+          aria-invalid={invalidDraft || undefined}
           className="h-11 min-w-0 flex-1 font-mono text-xs md:h-9"
         />
       </div>
-      {!isCustom && (
+      {invalidDraft ? (
+        <p className="text-[11px] text-amber-700">Enter a full hex colour (for example #1a2b3c)</p>
+      ) : !isCustom ? (
         <p className="text-[11px] text-muted-foreground">Use theme colours</p>
-      )}
+      ) : null}
     </div>
   );
 }

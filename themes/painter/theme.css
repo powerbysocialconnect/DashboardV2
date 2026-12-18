@@ -1322,3 +1322,16 @@
     justify-content: flex-start;
   }
 }
+
+/* Per-section background and text colours: recompute theme-scoped variables from --section-bg / --section-fg */
+[data-pc-theme="painter"] [data-pc-section-colours][data-pc-section-bg="1"] > :first-child,
+[data-pc-theme="painter"] [data-pc-section-bg="1"]:not([data-pc-section-colours]) {
+  --ao-paper: var(--section-bg);
+  --ao-soft: color-mix(in srgb, var(--section-bg) 92%, var(--section-fg, var(--pc-text)) 8%);
+}
+[data-pc-theme="painter"] [data-pc-section-colours][data-pc-section-fg="1"] > :first-child,
+[data-pc-theme="painter"] [data-pc-section-fg="1"]:not([data-pc-section-colours]) {
+  --ao-ink: var(--section-fg);
+  --ao-muted: color-mix(in srgb, var(--section-fg) 76%, transparent);
+  --ao-rule: color-mix(in srgb, var(--section-fg) 22%, transparent);
+}

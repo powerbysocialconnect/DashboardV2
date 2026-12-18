@@ -25,7 +25,7 @@ import type {
 import { ImageUploadField } from "./ImageUploadField";
 import { ButtonColourControl } from "./ButtonColourControl";
 import { SectionColourControl } from "./SectionColourControl";
-import { legacySectionColourKeys, readSectionColours } from "@/lib/themes/sectionColours";
+import { legacySectionColourKeys, readSectionColours, supportsSectionColours } from "@/lib/themes/sectionColours";
 import {
   BUTTON_TOKEN_KEYS,
   LOW_CONTRAST_WARNING,
@@ -1427,7 +1427,7 @@ export function SectionFieldGroup({
           </p>
         )}
         {renderFieldList(main)}
-        {(() => {
+        {supportsSectionColours(section) && (() => {
           const legacyKeys = legacySectionColourKeys(section);
           const rawStyle =
             values.sectionStyle && typeof values.sectionStyle === "object"

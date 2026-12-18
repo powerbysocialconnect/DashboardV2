@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { SectionColourScope } from "@/components/themes/shared/SectionColourScope";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { listSocialLinks } from "@/lib/social/links";
@@ -24,7 +25,8 @@ function News() {
   const hint = str(s.placeholder);
 
   return (
-    <div className="sb-news" data-editor-section={isPreview ? String(s.id) : undefined}>
+    <SectionColourScope section={s}>
+      <div className="sb-news" data-editor-section={isPreview ? String(s.id) : undefined}>
       <h2 className="pc-heading" {...editable(isPreview, "heading")}>
         {str(s.heading)}
       </h2>
@@ -51,7 +53,8 @@ function News() {
       <p className="sb-news-status" role="status">
         {status}
       </p>
-    </div>
+      </div>
+    </SectionColourScope>
   );
 }
 

@@ -610,3 +610,24 @@
   padding: 10px 28px;
   text-decoration: none;
 }
+
+/* Per-section background and text colours: full-bleed on .bk-container sections + derived vars */
+[data-pc-theme="beauty-klub"] section.bk-container:is([data-pc-section-bg="1"], [data-pc-section-colours][data-pc-section-bg="1"] > :first-child) {
+  width: 100%;
+  max-width: none;
+  padding-inline: max(var(--side), calc((100% - var(--max)) / 2));
+}
+[data-pc-theme="beauty-klub"] section.bk-container.bk-category-strip:is([data-pc-section-bg="1"], [data-pc-section-colours][data-pc-section-bg="1"] > :first-child) {
+  padding-inline: max(var(--side), calc((100% - 920px) / 2));
+}
+[data-pc-theme="beauty-klub"] [data-pc-section-colours][data-pc-section-bg="1"] > :first-child,
+[data-pc-theme="beauty-klub"] [data-pc-section-bg="1"]:not([data-pc-section-colours]) {
+  --bk-card: color-mix(in srgb, var(--section-bg) 92%, var(--section-fg, var(--pc-text)) 8%);
+}
+[data-pc-theme="beauty-klub"] [data-pc-section-colours][data-pc-section-fg="1"] > :first-child,
+[data-pc-theme="beauty-klub"] [data-pc-section-fg="1"]:not([data-pc-section-colours]) {
+  --bk-strong: color-mix(in srgb, var(--section-fg) 84%, transparent);
+  --bk-wordmark: var(--section-fg);
+  --bk-line: color-mix(in srgb, var(--section-fg) 32%, transparent);
+  --bk-line-soft: color-mix(in srgb, var(--section-fg) 18%, transparent);
+}

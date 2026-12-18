@@ -157,6 +157,11 @@ export interface ThemeSectionDefinition {
   hint?: string;
   /** Legacy alias for hint */
   description?: string;
+  /**
+   * Whether the editor shows the "Section colours" group for this section.
+   * Defaults to true for visual sections and false for non-visual/word-only/overlay types.
+   */
+  supportsSectionColours?: boolean;
   /** Left-sidebar tree group. Defaults to "page" ("header"/"footer" inferred if id matches). */
   zone?: EditorZone;
   /** Which page switcher tabs include this section. Defaults to ["home"]. */

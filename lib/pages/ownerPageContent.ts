@@ -5,6 +5,7 @@ import { validateContentJson, generateSectionId } from "@/lib/pages/schemas";
 import { partDef, type PartKind } from "@/lib/pages/parts";
 import { isSafeBackgroundImage } from "@/lib/pages/parts/look";
 import { cleanTextStyle } from "@/lib/pages/style/textStyle";
+import { cleanSectionStyle } from "@/lib/themes/sectionColours";
 
 /**
  * Owner-facing page content. A page is a list of "parts" stored in store_pages.content_json
@@ -115,6 +116,9 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
     if ("text_style" in raw && !("text_style" in cleaned)) {
       cleaned.text_style = raw.text_style;
     }
+    if ("sectionStyle" in raw && !("sectionStyle" in cleaned)) {
+      cleaned.sectionStyle = raw.sectionStyle;
+    }
     return cleaned;
   }) as PageSection[];
   for (const p of list) {
@@ -135,10 +139,16 @@ export function validateOwnerParts(parts: unknown): { ok: true; parts: PageSecti
   // Text fonts and colours: keep only known names, drop anything else.
   for (const p of list) {
     const any = p as Record<string, any>;
-    if (!("text_style" in any)) continue;
-    const ts = cleanTextStyle(any.text_style);
-    if (ts) any.text_style = ts;
-    else delete any.text_style;
+    if ("text_style" in any) {
+      const ts = cleanTextStyle(any.text_style);
+      if (ts) any.text_style = ts;
+      else delete any.text_style;
+    }
+    if ("sectionStyle" in any) {
+      const cs = cleanSectionStyle(any.sectionStyle);
+      if (cs) any.sectionStyle = cs;
+      else delete any.sectionStyle;
+    }
   }
   const valid = validateContentJson(list);
   if (valid !== true) return { ok: false, error: valid };

@@ -4,6 +4,7 @@
  */
 
 import type { PageSection, PageSectionType } from "@/types/database";
+import { isSectionHexColour } from "@/lib/themes/sectionColours";
 import { validateTitleFields } from "./titlePart";
 import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS } from "@/lib/pages/parts/faq";
 import { validateReviewFields } from "./reviewsPart";
@@ -199,6 +200,19 @@ export function validateSection(section: PageSection): true | string {
   }
   if (!ALLOWED_SECTION_TYPES.includes(section.type) && !PART_ONLY_SECTION_TYPES.includes(section.type) && section.type !== "icon_row") {
     return `Invalid section type: ${section.type}`;
+  }
+
+  if (section.sectionStyle !== undefined) {
+    if (typeof section.sectionStyle !== "object" || section.sectionStyle === null || Array.isArray(section.sectionStyle)) {
+      return "Section style must be an object";
+    }
+    const { backgroundColor, textColor } = section.sectionStyle;
+    if (backgroundColor !== undefined && backgroundColor !== "" && !isSectionHexColour(backgroundColor)) {
+      return "Section background colour must be a valid hex colour";
+    }
+    if (textColor !== undefined && textColor !== "" && !isSectionHexColour(textColor)) {
+      return "Section text colour must be a valid hex colour";
+    }
   }
 
   switch (section.type) {

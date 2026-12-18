@@ -143,7 +143,7 @@ export default function BeautyKlubFooter() {
       id={str(s.anchorId).replace(/^#/, "") || undefined}
       className="bk-footer"
       data-style={style}
-      style={cssVars({ "--bk-footer-bg": s.bgColor, "--bk-footer-text": s.textColor, "--bk-footer-mark": s.wordmarkColor })}
+      style={cssVars({ "--bk-footer-bg": s.sectionStyle?.backgroundColor || s.bgColor, "--bk-footer-text": s.sectionStyle?.textColor || s.textColor, "--bk-footer-mark": s.wordmarkColor })}
     >
       <div className="bk-container bk-footer-body">
         {brandName || lines.length ? (

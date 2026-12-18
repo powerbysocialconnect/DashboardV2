@@ -20,7 +20,7 @@ function AnnouncementBar() {
   if (showOn !== "all" && showOn !== page) return null;
   const target = s.linkLabel ? link({ label: s.linkLabel, url: s.linkUrl }) : null;
   return (
-    <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
+    <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.sectionStyle?.backgroundColor || s.backgroundColor, "--bk-ann-text": s.sectionStyle?.textColor || s.textColor })}>
       {str(s.text)}
       {target ? (
         <>

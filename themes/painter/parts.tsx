@@ -112,9 +112,14 @@ export function useSocials(urls?: { instagram?: unknown; linkedin?: unknown }) {
 
 /** Click-to-edit in the editor preview: stamps the section's id on its first element. Live sites render it untouched. */
 export function Mark({ id, children }: { id: string; children: React.ReactNode }) {
-  const { isPreview } = usePainter();
+  const { content, isPreview } = usePainter();
   return (
-    <EditorSectionMarker sectionId={id} label={LABELS[id]} isPreview={isPreview}>
+    <EditorSectionMarker
+      sectionId={id}
+      label={LABELS[id]}
+      isPreview={isPreview}
+      section={(content as Record<string, any>)[id]}
+    >
       {children}
     </EditorSectionMarker>
   );

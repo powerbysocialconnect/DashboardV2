@@ -24,6 +24,8 @@ import type {
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
 import { ButtonColourControl } from "./ButtonColourControl";
+import { SectionColourControl } from "./SectionColourControl";
+import { legacySectionColourKeys, readSectionColours } from "@/lib/themes/sectionColours";
 import {
   BUTTON_TOKEN_KEYS,
   LOW_CONTRAST_WARNING,
@@ -1180,6 +1182,7 @@ export function SectionFieldGroup({
   const visible = section.fields.filter(
     (field) =>
       !field.isButtonColourField &&
+      !field.isSectionColourField &&
       shouldRenderField(field.key) &&
       !isOwnerHiddenField(field) &&
       isFieldVisibleByCondition(field, values)
@@ -1424,6 +1427,66 @@ export function SectionFieldGroup({
           </p>
         )}
         {renderFieldList(main)}
+        {(() => {
+          const legacyKeys = legacySectionColourKeys(section);
+          const rawStyle =
+            values.sectionStyle && typeof values.sectionStyle === "object"
+              ? (values.sectionStyle as { backgroundColor?: string; textColor?: string })
+              : undefined;
+          const legacyRead = readSectionColours(values, {
+            includeLegacy: true,
+            bgKey: legacyKeys.bgKey,
+            textKey: legacyKeys.textKey,
+          });
+          // Only show a legacy flat value if it was explicitly changed from empty/unset
+          // (or when the user already has a saved sectionStyle).
+          const bgVal =
+            rawStyle?.backgroundColor !== undefined
+              ? String(rawStyle.backgroundColor)
+              : legacyKeys.bgKey && typeof values[legacyKeys.bgKey] === "string" && values[legacyKeys.bgKey] !== section.fields.find((f) => f.key === legacyKeys.bgKey)?.defaultValue
+                ? String(values[legacyKeys.bgKey])
+                : legacyRead.backgroundColor && !section.fields.find((f) => f.key === legacyKeys.bgKey)?.defaultValue
+                  ? legacyRead.backgroundColor
+                  : "";
+          const fgVal =
+            rawStyle?.textColor !== undefined
+              ? String(rawStyle.textColor)
+              : legacyKeys.textKey && typeof values[legacyKeys.textKey] === "string" && values[legacyKeys.textKey] !== section.fields.find((f) => f.key === legacyKeys.textKey)?.defaultValue
+                ? String(values[legacyKeys.textKey])
+                : legacyRead.textColor && !section.fields.find((f) => f.key === legacyKeys.textKey)?.defaultValue
+                  ? legacyRead.textColor
+                  : "";
+          return (
+            <div className="mb-4">
+              <SectionColourControl
+                idPrefix={section.id}
+                backgroundColor={bgVal}
+                textColor={fgVal}
+                fallbackBg={hexOf(tokenValues?.background)}
+                fallbackFg={hexOf(tokenValues?.text)}
+                onChange={(next) => {
+                  const nextBg = (next.backgroundColor ?? "").trim();
+                  const nextFg = (next.textColor ?? "").trim();
+                  const nextStyle =
+                    nextBg || nextFg
+                      ? {
+                          ...(nextBg ? { backgroundColor: nextBg } : {}),
+                          ...(nextFg ? { textColor: nextFg } : {}),
+                        }
+                      : undefined;
+                  onChange("sectionStyle", nextStyle);
+                  if (legacyKeys.bgKey) onChange(legacyKeys.bgKey, nextBg || (section.fields.find((f) => f.key === legacyKeys.bgKey)?.defaultValue ?? ""));
+                  if (legacyKeys.textKey) onChange(legacyKeys.textKey, nextFg || (section.fields.find((f) => f.key === legacyKeys.textKey)?.defaultValue ?? ""));
+                }}
+                onReset={() => {
+                  onChange("sectionStyle", undefined);
+                  if (legacyKeys.bgKey) onChange(legacyKeys.bgKey, section.fields.find((f) => f.key === legacyKeys.bgKey)?.defaultValue ?? "");
+                  if (legacyKeys.textKey) onChange(legacyKeys.textKey, section.fields.find((f) => f.key === legacyKeys.textKey)?.defaultValue ?? "");
+                }}
+              />
+            </div>
+          );
+        })()}
         {more.length > 0 && (
           <div className="border-t pt-3">
             <button

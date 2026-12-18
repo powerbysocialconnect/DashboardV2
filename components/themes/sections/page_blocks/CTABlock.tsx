@@ -10,8 +10,10 @@ import type { PageSection } from "@/types/database";
 export function CTABannerSection({ section }: { section: PageSection & Record<string, any> }) {
   const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const getStoreLink = useStoreLink();
-  const bgColor = section.cta_background_color || "var(--pc-accent)";
-  const fgColor = section.cta_background_color ? "var(--pc-bg)" : "var(--pc-accent-text)";
+  const bgColor = section.sectionStyle?.backgroundColor || section.cta_background_color || "var(--pc-accent)";
+  const fgColor =
+    section.sectionStyle?.textColor ||
+    (section.cta_background_color ? "var(--pc-bg)" : "var(--pc-accent-text)");
   const href = section.cta_button_url
     ? section.cta_button_url.startsWith("http")
       ? section.cta_button_url

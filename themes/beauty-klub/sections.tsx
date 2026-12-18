@@ -217,7 +217,7 @@ function WordmarkDivider({ s }: { s: S }) {
     <div
       className="bk-container bk-division"
       aria-hidden="true"
-      style={cssVars({ "--bk-division-bg": s.bgColor, "--bk-wordmark": s.textColor })}
+      style={cssVars({ "--bk-division-bg": s.sectionStyle?.backgroundColor || s.bgColor, "--bk-wordmark": s.sectionStyle?.textColor || s.textColor })}
     >
       <span data-editor-field={isPreview ? "text" : undefined}>
         <Wordmark text={brand.wordmark(s.text)} />

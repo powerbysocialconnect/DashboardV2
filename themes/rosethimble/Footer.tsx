@@ -18,8 +18,9 @@ export default function RosethimbleFooter() {
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style || "full";
-  const footerBg: React.CSSProperties | undefined = footerSection.backgroundColor
-    ? { backgroundColor: footerSection.backgroundColor }
+  const effectiveFooterBg = footerSection.sectionStyle?.backgroundColor || footerSection.backgroundColor;
+  const footerBg: React.CSSProperties | undefined = effectiveFooterBg
+    ? { backgroundColor: effectiveFooterBg }
     : undefined;
 
   if (footerStyle === "minimal") {

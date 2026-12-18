@@ -112,3 +112,24 @@
 [data-pc-theme] :is(button, a):not(.pc-bc)[class~="bg-[var(--pc-accent)]"][class~="text-[var(--pc-accent-text)]"]:hover {
   background-color: var(--pc-btn-bg-hover, var(--pc-btn-bg, var(--pc-accent)));
 }
+
+/* Per-section background and text colours (lib/themes/sectionColours.ts).
+   Only sections with explicit owner overrides carry data-pc-section-bg / data-pc-section-fg.
+   Unset sections carry no attributes and render pixel-identically to theme defaults.
+   Buttons keep their own colours unless explicitly overridden via per-button controls. */
+[data-pc-theme] [data-pc-section-colours][data-pc-section-bg="1"] > :first-child,
+[data-pc-theme] [data-pc-section-bg="1"]:not([data-pc-section-colours]) {
+  --pc-bg: var(--section-bg);
+  --pc-surface: color-mix(in srgb, var(--section-bg) 92%, var(--section-fg, var(--pc-text)) 8%);
+  background-color: var(--section-bg) !important;
+}
+[data-pc-theme] [data-pc-section-colours][data-pc-section-fg="1"] > :first-child,
+[data-pc-theme] [data-pc-section-fg="1"]:not([data-pc-section-colours]) {
+  --pc-text: var(--section-fg);
+  --pc-muted: color-mix(in srgb, var(--section-fg) 75%, var(--section-bg, var(--pc-bg)) 25%);
+  --pc-border: color-mix(in srgb, var(--section-fg) 20%, transparent);
+  color: var(--section-fg);
+}
+[data-pc-theme] :is([data-pc-section-colours][data-pc-section-fg="1"] > :first-child, [data-pc-section-fg="1"]:not([data-pc-section-colours])) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, label, a):not(.pc-bc):not(.pc-btn):not(.pill):not(.kit-pill):not(.sb-button):not([role="button"]):not([class~="bg-[var(--pc-accent)]"]) {
+  color: var(--section-fg);
+}

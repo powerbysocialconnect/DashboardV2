@@ -181,6 +181,7 @@ export function SectionRenderer({
       sectionId={sectionId}
       label={typeof section.label === "string" ? section.label : undefined}
       isPreview={Boolean(ctx?.isPreview)}
+      section={section}
     >
       <TextStyleScope section={section}>
         {isTitle === undefined ? content : <PageTitleProvider value={isTitle}>{content}</PageTitleProvider>}

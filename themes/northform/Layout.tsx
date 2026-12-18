@@ -60,6 +60,7 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
                 sectionId={String(section.id || section.type)}
                 label={typeof section.label === "string" ? section.label : undefined}
                 isPreview={Boolean(props.isPreview)}
+                section={section}
               >
                 <HeroEditorial settings={section} />
               </EditorSectionMarker>
@@ -73,6 +74,7 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
                 sectionId={String(section.id || section.type)}
                 label={typeof section.label === "string" ? section.label : undefined}
                 isPreview={Boolean(props.isPreview)}
+                section={section}
               >
                 <FeaturedProductsEditorial
                   settings={section}

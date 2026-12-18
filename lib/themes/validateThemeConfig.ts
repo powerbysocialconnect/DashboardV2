@@ -6,6 +6,7 @@
  */
 
 import { sanitizeConfirmedSamples } from "./sampleClaims";
+import { cleanSectionStyle, validateSectionStyle } from "./sectionColours";
 import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import { isSafeLinkUrl, isStructuredLinkValue, normalizeLinkValue } from "@/lib/themes/linkValue";
 import type {
@@ -358,6 +359,18 @@ function validateSections(
         continue;
       }
 
+      if (key === "sectionStyle") {
+        const cleanStyle = validateSectionStyle(
+          val,
+          `sections.${sectionId}.sectionStyle`,
+          errors
+        );
+        if (cleanStyle) {
+          sanitizedSection.sectionStyle = cleanStyle;
+        }
+        continue;
+      }
+
       if (!fieldKeySet.has(key)) {
         errors.push({
           path: `sections.${sectionId}.${key}`,
@@ -425,6 +438,8 @@ export function getAllowedFieldPaths(themeDef: ThemeDefinition): string[] {
   }
   for (const section of themeDef.editableSections) {
     paths.push(`sections.${section.id}.enabled`);
+    paths.push(`sections.${section.id}.sectionStyle.backgroundColor`);
+    paths.push(`sections.${section.id}.sectionStyle.textColor`);
     for (const field of section.fields) {
       paths.push(`sections.${section.id}.${field.key}`);
     }
@@ -478,6 +493,9 @@ export function sanitizeStoredConfig(
     for (const [k, v] of Object.entries(sectionData as Record<string, unknown>)) {
       if (k === "enabled" || fieldKeys.has(k)) {
         clean[k] = v;
+      } else if (k === "sectionStyle") {
+        const cleanStyle = cleanSectionStyle(v);
+        if (cleanStyle) clean.sectionStyle = cleanStyle;
       } else if (k === "_confirmedSamples") {
         const valid = sanitizeConfirmedSamples(
           sectionTypes.get(sectionId) ?? sectionId,

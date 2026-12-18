@@ -27,17 +27,19 @@ export function NewsletterSection({
   const subheading = settings.subheading ?? "";
   const buttonLabel = settings.buttonLabel ?? "";
   const placeholder = settings.placeholder ?? "you@example.com";
-  const bg = settings.backgroundColor || "var(--pc-surface)";
+  const customBg = settings.sectionStyle?.backgroundColor || settings.backgroundColor;
+  const customFg = settings.sectionStyle?.textColor || settings.textColor;
+  const bg = customBg || "var(--pc-surface)";
   // Measure with the store's resolved colours (owner's colours and dark mode included).
   // Only a colour that fails is replaced; the rest stay as the store set them.
   const tokens = storefront?.tokens ?? CORE_DEFAULT_TOKENS;
   const colours = resolveNewsletterColours({
-    band: parseHex(settings.backgroundColor ?? "") ? settings.backgroundColor : tokens.surface,
-    text: parseHex(settings.textColor ?? "") ? settings.textColor : tokens.text,
+    band: parseHex(customBg ?? "") ? customBg : tokens.surface,
+    text: parseHex(customFg ?? "") ? customFg : tokens.text,
     accent: tokens.accent,
     accentText: tokens.accentText,
   });
-  const fg = colours.text ?? (settings.textColor || "var(--pc-text)");
+  const fg = colours.text ?? (customFg || "var(--pc-text)");
   const buttonStyle = colours.button
     ? { backgroundColor: colours.button.background, color: colours.button.color }
     : undefined;

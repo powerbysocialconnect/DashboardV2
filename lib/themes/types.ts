@@ -119,6 +119,8 @@ export interface ThemeFieldDefinition {
   buttonColour?: boolean;
   /** Set on the fields withButtonColours adds; the editor draws them as one compact control. */
   isButtonColourField?: boolean;
+  /** Set on legacy section-level colour fields handled by the unified Section colours group. */
+  isSectionColourField?: boolean;
 }
 
 // ─── Token (global design variable) ─────────────────────────────────────────
@@ -282,8 +284,14 @@ export interface ThemeConfigData {
   sectionOrder?: string[];
 }
 
+export interface SectionStyle {
+  backgroundColor?: string;
+  textColor?: string;
+}
+
 export interface ThemeSectionConfigData {
   enabled?: boolean;
+  sectionStyle?: SectionStyle;
   [fieldKey: string]: unknown;
 }
 
@@ -298,5 +306,6 @@ export interface ResolvedThemeConfig {
 
 export interface ResolvedSectionConfig {
   enabled: boolean;
+  sectionStyle?: SectionStyle;
   [fieldKey: string]: unknown;
 }

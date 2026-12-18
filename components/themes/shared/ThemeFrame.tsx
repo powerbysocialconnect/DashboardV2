@@ -346,6 +346,7 @@ export function ThemeFrame({
                 sectionId={announcementBarSection.id || "announcement_bar"}
                 label={typeof announcementBarSection.label === "string" ? announcementBarSection.label : undefined}
                 isPreview={isPreview}
+                section={announcementBarSection}
               >
                 <AnnouncementBarSection section={announcementBarSection} />
               </EditorSectionMarker>

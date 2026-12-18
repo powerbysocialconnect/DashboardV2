@@ -102,6 +102,7 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
               sectionId={String(section.id || section.type)}
               label={typeof section.label === "string" ? section.label : undefined}
               isPreview={Boolean(props.isPreview)}
+              section={section}
             >
               {own}
             </EditorSectionMarker>

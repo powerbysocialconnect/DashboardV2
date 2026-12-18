@@ -12,6 +12,7 @@
  */
 
 import { sanitizeConfirmedSamples } from "./sampleClaims";
+import { cleanSectionStyle } from "./sectionColours";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -218,6 +219,11 @@ export function mergeThemeConfigWithDefaults(
       merged._confirmedSamples = validConfirmed;
     }
 
+    const cleanStyle = cleanSectionStyle((storedSection as Record<string, unknown>).sectionStyle);
+    if (cleanStyle) {
+      merged.sectionStyle = cleanStyle;
+    }
+
     if (sectionDef.type === "announcement_bar") {
       const raw = storedSection as Record<string, unknown>;
       if (!merged.text && typeof raw.title === "string" && raw.title) {
@@ -279,6 +285,10 @@ export function resolveSectionConfig(
     );
     if (validConfirmed.length > 0) {
       resolved._confirmedSamples = validConfirmed;
+    }
+    const cleanStyle = cleanSectionStyle(stored.sectionStyle);
+    if (cleanStyle) {
+      resolved.sectionStyle = cleanStyle;
     }
   }
 

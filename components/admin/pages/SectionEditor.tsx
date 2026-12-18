@@ -17,6 +17,7 @@ import { RichTextEditor } from "@/components/admin/pages/RichTextEditor";
 import { Plus, Trash2 } from "lucide-react";
 import type { PageSection, PageSectionType } from "@/types/database";
 import { SECTION_LABELS } from "@/lib/pages/schemas";
+import { SectionColourControl } from "@/components/theme-editor/SectionColourControl";
 
 interface SectionEditorProps {
   section: PageSection;
@@ -34,7 +35,8 @@ export function SectionEditor({ section, onChange, storeId, storePages }: Sectio
     onChange({ ...section, ...fields });
   };
 
-  switch (section.type) {
+  const renderSectionBody = () => {
+    switch (section.type) {
     case "hero":
       return (
         <div className="space-y-4">
@@ -250,23 +252,6 @@ export function SectionEditor({ section, onChange, storeId, storePages }: Sectio
               />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Background Color</Label>
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                value={section.cta_background_color || "#000000"}
-                onChange={(e) => update({ cta_background_color: e.target.value })}
-                className="h-10 w-16 cursor-pointer rounded border"
-              />
-              <Input
-                value={section.cta_background_color || "#000000"}
-                onChange={(e) => update({ cta_background_color: e.target.value })}
-                placeholder="#000000"
-                className="w-32"
-              />
-            </div>
-          </div>
         </div>
       );
 
@@ -299,7 +284,45 @@ export function SectionEditor({ section, onChange, storeId, storePages }: Sectio
           Unknown section type: {section.type}
         </p>
       );
-  }
+    }
+  };
+
+  const bgVal =
+    section.sectionStyle?.backgroundColor ??
+    (section.type === "cta_banner" ? section.cta_background_color || "" : "");
+  const fgVal = section.sectionStyle?.textColor ?? "";
+
+  return (
+    <div className="space-y-4">
+      {renderSectionBody()}
+      <SectionColourControl
+        idPrefix={section.id || section.type}
+        backgroundColor={bgVal}
+        textColor={fgVal}
+        onChange={(next) => {
+          const nextBg = (next.backgroundColor ?? "").trim();
+          const nextFg = (next.textColor ?? "").trim();
+          const nextStyle =
+            nextBg || nextFg
+              ? {
+                  ...(nextBg ? { backgroundColor: nextBg } : {}),
+                  ...(nextFg ? { textColor: nextFg } : {}),
+                }
+              : undefined;
+          update({
+            sectionStyle: nextStyle,
+            ...(section.type === "cta_banner" ? { cta_background_color: nextBg || undefined } : {}),
+          });
+        }}
+        onReset={() =>
+          update({
+            sectionStyle: undefined,
+            ...(section.type === "cta_banner" ? { cta_background_color: undefined } : {}),
+          })
+        }
+      />
+    </div>
+  );
 }
 
 /** Sub-editor for FAQ items */

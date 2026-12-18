@@ -190,7 +190,7 @@ export default function ShopKitLayout({
             );
           }
           return (
-            <EditorSectionMarker key={key} sectionId={String(section.id || section.type)} isPreview={isPreview}>
+            <EditorSectionMarker key={key} sectionId={String(section.id || section.type)} isPreview={isPreview} section={section}>
               {own}
             </EditorSectionMarker>
           );

@@ -383,8 +383,8 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
   const hasValidLink = isInternal || isExternal;
 
   const style: React.CSSProperties = {
-    backgroundColor: section.backgroundColor || "var(--pc-accent)",
-    color: section.textColor || "var(--pc-accent-text)",
+    backgroundColor: section.sectionStyle?.backgroundColor || section.backgroundColor || "var(--pc-accent)",
+    color: section.sectionStyle?.textColor || section.textColor || "var(--pc-accent-text)",
   };
 
   if (section.marquee === true) {

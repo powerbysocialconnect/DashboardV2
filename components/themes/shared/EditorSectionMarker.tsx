@@ -1,14 +1,19 @@
 "use client";
 
 import React, { useLayoutEffect, useRef } from "react";
+import { SectionColourScope } from "./SectionColourScope";
 
 const NON_VISUAL_TAGS = new Set(["STYLE", "LINK", "SCRIPT"]);
 
 function findFirstVisualChild(container: Element): Element | null {
   for (let el = container.firstElementChild; el; el = el.nextElementSibling) {
-    if (!NON_VISUAL_TAGS.has(el.tagName.toUpperCase())) {
-      return el;
+    if (NON_VISUAL_TAGS.has(el.tagName.toUpperCase())) continue;
+    if (el.hasAttribute("data-pc-section-colours")) {
+      const inner = findFirstVisualChild(el);
+      if (inner) return inner;
+      continue;
     }
+    return el;
   }
   return null;
 }
@@ -26,11 +31,13 @@ export function EditorSectionMarker({
   sectionId,
   label,
   isPreview,
+  section,
   children,
 }: {
   sectionId: string;
   label?: string;
   isPreview?: boolean;
+  section?: Record<string, unknown> | null;
   children: React.ReactNode;
 }) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -74,13 +81,19 @@ export function EditorSectionMarker({
     };
   }, [isPreview, sectionId, label]);
 
+  const scopedChildren = (
+    <SectionColourScope section={section} sectionId={sectionId}>
+      {children}
+    </SectionColourScope>
+  );
+
   if (!isPreview || !sectionId) {
-    return <>{children}</>;
+    return scopedChildren;
   }
 
   return (
     <div ref={wrapperRef} style={{ display: "contents" }}>
-      {children}
+      {scopedChildren}
     </div>
   );
 }

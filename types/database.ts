@@ -552,6 +552,8 @@ export interface PageSection {
   background_image_url?: string;
   // Shared look for every owner part (see lib/pages/parts/look.ts). Absent = unchanged rendering.
   look?: { background?: string; backgroundImage?: string; darkness?: number; spaceAbove?: string; spaceBelow?: string };
+  // Per-section background & text colours (hex). Empty/absent = use theme colours.
+  sectionStyle?: { backgroundColor?: string; textColor?: string };
   // Text
   content?: string;
   content_doc?: Record<string, unknown>;

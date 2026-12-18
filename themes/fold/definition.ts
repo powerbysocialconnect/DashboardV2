@@ -35,6 +35,7 @@ const url = (key: string, label: string, defaultValue: string, extra?: Partial<T
 });
 
 const PILLAR_ICONS = [
+  { label: "No icon", value: "none" },
   { label: "Coffee cup", value: "coffee" },
   { label: "Heart", value: "heart" },
   { label: "Utensils", value: "utensils" },
@@ -44,12 +45,12 @@ const PILLAR_ICONS = [
 ];
 
 const DEFAULT_PILLARS = [
-  { icon: "coffee", title: "Coffee to order", text: "Espresso first. Milk the way you like it." },
-  { icon: "heart", title: "A warm welcome", text: "A quick hello or a long catch-up." },
-  { icon: "utensils", title: "Proper portions", text: "Thick toast and room for a side." },
-  { icon: "receipt", title: "Clear prices", text: "See what's included before you order." },
-  { icon: "bag", title: "Takeaway ready", text: "Coffee and a bun for the walk." },
-  { icon: "sparkles", title: "Seasonal favourites", text: "Ask what's on the counter today." },
+  { icon: "none", title: "Coffee to order", text: "Espresso first. Milk the way you like it." },
+  { icon: "none", title: "A warm welcome", text: "A quick hello or a long catch-up." },
+  { icon: "none", title: "Proper portions", text: "Thick toast and room for a side." },
+  { icon: "none", title: "Clear prices", text: "See what's included before you order." },
+  { icon: "none", title: "Takeaway ready", text: "Coffee and a bun for the walk." },
+  { icon: "none", title: "Seasonal favourites", text: "Ask what's on the counter today." },
 ];
 
 const DEFAULT_STATS = [
@@ -269,7 +270,7 @@ const foldTheme: ThemeDefinition = {
           maxItems: 8,
           defaultValue: DEFAULT_PILLARS,
           itemFields: [
-            { key: "icon", label: "Icon", type: "select", defaultValue: "coffee", options: PILLAR_ICONS },
+            { key: "icon", label: "Icon", type: "select", defaultValue: "none", options: PILLAR_ICONS },
             text("title", "Title", ""),
             area("text", "Text", ""),
           ],
@@ -550,7 +551,7 @@ const foldTheme: ThemeDefinition = {
           maxItems: 8,
           defaultValue: DEFAULT_PILLARS,
           itemFields: [
-            { key: "icon", label: "Icon", type: "select", defaultValue: "coffee", options: PILLAR_ICONS },
+            { key: "icon", label: "Icon", type: "select", defaultValue: "none", options: PILLAR_ICONS },
             text("title", "Title", ""),
             area("text", "Text", ""),
           ],

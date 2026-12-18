@@ -62,11 +62,9 @@ export default function FoldFooter() {
                     <ArrowRight className="ico" aria-hidden />
                   </button>
                 </form>
-                {newsStatus ? (
-                  <p className="form-status small" role="status">
-                    {newsStatus}
-                  </p>
-                ) : null}
+                <p className="form-status small" role="status">
+                  {newsStatus}
+                </p>
               </>
             ) : null}
           </div>

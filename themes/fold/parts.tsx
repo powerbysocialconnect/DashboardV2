@@ -32,7 +32,8 @@ const PILLAR_ICONS: Record<string, React.ComponentType<{ className?: string; "ar
 };
 
 export function PillarIcon({ name }: { name?: string }) {
-  const Icon = (name && PILLAR_ICONS[name]) || Coffee;
+  if (!name || name === "none") return null;
+  const Icon = PILLAR_ICONS[name] || Coffee;
   return <Icon className="ico" aria-hidden />;
 }
 

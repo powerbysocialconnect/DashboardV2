@@ -189,11 +189,9 @@ function BookingRequestForm() {
             {s.buttonLabel} <ArrowRight className="ico" aria-hidden />
           </button>
           {s.formNote ? <p className="form-note">{s.formNote}</p> : null}
-          {error ? (
-            <p className="form-status" role="alert">
-              {error}
-            </p>
-          ) : null}
+          <p className="form-status" role="alert">
+            {error}
+          </p>
         </>
       )}
     </form>

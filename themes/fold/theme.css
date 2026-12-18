@@ -1281,6 +1281,7 @@
 
 [data-pc-theme="fold"] .field textarea {
   min-height: 66px;
+  padding: 12px 16px;
   resize: vertical;
 }
 
@@ -1467,6 +1468,7 @@
 [data-pc-theme="fold"] .map-foot {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 18px;
@@ -1740,10 +1742,10 @@
   [data-pc-theme="fold"] .rv--c { grid-column: span 4; }
   [data-pc-theme="fold"] .rv--d { grid-column: span 8; }
   [data-pc-theme="fold"] .rv--e { grid-column: span 4; }
-  [data-pc-theme="fold"] .page-hero ~ .sec {
+  [data-pc-theme="fold"]:not(.pg-home) .sec {
     padding: 80px 0;
   }
-  [data-pc-theme="fold"] .page-hero ~ .sec h2 {
+  [data-pc-theme="fold"]:not(.pg-home) .sec h2 {
     font-size: 62px;
   }
 }
@@ -1869,7 +1871,11 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 18px;
-    margin-bottom: 36px;
+    margin-bottom: 20px;
+  }
+  [data-pc-theme="fold"] .sec-head--stack {
+    gap: 0;
+    margin-bottom: 16px;
   }
   [data-pc-theme="fold"] .sec-head .aside {
     max-width: none;
@@ -2109,10 +2115,10 @@
   [data-pc-theme="fold"] .cat-items .p {
     font-size: 16px;
   }
-  [data-pc-theme="fold"] .page-hero ~ .sec {
+  [data-pc-theme="fold"]:not(.pg-home) .sec {
     padding: 48px 0;
   }
-  [data-pc-theme="fold"] .page-hero ~ .sec h2 {
+  [data-pc-theme="fold"]:not(.pg-home) .sec h2 {
     font-size: 38px;
   }
   [data-pc-theme="fold"] .team-grid {
@@ -2155,6 +2161,21 @@
     margin-top: 18px;
     padding-top: 18px;
   }
+  [data-pc-theme="fold"] .card--info .info-list li:has(a) {
+    padding: 0;
+  }
+  [data-pc-theme="fold"] .card--info .biz {
+    font-size: 36px;
+  }
+  [data-pc-theme="fold"] .hours h4 {
+    font-size: 24px;
+  }
+  [data-pc-theme="fold"] .card--info .hours p {
+    margin: 2px 0;
+  }
+  [data-pc-theme="fold"] .card--info .socials {
+    margin-top: 18px;
+  }
   [data-pc-theme="fold"] .card--info .follow-h,
   [data-pc-theme="fold"] .card--info .prefer {
     display: none;
@@ -2183,7 +2204,7 @@
     gap: 16px;
   }
   [data-pc-theme="fold"] .help {
-    padding: 28px 24px;
+    padding: 30px;
   }
   [data-pc-theme="fold"] .menu-preview .btn,
   [data-pc-theme="fold"] .help .btn {

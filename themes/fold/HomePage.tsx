@@ -25,7 +25,11 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
 
   const categories = getMenuCategories(content);
   const firstCat = categories[0];
-  const featuredItems = (firstCat?.items ?? []).slice(0, 5);
+  // The featured card already shows one dish, so the list skips it (no duplicate rows).
+  const featuredName = String(mp.featuredName || firstCat?.featuredName || "").trim().toLowerCase();
+  const featuredItems = (firstCat?.items ?? [])
+    .filter((item: any) => String(item?.name ?? "").trim().toLowerCase() !== featuredName)
+    .slice(0, 5);
   const menuHref = link(mp.buttonUrl || PAGE_PATHS.menu);
 
   const stats: Array<{ number?: string; label?: string }> = Array.isArray(story.stats)
@@ -162,7 +166,6 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
                       name={item.name}
                       description={item.description}
                       price={item.price}
-                      tags={item.tags}
                     />
                   ))}
                 </ul>

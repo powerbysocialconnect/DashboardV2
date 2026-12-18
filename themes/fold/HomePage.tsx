@@ -6,6 +6,7 @@ import PostCard from "@/components/blog/PostCard";
 import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { homePartOrder, type HomePartId } from "./homeOrder";
+import { validSocialUrl } from "./socials";
 import {
   BannerSection,
   DishRow,
@@ -52,6 +53,9 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
     themeCode,
   });
 
+  const wordmark = String(hero.wordmark || store?.name || (isPreview ? "Fold Café" : "")).trim();
+  const followHref = validSocialUrl(gallery.followUrl, isPreview);
+
   const parts: Record<HomePartId, React.ReactNode> = {
     hero: (
       <Mark id="hero">
@@ -64,7 +68,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
               </div>
             ) : null}
             <div className="hero-stage">
-              <h1 className="wordmark">{hero.wordmark || "Fold Café"}</h1>
+              {wordmark ? <h1 className="wordmark">{wordmark}</h1> : null}
               {hero.image ? (
                 <img className="hero-img" src={hero.image} alt={hero.imageAlt ?? ""} loading="eager" />
               ) : null}
@@ -215,9 +219,9 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
                 {gallery.eyebrow ? <p className="eyebrow">{gallery.eyebrow}</p> : null}
                 <HeadingWithAccent title={gallery.title} accent={gallery.titleAccent} />
               </div>
-              {gallery.followLabel && gallery.followUrl ? (
+              {gallery.followLabel && followHref ? (
                 <FoldButton
-                  href={link(gallery.followUrl)}
+                  href={followHref}
                   label={gallery.followLabel}
                   variant="outline"
                   arrow="up"

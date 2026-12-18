@@ -335,6 +335,7 @@ const foldTheme: ThemeDefinition = {
           itemFields: [
             area("quote", "Quote", ""),
             text("author", "Guest / label", "Sample guest review"),
+            { key: "rating", label: "Star rating (1–5, or 0 to hide)", type: "number", defaultValue: 5, min: 0, max: 5, step: 1 },
             { key: "dark", label: "Dark espresso card", type: "boolean", defaultValue: false },
           ],
         },
@@ -865,7 +866,7 @@ const foldTheme: ThemeDefinition = {
           type: "repeater",
           maxItems: 10,
           defaultValue: [
-            { question: "Can I book a table here?", answer: "Use Visit & Book to request a table. The café will confirm by email." },
+            { question: "Can I book a table here?", answer: "Request a table using our booking page or send your preferred date, time and party size here. The café will confirm by email." },
             { question: "What should I include in an event enquiry?", answer: "For event enquiries, include your date, party size and plans." },
             { question: "Can I talk to someone about allergens?", answer: "For allergens, phone the café or ask the team before ordering." },
           ],
@@ -889,6 +890,15 @@ const foldTheme: ThemeDefinition = {
         text("brandName", "Café name", "Fold Café"),
         area("blurb", "Blurb", "Coffee, breakfast and lunch in a little corner of Bristol."),
         text("newsletterPlaceholder", "Newsletter placeholder", "Email for café news"),
+        url("newsletterAction", "Newsletter Form Action URL", "", {
+          placeholder: "https://...",
+          helpText:
+            "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
+        }),
+        text("newsletterFieldName", "Newsletter Email Field Name", "email", {
+          placeholder: "email",
+          helpText: "Name expected by the sign-up endpoint, commonly email.",
+        }),
         text("exploreHeading", "Column 1 heading", "Explore"),
         text("visitHeading", "Column 2 heading", "Visit"),
         text("addressLine1", "Street address", "14 Orchard Fold"),

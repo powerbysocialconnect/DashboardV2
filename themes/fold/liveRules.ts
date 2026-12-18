@@ -4,7 +4,7 @@
 export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, string>>> = {
   "header": {
     "brandName": {
-      "fold café": "Fold Café"
+      "fold café": ""
     },
     "navHome": {
       "home": "Home"
@@ -36,13 +36,13 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
   },
   "hero": {
     "location": {
-      "14 orchard fold · bristol": "14 Orchard Fold · Bristol"
+      "14 orchard fold · bristol": ""
     },
     "highlights": {
       "breakfast · coffee · lunch": "Breakfast · Coffee · Lunch"
     },
     "wordmark": {
-      "fold café": "Fold Café"
+      "fold café": ""
     },
     "imageAlt": {
       "barista holding a takeaway flat white": "Barista holding a takeaway flat white"
@@ -68,12 +68,12 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "the kitchen starts early with golden rösti and toast cut thick. by lunchtime there's usually a tray of something warm coming out of the oven.": "The kitchen starts early with golden rösti and toast cut thick. By lunchtime there's usually a tray of something warm coming out of the oven."
     },
     "statsNote": {
-      "sample café figures": "Sample café figures"
+      "sample café figures": ""
     }
   },
   "menu_preview": {
     "eyebrow": {
-      "from the kitchen · sample menu": "From the kitchen · Sample menu"
+      "from the kitchen · sample menu": ""
     },
     "title": {
       "the": "The"
@@ -94,7 +94,32 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "chives, herbed greens, lemon": "Chives, herbed greens, lemon"
     },
     "featuredPrice": {
-      "11.50": "11.50"
+      "11.50": ""
+    },
+    "price": {
+      "13.50": "",
+      "11.50": "",
+      "9.75": "",
+      "7.00": "",
+      "7.50": "",
+      "3.50": "",
+      "2.70": "",
+      "3.00": "",
+      "3.60": "",
+      "3.80": "",
+      "8.50": "",
+      "8.75": "",
+      "9.25": "",
+      "8.25": "",
+      "12.50": "",
+      "10.50": "",
+      "9.50": "",
+      "11.00": "",
+      "3.25": "",
+      "4.50": "",
+      "3.90": "",
+      "3.20": "",
+      "4.00": ""
     },
     "featuredImageAlt": {
       "poached eggs and rösti on a plate": "Poached eggs and rösti on a plate"
@@ -122,12 +147,12 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "fold.": "Fold."
     },
     "followLabel": {
-      "follow @foldcafe": "Follow @foldcafe"
+      "follow @foldcafe": ""
     }
   },
   "reviews": {
     "eyebrow": {
-      "what people say · sample reviews": "What people say · Sample reviews"
+      "what people say · sample reviews": ""
     },
     "title": {
       "overheard at": "Overheard at"
@@ -136,13 +161,13 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "fold.": "Fold."
     },
     "ratingNumber": {
-      "4.8": "4.8"
+      "4.8": ""
     },
     "ratingCount": {
-      "126 sample google reviews": "126 sample Google reviews"
+      "126 sample google reviews": ""
     },
     "ratingNote": {
-      "illustrative rating": "Illustrative rating"
+      "illustrative rating": ""
     }
   },
   "latest_posts": {
@@ -184,7 +209,7 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
   },
   "menu_hero": {
     "eyebrow": {
-      "sample menu · fold café": "Sample menu · Fold Café"
+      "sample menu · fold café": ""
     },
     "title": {
       "the": "The"
@@ -196,7 +221,7 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "slow breakfasts, coffee to go and lunch when you need it.": "Slow breakfasts, coffee to go and lunch when you need it."
     },
     "hoursLine": {
-      "mon–fri 07:30–16:00 · sat–sun 08:00–15:00": "Mon–Fri 07:30–16:00 · Sat–Sun 08:00–15:00"
+      "mon–fri 07:30–16:00 · sat–sun 08:00–15:00": ""
     }
   },
   "menu_allergens": {
@@ -261,12 +286,12 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "look for thick toast, lemon on the greens and a cake by the till. the kitchen and coffee bar share a counter, so there's usually someone to ask what just came out of the oven.": "Look for thick toast, lemon on the greens and a cake by the till. The kitchen and coffee bar share a counter, so there's usually someone to ask what just came out of the oven."
     },
     "statsNote": {
-      "sample café figures": "Sample café figures"
+      "sample café figures": ""
     }
   },
   "about_team": {
     "eyebrow": {
-      "sample team": "Sample team"
+      "sample team": ""
     },
     "title": {
       "the people behind the": "The people behind the"
@@ -393,7 +418,7 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "thanks — we've received your table request and will email you to confirm.": "Thanks — we've received your table request and will email you to confirm."
     },
     "cardEmail": {
-      "hello@foldcafe.example": "hello@foldcafe.example"
+      "hello@foldcafe.example": ""
     },
     "hoursHeading": {
       "opening hours": "Opening hours"
@@ -416,10 +441,10 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "corner.": "corner."
     },
     "pinLabel": {
-      "fold café": "Fold Café"
+      "fold café": ""
     },
     "caption": {
-      "illustrative map · sample location": "Illustrative map · Sample location"
+      "illustrative map · sample location": ""
     },
     "directionsLabel": {
       "get directions": "Get directions"
@@ -434,6 +459,20 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
     },
     "titleAccent": {
       "know.": "know."
+    },
+    "question": {
+      "can i bring my dog?": "",
+      "is there wi-fi, and can i bring a laptop?": "",
+      "can you help with allergens?": "",
+      "do you offer takeaway?": "",
+      "can i book the café for private hire?": ""
+    },
+    "answer": {
+      "yes. well-behaved dogs on leads are welcome. just ask the team for a bowl of water.": "",
+      "ask the team for the wi-fi password and check before opening a laptop at busy times.": "",
+      "tell us about any allergies before you order. for anything serious, phone the café first.": "",
+      "coffee and most counter items are available to take away.": "",
+      "email us with your date and group size to ask about private hire.": ""
     }
   },
   "visit_banner": {
@@ -544,7 +583,7 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
   },
   "footer": {
     "brandName": {
-      "fold café": "Fold Café"
+      "fold café": ""
     },
     "blurb": {
       "coffee, breakfast and lunch in a little corner of bristol.": "Coffee, breakfast and lunch in a little corner of Bristol."
@@ -559,28 +598,28 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
       "visit": "Visit"
     },
     "addressLine1": {
-      "14 orchard fold": "14 Orchard Fold"
+      "14 orchard fold": ""
     },
     "addressLine2": {
-      "bristol": "Bristol"
+      "bristol": ""
     },
     "phone": {
-      "0117 496 0128": "0117 496 0128"
+      "0117 496 0128": ""
     },
     "hoursLine1": {
-      "mon–fri 07:30–16:00": "Mon–Fri 07:30–16:00"
+      "mon–fri 07:30–16:00": ""
     },
     "hoursLine2": {
-      "sat–sun 08:00–15:00": "Sat–Sun 08:00–15:00"
+      "sat–sun 08:00–15:00": ""
     },
     "note": {
-      "sample contact details": "Sample contact details"
+      "sample contact details": ""
     },
     "followHeading": {
       "follow": "Follow"
     },
     "copyrightText": {
-      "© 2026 fold café · demo website": "© 2026 Fold Café · Demo website"
+      "© 2026 fold café · demo website": ""
     }
   }
 };

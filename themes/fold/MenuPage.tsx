@@ -5,7 +5,7 @@ import { BannerSection, DishRow, getMenuCategories, HeadingWithAccent, Mark } fr
 import { useFold } from "./useFold";
 
 export default function MenuPage() {
-  const { content } = useFold();
+  const { content, isPreview } = useFold();
   const hero = content.menu_hero;
   const allergens = content.menu_allergens;
   const categories = getMenuCategories(content);
@@ -75,7 +75,7 @@ export default function MenuPage() {
               <Mark key={cat.id} id="menu_preview">
                 <section className={`cat-sec ${tone}`} id={cat.id}>
                   <div className="wrap">
-                    <p className="eyebrow">{String(idx + 1).padStart(2, "0")} · Sample menu</p>
+                    <p className="eyebrow">{String(idx + 1).padStart(2, "0")}{isPreview ? " · Sample menu" : ""}</p>
                     <h2>
                       <em>{cat.label}.</em>
                     </h2>

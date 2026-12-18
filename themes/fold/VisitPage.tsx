@@ -35,6 +35,7 @@ function BookingRequestForm() {
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setValues((now) => ({ ...now, [key]: e.target.value }));
 
+  const today = new Date().toLocaleDateString("en-CA");
   const times: string[] = Array.isArray(s.times) ? s.times.map((t: any) => String(t?.label ?? t ?? "").trim()).filter(Boolean) : [];
   const partySizes: string[] = Array.isArray(s.partySizes)
     ? s.partySizes.map((p: any) => String(p?.label ?? p ?? "").trim()).filter(Boolean)
@@ -143,7 +144,7 @@ function BookingRequestForm() {
           <div className="field-row">
             <div className="field">
               <label htmlFor="v-date">{s.dateLabel}</label>
-              <input id="v-date" type="date" name="date" required value={values.date} onChange={set("date")} />
+              <input id="v-date" type="date" name="date" min={today} required value={values.date} onChange={set("date")} />
             </div>
             <div className="field">
               <label htmlFor="v-time">{s.timeLabel}</label>
@@ -204,6 +205,7 @@ export default function VisitPage() {
 
   const address = [ft.addressLine1, ft.addressLine2].map((v) => String(v ?? "").trim()).filter(Boolean).join(" ");
   const mapsUrl = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : "";
+  const hasMap = Boolean(address || map.image);
   const faqItems = Array.isArray(faq.items) ? faq.items : [];
 
   return (
@@ -246,7 +248,7 @@ export default function VisitPage() {
         </Mark>
       ) : null}
 
-      {map?.enabled !== false ? (
+      {map?.enabled !== false && hasMap ? (
         <Mark id="visit_map">
           <section className="sec map-sec sec--oat">
             <div className="wrap">

@@ -17,6 +17,7 @@ import {
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { buttonColourProps, type ButtonColourLook } from "@/lib/themes/buttonColours";
 import theme from "./definition";
+import { validSocialUrl } from "./socials";
 import { useFold } from "./useFold";
 import { slugifyCategory } from "./menuData";
 
@@ -37,10 +38,12 @@ export function PillarIcon({ name }: { name?: string }) {
   return <Icon className="ico" aria-hidden />;
 }
 
-export function Stars() {
+export function Stars({ count = 5, label = "Sample rating" }: { count?: number; label?: string }) {
+  const n = Math.max(0, Math.min(5, Math.round(count)));
+  if (n === 0) return null;
   return (
-    <span className="stars" aria-label="Sample rating">
-      {[0, 1, 2, 3, 4].map((i) => (
+    <span className="stars" aria-label={label}>
+      {Array.from({ length: n }, (_, i) => (
         <Star key={i} className="ico" aria-hidden />
       ))}
     </span>
@@ -202,7 +205,7 @@ export function HeadingWithAccent({
 }
 
 export function ContactCard() {
-  const { content } = useFold();
+  const { content, isPreview } = useFold();
   const ft = content.footer;
   const vb = content.visit_booking;
   const address = [ft.addressLine1, ft.addressLine2].map((v) => String(v ?? "").trim()).filter(Boolean).join(", ");
@@ -210,8 +213,8 @@ export function ContactCard() {
   const email = String(vb.cardEmail ?? "").trim();
   const hours1 = String(ft.hoursLine1 ?? "").trim();
   const hours2 = String(ft.hoursLine2 ?? "").trim();
-  const instagram = String(ft.instagramUrl ?? "").trim();
-  const facebook = String(ft.facebookUrl ?? "").trim();
+  const instagram = validSocialUrl(ft.instagramUrl, isPreview);
+  const facebook = validSocialUrl(ft.facebookUrl, isPreview);
   const hasInfo = Boolean(address || phone || email);
 
   return (
@@ -326,10 +329,10 @@ export function BannerSection({ id }: { id: string }) {
 }
 
 export function ReviewsSection() {
-  const { content } = useFold();
+  const { content, isPreview } = useFold();
   const s = content.reviews;
   if (!s || s.enabled === false) return null;
-  const items: Array<{ quote?: string; author?: string; dark?: boolean }> = Array.isArray(s.items)
+  const items: Array<{ quote?: string; author?: string; rating?: number; dark?: boolean }> = Array.isArray(s.items)
     ? s.items.filter((r: any) => r?.quote)
     : [];
   const ratingNumber = String(s.ratingNumber ?? "").trim();
@@ -349,7 +352,7 @@ export function ReviewsSection() {
             {ratingNumber ? (
               <div className="rating">
                 <div className="rating-num">{ratingNumber}</div>
-                <Stars />
+                <Stars count={5} label={isPreview ? "Sample rating" : `Rated ${ratingNumber} out of 5`} />
                 <div className="rating-meta">
                   {s.ratingCount ? <div>{s.ratingCount}</div> : null}
                   {s.ratingNote ? <div className="small muted">{s.ratingNote}</div> : null}
@@ -359,16 +362,19 @@ export function ReviewsSection() {
           </div>
           {items.length > 0 ? (
             <div className="rv-grid">
-              {items.map((item, idx) => (
-                <article
-                  key={idx}
-                  className={`rv ${gridSlots[idx % gridSlots.length]} ${item.dark ? "rv--dark" : ""}`}
-                >
-                  <Stars />
-                  <blockquote>“{item.quote}”</blockquote>
-                  {item.author ? <p className="who">{item.author}</p> : null}
-                </article>
-              ))}
+              {items.map((item, idx) => {
+                const stars = typeof item.rating === "number" ? Math.max(0, Math.min(5, Math.round(item.rating))) : 5;
+                return (
+                  <article
+                    key={idx}
+                    className={`rv ${gridSlots[idx % gridSlots.length]} ${item.dark ? "rv--dark" : ""}`}
+                  >
+                    <Stars count={stars} label={isPreview ? "Sample rating" : `${stars} out of 5 stars`} />
+                    <blockquote>“{item.quote}”</blockquote>
+                    {item.author ? <p className="who">{item.author}</p> : null}
+                  </article>
+                );
+              })}
             </div>
           ) : null}
         </div>

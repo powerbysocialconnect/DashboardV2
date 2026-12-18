@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { validSocialUrl } from "./socials";
 import { PAGE_PATHS, useFold } from "./useFold";
 
 export default function FoldFooter() {
@@ -13,17 +14,23 @@ export default function FoldFooter() {
   const [newsStatus, setNewsStatus] = useState("");
   if (!s || s.enabled === false) return null;
 
-  const form = resolveNewsletterFormConfig(s, isPreview);
+  const form = resolveNewsletterFormConfig(
+    { newsletterAction: s.newsletterAction, newsletterFieldName: s.newsletterFieldName },
+    isPreview
+  );
 
   const homeHref = link(PAGE_PATHS.home);
   const menuHref = link(PAGE_PATHS.menu);
   const aboutHref = link(PAGE_PATHS.about);
   const galleryHref = aboutHref ? `${aboutHref}#gallery` : "";
-  const reviewsHref = aboutHref ? `${aboutHref}#reviews` : "";
+  const rv = content.reviews;
+  const rvItems = Array.isArray(rv?.items) ? rv.items.filter((r: any) => r?.quote) : [];
+  const hasReviews = Boolean(rv && rv.enabled !== false && (rvItems.length > 0 || String(rv.ratingNumber ?? "").trim()));
+  const reviewsHref = aboutHref && hasReviews ? `${aboutHref}#reviews` : "";
   const blogHref = hasPage("blog") ? link(PAGE_PATHS.blog) : "";
 
-  const instagram = String(s.instagramUrl ?? "").trim();
-  const facebook = String(s.facebookUrl ?? "").trim();
+  const instagram = validSocialUrl(s.instagramUrl, isPreview);
+  const facebook = validSocialUrl(s.facebookUrl, isPreview);
   const hasVisitInfo = Boolean(s.addressLine1 || s.addressLine2 || s.phone || s.hoursLine1 || s.hoursLine2 || s.note);
 
   return (

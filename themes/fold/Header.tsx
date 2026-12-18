@@ -18,7 +18,7 @@ export default function FoldHeader({
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
-  const { content, store, hasPage, link } = useFold();
+  const { content, store, hasPage, isPreview, link } = useFold();
   const { headerPages } = useStorefront();
   const s = content.header;
   const categories = getMenuCategories(content);
@@ -60,13 +60,16 @@ export default function FoldHeader({
   const contactHref = link(PAGE_PATHS.contact);
   const blogHref = hasPage("blog") ? link(PAGE_PATHS.blog) : "";
   const galleryHref = aboutHref ? `${aboutHref}#gallery` : "";
-  const reviewsHref = aboutHref ? `${aboutHref}#reviews` : "";
+  const rv = content.reviews;
+  const rvItems = Array.isArray(rv?.items) ? rv.items.filter((r: any) => r?.quote) : [];
+  const hasReviews = Boolean(rv && rv.enabled !== false && (rvItems.length > 0 || String(rv.ratingNumber ?? "").trim()));
+  const reviewsHref = aboutHref && hasReviews ? `${aboutHref}#reviews` : "";
 
   const ctaLabel = String(s.ctaLabel || s.navVisit || "").trim();
   const ctaHref = link(s.ctaUrl || PAGE_PATHS.visit);
   const pillColour = foldButtonColour(s, "ctaLabel", "second");
 
-  const brandName = String(s.brandName || store?.name || "Fold Café").trim();
+  const brandName = String(s.brandName || store?.name || (isPreview ? "Fold Café" : "")).trim();
   const logoUrl = String(s.logoUrl ?? "").trim();
 
   const extraLinks = ownerHeaderLinks(headerPages, ["", "menu", "about", "visit", "contact", "blog"]).map((p) => ({

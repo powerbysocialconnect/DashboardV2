@@ -182,6 +182,17 @@
   color: inherit;
 }
 .sb-news input::placeholder { color: inherit; }
+[data-pc-theme] :is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) .sb-news input,
+[data-pc-theme] .sb-news:is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) input {
+  background: transparent;
+  color: var(--section-fg, currentColor);
+  border: 1px solid color-mix(in srgb, var(--section-fg, currentColor) 28%, transparent);
+}
+[data-pc-theme] :is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) .sb-news input::placeholder,
+[data-pc-theme] .sb-news:is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) input::placeholder {
+  color: color-mix(in srgb, var(--section-fg, currentColor) 60%, transparent);
+  opacity: 1;
+}
 .sb-news button {
   width: 48px;
   height: 48px;

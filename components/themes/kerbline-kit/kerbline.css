@@ -1248,6 +1248,15 @@
   font-size: 14px;
   outline: none;
 }
+[data-pc-theme] :is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) .kl-news-form input {
+  background: transparent;
+  color: var(--section-fg, currentColor);
+  border: 1px solid color-mix(in srgb, var(--section-fg, currentColor) 28%, transparent);
+}
+[data-pc-theme] :is([data-pc-section-bg="1"], [data-pc-section-fg="1"]) .kl-news-form input::placeholder {
+  color: color-mix(in srgb, var(--section-fg, currentColor) 60%, transparent);
+  opacity: 1;
+}
 .kl-news-form button {
   width: 48px;
   height: 48px;

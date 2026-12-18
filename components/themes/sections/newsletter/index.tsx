@@ -29,6 +29,7 @@ export function NewsletterSection({
   const placeholder = settings.placeholder ?? "you@example.com";
   const customBg = settings.sectionStyle?.backgroundColor || settings.backgroundColor;
   const customFg = settings.sectionStyle?.textColor || settings.textColor;
+  const hasCustomColours = Boolean(customBg || customFg);
   const bg = customBg || "var(--pc-surface)";
   // Measure with the store's resolved colours (owner's colours and dark mode included).
   // Only a colour that fails is replaced; the rest stay as the store set them.
@@ -84,7 +85,12 @@ export function NewsletterSection({
                 name={form.fieldName}
                 required
                 placeholder={placeholder}
-                className="pc-input min-h-[44px] h-12 w-full sm:w-auto sm:flex-1 border border-[var(--pc-text)] bg-[var(--pc-bg)] px-4 text-sm text-[var(--pc-text)] rounded-[var(--pc-radius)] focus:outline-none"
+                className={cn(
+                  "pc-input min-h-[44px] h-12 w-full sm:w-auto sm:flex-1 border px-4 text-sm rounded-[var(--pc-radius)] focus:outline-none",
+                  hasCustomColours
+                    ? "bg-transparent border-[color-mix(in_srgb,currentColor_28%,transparent)] text-current placeholder:text-[color-mix(in_srgb,currentColor_60%,transparent)] placeholder:opacity-100"
+                    : "border-[var(--pc-text)] bg-[var(--pc-bg)] text-[var(--pc-text)]"
+                )}
               />
               {buttonLabel && (
                 <button
@@ -136,7 +142,12 @@ export function NewsletterSection({
             name={form.fieldName}
             required
             placeholder={placeholder}
-            className="min-h-[44px] h-14 w-full sm:w-auto sm:flex-1 bg-transparent border border-[color-mix(in_srgb,currentColor_20%,transparent)] px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-current transition-colors"
+            className={cn(
+              "min-h-[44px] h-14 w-full sm:w-auto sm:flex-1 bg-transparent border px-6 text-[12px] font-bold uppercase tracking-widest focus:outline-none focus:border-current transition-colors",
+              hasCustomColours
+                ? "border-[color-mix(in_srgb,currentColor_28%,transparent)] text-current placeholder:text-[color-mix(in_srgb,currentColor_60%,transparent)] placeholder:opacity-100"
+                : "border-[color-mix(in_srgb,currentColor_20%,transparent)]"
+            )}
           />
           {buttonLabel && (
             <button

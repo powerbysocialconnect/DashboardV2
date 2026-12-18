@@ -37,6 +37,7 @@ const NEUTRAL = ["groundwork/desk.jpg", "groundwork/about-desk.jpg", "groundwork
 /** Three demo photos per theme, picked by eye: people and workspaces, no products, no brand marks. */
 export const THEME_SAMPLE_PHOTOS: Record<string, readonly string[]> = {
   groundwork: NEUTRAL,
+  fold: ["fold/cafe-interior.webp", "fold/flat-white-pour.webp", "fold/morning-counter.webp"],
   pegandgable: ["pegandgable/peg-rail-project.webp", "pegandgable/brass-hook-guide.webp", "pegandgable/pine-finish-guide.webp"],
   lucintric: ["lucintric/editorial.webp", "lucintric/menu-studio.webp", "lucintric/contact-studio.webp"],
   repvale: ["repvale/post-fit.webp", "repvale/post-layers.webp", "repvale/post-care.webp"],

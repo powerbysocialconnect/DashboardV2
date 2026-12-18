@@ -93,6 +93,16 @@ export const STARTER_COPY: Record<string, StarterCopy> = {
     liveBody: ({ name }) => [`Services from ${name}.`],
     draft: true,
   },
+  Menu: {
+    slug: "menu",
+    body: ({ name }) => [`Browse the menu at ${name}.`],
+    liveBody: ({ name }) => [`Menu at ${name}.`],
+  },
+  "Visit & Book": {
+    slug: "visit",
+    body: ({ name }) => [`Find opening hours, directions and table booking requests for ${name}.`],
+    liveBody: ({ name }) => [`Visit ${name}.`],
+  },
   // Every website on a plan with the blog gets this page (BLOG_STARTER_LABEL). /blog draws the posts;
   // the page row is what the owner sees in Pages and uses to show or hide the blog.
   Blog: {

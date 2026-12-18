@@ -97,6 +97,29 @@ export type ThemeEditorHelpKey =
   | "section.story_page"
   | "section.contact_words"
   | "section.catalog_grid"
+  | "section.story"
+  | "section.menu_preview"
+  | "section.pillars"
+  | "section.gallery"
+  | "section.banner"
+  | "section.menu_hero"
+  | "section.menu_allergens"
+  | "section.menu_banner"
+  | "section.about_hero"
+  | "section.about_story"
+  | "section.about_team"
+  | "section.about_pillars"
+  | "section.about_gallery"
+  | "section.about_banner"
+  | "section.visit_hero"
+  | "section.visit_booking"
+  | "section.visit_map"
+  | "section.visit_faq"
+  | "section.visit_banner"
+  | "section.contact_hero"
+  | "section.contact_form"
+  | "section.contact_help"
+  | "section.contact_faq"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -437,6 +460,98 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.kerbline_categories": {
     title: "Shop by category",
     text: "Add up to eight category links to help shoppers jump straight to outerwear, tees, bottoms or accessories.",
+  },
+  "section.story": {
+    title: "Our story",
+    text: "Tell visitors who you are and what makes your place worth a visit. Sample figures stay hidden on a live website until you replace them.",
+  },
+  "section.menu_preview": {
+    title: "Menu (categories & dishes)",
+    text: "Edit your categories and dishes once here to update both the Home menu preview and the full Menu page.",
+  },
+  "section.pillars": {
+    title: "The little things",
+    text: "Highlight six short promises or details visitors can expect when they drop in.",
+  },
+  "section.gallery": {
+    title: "Gallery",
+    text: "Show six photos from around your website and add an optional social link.",
+  },
+  "section.banner": {
+    title: "Booking banner",
+    text: "A full-width photo banner inviting visitors to book a table or browse the menu.",
+  },
+  "section.menu_hero": {
+    title: "Menu hero",
+    text: "Set the heading, short intro and opening hours shown at the top of the Menu page.",
+  },
+  "section.menu_allergens": {
+    title: "Allergen strip",
+    text: "Remind visitors about dietary labels and how to ask the team about allergies.",
+  },
+  "section.menu_banner": {
+    title: "Menu banner",
+    text: "A closing call to action at the bottom of the Menu page.",
+  },
+  "section.about_hero": {
+    title: "About hero",
+    text: "Introduce your website with a headline, short intro and an interior photo.",
+  },
+  "section.about_story": {
+    title: "How it started",
+    text: "Share your background story and optional figures. Untouched sample figures stay hidden on a live website.",
+  },
+  "section.about_team": {
+    title: "Team",
+    text: "Introduce the people behind the counter with their photo, name and role. Sample members stay hidden on a live website.",
+  },
+  "section.about_pillars": {
+    title: "Done properly",
+    text: "List the values or standards your team works by.",
+  },
+  "section.about_gallery": {
+    title: "About gallery",
+    text: "An eight-photo grid showing everyday life around your space.",
+  },
+  "section.about_banner": {
+    title: "About banner",
+    text: "Invite visitors to book a table after reading your story.",
+  },
+  "section.visit_hero": {
+    title: "Visit hero",
+    text: "Welcome visitors with a headline, intro and shopfront photo.",
+  },
+  "section.visit_booking": {
+    title: "Booking request form",
+    text: "Visitors can request a table date, time and party size. Requests arrive in Messages so you can confirm by email.",
+  },
+  "section.visit_map": {
+    title: "Map & directions",
+    text: "Show an illustrative map and a Google Maps link built from your address.",
+  },
+  "section.visit_faq": {
+    title: "Visit FAQ",
+    text: "Answer common questions before visitors arrive.",
+  },
+  "section.visit_banner": {
+    title: "Visit banner",
+    text: "Point visitors from the Visit & Book page to your menu.",
+  },
+  "section.contact_hero": {
+    title: "Contact hero",
+    text: "Set the opening heading and intro for the Contact page.",
+  },
+  "section.contact_form": {
+    title: "Enquiry form",
+    text: "Customise form labels and topics. Messages from visitors go straight to your dashboard.",
+  },
+  "section.contact_help": {
+    title: "How can we help?",
+    text: "Cards for events, catering or jobs that jump straight to the form with the matching topic selected.",
+  },
+  "section.contact_faq": {
+    title: "Contact FAQ",
+    text: "Quick answers to common questions on the Contact page.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

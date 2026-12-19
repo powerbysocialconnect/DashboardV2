@@ -21,6 +21,127 @@ import { markOfferUsed, releaseReservedOffer } from "./offers";
 
 export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
 
+interface StallOrderProductLine {
+  product_id?: string;
+  quantity?: number;
+  stock_decremented?: boolean;
+  [key: string]: unknown;
+}
+
+export function hasPendingStockDecrement(products: unknown): boolean {
+  if (!Array.isArray(products)) return false;
+  return (products as StallOrderProductLine[]).some(
+    (item) => Boolean(item?.product_id) && item.stock_decremented !== true
+  );
+}
+
+/**
+ * Atomically decrements stock for any line items not yet marked `stock_decremented: true`,
+ * persists the marker on `orders.products`, and auto-refunds (or freezes) on oversell.
+ * Safe to invoke on webhook retry or cron reconcile if a crash happened after the paid claim.
+ */
+export async function reconcileStallOrderStock(
+  supabase: SupabaseClient,
+  order: { id: string; store_id: string; products: unknown },
+  offerId: string | null = null
+): Promise<{ ok: boolean; oversold?: boolean; alreadyDone?: boolean }> {
+  const items = Array.isArray(order.products) ? (order.products as StallOrderProductLine[]) : [];
+  const pendingItems = items.filter(
+    (item) => Boolean(item?.product_id) && item.stock_decremented !== true
+  );
+  if (pendingItems.length === 0) {
+    return { ok: true, alreadyDone: true };
+  }
+
+  const qtyByProduct = new Map<string, number>();
+  for (const item of pendingItems) {
+    if (!item.product_id) continue;
+    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + qty);
+  }
+
+  const decremented: Array<{ productId: string; qty: number }> = [];
+  let oversold = false;
+
+  for (const [productId, qty] of qtyByProduct.entries()) {
+    const { data: ok, error: rpcErr } = await supabase.rpc("decrement_product_stock_atomic", {
+      p_product_id: productId,
+      p_qty: qty,
+    });
+    if (!rpcErr) {
+      if (ok === true) {
+        decremented.push({ productId, qty });
+      } else {
+        oversold = true;
+        break;
+      }
+    } else {
+      const { data: prod } = await supabase
+        .from("products")
+        .select("id, stock")
+        .eq("id", productId)
+        .maybeSingle();
+      if (!prod || typeof prod.stock !== "number" || prod.stock < qty) {
+        oversold = true;
+        break;
+      }
+      const { data: updatedProd } = await supabase
+        .from("products")
+        .update({ stock: prod.stock - qty })
+        .eq("id", productId)
+        .gte("stock", qty)
+        .select("id")
+        .maybeSingle();
+      if (!updatedProd) {
+        oversold = true;
+        break;
+      }
+      decremented.push({ productId, qty });
+    }
+  }
+
+  if (oversold) {
+    for (const d of decremented) {
+      const { error: incErr } = await supabase.rpc("increment_product_stock_atomic", {
+        p_product_id: d.productId,
+        p_qty: d.qty,
+      });
+      if (incErr) {
+        console.error(
+          `[stall-webhook] increment_product_stock_atomic failed for ${d.productId} (+${d.qty}):`,
+          incErr.message
+        );
+      }
+    }
+    await attemptAutoRefundOrFreeze(
+      supabase,
+      order.id,
+      "Automatic 100% refund: item sold out while checkout was completing"
+    );
+    if (offerId) {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId: order.id,
+      }).catch(() => {});
+    }
+    return { ok: false, oversold: true };
+  }
+
+  const markedProducts = items.map((item) =>
+    item?.product_id ? { ...item, stock_decremented: true } : item
+  );
+  await supabase
+    .from("orders")
+    .update({
+      products: markedProducts,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  return { ok: true };
+}
+
 async function attemptAutoRefundOrFreeze(
   supabase: SupabaseClient,
   orderId: string,
@@ -165,6 +286,16 @@ export async function handleStallCheckoutCompleted(
           orderId,
         }).catch(() => {});
       }
+      return true;
+    }
+
+    // Reconcile stock decrement if a previous webhook run crashed between claiming paid and marking stock_decremented.
+    if (
+      order.payment_status === "paid" &&
+      order.payout_status === "held" &&
+      hasPendingStockDecrement(order.products)
+    ) {
+      await reconcileStallOrderStock(supabase, order, offerId);
     }
     return true;
   }
@@ -186,94 +317,24 @@ export async function handleStallCheckoutCompleted(
     return true;
   }
 
-  // Must-Fix 6: Decrement stock atomically per aggregated productId; auto-refund if stock is short (oversell).
-  const items = Array.isArray(order.products)
-    ? (order.products as Array<{ product_id?: string; quantity?: number }>)
-    : [];
-  const qtyByProduct = new Map<string, number>();
-  for (const item of items) {
-    if (!item.product_id) continue;
-    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + qty);
-  }
-
-  const decremented: Array<{ productId: string; qty: number }> = [];
-  let oversold = false;
-
-  for (const [productId, qty] of qtyByProduct.entries()) {
-    const { data: ok, error: rpcErr } = await supabase.rpc("decrement_product_stock_atomic", {
-      p_product_id: productId,
-      p_qty: qty,
-    });
-    if (!rpcErr) {
-      if (ok === true) {
-        decremented.push({ productId, qty });
-      } else {
-        oversold = true;
-        break;
-      }
-    } else {
-      // Fallback conditional update when RPC isn't yet migrated on a dev instance.
-      const { data: prod } = await supabase
-        .from("products")
-        .select("id, stock")
-        .eq("id", productId)
-        .maybeSingle();
-      if (!prod || typeof prod.stock !== "number" || prod.stock < qty) {
-        oversold = true;
-        break;
-      }
-      const { data: updatedProd } = await supabase
-        .from("products")
-        .update({ stock: prod.stock - qty })
-        .eq("id", productId)
-        .gte("stock", qty)
-        .select("id")
-        .maybeSingle();
-      if (!updatedProd) {
-        oversold = true;
-        break;
-      }
-      decremented.push({ productId, qty });
-    }
-  }
-
-  if (oversold) {
-    // Should-Fix (c): Restore any stock already decremented using atomic increment RPC.
-    for (const d of decremented) {
-      const { error: incErr } = await supabase.rpc("increment_product_stock_atomic", {
-        p_product_id: d.productId,
-        p_qty: d.qty,
-      });
-      if (incErr) {
-        console.error(
-          `[stall-webhook] increment_product_stock_atomic failed for ${d.productId} (+${d.qty}):`,
-          incErr.message
-        );
-      }
-    }
-    await attemptAutoRefundOrFreeze(
-      supabase,
-      orderId,
-      "Automatic 100% refund: item sold out while checkout was completing"
-    );
-    if (offerId) {
-      await releaseReservedOffer(supabase, {
-        offerId,
-        storeId: order.store_id,
-        orderId,
-      }).catch(() => {});
-    }
+  // Must-Fix 6 & Tidy (d): Decrement stock atomically and persist stock_decremented marker on orders.products.
+  const stockRes = await reconcileStallOrderStock(supabase, order, offerId);
+  if (!stockRes.ok) {
     return true;
   }
 
   if (offerId) {
     try {
-      await markOfferUsed(supabase, {
+      const marked = await markOfferUsed(supabase, {
         offerId,
         storeId: order.store_id,
         itemId: session.metadata?.offer_item_id || undefined,
       });
+      if (!marked) {
+        console.warn(
+          `[stall-webhook] markOfferUsed returned false for order ${orderId}, offer ${offerId}`
+        );
+      }
     } catch (err) {
       console.warn("[stall-webhook] markOfferUsed failed:", err);
     }
@@ -374,17 +435,24 @@ export async function handleStallChargeRefunded(
       })
       .eq("id", order.id);
   } else if (amountRefundedMinor > 0) {
+    // Tidy (c): Only freeze 'held' payouts; for 'released'/'releasing' (or other non-held states),
+    // preserve payout_status and flag for admin review.
+    const formattedAmount = (amountRefundedMinor / 100).toFixed(2);
+    const shouldFreeze = order.payout_status === "held";
+    const shouldFlag = order.payout_status !== "refunded";
     await supabase
       .from("orders")
       .update({
         refund_status: "partial",
         refunded_amount: refundedMajor,
         refunded_at: now,
-        ...(order.payout_status !== "refunded"
+        ...(shouldFreeze ? { payout_status: "frozen" } : {}),
+        ...(shouldFlag
           ? {
-              payout_status: "frozen",
               problem_reported_at: now,
-              problem_reason: `Partial refund issued (${(amountRefundedMinor / 100).toFixed(2)}) — admin review required`,
+              problem_reason: shouldFreeze
+                ? `Partial refund issued (${formattedAmount}) — payout frozen for admin review`
+                : `Partial refund issued (${formattedAmount}) while payout '${order.payout_status}' — admin review required`,
             }
           : {}),
         updated_at: now,

@@ -683,3 +683,75 @@ test("Should-Fix (i): charge.refunded handles partial refunds without marking wh
   assert.equal(full?.payment_status, "refunded");
   assert.equal(full?.status, "refunded");
 });
+
+test("Tidy (c) & (d): partial refund does not overwrite 'released' payout_status, and reconcileStallOrderStock marks stock_decremented", async () => {
+  const { handleStallChargeRefunded, hasPendingStockDecrement, reconcileStallOrderStock } =
+    await loadWebhookDeps();
+
+  // Tidy (c): partial refund on already-released payout preserves payout_status and flags admin
+  let releasedPatch: Record<string, unknown> | null = null;
+  const releasedMock = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { id: "ord-rel", is_stall_order: true, total: 40, payout_status: "released" },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      update: (patch: Record<string, unknown>) => {
+        releasedPatch = patch;
+        return { eq: async () => ({ error: null }) };
+      },
+    }),
+  } as unknown as SupabaseClient;
+
+  await handleStallChargeRefunded(releasedMock, {
+    payment_intent: "pi_rel",
+    amount: 4000,
+    amount_refunded: 1000,
+    refunded: false,
+  } as Stripe.Charge);
+  assert.equal((releasedPatch as Record<string, unknown> | null)?.refund_status, "partial");
+  assert.equal((releasedPatch as Record<string, unknown> | null)?.payout_status, undefined);
+  assert.ok(String((releasedPatch as Record<string, unknown> | null)?.problem_reason).includes("released"));
+
+  // Tidy (d): reconcileStallOrderStock decrements unmarked items and sets stock_decremented: true
+  const products = [{ product_id: "p-1", quantity: 2 }];
+  assert.equal(hasPendingStockDecrement(products), true);
+  let savedProducts: unknown = null;
+  let decrementCalls = 0;
+  const stockMock = {
+    rpc: async (fn: string) => {
+      if (fn === "decrement_product_stock_atomic") decrementCalls += 1;
+      return { data: true, error: null };
+    },
+    from: () => ({
+      update: (patch: Record<string, unknown>) => {
+        savedProducts = patch.products;
+        return { eq: async () => ({ error: null }) };
+      },
+    }),
+  } as unknown as SupabaseClient;
+
+  const res1 = await reconcileStallOrderStock(stockMock, {
+    id: "ord-stock",
+    store_id: "store-1",
+    products,
+  });
+  assert.equal(res1.ok, true);
+  assert.equal(decrementCalls, 1);
+  assert.equal(hasPendingStockDecrement(savedProducts), false);
+
+  // Calling again with marked products is a no-op
+  const res2 = await reconcileStallOrderStock(stockMock, {
+    id: "ord-stock",
+    store_id: "store-1",
+    products: savedProducts,
+  });
+  assert.equal(res2.alreadyDone, true);
+  assert.equal(decrementCalls, 1);
+});

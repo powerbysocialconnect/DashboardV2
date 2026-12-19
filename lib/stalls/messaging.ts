@@ -256,7 +256,7 @@ export async function addMessage(admin: SupabaseClient, thread: ThreadRow, role:
   if (role === "buyer") await assertUnderLimit(admin, thread.store_id, thread.buyer_email, "message");
   // A buyer never sends a web address (nobody has proven who they are); a seller may after their first message.
   if (containsLink(text) && role === "buyer") {
-    throw new ChatError("Links are not allowed in messages from buyers. Take the web address out and send it again.");
+    throw new ChatError("Links are not allowed in messages from buyers. Please do not include links or web addresses (anything like word.word), then send it again.");
   }
   if (containsLink(text)) {
     const { count } = await admin
@@ -264,7 +264,7 @@ export async function addMessage(admin: SupabaseClient, thread: ThreadRow, role:
       .select("id", { count: "exact", head: true })
       .eq("stall_thread_id", thread.id)
       .eq("sender_role", role);
-    if (!count) throw new ChatError("Links are not allowed in a first message. Take the web address out and send it again.");
+    if (!count) throw new ChatError("Links are not allowed in a first message. Please do not include links or web addresses (anything like word.word), then send it again.");
   }
   const { data, error } = await admin
     .from("project_notes")

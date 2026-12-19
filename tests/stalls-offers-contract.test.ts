@@ -168,3 +168,12 @@ test("a reservation whose checkout never reported back is let go on the next rea
   assert.equal(offers[0].reserved_order_id, null);
   assert.equal(await reserveAcceptedOffer(admin, { offerId: "o1", ...scope, orderId: "ord2" }), true);
 });
+
+test("a 40-minute-old reservation is still held (Checkout lasts 45 minutes)", async () => {
+  const { admin, offers } = setup();
+  await reserveAcceptedOffer(admin, { offerId: "o1", ...scope, orderId: "ord1" });
+  offers[0].reserved_at = new Date(Date.now() - 40 * 60_000).toISOString();
+  assert.equal(await getAcceptedOfferByToken(admin, { ...scope, token: chatToken("11111111-1111-4111-8111-111111111111") }), null);
+  assert.equal(offers[0].status, "reserved");
+  assert.equal(await markOfferUsed(admin, { offerId: "o1", storeId: "s1", itemId: "p1" }), true);
+});

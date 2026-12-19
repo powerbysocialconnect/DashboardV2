@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     if (!email) return refuse("Enter a valid email address.");
     if (!offering && !message) return refuse("Write a message first.");
     if (containsLink(message) || containsLink(name)) {
-      return refuse("Links are not allowed in a first message. Take the web address out and send it again.");
+      return refuse("Links are not allowed in a first message. Please do not include links or web addresses (anything like word.word), then send it again.");
     }
 
     if (await emailLimited(admin, email, 8)) return refuse("Too many messages from this email address. Please try again later.", 429);

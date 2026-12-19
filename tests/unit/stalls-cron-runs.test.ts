@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cronDeadline, drainQueue, isAuthorizedCronRequest } from "@/lib/stalls/cronRuns";
+import { cronDeadline, drainQueue, isAuthorizedCronRequest, stockReconcileWindow } from "@/lib/stalls/cronRuns";
+import { processStallGiftLifecycle } from "@/lib/stalls/giftLifecycle";
 
 test("cron auth fails closed without CRON_SECRET and accepts only the exact bearer", () => {
   assert.equal(isAuthorizedCronRequest("Bearer x", undefined), false);
@@ -91,4 +92,68 @@ test("vercel.json schedules both Stalls crons once a day (Hobby-safe), payouts f
   }
   const minutes = (s: string) => Number(s.split(" ")[1]) * 60 + Number(s.split(" ")[0]);
   assert.ok(minutes(gifts) > minutes(payouts));
+});
+
+test("stock reconcile window looks back 72h and skips orders touched in the last 10 minutes", () => {
+  const start = Date.parse("2026-12-20T05:00:00.000Z");
+  const w = stockReconcileWindow(start);
+  assert.equal(w.createdAfterIso, "2026-12-17T05:00:00.000Z");
+  assert.equal(w.updatedBeforeIso, "2026-12-20T04:50:00.000Z");
+  const route = readFileSync("app/api/cron/stall-payouts/route.ts", "utf8");
+  assert.match(route, /\.gte\("created_at", createdAfterIso\)\s*\.lt\("updated_at", updatedBeforeIso\)/);
+});
+
+/** Minimal chainable Supabase fake: records every query and answers via a resolver. */
+type FakeQuery = { table: string; op: string; payload?: unknown; filters: Array<[string, string, unknown]>; range?: [number, number] };
+function fakeAdmin(resolve: (q: FakeQuery) => { data: unknown; error: unknown }) {
+  const log: FakeQuery[] = [];
+  const builder = (table: string) => {
+    const q: FakeQuery = { table, op: "select", filters: [] };
+    log.push(q);
+    const b: Record<string, unknown> = {};
+    const chain = (name: string) => (...args: unknown[]) => {
+      if (name === "update" || name === "insert") {
+        q.op = name;
+        q.payload = args[0];
+      } else if (name === "range") {
+        q.range = [args[0] as number, args[1] as number];
+      } else if (!["select", "order", "maybeSingle"].includes(name)) {
+        q.filters.push([name, String(args[0]), args[1]]);
+      }
+      return b;
+    };
+    for (const m of ["select", "update", "insert", "eq", "not", "is", "gt", "gte", "lt", "lte", "in", "order", "range", "maybeSingle"]) {
+      b[m] = chain(m);
+    }
+    b.then = (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => Promise.resolve(resolve(q)).then(ok, bad);
+    return b;
+  };
+  return { admin: { from: builder } as never, log };
+}
+
+test("gift expiry flip only touches a still-expired admin gift and skips one renewed meanwhile", async () => {
+  const expired = { id: "s1", name: "Stall", current_plan_name: "stall-plus", gifted_until: "2026-12-01T00:00:00.000Z" };
+  const { admin, log } = fakeAdmin((q) => {
+    if (q.table === "stores" && q.op === "select") {
+      const isWarn = q.filters.some(([m, col]) => m === "is" && col === "gift_expiry_warned_at");
+      const rows = isWarn ? [] : [expired];
+      const [from, to] = q.range ?? [0, 49];
+      return { data: rows.slice(from, to + 1), error: null };
+    }
+    // The gift was renewed between the read and the flip: the guarded update matches no row.
+    if (q.table === "stores" && q.op === "update") return { data: [], error: null };
+    return { data: [], error: null };
+  });
+
+  const result = await processStallGiftLifecycle(admin);
+
+  const flip = log.find((q) => q.table === "stores" && q.op === "update");
+  assert.ok(flip, "flip was attempted");
+  assert.deepEqual(
+    flip.filters.filter(([m]) => m === "eq").map(([, col, v]) => [col, v]),
+    [["id", "s1"], ["plan_source", "admin_gift"]]
+  );
+  assert.ok(flip.filters.some(([m, col]) => m === "lte" && col === "gifted_until"));
+  assert.equal(result.expiredCount, 0);
+  assert.equal(log.some((q) => q.table === "stall_admin_audit_log"), false, "no audit row for a renewed gift");
 });

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
 import { releaseReservedOffer } from "@/lib/stalls/offers";
-import { cronDeadline, drainQueue, isAuthorizedCronRequest } from "@/lib/stalls/cronRuns";
+import { cronDeadline, drainQueue, isAuthorizedCronRequest, stockReconcileWindow } from "@/lib/stalls/cronRuns";
 import {
   AUTO_REFUND_FAILED_PREFIX,
   hasPendingStockDecrement,
@@ -16,8 +16,8 @@ export const maxDuration = 60;
 // is abandoned, however long ago the last run was.
 const PENDING_ORDER_EXPIRY_HOURS = 2;
 // The stock marker is written within seconds of payment, so a missing marker can only come from a crash
-// right after it. The route runs once a day: look back 3 days so one missed run never loses an order.
-const STOCK_RECONCILE_LOOKBACK_HOURS = 72;
+// right after it. The window (stockReconcileWindow) looks back 3 days and skips orders touched in the
+// last 10 minutes, so a webhook still mid-way is never reconciled a second time.
 const PAGE_SIZE = 50;
 
 /**
@@ -181,7 +181,7 @@ export async function GET(req: NextRequest) {
 
   // 4. Reconcile recent paid+held orders missing stock_decremented markers. Reconciled orders stay
   // paid+held (they stay in the query, so paging moves past them); an oversold one is refunded and leaves.
-  const lookbackIso = new Date(startMs - STOCK_RECONCILE_LOOKBACK_HOURS * 60 * 60 * 1000).toISOString();
+  const { createdAfterIso, updatedBeforeIso } = stockReconcileWindow(startMs);
   const stockReconciledIds: string[] = [];
   const stockRun = await drainQueue<{ id: string; store_id: string; offer_id: string | null; products: unknown }>({
     pageSize: PAGE_SIZE,
@@ -193,7 +193,8 @@ export async function GET(req: NextRequest) {
         .eq("is_stall_order", true)
         .eq("payment_status", "paid")
         .eq("payout_status", "held")
-        .gte("created_at", lookbackIso)
+        .gte("created_at", createdAfterIso)
+        .lt("updated_at", updatedBeforeIso)
         .order("id", { ascending: true })
         .range(offset, offset + size - 1);
       return (data ?? []) as Array<{ id: string; store_id: string; offer_id: string | null; products: unknown }>;

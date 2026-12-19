@@ -22,6 +22,22 @@ export function cronDeadline(startMs: number, maxDurationSeconds: number): numbe
   return startMs + maxDurationSeconds * 1000 - CRON_SAFETY_MARGIN_MS;
 }
 
+/** The stock sweep looks back 3 days, so one missed daily run never loses an order. */
+export const STOCK_RECONCILE_LOOKBACK_HOURS = 72;
+/**
+ * The stock sweep skips orders touched in the last 10 minutes: a webhook may still be between the
+ * stock decrement and the stock_decremented marker, and reconciling then would decrement twice.
+ */
+export const STOCK_RECONCILE_SETTLE_MINUTES = 10;
+
+/** Time window for the stock reconcile sweep: created within the lookback, untouched while settling. */
+export function stockReconcileWindow(startMs: number): { createdAfterIso: string; updatedBeforeIso: string } {
+  return {
+    createdAfterIso: new Date(startMs - STOCK_RECONCILE_LOOKBACK_HOURS * 60 * 60 * 1000).toISOString(),
+    updatedBeforeIso: new Date(startMs - STOCK_RECONCILE_SETTLE_MINUTES * 60 * 1000).toISOString(),
+  };
+}
+
 /**
  * Drains a queue whose rows leave the query once handled (the usual case: the update changes the
  * filtered status). Rows that fail stay in the query, so the next page skips them with an offset equal

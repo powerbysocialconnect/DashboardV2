@@ -194,8 +194,9 @@ export async function processStallGiftLifecycle(
         }
       }
 
-      // Step 2c: Only after items are safely hidden/unpinned, flip the stall to Basic
-      const { error: flipErr } = await admin
+      // Step 2c: Only after items are safely hidden/unpinned, flip the stall to Basic. Only flip a gift
+      // that is still an expired admin gift, so a gift renewed (or a plan bought) meanwhile is never overwritten.
+      const { data: flipped, error: flipErr } = await admin
         .from("stores")
         .update({
           current_plan_name: "stall-basic",
@@ -205,10 +206,17 @@ export async function processStallGiftLifecycle(
           gift_note: null,
           gift_expiry_warned_at: null,
         })
-        .eq("id", stall.id);
+        .eq("id", stall.id)
+        .eq("plan_source", "admin_gift")
+        .lte("gifted_until", nowIso)
+        .select("id");
 
       if (flipErr) {
         console.error("[giftLifecycle] flip to basic failed:", stall.id, flipErr);
+        return false;
+      }
+      if (!flipped || flipped.length === 0) {
+        // Renewed or changed since it was read: it has left the expiry query, so nothing more to do.
         return false;
       }
 

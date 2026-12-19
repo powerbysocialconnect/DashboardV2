@@ -113,7 +113,7 @@ test("Menus and Messages: websites get website wording, shops keep theirs", asyn
   const chat = readFileSync("components/dashboard/ProjectChatWidget.tsx", "utf8");
   assert.match(menus, /Most \{w\.shops\} start with \{w\.menuStarters\}\./);
   assert.doesNotMatch(menus, /Most shops start with Shop/);
-  assert.match(chat, /Need a \{w\.site\} tweak, page update, or help\?/);
+  assert.match(chat, /Need a \{site\} tweak, page update, or help\?/);
   assert.equal(`Most ${siteWords(true).shops} start with ${siteWords(true).menuStarters}.`, "Most websites start with About, Work and Contact.");
   assert.equal(`Most ${siteWords(false).shops} start with ${siteWords(false).menuStarters}.`, "Most shops start with Shop, About and Contact.");
   assert.equal(`Need a ${siteWords(true).site} tweak, page update, or help?`, "Need a website tweak, page update, or help?");

@@ -163,12 +163,12 @@ function StallInner({ preset, look, props }: StallInnerProps) {
           .filter((m) => !m.sold)
           .concat(sample.items.filter((m) => m.sold))
           .slice(0, 3)
-          .map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product") }))
+          .map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product"), price: m.price, postage: sample.pinnedPostage, was: null, digital: false }))
       : items
           .filter((i) => i.id !== wanted?.id)
           .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
           .slice(0, 3)
-          .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i) }));
+          .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i), price: i.pricePounds, postage: i.postagePounds, was: i.wasPounds, digital: i.digital }));
     page = <StallItemPage item={wanted ?? samplePinnedItem(preset)} moreItems={more} />;
   } else if (props.children) {
     // The live item page.

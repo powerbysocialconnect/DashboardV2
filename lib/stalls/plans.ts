@@ -28,8 +28,6 @@ export interface StallPlanLimits {
   allowFullCustomisation: boolean;
   allowRemoveBranding: boolean;
   allowCustomDomain: boolean;
-  /** Buyers may offer a price on items with "Accept offers" on. */
-  allowOffers: boolean;
 }
 
 export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
@@ -51,7 +49,6 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: false,
     allowRemoveBranding: false,
     allowCustomDomain: false,
-    allowOffers: false,
   },
   plus: {
     tier: "plus",
@@ -71,7 +68,6 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: false,
     allowCustomDomain: true,
-    allowOffers: true,
   },
   pro: {
     tier: "pro",
@@ -91,7 +87,6 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: true,
     allowCustomDomain: true,
-    allowOffers: true,
   },
 };
 

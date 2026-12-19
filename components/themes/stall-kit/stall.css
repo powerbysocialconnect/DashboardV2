@@ -1386,6 +1386,24 @@
   aspect-ratio: 1;
   color: var(--stall-mute);
   font-size: 13px;
+  align-content: center;
+  gap: 6px;
+  text-align: center;
+  background: var(--stall-panel);
+}
+
+.pc-stall-photo-empty svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pc-stall-drawer-item .pc-stall-photo-empty svg {
+  display: none;
+}
+
+.pc-stall-more-grid .pc-stall-photo-empty {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--stall-pic-radius);
 }
 
 .pc-stall-notice {
@@ -1772,7 +1790,8 @@
     gap: 8px;
   }
 
-  .pc-stall-more-grid figure img {
+  .pc-stall-more-grid figure img,
+  .pc-stall-more-grid .pc-stall-photo-empty {
     aspect-ratio: 1;
   }
 
@@ -1820,4 +1839,9 @@
     width: 59px;
     height: 62px;
   }
+}
+
+/* Three narrow tiles on a phone: let the price label wrap inside its own tile. */
+.pc-stall-more-grid .pc-stall-price-incl {
+  white-space: normal;
 }

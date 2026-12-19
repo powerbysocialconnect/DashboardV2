@@ -14,11 +14,11 @@ import {
 import { useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallIcon } from "./StallIcons";
-import { StallAvatar, StallFooter, StallMasthead, StallPhoto } from "./StallParts";
+import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
 
 export interface StallItemPageProps {
   item: StallItemData;
-  moreItems: Array<{ id: string; title: string; image: string; href: string }>;
+  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean }>;
   reviews?: Array<{ id: string; author: string; rating: number; body: string }>;
   /** A price the seller accepted for this buyer, opened from their private link. */
   acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
@@ -217,7 +217,7 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
               <StallIcon set={iconSet} name={sold ? "sold" : "cart"} />
               {sold ? "Sold" : "Add to cart"}
             </button>
-            {item.acceptOffers && !sold && !acceptedOffer && (!stall || stall.allowOffers) ? (
+            {item.acceptOffers && !sold && !acceptedOffer ? (
               <button
                 type="button"
                 className="pc-stall-btn"
@@ -312,6 +312,7 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
                   <StallPhoto src={m.image} alt={m.title} />
                   <figcaption>{m.title}</figcaption>
                 </figure>
+                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} />
               </a>
             ))}
           </div>

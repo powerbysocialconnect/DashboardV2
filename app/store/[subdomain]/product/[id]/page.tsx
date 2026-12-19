@@ -160,12 +160,19 @@ export default async function ProductPage(props: PageProps) {
       // Available items first; sold ones only fill gaps.
       .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
       .slice(0, 3)
-      .map((p) => ({
-        id: p.id,
-        title: p.name,
-        image: (Array.isArray(p.image_urls) ? p.image_urls[0] : "") || "",
-        href: `${prefix}${productPath(p)}`,
-      }));
+      .map((p) => {
+        const i = toStallItem(p, names);
+        return {
+          id: p.id,
+          title: p.name,
+          image: i.photos[0] ?? "",
+          href: `${prefix}${productPath(p)}`,
+          price: i.pricePounds,
+          postage: i.postagePounds,
+          was: i.wasPounds,
+          digital: i.digital,
+        };
+      });
 
     const offer = (await props.searchParams)?.offer;
     const accepted =

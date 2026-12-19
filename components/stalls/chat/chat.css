@@ -583,3 +583,53 @@
   height: 32px;
   color: var(--sd-muted);
 }
+
+/* ─── Seller Messages tabs ──────────────────────────────────────────────────── */
+
+.pc-chat-tabs {
+  display: flex;
+  max-width: 760px;
+  border-bottom: 1px solid var(--sd-border);
+}
+
+.pc-chat-tabs button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--sd-muted);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.pc-chat-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--sd-ink);
+  color: var(--sd-ink);
+}
+
+.pc-chat-support {
+  max-width: 760px;
+}
+
+@media (max-width: 767px) {
+  .pc-chat-support > * {
+    height: calc(100dvh - var(--support-top, 250px) - var(--sd-bnav-h, 65px) - env(safe-area-inset-bottom) - 8px);
+    min-height: 360px;
+  }
+
+  .pc-chat-support [data-chat-body] {
+    min-height: 0;
+  }
+
+  .pc-chat-support :is(button:not([role="checkbox"]), label:has([role="checkbox"])) {
+    min-height: 44px;
+  }
+}

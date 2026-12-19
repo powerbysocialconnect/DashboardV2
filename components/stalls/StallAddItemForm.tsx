@@ -473,20 +473,12 @@ export function StallAddItemForm({
             <label className="pc-sd-toggle">
               <span>
                 Accept offers
-                {limits.allowOffers ? (
-                  <small>Buyers can suggest a price. You accept, decline or counter.</small>
-                ) : (
-                  <>
-                    <PlanBadge plan="Plus" />
-                    <UpgradeLink plan="Plus" />
-                  </>
-                )}
+                <small>Buyers can suggest a price. You accept, decline or counter.</small>
               </span>
               <input
                 type="checkbox"
                 role="switch"
-                checked={limits.allowOffers && form.acceptOffers}
-                disabled={!limits.allowOffers}
+                checked={form.acceptOffers}
                 onChange={(e) => update({ acceptOffers: e.target.checked })}
               />
             </label>

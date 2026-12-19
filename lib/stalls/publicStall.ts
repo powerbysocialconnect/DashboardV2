@@ -31,7 +31,6 @@ export interface PublicStallInfo {
   socials: { shape: string; items: PublicStallSocial[] } | null;
   maxPinned: number;
   canHideBranding: boolean;
-  allowOffers: boolean;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -98,6 +97,5 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     socials,
     maxPinned: limits.maxPinnedItems,
     canHideBranding: limits.allowRemoveBranding,
-    allowOffers: limits.allowOffers,
   };
 }

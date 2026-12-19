@@ -6,7 +6,7 @@ import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { isUuid } from "@/lib/products/handle";
 import { resolveStallLook, type StallLook } from "./look";
-import { getStallPlanLimits, isStallStore } from "./plans";
+import { isStallStore } from "./plans";
 import { calculateSingleItemTotals, formatGBP, poundsToPence } from "./pricing";
 import {
   containsLink,
@@ -165,8 +165,8 @@ export async function loadChatItems(admin: SupabaseClient, storeId: string, ids:
 export const loadChatItem = async (admin: SupabaseClient, storeId: string, itemId: string) =>
   (await loadChatItems(admin, storeId, [itemId])).get(itemId) ?? null;
 
-export const offersOpen = (stall: ChatStall, item: ChatItem | null) =>
-  Boolean(item && !item.sold && item.acceptOffers && getStallPlanLimits(stall.planName).allowOffers);
+/** Every plan has offers, so only the item decides. */
+export const offersOpen = (item: ChatItem | null) => Boolean(item && !item.sold && item.acceptOffers);
 
 export async function loadThread(admin: SupabaseClient, threadId: unknown, storeId?: string): Promise<ThreadRow | null> {
   if (typeof threadId !== "string" || !isUuid(threadId)) return null;
@@ -295,7 +295,7 @@ export async function assertCanOffer(
   buyer: { email: string; thread: ThreadRow | null },
   amountPence: number
 ) {
-  if (!item || !offersOpen(stall, item)) throw new ChatError("This item is not taking offers.", 409);
+  if (!item || !offersOpen(item)) throw new ChatError("This item is not taking offers.", 409);
   const problem = offerProblem(amountPence, poundsToPence(item.pricePounds));
   if (problem) throw new ChatError(problem);
   await assertUnderLimit(admin, stall.id, buyer.email, "offer");
@@ -439,7 +439,7 @@ export async function chatView(
     buyerName: thread.buyer_name,
     itemTitle: item?.title ?? thread.item_title,
     item,
-    offersOn: offersOpen(stall, item),
+    offersOn: offersOpen(item),
     messages: (notes.data ?? []).map((n) => ({
       id: n.id,
       from: n.sender_role as ChatRole,

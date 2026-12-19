@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { computeStallReleaseAt, refundStallOrder } from "@/lib/stalls/money";
+import { isStallStore } from "@/lib/stalls/plans";
+
+async function verifyOwnerOrAdmin(storeId: string) {
+  const userClient = await createServerSupabaseClient();
+  const {
+    data: { user },
+    error,
+  } = await userClient.auth.getUser();
+  if (error || !user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+
+  const admin = createAdminClient();
+  const { data: store } = await admin
+    .from("stores")
+    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type")
+    .eq("id", storeId)
+    .maybeSingle();
+
+  if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
+  if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
+  if (store.owner_id !== user.id) {
+    const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+    if (!profile?.is_admin) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  }
+  return { admin, store };
+}
+
+/**
+ * GET /api/dashboard/stores/[id]/stall-orders
+ * Lists stall orders with held-payout status, tracking, buyer protection, and withdrawal state.
+ */
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params;
+  const auth = await verifyOwnerOrAdmin(id);
+  if ("error" in auth) return auth.error;
+  const { admin, store } = auth;
+
+  const { data: orders, error } = await admin
+    .from("orders")
+    .select(
+      "id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status, buyer_access_token"
+    )
+    .eq("store_id", store.id)
+    .eq("is_stall_order", true)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ orders: orders ?? [] });
+}
+
+/**
+ * POST /api/dashboard/stores/[id]/stall-orders
+ * Seller order actions: ship, delivered, cancel (100% refund incl. Buyer Protection), or handle EU withdrawal.
+ */
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params;
+  const auth = await verifyOwnerOrAdmin(id);
+  if ("error" in auth) return auth.error;
+  const { admin, store } = auth;
+
+  const body = (await req.json().catch(() => ({}))) as {
+    orderId?: string;
+    action?: "ship" | "delivered" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
+    trackingNumber?: string;
+    carrier?: string;
+    reason?: string;
+  };
+
+  if (!body.orderId || !body.action) {
+    return NextResponse.json({ error: "Missing orderId or action." }, { status: 400 });
+  }
+
+  const { data: order } = await admin
+    .from("orders")
+    .select(
+      "id, store_id, is_stall_order, status, fulfillment_status, shipping_tracked, payout_status, products, withdrawal_status"
+    )
+    .eq("id", body.orderId)
+    .eq("store_id", store.id)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  if (body.action === "ship") {
+    const tracking = (body.trackingNumber || "").trim().slice(0, 120);
+    if (order.shipping_tracked && !tracking) {
+      return NextResponse.json(
+        { error: "Enter a tracking number before marking a tracked order as shipped." },
+        { status: 400 }
+      );
+    }
+    const releaseAt = computeStallReleaseAt({
+      isDigitalOnly: false,
+      tracked: Boolean(order.shipping_tracked),
+      shippedAt: now,
+    });
+    const { error } = await admin
+      .from("orders")
+      .update({
+        fulfillment_status: "shipped",
+        tracking_number: tracking || null,
+        shipping_carrier: (body.carrier || "").trim().slice(0, 80) || null,
+        fulfilled_at: nowIso,
+        ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
+        updated_at: nowIso,
+      })
+      .eq("id", order.id);
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
+  }
+
+  if (body.action === "delivered") {
+    const releaseAt = computeStallReleaseAt({
+      isDigitalOnly: false,
+      tracked: true,
+      deliveredAt: now,
+    });
+    const { error } = await admin
+      .from("orders")
+      .update({
+        fulfillment_status: "delivered",
+        delivered_at: nowIso,
+        release_at: releaseAt?.toISOString() ?? null,
+        updated_at: nowIso,
+      })
+      .eq("id", order.id);
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
+  }
+
+  if (body.action === "cancel") {
+    const res = await refundStallOrder(
+      admin,
+      order.id,
+      body.reason?.trim() || "Cancelled by seller (100% refund including Buyer Protection)"
+    );
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+    return NextResponse.json({ ok: true, refundId: res.refundId });
+  }
+
+  if (body.action === "approve_withdrawal") {
+    const { error } = await admin
+      .from("orders")
+      .update({ withdrawal_status: "approved", updated_at: nowIso })
+      .eq("id", order.id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "refund_withdrawal") {
+    const res = await refundStallOrder(admin, order.id, "EU 14-day withdrawal return refunded");
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+    await admin
+      .from("orders")
+      .update({ withdrawal_status: "refunded", updated_at: nowIso })
+      .eq("id", order.id);
+    return NextResponse.json({ ok: true, refundId: res.refundId });
+  }
+
+  return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+}

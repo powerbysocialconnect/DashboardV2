@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
-  BUYER_PROTECTION_FORMULA_LABEL,
   BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionFormulaLabel,
   calculateStallOrderTotals,
-  formatGBP,
+  formatStallMoney,
   poundsToPence,
 } from "@/lib/stalls/pricing";
+import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import { useStall } from "./StallContext";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
@@ -23,31 +25,49 @@ export interface StallCartItem {
   oneOfOne?: boolean;
   /** How many the seller has. */
   stock?: number;
+  digital?: boolean;
+  /** Optional accepted offer token from Stalls B3 (messages & offers). */
+  offerToken?: string;
+  offerExpiresAt?: string;
 }
 
-/** The cart of one stall. Checkout opens with held payments, so the button says so for now. */
+/** The cart of one stall: multi-currency totals, domestic shipping picker, digital waiver & live checkout. */
 export function StallCartDrawer() {
   const { cart } = useStall();
   return cart.open ? <OpenCartDrawer /> : null;
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look } = useStall();
+  const { cart, name: stallName, look, stall, isPreview, isSample } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
+  const currency = normalizeStallCurrency(stall?.currency);
+  const services = stall?.shipping?.services ?? [];
+  const freeOverMinor = stall?.shipping?.freeOverMinor ?? null;
+
+  const [selectedServiceId, setSelectedServiceId] = useState<string>(services[0]?.id ?? "");
+  const [digitalWaiver, setDigitalWaiver] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState("");
   const panelRef = useRef<HTMLElement | null>(null);
   const { setOpen, setQuantity: onUpdateQty, remove: onRemove } = cart;
   const onClose = useCallback(() => setOpen(false), [setOpen]);
 
-  // Move focus into the cart, keep Tab inside it, close on Escape, then give focus back.
+  useEffect(() => {
+    if (!selectedServiceId && services[0]?.id) {
+      setSelectedServiceId(services[0].id);
+    }
+  }, [selectedServiceId, services]);
+
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     panelRef.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab" || !panelRef.current) return;
-      const stops = panelRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]");
+      const stops = panelRef.current.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled])"
+      );
       const first = stops[0];
       const last = stops[stops.length - 1];
       if (e.shiftKey && document.activeElement === first) {
@@ -65,14 +85,82 @@ function OpenCartDrawer() {
     };
   }, [onClose]);
 
+  const hasDigital = items.some((i) => i.digital === true);
+  const hasPhysical = items.some((i) => i.digital !== true);
   const totalItemCount = items.reduce((sum, it) => sum + Math.max(1, it.quantity), 0);
+  const subtotalMinor = items.reduce(
+    (sum, it) => sum + poundsToPence(it.pricePounds) * Math.max(1, it.quantity),
+    0
+  );
+
+  const selectedService = hasPhysical
+    ? services.find((s) => s.id === selectedServiceId) ?? services[0] ?? null
+    : null;
+
+  const overridePostage = hasPhysical
+    ? selectedService
+      ? computeCartPostageMinor(selectedService, subtotalMinor, freeOverMinor)
+      : undefined
+    : 0;
+
   const totals = calculateStallOrderTotals(
     items.map((it) => ({
       pricePence: poundsToPence(it.pricePounds),
       quantity: it.quantity,
-      postagePence: poundsToPence(it.postagePounds),
-    }))
+      postagePence: it.digital ? 0 : poundsToPence(it.postagePounds),
+    })),
+    overridePostage,
+    currency
   );
+
+  async function startCheckout() {
+    setCheckoutMessage("");
+    if (isPreview || isSample || !stall?.subdomain) {
+      setCheckoutMessage("This is a sample preview. Checkout opens on live stalls.");
+      return;
+    }
+    if (!stall.checkoutReady) {
+      setCheckoutMessage(
+        stall.trader && !stall.traderVerified
+          ? "This business seller is completing verification before checkout opens."
+          : "This seller has not finished setting up payouts yet."
+      );
+      return;
+    }
+    if (hasDigital && !digitalWaiver) {
+      setCheckoutMessage(
+        "Please tick the box to confirm you waive the 14-day cancellation right once your digital download starts."
+      );
+      return;
+    }
+
+    setCheckoutBusy(true);
+    try {
+      const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((it) => ({
+            productId: it.id.split("|")[0],
+            quantity: it.quantity,
+            offerToken: it.offerToken,
+          })),
+          shippingServiceId: selectedService?.id,
+          buyerCountry: stall.countryCode,
+          digitalWaiverAccepted: hasDigital ? digitalWaiver : false,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not start checkout.");
+      if (json.url) {
+        window.location.href = json.url;
+      }
+    } catch (e) {
+      setCheckoutMessage(e instanceof Error ? e.message : "Could not start checkout.");
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
 
   return (
     <div
@@ -128,7 +216,7 @@ function OpenCartDrawer() {
                   <div>
                     <div className="pc-stall-drawer-row-main">
                       <h2>{item.name}</h2>
-                      <b>{formatGBP(poundsToPence(item.pricePounds) * item.quantity)}</b>
+                      <b>{formatStallMoney(poundsToPence(item.pricePounds) * item.quantity, currency)}</b>
                     </div>
                     {item.meta ? <p className="pc-stall-drawer-meta">{item.meta}</p> : null}
                     <div className="pc-stall-drawer-row-actions">
@@ -180,25 +268,96 @@ function OpenCartDrawer() {
               ))}
             </section>
 
+            {hasPhysical && services.length > 0 ? (
+              <section aria-label="Postage options" style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>
+                  Choose postage ({stall?.countryCode || "GB"} domestic only)
+                </div>
+                {services.map((svc) => {
+                  const eff = computeCartPostageMinor(svc, subtotalMinor, freeOverMinor);
+                  return (
+                    <label
+                      key={svc.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        padding: "10px 12px",
+                        minHeight: 44,
+                        borderRadius: 10,
+                        border: "1px solid var(--stall-line)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <input
+                          type="radio"
+                          name="stall-shipping-service"
+                          checked={selectedService?.id === svc.id}
+                          onChange={() => setSelectedServiceId(svc.id)}
+                        />
+                        <span>
+                          <strong>{svc.carrierName}</strong> · {svc.serviceName}{" "}
+                          <small>
+                            ({svc.speed}
+                            {svc.tracked ? ", Tracked" : ""})
+                          </small>
+                        </span>
+                      </span>
+                      <b>{eff === 0 ? "Free" : formatStallMoney(eff, currency)}</b>
+                    </label>
+                  );
+                })}
+              </section>
+            ) : null}
+
+            {hasDigital ? (
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--stall-line)",
+                  fontSize: 13,
+                  marginBottom: 12,
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={digitalWaiver}
+                  onChange={(e) => setDigitalWaiver(e.target.checked)}
+                  style={{ width: 20, height: 20, marginTop: 2, flexShrink: 0 }}
+                />
+                <span>
+                  UK buyers only at launch. I consent to immediate digital delivery and waive my 14-day
+                  cancellation right once the download starts.
+                </span>
+              </label>
+            ) : null}
+
             <dl className="pc-stall-drawer-totals" aria-label="Order totals">
               <div className="pc-stall-drawer-line">
                 <dt>Subtotal</dt>
-                <dd>{formatGBP(totals.itemSubtotalPence)}</dd>
+                <dd>{formatStallMoney(totals.itemSubtotalPence, currency)}</dd>
               </div>
               <div className="pc-stall-drawer-line">
                 <dt>Postage</dt>
-                <dd>{formatGBP(totals.postagePence)}</dd>
+                <dd>{formatStallMoney(totals.postagePence, currency)}</dd>
               </div>
               <div className="pc-stall-drawer-line">
                 <dt>Buyer Protection</dt>
-                <dd>{formatGBP(totals.buyerProtectionPence)}</dd>
+                <dd>{formatStallMoney(totals.buyerProtectionPence, currency)}</dd>
               </div>
               <div className="pc-stall-drawer-line is-total">
                 <dt>Total</dt>
-                <dd>{formatGBP(totals.totalPence)}</dd>
+                <dd>{formatStallMoney(totals.totalPence, currency)}</dd>
               </div>
               <div className="pc-stall-drawer-note">
-                {BUYER_PROTECTION_FORMULA_LABEL}. {BUYER_PROTECTION_LEGAL_NOTE}
+                {buyerProtectionFormulaLabel(currency)}. {BUYER_PROTECTION_LEGAL_NOTE}
               </div>
             </dl>
 
@@ -207,9 +366,9 @@ function OpenCartDrawer() {
               order.
             </p>
 
-            {checkoutNotice ? (
+            {checkoutMessage ? (
               <p className="pc-stall-drawer-note" role="status">
-                Checkout is not open yet, so nothing was charged. Your cart is kept on this device.
+                {checkoutMessage}
               </p>
             ) : null}
 
@@ -217,9 +376,10 @@ function OpenCartDrawer() {
               <button
                 type="button"
                 className="pc-stall-btn is-primary"
-                onClick={() => setCheckoutNotice(true)}
+                disabled={checkoutBusy}
+                onClick={() => void startCheckout()}
               >
-                Checkout
+                {checkoutBusy ? "Opening checkout…" : "Checkout"}
               </button>
               <button type="button" className="pc-stall-btn" onClick={onClose}>
                 Keep browsing

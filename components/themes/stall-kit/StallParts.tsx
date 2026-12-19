@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { formatCompactGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { formatCompactStallMoney, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 
@@ -107,18 +108,20 @@ export function StallPrice({
   was?: number | null;
   digital?: boolean;
 }) {
-  const { allInPence, itemPence } = stallHeadlinePrice(price);
-  const wasAllInPence = was && was > price ? stallHeadlinePrice(was).allInPence : null;
+  const { stall } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const { allInPence, itemPence } = stallHeadlinePrice(price, currency);
+  const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency).allInPence : null;
   return (
     <div className="pc-stall-price-stack">
       <p>
-        <span className="pc-stall-price">{formatCompactGBP(allInPence)}</span>
+        <span className="pc-stall-price">{formatCompactStallMoney(allInPence, currency)}</span>
         {wasAllInPence ? (
           <>
             {" "}
             <span className="pc-stall-was-price">
               <span className="sr-only">was </span>
-              {formatCompactGBP(wasAllInPence)}
+              {formatCompactStallMoney(wasAllInPence, currency)}
             </span>
           </>
         ) : null}{" "}
@@ -126,18 +129,18 @@ export function StallPrice({
       </p>
       <p className="pc-stall-price-split">
         <span>
-          {formatCompactGBP(itemPence)} item
+          {formatCompactStallMoney(itemPence, currency)} item
           {was && was > price ? (
             <>
               {" "}
               <span className="pc-stall-was-price">
                 <span className="sr-only">item price was </span>
-                {formatCompactGBP(poundsToPence(was))}
+                {formatCompactStallMoney(poundsToPence(was), currency)}
               </span>
             </>
           ) : null}
         </span>{" "}
-        <span>+ {stallPostageLabel(postage, digital)}</span>
+        <span>+ {stallPostageLabel(postage, digital, currency)}</span>
       </p>
     </div>
   );

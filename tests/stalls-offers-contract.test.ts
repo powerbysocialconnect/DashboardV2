@@ -5,6 +5,7 @@ import {
   getAcceptedOfferByToken,
   getAcceptedOfferPricePence,
   markOfferUsed,
+  RESERVATION_MINUTES,
   releaseReservedOffer,
   reserveAcceptedOffer,
   resolveOfferLinePricing,
@@ -36,6 +37,7 @@ function fakeAdmin(threads: Row[], offers: Row[]) {
       update: (p: Row) => ((patch = p), q),
       eq: (k: string, v: unknown) => (filters.push((r) => value(r, k) === v), q),
       gt: (k: string, v: string) => (filters.push((r) => value(r, k) > v), q),
+      lt: (k: string, v: string) => (filters.push((r) => typeof value(r, k) === "string" && value(r, k) < v), q),
       order: () => q,
       limit: () => q,
       maybeSingle: async () => ({ data: matching().map(withJoin)[0] ?? null }),
@@ -53,13 +55,13 @@ function fakeAdmin(threads: Row[], offers: Row[]) {
 const future = () => new Date(Date.now() + 3600_000).toISOString();
 const past = () => new Date(Date.now() - 3600_000).toISOString();
 
-function setup(over: Row = {}) {
-  const threads = [
-    { id: "11111111-1111-4111-8111-111111111111", store_id: "s1", product_id: "p1", buyer_email: "b@x.test", buyer_name: "Bea" },
-    { id: "t2", store_id: "s2", product_id: "p9", buyer_email: "c@x.test", buyer_name: "Cy" },
+function setup(over: Row = {}, threadOver: Row = {}) {
+  const threads: Row[] = [
+    { id: "11111111-1111-4111-8111-111111111111", store_id: "s1", product_id: "p1", buyer_email: "b@x.test", buyer_name: "Bea", token_version: 0, ...threadOver },
+    { id: "t2", store_id: "s2", product_id: "p9", buyer_email: "c@x.test", buyer_name: "Cy", token_version: 0 },
   ];
-  const offers = [
-    { id: "o1", thread_id: "11111111-1111-4111-8111-111111111111", product_id: "p1", amount_pence: 3800, status: "accepted", expires_at: future(), created_at: "2026-01-01", reserved_order_id: null, ...over },
+  const offers: Row[] = [
+    { id: "o1", thread_id: "11111111-1111-4111-8111-111111111111", product_id: "p1", amount_pence: 3800, status: "accepted", expires_at: future(), created_at: "2026-01-01", reserved_order_id: null, reserved_at: null, ...over },
   ];
   return { admin: fakeAdmin(threads, offers), offers };
 }
@@ -136,4 +138,33 @@ test("the offer price never beats the live item price, and a reserved offer stil
   assert.deepEqual(resolveOfferLinePricing(3000, 3800), { unitMinor: 3000, quantity: 1 });
   const row = { status: "reserved" as const, expires_at: past() };
   assert.equal(offerState(row), "accepted");
+});
+
+test("a revoked link prices nothing: the thread's token_version must match", async () => {
+  const { admin } = setup({}, { token_version: 1 });
+  assert.equal(await getAcceptedOfferByToken(admin, { ...scope, token: chatToken("11111111-1111-4111-8111-111111111111", 0) }), null);
+  const ok = await getAcceptedOfferByToken(admin, { ...scope, token: chatToken("11111111-1111-4111-8111-111111111111", 1) });
+  assert.equal(ok?.pricePence, 3800);
+});
+
+test("an offer that expired while reserved cannot be marked used", async () => {
+  const { admin, offers } = setup();
+  await reserveAcceptedOffer(admin, { offerId: "o1", ...scope, orderId: "ord1" });
+  offers[0].expires_at = past();
+  assert.equal(await markOfferUsed(admin, { offerId: "o1", storeId: "s1", itemId: "p1" }), false);
+  assert.equal(offers[0].status, "reserved");
+});
+
+test("a reservation whose checkout never reported back is let go on the next read", async () => {
+  const { admin, offers } = setup();
+  await reserveAcceptedOffer(admin, { offerId: "o1", ...scope, orderId: "ord1" });
+  // Not stale yet: still held.
+  assert.equal(await getAcceptedOfferByToken(admin, { ...scope, token: chatToken("11111111-1111-4111-8111-111111111111") }), null);
+  assert.equal(offers[0].status, "reserved");
+  offers[0].reserved_at = new Date(Date.now() - (RESERVATION_MINUTES + 1) * 60_000).toISOString();
+  const back = await getAcceptedOfferByToken(admin, { ...scope, token: chatToken("11111111-1111-4111-8111-111111111111") });
+  assert.equal(back?.pricePence, 3800);
+  assert.equal(offers[0].status, "accepted");
+  assert.equal(offers[0].reserved_order_id, null);
+  assert.equal(await reserveAcceptedOffer(admin, { offerId: "o1", ...scope, orderId: "ord2" }), true);
 });

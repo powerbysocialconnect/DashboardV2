@@ -21,9 +21,21 @@ export type ReportReason = (typeof REPORT_REASONS)[number][0];
 export const isReportReason = (value: unknown): value is ReportReason =>
   REPORT_REASONS.some(([key]) => key === value);
 
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co|uk|net|org|io|me|ly|gg|shop|store|info|biz|app|xyz|link)\b)/i;
-/** A web address in any of the usual spellings. Not allowed in a buyer's first message. */
-export const containsLink = (value: string) => LINK.test(value);
+const COMMON_TLDS = "com|net|org|co|uk|io|me|ly|gg|shop|store|info|biz|app|xyz|link|ru|cn|top|site|online|club|click|ws|to|cc|tk";
+const LINK = /(https?:\/\/|www\.|(?:^|[^\p{L}\p{N}-])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}(?![\p{L}\p{N}]))/iu;
+/**
+ * A web address in any of the usual spellings: zero-width and look-alike characters are removed first, and
+ * "dot", "(dot)" and "[.]" count as a full stop. Any word.word that ends in two or more letters is treated as
+ * an address, so it is better to over-block than let a phishing link through.
+ */
+export function containsLink(value: string): boolean {
+  const text = value
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, "")
+    .replace(/\s*[[({]\s*(?:\.|dot)\s*[\])}]\s*/gi, ".")
+    .replace(new RegExp(`\\s+dot\\s+(?=(?:${COMMON_TLDS})\\b)`, "gi"), ".");
+  return LINK.test(text);
+}
 
 export const cleanMessage = (value: unknown) =>
   typeof value === "string" ? value.replace(/\r\n/g, "\n").trim().slice(0, MESSAGE_MAX_CHARS) : "";

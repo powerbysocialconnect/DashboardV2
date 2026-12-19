@@ -1,4 +1,6 @@
 /** Shared by the stall chat API routes. */
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { ChatError } from "./messaging";
 
@@ -13,20 +15,45 @@ export function chatFailure(err: unknown) {
   return refuse("Something went wrong. Please try again.", 500);
 }
 
-const hits = new Map<string, number[]>();
-
-/** A first, per-server brake on one address. The per-buyer limits are counted in the database. */
-export function ipLimited(request: NextRequest, scope: string, max = 8, windowMs = 60_000): boolean {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
-  if (!ip) return false;
-  const now = Date.now();
-  const key = `${scope}:${ip}`;
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  recent.push(now);
-  hits.set(key, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > max;
+/** The address the platform saw, not one the caller typed: Vercel's own header first, then the last hop. */
+export function clientIp(request: NextRequest): string | null {
+  const direct = request.headers.get("x-real-ip") || request.headers.get("x-vercel-forwarded-for");
+  if (direct) return direct.split(",")[0].trim().slice(0, 64) || null;
+  const hops = request.headers.get("x-forwarded-for")?.split(",").map((h) => h.trim()).filter(Boolean);
+  return hops?.length ? hops[hops.length - 1].slice(0, 64) : null;
 }
+
+/**
+ * Counts a hit in the database (stall_rate_hit), so the limit holds across serverless instances and restarts.
+ * True when the key is over its limit. If the database cannot be reached the request is let through and the
+ * failure is logged: the per-buyer limits are also counted in the database.
+ */
+export async function overLimit(admin: SupabaseClient, key: string, max: number, windowSeconds: number): Promise<boolean> {
+  const { data, error } = await admin.rpc("stall_rate_hit", { p_key: key, p_window_seconds: windowSeconds, p_max: max });
+  if (error) {
+    console.error("[stall-chat] rate limit unavailable", error.code ?? "unknown");
+    return false;
+  }
+  return data === true;
+}
+
+/** One address, one minute window by default. */
+export async function ipLimited(admin: SupabaseClient, request: NextRequest, scope: string, max = 8, windowSeconds = 60) {
+  const ip = clientIp(request);
+  if (!ip && process.env.NODE_ENV !== "production") return false;
+  return overLimit(admin, `ip:${scope}:${digest(ip ?? "unknown")}`, max, windowSeconds);
+}
+
+/** Stored keys carry a hash, never a raw address or email. */
+export const digest = (value: string) => createHash("sha256").update(value.toLowerCase()).digest("hex").slice(0, 24);
+
+/** One email address, across every stall, per hour. */
+export const emailLimited = (admin: SupabaseClient, email: string, max: number) =>
+  overLimit(admin, `email:contact:${digest(email)}`, max, 3600);
+
+/** A cap on everything one stall receives from strangers per hour, whoever they are. */
+export const stallLimited = (admin: SupabaseClient, storeId: string, scope: string, max: number) =>
+  overLimit(admin, `stall:${scope}:${storeId}`, max, 3600);
 
 export async function readBody(request: NextRequest): Promise<Record<string, unknown>> {
   const body = await request.json().catch(() => null);

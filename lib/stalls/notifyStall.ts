@@ -24,7 +24,7 @@ export interface NotifyInput {
   kind: StallEmailKind;
   to: "buyer" | "seller";
   stall: ChatStall;
-  thread: { id: string; buyer_email: string; buyer_name: string; item_title: string | null };
+  thread: { id: string; buyer_email: string; buyer_name: string; item_title: string | null; token_version?: number };
   text?: string | null;
   facts?: [string, string][];
   /** Makes a retried request send one email, not two. */
@@ -43,7 +43,7 @@ export async function notifyStall(admin: SupabaseClient, input: NotifyInput): Pr
     const look = await loadStallLook(admin, stall.id);
     const url =
       input.to === "buyer"
-        ? `${appUrl()}/stall-chat/${thread.id}?k=${chatToken(thread.id)}`
+        ? `${appUrl()}/stall-chat/${thread.id}?k=${chatToken(thread.id, thread.token_version ?? 0)}`
         : `${appUrl()}/dashboard/stall/messages/${thread.id}`;
     const rendered = renderStallEmail(
       stallEmailContent({

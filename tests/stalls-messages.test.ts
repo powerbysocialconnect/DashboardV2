@@ -11,7 +11,7 @@ import {
 } from "@/lib/stalls/messageRules";
 import { stallEmailContent } from "@/lib/stalls/emailContent";
 import { renderStallEmail } from "@/lib/email/render";
-import { chatToken, isUnsubscribeToken, threadIdFromToken, unsubscribeToken } from "@/lib/stalls/chatToken";
+import { chatToken, isUnsubscribeToken, parseChatToken, threadIdFromToken, unsubscribeToken } from "@/lib/stalls/chatToken";
 
 test("offer amounts are read as pence and must be a real saving", () => {
   assert.equal(parseOfferPence("£24.50"), 2450);
@@ -45,11 +45,48 @@ test("chat and unsubscribe links cannot be altered", () => {
     const token = chatToken("11111111-1111-4111-8111-111111111111");
     assert.equal(threadIdFromToken(token), "11111111-1111-4111-8111-111111111111");
     assert.ok(!threadIdFromToken(token.replace("1", "2")));
+    assert.deepEqual(parseChatToken(chatToken("11111111-1111-4111-8111-111111111111", 3)), {
+      threadId: "11111111-1111-4111-8111-111111111111",
+      version: 3,
+    });
+    // Another version's signature does not carry over, and the link dies after 90 days.
+    const [id, exp, , sig] = chatToken("11111111-1111-4111-8111-111111111111", 0).split(".");
+    assert.equal(parseChatToken([id, exp, "1", sig].join(".")), null);
+    assert.equal(parseChatToken(token, Date.now() + 91 * 86_400_000), null);
+    assert.ok(parseChatToken(token, Date.now() + 89 * 86_400_000));
+    assert.equal(parseChatToken("11111111-1111-4111-8111-111111111111.deadbeef"), null);
     assert.ok(isUnsubscribeToken("a@example.com", unsubscribeToken("a@example.com")));
     assert.ok(!isUnsubscribeToken("b@example.com", unsubscribeToken("a@example.com")));
   } finally {
     if (saved === undefined) delete process.env.STALL_CHAT_SECRET;
     else process.env.STALL_CHAT_SECRET = saved;
+  }
+});
+
+test("chat links need their own secret and fail closed", () => {
+  const keep = { chat: process.env.STALL_CHAT_SECRET, store: process.env.STOREFRONT_ACCESS_SECRET, role: process.env.SUPABASE_SERVICE_ROLE_KEY };
+  delete process.env.STALL_CHAT_SECRET;
+  process.env.STOREFRONT_ACCESS_SECRET = "storefront-secret-long-enough";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key-long-enough";
+  try {
+    assert.throws(() => chatToken("11111111-1111-4111-8111-111111111111"), /STALL_CHAT_SECRET/);
+    process.env.STALL_CHAT_SECRET = "short";
+    assert.throws(() => chatToken("11111111-1111-4111-8111-111111111111"), /STALL_CHAT_SECRET/);
+  } finally {
+    for (const [k, v] of [["STALL_CHAT_SECRET", keep.chat], ["STOREFRONT_ACCESS_SECRET", keep.store], ["SUPABASE_SERVICE_ROLE_KEY", keep.role]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test("hidden and spelled-out web addresses are caught", () => {
+  for (const text of [
+    "see example.shop", "pay at pixeo.pl please", "visit my-site.de", "wa\u200Bw.pay.me", "go to pay[.]me/x", "pay(dot)co",
+    "bad site dot com", "\uFF57\uFF57\uFF57.bad.com", "HTTP://x", "try shop.xyz/now",
+  ]) assert.ok(containsLink(text), text);
+  for (const text of ["Is it a size 8.5?", "e.g. tomorrow", "It weighs 3.5kg", "Thanks. See you.", "Is it new? Yes."]) {
+    assert.ok(!containsLink(text), text);
   }
 });
 

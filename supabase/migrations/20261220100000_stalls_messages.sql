@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS public.stall_threads (
   item_title text,
   buyer_name text NOT NULL,
   buyer_email text NOT NULL CHECK (buyer_email = lower(buyer_email)),
+  token_version integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   last_message_at timestamptz NOT NULL DEFAULT now()
 );
@@ -30,7 +31,8 @@ CREATE TABLE IF NOT EXISTS public.stall_offers (
   expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   responded_at timestamptz,
-  reserved_order_id text
+  reserved_order_id text,
+  reserved_at timestamptz
 );
 -- Only one offer can be waiting for an answer in a thread.
 CREATE UNIQUE INDEX IF NOT EXISTS stall_offers_one_pending ON public.stall_offers (thread_id) WHERE status = 'pending';
@@ -74,6 +76,7 @@ GRANT ALL ON public.stall_threads, public.stall_offers, public.stall_email_optou
 
 -- Already-created tables: let an offer be reserved while its checkout is open (B2 contract).
 ALTER TABLE public.stall_offers ADD COLUMN IF NOT EXISTS reserved_order_id text;
+ALTER TABLE public.stall_offers ADD COLUMN IF NOT EXISTS reserved_at timestamptz;
 ALTER TABLE public.stall_offers DROP CONSTRAINT IF EXISTS stall_offers_status_check;
 ALTER TABLE public.stall_offers ADD CONSTRAINT stall_offers_status_check
   CHECK (status IN ('pending', 'accepted', 'declined', 'countered', 'reserved', 'used', 'expired'));

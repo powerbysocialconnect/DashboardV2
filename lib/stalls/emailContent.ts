@@ -33,8 +33,8 @@ export function stallEmailContent(input: StallEmailFacts): StallEmailInput {
     },
     message_sent: {
       subject: `Your chat with ${stall}${about}`,
-      headline: "Your message is on its way",
-      intro: `We passed it to ${stall}. This private link opens your chat, so keep this email.`,
+      headline: `You messaged ${stall}`,
+      intro: `Open your chat with the private link below, and keep this email. The link works for 90 days.`,
       button: "Open your chat",
     },
     offer: {
@@ -73,8 +73,8 @@ export function stallEmailContent(input: StallEmailFacts): StallEmailInput {
     headline: w.headline,
     intro: w.intro,
     cta: { label: w.button, url: input.url },
-    quote: input.text ? { label: input.kind === "message_sent" ? "Your message" : `From ${from}`, text: input.text } : null,
-    facts: input.facts,
+    quote: input.text && input.kind !== "message_sent" ? { label: `From ${from}`, text: input.text } : null,
+    facts: input.kind === "message_sent" ? undefined : input.facts,
     note: [w.note, "Pay only through the stall checkout. Never pay by bank transfer or a link sent in a chat."]
       .filter(Boolean)
       .join(" "),

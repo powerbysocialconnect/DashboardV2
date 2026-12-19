@@ -21,6 +21,10 @@ export async function runChatAction(
 ): Promise<void> {
   const { stall, thread, role } = ctx;
   const other: ChatRole = role === "buyer" ? "seller" : "buyer";
+  // A closed, paused or frozen stall takes nothing new. Reading, declining and reporting still work.
+  if (stall.blocked && (body.action === "message" || body.action === "offer" || body.action === "accept" || body.action === "counter")) {
+    throw new ChatError("This stall is not taking messages or offers right now.", 409);
+  }
   const item = thread.product_id ? await loadChatItem(admin, stall.id, thread.product_id) : null;
 
   switch (body.action) {

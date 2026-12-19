@@ -6,6 +6,7 @@ import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { isUuid } from "@/lib/products/handle";
 import { resolveStallLook, type StallLook } from "./look";
+import { isStallBlocked } from "./blocked";
 import { isStallStore } from "./plans";
 import { calculateSingleItemTotals, formatGBP, poundsToPence } from "./pricing";
 import {
@@ -39,6 +40,8 @@ export interface ChatStall {
   ownerId: string | null;
   planName: string | null;
   logoUrl: string | null;
+  /** Closed, paused or payouts frozen: buyers cannot post, sellers can still read. */
+  blocked: boolean;
 }
 
 export interface ChatItem {
@@ -63,6 +66,8 @@ export interface ThreadRow {
   item_title: string | null;
   buyer_name: string;
   buyer_email: string;
+  /** Bumped to revoke every chat link already sent for this thread. */
+  token_version: number;
   created_at: string;
   last_message_at: string;
 }
@@ -102,7 +107,7 @@ export async function loadChatStall(
   admin: SupabaseClient,
   ref: { storeId?: unknown; subdomain?: unknown }
 ): Promise<ChatStall | null> {
-  const query = admin.from("stores").select("id, name, subdomain, owner_id, current_plan_name, logo_url, lane, public_status");
+  const query = admin.from("stores").select("*");
   let row;
   if (typeof ref.storeId === "string" && isUuid(ref.storeId)) {
     ({ data: row } = await query.eq("id", ref.storeId).maybeSingle());
@@ -117,6 +122,7 @@ export async function loadChatStall(
     ownerId: row.owner_id,
     planName: row.current_plan_name,
     logoUrl: row.logo_url,
+    blocked: isStallBlocked(row),
   };
 }
 
@@ -209,22 +215,15 @@ async function assertUnderLimit(admin: SupabaseClient, storeId: string, email: s
   }
 }
 
-export async function findThread(admin: SupabaseClient, storeId: string, email: string, itemId: string | null) {
-  let query = admin.from("stall_threads").select("*").eq("store_id", storeId).eq("buyer_email", email);
-  query = itemId ? query.eq("product_id", itemId) : query.is("product_id", null).is("item_title", null);
-  const { data, error } = await query.limit(1).maybeSingle();
-  if (error) throw error;
-  return (data as ThreadRow | null) ?? null;
-}
-
-export async function findOrCreateThread(
+/**
+ * A first message always starts its own thread. It never attaches to an existing thread by email alone:
+ * the email is not proven here, so that would let anyone write into a real buyer's chat. Follow-ups go
+ * through the signed link, which names the thread.
+ */
+export async function createThread(
   admin: SupabaseClient,
   input: { stall: ChatStall; item: ChatItem | null; name: string; email: string }
 ): Promise<ThreadRow> {
-  const itemId = input.item?.id ?? null;
-  const existing = await findThread(admin, input.stall.id, input.email, itemId);
-  if (existing) return existing;
-
   const { count } = await admin
     .from("stall_threads")
     .select("id", { count: "exact", head: true })
@@ -234,23 +233,19 @@ export async function findOrCreateThread(
   if ((count ?? 0) >= BUYER_NEW_THREAD_LIMIT.max) {
     throw new ChatError("You have started several chats. Please wait an hour and try again.", 429);
   }
-
   const { data, error } = await admin
     .from("stall_threads")
     .insert({
       store_id: input.stall.id,
-      product_id: itemId,
+      product_id: input.item?.id ?? null,
       item_title: input.item?.title ?? null,
       buyer_name: input.name,
       buyer_email: input.email,
     })
     .select("*")
     .single();
-  if (!error) return data as ThreadRow;
-  // Two quick taps: the other request made it first.
-  const raced = error.code === "23505" ? await findThread(admin, input.stall.id, input.email, itemId) : null;
-  if (raced) return raced;
-  throw error;
+  if (error) throw error;
+  return data as ThreadRow;
 }
 
 const touch = (admin: SupabaseClient, threadId: string) =>
@@ -259,6 +254,10 @@ const touch = (admin: SupabaseClient, threadId: string) =>
 export async function addMessage(admin: SupabaseClient, thread: ThreadRow, role: ChatRole, text: string) {
   if (!text) throw new ChatError("Write a message first.");
   if (role === "buyer") await assertUnderLimit(admin, thread.store_id, thread.buyer_email, "message");
+  // A buyer never sends a web address (nobody has proven who they are); a seller may after their first message.
+  if (containsLink(text) && role === "buyer") {
+    throw new ChatError("Links are not allowed in messages from buyers. Take the web address out and send it again.");
+  }
   if (containsLink(text)) {
     const { count } = await admin
       .from("project_notes")
@@ -295,6 +294,7 @@ export async function assertCanOffer(
   buyer: { email: string; thread: ThreadRow | null },
   amountPence: number
 ) {
+  if (stall.blocked) throw new ChatError("This stall is not taking messages or offers right now.", 409);
   if (!item || !offersOpen(item)) throw new ChatError("This item is not taking offers.", 409);
   const problem = offerProblem(amountPence, poundsToPence(item.pricePounds));
   if (problem) throw new ChatError(problem);

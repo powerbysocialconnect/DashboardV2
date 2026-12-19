@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buildFontshareUrl, buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
 import { BuyerChatPage } from "@/components/stalls/chat/BuyerChatPage";
-import { threadIdFromToken } from "@/lib/stalls/chatToken";
+import { parseChatToken } from "@/lib/stalls/chatToken";
 import { loadStallLook, loadThread } from "@/lib/stalls/messaging";
 
 export const metadata: Metadata = {
@@ -19,10 +19,11 @@ type Props = { params: Promise<{ threadId: string }>; searchParams: Promise<{ k?
 export default async function StallChatPage(props: Props) {
   const [{ threadId }, { k = "" }] = await Promise.all([props.params, props.searchParams]);
   let vars: Record<string, string> = {};
-  if (threadIdFromToken(k) === threadId) {
+  const parsed = parseChatToken(k);
+  if (parsed?.threadId === threadId) {
     const admin = createAdminClient();
     const thread = await loadThread(admin, threadId);
-    const look = thread ? await loadStallLook(admin, thread.store_id) : null;
+    const look = thread && thread.token_version === parsed.version ? await loadStallLook(admin, thread.store_id) : null;
     vars = (look?.vars ?? {}) as Record<string, string>;
   }
   // The stall's own typefaces, as on its pages.

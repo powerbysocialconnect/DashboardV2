@@ -4,6 +4,7 @@ import { checkDomain } from "@/lib/domains/service";
 import { processExpiredDomainGracePeriods } from "@/lib/domains/downgrade";
 import { processBillingGraceAndLifecycle } from "@/lib/billing/lifecycleCron";
 import { processDailyUsageAlerts } from "@/lib/billing/usage";
+import { processStallGiftLifecycle } from "@/lib/stalls/giftLifecycle";
 import { getDomainConfig } from "@/lib/vercel/domains";
 
 export const maxDuration = 60;
@@ -126,6 +127,7 @@ export async function GET(request: NextRequest) {
   const downgradeResult = await processExpiredDomainGracePeriods();
   const billingLifecycle = await processBillingGraceAndLifecycle();
   const usageAlerts = await processDailyUsageAlerts(admin);
+  const stallGifts = await processStallGiftLifecycle(admin);
 
   return NextResponse.json({
     ok: true,
@@ -136,5 +138,6 @@ export async function GET(request: NextRequest) {
     downgradedRemoved: downgradeResult.removedCount,
     billingLifecycle,
     usageAlerts,
+    stallGifts,
   });
 }

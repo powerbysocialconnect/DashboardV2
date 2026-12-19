@@ -139,6 +139,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
 
   const context: StallContextValue = {
+    storeId: !isPreview && store.id ? String(store.id) : null,
     look,
     stall,
     name,

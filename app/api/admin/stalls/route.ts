@@ -1,0 +1,203 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+
+/**
+ * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
+ * Lists all Stalls with report counts, moderation flags, open reports queue, and audit log.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    await requireAdminUser();
+    const admin = createAdminClient();
+
+    const search = request.nextUrl.searchParams.get("search")?.trim().toLowerCase() || "";
+    const filter = request.nextUrl.searchParams.get("filter")?.trim().toLowerCase() || "all";
+
+    const [{ data: rawStalls, error: stallsError }, { data: rawReports }, { data: rawAudit }] =
+      await Promise.all([
+        admin
+          .from("stores")
+          .select(
+            "id, name, subdomain, owner_id, seller_type, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+          )
+          .eq("lane", "stall")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        admin
+          .from("stall_reports")
+          .select(
+            "id, store_id, product_id, order_id, order_number, reporter_role, reporter_email, reason, details, photo_url, status, admin_action, admin_note, resolved_at, created_at"
+          )
+          .order("created_at", { ascending: false })
+          .limit(200),
+        admin
+          .from("stall_admin_audit_log")
+          .select("id, store_id, admin_id, action, old_plan, new_plan, gifted_until, note, reason, created_at")
+          .order("created_at", { ascending: false })
+          .limit(60),
+      ]);
+
+    if (stallsError) {
+      console.error("[admin/stalls GET]", stallsError);
+      return NextResponse.json({ error: "Could not load stalls." }, { status: 500 });
+    }
+
+    type StallRow = {
+      id: string;
+      name: string;
+      subdomain: string | null;
+      owner_id: string;
+      seller_type: string | null;
+      current_plan_name: string | null;
+      plan_source: string | null;
+      gifted_until: string | null;
+      gifted_by: string | null;
+      gift_note: string | null;
+      stall_open: boolean;
+      stall_paused: boolean;
+      stall_closed_reason: string | null;
+      stall_closed_at: string | null;
+      payouts_frozen: boolean;
+      auto_flagged: boolean;
+      auto_flag_reason: string | null;
+      auto_flagged_at: string | null;
+      created_at: string;
+    };
+    type ReportRow = {
+      id: string;
+      store_id: string;
+      product_id: string | null;
+      order_id: string | null;
+      order_number: string | null;
+      reporter_role: string;
+      reporter_email: string | null;
+      reason: string;
+      details: string | null;
+      photo_url: string | null;
+      status: string;
+      admin_action: string | null;
+      admin_note: string | null;
+      resolved_at: string | null;
+      created_at: string;
+    };
+    type AuditRow = {
+      id: string;
+      store_id: string;
+      admin_id: string | null;
+      action: string;
+      old_plan: string | null;
+      new_plan: string | null;
+      gifted_until: string | null;
+      note: string | null;
+      reason: string | null;
+      created_at: string;
+    };
+    type ProfileRow = { id: string; email: string | null; full_name: string | null };
+    type ProductTitleRow = { id: string; name: string | null };
+    type StoreProductRow = { id: string; store_id: string; active: boolean | null };
+
+    const stallsList = (rawStalls ?? []) as StallRow[];
+    const reportsList = (rawReports ?? []) as ReportRow[];
+    const auditList = (rawAudit ?? []) as AuditRow[];
+
+    const ownerIds = Array.from(new Set(stallsList.map((s) => s.owner_id).filter(Boolean)));
+    const adminIds = Array.from(
+      new Set(auditList.map((a) => a.admin_id).filter((id): id is string => Boolean(id)))
+    );
+    const profileIds = Array.from(new Set([...ownerIds, ...adminIds]));
+    const productIds = Array.from(
+      new Set(reportsList.map((r) => r.product_id).filter((id): id is string => Boolean(id)))
+    );
+    const storeIds = stallsList.map((s) => s.id);
+
+    const [{ data: profiles }, { data: products }, { data: storeProducts }] = await Promise.all([
+      profileIds.length > 0
+        ? admin.from("profiles").select("id, email, full_name").in("id", profileIds)
+        : Promise.resolve({ data: [] as ProfileRow[] }),
+      productIds.length > 0
+        ? admin.from("products").select("id, name").in("id", productIds)
+        : Promise.resolve({ data: [] as ProductTitleRow[] }),
+      storeIds.length > 0
+        ? admin.from("products").select("id, store_id, active").in("store_id", storeIds)
+        : Promise.resolve({ data: [] as StoreProductRow[] }),
+    ]);
+
+    const profileMap = new Map(((profiles ?? []) as ProfileRow[]).map((p) => [p.id, p]));
+    const productMap = new Map(((products ?? []) as ProductTitleRow[]).map((p) => [p.id, p.name]));
+    const storeMap = new Map(stallsList.map((s) => [s.id, s]));
+
+    const itemCountByStore = new Map<string, number>();
+    for (const p of (storeProducts ?? []) as StoreProductRow[]) {
+      if (p.active !== false) {
+        itemCountByStore.set(p.store_id, (itemCountByStore.get(p.store_id) ?? 0) + 1);
+      }
+    }
+
+    const openReportsByStore = new Map<string, number>();
+    const totalReportsByStore = new Map<string, number>();
+    for (const r of reportsList) {
+      totalReportsByStore.set(r.store_id, (totalReportsByStore.get(r.store_id) ?? 0) + 1);
+      if (r.status === "open") {
+        openReportsByStore.set(r.store_id, (openReportsByStore.get(r.store_id) ?? 0) + 1);
+      }
+    }
+
+    const enrichedStalls = stallsList
+      .map((s) => {
+        const owner = profileMap.get(s.owner_id);
+        const openReportsCount = openReportsByStore.get(s.id) ?? 0;
+        const totalReportsCount = totalReportsByStore.get(s.id) ?? 0;
+        return {
+          ...s,
+          owner_email: owner?.email ?? null,
+          owner_name: owner?.full_name ?? null,
+          items_count: itemCountByStore.get(s.id) ?? 0,
+          open_reports_count: openReportsCount,
+          total_reports_count: totalReportsCount,
+        };
+      })
+      .filter((s) => {
+        if (search) {
+          const hay = `${s.name || ""} ${s.subdomain || ""} ${s.owner_email || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        if (filter === "open") return s.stall_open === true && !s.stall_paused && !s.stall_closed_at;
+        if (filter === "closed") return s.stall_open === false || s.stall_paused || Boolean(s.stall_closed_at);
+        if (filter === "gifted") return s.plan_source === "admin_gift";
+        if (filter === "reported") return s.open_reports_count > 0;
+        if (filter === "flagged") return s.auto_flagged === true;
+        return true;
+      });
+
+    const enrichedReports = reportsList
+      .map((r) => {
+        const st = storeMap.get(r.store_id);
+        return {
+          ...r,
+          stall_name: st?.name ?? "Unknown stall",
+          stall_subdomain: st?.subdomain ?? null,
+          product_title: r.product_id ? productMap.get(r.product_id) ?? "Removed item" : null,
+        };
+      })
+      .sort((a, b) => {
+        if (a.status === "open" && b.status !== "open") return -1;
+        if (a.status !== "open" && b.status === "open") return 1;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+
+    const enrichedAudit = auditList.map((a) => ({
+      ...a,
+      stall_name: storeMap.get(a.store_id)?.name ?? "Unknown stall",
+      admin_email: a.admin_id ? profileMap.get(a.admin_id)?.email ?? null : "System",
+    }));
+
+    return NextResponse.json({
+      stalls: enrichedStalls,
+      reports: enrichedReports,
+      auditLog: enrichedAudit,
+    });
+  } catch (err) {
+    return domainErrorResponse(err);
+  }
+}

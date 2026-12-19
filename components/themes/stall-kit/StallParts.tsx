@@ -4,6 +4,7 @@ import React from "react";
 import { formatCompactGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
+import { StallReportSheet } from "./StallReportSheet";
 
 /** Top bar: the stall's name, the cart once it has something in it, and the sample label. */
 export function StallMasthead({ back = false, showSampleBadge = true }: { back?: boolean; showSampleBadge?: boolean }) {
@@ -48,34 +49,39 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
 }
 
 /** Report link on the left, our name on the right (Pro can remove it). */
-export function StallFooter({ reportLabel }: { reportLabel: string }) {
+export function StallFooter({ reportLabel, productId }: { reportLabel: string; productId?: string }) {
   const { look, hideBranding, isPreview, sectionStyle } = useStall();
   const own = sectionStyle("footer");
-  const [told, setTold] = React.useState(false);
+  const [reportOpen, setReportOpen] = React.useState(false);
   const ownFill = look.colours.footerBg !== look.colours.background;
   return (
-    <footer
-      className="pc-stall-footer"
-      data-pc-section="footer"
-      data-editor-section={isPreview ? "footer" : undefined}
-      data-fill={ownFill || own ? "own" : undefined}
-      style={own}
-    >
-      <div>
-        <button type="button" className="pc-stall-report-link" onClick={() => setTold(true)}>
-          <StallIcon set={look.iconSet} name="report" />
-          <span>{reportLabel}</span>
-        </button>
-        {told ? (
-          <p role="status">Reporting is not open yet, so nothing was sent.</p>
+    <>
+      <footer
+        className="pc-stall-footer"
+        data-pc-section="footer"
+        data-editor-section={isPreview ? "footer" : undefined}
+        data-fill={ownFill || own ? "own" : undefined}
+        style={own}
+      >
+        <div>
+          <button type="button" className="pc-stall-report-link" onClick={() => setReportOpen(true)}>
+            <StallIcon set={look.iconSet} name="report" />
+            <span>{reportLabel}</span>
+          </button>
+        </div>
+        {!hideBranding ? (
+          <span>
+            Made with <strong>PixeoCommerce</strong>
+          </span>
         ) : null}
-      </div>
-      {!hideBranding ? (
-        <span>
-          Made with <strong>PixeoCommerce</strong>
-        </span>
-      ) : null}
-    </footer>
+      </footer>
+      <StallReportSheet
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        productId={productId}
+        title={reportLabel}
+      />
+    </>
   );
 }
 

@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { evaluateStallAutoFlag, isValidStallReportReason } from "@/lib/stalls/moderation";
+
+const MAX_REPORTS_PER_IP_PER_HOUR = 5;
+const MAX_REPORTS_PER_IP_STORE_PER_HOUR = 3;
+
+function getClientIp(request: NextRequest): string {
+  const fwd = request.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function cleanOptionalUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 500) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * POST /api/storefront/stalls/report
+ * Submits a buyer (or seller) report against a stall or item, rate-limited per IP,
+ * and triggers automatic safety flagging if thresholds are crossed.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
+    const storeId = typeof body.storeId === "string" ? body.storeId.trim() : "";
+    const productId = typeof body.productId === "string" && body.productId.trim() ? body.productId.trim() : null;
+    const reason = body.reason;
+    const details = typeof body.details === "string" ? body.details.trim().slice(0, 2000) : "";
+    const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim().slice(0, 64) : null;
+    const reporterEmailRaw = typeof body.reporterEmail === "string" ? body.reporterEmail.trim().toLowerCase() : "";
+    const reporterEmail = reporterEmailRaw && reporterEmailRaw.includes("@") ? reporterEmailRaw.slice(0, 254) : null;
+    const photoUrl = cleanOptionalUrl(body.photoUrl);
+
+    if (!storeId) {
+      return NextResponse.json({ error: "Missing stall ID." }, { status: 400 });
+    }
+    if (!isValidStallReportReason(reason)) {
+      return NextResponse.json({ error: "Please choose a valid reason." }, { status: 400 });
+    }
+    if (reason === "other" && details.length < 5) {
+      return NextResponse.json({ error: "Please add a short note explaining the issue." }, { status: 400 });
+    }
+
+    const ip = getClientIp(request);
+    const admin = createAdminClient();
+
+    // Verify store is a stall
+    const { data: store } = await admin
+      .from("stores")
+      .select("id, lane")
+      .eq("id", storeId)
+      .maybeSingle();
+
+    if (!store || store.lane !== "stall") {
+      return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+    }
+
+    if (productId) {
+      const { data: product } = await admin
+        .from("products")
+        .select("id")
+        .eq("id", productId)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (!product) {
+        return NextResponse.json({ error: "Item not found on this stall." }, { status: 404 });
+      }
+    }
+
+    // DB-backed rate limit per IP
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    if (ip !== "unknown") {
+      const [{ count: ipCount }, { count: ipStoreCount }] = await Promise.all([
+        admin
+          .from("stall_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("reporter_ip", ip)
+          .gte("created_at", oneHourAgo),
+        admin
+          .from("stall_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("reporter_ip", ip)
+          .eq("store_id", storeId)
+          .gte("created_at", oneHourAgo),
+      ]);
+
+      if ((ipCount ?? 0) >= MAX_REPORTS_PER_IP_PER_HOUR || (ipStoreCount ?? 0) >= MAX_REPORTS_PER_IP_STORE_PER_HOUR) {
+        return NextResponse.json(
+          { error: "You have sent several reports recently. Please try again later." },
+          { status: 429 }
+        );
+      }
+    }
+
+    // Optional orderNumber lookup (match by order id prefix or exact uuid)
+    let matchedOrderId: string | null = null;
+    if (orderNumber && /^[0-9a-f-]{36}$/i.test(orderNumber)) {
+      const { data: ord } = await admin
+        .from("orders")
+        .select("id")
+        .eq("id", orderNumber)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (ord) matchedOrderId = ord.id;
+    }
+
+    const { data: inserted, error } = await admin
+      .from("stall_reports")
+      .insert({
+        store_id: storeId,
+        product_id: productId,
+        order_id: matchedOrderId,
+        order_number: orderNumber || null,
+        reporter_role: "buyer",
+        reporter_email: reporterEmail,
+        reason,
+        details: details || null,
+        photo_url: photoUrl,
+        reporter_ip: ip !== "unknown" ? ip : null,
+        status: "open",
+      })
+      .select("id, created_at")
+      .single();
+
+    if (error) {
+      console.error("[storefront/stalls/report POST]", error);
+      return NextResponse.json({ error: "Could not submit your report. Please try again." }, { status: 500 });
+    }
+
+    await evaluateStallAutoFlag(admin, storeId);
+
+    return NextResponse.json({ ok: true, reportId: inserted.id }, { status: 201 });
+  } catch (err) {
+    console.error("[storefront/stalls/report POST]", err);
+    return NextResponse.json({ error: "Could not submit your report." }, { status: 500 });
+  }
+}

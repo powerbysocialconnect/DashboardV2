@@ -1,4 +1,5 @@
 import { getPlan, isRecognizedPlanName, planIncludesReviews } from "@/lib/billing/plans";
+import { isStallPlanName } from "@/lib/stalls/plans";
 
 export { planIncludesReviews };
 
@@ -45,19 +46,21 @@ export function storeCanPurchaseReviewsAddon(
 }
 
 export interface StoreReviewsAccessInput {
+  lane?: string | null;
   current_plan_name?: string | null;
   reviews_addon_active?: boolean | null;
 }
 
 /**
  * True when a store is allowed to show and manage live customer product reviews:
- * plan includes reviews OR the £10/month reviews add-on is active.
+ * all Stall plans, plans that include reviews, OR the £10/month reviews add-on is active.
  * Always false on website-only plans.
  */
 export function storeHasReviews(
   store: StoreReviewsAccessInput | null | undefined
 ): boolean {
   if (!store) return false;
+  if (store.lane === "stall" || isStallPlanName(store.current_plan_name)) return true;
   if (isWebsiteOnlyPlanForReviews(store.current_plan_name)) return false;
   if (planIncludesReviews(store.current_plan_name)) return true;
   return store.reviews_addon_active === true;

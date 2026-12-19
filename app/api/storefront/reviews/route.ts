@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { storeHasReviews } from "@/lib/reviews/plan";
+import { evaluateStallAutoFlag } from "@/lib/stalls/moderation";
 import type { Review, ReviewSummary } from "@/lib/reviews/types";
 import {
   buildReviewSummary,
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
     const admin = createAdminClient();
     const { data: store } = await admin
       .from("stores")
-      .select("id, current_plan_name, reviews_addon_active")
+      .select("id, lane, current_plan_name, reviews_addon_active")
       .eq("id", storeId)
       .maybeSingle();
 
@@ -145,8 +146,77 @@ export async function GET(request: NextRequest) {
     );
     const summary = buildReviewSummary(reviews.map((r) => r.rating));
 
+    let canReview = false;
+    let eligibleOrderId: string | null = null;
+    let buyerEmail: string | null = null;
+    let buyerName: string | null = null;
+
+    if (store.lane === "stall") {
+      try {
+        const supabase = await createServerSupabaseClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        const userEmail = user?.email?.trim().toLowerCase() || "";
+        if (user && userEmail) {
+          const { data: matchingCustomers } = await admin
+            .from("customers")
+            .select("id, name, email")
+            .eq("store_id", storeId)
+            .ilike("email", escapeIlikePattern(userEmail));
+
+          const customerIds = (matchingCustomers ?? []).map((c: { id: string }) => c.id);
+          if (customerIds.length > 0) {
+            const { data: candidateOrders } = await admin
+              .from("orders")
+              .select("id, status, payment_status, products")
+              .eq("store_id", storeId)
+              .in("customer_id", customerIds)
+              .in("status", ["completed", "delivered"])
+              .order("created_at", { ascending: false })
+              .limit(50);
+
+            const matchingOrders = ((candidateOrders ?? []) as Array<{
+              id: string;
+              status: string | null;
+              payment_status: string | null;
+              products: unknown;
+            }>).filter(
+              (ord) =>
+                (ord.payment_status === "paid" || ord.status === "completed") &&
+                orderContainsProduct(ord.products, productId)
+            );
+
+            if (matchingOrders.length > 0) {
+              const orderIds = matchingOrders.map((o) => o.id);
+              const { data: existingReviews } = await admin
+                .from("product_reviews")
+                .select("order_id")
+                .in("order_id", orderIds);
+
+              const reviewedOrderIds = new Set(
+                ((existingReviews ?? []) as Array<{ order_id: string | null }>)
+                  .map((r) => r.order_id)
+                  .filter((id): id is string => Boolean(id))
+              );
+              const unreviewed = matchingOrders.find((o) => !reviewedOrderIds.has(o.id));
+              if (unreviewed) {
+                canReview = true;
+                eligibleOrderId = unreviewed.id;
+                buyerEmail = userEmail;
+                const firstCust = (matchingCustomers ?? [])[0] as { name?: string | null } | undefined;
+                buyerName = firstCust?.name?.trim() || null;
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-blocking: unauthenticated visitors simply get canReview: false
+      }
+    }
+
     return NextResponse.json(
-      { summary, reviews },
+      { summary, reviews, canReview, eligibleOrderId, buyerEmail, buyerName },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
@@ -200,7 +270,7 @@ export async function POST(request: NextRequest) {
     const [{ data: store }, { data: product }] = await Promise.all([
       admin
         .from("stores")
-        .select("id, current_plan_name, reviews_addon_active, reviews_auto_publish")
+        .select("id, lane, current_plan_name, reviews_addon_active, reviews_auto_publish")
         .eq("id", storeId)
         .maybeSingle(),
       admin
@@ -222,23 +292,53 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
-    // Check duplicate review for same email + product (authorEmail is already lowercased)
-    const { data: existing } = await admin
-      .from("product_reviews")
-      .select("id")
-      .eq("store_id", storeId)
-      .eq("product_id", productId)
-      .eq("author_email", authorEmail)
-      .maybeSingle();
+    const isStall = store.lane === "stall";
+    const requestedOrderId =
+      typeof raw.orderId === "string" && /^[0-9a-f-]{36}$/i.test(raw.orderId.trim())
+        ? raw.orderId.trim()
+        : null;
 
-    if (existing) {
+    if (isStall && !requestedOrderId) {
       return NextResponse.json(
-        { error: "You have already submitted a review for this product." },
-        { status: 409 }
+        { error: "Please enter your completed order ID to leave a verified buyer review." },
+        { status: 400 }
       );
     }
 
-    // Verified buyer check: paid order for this product by this email in this store
+    // Check duplicate review for same order (one review per order) or same email + product
+    if (requestedOrderId) {
+      const { data: existingOrderReview } = await admin
+        .from("product_reviews")
+        .select("id")
+        .eq("order_id", requestedOrderId)
+        .maybeSingle();
+
+      if (existingOrderReview) {
+        return NextResponse.json(
+          { error: "A review has already been submitted for this order." },
+          { status: 409 }
+        );
+      }
+    }
+
+    if (!isStall) {
+      const { data: existing } = await admin
+        .from("product_reviews")
+        .select("id")
+        .eq("store_id", storeId)
+        .eq("product_id", productId)
+        .eq("author_email", authorEmail)
+        .maybeSingle();
+
+      if (existing) {
+        return NextResponse.json(
+          { error: "You have already submitted a review for this product." },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Verified buyer check: paid/completed order for this product by this email in this store
     let verified = false;
     let matchedOrderId: string | null = null;
     const { data: customerRows } = await admin
@@ -250,11 +350,17 @@ export async function POST(request: NextRequest) {
 
     const customerIds = ((customerRows ?? []) as Array<{ id: string }>).map((c) => c.id);
     if (customerIds.length > 0) {
-      const { data: paidOrders } = await admin
+      let ordersQuery = admin
         .from("orders")
-        .select("id, products, payment_status, status")
+        .select("id, products, payment_status, status, fulfillment_status")
         .eq("store_id", storeId)
-        .in("customer_id", customerIds)
+        .in("customer_id", customerIds);
+
+      if (requestedOrderId) {
+        ordersQuery = ordersQuery.eq("id", requestedOrderId);
+      }
+
+      const { data: paidOrders } = await ordersQuery
         .order("created_at", { ascending: false })
         .limit(50);
 
@@ -263,13 +369,15 @@ export async function POST(request: NextRequest) {
         products: unknown;
         payment_status?: string | null;
         status?: string | null;
+        fulfillment_status?: string | null;
       }>) {
-        const isPaid =
+        const ordStatus = String(ord.status ?? "").toLowerCase();
+        const fulStatus = String(ord.fulfillment_status ?? "").toLowerCase();
+        const isCompleted =
           ord.payment_status === "paid" ||
-          ["paid", "completed", "shipped", "delivered", "fulfilled"].includes(
-            String(ord.status ?? "").toLowerCase()
-          );
-        if (isPaid && orderContainsProduct(ord.products, productId)) {
+          ["paid", "completed", "shipped", "delivered", "fulfilled"].includes(ordStatus) ||
+          ["delivered", "fulfilled"].includes(fulStatus);
+        if (isCompleted && orderContainsProduct(ord.products, productId)) {
           verified = true;
           matchedOrderId = ord.id;
           break;
@@ -277,7 +385,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const status = store.reviews_auto_publish === true ? "published" : "pending";
+    if (isStall && (!verified || !matchedOrderId)) {
+      return NextResponse.json(
+        { error: "Only verified buyers with a completed order for this item can leave a review." },
+        { status: 403 }
+      );
+    }
+
+    const status = isStall || store.reviews_auto_publish === true ? "published" : "pending";
 
     const { data: inserted, error: insertError } = await admin
       .from("product_reviews")
@@ -299,12 +414,16 @@ export async function POST(request: NextRequest) {
     if (insertError) {
       if (insertError.code === "23505") {
         return NextResponse.json(
-          { error: "You have already submitted a review for this product." },
+          { error: isStall ? "A review has already been submitted for this order." : "You have already submitted a review for this product." },
           { status: 409 }
         );
       }
       console.error("[storefront/reviews POST]", insertError);
       return NextResponse.json({ error: "Could not save your review." }, { status: 500 });
+    }
+
+    if (isStall) {
+      await evaluateStallAutoFlag(admin, storeId);
     }
 
     return NextResponse.json(

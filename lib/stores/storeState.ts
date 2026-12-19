@@ -1,4 +1,5 @@
 import { getPlan } from "@/lib/billing/plans";
+import { isStallBlocked } from "@/lib/stalls/moderation";
 
 export type EffectiveStoreState =
   | "active"
@@ -18,6 +19,8 @@ export interface StoreStateFields {
   current_plan_name?: string | null;
   trial_ends_at?: string | null;
   created_at?: string | null;
+  stall_closed_at?: string | null;
+  stall_paused?: boolean | null;
 }
 
 export function isStarterSiteExpired(store: StoreStateFields, nowMs = Date.now()): boolean {
@@ -41,7 +44,9 @@ export function getEffectiveState(store: StoreStateFields): EffectiveStoreState 
   if (store.public_status === "trashed") return "trashed";
   if (store.billing_status === "suspended") return "suspended_unpaid";
   if (store.is_disabled) return "disabled";
-  if (store.public_status === "paused_full" || isStarterSiteExpired(store)) return "paused_full";
+  if (store.public_status === "paused_full" || isStarterSiteExpired(store) || isStallBlocked(store)) {
+    return "paused_full";
+  }
   if (isPasswordProtected(store)) return "password_locked";
   if (store.public_status === "paused_checkout") return "paused_checkout";
   return "active";

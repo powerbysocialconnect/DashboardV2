@@ -10,6 +10,8 @@ export interface ActiveStall {
   id: string;
   name: string;
   planName: string | null;
+  planSource?: string | null;
+  giftedUntil?: string | null;
   /** Public address, or undefined when the stall has no link yet. */
   url?: string;
 }

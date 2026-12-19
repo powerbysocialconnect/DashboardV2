@@ -1,0 +1,212 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendResendEmail } from "@/lib/email/resend";
+import { STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
+
+export interface StallGiftLifecycleResult {
+  warnedCount: number;
+  expiredCount: number;
+  hiddenItemsCount: number;
+}
+
+/**
+ * Processes Stall admin-gift lifecycle:
+ * 1. Sends a warning email 7 days before gifted_until expires (once per gift).
+ * 2. On expiry (gifted_until <= now()), unpins items and hides items Basic does not allow
+ *    (digital items, items with options/variants, items with sale prices, and items over 10)
+ *    FIRST, then drops the stall to Basic with error checks so retries are safe.
+ */
+export async function processStallGiftLifecycle(
+  admin: SupabaseClient
+): Promise<StallGiftLifecycleResult> {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const sevenDaysFromNowIso = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  let warnedCount = 0;
+  let expiredCount = 0;
+  let hiddenItemsCount = 0;
+
+  // 1. 7-day expiry warning emails
+  const { data: soonExpiring } = await admin
+    .from("stores")
+    .select("id, name, owner_id, current_plan_name, gifted_until")
+    .eq("lane", "stall")
+    .eq("plan_source", "admin_gift")
+    .not("gifted_until", "is", null)
+    .is("gift_expiry_warned_at", null)
+    .gt("gifted_until", nowIso)
+    .lte("gifted_until", sevenDaysFromNowIso)
+    .limit(50);
+
+  for (const stall of soonExpiring ?? []) {
+    const { data: owner } = await admin
+      .from("profiles")
+      .select("email, full_name")
+      .eq("id", stall.owner_id)
+      .maybeSingle();
+
+    const ownerEmail = owner?.email?.trim();
+    if (ownerEmail) {
+      const endDate = new Date(String(stall.gifted_until)).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      await sendResendEmail({
+        to: ownerEmail,
+        subject: `Your free PixeoCommerce Stall plan ends on ${endDate}`,
+        text: [
+          `Hi${owner?.full_name ? ` ${owner.full_name}` : ""},`,
+          "",
+          `Your free ${stall.current_plan_name || "Stall"} plan for "${stall.name}" ends on ${endDate}.`,
+          "",
+          `When it ends, your stall will move back to Stall Basic (10 items). Extra items and Plus/Pro features will be hidden, not deleted, so nothing is lost.`,
+          "",
+          "If you want to keep your extra items and features live, you can upgrade anytime in your Stall dashboard.",
+          "",
+          "PixeoCommerce",
+        ].join("\n"),
+        idempotencyKey: `stall-gift-warn-${stall.id}-${String(stall.gifted_until).slice(0, 10)}`,
+      });
+    }
+
+    const { error: warnMarkErr } = await admin
+      .from("stores")
+      .update({ gift_expiry_warned_at: nowIso })
+      .eq("id", stall.id);
+
+    if (!warnMarkErr) {
+      warnedCount++;
+    }
+  }
+
+  // 2. Expired gifts -> hide disallowed & excess items FIRST, then drop to Basic
+  const { data: expiredStalls } = await admin
+    .from("stores")
+    .select("id, name, current_plan_name, gifted_until")
+    .eq("lane", "stall")
+    .eq("plan_source", "admin_gift")
+    .not("gifted_until", "is", null)
+    .lte("gifted_until", nowIso)
+    .limit(50);
+
+  const basicLimit = STALL_PLAN_LIMITS.basic.maxItems;
+
+  for (const stall of expiredStalls ?? []) {
+    const oldPlan = stall.current_plan_name;
+
+    // Step 2a: Unpin all items (Basic allows 0 pins)
+    const { error: unpinErr } = await admin
+      .from("products")
+      .update({ pinned: false })
+      .eq("store_id", stall.id)
+      .eq("pinned", true);
+
+    if (unpinErr) {
+      console.error("[giftLifecycle] unpin failed:", stall.id, unpinErr);
+      continue;
+    }
+
+    // Step 2b: Load active items to find ones Basic does not allow (digital, sale price, options/variants) + excess over 10
+    const { data: activeItems, error: itemsErr } = await admin
+      .from("products")
+      .select("id, item_type, compare_at_price, options")
+      .eq("store_id", stall.id)
+      .eq("active", true)
+      .order("created_at", { ascending: false });
+
+    if (itemsErr) {
+      console.error("[giftLifecycle] load active items failed:", stall.id, itemsErr);
+      continue;
+    }
+
+    const activeList = (activeItems ?? []) as Array<{
+      id: string;
+      item_type?: string | null;
+      compare_at_price?: number | null;
+      options?: unknown;
+    }>;
+
+    // Also check product_variants for options
+    const activeIds = activeList.map((p) => p.id);
+    const variantProductIds = new Set<string>();
+    if (activeIds.length > 0) {
+      const { data: variants } = await admin
+        .from("product_variants")
+        .select("product_id")
+        .in("product_id", activeIds);
+      for (const v of variants ?? []) {
+        if (v.product_id) variantProductIds.add(String(v.product_id));
+      }
+    }
+
+    const toHideIds = new Set<string>();
+    const allowedRemainingIds: string[] = [];
+
+    for (const item of activeList) {
+      const isDigital = item.item_type === "digital";
+      const hasSalePrice = item.compare_at_price != null && Number(item.compare_at_price) > 0;
+      const hasOptions =
+        variantProductIds.has(item.id) ||
+        (Array.isArray(item.options) && item.options.length > 0);
+
+      if (isDigital || hasSalePrice || hasOptions) {
+        toHideIds.add(item.id);
+      } else {
+        allowedRemainingIds.push(item.id);
+      }
+    }
+
+    for (const id of allowedRemainingIds.slice(basicLimit)) {
+      toHideIds.add(id);
+    }
+
+    const hideList = Array.from(toHideIds);
+    if (hideList.length > 0) {
+      const { error: hideErr } = await admin
+        .from("products")
+        .update({ active: false, status: "draft" })
+        .in("id", hideList);
+
+      if (hideErr) {
+        console.error("[giftLifecycle] hide items failed:", stall.id, hideErr);
+        continue;
+      }
+    }
+
+    // Step 2c: Only after items are safely hidden/unpinned, flip the stall to Basic
+    const { error: flipErr } = await admin
+      .from("stores")
+      .update({
+        current_plan_name: "stall-basic",
+        plan_source: "signup",
+        gifted_until: null,
+        gifted_by: null,
+        gift_note: null,
+        gift_expiry_warned_at: null,
+      })
+      .eq("id", stall.id);
+
+    if (flipErr) {
+      console.error("[giftLifecycle] flip to basic failed:", stall.id, flipErr);
+      continue;
+    }
+
+    hiddenItemsCount += hideList.length;
+
+    await admin.from("stall_admin_audit_log").insert({
+      store_id: stall.id,
+      admin_id: null,
+      action: "gift_expired",
+      old_plan: oldPlan,
+      new_plan: "stall-basic",
+      gifted_until: stall.gifted_until,
+      reason: "Admin gift end date reached",
+      metadata: { hidden_items_count: hideList.length },
+    });
+
+    expiredCount++;
+  }
+
+  return { warnedCount, expiredCount, hiddenItemsCount };
+}

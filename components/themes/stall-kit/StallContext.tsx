@@ -8,6 +8,7 @@ import type { StallCartItem } from "./StallCartDrawer";
 
 /** Everything the stall page, the item page and the cart share. */
 export interface StallContextValue {
+  storeId: string | null;
   look: StallLook;
   stall: PublicStallInfo | null;
   name: string;

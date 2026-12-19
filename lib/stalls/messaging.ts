@@ -6,7 +6,7 @@ import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { isUuid } from "@/lib/products/handle";
 import { resolveStallLook, type StallLook } from "./look";
-import { isStallBlocked } from "./blocked";
+import { isStallBlocked } from "./moderation";
 import { isStallStore } from "./plans";
 import { calculateSingleItemTotals, formatGBP, poundsToPence } from "./pricing";
 import {

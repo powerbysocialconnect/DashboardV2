@@ -39,6 +39,7 @@ export function StallSheet({
     >
       {open ? (
         <div className="pc-sd-sheet-body">
+          <div className="pc-sd-sheet-handle" aria-hidden="true" />
           <div className="pc-sd-feature-head">
             <h2>{title}</h2>
             <button type="button" className="pc-sd-icon-btn" aria-label="Close" onClick={onClose}>

@@ -18,10 +18,19 @@ import { StallArrowRight, StallIcon } from "./StallIcons";
 import { LookbookDetails, LookbookPhotoNav } from "./StallLookbook";
 import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
 
+export interface StallItemReview {
+  id: string;
+  author: string;
+  rating: number;
+  body: string;
+  verified?: boolean;
+  ownerReply?: string | null;
+}
+
 export interface StallItemPageProps {
   item: StallItemData;
   moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean }>;
-  reviews?: Array<{ id: string; author: string; rating: number; body: string }>;
+  reviews?: StallItemReview[];
   /** A price the seller accepted for this buyer, opened from their private link. */
   acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
 }
@@ -41,8 +50,85 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
   );
 }
 
-export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = null }: StallItemPageProps) {
-  const { look, stall, name, location, homeHref, isSample, cart, lookbook } = useStall();
+const EMPTY_REVIEWS: StallItemReview[] = [];
+
+export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY_REVIEWS, acceptedOffer = null }: StallItemPageProps) {
+  const { look, stall, name, location, homeHref, isSample, isPreview, storeId, cart, lookbook } = useStall();
+  const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
+  const [canReview, setCanReview] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [revOrderId, setRevOrderId] = useState("");
+  const [revName, setRevName] = useState("");
+  const [revEmail, setRevEmail] = useState("");
+  const [revRating, setRevRating] = useState(5);
+  const [revBody, setRevBody] = useState("");
+  const [revSubmitting, setRevSubmitting] = useState(false);
+  const [revError, setRevError] = useState<string | null>(null);
+  const [revSuccess, setRevSuccess] = useState(false);
+
+  React.useEffect(() => {
+    setReviews(initialReviews);
+  }, [initialReviews]);
+
+  React.useEffect(() => {
+    if (isPreview || !storeId || !item.id) return;
+    let cancelled = false;
+    fetch(`/api/storefront/reviews?storeId=${encodeURIComponent(storeId)}&productId=${encodeURIComponent(item.id)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        if (Array.isArray(json.reviews) && initialReviews.length === 0) {
+          setReviews(json.reviews);
+        }
+        setCanReview(Boolean(json.canReview));
+        if (typeof json.eligibleOrderId === "string") setRevOrderId(json.eligibleOrderId);
+        if (typeof json.buyerEmail === "string") setRevEmail(json.buyerEmail);
+        if (typeof json.buyerName === "string") setRevName(json.buyerName);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isPreview, storeId, item.id, initialReviews.length]);
+
+  async function handleReviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (isPreview || !storeId) {
+      setRevError("Theme preview mode: reviews are disabled here.");
+      return;
+    }
+    setRevSubmitting(true);
+    setRevError(null);
+    try {
+      const res = await fetch("/api/storefront/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeId,
+          productId: item.id,
+          orderId: revOrderId,
+          authorName: revName,
+          authorEmail: revEmail,
+          rating: revRating,
+          body: revBody,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setRevError(json.error || "Could not submit your review.");
+      } else {
+        if (json.review) {
+          setReviews((prev) => [json.review as StallItemReview, ...prev]);
+        }
+        setCanReview(false);
+        setRevSuccess(true);
+      }
+    } catch {
+      setRevError("Network error while submitting review.");
+    } finally {
+      setRevSubmitting(false);
+    }
+  }
   const iconSet = look.iconSet;
   const slidesRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -319,19 +405,180 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
 
         {lookbook && reviews.length === 0 ? null : (
         <section className="pc-stall-reviews-box">
-          <h2>Buyer reviews</h2>
+          <div className="pc-stall-reviews-head">
+            <h2>Buyer reviews</h2>
+            {!isPreview && storeId && canReview ? (
+              <button
+                type="button"
+                className="pc-stall-review-trigger"
+                onClick={() => {
+                  setRevSuccess(false);
+                  setRevError(null);
+                  setReviewOpen(true);
+                }}
+              >
+                Leave a review
+              </button>
+            ) : null}
+          </div>
           {reviews.length === 0 ? (
             <p>No reviews yet</p>
           ) : (
-            reviews.map((r) => (
-              <p key={r.id}>
-                <b>{r.rating} / 5</b> {r.body} {r.author}
-              </p>
-            ))
+            <div className="pc-stall-review-list">
+              {reviews.map((r) => (
+                <article key={r.id} className="pc-stall-review-card">
+                  <div className="pc-stall-review-meta">
+                    <span className="pc-stall-stars" aria-label={`${r.rating} out of 5 stars`}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <svg
+                          key={n}
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill={n <= r.rating ? "currentColor" : "none"}
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          aria-hidden="true"
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      ))}
+                    </span>
+                    <strong>{r.author}</strong>
+                    {r.verified ? <span className="pc-stall-verified-pill">Verified buyer</span> : null}
+                  </div>
+                  <p>{r.body}</p>
+                  {r.ownerReply ? (
+                    <div className="pc-stall-seller-reply">
+                      <strong>Seller reply</strong>
+                      <p>{r.ownerReply}</p>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
           )}
         </section>
         )}
       </div>
+
+      {reviewOpen ? (
+        <div
+          className="pc-stall-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pc-stall-review-heading"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReviewOpen(false);
+          }}
+        >
+          <div className="pc-stall-sheet">
+            <div className="pc-stall-sheet-handle" aria-hidden="true" />
+            <div className="pc-stall-sheet-head">
+              <h2 id="pc-stall-review-heading">Leave a review</h2>
+              <button
+                type="button"
+                className="pc-stall-sheet-close"
+                onClick={() => setReviewOpen(false)}
+                aria-label="Close review form"
+              >
+                <StallIcon set={iconSet} name="close" />
+              </button>
+            </div>
+            {revSuccess ? (
+              <div className="pc-stall-sheet-body">
+                <p className="pc-stall-sheet-status is-ok" role="status">
+                  Thanks! Your verified buyer review is now published.
+                </p>
+                <button type="button" className="pc-stall-btn-primary" onClick={() => setReviewOpen(false)}>
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form className="pc-stall-sheet-body" onSubmit={handleReviewSubmit}>
+                <div className="pc-stall-field">
+                  <span>Rating</span>
+                  <div className="pc-stall-star-picker" role="radiogroup" aria-label="Star rating">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={revRating === n}
+                        aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+                        className={`pc-stall-star-btn${n <= revRating ? " is-on" : ""}`}
+                        onClick={() => setRevRating(n)}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill={n <= revRating ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="pc-stall-field">
+                  <span>Completed order ID</span>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={revOrderId}
+                    onChange={(e) => setRevOrderId(e.target.value)}
+                    placeholder="Order UUID from your receipt"
+                    required
+                  />
+                </label>
+                <label className="pc-stall-field">
+                  <span>Your name</span>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={revName}
+                    onChange={(e) => setRevName(e.target.value)}
+                    placeholder="Alex"
+                    required
+                  />
+                </label>
+                <label className="pc-stall-field">
+                  <span>Email used for the order</span>
+                  <input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={revEmail}
+                    onChange={(e) => setRevEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                  />
+                </label>
+                <label className="pc-stall-field">
+                  <span>Your review</span>
+                  <textarea
+                    rows={3}
+                    value={revBody}
+                    onChange={(e) => setRevBody(e.target.value)}
+                    placeholder="How was the item and delivery?"
+                    required
+                    minLength={10}
+                  />
+                </label>
+                {revError ? (
+                  <p className="pc-stall-sheet-status is-err" role="alert">
+                    {revError}
+                  </p>
+                ) : null}
+                <div className="pc-stall-sheet-actions">
+                  <button type="button" className="pc-stall-btn-ghost" onClick={() => setReviewOpen(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="pc-stall-btn-primary" disabled={revSubmitting}>
+                    {revSubmitting ? "Publishing..." : "Publish review"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {moreItems.length > 0 ? (
         <section className="pc-stall-more">
@@ -354,7 +601,7 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
       ) : null}
 
       <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
-      <StallFooter reportLabel="Report item" />
+      <StallFooter reportLabel="Report item" productId={item.id} />
     </div>
   );
 }

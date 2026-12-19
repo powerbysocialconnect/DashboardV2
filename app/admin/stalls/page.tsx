@@ -1,0 +1,1009 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Download,
+  Filter,
+  Gift,
+  Lock,
+  Search,
+  ShieldAlert,
+  Unlock,
+} from "lucide-react";
+import { StallSheet } from "@/components/stalls/StallSheet";
+import { STALL_REPORT_REASONS } from "@/lib/stalls/moderation";
+import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
+import "@/components/stalls/stall-dashboard.css";
+
+interface AdminStallRow {
+  id: string;
+  name: string;
+  subdomain: string | null;
+  owner_id: string;
+  owner_email: string | null;
+  owner_name: string | null;
+  seller_type: string | null;
+  current_plan_name: string | null;
+  plan_source: string | null;
+  gifted_until: string | null;
+  gift_note: string | null;
+  stall_open: boolean;
+  stall_paused: boolean;
+  stall_closed_reason: string | null;
+  stall_closed_at: string | null;
+  payouts_frozen: boolean;
+  auto_flagged: boolean;
+  auto_flag_reason: string | null;
+  items_count: number;
+  open_reports_count: number;
+  total_reports_count: number;
+  created_at: string;
+}
+
+interface AdminReportRow {
+  id: string;
+  store_id: string;
+  stall_name: string;
+  stall_subdomain: string | null;
+  product_id: string | null;
+  product_title: string | null;
+  order_number: string | null;
+  reporter_role: string;
+  reporter_email: string | null;
+  reason: string;
+  details: string | null;
+  photo_url: string | null;
+  photo_urls?: string[];
+  status: string;
+  admin_action: string | null;
+  admin_note: string | null;
+  created_at: string;
+}
+
+interface AdminAuditRow {
+  id: string;
+  store_id: string;
+  stall_name: string;
+  admin_email: string | null;
+  action: string;
+  old_plan: string | null;
+  new_plan: string | null;
+  gifted_until: string | null;
+  note: string | null;
+  reason: string | null;
+  created_at: string;
+}
+
+interface Dac7Row {
+  store_id: string;
+  stall_name: string;
+  subdomain: string;
+  seller_type: string;
+  seller_email: string;
+  currency: string;
+  completed_orders_count: number;
+  gross_consideration: string;
+  eur_equivalent_approx: string;
+  qualifies_30_sales: string;
+  qualifies_2000_eur: string;
+}
+
+type TabKey = "stalls" | "reports" | "audit" | "dac7";
+type FilterKey = "all" | "open" | "closed" | "gifted" | "reported" | "flagged";
+
+const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "open", label: "Open" },
+  { key: "closed", label: "Closed" },
+  { key: "gifted", label: "Gifted" },
+  { key: "reported", label: "Reported" },
+  { key: "flagged", label: "Auto-flagged" },
+];
+
+const REASON_LABELS = new Map<string, string>(STALL_REPORT_REASONS.map((r) => [r.value, r.label]));
+
+function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export default function AdminStallsPage() {
+  const [tab, setTab] = useState<TabKey>("stalls");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const [stalls, setStalls] = useState<AdminStallRow[]>([]);
+  const [reports, setReports] = useState<AdminReportRow[]>([]);
+  const [auditLog, setAuditLog] = useState<AdminAuditRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Plan picker sheet state
+  const [giftTarget, setGiftTarget] = useState<AdminStallRow | null>(null);
+  const [giftTier, setGiftTier] = useState<StallPlanTier>("plus");
+  const [giftUntil, setGiftUntil] = useState("");
+  const [giftNote, setGiftNote] = useState("");
+  const [giftWarnMsg, setGiftWarnMsg] = useState<string | null>(null);
+  const [giftSaving, setGiftSaving] = useState(false);
+
+  // Moderation sheet state
+  const [modTarget, setModTarget] = useState<{
+    storeId: string;
+    stallName: string;
+    action: "close" | "reopen" | "warn" | "pause" | "freeze_payouts" | "unfreeze_payouts" | "hide_item" | "dismiss_report";
+    reportId?: string;
+    productId?: string | null;
+    productTitle?: string | null;
+  } | null>(null);
+  const [modReason, setModReason] = useState("");
+  const [modSaving, setModSaving] = useState(false);
+
+  // DAC7 state
+  const currentYear = new Date().getUTCFullYear();
+  const [dac7Year, setDac7Year] = useState<number>(currentYear);
+  const [dac7Rows, setDac7Rows] = useState<Dac7Row[]>([]);
+  const [dac7Loading, setDac7Loading] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      if (filter !== "all") params.set("filter", filter);
+      const res = await fetch(`/api/admin/stalls?${params.toString()}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not load stalls.");
+      } else {
+        setStalls(json.stalls ?? []);
+        setReports(json.reports ?? []);
+        setAuditLog(json.auditLog ?? []);
+      }
+    } catch {
+      setError("Network error while loading stalls.");
+    } finally {
+      setLoading(false);
+    }
+  }, [search, filter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const loadDac7Preview = useCallback(async (year: number) => {
+    setDac7Loading(true);
+    try {
+      const res = await fetch(`/api/admin/stalls/dac7-export?year=${year}&format=json`);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setDac7Rows(json.rows ?? []);
+      }
+    } finally {
+      setDac7Loading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "dac7") {
+      void loadDac7Preview(dac7Year);
+    }
+  }, [tab, dac7Year, loadDac7Preview]);
+
+  const openReportsCount = useMemo(
+    () => reports.filter((r) => r.status === "open").length,
+    [reports]
+  );
+
+  function openPlanPicker(stall: AdminStallRow) {
+    const limits = getStallPlanLimits(stall.current_plan_name);
+    setGiftTarget(stall);
+    setGiftTier(stall.plan_source === "admin_gift" ? limits.tier : "plus");
+    setGiftUntil(stall.gifted_until ? stall.gifted_until.slice(0, 10) : "");
+    setGiftNote(stall.gift_note ?? "");
+    setGiftWarnMsg(null);
+  }
+
+  async function submitGiftPlan(confirmCancelPaid = false) {
+    if (!giftTarget) return;
+    setGiftSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${giftTarget.id}/plan-gift`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: giftTier,
+          giftedUntil: giftUntil || null,
+          note: giftNote,
+          confirmCancelPaid,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 409 && json.requiresConfirm) {
+        setGiftWarnMsg(json.message);
+        return;
+      }
+      if (!res.ok) {
+        setError(json.error || "Could not update plan.");
+      } else {
+        setNotice(`Gifted ${giftTier.toUpperCase()} plan saved for ${giftTarget.name}.`);
+        setGiftTarget(null);
+        await loadData();
+      }
+    } catch {
+      setError("Network error while saving plan.");
+    } finally {
+      setGiftSaving(false);
+    }
+  }
+
+  async function submitModeration(e: React.FormEvent) {
+    e.preventDefault();
+    if (!modTarget) return;
+    setModSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${modTarget.storeId}/moderate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: modTarget.action,
+          reason: modReason,
+          note: modReason,
+          reportId: modTarget.reportId ?? null,
+          productId: modTarget.productId ?? null,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not apply action.");
+      } else {
+        setNotice(`Action "${modTarget.action.replace("_", " ")}" saved for ${modTarget.stallName}.`);
+        setModTarget(null);
+        setModReason("");
+        await loadData();
+      }
+    } catch {
+      setError("Network error while saving moderation action.");
+    } finally {
+      setModSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-5 overflow-x-hidden pb-12">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Stalls</h1>
+          <p className="text-sm text-muted-foreground">
+            Moderation, buyer reports, gifted plans, and DAC7 / UK DPR exports.
+          </p>
+        </div>
+      </header>
+
+      {/* Phone-first horizontal scrollable tab strip with 44px tap targets */}
+      <nav aria-label="Stalls admin sections" className="flex gap-2 overflow-x-auto pb-1">
+        {(
+          [
+            { key: "stalls", label: `Stalls (${stalls.length})` },
+            { key: "reports", label: `Reports${openReportsCount > 0 ? ` (${openReportsCount})` : ""}` },
+            { key: "audit", label: "Audit log" },
+            { key: "dac7", label: "DAC7 / UK DPR" },
+          ] as const
+        ).map((item) => {
+          const isActive = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => setTab(item.key)}
+              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold ${
+                isActive
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {error ? (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </div>
+      ) : null}
+
+      {tab === "stalls" ? (
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-1 items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input
+                  type="search"
+                  inputMode="search"
+                  autoComplete="off"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search stalls"
+                  aria-label="Search stalls"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 md:hidden"
+              >
+                <Filter className="h-4 w-4" aria-hidden="true" />
+                <span>{FILTER_OPTIONS.find((f) => f.key === filter)?.label || "Filters"}</span>
+              </button>
+            </div>
+
+            <div className="hidden flex-wrap gap-1.5 md:flex">
+              {FILTER_OPTIONS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  className={`min-h-[44px] rounded-full px-3.5 text-sm font-medium ${
+                    filter === f.key
+                      ? "bg-slate-900 text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              Loading stalls...
+            </div>
+          ) : stalls.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              No stalls match this filter.
+            </div>
+          ) : (
+            <>
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      <th className="px-4 py-3">Stall</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3">Status &amp; Flags</th>
+                      <th className="px-4 py-3">Items / Reports</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {stalls.map((s) => {
+                      const plan = getStallPlanLimits(s.current_plan_name);
+                      const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
+                      const isGifted = s.plan_source === "admin_gift";
+                      return (
+                        <tr key={s.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <div className="font-semibold text-slate-900">{s.name}</div>
+                            <div className="text-xs text-slate-500">
+                              {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"} · {s.owner_email || "No email"}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-slate-900">{plan.shortLabel}</span>
+                              {isGifted ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                                  <Gift className="h-3 w-3" aria-hidden="true" />
+                                  Gifted
+                                </span>
+                              ) : null}
+                            </div>
+                            {isGifted && s.gifted_until ? (
+                              <div className="text-xs text-slate-500">Ends {formatShortDate(s.gifted_until)}</div>
+                            ) : null}
+                            {s.gift_note ? (
+                              <div className="text-xs text-slate-500">Note: {s.gift_note}</div>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                  isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
+                                }`}
+                              >
+                                {s.stall_closed_at ? "Closed" : s.stall_paused ? "Paused" : s.stall_open ? "Open" : "Closed"}
+                              </span>
+                              {s.auto_flagged ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                  <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                                  Flagged
+                                </span>
+                              ) : null}
+                              {s.payouts_frozen ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                  <Lock className="h-3 w-3" aria-hidden="true" />
+                                  Payouts frozen
+                                </span>
+                              ) : null}
+                            </div>
+                            {s.stall_closed_reason ? (
+                              <div className="mt-1 text-xs text-slate-500">Reason: {s.stall_closed_reason}</div>
+                            ) : s.auto_flag_reason ? (
+                              <div className="mt-1 text-xs text-amber-700">{s.auto_flag_reason}</div>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            <div>{s.items_count} items</div>
+                            <div className="text-xs text-slate-500">
+                              {s.open_reports_count} open / {s.total_reports_count} total reports
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex flex-wrap justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openPlanPicker(s)}
+                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                Gift plan
+                              </button>
+                              {isClosed ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModReason("");
+                                    setModTarget({ storeId: s.id, stallName: s.name, action: "reopen" });
+                                  }}
+                                  className="min-h-[36px] rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                                >
+                                  Reopen
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModReason("");
+                                    setModTarget({ storeId: s.id, stallName: s.name, action: "close" });
+                                  }}
+                                  className="min-h-[36px] rounded-lg bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-700"
+                                >
+                                  Close
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile cards (360/390px) */}
+              <div className="space-y-3 md:hidden">
+                {stalls.map((s) => {
+                  const plan = getStallPlanLimits(s.current_plan_name);
+                  const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
+                  const isGifted = s.plan_source === "admin_gift";
+                  return (
+                    <article key={s.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h2 className="truncate text-base font-bold text-slate-900">{s.name}</h2>
+                          <p className="truncate text-xs text-slate-500">
+                            {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">{s.owner_email || "No email"}</p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {s.stall_closed_at ? "Closed" : s.stall_paused ? "Paused" : s.stall_open ? "Open" : "Closed"}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 text-xs">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
+                          {plan.shortLabel}
+                        </span>
+                        {isGifted ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+                            <Gift className="h-3 w-3" aria-hidden="true" />
+                            Gifted{s.gifted_until ? ` · ${formatShortDate(s.gifted_until)}` : ""}
+                          </span>
+                        ) : null}
+                        {s.auto_flagged ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
+                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                            Flagged
+                          </span>
+                        ) : null}
+                        {s.payouts_frozen ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 font-semibold text-red-700">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            Payouts frozen
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="text-xs text-slate-600">
+                        {s.items_count} items · {s.open_reports_count} open reports
+                        {s.gift_note ? ` · Note: ${s.gift_note}` : ""}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => openPlanPicker(s)}
+                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                        >
+                          Gift plan
+                        </button>
+                        {isClosed ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModReason("");
+                              setModTarget({ storeId: s.id, stallName: s.name, action: "reopen" });
+                            }}
+                            className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white"
+                          >
+                            Reopen
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModReason("");
+                              setModTarget({ storeId: s.id, stallName: s.name, action: "close" });
+                            }}
+                            className="min-h-[44px] rounded-xl bg-red-600 px-3 text-sm font-semibold text-white"
+                          >
+                            Close stall
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "reports" ? (
+        <section className="space-y-3">
+          {reports.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              No buyer or seller reports yet.
+            </div>
+          ) : (
+            reports.map((r) => (
+              <article key={r.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                      <strong className="text-base text-slate-900">{r.stall_name}</strong>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          r.status === "open"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-slate-800">
+                      {REASON_LABELS.get(r.reason) || r.reason}
+                      {r.product_title ? ` · Item: ${r.product_title}` : ""}
+                    </p>
+                  </div>
+                  <span className="text-xs text-slate-500">{formatShortDate(r.created_at)}</span>
+                </div>
+
+                {r.details ? <p className="text-sm text-slate-700">{r.details}</p> : null}
+
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                  {r.order_number ? <span>Order: {r.order_number}</span> : null}
+                  {r.reporter_email ? <span>Reporter: {r.reporter_email}</span> : null}
+                </div>
+
+                {(() => {
+                  const reportPhotos =
+                    r.photo_urls && r.photo_urls.length > 0
+                      ? r.photo_urls
+                      : r.photo_url
+                      ? [r.photo_url]
+                      : [];
+                  if (reportPhotos.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {reportPhotos.map((url, idx) => (
+                        <a
+                          key={`${r.id}-photo-${idx}`}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                        >
+                          <img
+                            src={url}
+                            alt={`Report evidence ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+                {r.status === "open" ? (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModReason("");
+                        setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "warn", reportId: r.id });
+                      }}
+                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                    >
+                      Warn
+                    </button>
+                    {r.product_id ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModReason("");
+                          setModTarget({
+                            storeId: r.store_id,
+                            stallName: r.stall_name,
+                            action: "hide_item",
+                            reportId: r.id,
+                            productId: r.product_id,
+                            productTitle: r.product_title,
+                          });
+                        }}
+                        className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                      >
+                        Hide item
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModReason("");
+                        setModTarget({
+                          storeId: r.store_id,
+                          stallName: r.stall_name,
+                          action: "freeze_payouts",
+                          reportId: r.id,
+                        });
+                      }}
+                      className="min-h-[44px] rounded-xl border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-amber-900"
+                    >
+                      Freeze payouts
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModReason("");
+                        setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "pause", reportId: r.id });
+                      }}
+                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                    >
+                      Pause
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModReason("");
+                        setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "close", reportId: r.id });
+                      }}
+                      className="min-h-[44px] rounded-xl bg-red-600 px-3 text-sm font-semibold text-white"
+                    >
+                      Close stall
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModReason("");
+                        setModTarget({
+                          storeId: r.store_id,
+                          stallName: r.stall_name,
+                          action: "dismiss_report",
+                          reportId: r.id,
+                        });
+                      }}
+                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                ) : r.admin_action ? (
+                  <p className="text-xs text-slate-500">
+                    Action: {r.admin_action} {r.admin_note ? `· ${r.admin_note}` : ""}
+                  </p>
+                ) : null}
+              </article>
+            ))
+          )}
+        </section>
+      ) : null}
+
+      {tab === "audit" ? (
+        <section className="space-y-3">
+          {auditLog.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              No admin plan or moderation changes logged yet.
+            </div>
+          ) : (
+            auditLog.map((a) => (
+              <article key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-slate-900">
+                    {a.stall_name} · {a.action.replace(/_/g, " ")}
+                  </strong>
+                  <span className="text-xs text-slate-500">{formatShortDate(a.created_at)}</span>
+                </div>
+                <div className="mt-1 text-xs text-slate-600">
+                  By {a.admin_email || "System"}
+                  {a.old_plan || a.new_plan ? ` · ${a.old_plan || "none"} -> ${a.new_plan || "none"}` : ""}
+                  {a.gifted_until ? ` · Ends ${formatShortDate(a.gifted_until)}` : ""}
+                </div>
+                {a.reason || a.note ? (
+                  <p className="mt-1 text-xs text-slate-700">{a.reason || a.note}</p>
+                ) : null}
+              </article>
+            ))
+          )}
+        </section>
+      ) : null}
+
+      {tab === "dac7" ? (
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">DAC7 / UK DPR yearly export</h2>
+              <p className="text-sm text-slate-600">
+                Includes stall sellers with 30+ completed sales or €2,000+ gross consideration in the selected year.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Tax year"
+                value={dac7Year}
+                onChange={(e) => setDac7Year(Number(e.target.value))}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900"
+              >
+                {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+              <a
+                href={`/api/admin/stalls/dac7-export?year=${dac7Year}&format=csv`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Export CSV</span>
+              </a>
+            </div>
+          </div>
+
+          {dac7Loading ? (
+            <p className="text-sm text-slate-500">Checking qualifying sellers for {dac7Year}...</p>
+          ) : dac7Rows.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No sellers crossed 30+ sales or €2,000+ in {dac7Year} yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {dac7Rows.map((row) => (
+                <div key={row.store_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm">
+                  <div>
+                    <strong className="text-slate-900">{row.stall_name}</strong>
+                    <div className="text-xs text-slate-500">
+                      {row.seller_email || "No email"} · {row.seller_type}
+                    </div>
+                  </div>
+                  <div className="text-right text-xs text-slate-700">
+                    <div>
+                      {row.completed_orders_count} sales · {row.currency} {row.gross_consideration}
+                    </div>
+                    <div className="text-slate-500">Approx €{row.eur_equivalent_approx}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* Mobile filter bottom sheet */}
+      <StallSheet open={filterSheetOpen} onClose={() => setFilterSheetOpen(false)} title="Filter stalls">
+        <div className="grid grid-cols-2 gap-2">
+          {FILTER_OPTIONS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => {
+                setFilter(f.key);
+                setFilterSheetOpen(false);
+              }}
+              className={`min-h-[44px] rounded-xl px-3 text-sm font-semibold ${
+                filter === f.key
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-200 bg-white text-slate-800"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </StallSheet>
+
+      {/* Admin plan picker sheet */}
+      <StallSheet
+        open={Boolean(giftTarget)}
+        onClose={() => setGiftTarget(null)}
+        title={giftTarget ? `Gift plan: ${giftTarget.name}` : "Gift plan"}
+      >
+        <div className="space-y-4">
+          <div>
+            <span className="mb-1.5 block text-sm font-semibold text-slate-800">Plan</span>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { tier: "basic", label: "Basic" },
+                  { tier: "plus", label: "Plus" },
+                  { tier: "pro", label: "Pro" },
+                ] as const
+              ).map(({ tier, label }) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setGiftTier(tier)}
+                  className={`min-h-[44px] rounded-xl border px-2.5 text-center text-xs font-semibold sm:text-sm ${
+                    giftTier === tier
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-800"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-slate-800">End date (blank = no end)</span>
+            <input
+              type="date"
+              value={giftUntil}
+              onChange={(e) => setGiftUntil(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-slate-800">Note (optional)</span>
+            <input
+              type="text"
+              value={giftNote}
+              onChange={(e) => setGiftNote(e.target.value)}
+              placeholder="e.g. friend"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900"
+            />
+          </label>
+
+          {giftWarnMsg ? (
+            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {giftWarnMsg}
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setGiftTarget(null)}
+              className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+            >
+              Cancel
+            </button>
+            {giftWarnMsg ? (
+              <button
+                type="button"
+                disabled={giftSaving}
+                onClick={() => submitGiftPlan(true)}
+                className="min-h-[44px] rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white"
+              >
+                {giftSaving ? "Saving..." : "Confirm & cancel paid plan"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={giftSaving}
+                onClick={() => submitGiftPlan(false)}
+                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
+              >
+                {giftSaving ? "Saving..." : "Save free plan"}
+              </button>
+            )}
+          </div>
+        </div>
+      </StallSheet>
+
+      {/* Moderation confirmation sheet */}
+      <StallSheet
+        open={Boolean(modTarget)}
+        onClose={() => setModTarget(null)}
+        title={
+          modTarget
+            ? `${modTarget.action.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())}: ${modTarget.stallName}`
+            : "Moderate stall"
+        }
+      >
+        <form onSubmit={submitModeration} className="space-y-4">
+          {modTarget?.productTitle ? (
+            <p className="text-sm text-slate-600">Item: {modTarget.productTitle}</p>
+          ) : null}
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-slate-800">
+              {modTarget?.action === "close" || modTarget?.action === "warn" ? "Reason (required)" : "Note (optional)"}
+            </span>
+            <textarea
+              rows={3}
+              value={modReason}
+              onChange={(e) => setModReason(e.target.value)}
+              required={modTarget?.action === "close" || modTarget?.action === "warn"}
+              placeholder="Explain the decision..."
+              className="w-full rounded-xl border border-slate-200 p-3 text-base text-slate-900"
+            />
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setModTarget(null)}
+              className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={modSaving}
+              className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
+            >
+              {modSaving ? "Saving..." : "Confirm"}
+            </button>
+          </div>
+        </form>
+      </StallSheet>
+    </div>
+  );
+}

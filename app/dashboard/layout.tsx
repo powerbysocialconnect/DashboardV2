@@ -311,7 +311,14 @@ export default function DashboardLayout({
         onSignOut={handleSignOut}
       >
         <ActiveStallContext.Provider
-          value={{ id: store.id, name: store.name ?? "My stall", planName: store.current_plan_name ?? null, url: storeUrl }}
+          value={{
+            id: store.id,
+            name: store.name ?? "My stall",
+            planName: store.current_plan_name ?? null,
+            planSource: (store as { plan_source?: string | null }).plan_source ?? null,
+            giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,
+            url: storeUrl,
+          }}
         >
           <StoreStatusBanner
             store={store}

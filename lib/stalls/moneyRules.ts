@@ -28,16 +28,8 @@ export function verifyBuyerAccessTokenHash(rawToken: string, expectedHash: strin
   return crypto.timingSafeEqual(actualBuf, expectedBuf);
 }
 
-/**
- * Matches Orion's B4a helper (merge-trivial): true when an admin has paused or closed the stall.
- * Distinct from stall_open (the seller's own toggle).
- */
-export function isStallBlocked(
-  store: { stall_closed_at?: string | null; stall_paused?: boolean | null } | null | undefined
-): boolean {
-  if (!store) return false;
-  return Boolean(store.stall_paused) || Boolean(store.stall_closed_at);
-}
+/** Admin close/pause guard: B4a's helper is the single source of truth. */
+export { isStallBlocked } from "./moderation";
 
 /**
  * Matches Orion's B4a store-level payout freeze flag.

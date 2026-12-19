@@ -154,6 +154,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   const context: StallContextValue = {
+    storeId: !isPreview && store.id ? String(store.id) : null,
     look,
     stall,
     name,

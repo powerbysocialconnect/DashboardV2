@@ -1202,6 +1202,10 @@
   padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
 }
 
+.pc-sd-sheet-handle {
+  display: none;
+}
+
 .pc-sd-sheet h2 {
   margin: 0;
   font-size: 20px;
@@ -1462,10 +1466,28 @@
   }
 
   .pc-sd-sheet {
-    margin: auto 0 0;
+    position: fixed;
+    inset: auto 0 0 0;
+    top: auto;
+    bottom: 0;
+    margin: 0;
     width: 100%;
     max-width: none;
+    max-height: 90dvh;
     border-radius: 18px 18px 0 0;
+  }
+
+  .pc-sd-sheet-body {
+    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .pc-sd-sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d4d0c8;
+    margin: 0 auto 12px;
   }
 
   .pc-sd-item {

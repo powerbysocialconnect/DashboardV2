@@ -13,13 +13,16 @@ import {
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
+import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallIcon } from "./StallIcons";
-import { StallAvatar, StallFooter, StallMasthead, StallPhoto } from "./StallParts";
+import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
 
 export interface StallItemPageProps {
   item: StallItemData;
-  moreItems: Array<{ id: string; title: string; image: string; href: string }>;
+  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean }>;
   reviews?: Array<{ id: string; author: string; rating: number; body: string }>;
+  /** A price the seller accepted for this buyer, opened from their private link. */
+  acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
 }
 
 function Options({ label, values, value, onPick }: { label: string; values: string[]; value: string; onPick: (v: string) => void }) {
@@ -37,7 +40,7 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
   );
 }
 
-export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPageProps) {
+export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = null }: StallItemPageProps) {
   const { look, stall, name, location, homeHref, isSample, cart } = useStall();
   const iconSet = look.iconSet;
   const slidesRef = useRef<HTMLDivElement | null>(null);
@@ -45,9 +48,13 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
   const [size, setSize] = useState("");
   const [colour, setColour] = useState("");
   const [notice, setNotice] = useState("");
+  const [contactMode, setContactMode] = useState<ContactMode | null>(null);
 
   const currency = normalizeStallCurrency(stall?.currency);
-  const totals = calculateSingleItemTotals(item.pricePounds, item.postagePounds, currency);
+  // An accepted offer replaces the item price everywhere on this page and in the cart.
+  const pricePounds = acceptedOffer ? acceptedOffer.pricePence / 100 : item.pricePounds;
+  const wasPounds = acceptedOffer ? item.pricePounds : item.wasPounds;
+  const totals = calculateSingleItemTotals(pricePounds, item.postagePounds, currency);
   const photos = item.photos.length > 0 ? item.photos : [""];
   const facts = [
     ...item.facts,
@@ -65,14 +72,16 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
     cart.add({
       id: [item.id, size, colour].filter(Boolean).join("|"),
       name: item.title,
-      pricePounds: item.pricePounds,
+      pricePounds,
       postagePounds: item.postagePounds,
       image: photos[0],
       meta: [size || item.size ? `Size ${size || item.size}` : "", colour, item.condition].filter(Boolean).join(" · "),
       quantity: 1,
       oneOfOne: item.oneOfOne,
-      stock: item.stock,
+      // An offer is for one item.
+      stock: acceptedOffer ? 1 : item.stock,
       digital: item.digital,
+      ...(acceptedOffer ? { offerToken: acceptedOffer.token, offerExpiresAt: acceptedOffer.expiresAt } : {}),
     });
     cart.setOpen(true);
   }
@@ -135,14 +144,27 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
           <h1>{item.title}</h1>
 
           <div className="pc-stall-price-box">
+            {acceptedOffer && !sold ? (
+              <p className="pc-stall-notice" role="status">
+                Your accepted price, held until{" "}
+                <time dateTime={acceptedOffer.expiresAt} suppressHydrationWarning>
+                  {new Intl.DateTimeFormat("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }).format(new Date(acceptedOffer.expiresAt))}
+                </time>
+              </p>
+            ) : null}
             <div className="pc-stall-total">
               {formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}
-              {item.wasPounds && item.wasPounds > item.pricePounds ? (
+              {wasPounds && wasPounds > pricePounds ? (
                 <>
                   {" "}
                   <span className="pc-stall-was-price">
                     <span className="sr-only">Was </span>
-                    {formatStallMoney(stallHeadlinePrice(item.wasPounds, currency).allInPence, currency)}
+                    {formatStallMoney(stallHeadlinePrice(wasPounds, currency).allInPence, currency)}
                   </span>
                 </>
               ) : null}
@@ -153,10 +175,10 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
             <div className="pc-stall-price-line">
               <span>Item price</span>
               <b>
-                {item.wasPounds && item.wasPounds > item.pricePounds ? (
+                {wasPounds && wasPounds > pricePounds ? (
                   <span className="pc-stall-was-price">
                     <span className="sr-only">Item price was </span>
-                    {formatStallMoney(poundsToPence(item.wasPounds), currency)}
+                    {formatStallMoney(poundsToPence(wasPounds), currency)}
                   </span>
                 ) : null}{" "}
                 {formatStallMoney(totals.itemSubtotalPence, currency)}
@@ -198,11 +220,11 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
               <StallIcon set={iconSet} name={sold ? "sold" : "cart"} />
               {sold ? "Sold" : "Add to cart"}
             </button>
-            {item.acceptOffers && !sold ? (
+            {item.acceptOffers && !sold && !acceptedOffer ? (
               <button
                 type="button"
                 className="pc-stall-btn"
-                onClick={() => setNotice("Offers are not open yet, so nothing was sent.")}
+                onClick={() => setContactMode("offer")}
               >
                 <StallIcon set={iconSet} name="offer" />
                 Make an offer
@@ -211,7 +233,7 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
             <button
               type="button"
               className="pc-stall-btn"
-              onClick={() => setNotice("Messages are not open yet, so nothing was sent.")}
+              onClick={() => setContactMode("message")}
             >
               <StallIcon set={iconSet} name="message" />
               Message seller
@@ -293,12 +315,14 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
                   <StallPhoto src={m.image} alt={m.title} />
                   <figcaption>{m.title}</figcaption>
                 </figure>
+                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} />
               </a>
             ))}
           </div>
         </section>
       ) : null}
 
+      <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
       <StallFooter reportLabel="Report item" />
     </div>
   );

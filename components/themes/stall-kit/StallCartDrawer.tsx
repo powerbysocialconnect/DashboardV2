@@ -26,7 +26,7 @@ export interface StallCartItem {
   /** How many the seller has. */
   stock?: number;
   digital?: boolean;
-  /** Optional accepted offer token from Stalls B3 (messages & offers). */
+  /** Set when the price is an accepted offer; checkout checks it again on the server. */
   offerToken?: string;
   offerExpiresAt?: string;
 }

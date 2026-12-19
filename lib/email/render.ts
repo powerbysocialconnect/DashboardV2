@@ -983,3 +983,73 @@ export function renderRefunded(input: RefundedInput): RenderedEmail {
 
   return { subject, html, text };
 }
+
+// ─── Stall messages and offers ──────────────────────────────────────────────
+
+export interface StallEmailInput {
+  brand: EmailStoreBrand;
+  subject: string;
+  preheader: string;
+  headline: string;
+  intro: string;
+  cta: { label: string; url: string };
+  /** The other side's words, shown as written. */
+  quote?: { label: string; text: string } | null;
+  facts?: [string, string][];
+  note?: string | null;
+  unsubscribeUrl: string;
+}
+
+export function renderStallEmail(input: StallEmailInput): RenderedEmail {
+  const palette = buildPalette(input.brand.accent);
+  const facts = input.facts ?? [];
+  const quote = input.quote?.text
+    ? card(
+        sub(input.quote.label) +
+          `<p style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;">${e(input.quote.text).replace(/\n/g, "<br>")}</p>`
+      )
+    : "";
+  const details = facts.length
+    ? card(
+        table(
+          facts
+            .map(
+              ([label, value]) =>
+                `<tr><td ${MUTED}padding:4px 8px 4px 0;">${e(label)}</td><td align="right" style="padding:4px 0;font-weight:700;">${e(value)}</td></tr>`
+            )
+            .join("")
+        ),
+        quote ? 12 : 0
+      )
+    : "";
+  const note = input.note ? `<p ${MUTED}margin:14px 2px 0;font-size:13px;line-height:20px;">${e(input.note)}</p>` : "";
+  const unsubscribe = `<div style="margin-top:8px;">${textLink("Turn off stall emails", input.unsubscribeUrl)}</div>`;
+
+  return {
+    subject: input.subject,
+    html: shell({
+      palette,
+      subject: input.subject,
+      preheader: input.preheader,
+      header: storeHeader(input.brand, palette),
+      headline: input.headline,
+      intro: input.intro,
+      cta: input.cta,
+      body: quote + details + note,
+      footer: storeFooter(input.brand) + unsubscribe,
+    }),
+    text: textBody([
+      input.headline,
+      "",
+      input.intro,
+      input.quote?.text ? `\n${input.quote.label}:\n${input.quote.text}` : null,
+      facts.length ? "" : null,
+      ...facts.map(([label, value]) => `${label}: ${value}`),
+      input.note ? `\n${input.note}` : null,
+      "",
+      `${input.cta.label}: ${input.cta.url}`,
+      ...storeFooterText(input.brand),
+      `Turn off stall emails: ${input.unsubscribeUrl}`,
+    ]),
+  };
+}

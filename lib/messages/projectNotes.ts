@@ -241,7 +241,9 @@ export async function assertThreadAccess(
   return { allowed: true, status: 200 };
 }
 
-function applyThreadFilter(query: any, target: ThreadTarget) {
+function applyThreadFilter(base: any, target: ThreadTarget) {
+  // Stall buyer chats share this table but are never part of the PixeoCommerce team thread.
+  const query = base.is("stall_thread_id", null);
   if (target.storeId && target.visionFormId) {
     // A note that names a store belongs to that store only: an owner's second
     // site can share the same vision form.

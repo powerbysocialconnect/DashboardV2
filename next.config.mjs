@@ -12,16 +12,18 @@ const nextConfig = {
   async redirects() {
     return [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }];
   },
+  // Private chat, held-price and buyer order links carry a signed token in the address: never cache them, never pass them on.
   async headers() {
+    const privateLink = [
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ];
     return [
-      {
-        source: "/stall-order/:path*",
-        headers: [
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "Cache-Control", value: "no-store, max-age=0" },
-        ],
-      },
+      { source: "/stall-order/:path*", headers: privateLink },
+      { source: "/stall-chat/:path*", headers: privateLink },
+      { source: "/product/:id", has: [{ type: "query", key: "offer" }], headers: privateLink },
+      { source: "/store/:subdomain/product/:id", has: [{ type: "query", key: "offer" }], headers: privateLink },
     ];
   },
 };

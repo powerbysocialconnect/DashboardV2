@@ -52,9 +52,31 @@ export default function DashboardLayout({
   const [storeCheckFailed, setStoreCheckFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const isMessagesPage = pathname === "/dashboard/messages" || pathname === "/dashboard/stall/messages";
+  const isMessagesPage =
+    pathname === "/dashboard/messages" || Boolean(pathname?.startsWith("/dashboard/stall/messages"));
   const isThemeEditorPage = pathname === "/dashboard/theme/editor";
   const storeIdForAlerts = store?.id;
+  // Unread buyer chats of a stall, added to its Messages tab.
+  const [unreadStallChats, setUnreadStallChats] = useState(0);
+  const stallIdForAlerts = store && isStallStore(store) ? store.id : undefined;
+
+  useEffect(() => {
+    if (!stallIdForAlerts) return;
+    let cancelled = false;
+    // Opening a chat marks it read, so give that a moment before counting.
+    const timer = window.setTimeout(() => {
+      fetch(`/api/dashboard/stores/${stallIdForAlerts}/stall-messages?count=1`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (!cancelled && json) setUnreadStallChats(Number(json.count) || 0);
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [stallIdForAlerts, pathname]);
 
   useEffect(() => {
     if (!storeIdForAlerts) return;
@@ -283,7 +305,7 @@ export default function DashboardLayout({
         pathname={pathname}
         stallUrl={storeUrl}
         isAdmin={isAdmin}
-        unreadMessages={unreadMessages}
+        unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
         onSignOut={handleSignOut}

@@ -26,6 +26,8 @@ interface ProjectChatWidgetProps {
   storeId?: string;
   mode?: "floating" | "embedded";
   onUnreadChange?: (count: number) => void;
+  /** What the owner calls their site, when it is not a store or website (a stall). */
+  siteWord?: string;
 }
 
 function parseAttachmentFromMessage(msg: string, explicitUrl?: string | null): {
@@ -46,8 +48,10 @@ export function ProjectChatWidget({
   storeId,
   mode = "floating",
   onUnreadChange,
+  siteWord,
 }: ProjectChatWidgetProps) {
   const w = useSiteWords();
+  const site = siteWord ?? w.site;
   const supabase = useMemo(() => createClient(), []);
   // Each mounted widget needs its own realtime topic: two widgets sharing one
   // topic make the second .on() throw after the first .subscribe().
@@ -267,7 +271,7 @@ export function ProjectChatWidget({
         )}
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+      <CardContent data-chat-body className="flex-1 flex flex-col p-0 overflow-hidden">
         {/* Thread */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
           {loading ? (
@@ -277,7 +281,7 @@ export function ProjectChatWidget({
             </div>
           ) : notes.length === 0 ? (
             <div className="text-center text-xs text-muted-foreground py-12">
-              Need a {w.site} tweak, page update, or help? Send us a message below.
+              Need a {site} tweak, page update, or help? Send us a message below.
             </div>
           ) : (
             notes.map((n) => {
@@ -333,7 +337,7 @@ export function ProjectChatWidget({
         </div>
 
         {/* Composer */}
-        <div className="border-t bg-background p-3 space-y-2">
+        <div data-chat-composer className="border-t bg-background p-3 space-y-2">
           {error && (
             <div className="text-xs text-destructive bg-destructive/10 px-2.5 py-1.5 rounded">
               {error}
@@ -368,7 +372,7 @@ export function ProjectChatWidget({
                   checked={isUrgent}
                   onCheckedChange={(v) => setIsUrgent(Boolean(v))}
                 />
-                <span>My store is down or a payment failed</span>
+                <span>My {siteWord ?? "store"} is down or a payment failed</span>
               </label>
             </div>
           ) : (

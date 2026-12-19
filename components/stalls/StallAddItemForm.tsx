@@ -473,7 +473,7 @@ export function StallAddItemForm({
             <label className="pc-sd-toggle">
               <span>
                 Accept offers
-                <small>Offers start working when stall messages open.</small>
+                <small>Buyers can suggest a price. You accept, decline or counter.</small>
               </span>
               <input
                 type="checkbox"

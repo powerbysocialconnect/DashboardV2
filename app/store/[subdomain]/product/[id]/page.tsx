@@ -18,10 +18,12 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { STALL_THEME_CODES } from "@/lib/billing/plans";
 import { toStallItem } from "@/lib/stalls/item";
 import { StallItemPage } from "@/components/themes/stall-kit/StallItemPage";
+import { getAcceptedOfferByToken } from "@/lib/stalls/offers";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
   params: Promise<{ subdomain: string; id: string }>;
+  searchParams?: Promise<{ offer?: string | string[] }>;
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
@@ -158,12 +160,25 @@ export default async function ProductPage(props: PageProps) {
       // Available items first; sold ones only fill gaps.
       .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
       .slice(0, 3)
-      .map((p) => ({
-        id: p.id,
-        title: p.name,
-        image: (Array.isArray(p.image_urls) ? p.image_urls[0] : "") || "",
-        href: `${prefix}${productPath(p)}`,
-      }));
+      .map((p) => {
+        const i = toStallItem(p, names);
+        return {
+          id: p.id,
+          title: p.name,
+          image: i.photos[0] ?? "",
+          href: `${prefix}${productPath(p)}`,
+          price: i.pricePounds,
+          postage: i.postagePounds,
+          was: i.wasPounds,
+          digital: i.digital,
+        };
+      });
+
+    const offer = (await props.searchParams)?.offer;
+    const accepted =
+      typeof offer === "string"
+        ? await getAcceptedOfferByToken(createAdminClient(), { storeId: store.id, itemId: product.id, token: offer })
+        : null;
 
     return (
       <ThemeShell
@@ -177,7 +192,15 @@ export default async function ProductPage(props: PageProps) {
         footerPages={footerPages}
         posts={[]}
       >
-        <StallItemPage item={toStallItem(product, names)} moreItems={otherProducts} />
+        <StallItemPage
+          item={toStallItem(product, names)}
+          moreItems={otherProducts}
+          acceptedOffer={
+            accepted && typeof offer === "string"
+              ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer }
+              : null
+          }
+        />
       </ThemeShell>
     );
   }

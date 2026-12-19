@@ -213,7 +213,8 @@ export interface StallLook {
 }
 
 export function patternCss(pattern: string, colour: string): { image: string; size: string } {
-  const line = `color-mix(in srgb, ${colour} 14%, transparent)`;
+  const line = `color-mix(in srgb, ${colour} 11%, transparent)`;
+  const faint = `color-mix(in srgb, ${colour} 7%, transparent)`;
   switch (pattern) {
     case "dots":
       return { image: `radial-gradient(circle, ${line} 1.6px, transparent 2px)`, size: "18px 18px" };
@@ -229,7 +230,8 @@ export function patternCss(pattern: string, colour: string): { image: string; si
       };
     default:
       return {
-        image: `radial-gradient(circle at 0 0, ${line} 2.4px, transparent 3px), linear-gradient(${line} 1px, transparent 1px), linear-gradient(90deg, ${line} 1px, transparent 1px)`,
+        // Square grid with a faint diagonal lattice, as in Iris's customisation mockup.
+        image: `radial-gradient(circle at 0 0, ${line} 2.4px, transparent 3px), linear-gradient(${line} 1px, transparent 1px), linear-gradient(90deg, ${line} 1px, transparent 1px), linear-gradient(45deg, transparent calc(50% - 0.5px), ${faint} 50%, transparent calc(50% + 0.5px)), linear-gradient(-45deg, transparent calc(50% - 0.5px), ${faint} 50%, transparent calc(50% + 0.5px))`,
         size: "56px 56px",
       };
   }

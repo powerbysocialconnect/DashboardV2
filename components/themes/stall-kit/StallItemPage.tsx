@@ -234,9 +234,8 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
         <section className="pc-stall-seller-card">
           <StallAvatar className="pc-stall-seller-avatar" />
           <div>
-            <strong>{name}</strong> {stall ? (
-              <span className="pc-stall-trader-badge">{stall.trader ? "Business seller" : "Private seller"}</span>
-            ) : null}
+            <strong>{name}</strong>{" "}
+            <span className="pc-stall-trader-badge">{stall?.trader ? "Business seller" : "Private seller"}</span>
             {location ? (
               <p>
                 <StallIcon set={iconSet} name="location" /> {location}

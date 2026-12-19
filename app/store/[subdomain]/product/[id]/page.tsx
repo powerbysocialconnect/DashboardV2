@@ -155,6 +155,8 @@ export default async function ProductPage(props: PageProps) {
     const names = new Map(categories.map((c) => [String(c.id), c.name]));
     const otherProducts = products
       .filter((p) => p.id !== product.id)
+      // Available items first; sold ones only fill gaps.
+      .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
       .slice(0, 3)
       .map((p) => ({
         id: p.id,

@@ -68,13 +68,8 @@
   padding: 0 24px;
 }
 
-.pc-stall-root h1,
-.pc-stall-root h2,
-.pc-stall-root h3,
-.pc-stall-root p,
-.pc-stall-root figure,
-.pc-stall-root dl,
-.pc-stall-root dd {
+/* Zero specificity, so component classes (.pc-stall-meta, .pc-stall-kicker...) keep their own margins. */
+:where(.pc-stall-root) :where(h1, h2, h3, p, figure, dl, dd) {
   margin: 0;
 }
 
@@ -88,7 +83,8 @@
   color: var(--stall-head-ink);
 }
 
-.pc-stall-root h2 {
+/* Default size only; component classes (.pc-stall-more h2, drawer, reviews) set their own. */
+.pc-stall-root :where(h2) {
   font-size: 36px;
 }
 
@@ -1668,7 +1664,7 @@
     padding: 0 11px;
   }
 
-  .pc-stall-root h2 {
+  .pc-stall-root :where(h2) {
     font-size: 30px;
   }
 

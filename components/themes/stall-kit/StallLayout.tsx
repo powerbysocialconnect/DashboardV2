@@ -159,10 +159,14 @@ function StallInner({ preset, look, props }: StallInnerProps) {
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample
       ? sample.items
+          // Available items first, so "More from this stall" leads with things you can buy.
+          .filter((m) => !m.sold)
+          .concat(sample.items.filter((m) => m.sold))
           .slice(0, 3)
           .map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product") }))
       : items
           .filter((i) => i.id !== wanted?.id)
+          .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
           .slice(0, 3)
           .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i) }));
     page = <StallItemPage item={wanted ?? samplePinnedItem(preset)} moreItems={more} />;

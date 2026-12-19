@@ -48,6 +48,7 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
 export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }: StallItemPageProps) {
   const { look, stall, name, location, homeHref, isSample, isPreview, storeId, cart } = useStall();
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
+  const [canReview, setCanReview] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [revOrderId, setRevOrderId] = useState("");
   const [revName, setRevName] = useState("");
@@ -63,14 +64,19 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
   }, [initialReviews]);
 
   React.useEffect(() => {
-    if (isPreview || !storeId || !item.id || initialReviews.length > 0) return;
+    if (isPreview || !storeId || !item.id) return;
     let cancelled = false;
     fetch(`/api/storefront/reviews?storeId=${encodeURIComponent(storeId)}&productId=${encodeURIComponent(item.id)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (!cancelled && json && Array.isArray(json.reviews)) {
+        if (cancelled || !json) return;
+        if (Array.isArray(json.reviews) && initialReviews.length === 0) {
           setReviews(json.reviews);
         }
+        setCanReview(Boolean(json.canReview));
+        if (typeof json.eligibleOrderId === "string") setRevOrderId(json.eligibleOrderId);
+        if (typeof json.buyerEmail === "string") setRevEmail(json.buyerEmail);
+        if (typeof json.buyerName === "string") setRevName(json.buyerName);
       })
       .catch(() => {});
     return () => {
@@ -107,6 +113,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
         if (json.review) {
           setReviews((prev) => [json.review as StallItemReview, ...prev]);
         }
+        setCanReview(false);
         setRevSuccess(true);
       }
     } catch {
@@ -346,7 +353,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
         <section className="pc-stall-reviews-box">
           <div className="pc-stall-reviews-head">
             <h2>Buyer reviews</h2>
-            {!isPreview && storeId ? (
+            {!isPreview && storeId && canReview ? (
               <button
                 type="button"
                 className="pc-stall-review-trigger"
@@ -411,6 +418,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
           }}
         >
           <div className="pc-stall-sheet">
+            <div className="pc-stall-sheet-handle" aria-hidden="true" />
             <div className="pc-stall-sheet-head">
               <h2 id="pc-stall-review-heading">Leave a review</h2>
               <button
@@ -457,6 +465,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
                   <span>Completed order ID</span>
                   <input
                     type="text"
+                    autoComplete="off"
                     value={revOrderId}
                     onChange={(e) => setRevOrderId(e.target.value)}
                     placeholder="Order UUID from your receipt"
@@ -467,6 +476,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
                   <span>Your name</span>
                   <input
                     type="text"
+                    autoComplete="name"
                     value={revName}
                     onChange={(e) => setRevName(e.target.value)}
                     placeholder="Alex"
@@ -478,6 +488,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }:
                   <input
                     type="email"
                     inputMode="email"
+                    autoComplete="email"
                     value={revEmail}
                     onChange={(e) => setRevEmail(e.target.value)}
                     placeholder="you@example.com"

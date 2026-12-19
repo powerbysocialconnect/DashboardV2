@@ -54,6 +54,7 @@ interface AdminReportRow {
   reason: string;
   details: string | null;
   photo_url: string | null;
+  photo_urls?: string[];
   status: string;
   admin_action: string | null;
   admin_note: string | null;
@@ -330,9 +331,11 @@ export default function AdminStallsPage() {
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                 <input
                   type="search"
+                  inputMode="search"
+                  autoComplete="off"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search stall name, link, or email"
+                  placeholder="Search stalls"
                   aria-label="Search stalls"
                   className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400"
                 />
@@ -624,12 +627,36 @@ export default function AdminStallsPage() {
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                   {r.order_number ? <span>Order: {r.order_number}</span> : null}
                   {r.reporter_email ? <span>Reporter: {r.reporter_email}</span> : null}
-                  {r.photo_url ? (
-                    <a href={r.photo_url} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 underline">
-                      View photo
-                    </a>
-                  ) : null}
                 </div>
+
+                {(() => {
+                  const reportPhotos =
+                    r.photo_urls && r.photo_urls.length > 0
+                      ? r.photo_urls
+                      : r.photo_url
+                      ? [r.photo_url]
+                      : [];
+                  if (reportPhotos.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {reportPhotos.map((url, idx) => (
+                        <a
+                          key={`${r.id}-photo-${idx}`}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                        >
+                          <img
+                            src={url}
+                            alt={`Report evidence ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {r.status === "open" ? (
                   <div className="flex flex-wrap gap-2 pt-1">

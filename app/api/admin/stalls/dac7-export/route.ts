@@ -4,6 +4,7 @@ import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 
 const DAC7_SALES_THRESHOLD = 30;
 const DAC7_EUR_THRESHOLD = 2000;
+const PAGE_SIZE = 1000;
 
 const CURRENCY_TO_EUR: Record<string, number> = {
   EUR: 1,
@@ -11,20 +12,26 @@ const CURRENCY_TO_EUR: Record<string, number> = {
   USD: 0.92,
 };
 
+const EUR_RATE_SOURCE = "ECB reference rate (static 2026-12: EUR=1.00, GBP=1.18, USD=0.92)";
+
+function getEurRate(currency: string): number {
+  return CURRENCY_TO_EUR[currency.toUpperCase()] ?? 1;
+}
+
 function toEurApprox(amount: number, currency: string): number {
-  const rate = CURRENCY_TO_EUR[currency.toUpperCase()] ?? 1;
-  return Math.round(amount * rate * 100) / 100;
+  return Math.round(amount * getEurRate(currency) * 100) / 100;
 }
 
 function csvCell(value: unknown): string {
   const raw = value == null ? "" : String(value);
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
 /**
  * GET /api/admin/stalls/dac7-export?year=2026&format=csv|json
- * Yearly DAC7 / UK DPR export for stall sellers with 30+ sales or €2,000+ gross consideration.
+ * Yearly DAC7 / UK DPR export for stall sellers with 30+ completed sales or €2,000+ gross consideration
+ * (item subtotal + postage, excluding Buyer Protection), aggregated per currency with full paging.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -60,6 +67,18 @@ export async function GET(request: NextRequest) {
       business_contact: unknown;
     };
     type Dac7ProfileRow = { id: string; email: string | null; full_name: string | null };
+    type Dac7OrderRow = {
+      id: string;
+      store_id: string;
+      subtotal: number | string | null;
+      shipping_cost: number | string | null;
+      total: number | string | null;
+      currency: string | null;
+      status: string | null;
+      payment_status: string | null;
+      refund_status: string | null;
+      cancelled_at: string | null;
+    };
 
     const stallList = (stalls ?? []) as Dac7StallRow[];
     const stallIds = stallList.map((s) => s.id);
@@ -73,30 +92,45 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const [{ data: orders }, { data: profiles }] = await Promise.all([
-      admin
+    const { data: profiles } = await admin
+      .from("profiles")
+      .select("id, email, full_name")
+      .in(
+        "id",
+        Array.from(new Set(stallList.map((s) => s.owner_id).filter(Boolean)))
+      );
+
+    // Page through all orders in the year so Supabase's 1000-row cap never truncates counts
+    const allOrders: Dac7OrderRow[] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data: page, error: ordersErr } = await admin
         .from("orders")
-        .select("id, store_id, total, subtotal, currency, status, payment_status, refund_status, cancelled_at")
+        .select(
+          "id, store_id, subtotal, shipping_cost, total, currency, status, payment_status, refund_status, cancelled_at"
+        )
         .in("store_id", stallIds)
         .gte("created_at", startIso)
-        .lt("created_at", endIso),
-      admin
-        .from("profiles")
-        .select("id, email, full_name")
-        .in(
-          "id",
-          Array.from(new Set(stallList.map((s) => s.owner_id).filter(Boolean)))
-        ),
-    ]);
+        .lt("created_at", endIso)
+        .order("id", { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+
+      if (ordersErr) {
+        return NextResponse.json({ error: "Could not load orders for export." }, { status: 500 });
+      }
+      const batch = (page ?? []) as Dac7OrderRow[];
+      allOrders.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
 
     const profileMap = new Map(((profiles ?? []) as Dac7ProfileRow[]).map((p) => [p.id, p]));
 
-    const statsByStore = new Map<
+    // Aggregate per (store_id, currency) and track seller-wide totals for threshold check
+    const byStoreCurrency = new Map<
       string,
-      { count: number; gross: number; currency: string }
+      Map<string, { count: number; sellerConsideration: number }>
     >();
 
-    for (const ord of orders ?? []) {
+    for (const ord of allOrders) {
       if (ord.cancelled_at || ord.refund_status === "refunded") continue;
       const status = String(ord.status ?? "").toLowerCase();
       const paid =
@@ -104,30 +138,68 @@ export async function GET(request: NextRequest) {
         ["paid", "completed", "shipped", "delivered", "fulfilled"].includes(status);
       if (!paid) continue;
 
-      const cur = statsByStore.get(ord.store_id) ?? {
-        count: 0,
-        gross: 0,
-        currency: String(ord.currency || "GBP").toUpperCase(),
-      };
+      const currency = String(ord.currency || "GBP").toUpperCase();
+      // Reportable consideration paid to the seller: item subtotal + postage, excluding Buyer Protection
+      const consideration =
+        ord.subtotal != null
+          ? Number(ord.subtotal) + Number(ord.shipping_cost ?? 0)
+          : Number(ord.total ?? 0);
+
+      let storeMap = byStoreCurrency.get(ord.store_id);
+      if (!storeMap) {
+        storeMap = new Map();
+        byStoreCurrency.set(ord.store_id, storeMap);
+      }
+      const cur = storeMap.get(currency) ?? { count: 0, sellerConsideration: 0 };
       cur.count += 1;
-      cur.gross += Number(ord.total ?? ord.subtotal ?? 0);
-      statsByStore.set(ord.store_id, cur);
+      cur.sellerConsideration += consideration;
+      storeMap.set(currency, cur);
     }
 
-    const rows = stallList
-      .map((s) => {
-        const st = statsByStore.get(s.id) ?? { count: 0, gross: 0, currency: "GBP" };
-        const eurApprox = toEurApprox(st.gross, st.currency);
-        const qualifies30 = st.count >= DAC7_SALES_THRESHOLD;
-        const qualifies2000 = eurApprox >= DAC7_EUR_THRESHOLD;
-        if (!qualifies30 && !qualifies2000) return null;
+    const rows: Array<{
+      store_id: string;
+      stall_name: string;
+      subdomain: string;
+      seller_type: string;
+      seller_name: string;
+      seller_email: string;
+      country: string;
+      tax_id_tin: string;
+      business_reg_number: string;
+      address: string;
+      currency: string;
+      completed_orders_count: number;
+      gross_consideration: string;
+      eur_rate_used: string;
+      eur_rate_source: string;
+      eur_equivalent_approx: string;
+      qualifies_30_sales: string;
+      qualifies_2000_eur: string;
+      year: number;
+    }> = [];
 
-        const owner = profileMap.get(s.owner_id);
-        const biz = (s.business_contact && typeof s.business_contact === "object"
-          ? s.business_contact
-          : {}) as Record<string, unknown>;
+    for (const s of stallList) {
+      const storeMap = byStoreCurrency.get(s.id);
+      if (!storeMap || storeMap.size === 0) continue;
 
-        return {
+      let totalOrders = 0;
+      let totalEur = 0;
+      for (const [currency, st] of storeMap.entries()) {
+        totalOrders += st.count;
+        totalEur += toEurApprox(st.sellerConsideration, currency);
+      }
+      const qualifies30 = totalOrders >= DAC7_SALES_THRESHOLD;
+      const qualifies2000 = totalEur >= DAC7_EUR_THRESHOLD;
+      if (!qualifies30 && !qualifies2000) continue;
+
+      const owner = profileMap.get(s.owner_id);
+      const biz = (s.business_contact && typeof s.business_contact === "object"
+        ? s.business_contact
+        : {}) as Record<string, unknown>;
+
+      for (const [currency, st] of storeMap.entries()) {
+        const eurApprox = toEurApprox(st.sellerConsideration, currency);
+        rows.push({
           store_id: s.id,
           stall_name: s.name ?? "",
           subdomain: s.subdomain ?? "",
@@ -138,16 +210,18 @@ export async function GET(request: NextRequest) {
           tax_id_tin: String(biz.tin || biz.taxId || ""),
           business_reg_number: String(biz.regNumber || biz.registrationNumber || ""),
           address: String(biz.address || ""),
-          currency: st.currency,
+          currency,
           completed_orders_count: st.count,
-          gross_consideration: st.gross.toFixed(2),
+          gross_consideration: st.sellerConsideration.toFixed(2),
+          eur_rate_used: getEurRate(currency).toFixed(4),
+          eur_rate_source: EUR_RATE_SOURCE,
           eur_equivalent_approx: eurApprox.toFixed(2),
           qualifies_30_sales: qualifies30 ? "yes" : "no",
           qualifies_2000_eur: qualifies2000 ? "yes" : "no",
           year,
-        };
-      })
-      .filter((r): r is NonNullable<typeof r> => r !== null);
+        });
+      }
+    }
 
     if (format === "json") {
       return NextResponse.json({ year, rows });
@@ -167,18 +241,20 @@ export async function GET(request: NextRequest) {
       "currency",
       "completed_orders_count",
       "gross_consideration",
+      "eur_rate_used",
+      "eur_rate_source",
       "eur_equivalent_approx",
       "qualifies_30_sales",
       "qualifies_2000_eur",
       "year",
     ] as const;
 
-    const csvLines = [
+    const lines = [
       headers.join(","),
-      ...rows.map((row) => headers.map((h) => csvCell(row[h])).join(",")),
+      ...rows.map((r) => headers.map((h) => csvCell(r[h])).join(",")),
     ];
 
-    return new NextResponse(csvLines.join("\n"), {
+    return new NextResponse(`${lines.join("\n")}\n`, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

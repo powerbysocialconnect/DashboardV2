@@ -24,6 +24,8 @@ export interface GateCheckedStore {
   storefront_password_version: number | null;
   branding?: Record<string, unknown> | null;
   current_plan_name?: string | null;
+  stall_closed_at?: string | null;
+  stall_paused?: boolean | null;
 }
 
 export interface StoreGateDeps {
@@ -52,7 +54,7 @@ async function loadStoreForGate(storeId: string): Promise<GateCheckedStore | nul
   const { data, error } = await admin
     .from("stores")
     .select(
-      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url, access_mode, storefront_password_version, branding, current_plan_name"
+      "id, name, subdomain, public_status, billing_status, is_disabled, grace_ends_at, custom_storefront_url, access_mode, storefront_password_version, branding, current_plan_name, stall_closed_at, stall_paused"
     )
     .eq("id", storeId)
     .maybeSingle();

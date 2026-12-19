@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { siteSubscription, type SubscriptionFields } from "@/lib/billing/siteSubscription";
 import type { StallPlanTier } from "@/lib/stalls/plans";
 
 const TIER_TO_SLUG: Record<StallPlanTier, "stall-basic" | "stall-plus" | "stall-pro"> = {
@@ -10,11 +11,14 @@ const TIER_TO_SLUG: Record<StallPlanTier, "stall-basic" | "stall-plus" | "stall-
   pro: "stall-pro",
 };
 
+const ENDED_SUB_STATUSES = new Set(["canceled", "cancelled", "incomplete_expired"]);
+
 /**
  * POST /api/admin/stalls/[id]/plan-gift
  * Gives any stall Basic / Plus / Pro free (plan_source = 'admin_gift') with optional end date and note.
- * If the seller already has an active paid Stripe subscription, requires confirmCancelPaid=true
- * and cancels that subscription at period end.
+ * Reads any active paid Stripe subscription from store_billing_settings (or the owner's profile
+ * if it pays for this stall), warns before saving, and cancels at period end.
+ * If Stripe cancel fails or STRIPE_SECRET_KEY is missing, returns 502 and does not gift.
  */
 export async function POST(
   request: NextRequest,
@@ -44,29 +48,56 @@ export async function POST(
       if (Number.isNaN(parsedDate.getTime())) {
         return NextResponse.json({ error: "Invalid end date." }, { status: 400 });
       }
+      if (parsedDate.getTime() <= Date.now()) {
+        return NextResponse.json({ error: "End date must be in the future." }, { status: 400 });
+      }
       giftedUntilIso = parsedDate.toISOString();
     }
 
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 200) : "";
     const confirmCancelPaid = body.confirmCancelPaid === true;
 
-    const { data: store } = await admin
+    const { data: store, error: storeErr } = await admin
       .from("stores")
-      .select("id, lane, owner_id, current_plan_name, plan_source, stripe_subscription_id")
+      .select("id, lane, owner_id, current_plan_name, plan_source")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
+    if (storeErr || !store || store.lane !== "stall") {
       return NextResponse.json({ error: "Stall not found." }, { status: 404 });
     }
 
-    // Check if the stall has an active paid Stripe subscription
-    const stripeSubId =
-      typeof store.stripe_subscription_id === "string" && store.stripe_subscription_id.trim()
-        ? store.stripe_subscription_id.trim()
+    const [{ data: billing }, { data: account }, { count: ownerSiteCount }] = await Promise.all([
+      admin
+        .from("store_billing_settings")
+        .select("stripe_subscription_id, subscription_plan, subscription_status, subscription_frequency")
+        .eq("store_id", storeId)
+        .maybeSingle(),
+      admin
+        .from("profiles")
+        .select("stripe_subscription_id, subscription_plan, subscription_status, subscription_frequency")
+        .eq("id", store.owner_id)
+        .maybeSingle(),
+      admin
+        .from("stores")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", store.owner_id)
+        .neq("public_status", "trashed"),
+    ]);
+
+    const resolvedSub = siteSubscription({
+      sitePlan: store.current_plan_name,
+      billing: (billing as SubscriptionFields | null) ?? null,
+      account: (account as SubscriptionFields | null) ?? null,
+      ownerSiteCount: ownerSiteCount ?? 1,
+    });
+
+    const activeSubId =
+      resolvedSub.subscriptionId && !ENDED_SUB_STATUSES.has((resolvedSub.status ?? "").toLowerCase())
+        ? resolvedSub.subscriptionId
         : null;
 
-    if (stripeSubId && store.plan_source === "stripe") {
+    if (activeSubId) {
       if (!confirmCancelPaid) {
         return NextResponse.json(
           {
@@ -78,17 +109,27 @@ export async function POST(
         );
       }
 
-      if (process.env.STRIPE_SECRET_KEY) {
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-          apiVersion: "2025-02-24.acacia",
+      const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+      if (!stripeKey) {
+        return NextResponse.json(
+          { error: "Stripe is not configured; cannot cancel the active paid subscription." },
+          { status: 502 }
+        );
+      }
+
+      const stripe = new Stripe(stripeKey, {
+        apiVersion: "2025-02-24.acacia",
+      });
+      try {
+        await stripe.subscriptions.update(activeSubId, {
+          cancel_at_period_end: true,
         });
-        try {
-          await stripe.subscriptions.update(stripeSubId, {
-            cancel_at_period_end: true,
-          });
-        } catch (stripeErr) {
-          console.warn("[admin/stalls/plan-gift] Could not cancel Stripe subscription:", stripeErr);
-        }
+      } catch (stripeErr) {
+        console.error("[admin/stalls/plan-gift] Stripe cancel failed:", stripeErr);
+        return NextResponse.json(
+          { error: "Could not cancel the active Stripe subscription; free plan was not saved." },
+          { status: 502 }
+        );
       }
     }
 
@@ -120,11 +161,17 @@ export async function POST(
       gifted_until: giftedUntilIso,
       note: note || null,
       metadata: {
-        cancelled_paid_sub: Boolean(stripeSubId && store.plan_source === "stripe"),
+        cancelled_paid_sub: Boolean(activeSubId),
+        ...(activeSubId ? { cancelled_subscription_id: activeSubId } : {}),
       },
     });
 
-    return NextResponse.json({ ok: true, current_plan_name: newPlan, plan_source: "admin_gift" });
+    return NextResponse.json({
+      ok: true,
+      current_plan_name: newPlan,
+      plan_source: "admin_gift",
+      cancelled_paid_sub: Boolean(activeSubId),
+    });
   } catch (err) {
     return domainErrorResponse(err);
   }

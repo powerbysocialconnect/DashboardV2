@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { storeHasReviews } from "@/lib/reviews/plan";
 import { evaluateStallAutoFlag } from "@/lib/stalls/moderation";
 import type { Review, ReviewSummary } from "@/lib/reviews/types";
@@ -146,8 +146,77 @@ export async function GET(request: NextRequest) {
     );
     const summary = buildReviewSummary(reviews.map((r) => r.rating));
 
+    let canReview = false;
+    let eligibleOrderId: string | null = null;
+    let buyerEmail: string | null = null;
+    let buyerName: string | null = null;
+
+    if (store.lane === "stall") {
+      try {
+        const supabase = await createServerSupabaseClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        const userEmail = user?.email?.trim().toLowerCase() || "";
+        if (user && userEmail) {
+          const { data: matchingCustomers } = await admin
+            .from("customers")
+            .select("id, name, email")
+            .eq("store_id", storeId)
+            .ilike("email", escapeIlikePattern(userEmail));
+
+          const customerIds = (matchingCustomers ?? []).map((c: { id: string }) => c.id);
+          if (customerIds.length > 0) {
+            const { data: candidateOrders } = await admin
+              .from("orders")
+              .select("id, status, payment_status, products")
+              .eq("store_id", storeId)
+              .in("customer_id", customerIds)
+              .in("status", ["completed", "delivered"])
+              .order("created_at", { ascending: false })
+              .limit(50);
+
+            const matchingOrders = ((candidateOrders ?? []) as Array<{
+              id: string;
+              status: string | null;
+              payment_status: string | null;
+              products: unknown;
+            }>).filter(
+              (ord) =>
+                (ord.payment_status === "paid" || ord.status === "completed") &&
+                orderContainsProduct(ord.products, productId)
+            );
+
+            if (matchingOrders.length > 0) {
+              const orderIds = matchingOrders.map((o) => o.id);
+              const { data: existingReviews } = await admin
+                .from("product_reviews")
+                .select("order_id")
+                .in("order_id", orderIds);
+
+              const reviewedOrderIds = new Set(
+                ((existingReviews ?? []) as Array<{ order_id: string | null }>)
+                  .map((r) => r.order_id)
+                  .filter((id): id is string => Boolean(id))
+              );
+              const unreviewed = matchingOrders.find((o) => !reviewedOrderIds.has(o.id));
+              if (unreviewed) {
+                canReview = true;
+                eligibleOrderId = unreviewed.id;
+                buyerEmail = userEmail;
+                const firstCust = (matchingCustomers ?? [])[0] as { name?: string | null } | undefined;
+                buyerName = firstCust?.name?.trim() || null;
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-blocking: unauthenticated visitors simply get canReview: false
+      }
+    }
+
     return NextResponse.json(
-      { summary, reviews },
+      { summary, reviews, canReview, eligibleOrderId, buyerEmail, buyerName },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {

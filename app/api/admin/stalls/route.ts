@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
         admin
           .from("stall_reports")
           .select(
-            "id, store_id, product_id, order_id, order_number, reporter_role, reporter_email, reason, details, photo_url, status, admin_action, admin_note, resolved_at, created_at"
+            "id, store_id, product_id, order_id, order_number, reporter_role, reporter_email, reason, details, photo_url, photo_urls, status, admin_action, admin_note, resolved_at, created_at"
           )
           .order("created_at", { ascending: false })
           .limit(200),
@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
       reason: string;
       details: string | null;
       photo_url: string | null;
+      photo_urls?: unknown;
       status: string;
       admin_action: string | null;
       admin_note: string | null;
@@ -173,8 +174,13 @@ export async function GET(request: NextRequest) {
     const enrichedReports = reportsList
       .map((r) => {
         const st = storeMap.get(r.store_id);
+        const urls = Array.isArray(r.photo_urls)
+          ? r.photo_urls.filter((u): u is string => typeof u === "string" && u.length > 0)
+          : [];
+        const mergedUrls = urls.length > 0 ? urls : r.photo_url ? [r.photo_url] : [];
         return {
           ...r,
+          photo_urls: mergedUrls,
           stall_name: st?.name ?? "Unknown stall",
           stall_subdomain: st?.subdomain ?? null,
           product_title: r.product_id ? productMap.get(r.product_id) ?? "Removed item" : null,

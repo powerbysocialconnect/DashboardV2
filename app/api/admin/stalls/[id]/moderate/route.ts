@@ -58,20 +58,22 @@ export async function POST(
       if (!reason) {
         return NextResponse.json({ error: "Please provide a reason for closing this stall." }, { status: 400 });
       }
-      await admin
+      const { error: modErr } = await admin
         .from("stores")
         .update({
-          stall_open: false,
           stall_closed_reason: reason,
           stall_closed_at: nowIso,
           stall_closed_by: adminUser.id,
         })
         .eq("id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate close]", modErr);
+        return NextResponse.json({ error: "Could not close stall." }, { status: 500 });
+      }
     } else if (action === "reopen") {
-      await admin
+      const { error: modErr } = await admin
         .from("stores")
         .update({
-          stall_open: true,
           stall_paused: false,
           stall_closed_reason: null,
           stall_closed_at: null,
@@ -82,30 +84,50 @@ export async function POST(
           payouts_frozen: false,
         })
         .eq("id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate reopen]", modErr);
+        return NextResponse.json({ error: "Could not reopen stall." }, { status: 500 });
+      }
     } else if (action === "pause") {
-      await admin
+      const { error: modErr } = await admin
         .from("stores")
-        .update({ stall_paused: true, stall_open: false })
+        .update({ stall_paused: true })
         .eq("id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate pause]", modErr);
+        return NextResponse.json({ error: "Could not pause stall." }, { status: 500 });
+      }
     } else if (action === "freeze_payouts") {
-      await admin
+      const { error: modErr } = await admin
         .from("stores")
         .update({ payouts_frozen: true })
         .eq("id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate freeze]", modErr);
+        return NextResponse.json({ error: "Could not freeze payouts." }, { status: 500 });
+      }
     } else if (action === "unfreeze_payouts") {
-      await admin
+      const { error: modErr } = await admin
         .from("stores")
         .update({ payouts_frozen: false })
         .eq("id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate unfreeze]", modErr);
+        return NextResponse.json({ error: "Could not unfreeze payouts." }, { status: 500 });
+      }
     } else if (action === "hide_item") {
       if (!productId) {
         return NextResponse.json({ error: "Missing product ID to hide." }, { status: 400 });
       }
-      await admin
+      const { error: modErr } = await admin
         .from("products")
         .update({ active: false, status: "draft", pinned: false })
         .eq("id", productId)
         .eq("store_id", storeId);
+      if (modErr) {
+        console.error("[admin/stalls/moderate hide_item]", modErr);
+        return NextResponse.json({ error: "Could not hide item." }, { status: 500 });
+      }
     } else if (action === "warn") {
       const warningText = reason || note;
       if (!warningText) {
@@ -135,7 +157,7 @@ export async function POST(
     }
 
     if (reportId) {
-      await admin
+      const { error: repErr } = await admin
         .from("stall_reports")
         .update({
           status: action === "dismiss_report" ? "dismissed" : "resolved",
@@ -146,6 +168,10 @@ export async function POST(
         })
         .eq("id", reportId)
         .eq("store_id", storeId);
+      if (repErr) {
+        console.error("[admin/stalls/moderate report]", repErr);
+        return NextResponse.json({ error: "Could not update report status." }, { status: 500 });
+      }
     }
 
     await admin.from("stall_admin_audit_log").insert({

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
 import { REVIEW_REPLY_MAX, sanitizeReviewText } from "@/lib/reviews/validation";
+import { isStallStore } from "@/lib/stalls/plans";
 
 const VALID_STATUSES = new Set(["pending", "published", "hidden"]);
 
@@ -25,7 +26,7 @@ export async function PATCH(
     };
 
     const [{ data: storeRow }, { data: existingReview }] = await Promise.all([
-      access.admin.from("stores").select("lane").eq("id", storeId).maybeSingle(),
+      access.admin.from("stores").select("lane, current_plan_name").eq("id", storeId).maybeSingle(),
       access.admin
         .from("product_reviews")
         .select("id, owner_reply")
@@ -38,7 +39,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
     }
 
-    const isStall = storeRow?.lane === "stall";
+    const isStall = isStallStore(storeRow);
     const isAdmin = access.isAdmin === true;
 
     if (isStall && !isAdmin) {
@@ -116,11 +117,11 @@ export async function DELETE(
 
     const { data: storeRow } = await access.admin
       .from("stores")
-      .select("lane")
+      .select("lane, current_plan_name")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (storeRow?.lane === "stall" && !access.isAdmin) {
+    if (isStallStore(storeRow) && !access.isAdmin) {
       return NextResponse.json(
         { error: "Stall reviews cannot be deleted by the seller." },
         { status: 403 }

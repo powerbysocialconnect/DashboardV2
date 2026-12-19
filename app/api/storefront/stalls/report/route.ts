@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { evaluateStallAutoFlag, isValidStallReportReason } from "@/lib/stalls/moderation";
+import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
 
 const MAX_REPORTS_PER_IP_PER_HOUR = 5;
 const MAX_REPORTS_PER_IP_STORE_PER_HOUR = 3;
@@ -11,20 +12,32 @@ function getClientIp(request: NextRequest): string {
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-function cleanOptionalUrl(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.length > 500) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.toString();
+const MAX_REPORT_PHOTOS = 3;
+
+function cleanStoragePhotoUrls(rawUrls: unknown, rawSingle: unknown, storeId: string): string[] {
+  const candidates: unknown[] = Array.isArray(rawUrls)
+    ? rawUrls
+    : rawSingle
+    ? [rawSingle]
+    : [];
+  const expectedPath = `/storage/v1/object/public/store-images/stall-reports/${storeId}/`;
+  const clean: string[] = [];
+  for (const item of candidates) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    if (!trimmed || trimmed.length > 500) continue;
+    if (!isAllowedStallAssetUrl(trimmed)) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.pathname.includes(expectedPath)) {
+        clean.push(parsed.toString());
+        if (clean.length >= MAX_REPORT_PHOTOS) break;
+      }
+    } catch {
+      // Ignore invalid URLs
     }
-  } catch {
-    return null;
   }
-  return null;
+  return clean;
 }
 
 /**
@@ -46,11 +59,11 @@ export async function POST(request: NextRequest) {
     const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim().slice(0, 64) : null;
     const reporterEmailRaw = typeof body.reporterEmail === "string" ? body.reporterEmail.trim().toLowerCase() : "";
     const reporterEmail = reporterEmailRaw && reporterEmailRaw.includes("@") ? reporterEmailRaw.slice(0, 254) : null;
-    const photoUrl = cleanOptionalUrl(body.photoUrl);
 
     if (!storeId) {
       return NextResponse.json({ error: "Missing stall ID." }, { status: 400 });
     }
+    const photoUrls = cleanStoragePhotoUrls(body.photoUrls, body.photoUrl, storeId);
     if (!isValidStallReportReason(reason)) {
       return NextResponse.json({ error: "Please choose a valid reason." }, { status: 400 });
     }
@@ -132,7 +145,8 @@ export async function POST(request: NextRequest) {
         reporter_email: reporterEmail,
         reason,
         details: details || null,
-        photo_url: photoUrl,
+        photo_url: photoUrls[0] ?? null,
+        photo_urls: photoUrls,
         reporter_ip: ip !== "unknown" ? ip : null,
         status: "open",
       })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { getStallPlanLimits, isStallStore, validateStallItemForPlan } from "@/lib/stalls/plans";
+import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
   parseStallItemInput,
@@ -119,7 +120,19 @@ export async function POST(request: NextRequest, props: Props) {
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 
-  const parsed = parseStallItemInput(await request.json().catch(() => null));
+  const rawBody = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const rawDigitalPath =
+    typeof rawBody?.digitalFilePath === "string"
+      ? rawBody.digitalFilePath
+      : typeof rawBody?.digital_file_path === "string"
+      ? rawBody.digital_file_path
+      : null;
+  if (rawDigitalPath && rawDigitalPath.trim()) {
+    const pathCheck = validateStallDigitalFilePath(storeId, rawDigitalPath);
+    if (!pathCheck.ok) return fail(pathCheck.error, 400, "INVALID_DIGITAL_PATH");
+  }
+
+  const parsed = parseStallItemInput(rawBody);
   if (!parsed.ok) return fail(parsed.error, 400);
   const { item } = parsed;
 
@@ -209,6 +222,16 @@ export async function PATCH(request: NextRequest, props: Props) {
         ? { stock: 0 }
         : { stock: Math.max(1, Number(current.stock) || 0) };
   } else {
+    const rawDigitalPath =
+      typeof body?.digitalFilePath === "string"
+        ? body.digitalFilePath
+        : typeof body?.digital_file_path === "string"
+        ? body.digital_file_path
+        : null;
+    if (rawDigitalPath && rawDigitalPath.trim()) {
+      const pathCheck = validateStallDigitalFilePath(storeId, rawDigitalPath);
+      if (!pathCheck.ok) return fail(pathCheck.error, 400, "INVALID_DIGITAL_PATH");
+    }
     const parsed = parseStallItemInput(body);
     if (!parsed.ok) return fail(parsed.error, 400);
     const { item } = parsed;

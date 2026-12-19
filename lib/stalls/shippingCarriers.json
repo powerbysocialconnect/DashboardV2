@@ -1,0 +1,3303 @@
+[
+  {
+    "countryCode": "GB",
+    "countryName": "United Kingdom",
+    "currency": "GBP",
+    "region": "UK",
+    "carriers": [
+      {
+        "name": "Royal Mail",
+        "source": "https://www.royalmail.com/sending/uk",
+        "services": [
+          {
+            "name": "2nd Class (Small Parcel)",
+            "speed": "Standard",
+            "tracked": false,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 4.4,
+            "priceMax": 4.6,
+            "source": "https://www.royalmail.com/sending/uk/2nd-class"
+          },
+          {
+            "name": "1st Class (Small Parcel)",
+            "speed": "Express",
+            "tracked": false,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.35,
+            "priceMax": 5.85,
+            "source": "https://www.royalmail.com/sending/uk/1st-class",
+            "notes": "Estimated from Oct 2026 tariff structure; exact 2kg 1st Class small parcel counter delta unverified"
+          },
+          {
+            "name": "Tracked 48",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 3.75,
+            "priceMax": 4.7,
+            "source": "https://www.royalmail.com/sending/uk/tracked-48"
+          },
+          {
+            "name": "Tracked 24",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 4.8,
+            "priceMax": 6.05,
+            "source": "https://www.royalmail.com/sending/uk/tracked-24"
+          },
+          {
+            "name": "Special Delivery Guaranteed by 1pm",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day (by 1pm)",
+            "priceMin": 16.05,
+            "priceMax": 16.55,
+            "source": "https://www.royalmail.com/sending/uk/special-delivery-guaranteed-1pm"
+          }
+        ]
+      },
+      {
+        "name": "Evri",
+        "source": "https://www.evri.com/send",
+        "services": [
+          {
+            "name": "ParcelShop / Locker Drop-off (1-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 3.04,
+            "priceMax": 3.52,
+            "source": "https://www.evri.com/send"
+          },
+          {
+            "name": "Standard Courier Collection (1-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.52,
+            "priceMax": 5.2,
+            "source": "https://www.evri.com/send"
+          },
+          {
+            "name": "Next Day Delivery",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 7.5,
+            "source": "https://www.evri.com/send",
+            "notes": "Range estimated for 2kg small parcel"
+          }
+        ]
+      },
+      {
+        "name": "InPost UK",
+        "source": "https://inpost.co.uk/send",
+        "services": [
+          {
+            "name": "Locker-to-Locker (Small)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 1.99,
+            "priceMax": 2.99,
+            "source": "https://inpost.co.uk/send"
+          },
+          {
+            "name": "Locker-to-Home (Small)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 2.89,
+            "priceMax": 3.99,
+            "source": "https://inpost.co.uk/send"
+          },
+          {
+            "name": "InPost Direct Shop-to-Shop (ex-Yodel)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 2.59,
+            "priceMax": 3.5,
+            "source": "https://inpost.co.uk/send"
+          }
+        ]
+      },
+      {
+        "name": "DPD UK",
+        "source": "https://www.dpd.co.uk/",
+        "services": [
+          {
+            "name": "DPD 2-Day (Shop/Post Office)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2 working days",
+            "priceMin": 6.99,
+            "priceMax": 8.5,
+            "source": "https://www.dpd.co.uk/"
+          },
+          {
+            "name": "DPD Next Day",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.5,
+            "priceMax": 11.99,
+            "source": "https://www.dpd.co.uk/"
+          }
+        ]
+      },
+      {
+        "name": "Parcelforce Worldwide",
+        "source": "https://www.parcelforce.com/",
+        "services": [
+          {
+            "name": "express48",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "2 working days",
+            "priceMin": 11.95,
+            "priceMax": 13.5,
+            "source": "https://www.parcelforce.com/sending-parcel/uk-delivery"
+          },
+          {
+            "name": "express24",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 13.5,
+            "priceMax": 16.5,
+            "source": "https://www.parcelforce.com/sending-parcel/uk-delivery"
+          }
+        ]
+      },
+      {
+        "name": "UPS UK",
+        "source": "https://www.ups.com/gb/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Standard (Access Point / Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 7.5,
+            "priceMax": 12.0,
+            "source": "https://www.ups.com/gb/en/shipping/services/domestic.page",
+            "notes": "Retail range unverified; varies by drop-off vs collection"
+          },
+          {
+            "name": "UPS Express Saver",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 14.0,
+            "priceMax": 22.0,
+            "source": "https://www.ups.com/gb/en/shipping/services/domestic.page",
+            "notes": "Retail range unverified"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "US",
+    "countryName": "United States",
+    "currency": "USD",
+    "region": "US",
+    "carriers": [
+      {
+        "name": "USPS",
+        "source": "https://www.usps.com/ship/",
+        "services": [
+          {
+            "name": "USPS Ground Advantage (Retail, 4-5 lb)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-5 business days",
+            "priceMin": 12.5,
+            "priceMax": 27.45,
+            "source": "https://www.usps.com/ship/ground-advantage.htm"
+          },
+          {
+            "name": "Priority Mail (Retail, 4-5 lb)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 business days",
+            "priceMin": 13.5,
+            "priceMax": 31.0,
+            "source": "https://www.usps.com/ship/priority-mail.htm"
+          },
+          {
+            "name": "Priority Mail Express (4-5 lb)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 business days",
+            "priceMin": 40.0,
+            "priceMax": 100.0,
+            "source": "https://www.usps.com/ship/priority-mail-express.htm"
+          }
+        ]
+      },
+      {
+        "name": "UPS",
+        "source": "https://www.ups.com/us/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Ground (4-5 lb, Zones 2-8)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-5 business days",
+            "priceMin": 12.0,
+            "priceMax": 22.0,
+            "source": "https://www.ups.com/us/en/shipping/services/domestic/ground.page",
+            "notes": "Base published range before residential/fuel surcharges"
+          },
+          {
+            "name": "UPS 3 Day Select",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "3 business days",
+            "priceMin": 20.0,
+            "priceMax": 55.0,
+            "source": "https://www.ups.com/us/en/shipping/services/domestic/three-day-select.page",
+            "notes": "Zone-dependent"
+          },
+          {
+            "name": "UPS 2nd Day Air",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "2 business days",
+            "priceMin": 27.0,
+            "priceMax": 85.0,
+            "source": "https://www.ups.com/us/en/shipping/services/domestic/2nd-day-air.page"
+          },
+          {
+            "name": "UPS Next Day Air",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 business day",
+            "priceMin": 45.0,
+            "priceMax": 130.0,
+            "source": "https://www.ups.com/us/en/shipping/services/domestic/next-day-air.page"
+          }
+        ]
+      },
+      {
+        "name": "FedEx",
+        "source": "https://www.fedex.com/en-us/shipping.html",
+        "services": [
+          {
+            "name": "FedEx Ground / Home Delivery (4-5 lb)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-5 business days",
+            "priceMin": 13.5,
+            "priceMax": 22.0,
+            "source": "https://www.fedex.com/en-us/shipping/ground.html"
+          },
+          {
+            "name": "FedEx Express Saver (3-Day)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "3 business days",
+            "priceMin": 22.0,
+            "priceMax": 60.0,
+            "source": "https://www.fedex.com/en-us/shipping/express.html"
+          },
+          {
+            "name": "FedEx 2Day",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "2 business days",
+            "priceMin": 28.0,
+            "priceMax": 84.0,
+            "source": "https://www.fedex.com/en-us/shipping/2day.html"
+          },
+          {
+            "name": "FedEx Standard Overnight",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 business day",
+            "priceMin": 40.0,
+            "priceMax": 110.0,
+            "source": "https://www.fedex.com/en-us/shipping/overnight.html"
+          }
+        ]
+      },
+      {
+        "name": "DHL eCommerce US",
+        "source": "https://www.dhl.com/us-en/home/ecommerce.html",
+        "services": [
+          {
+            "name": "DHL SmartMail Parcel Ground",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "3-8 business days",
+            "priceMin": 9.0,
+            "priceMax": 16.0,
+            "source": "https://www.dhl.com/us-en/home/ecommerce.html",
+            "notes": "Commercial/contract rates; retail walk-in unavailable"
+          },
+          {
+            "name": "DHL SmartMail Parcel Expedited",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "2-5 business days",
+            "priceMin": 12.0,
+            "priceMax": 20.0,
+            "source": "https://www.dhl.com/us-en/home/ecommerce.html",
+            "notes": "Commercial/contract rates; unverified retail"
+          }
+        ]
+      },
+      {
+        "name": "OnTrac",
+        "source": "https://www.ontrac.com/",
+        "services": [
+          {
+            "name": "OnTrac Ground",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-4 business days",
+            "priceMin": 10.0,
+            "priceMax": 18.0,
+            "source": "https://www.ontrac.com/",
+            "notes": "Regional US; commercial rates unverified for retail"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "AT",
+    "countryName": "Austria",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Österreichische Post",
+        "source": "https://www.post.at/",
+        "services": [
+          {
+            "name": "Paket Österreich (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 7.65,
+            "priceMax": 8.9,
+            "source": "https://www.post.at/p/c/paket-oesterreich"
+          },
+          {
+            "name": "Next Day / Express Paket",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 12.0,
+            "priceMax": 18.0,
+            "source": "https://www.post.at/",
+            "notes": "Estimated retail"
+          }
+        ]
+      },
+      {
+        "name": "DPD Austria",
+        "source": "https://www.dpd.com/at/de/",
+        "services": [
+          {
+            "name": "DPD Shop2Shop / Classic (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.2,
+            "priceMax": 6.5,
+            "source": "https://www.dpd.com/at/de/"
+          },
+          {
+            "name": "DPD Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 11.0,
+            "priceMax": 16.0,
+            "source": "https://www.dpd.com/at/de/",
+            "notes": "Unverified exact retail"
+          }
+        ]
+      },
+      {
+        "name": "GLS Austria",
+        "source": "https://gls-group.com/AT/de/home/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / BusinessParcel",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.2,
+            "priceMax": 6.9,
+            "source": "https://gls-group.com/AT/de/home/"
+          },
+          {
+            "name": "GLS ExpressParcel",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 12.0,
+            "priceMax": 18.0,
+            "source": "https://gls-group.com/AT/de/home/",
+            "notes": "Unverified exact retail"
+          }
+        ]
+      },
+      {
+        "name": "Hermes Austria",
+        "source": "https://www.myhermes.at/",
+        "services": [
+          {
+            "name": "Hermes PaketShop / Haustür (S/M)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 4.5,
+            "priceMax": 6.5,
+            "source": "https://www.myhermes.at/"
+          }
+        ]
+      },
+      {
+        "name": "DHL Express Austria",
+        "source": "https://www.dhl.com/at-en/home.html",
+        "services": [
+          {
+            "name": "DHL Express Domestic",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 18.0,
+            "priceMax": 30.0,
+            "source": "https://www.dhl.com/at-en/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "BE",
+    "countryName": "Belgium",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "bpost",
+        "source": "https://www.bpost.be/",
+        "services": [
+          {
+            "name": "bpack@bpost (Pickup Point / Locker, 0-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.4,
+            "priceMax": 6.2,
+            "source": "https://www.bpost.be/en/send-parcel"
+          },
+          {
+            "name": "bpack 24h (Home Delivery, 0-2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 7.1,
+            "priceMax": 8.6,
+            "source": "https://www.bpost.be/en/send-parcel"
+          }
+        ]
+      },
+      {
+        "name": "PostNL Belgium",
+        "source": "https://www.postnl.be/",
+        "services": [
+          {
+            "name": "Standard Parcel (Pickup Point)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.95,
+            "priceMax": 7.25,
+            "source": "https://www.postnl.be/"
+          },
+          {
+            "name": "Standard Parcel (Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.95,
+            "priceMax": 8.5,
+            "source": "https://www.postnl.be/"
+          }
+        ]
+      },
+      {
+        "name": "Mondial Relay Belgium",
+        "source": "https://www.mondialrelay.be/",
+        "services": [
+          {
+            "name": "Point Relais (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 3.75,
+            "priceMax": 5.5,
+            "source": "https://www.mondialrelay.be/"
+          },
+          {
+            "name": "Home Delivery",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 6.5,
+            "priceMax": 8.5,
+            "source": "https://www.mondialrelay.be/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Belgium",
+        "source": "https://www.dpd.com/be/en/",
+        "services": [
+          {
+            "name": "DPD Pickup / Classic",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 8.0,
+            "source": "https://www.dpd.com/be/en/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Belgium",
+        "source": "https://gls-group.com/BE/en/home/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 8.5,
+            "source": "https://gls-group.com/BE/en/home/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "BG",
+    "countryName": "Bulgaria",
+    "currency": "BGN",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Bulgarian Posts",
+        "source": "https://www.bgpost.bg/",
+        "services": [
+          {
+            "name": "Domestic Postal Parcel (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.0,
+            "priceMax": 7.0,
+            "source": "https://www.bgpost.bg/"
+          }
+        ]
+      },
+      {
+        "name": "Speedy",
+        "source": "https://www.speedy.bg/",
+        "services": [
+          {
+            "name": "Speedy Office-to-Office (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 8.5,
+            "source": "https://www.speedy.bg/"
+          },
+          {
+            "name": "Speedy Door-to-Door Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.0,
+            "priceMax": 12.0,
+            "source": "https://www.speedy.bg/"
+          }
+        ]
+      },
+      {
+        "name": "Econt",
+        "source": "https://www.econt.com/",
+        "services": [
+          {
+            "name": "Econt Office / Econtomat (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 8.5,
+            "source": "https://www.econt.com/"
+          },
+          {
+            "name": "Econt Courier to Address",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.5,
+            "priceMax": 12.5,
+            "source": "https://www.econt.com/"
+          }
+        ]
+      },
+      {
+        "name": "BoxNow Bulgaria",
+        "source": "https://boxnow.bg/",
+        "services": [
+          {
+            "name": "Locker-to-Locker (Small/Medium)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.5,
+            "priceMax": 5.5,
+            "source": "https://boxnow.bg/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "HR",
+    "countryName": "Croatia",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Hrvatska Pošta",
+        "source": "https://www.posta.hr/",
+        "services": [
+          {
+            "name": "Paket24 / Standard Domestic (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 2.85,
+            "priceMax": 4.5,
+            "source": "https://www.posta.hr/"
+          },
+          {
+            "name": "Paket24 Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 4.5,
+            "priceMax": 7.0,
+            "source": "https://www.posta.hr/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Croatia",
+        "source": "https://www.dpd.com/hr/hr/",
+        "services": [
+          {
+            "name": "DPD Pickup / Classic (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://www.dpd.com/hr/hr/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Croatia",
+        "source": "https://gls-group.com/HR/hr/home/",
+        "services": [
+          {
+            "name": "GLS Paketomat / Door",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://gls-group.com/HR/hr/home/"
+          }
+        ]
+      },
+      {
+        "name": "BoxNow Croatia",
+        "source": "https://boxnow.hr/",
+        "services": [
+          {
+            "name": "Locker-to-Locker",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 2.5,
+            "priceMax": 4.0,
+            "source": "https://boxnow.hr/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "CY",
+    "countryName": "Cyprus",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Cyprus Post",
+        "source": "https://www.cypruspost.post/",
+        "services": [
+          {
+            "name": "Domestic Parcel Standard (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": false,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://www.cypruspost.post/"
+          },
+          {
+            "name": "Domestic Registered / Tracked",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 7.5,
+            "source": "https://www.cypruspost.post/"
+          }
+        ]
+      },
+      {
+        "name": "ACS Courier Cyprus",
+        "source": "https://www.acscourier.net/",
+        "services": [
+          {
+            "name": "ACS Point-to-Point (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://www.acscourier.net/"
+          },
+          {
+            "name": "ACS Door-to-Door",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 5.5,
+            "priceMax": 8.5,
+            "source": "https://www.acscourier.net/"
+          }
+        ]
+      },
+      {
+        "name": "GAP Akis Express",
+        "source": "https://www.akisexpress.com/",
+        "services": [
+          {
+            "name": "Branch-to-Branch / Door (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.0,
+            "priceMax": 7.0,
+            "source": "https://www.akisexpress.com/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "Kronos Express",
+        "source": "https://www.kronosexpress.com/",
+        "services": [
+          {
+            "name": "Domestic Courier (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 7.5,
+            "source": "https://www.kronosexpress.com/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "CZ",
+    "countryName": "Czechia",
+    "currency": "CZK",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Zásilkovna (Packeta)",
+        "source": "https://www.zasilkovna.cz/",
+        "services": [
+          {
+            "name": "Pick-up Point / Z-BOX (up to 5 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 79.0,
+            "priceMax": 99.0,
+            "source": "https://www.zasilkovna.cz/"
+          },
+          {
+            "name": "Home Delivery (up to 5 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 119.0,
+            "priceMax": 139.0,
+            "source": "https://www.zasilkovna.cz/"
+          }
+        ]
+      },
+      {
+        "name": "Česká pošta (Balíkovna)",
+        "source": "https://www.ceskaposta.cz/",
+        "services": [
+          {
+            "name": "Balíkovna Pickup Point",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 69.0,
+            "priceMax": 89.0,
+            "source": "https://www.ceskaposta.cz/"
+          },
+          {
+            "name": "Balík Do ruky (Home)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 119.0,
+            "priceMax": 159.0,
+            "source": "https://www.ceskaposta.cz/"
+          }
+        ]
+      },
+      {
+        "name": "PPL CZ",
+        "source": "https://www.ppl.cz/",
+        "services": [
+          {
+            "name": "PPL ParcelBox / ParcelShop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 79.0,
+            "priceMax": 109.0,
+            "source": "https://www.ppl.cz/"
+          },
+          {
+            "name": "PPL Private Home Delivery",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 119.0,
+            "priceMax": 149.0,
+            "source": "https://www.ppl.cz/"
+          }
+        ]
+      },
+      {
+        "name": "DPD CZ",
+        "source": "https://www.dpd.com/cz/cs/",
+        "services": [
+          {
+            "name": "DPD Pickup / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 89.0,
+            "priceMax": 149.0,
+            "source": "https://www.dpd.com/cz/cs/"
+          }
+        ]
+      },
+      {
+        "name": "GLS CZ",
+        "source": "https://gls-group.com/CZ/cs/home/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 85.0,
+            "priceMax": 139.0,
+            "source": "https://gls-group.com/CZ/cs/home/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "DK",
+    "countryName": "Denmark",
+    "currency": "DKK",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "PostNord Danmark",
+        "source": "https://www.postnord.dk/",
+        "services": [
+          {
+            "name": "Postpakke Collect (Pakkeshop/Pakkeboks, up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 50.0,
+            "priceMax": 60.0,
+            "source": "https://www.postnord.dk/"
+          },
+          {
+            "name": "Home Delivery (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 68.0,
+            "priceMax": 78.0,
+            "source": "https://www.postnord.dk/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Denmark",
+        "source": "https://gls-group.com/DK/da/home/",
+        "services": [
+          {
+            "name": "GLS PakkeShop (1-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 50.0,
+            "priceMax": 58.0,
+            "source": "https://gls-group.com/DK/da/home/"
+          },
+          {
+            "name": "GLS Home Delivery (1-2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 65.0,
+            "priceMax": 75.0,
+            "source": "https://gls-group.com/DK/da/home/"
+          }
+        ]
+      },
+      {
+        "name": "dao",
+        "source": "https://www.dao.as/",
+        "services": [
+          {
+            "name": "daoSHOP (1-3 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 days",
+            "priceMin": 48.0,
+            "priceMax": 58.0,
+            "source": "https://www.dao.as/"
+          },
+          {
+            "name": "daoHOME (1-3 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 days",
+            "priceMin": 55.0,
+            "priceMax": 65.0,
+            "source": "https://www.dao.as/"
+          }
+        ]
+      },
+      {
+        "name": "Bring Denmark",
+        "source": "https://www.bring.dk/",
+        "services": [
+          {
+            "name": "PickUp Parcel (1-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 50.0,
+            "priceMax": 70.0,
+            "source": "https://www.bring.dk/",
+            "notes": "Retail via partner portals; direct contracts vary"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "EE",
+    "countryName": "Estonia",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Omniva (Eesti Post)",
+        "source": "https://www.omniva.ee/",
+        "services": [
+          {
+            "name": "Parcel Machine S/M (up to 30 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.46,
+            "priceMax": 4.6,
+            "source": "https://www.omniva.ee/"
+          },
+          {
+            "name": "Courier to Home",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 6.5,
+            "priceMax": 9.5,
+            "source": "https://www.omniva.ee/"
+          }
+        ]
+      },
+      {
+        "name": "SmartPosti (Itella)",
+        "source": "https://www.smartposti.ee/",
+        "services": [
+          {
+            "name": "Parcel Locker S/M",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.2,
+            "priceMax": 4.8,
+            "source": "https://www.smartposti.ee/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Estonia",
+        "source": "https://www.dpd.com/ee/et/",
+        "services": [
+          {
+            "name": "DPD Pickup Locker / Shop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.5,
+            "priceMax": 5.0,
+            "source": "https://www.dpd.com/ee/et/"
+          }
+        ]
+      },
+      {
+        "name": "Venipak Estonia",
+        "source": "https://www.venipak.com/ee/",
+        "services": [
+          {
+            "name": "Pickup Locker / Courier",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.5,
+            "priceMax": 6.5,
+            "source": "https://www.venipak.com/ee/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "FI",
+    "countryName": "Finland",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Posti",
+        "source": "https://www.posti.fi/",
+        "services": [
+          {
+            "name": "XXS Small Parcel (up to 2 kg, digital)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 5.9,
+            "priceMax": 6.9,
+            "source": "https://www.posti.fi/en/sending/parcels"
+          },
+          {
+            "name": "S-Size Parcel (digital vs outlet)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 8.9,
+            "priceMax": 12.9,
+            "source": "https://www.posti.fi/en/sending/parcels"
+          },
+          {
+            "name": "Posti Express / Home",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 14.0,
+            "priceMax": 20.0,
+            "source": "https://www.posti.fi/en/sending/parcels"
+          }
+        ]
+      },
+      {
+        "name": "Matkahuolto",
+        "source": "https://www.matkahuolto.fi/",
+        "services": [
+          {
+            "name": "Lähellä Parcel (Pickup / Locker)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 6.9,
+            "priceMax": 9.9,
+            "source": "https://www.matkahuolto.fi/"
+          },
+          {
+            "name": "Home Parcel",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 12.9,
+            "priceMax": 16.9,
+            "source": "https://www.matkahuolto.fi/"
+          }
+        ]
+      },
+      {
+        "name": "PostNord Finland",
+        "source": "https://www.postnord.fi/",
+        "services": [
+          {
+            "name": "MyPack Collect",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 6.9,
+            "priceMax": 9.9,
+            "source": "https://www.postnord.fi/"
+          }
+        ]
+      },
+      {
+        "name": "DB Schenker Finland",
+        "source": "https://www.dbschenker.com/fi-en",
+        "services": [
+          {
+            "name": "Noutopistepaketti (Pickup Point)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 6.5,
+            "priceMax": 9.5,
+            "source": "https://www.dbschenker.com/fi-en",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "FR",
+    "countryName": "France",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "La Poste / Colissimo",
+        "source": "https://www.laposte.fr/",
+        "services": [
+          {
+            "name": "Colissimo Point Retrait (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2 working days",
+            "priceMin": 10.0,
+            "priceMax": 10.9,
+            "source": "https://www.laposte.fr/tarifs-colissimo"
+          },
+          {
+            "name": "Colissimo Domicile (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2 working days",
+            "priceMin": 10.8,
+            "priceMax": 11.6,
+            "source": "https://www.laposte.fr/tarifs-colissimo"
+          }
+        ]
+      },
+      {
+        "name": "Mondial Relay",
+        "source": "https://www.mondialrelay.fr/",
+        "services": [
+          {
+            "name": "Point Relais / Locker (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "3-5 working days",
+            "priceMin": 4.9,
+            "priceMax": 6.9,
+            "source": "https://www.mondialrelay.fr/"
+          },
+          {
+            "name": "Domicile (Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "3-5 working days",
+            "priceMin": 7.9,
+            "priceMax": 9.9,
+            "source": "https://www.mondialrelay.fr/"
+          }
+        ]
+      },
+      {
+        "name": "Chronopost",
+        "source": "https://www.chronopost.fr/",
+        "services": [
+          {
+            "name": "Chrono Relais 13h",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 12.0,
+            "priceMax": 18.0,
+            "source": "https://www.chronopost.fr/"
+          },
+          {
+            "name": "Chrono 13 (Home)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 18.0,
+            "priceMax": 28.0,
+            "source": "https://www.chronopost.fr/"
+          }
+        ]
+      },
+      {
+        "name": "Relais Colis",
+        "source": "https://www.relaiscolis.com/",
+        "services": [
+          {
+            "name": "Relais Colis Standard (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "3-5 working days",
+            "priceMin": 4.9,
+            "priceMax": 6.8,
+            "source": "https://www.relaiscolis.com/"
+          }
+        ]
+      },
+      {
+        "name": "DPD France",
+        "source": "https://www.dpd.fr/",
+        "services": [
+          {
+            "name": "DPD Relais / Predict",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 7.0,
+            "priceMax": 12.0,
+            "source": "https://www.dpd.fr/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "DE",
+    "countryName": "Germany",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "DHL / Deutsche Post",
+        "source": "https://www.dhl.de/",
+        "services": [
+          {
+            "name": "DHL Päckchen M (up to 2 kg, untracked)",
+            "speed": "Standard",
+            "tracked": false,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.19,
+            "priceMax": 6.99,
+            "source": "https://www.dhl.de/de/privatkunden/pakete-versenden/deutschlandweit-versenden/preise-national.html"
+          },
+          {
+            "name": "DHL Paket 2 kg (Online)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.19,
+            "priceMax": 6.99,
+            "source": "https://www.dhl.de/de/privatkunden/pakete-versenden/deutschlandweit-versenden/preise-national.html"
+          },
+          {
+            "name": "DHL ExpressEasy National",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 14.9,
+            "priceMax": 22.9,
+            "source": "https://www.dhl.de/"
+          }
+        ]
+      },
+      {
+        "name": "Hermes Germany",
+        "source": "https://www.myhermes.de/",
+        "services": [
+          {
+            "name": "Hermes Päckchen / S-Paket (Shop2Shop)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 3.7,
+            "priceMax": 4.95,
+            "source": "https://www.myhermes.de/preise/"
+          },
+          {
+            "name": "Hermes S-Paket (Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 4.95,
+            "priceMax": 5.49,
+            "source": "https://www.myhermes.de/preise/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Germany",
+        "source": "https://www.dpd.com/de/de/",
+        "services": [
+          {
+            "name": "DPD Paket S (Shop2Shop)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.4,
+            "priceMax": 5.5,
+            "source": "https://www.dpd.com/de/de/"
+          },
+          {
+            "name": "DPD Paket S (Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 6.9,
+            "source": "https://www.dpd.com/de/de/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Germany",
+        "source": "https://www.gls-pakete.de/",
+        "services": [
+          {
+            "name": "GLS Paket XS/S (Shop2Shop)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.8,
+            "priceMax": 5.2,
+            "source": "https://www.gls-pakete.de/"
+          },
+          {
+            "name": "GLS Paket S (Home)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.9,
+            "priceMax": 6.2,
+            "source": "https://www.gls-pakete.de/"
+          }
+        ]
+      },
+      {
+        "name": "UPS Germany",
+        "source": "https://www.ups.com/de/de/Home.page",
+        "services": [
+          {
+            "name": "UPS Standard (Access Point)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.0,
+            "priceMax": 10.0,
+            "source": "https://www.ups.com/de/de/Home.page",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "GR",
+    "countryName": "Greece",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "ELTA Hellenic Post / ELTA Courier",
+        "source": "https://www.elta.gr/",
+        "services": [
+          {
+            "name": "ELTA Standard Domestic Parcel (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 3.5,
+            "priceMax": 6.0,
+            "source": "https://www.elta.gr/"
+          },
+          {
+            "name": "ELTA Courier Door-to-Door",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 5.0,
+            "priceMax": 8.0,
+            "source": "https://www.eltacourier.gr/"
+          }
+        ]
+      },
+      {
+        "name": "ACS Courier",
+        "source": "https://www.acscourier.net/",
+        "services": [
+          {
+            "name": "ACS Domestic (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 7.5,
+            "source": "https://www.acscourier.net/"
+          }
+        ]
+      },
+      {
+        "name": "Geniki Taxydromiki",
+        "source": "https://www.taxydromiki.com/",
+        "services": [
+          {
+            "name": "Standard Domestic (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 7.5,
+            "source": "https://www.taxydromiki.com/"
+          }
+        ]
+      },
+      {
+        "name": "BoxNow Greece",
+        "source": "https://boxnow.gr/",
+        "services": [
+          {
+            "name": "Locker-to-Locker (Small/Medium)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 2.0,
+            "priceMax": 3.5,
+            "source": "https://boxnow.gr/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "HU",
+    "countryName": "Hungary",
+    "currency": "HUF",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Magyar Posta (MPL)",
+        "source": "https://www.posta.hu/",
+        "services": [
+          {
+            "name": "MPL Postal Parcel (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 1855.0,
+            "priceMax": 2370.0,
+            "source": "https://www.posta.hu/"
+          },
+          {
+            "name": "MPL Parcel Locker / PostaPont",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 1490.0,
+            "priceMax": 1990.0,
+            "source": "https://www.posta.hu/"
+          }
+        ]
+      },
+      {
+        "name": "Foxpost",
+        "source": "https://www.foxpost.hu/",
+        "services": [
+          {
+            "name": "Foxpost Locker-to-Locker (XS/S)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 1499.0,
+            "priceMax": 1799.0,
+            "source": "https://www.foxpost.hu/"
+          }
+        ]
+      },
+      {
+        "name": "Packeta Hungary",
+        "source": "https://www.packeta.hu/",
+        "services": [
+          {
+            "name": "Z-BOX / Pick-up Point (up to 5 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 1290.0,
+            "priceMax": 1690.0,
+            "source": "https://www.packeta.hu/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Hungary",
+        "source": "https://gls-group.com/HU/hu/home/",
+        "services": [
+          {
+            "name": "GLS ParcelLocker / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 1600.0,
+            "priceMax": 2500.0,
+            "source": "https://gls-group.com/HU/hu/home/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "DPD Hungary",
+        "source": "https://www.dpd.com/hu/hu/",
+        "services": [
+          {
+            "name": "DPD Classic / Pickup",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 1700.0,
+            "priceMax": 2600.0,
+            "source": "https://www.dpd.com/hu/hu/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "IE",
+    "countryName": "Ireland",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "An Post",
+        "source": "https://www.anpost.com/",
+        "services": [
+          {
+            "name": "Standard Post Parcel (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": false,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 9.0,
+            "priceMax": 9.5,
+            "source": "https://www.anpost.com/Post-Parcels/Sending/Postal-Rates"
+          },
+          {
+            "name": "Express Post (up to 2 kg, tracked)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 12.0,
+            "priceMax": 14.0,
+            "source": "https://www.anpost.com/Post-Parcels/Sending/Postal-Rates"
+          }
+        ]
+      },
+      {
+        "name": "DPD Ireland",
+        "source": "https://dpd.ie/",
+        "services": [
+          {
+            "name": "DPD Domestic Courier (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.5,
+            "priceMax": 13.0,
+            "source": "https://dpd.ie/"
+          }
+        ]
+      },
+      {
+        "name": "Fastway Ireland",
+        "source": "https://www.fastway.ie/",
+        "services": [
+          {
+            "name": "Fastway Domestic Parcel",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.5,
+            "priceMax": 10.0,
+            "source": "https://www.fastway.ie/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "UPS Ireland",
+        "source": "https://www.ups.com/ie/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Standard Domestic",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 9.5,
+            "priceMax": 15.0,
+            "source": "https://www.ups.com/ie/en/Home.page",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "IT",
+    "countryName": "Italy",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Poste Italiane",
+        "source": "https://www.poste.it/",
+        "services": [
+          {
+            "name": "Poste Delivery Web (Point-to-Point, 1-2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 5.9,
+            "priceMax": 7.9,
+            "source": "https://www.poste.it/prodotti/poste-delivery-web.html"
+          },
+          {
+            "name": "Poste Delivery Standard (Counter, up to 3 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "3-4 working days",
+            "priceMin": 9.9,
+            "priceMax": 10.9,
+            "source": "https://www.poste.it/"
+          },
+          {
+            "name": "Poste Delivery Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 12.9,
+            "priceMax": 16.9,
+            "source": "https://www.poste.it/"
+          }
+        ]
+      },
+      {
+        "name": "BRT (Bartolini)",
+        "source": "https://www.brt.it/",
+        "services": [
+          {
+            "name": "BRT Fermopoint / Home (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.5,
+            "priceMax": 9.5,
+            "source": "https://www.brt.it/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Italy",
+        "source": "https://gls-group.com/IT/it/home/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.5,
+            "priceMax": 9.9,
+            "source": "https://gls-group.com/IT/it/home/"
+          }
+        ]
+      },
+      {
+        "name": "InPost Italy",
+        "source": "https://inpost.it/",
+        "services": [
+          {
+            "name": "Locker-to-Locker (Small/Medium)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.5,
+            "priceMax": 6.5,
+            "source": "https://inpost.it/"
+          }
+        ]
+      },
+      {
+        "name": "DHL Express Italy",
+        "source": "https://www.dhl.com/it-en/home.html",
+        "services": [
+          {
+            "name": "DHL Express Domestic",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 15.0,
+            "priceMax": 25.0,
+            "source": "https://www.dhl.com/it-en/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "LV",
+    "countryName": "Latvia",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Latvijas Pasts",
+        "source": "https://www.pasts.lv/",
+        "services": [
+          {
+            "name": "Domestic Postal Parcel (1-2 kg, Counter)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 6.0,
+            "priceMax": 7.5,
+            "source": "https://www.pasts.lv/"
+          },
+          {
+            "name": "Latvijas Pasts Pakomāts (Locker)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 2.9,
+            "priceMax": 4.2,
+            "source": "https://www.pasts.lv/"
+          }
+        ]
+      },
+      {
+        "name": "Omniva Latvia",
+        "source": "https://www.omniva.lv/",
+        "services": [
+          {
+            "name": "Omniva Pakomāts S/M",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.0,
+            "priceMax": 4.5,
+            "source": "https://www.omniva.lv/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Latvia",
+        "source": "https://www.dpd.com/lv/lv/",
+        "services": [
+          {
+            "name": "DPD Pickup Locker / Shop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.2,
+            "priceMax": 4.9,
+            "source": "https://www.dpd.com/lv/lv/"
+          }
+        ]
+      },
+      {
+        "name": "Venipak Latvia",
+        "source": "https://www.venipak.com/lv/",
+        "services": [
+          {
+            "name": "Venipak Pickup / Courier",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.2,
+            "priceMax": 6.0,
+            "source": "https://www.venipak.com/lv/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "LT",
+    "countryName": "Lithuania",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Lietuvos paštas (LP EXPRESS)",
+        "source": "https://www.post.lt/",
+        "services": [
+          {
+            "name": "LP EXPRESS Locker S/M",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 2.8,
+            "priceMax": 4.2,
+            "source": "https://www.post.lt/"
+          },
+          {
+            "name": "Courier to Address",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 5.5,
+            "priceMax": 8.0,
+            "source": "https://www.post.lt/"
+          }
+        ]
+      },
+      {
+        "name": "Omniva Lithuania",
+        "source": "https://www.omniva.lt/",
+        "services": [
+          {
+            "name": "Omniva Paštomatas S/M",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.0,
+            "priceMax": 4.5,
+            "source": "https://www.omniva.lt/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Lithuania",
+        "source": "https://www.dpd.com/lt/lt/",
+        "services": [
+          {
+            "name": "DPD Pickup Locker / Shop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.2,
+            "priceMax": 4.8,
+            "source": "https://www.dpd.com/lt/lt/"
+          }
+        ]
+      },
+      {
+        "name": "Venipak Lithuania",
+        "source": "https://www.venipak.com/lt/",
+        "services": [
+          {
+            "name": "Venipak Locker / Courier",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.2,
+            "priceMax": 6.0,
+            "source": "https://www.venipak.com/lt/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "LU",
+    "countryName": "Luxembourg",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "POST Luxembourg",
+        "source": "https://www.post.lu/",
+        "services": [
+          {
+            "name": "National Parcel Small (up to 2 kg, tracked)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 6.0,
+            "priceMax": 6.5,
+            "source": "https://www.post.lu/en/particuliers/colis-courrier/tarifs"
+          },
+          {
+            "name": "National Parcel Large (up to 2 kg, tracked)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 7.0,
+            "priceMax": 7.5,
+            "source": "https://www.post.lu/en/particuliers/colis-courrier/tarifs"
+          }
+        ]
+      },
+      {
+        "name": "DPD Luxembourg",
+        "source": "https://www.dpd.com/lu/en/",
+        "services": [
+          {
+            "name": "DPD Pickup / Classic",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.0,
+            "priceMax": 9.0,
+            "source": "https://www.dpd.com/lu/en/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "DHL Express Luxembourg",
+        "source": "https://www.dhl.com/lu-en/home.html",
+        "services": [
+          {
+            "name": "DHL Express Domestic",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 14.0,
+            "priceMax": 22.0,
+            "source": "https://www.dhl.com/lu-en/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "Mondial Relay Luxembourg",
+        "source": "https://www.mondialrelay.fr/",
+        "services": [
+          {
+            "name": "Point Relais",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.5,
+            "priceMax": 6.5,
+            "source": "https://www.mondialrelay.fr/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "MT",
+    "countryName": "Malta",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "MaltaPost",
+        "source": "https://www.maltapost.com/",
+        "services": [
+          {
+            "name": "Local Parcel / Registered Mail (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "1-3 working days",
+            "priceMin": 5.0,
+            "priceMax": 9.0,
+            "source": "https://www.maltapost.com/postage-rates"
+          },
+          {
+            "name": "Express Local Courier",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.0,
+            "priceMax": 12.0,
+            "source": "https://www.maltapost.com/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "DHL Express Malta",
+        "source": "https://www.dhl.com/mt-en/home.html",
+        "services": [
+          {
+            "name": "Local / Express Courier",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 10.0,
+            "priceMax": 18.0,
+            "source": "https://www.dhl.com/mt-en/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "UPS Malta",
+        "source": "https://www.ups.com/mt/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Domestic Courier",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 8.0,
+            "priceMax": 15.0,
+            "source": "https://www.ups.com/mt/en/Home.page",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "FedEx Malta",
+        "source": "https://www.fedex.com/en-mt/home.html",
+        "services": [
+          {
+            "name": "FedEx Local Courier",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 9.0,
+            "priceMax": 16.0,
+            "source": "https://www.fedex.com/en-mt/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "NL",
+    "countryName": "Netherlands",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "PostNL",
+        "source": "https://www.postnl.nl/",
+        "services": [
+          {
+            "name": "Brievenbuspakje+ (Mailbox Parcel, up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.25,
+            "priceMax": 4.75,
+            "source": "https://www.postnl.nl/tarieven/"
+          },
+          {
+            "name": "Standard Parcel to Pickup Point (online)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.95,
+            "priceMax": 7.25,
+            "source": "https://www.postnl.nl/tarieven/"
+          },
+          {
+            "name": "Standard Parcel to Home (online)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 7.45,
+            "priceMax": 7.95,
+            "source": "https://www.postnl.nl/tarieven/"
+          }
+        ]
+      },
+      {
+        "name": "DHL eCommerce NL",
+        "source": "https://www.dhl.com/nl-en/home/dhl-ecommerce.html",
+        "services": [
+          {
+            "name": "DHL ServicePoint (up to 10 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.45,
+            "priceMax": 5.95,
+            "source": "https://www.dhlecommerce.nl/"
+          },
+          {
+            "name": "DHL Home Delivery",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.45,
+            "priceMax": 6.95,
+            "source": "https://www.dhlecommerce.nl/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Netherlands",
+        "source": "https://www.dpd.com/nl/nl/",
+        "services": [
+          {
+            "name": "DPD Pickup Point / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.95,
+            "priceMax": 6.5,
+            "source": "https://www.dpd.com/nl/nl/"
+          }
+        ]
+      },
+      {
+        "name": "Homerr / Vinted Go",
+        "source": "https://www.homerr.com/",
+        "services": [
+          {
+            "name": "Neighbourhood / Locker Drop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 3.99,
+            "priceMax": 5.49,
+            "source": "https://www.homerr.com/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "PL",
+    "countryName": "Poland",
+    "currency": "PLN",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "InPost",
+        "source": "https://inpost.pl/",
+        "services": [
+          {
+            "name": "Paczkomat 24/7 (Size A/B)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 16.0,
+            "priceMax": 19.5,
+            "source": "https://inpost.pl/cenniki"
+          },
+          {
+            "name": "InPost Kurier (Home)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 19.99,
+            "priceMax": 24.99,
+            "source": "https://inpost.pl/cenniki"
+          }
+        ]
+      },
+      {
+        "name": "Poczta Polska",
+        "source": "https://www.poczta-polska.pl/",
+        "services": [
+          {
+            "name": "Pocztex Punkt / Automat",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 13.0,
+            "priceMax": 16.0,
+            "source": "https://www.poczta-polska.pl/"
+          },
+          {
+            "name": "Pocztex Kurier (Home)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 17.0,
+            "priceMax": 21.0,
+            "source": "https://www.poczta-polska.pl/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Poland",
+        "source": "https://www.dpd.com/pl/pl/",
+        "services": [
+          {
+            "name": "DPD Pickup / Home (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 14.0,
+            "priceMax": 21.0,
+            "source": "https://www.dpd.com/pl/pl/"
+          }
+        ]
+      },
+      {
+        "name": "DHL Parcel Poland",
+        "source": "https://www.dhl.com/pl-pl/home/dhl-parcel.html",
+        "services": [
+          {
+            "name": "DHL POP / Box / Kurier",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 15.0,
+            "priceMax": 22.0,
+            "source": "https://www.dhl.com/pl-pl/home/dhl-parcel.html"
+          }
+        ]
+      },
+      {
+        "name": "ORLEN Paczka",
+        "source": "https://www.orlenpaczka.pl/",
+        "services": [
+          {
+            "name": "ORLEN Automat / Punkt",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 11.99,
+            "priceMax": 14.99,
+            "source": "https://www.orlenpaczka.pl/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "PT",
+    "countryName": "Portugal",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "CTT / CTT Expresso",
+        "source": "https://www.ctt.pt/",
+        "services": [
+          {
+            "name": "CTT Correio Normal / Encomenda (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": false,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 3.5,
+            "priceMax": 5.5,
+            "source": "https://www.ctt.pt/"
+          },
+          {
+            "name": "CTT Expresso Nacional",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 4.2,
+            "priceMax": 6.5,
+            "source": "https://www.ctt.pt/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Portugal",
+        "source": "https://dpd.pt/",
+        "services": [
+          {
+            "name": "DPD Pickup / Home (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 7.0,
+            "source": "https://dpd.pt/"
+          }
+        ]
+      },
+      {
+        "name": "InPost Portugal",
+        "source": "https://www.inpost.pt/",
+        "services": [
+          {
+            "name": "Ponto Pack / Locker",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-3 working days",
+            "priceMin": 3.5,
+            "priceMax": 5.0,
+            "source": "https://www.inpost.pt/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Portugal",
+        "source": "https://gls-group.com/PT/pt/home/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / BusinessParcel",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 7.5,
+            "source": "https://gls-group.com/PT/pt/home/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "RO",
+    "countryName": "Romania",
+    "currency": "RON",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "FAN Courier",
+        "source": "https://www.fancourier.ro/",
+        "services": [
+          {
+            "name": "FANbox Locker (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 12.0,
+            "priceMax": 17.0,
+            "source": "https://www.fancourier.ro/"
+          },
+          {
+            "name": "Standard Door Courier (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 22.0,
+            "priceMax": 28.0,
+            "source": "https://www.fancourier.ro/"
+          }
+        ]
+      },
+      {
+        "name": "Sameday (easybox)",
+        "source": "https://sameday.ro/",
+        "services": [
+          {
+            "name": "easybox Locker",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 12.0,
+            "priceMax": 18.0,
+            "source": "https://sameday.ro/"
+          },
+          {
+            "name": "Sameday Home Courier",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 20.0,
+            "priceMax": 26.0,
+            "source": "https://sameday.ro/"
+          }
+        ]
+      },
+      {
+        "name": "Cargus",
+        "source": "https://www.cargus.ro/",
+        "services": [
+          {
+            "name": "Ship & Go / Home (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 14.0,
+            "priceMax": 25.0,
+            "source": "https://www.cargus.ro/"
+          }
+        ]
+      },
+      {
+        "name": "Poșta Română",
+        "source": "https://www.posta-romana.ro/",
+        "services": [
+          {
+            "name": "Colet Poștal Intern (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-5 working days",
+            "priceMin": 10.0,
+            "priceMax": 16.0,
+            "source": "https://www.posta-romana.ro/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "SK",
+    "countryName": "Slovakia",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Packeta Slovakia",
+        "source": "https://www.packeta.sk/",
+        "services": [
+          {
+            "name": "Z-BOX / Pick-up Point (up to 5 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.3,
+            "priceMax": 3.9,
+            "source": "https://www.packeta.sk/"
+          },
+          {
+            "name": "Home Delivery",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.9,
+            "priceMax": 5.9,
+            "source": "https://www.packeta.sk/"
+          }
+        ]
+      },
+      {
+        "name": "Slovenská pošta",
+        "source": "https://www.posta.sk/",
+        "services": [
+          {
+            "name": "Balík na poštu / BalíkoBOX (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 3.6,
+            "priceMax": 4.5,
+            "source": "https://www.posta.sk/"
+          },
+          {
+            "name": "Expres Kuriér",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 5.5,
+            "priceMax": 7.5,
+            "source": "https://www.posta.sk/"
+          }
+        ]
+      },
+      {
+        "name": "SPS (Slovak Parcel Service)",
+        "source": "https://www.sps-sro.sk/",
+        "services": [
+          {
+            "name": "Balíkovo / Courier (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 3.8,
+            "priceMax": 5.5,
+            "source": "https://www.sps-sro.sk/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Slovakia",
+        "source": "https://www.dpd.com/sk/sk/",
+        "services": [
+          {
+            "name": "DPD Pickup / Home",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1 working day",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://www.dpd.com/sk/sk/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "SI",
+    "countryName": "Slovenia",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Pošta Slovenije",
+        "source": "https://www.posta.si/",
+        "services": [
+          {
+            "name": "Standard Domestic Parcel (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.07,
+            "priceMax": 5.94,
+            "source": "https://www.posta.si/"
+          },
+          {
+            "name": "Paketomat / Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 4.5,
+            "priceMax": 7.5,
+            "source": "https://www.posta.si/"
+          }
+        ]
+      },
+      {
+        "name": "DPD Slovenia",
+        "source": "https://www.dpd.com/si/sl/",
+        "services": [
+          {
+            "name": "DPD Pickup / Classic (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.5,
+            "priceMax": 6.0,
+            "source": "https://www.dpd.com/si/sl/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Slovenia",
+        "source": "https://gls-group.com/SI/sl/home/",
+        "services": [
+          {
+            "name": "GLS Paketomat / ParcelShop",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 4.2,
+            "priceMax": 6.0,
+            "source": "https://gls-group.com/SI/sl/home/"
+          }
+        ]
+      },
+      {
+        "name": "UPS Slovenia",
+        "source": "https://www.ups.com/si/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Standard Domestic",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 6.0,
+            "priceMax": 10.0,
+            "source": "https://www.ups.com/si/en/Home.page",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "ES",
+    "countryName": "Spain",
+    "currency": "EUR",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "Correos",
+        "source": "https://www.correos.es/",
+        "services": [
+          {
+            "name": "Paq Ligero / Standard (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 10.0,
+            "priceMax": 17.1,
+            "source": "https://www.correos.es/"
+          },
+          {
+            "name": "Paq Premium (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 15.0,
+            "priceMax": 22.0,
+            "source": "https://www.correos.es/",
+            "notes": "Retail counter rate; online discounts lower"
+          }
+        ]
+      },
+      {
+        "name": "SEUR",
+        "source": "https://www.seur.com/",
+        "services": [
+          {
+            "name": "SEUR Pickup / 24h (up to 2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 working days",
+            "priceMin": 6.5,
+            "priceMax": 12.0,
+            "source": "https://www.seur.com/"
+          }
+        ]
+      },
+      {
+        "name": "MRW",
+        "source": "https://www.mrw.es/",
+        "services": [
+          {
+            "name": "MRW Urgente / Bag 2 kg",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 working day",
+            "priceMin": 8.0,
+            "priceMax": 14.0,
+            "source": "https://www.mrw.es/",
+            "notes": "Estimated retail"
+          }
+        ]
+      },
+      {
+        "name": "InPost Spain",
+        "source": "https://www.inpost.es/",
+        "services": [
+          {
+            "name": "Punto Pack / Locker (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 4.0,
+            "priceMax": 6.0,
+            "source": "https://www.inpost.es/"
+          }
+        ]
+      },
+      {
+        "name": "GLS Spain",
+        "source": "https://www.gls-spain.es/",
+        "services": [
+          {
+            "name": "GLS ParcelShop / BusinessParcel",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 5.5,
+            "priceMax": 9.5,
+            "source": "https://www.gls-spain.es/",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "SE",
+    "countryName": "Sweden",
+    "currency": "SEK",
+    "region": "EU",
+    "carriers": [
+      {
+        "name": "PostNord Sverige",
+        "source": "https://www.postnord.se/",
+        "services": [
+          {
+            "name": "Skicka Direkt / Postpaket (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 124.0,
+            "priceMax": 170.0,
+            "source": "https://www.postnord.se/"
+          },
+          {
+            "name": "PostNord Varubrev / Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 150.0,
+            "priceMax": 210.0,
+            "source": "https://www.postnord.se/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "DHL Freight Sweden",
+        "source": "https://www.dhl.com/se-en/home.html",
+        "services": [
+          {
+            "name": "DHL ServicePoint (up to 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 99.0,
+            "priceMax": 149.0,
+            "source": "https://www.dhl.com/se-en/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "Instabox",
+        "source": "https://www.instabox.io/",
+        "services": [
+          {
+            "name": "Instabox Locker",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-2 working days",
+            "priceMin": 49.0,
+            "priceMax": 89.0,
+            "source": "https://www.instabox.io/",
+            "notes": "Mostly merchant-contracted; retail unverified"
+          }
+        ]
+      },
+      {
+        "name": "Bring Sweden",
+        "source": "https://www.bring.se/",
+        "services": [
+          {
+            "name": "PickUp Parcel",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 working days",
+            "priceMin": 95.0,
+            "priceMax": 145.0,
+            "source": "https://www.bring.se/",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "DB Schenker Sweden",
+        "source": "https://www.dbschenker.com/se-en",
+        "services": [
+          {
+            "name": "Schenker Ombud (Pickup Point)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-4 working days",
+            "priceMin": 79.0,
+            "priceMax": 129.0,
+            "source": "https://www.dbschenker.com/se-en",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "CA",
+    "countryName": "Canada",
+    "currency": "CAD",
+    "region": "Later",
+    "carriers": [
+      {
+        "name": "Canada Post",
+        "source": "https://www.canadapost-postescanada.ca/",
+        "services": [
+          {
+            "name": "Regular Parcel (2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-9 business days",
+            "priceMin": 15.0,
+            "priceMax": 32.0,
+            "source": "https://www.canadapost-postescanada.ca/cpc/en/personal/sending/parcels/compare-services-canada.page"
+          },
+          {
+            "name": "Xpresspost (2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-3 business days",
+            "priceMin": 22.0,
+            "priceMax": 50.0,
+            "source": "https://www.canadapost-postescanada.ca/cpc/en/personal/sending/parcels/compare-services-canada.page"
+          },
+          {
+            "name": "Priority (2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 business day",
+            "priceMin": 40.0,
+            "priceMax": 85.0,
+            "source": "https://www.canadapost-postescanada.ca/cpc/en/personal/sending/parcels/compare-services-canada.page"
+          }
+        ]
+      },
+      {
+        "name": "Purolator",
+        "source": "https://www.purolator.com/",
+        "services": [
+          {
+            "name": "Purolator Ground (2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-5 business days",
+            "priceMin": 20.0,
+            "priceMax": 45.0,
+            "source": "https://www.purolator.com/en/shipping/domestic"
+          },
+          {
+            "name": "Purolator Express (2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 business days",
+            "priceMin": 35.0,
+            "priceMax": 90.0,
+            "source": "https://www.purolator.com/en/shipping/domestic"
+          }
+        ]
+      },
+      {
+        "name": "UPS Canada",
+        "source": "https://www.ups.com/ca/en/Home.page",
+        "services": [
+          {
+            "name": "UPS Standard (Ground, 2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-5 business days",
+            "priceMin": 18.0,
+            "priceMax": 42.0,
+            "source": "https://www.ups.com/ca/en/shipping/services/domestic.page",
+            "notes": "Estimated zone range"
+          },
+          {
+            "name": "UPS Express",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 business days",
+            "priceMin": 35.0,
+            "priceMax": 85.0,
+            "source": "https://www.ups.com/ca/en/shipping/services/domestic.page",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "FedEx Canada",
+        "source": "https://www.fedex.com/en-ca/home.html",
+        "services": [
+          {
+            "name": "FedEx Ground (2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-5 business days",
+            "priceMin": 18.0,
+            "priceMax": 42.0,
+            "source": "https://www.fedex.com/en-ca/shipping.html",
+            "notes": "Estimated"
+          },
+          {
+            "name": "FedEx Priority Overnight",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1 business day",
+            "priceMin": 40.0,
+            "priceMax": 95.0,
+            "source": "https://www.fedex.com/en-ca/shipping.html",
+            "notes": "Estimated"
+          }
+        ]
+      },
+      {
+        "name": "Dragonfly (ex-Intelcom)",
+        "source": "https://dragonflyshipping.ca/",
+        "services": [
+          {
+            "name": "Dragonfly Standard Delivery",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 business days",
+            "priceMin": 10.0,
+            "priceMax": 20.0,
+            "source": "https://dragonflyshipping.ca/",
+            "notes": "Merchant/contracted e-commerce carrier; retail unverified"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "countryCode": "AU",
+    "countryName": "Australia",
+    "currency": "AUD",
+    "region": "Later",
+    "carriers": [
+      {
+        "name": "Australia Post",
+        "source": "https://auspost.com.au/",
+        "services": [
+          {
+            "name": "Parcel Post (Medium/Large Flat Rate or 1-3 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-6 business days",
+            "priceMin": 16.0,
+            "priceMax": 20.7,
+            "source": "https://auspost.com.au/sending/parcels-australia/regular-post"
+          },
+          {
+            "name": "Express Post (Medium/Large Flat Rate or 1-3 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": false,
+            "days": "1-3 business days",
+            "priceMin": 20.0,
+            "priceMax": 24.75,
+            "source": "https://auspost.com.au/sending/parcels-australia/express-post"
+          }
+        ]
+      },
+      {
+        "name": "Aramex Australia",
+        "source": "https://www.aramex.com.au/",
+        "services": [
+          {
+            "name": "Aramex Satchel / Standard Parcel (2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-5 business days",
+            "priceMin": 10.0,
+            "priceMax": 18.0,
+            "source": "https://www.aramex.com.au/",
+            "notes": "Estimated regional/metro"
+          }
+        ]
+      },
+      {
+        "name": "Sendle",
+        "source": "https://www.sendle.com/en-au",
+        "services": [
+          {
+            "name": "Sendle Standard (2 kg / 8L)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": false,
+            "days": "2-6 business days",
+            "priceMin": 9.0,
+            "priceMax": 15.0,
+            "source": "https://www.sendle.com/en-au/pricing",
+            "notes": "Estimated metro vs regional"
+          }
+        ]
+      },
+      {
+        "name": "StarTrack (Australia Post)",
+        "source": "https://startrack.com.au/",
+        "services": [
+          {
+            "name": "StarTrack Express (2 kg)",
+            "speed": "Express",
+            "tracked": true,
+            "signature": true,
+            "days": "1-2 business days",
+            "priceMin": 22.0,
+            "priceMax": 40.0,
+            "source": "https://startrack.com.au/",
+            "notes": "Commercial/contracted; retail unverified"
+          }
+        ]
+      },
+      {
+        "name": "FedEx Australia (ex-TNT)",
+        "source": "https://www.fedex.com/en-au/home.html",
+        "services": [
+          {
+            "name": "Road Express (2 kg)",
+            "speed": "Standard",
+            "tracked": true,
+            "signature": true,
+            "days": "2-5 business days",
+            "priceMin": 18.0,
+            "priceMax": 35.0,
+            "source": "https://www.fedex.com/en-au/home.html",
+            "notes": "Estimated"
+          }
+        ]
+      }
+    ]
+  }
+]

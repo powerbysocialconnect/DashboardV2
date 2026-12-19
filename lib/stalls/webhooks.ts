@@ -1,0 +1,620 @@
+/**
+ * PixeoCommerce Stalls — Stripe Webhook Handlers (Batch 2, Hardened)
+ *
+ * - checkout.session.completed / async_payment_succeeded:
+ *   Only marks paid when session.payment_status === 'paid', atomically claims pending -> paid,
+ *   verifies digital billing country, decrements stock atomically (auto-refunding on oversell),
+ *   and marks accepted offers used.
+ * - checkout.session.expired / async_payment_failed:
+ *   Marks pending stall order expired/failed and releases reserved offers.
+ * - charge.refunded:
+ *   Marks stall order payout_status = 'refunded'.
+ * - Connect account.updated & charge.dispute.{created,closed,funds_withdrawn}:
+ *   Syncs account flags and updates dispute state without ever overwriting 'refunded'.
+ */
+
+import type Stripe from "stripe";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { stripe } from "@/lib/stripe";
+import { computeStallReleaseAt, refundStallOrder } from "./money";
+import { markOfferUsed, releaseReservedOffer } from "./offers";
+
+export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
+
+interface StallOrderProductLine {
+  product_id?: string;
+  quantity?: number;
+  stock_decremented?: boolean;
+  [key: string]: unknown;
+}
+
+export function hasPendingStockDecrement(products: unknown): boolean {
+  if (!Array.isArray(products)) return false;
+  return (products as StallOrderProductLine[]).some(
+    (item) => Boolean(item?.product_id) && item.stock_decremented !== true
+  );
+}
+
+/**
+ * Atomically decrements stock for any line items not yet marked `stock_decremented: true`,
+ * persists the marker on `orders.products`, and auto-refunds (or freezes) on oversell.
+ * Safe to invoke on webhook retry or cron reconcile if a crash happened after the paid claim.
+ */
+export async function reconcileStallOrderStock(
+  supabase: SupabaseClient,
+  order: { id: string; store_id: string; products: unknown },
+  offerId: string | null = null
+): Promise<{ ok: boolean; oversold?: boolean; alreadyDone?: boolean }> {
+  const items = Array.isArray(order.products) ? (order.products as StallOrderProductLine[]) : [];
+  const pendingItems = items.filter(
+    (item) => Boolean(item?.product_id) && item.stock_decremented !== true
+  );
+  if (pendingItems.length === 0) {
+    return { ok: true, alreadyDone: true };
+  }
+
+  const qtyByProduct = new Map<string, number>();
+  for (const item of pendingItems) {
+    if (!item.product_id) continue;
+    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + qty);
+  }
+
+  const decremented: Array<{ productId: string; qty: number }> = [];
+  let oversold = false;
+
+  for (const [productId, qty] of qtyByProduct.entries()) {
+    const { data: ok, error: rpcErr } = await supabase.rpc("decrement_product_stock_atomic", {
+      p_product_id: productId,
+      p_qty: qty,
+    });
+    if (!rpcErr) {
+      if (ok === true) {
+        decremented.push({ productId, qty });
+      } else {
+        oversold = true;
+        break;
+      }
+    } else {
+      const { data: prod } = await supabase
+        .from("products")
+        .select("id, stock")
+        .eq("id", productId)
+        .maybeSingle();
+      if (!prod || typeof prod.stock !== "number" || prod.stock < qty) {
+        oversold = true;
+        break;
+      }
+      const { data: updatedProd } = await supabase
+        .from("products")
+        .update({ stock: prod.stock - qty })
+        .eq("id", productId)
+        .gte("stock", qty)
+        .select("id")
+        .maybeSingle();
+      if (!updatedProd) {
+        oversold = true;
+        break;
+      }
+      decremented.push({ productId, qty });
+    }
+  }
+
+  if (oversold) {
+    for (const d of decremented) {
+      const { error: incErr } = await supabase.rpc("increment_product_stock_atomic", {
+        p_product_id: d.productId,
+        p_qty: d.qty,
+      });
+      if (incErr) {
+        console.error(
+          `[stall-webhook] increment_product_stock_atomic failed for ${d.productId} (+${d.qty}):`,
+          incErr.message
+        );
+      }
+    }
+    await attemptAutoRefundOrFreeze(
+      supabase,
+      order.id,
+      "Automatic 100% refund: item sold out while checkout was completing"
+    );
+    if (offerId) {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId: order.id,
+      }).catch(() => {});
+    }
+    return { ok: false, oversold: true };
+  }
+
+  const markedProducts = items.map((item) =>
+    item?.product_id ? { ...item, stock_decremented: true } : item
+  );
+  await supabase
+    .from("orders")
+    .update({
+      products: markedProducts,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  return { ok: true };
+}
+
+async function attemptAutoRefundOrFreeze(
+  supabase: SupabaseClient,
+  orderId: string,
+  reason: string
+): Promise<boolean> {
+  try {
+    const res = await refundStallOrder(supabase, orderId, reason);
+    if (res.ok) return true;
+    throw new Error(res.error || "Refund returned not ok");
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error(`[stall-webhook] Auto-refund failed for order ${orderId}:`, errMsg);
+    const now = new Date().toISOString();
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "frozen",
+        problem_reported_at: now,
+        problem_reason: `${AUTO_REFUND_FAILED_PREFIX}: ${reason.slice(0, 220)}`,
+        updated_at: now,
+      })
+      .eq("id", orderId)
+      .neq("payout_status", "refunded");
+    return false;
+  }
+}
+
+export async function handleStallCheckoutCompleted(
+  supabase: SupabaseClient,
+  session: Stripe.Checkout.Session
+): Promise<boolean> {
+  if (session.metadata?.is_stall_order !== "true" || !session.metadata?.order_id) {
+    return false;
+  }
+
+  // Should-Fix (b): Only mark paid when Stripe confirms payment_status === 'paid'.
+  if (session.payment_status !== "paid") {
+    return true;
+  }
+
+  const orderId = session.metadata.order_id;
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id ?? null;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select(
+      "id, store_id, status, payment_status, payout_status, problem_reason, products, buyer_country, buyer_state, offer_id"
+    )
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return true;
+
+  const now = new Date();
+  const isDigitalOnly = session.metadata.is_digital_only === "true";
+  const releaseAt = computeStallReleaseAt({
+    isDigitalOnly,
+    tracked: !isDigitalOnly,
+    paidAt: now,
+  });
+
+  const shippingAddr =
+    session.collected_information?.shipping_details?.address ??
+    session.customer_details?.address ??
+    null;
+  const billingCountry = (session.customer_details?.address?.country || "").toUpperCase().slice(0, 2);
+  const claimedCountry = (session.metadata.buyer_country || order.buyer_country || "GB")
+    .toUpperCase()
+    .slice(0, 2);
+  const buyerCountry = (shippingAddr?.country || billingCountry || claimedCountry).toUpperCase().slice(0, 2);
+  const buyerState =
+    buyerCountry === "US"
+      ? (shippingAddr?.state || session.metadata.buyer_state || order.buyer_state || "")
+          .toUpperCase()
+          .slice(0, 2) || null
+      : null;
+
+  const taxMinor = Math.max(0, Math.round(Number(session.total_details?.amount_tax ?? 0)));
+  const totalMajor =
+    typeof session.amount_total === "number" ? session.amount_total / 100 : undefined;
+
+  // Must-Fix 6: Atomic conditional claim (.eq('payment_status', 'pending')) — continue only if a row comes back.
+  const { data: claimed } = await supabase
+    .from("orders")
+    .update({
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "held",
+      stripe_payment_intent_id: paymentIntentId,
+      tax_minor: taxMinor,
+      tax: taxMinor / 100,
+      ...(totalMajor !== undefined ? { total: totalMajor } : {}),
+      buyer_country: buyerCountry,
+      buyer_state: buyerState,
+      address: shippingAddr
+        ? {
+            name:
+              session.collected_information?.shipping_details?.name ||
+              session.customer_details?.name ||
+              null,
+            email: session.customer_details?.email || null,
+            ...shippingAddr,
+          }
+        : session.customer_details
+        ? {
+            name: session.customer_details.name || null,
+            email: session.customer_details.email || null,
+          }
+        : null,
+      fulfillment_status: isDigitalOnly ? "delivered" : "unfulfilled",
+      ...(isDigitalOnly ? { delivered_at: now.toISOString() } : {}),
+      ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
+      updated_at: now.toISOString(),
+    })
+    .eq("id", orderId)
+    .eq("payment_status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+
+  if (!claimed) {
+    // Must-Fix 1: If a prior webhook run claimed paid and froze due to a failed auto-refund,
+    // safely re-run the idempotent refund on retry without repeating stock restore.
+    if (
+      order.payment_status === "paid" &&
+      order.payout_status === "frozen" &&
+      typeof order.problem_reason === "string" &&
+      order.problem_reason.startsWith(AUTO_REFUND_FAILED_PREFIX)
+    ) {
+      const retryReason =
+        order.problem_reason.slice(AUTO_REFUND_FAILED_PREFIX.length).replace(/^:\s*/, "") ||
+        "Automatic refund retry";
+      await attemptAutoRefundOrFreeze(supabase, orderId, retryReason);
+      if (offerId) {
+        await releaseReservedOffer(supabase, {
+          offerId,
+          storeId: order.store_id,
+          orderId,
+        }).catch(() => {});
+      }
+      return true;
+    }
+
+    // Reconcile stock decrement if a previous webhook run crashed between claiming paid and marking stock_decremented.
+    if (
+      order.payment_status === "paid" &&
+      order.payout_status === "held" &&
+      hasPendingStockDecrement(order.products)
+    ) {
+      await reconcileStallOrderStock(supabase, order, offerId);
+    }
+    return true;
+  }
+
+  // Should-Fix (e): For digital-only orders, verify billing country matches claimed country (and is GB at launch).
+  if (isDigitalOnly && (!billingCountry || billingCountry !== claimedCountry || billingCountry !== "GB")) {
+    await attemptAutoRefundOrFreeze(
+      supabase,
+      orderId,
+      `Automatic refund: billing country (${billingCountry || "unknown"}) does not match eligible country (${claimedCountry})`
+    );
+    if (offerId) {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId,
+      }).catch(() => {});
+    }
+    return true;
+  }
+
+  // Must-Fix 6 & Tidy (d): Decrement stock atomically and persist stock_decremented marker on orders.products.
+  const stockRes = await reconcileStallOrderStock(supabase, order, offerId);
+  if (!stockRes.ok) {
+    return true;
+  }
+
+  if (offerId) {
+    try {
+      const marked = await markOfferUsed(supabase, {
+        offerId,
+        storeId: order.store_id,
+        itemId: session.metadata?.offer_item_id || undefined,
+      });
+      if (!marked) {
+        console.warn(
+          `[stall-webhook] markOfferUsed returned false for order ${orderId}, offer ${offerId}`
+        );
+      }
+    } catch (err) {
+      console.warn("[stall-webhook] markOfferUsed failed:", err);
+    }
+  }
+
+  return true;
+}
+
+export async function handleStallCheckoutExpired(
+  supabase: SupabaseClient,
+  session: Stripe.Checkout.Session
+): Promise<boolean> {
+  if (session.metadata?.is_stall_order !== "true" || !session.metadata?.order_id) {
+    return false;
+  }
+
+  const orderId = session.metadata.order_id;
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, store_id, status, payment_status, offer_id")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return true;
+
+  if (order.status === "pending" && order.payment_status !== "paid") {
+    await supabase
+      .from("orders")
+      .update({
+        status: "expired",
+        payment_status: "failed",
+        payout_status: "cancelled",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("status", "pending");
+  }
+
+  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+  if (offerId && order.payment_status !== "paid") {
+    try {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId: order.id,
+      });
+    } catch (err) {
+      console.warn("[stall-webhook] releaseReservedOffer failed:", err);
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Must-Fix 3 & Should-Fix (i): Handle both full and partial refunds on stall charges.
+ * Full refund -> marks order & payout 'refunded'.
+ * Partial refund -> records partial refund and freezes payout for admin review without marking whole order refunded.
+ */
+export async function handleStallChargeRefunded(
+  supabase: SupabaseClient,
+  charge: Stripe.Charge
+): Promise<boolean> {
+  const paymentIntentId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id ?? null;
+  if (!paymentIntentId) return false;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, is_stall_order, total, payout_status")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order) return false;
+
+  const amountMinor = Math.max(0, Math.round(Number(charge.amount ?? 0)));
+  const amountRefundedMinor = Math.max(0, Math.round(Number(charge.amount_refunded ?? 0)));
+  const isFullRefund =
+    charge.refunded === true || (amountMinor > 0 && amountRefundedMinor >= amountMinor);
+  const refundedMajor =
+    amountRefundedMinor > 0 ? amountRefundedMinor / 100 : Number(order.total || 0);
+  const now = new Date().toISOString();
+
+  if (isFullRefund) {
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "refunded",
+        payment_status: "refunded",
+        status: "refunded",
+        refund_status: "refunded",
+        refunded_amount: refundedMajor,
+        refunded_at: now,
+        updated_at: now,
+      })
+      .eq("id", order.id);
+  } else if (amountRefundedMinor > 0) {
+    // Tidy (c): Only freeze 'held' payouts; for 'released'/'releasing' (or other non-held states),
+    // preserve payout_status and flag for admin review.
+    const formattedAmount = (amountRefundedMinor / 100).toFixed(2);
+    const shouldFreeze = order.payout_status === "held";
+    const shouldFlag = order.payout_status !== "refunded";
+    await supabase
+      .from("orders")
+      .update({
+        refund_status: "partial",
+        refunded_amount: refundedMajor,
+        refunded_at: now,
+        ...(shouldFreeze ? { payout_status: "frozen" } : {}),
+        ...(shouldFlag
+          ? {
+              problem_reported_at: now,
+              problem_reason: shouldFreeze
+                ? `Partial refund issued (${formattedAmount}) — payout frozen for admin review`
+                : `Partial refund issued (${formattedAmount}) while payout '${order.payout_status}' — admin review required`,
+            }
+          : {}),
+        updated_at: now,
+      })
+      .eq("id", order.id);
+  }
+
+  return true;
+}
+
+/**
+ * Should-Fix (a): Sync Connect Express account flags from account.updated webhook.
+ */
+export async function handleStallConnectAccountUpdated(
+  supabase: SupabaseClient,
+  account: Stripe.Account
+): Promise<boolean> {
+  if (!account.id) return false;
+
+  const { data: store } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("stripe_account_id", account.id)
+    .maybeSingle();
+
+  if (!store) return false;
+
+  await supabase
+    .from("stores")
+    .update({
+      stripe_charges_enabled: Boolean(account.charges_enabled),
+      stripe_payouts_enabled: Boolean(account.payouts_enabled),
+      stripe_details_submitted: Boolean(account.details_submitted),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", store.id);
+
+  return true;
+}
+
+export async function handleStallChargeDispute(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  const paymentIntentId =
+    typeof dispute.payment_intent === "string"
+      ? dispute.payment_intent
+      : dispute.payment_intent?.id ?? null;
+  if (!paymentIntentId) return false;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order) return false;
+  // Should-Fix (a): Never overwrite 'refunded'.
+  if (order.payout_status === "refunded") return true;
+
+  let reversalId = order.stripe_transfer_reversal_id ?? null;
+  if (order.stripe_transfer_id && !reversalId) {
+    try {
+      const reversal = await stripe.transfers.createReversal(
+        order.stripe_transfer_id,
+        { metadata: { order_id: order.id, dispute_id: dispute.id } },
+        { idempotencyKey: `stall_dispute_rev_${dispute.id}` }
+      );
+      reversalId = reversal.id;
+    } catch (err) {
+      console.error("[stall-dispute] Transfer reversal failed (recover from future payouts):", err);
+    }
+  }
+
+  await supabase
+    .from("orders")
+    .update({
+      payout_status: "disputed",
+      problem_reported_at: new Date().toISOString(),
+      problem_reason: `Stripe dispute: ${dispute.reason || "chargeback"}`,
+      stripe_transfer_reversal_id: reversalId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id)
+    .neq("payout_status", "refunded");
+
+  return true;
+}
+
+/**
+ * Should-Fix (a) & (d): charge.dispute.closed — won -> back to 'held' ONLY when no prior transfer or
+ * reversal exists (otherwise freeze for admin review so releaseStallOrderPayout doesn't match the old
+ * reversed transfer via transfers.list); lost -> stays 'disputed'. Never overwrites 'refunded'.
+ */
+export async function handleStallChargeDisputeClosed(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  const paymentIntentId =
+    typeof dispute.payment_intent === "string"
+      ? dispute.payment_intent
+      : dispute.payment_intent?.id ?? null;
+  if (!paymentIntentId) return false;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order || order.payout_status === "refunded") return Boolean(order);
+
+  const now = new Date().toISOString();
+  if (dispute.status === "won") {
+    const hasPriorTransferOrReversal = Boolean(
+      order.stripe_transfer_id || order.stripe_transfer_reversal_id
+    );
+    if (!hasPriorTransferOrReversal) {
+      await supabase
+        .from("orders")
+        .update({
+          payout_status: "held",
+          problem_reported_at: null,
+          problem_reason: null,
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .neq("payout_status", "refunded");
+    } else {
+      await supabase
+        .from("orders")
+        .update({
+          payout_status: "frozen",
+          problem_reported_at: now,
+          problem_reason: "needs-admin: dispute won after prior transfer/reversal",
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .neq("payout_status", "refunded");
+    }
+  } else {
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "disputed",
+        updated_at: now,
+      })
+      .eq("id", order.id)
+      .neq("payout_status", "refunded");
+  }
+
+  return true;
+}
+
+/**
+ * Should-Fix (a): charge.dispute.funds_withdrawn — keeps order disputed without overwriting 'refunded'.
+ */
+export async function handleStallChargeDisputeFundsWithdrawn(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  return handleStallChargeDispute(supabase, dispute);
+}

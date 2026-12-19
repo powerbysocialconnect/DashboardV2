@@ -12,6 +12,18 @@ const nextConfig = {
   async redirects() {
     return [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }];
   },
+  async headers() {
+    return [
+      {
+        source: "/stall-order/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

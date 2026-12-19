@@ -1,21 +1,34 @@
 /**
- * PixeoCommerce Stalls — Buyer Protection & Order Price Maths
+ * PixeoCommerce Stalls — Buyer Protection & Multi-Currency Order Price Maths
  *
  * Founder rules (19 Dec 2026):
  * - Seller fee: 0% on every plan. Seller receives 100% of item price + postage.
- * - Buyer Protection fee: 5% of item subtotal (postage excluded) + 50p per order
- *   (per checkout from one stall, never per item).
+ * - Buyer Protection fee: 5% of item subtotal (postage excluded) + 0.50 in the stall currency
+ *   (50p GBP / $0.50 USD / €0.50 EUR) per order (per checkout from one stall, never per item).
  * - Total = item subtotal + postage + Buyer Protection.
  * - Wording: "Held-payment and dispute service. Not insurance."
  */
 
+import {
+  type StallCurrency,
+  buyerProtectionFormulaLabel,
+  formatCompactStallMoney,
+  formatStallMoney,
+  normalizeStallCurrency,
+} from "./currencies";
+
+export type { StallCurrency };
+export { buyerProtectionFormulaLabel, formatCompactStallMoney, formatStallMoney };
+
 export const BUYER_PROTECTION_RATE = 0.05;
 export const BUYER_PROTECTION_FIXED_PENCE = 50;
+export const BUYER_PROTECTION_FIXED_MINOR = 50;
 export const BUYER_PROTECTION_FORMULA_LABEL = "5% + 50p per order";
 export const BUYER_PROTECTION_LEGAL_NOTE =
   "Held-payment and dispute service. Not insurance.";
 
 export interface StallOrderTotals {
+  currency: StallCurrency;
   itemSubtotalPence: number;
   postagePence: number;
   buyerProtectionPence: number;
@@ -34,19 +47,17 @@ export function penceToPounds(pence: number): number {
 }
 
 export function formatGBP(pence: number): string {
-  const safe = Number.isFinite(pence) ? Math.max(0, Math.round(pence)) : 0;
-  return `£${(safe / 100).toFixed(2)}`;
+  return formatStallMoney(pence, "GBP");
 }
 
 /** Compact price for cards (e.g. £48 for whole pounds, £48.50 otherwise). */
 export function formatCompactGBP(pence: number): string {
-  const safe = Number.isFinite(pence) ? Math.max(0, Math.round(pence)) : 0;
-  if (safe % 100 === 0) return `£${safe / 100}`;
-  return `£${(safe / 100).toFixed(2)}`;
+  return formatCompactStallMoney(pence, "GBP");
 }
 
 /**
- * Compute Buyer Protection fee in pence for an order subtotal (postage excluded).
+ * Compute Buyer Protection fee in minor units (pence/cents) for an order subtotal (postage excluded).
+ * Same formula in GBP, USD, and EUR: 5% + 50 minor units per order.
  * Returns 0 when subtotal is 0 or negative.
  */
 export function calculateBuyerProtectionPence(itemSubtotalPence: number): number {
@@ -54,7 +65,7 @@ export function calculateBuyerProtectionPence(itemSubtotalPence: number): number
     ? Math.max(0, Math.round(itemSubtotalPence))
     : 0;
   if (safeSubtotal <= 0) return 0;
-  return Math.round(safeSubtotal * BUYER_PROTECTION_RATE) + BUYER_PROTECTION_FIXED_PENCE;
+  return Math.round(safeSubtotal * BUYER_PROTECTION_RATE) + BUYER_PROTECTION_FIXED_MINOR;
 }
 
 /**
@@ -63,8 +74,10 @@ export function calculateBuyerProtectionPence(itemSubtotalPence: number): number
  */
 export function calculateStallOrderTotals(
   items: Array<{ pricePence: number; quantity: number; postagePence?: number }>,
-  overridePostagePence?: number
+  overridePostagePence?: number,
+  currency: StallCurrency = "GBP"
 ): StallOrderTotals {
+  const resolvedCurrency = normalizeStallCurrency(currency);
   let itemSubtotalPence = 0;
   let maxItemPostage = 0;
 
@@ -87,6 +100,7 @@ export function calculateStallOrderTotals(
   const sellerReceivesPence = itemSubtotalPence + postagePence;
 
   return {
+    currency: resolvedCurrency,
     itemSubtotalPence,
     postagePence,
     buyerProtectionPence,
@@ -96,26 +110,46 @@ export function calculateStallOrderTotals(
 }
 
 export interface StallHeadlinePrice {
+  currency: StallCurrency;
   /** Item price plus its Buyer Protection: the price a buyer must always see first. */
   allInPence: number;
   itemPence: number;
   buyerProtectionPence: number;
+  formattedAllIn: string;
+  formattedItem: string;
 }
 
 /**
- * The headline price of one item (DMCC Act 2024: a mandatory fee belongs in the price).
- * Cards, pinned items and item pages all use this. Postage is shown next to it, never hidden.
+ * The headline price of one item (DMCC Act 2024 & CA SB 478: mandatory fee belongs in the price).
+ * Cards, pinned items, sale was-prices and item pages all use this. Postage is shown next to it.
  */
-export function stallHeadlinePrice(itemPricePounds: number): StallHeadlinePrice {
-  const itemPence = poundsToPence(itemPricePounds);
+export function stallHeadlinePrice(
+  itemPriceMajor: number,
+  currency: StallCurrency = "GBP"
+): StallHeadlinePrice {
+  const resolved = normalizeStallCurrency(currency);
+  const itemPence = poundsToPence(itemPriceMajor);
   const buyerProtectionPence = calculateBuyerProtectionPence(itemPence);
-  return { allInPence: itemPence + buyerProtectionPence, itemPence, buyerProtectionPence };
+  const allInPence = itemPence + buyerProtectionPence;
+  return {
+    currency: resolved,
+    allInPence,
+    itemPence,
+    buyerProtectionPence,
+    formattedAllIn: formatStallMoney(allInPence, resolved),
+    formattedItem: formatStallMoney(itemPence, resolved),
+  };
 }
 
-/** "£3.99 postage", "Free postage" or "Digital download" with no postage. */
-export function stallPostageLabel(postagePounds: number, digital = false): string {
-  const pence = poundsToPence(postagePounds);
-  if (pence > 0) return `${formatCompactGBP(pence)} postage`;
+/** "£3.99 postage", "$5.50 postage", "Free postage" or "No postage, digital download". */
+export function stallPostageLabel(
+  postageMajor: number,
+  digital = false,
+  currency: StallCurrency = "GBP"
+): string {
+  const resolved = normalizeStallCurrency(currency);
+  const pence = poundsToPence(postageMajor);
+  if (pence > 0) return `${formatCompactStallMoney(pence, resolved)} postage`;
   return digital ? "No postage, digital download" : "Free postage";
 }
 
@@ -123,14 +157,19 @@ export function stallPostageLabel(postagePounds: number, digital = false): strin
  * Single-item totals for item pages and the seller "Add item" live preview.
  */
 export function calculateSingleItemTotals(
-  itemPricePounds: number,
-  postagePricePounds: number
+  itemPriceMajor: number,
+  postagePriceMajor: number,
+  currency: StallCurrency = "GBP"
 ): StallOrderTotals {
-  return calculateStallOrderTotals([
-    {
-      pricePence: poundsToPence(itemPricePounds),
-      quantity: 1,
-      postagePence: poundsToPence(postagePricePounds),
-    },
-  ]);
+  return calculateStallOrderTotals(
+    [
+      {
+        pricePence: poundsToPence(itemPriceMajor),
+        quantity: 1,
+        postagePence: poundsToPence(postagePriceMajor),
+      },
+    ],
+    undefined,
+    currency
+  );
 }

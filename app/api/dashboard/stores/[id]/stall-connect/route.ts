@@ -1,0 +1,225 @@
+import { NextRequest, NextResponse } from "next/server";
+import { stripe } from "@/lib/stripe";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
+import { isStallStore } from "@/lib/stalls/plans";
+
+async function verifyOwnerOrAdmin(storeId: string) {
+  const userClient = await createServerSupabaseClient();
+  const {
+    data: { user },
+    error,
+  } = await userClient.auth.getUser();
+  if (error || !user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+
+  const admin = createAdminClient();
+  const { data: store } = await admin
+    .from("stores")
+    .select(
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
+    )
+    .eq("id", storeId)
+    .maybeSingle();
+
+  if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
+  if (!isStallStore(store)) {
+    return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
+  }
+  if (store.owner_id !== user.id) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!profile?.is_admin) {
+      return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+  }
+  return { admin, store, user };
+}
+
+/**
+ * GET /api/dashboard/stores/[id]/stall-connect
+ * Syncs Stripe Connect Express status and returns held/released/frozen payout totals.
+ */
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params;
+  const auth = await verifyOwnerOrAdmin(id);
+  if ("error" in auth) return auth.error;
+  const { admin, store } = auth;
+
+  let chargesEnabled = Boolean(store.stripe_charges_enabled);
+  let payoutsEnabled = Boolean(store.stripe_payouts_enabled);
+  let detailsSubmitted = Boolean(store.stripe_details_submitted);
+
+  if (store.stripe_account_id) {
+    try {
+      const acct = await stripe.accounts.retrieve(store.stripe_account_id);
+      chargesEnabled = Boolean(acct.charges_enabled);
+      payoutsEnabled = Boolean(acct.payouts_enabled);
+      detailsSubmitted = Boolean(acct.details_submitted);
+      await admin
+        .from("stores")
+        .update({
+          stripe_charges_enabled: chargesEnabled,
+          stripe_payouts_enabled: payoutsEnabled,
+          stripe_details_submitted: detailsSubmitted,
+          stripe_connected: chargesEnabled && payoutsEnabled,
+        })
+        .eq("id", store.id);
+    } catch (err) {
+      console.warn("[stall-connect] Unable to refresh Stripe account:", err);
+    }
+  }
+
+  const { data: orders } = await admin
+    .from("orders")
+    .select(
+      "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
+    )
+    .eq("store_id", store.id)
+    .eq("is_stall_order", true)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  let heldMinor = 0;
+  let releasedMinor = 0;
+  let frozenMinor = 0;
+  let refundedMinor = 0;
+
+  for (const o of orders ?? []) {
+    const amt = Math.max(0, Number(o.seller_payout_minor || 0));
+    if (o.payout_status === "held") heldMinor += amt;
+    else if (o.payout_status === "released") releasedMinor += amt;
+    else if (o.payout_status === "frozen" || o.payout_status === "disputed") frozenMinor += amt;
+    else if (o.payout_status === "refunded") refundedMinor += amt;
+  }
+
+  const countryCode = (store.country || "GB").toUpperCase();
+  return NextResponse.json({
+    accountId: store.stripe_account_id,
+    connectType: store.stripe_connect_type || "express",
+    chargesEnabled,
+    payoutsEnabled,
+    detailsSubmitted,
+    countryCode,
+    currency: currencyForCountry(countryCode),
+    sellerType: store.seller_type || "private",
+    trader: {
+      businessName: store.trader_business_name || "",
+      businessAddress: store.trader_business_address || "",
+      registrationNumber: store.trader_registration_number || "",
+      verifiedAt: store.trader_verified_at || null,
+    },
+    balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
+    payouts: orders ?? [],
+  });
+}
+
+/**
+ * POST /api/dashboard/stores/[id]/stall-connect
+ * Starts Stripe Connect Express onboarding (separate charges & transfers) or opens Express dashboard.
+ */
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params;
+  const auth = await verifyOwnerOrAdmin(id);
+  if ("error" in auth) return auth.error;
+  const { admin, store } = auth;
+
+  const body = (await req.json().catch(() => ({}))) as { action?: "onboard" | "dashboard" };
+  const countryCode = (store.country || "GB").toUpperCase();
+  if (!isLaunchCountryEnabled(countryCode)) {
+    return NextResponse.json(
+      { error: "Stalls payouts are currently available in the UK, the US, and EU countries." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    let accountId = store.stripe_account_id as string | null;
+
+    if (body.action === "dashboard" && accountId) {
+      const login = await stripe.accounts.createLoginLink(accountId);
+      return NextResponse.json({ url: login.url });
+    }
+
+    if (!accountId) {
+      const account = await stripe.accounts.create({
+        type: "express",
+        country: countryCode,
+        business_type: store.seller_type === "trader" ? "company" : "individual",
+        capabilities: {
+          transfers: { requested: true },
+          card_payments: { requested: true },
+        },
+        metadata: {
+          store_id: store.id,
+          lane: "stall",
+          platform: "PixeoCommerce",
+        },
+      });
+      accountId = account.id;
+      await admin
+        .from("stores")
+        .update({
+          stripe_account_id: accountId,
+          stripe_connect_type: "express",
+          currency: currencyForCountry(countryCode),
+        })
+        .eq("id", store.id);
+    }
+
+    const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
+    const link = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: `${origin}/dashboard/stall/payouts?connect=refresh`,
+      return_url: `${origin}/dashboard/stall/payouts?connect=return`,
+      type: "account_onboarding",
+    });
+
+    return NextResponse.json({ url: link.url, accountId });
+  } catch (err) {
+    console.error("[stall-connect] Stripe Express error:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Could not start Stripe Connect Express setup." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * PATCH /api/dashboard/stores/[id]/stall-connect
+ * Saves Trader business details for verification before selling.
+ */
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params;
+  const auth = await verifyOwnerOrAdmin(id);
+  if ("error" in auth) return auth.error;
+  const { admin, store } = auth;
+
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 140) : "";
+  const businessAddress =
+    typeof body.businessAddress === "string" ? body.businessAddress.trim().slice(0, 300) : "";
+  const registrationNumber =
+    typeof body.registrationNumber === "string" ? body.registrationNumber.trim().slice(0, 80) : "";
+
+  if (!businessName || !businessAddress || !registrationNumber) {
+    return NextResponse.json(
+      { error: "Enter your business name, registered address, and registration number." },
+      { status: 400 }
+    );
+  }
+
+  const { error } = await admin
+    .from("stores")
+    .update({
+      trader_business_name: businessName,
+      trader_business_address: businessAddress,
+      trader_registration_number: registrationNumber,
+    })
+    .eq("id", store.id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, pendingVerification: !store.trader_verified_at });
+}

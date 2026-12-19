@@ -1,0 +1,548 @@
+import { NextRequest, NextResponse } from "next/server";
+import type Stripe from "stripe";
+import { stripe } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/server";
+import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
+import {
+  aggregateCheckoutQuantities,
+  generateBuyerAccessToken,
+  isStallBlocked,
+  storeOrderBuyerToken,
+} from "@/lib/stalls/money";
+import {
+  getAcceptedOfferByToken,
+  releaseReservedOffer,
+  reserveAcceptedOffer,
+  resolveOfferLinePricing,
+} from "@/lib/stalls/offers";
+import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
+import {
+  BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionFormulaLabel,
+  calculateStallOrderTotals,
+  poundsToPence,
+} from "@/lib/stalls/pricing";
+import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
+import {
+  computeCartPostageMinor,
+  isDomesticShippingAllowed,
+  readStallShippingConfig,
+  resolveShippingCaps,
+  type ShippingCapOverride,
+} from "@/lib/stalls/shipping";
+
+interface CheckoutItemInput {
+  productId: string;
+  quantity: number;
+  size?: string;
+  colour?: string;
+  offerToken?: string;
+}
+
+/**
+ * POST /api/stalls/[subdomain]/checkout
+ * Separate charges & transfers: buyer pays into PixeoCommerce's platform balance.
+ * Payout is held until "All good", expected delivery + 2 days (tracked), or 7 days after dispatch (untracked).
+ */
+export async function POST(req: NextRequest, props: { params: Promise<{ subdomain: string }> }) {
+  const { subdomain } = await props.params;
+  const admin = createAdminClient();
+
+  // Should-Fix (g) & (b): DB-backed rate limit on checkout (fails closed in production)
+  const allowed = await checkStallRateLimit(
+    admin,
+    `checkout:${extractClientIp(req)}:${subdomain.toLowerCase()}`,
+    20,
+    300,
+    { failClosedInProd: true }
+  );
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Please wait a moment and try again." },
+      { status: 429 }
+    );
+  }
+
+  const { data: store } = await admin
+    .from("stores")
+    .select("*")
+    .eq("subdomain", subdomain)
+    .maybeSingle();
+
+  if (!store || !isStallStore(store)) {
+    return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+  }
+  if (isStallBlocked(store as { stall_closed_at?: string | null; stall_paused?: boolean | null })) {
+    return NextResponse.json(
+      { error: "This stall isn't taking orders right now" },
+      { status: 403 }
+    );
+  }
+  if (store.stall_open === false) {
+    return NextResponse.json({ error: "This stall is currently closed." }, { status: 400 });
+  }
+  if (!store.stripe_account_id || !store.stripe_payouts_enabled || !store.stripe_charges_enabled) {
+    return NextResponse.json(
+      { error: "This seller has not finished setting up payouts yet." },
+      { status: 400 }
+    );
+  }
+  if (store.seller_type === "trader" && !store.trader_verified_at) {
+    return NextResponse.json(
+      { error: "This business seller is still completing verification before checkout opens." },
+      { status: 400 }
+    );
+  }
+
+  const body = (await req.json().catch(() => ({}))) as {
+    items?: CheckoutItemInput[];
+    shippingServiceId?: string;
+    buyerCountry?: string;
+    buyerState?: string;
+    buyerEmail?: string;
+    digitalWaiverAccepted?: boolean;
+  };
+
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  if (rawItems.length === 0 || rawItems.length > 30) {
+    return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
+  }
+
+  const shippingConfig = readStallShippingConfig(store.stall_shipping_config, store.country || "GB");
+  const sellerCountry = shippingConfig.countryCode;
+  if (!isLaunchCountryEnabled(sellerCountry)) {
+    return NextResponse.json({ error: "Checkout is not available in this country yet." }, { status: 400 });
+  }
+  const currency = currencyForCountry(sellerCountry);
+  const buyerCountry = (body.buyerCountry || sellerCountry).trim().toUpperCase();
+  const buyerState =
+    buyerCountry === "US" && typeof body.buyerState === "string"
+      ? body.buyerState.trim().toUpperCase().slice(0, 2)
+      : null;
+
+  const productIds = [...new Set(rawItems.map((i) => i.productId).filter(Boolean))];
+  const { data: products } = await admin
+    .from("products")
+    .select(
+      "id, name, price, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path"
+    )
+    .eq("store_id", store.id)
+    .in("id", productIds);
+
+  interface CheckoutProductRow {
+    id: string;
+    name: string;
+    price: number;
+    stock: number | null;
+    status: string | null;
+    item_type: string | null;
+    one_of_one: boolean | null;
+    postage_price: number | null;
+    postage_service: string | null;
+    image_url: string | null;
+    digital_file_path: string | null;
+  }
+  const byId = new Map<string, CheckoutProductRow>(
+    ((products ?? []) as CheckoutProductRow[]).map((p) => [p.id, p])
+  );
+  const limits = getStallPlanLimits(store.current_plan_name);
+
+  // Must-Fix 6: Aggregate duplicate productId lines before stock validation.
+  const aggregatedQty = aggregateCheckoutQuantities(
+    rawItems.map((i) => ({
+      productId: i.productId,
+      quantity: i.offerToken ? 1 : Math.max(1, Math.floor(Number(i.quantity || 1))),
+    }))
+  );
+  for (const [pid, totalQty] of aggregatedQty.entries()) {
+    const product = byId.get(pid);
+    if (!product || product.status !== "active") {
+      return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
+    }
+    const maxStock = product.one_of_one ? Math.min(1, Number(product.stock ?? 0)) : Number(product.stock ?? 0);
+    if (totalQty > maxStock) {
+      return NextResponse.json({ error: `Only ${maxStock} left of "${product.name}".` }, { status: 400 });
+    }
+  }
+
+  let hasDigital = false;
+  let hasPhysical = false;
+  let acceptedOffer: { offerId: string; itemId: string } | null = null;
+  const offerWarnings: string[] = [];
+  const resolvedLines: Array<{
+    productId: string;
+    name: string;
+    quantity: number;
+    unitMinor: number;
+    postageMinor: number;
+    digital: boolean;
+    imageUrl: string | null;
+    meta: string;
+  }> = [];
+
+  for (const item of rawItems) {
+    const product = byId.get(item.productId)!;
+    let qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    const isDigital = product.item_type === "digital";
+    if (isDigital) {
+      if (!limits.allowDigitalDownloads) {
+        return NextResponse.json({ error: "Digital downloads require Stall Pro." }, { status: 400 });
+      }
+      hasDigital = true;
+    } else {
+      hasPhysical = true;
+    }
+
+    let unitMinor = poundsToPence(Number(product.price));
+    if (typeof item.offerToken === "string" && item.offerToken.trim()) {
+      const offer = await getAcceptedOfferByToken(admin, {
+        storeId: store.id,
+        itemId: product.id,
+        token: item.offerToken.trim(),
+      });
+      const matchesScope =
+        offer !== null && offer.storeId === store.id && offer.itemId === product.id;
+      const notExpired = offer !== null && new Date(offer.expiresAt).getTime() > Date.now();
+      if (offer && matchesScope && notExpired && offer.pricePence > 0) {
+        const applied = resolveOfferLinePricing(unitMinor, offer.pricePence);
+        unitMinor = applied.unitMinor;
+        qty = applied.quantity; // Accepted offer price applies to quantity 1 at min(offer, current item price).
+        acceptedOffer = { offerId: offer.offerId, itemId: product.id };
+      } else {
+        offerWarnings.push(
+          `Your accepted offer for "${product.name}" has expired or is no longer valid — normal item price applied.`
+        );
+      }
+    }
+
+    resolvedLines.push({
+      productId: product.id,
+      name: product.name,
+      quantity: qty,
+      unitMinor,
+      postageMinor: isDigital ? 0 : poundsToPence(Number(product.postage_price ?? 0)),
+      digital: isDigital,
+      imageUrl: product.image_url ?? null,
+      meta: [item.size ? `Size ${item.size}` : "", item.colour || ""].filter(Boolean).join(" · "),
+    });
+  }
+
+  // Digital downloads: UK buyers only at launch + required 14-day cancellation waiver.
+  if (hasDigital) {
+    if (buyerCountry !== "GB") {
+      return NextResponse.json(
+        { error: "Digital downloads on Stalls are available to UK buyers only at launch." },
+        { status: 400 }
+      );
+    }
+    if (body.digitalWaiverAccepted !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Please confirm that you waive your 14-day cancellation right once the digital download begins.",
+        },
+        { status: 400 }
+      );
+    }
+  }
+
+  // Physical items: domestic shipping only at launch.
+  if (hasPhysical && !isDomesticShippingAllowed(sellerCountry, buyerCountry)) {
+    return NextResponse.json(
+      { error: `This stall currently ships within ${sellerCountry} only.` },
+      { status: 400 }
+    );
+  }
+
+  const itemSubtotalMinor = resolvedLines.reduce((sum, l) => sum + l.unitMinor * l.quantity, 0);
+
+  // Should-Fix (d): Load admin cap overrides and re-clamp postage (both service & fallback) to hard cap.
+  const { data: capRows } = await admin
+    .from("stall_shipping_cap_overrides")
+    .select("country_code, carrier_name, service_name, soft_cap_minor, hard_cap_minor")
+    .eq("country_code", sellerCountry);
+  const capOverrides: ShippingCapOverride[] = (
+    (capRows ?? []) as Array<{
+      country_code: string;
+      carrier_name: string;
+      service_name: string;
+      soft_cap_minor: number;
+      hard_cap_minor: number;
+    }>
+  ).map((r) => ({
+    countryCode: r.country_code,
+    carrierName: r.carrier_name,
+    serviceName: r.service_name,
+    softCapMinor: r.soft_cap_minor,
+    hardCapMinor: r.hard_cap_minor,
+  }));
+
+  const selectedService = hasPhysical
+    ? shippingConfig.services.find((s) => s.id === body.shippingServiceId) ?? shippingConfig.services[0] ?? null
+    : null;
+
+  let postageMinor = 0;
+  let shippingServiceName: string | null = null;
+  let shippingSpeed: "Standard" | "Express" | null = null;
+  let shippingTracked = true;
+
+  if (hasPhysical) {
+    if (selectedService) {
+      const rawPostage = computeCartPostageMinor(
+        selectedService,
+        itemSubtotalMinor,
+        shippingConfig.freeOverMinor
+      );
+      const caps = resolveShippingCaps(
+        sellerCountry,
+        selectedService.carrierName,
+        selectedService.serviceName,
+        selectedService.speed,
+        capOverrides
+      );
+      postageMinor = Math.min(rawPostage, caps.hardCapMinor);
+      shippingServiceName = `${selectedService.carrierName} — ${selectedService.serviceName}`;
+      shippingSpeed = selectedService.speed;
+      shippingTracked = selectedService.tracked;
+    } else {
+      // Fallback to highest item-level postage when seller has not saved carrier list yet, clamped to Standard hard cap.
+      const rawFallback = resolvedLines.reduce((m, l) => Math.max(m, l.postageMinor), 0);
+      const fallbackCaps = resolveShippingCaps(
+        sellerCountry,
+        "Other",
+        "Standard domestic postage",
+        "Standard",
+        capOverrides
+      );
+      postageMinor = Math.min(rawFallback, fallbackCaps.hardCapMinor);
+      shippingServiceName = "Standard domestic postage";
+      shippingSpeed = "Standard";
+      shippingTracked = true;
+    }
+  }
+
+  const totals = calculateStallOrderTotals(
+    resolvedLines.map((l) => ({ pricePence: l.unitMinor, quantity: l.quantity })),
+    postageMinor,
+    currency
+  );
+
+  const buyerAccessToken = generateBuyerAccessToken();
+  const now = new Date().toISOString();
+
+  const { data: order, error: orderError } = await admin
+    .from("orders")
+    .insert({
+      store_id: store.id,
+      status: "pending",
+      payment_status: "pending",
+      total: totals.totalPence / 100,
+      subtotal: totals.itemSubtotalPence / 100,
+      shipping_cost: totals.postagePence / 100,
+      currency,
+      products: resolvedLines.map((l) => ({
+        product_id: l.productId,
+        name: l.name,
+        quantity: l.quantity,
+        price: l.unitMinor / 100,
+        digital: l.digital,
+        meta: l.meta,
+        image_url: l.imageUrl,
+      })),
+      is_stall_order: true,
+      buyer_protection_fee_minor: totals.buyerProtectionPence,
+      seller_payout_minor: totals.sellerReceivesPence,
+      buyer_country: buyerCountry,
+      buyer_state: buyerState,
+      shipping_service_name: shippingServiceName,
+      shipping_speed: shippingSpeed,
+      shipping_tracked: shippingTracked,
+      payout_status: "pending",
+      digital_waiver_accepted_at: hasDigital ? now : null,
+      offer_id: acceptedOffer?.offerId ?? null,
+    })
+    .select("id")
+    .single();
+
+  if (orderError || !order) {
+    console.error("[stall-checkout] Failed to create pending order:", orderError);
+    return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
+  }
+
+  // Must-Fix 1: Store sha256 hash of buyer token in service-role-only stall_order_tokens.
+  const tokenStored = await storeOrderBuyerToken(admin, order.id, buyerAccessToken);
+  if (!tokenStored) {
+    await admin.from("orders").delete().eq("id", order.id);
+    return NextResponse.json({ error: "Could not initialize secure order link." }, { status: 500 });
+  }
+
+  // Must-Fix 7: Atomically reserve the accepted offer (accepted AND expires_at > now -> reserved) before Stripe Checkout.
+  if (acceptedOffer) {
+    const reserved = await reserveAcceptedOffer(admin, {
+      offerId: acceptedOffer.offerId,
+      storeId: store.id,
+      itemId: acceptedOffer.itemId,
+      orderId: order.id,
+    });
+    if (!reserved) {
+      await admin
+        .from("orders")
+        .update({ status: "cancelled", payment_status: "failed", payout_status: "cancelled" })
+        .eq("id", order.id);
+      return NextResponse.json(
+        {
+          error:
+            "This accepted offer is already in use or has expired. Refresh your cart to check out at the normal price.",
+        },
+        { status: 409 }
+      );
+    }
+  }
+
+  const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    ...resolvedLines.map((l) => ({
+      quantity: l.quantity,
+      price_data: {
+        currency: currency.toLowerCase(),
+        unit_amount: l.unitMinor,
+        tax_behavior: "inclusive" as const,
+        product_data: {
+          name: l.name,
+          ...(l.meta ? { description: l.meta } : {}),
+          ...(l.digital ? { tax_code: "txcd_10501000" } : {}),
+        },
+      },
+    })),
+    ...(totals.postagePence > 0
+      ? [
+          {
+            quantity: 1,
+            price_data: {
+              currency: currency.toLowerCase(),
+              unit_amount: totals.postagePence,
+              tax_behavior: "inclusive" as const,
+              product_data: {
+                name: shippingServiceName || "Postage",
+                description: shippingTracked ? "Tracked domestic delivery" : "Untracked domestic delivery",
+              },
+            },
+          },
+        ]
+      : []),
+    {
+      quantity: 1,
+      price_data: {
+        currency: currency.toLowerCase(),
+        unit_amount: totals.buyerProtectionPence,
+        // Should-Fix (h): EU VAT on Buyer Protection is INCLUDED in the headline fee; buyer never pays above headline total.
+        tax_behavior: "inclusive" as const,
+        product_data: {
+          name: "Buyer Protection",
+          description: `${buyerProtectionFormulaLabel(currency)}. ${BUYER_PROTECTION_LEGAL_NOTE}`,
+          tax_code: "txcd_10000000",
+        },
+      },
+    },
+  ];
+
+  // Stripe Tax for EU VAT (inclusive on Buyer Protection) and Pro digital downloads.
+  const enableStripeTax = isEuCountry(buyerCountry) || hasDigital;
+  const isDigitalOnly = hasDigital && !hasPhysical;
+  // Should-Fix (h): Expire Checkout session after 45 minutes (within 30-60 min) so late payments can't land on expired orders.
+  const checkoutExpiresAt = Math.floor(Date.now() / 1000) + 45 * 60;
+
+  const baseParams: Stripe.Checkout.SessionCreateParams = {
+    mode: "payment",
+    expires_at: checkoutExpiresAt,
+    line_items: lineItems,
+    ...(body.buyerEmail ? { customer_email: body.buyerEmail.trim() } : {}),
+    // Should-Fix (e): Require billing address on digital orders so webhook can verify billing country.
+    ...(hasDigital ? { billing_address_collection: "required" as const } : {}),
+    ...(hasPhysical
+      ? {
+          shipping_address_collection: {
+            allowed_countries: [
+              sellerCountry as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry,
+            ],
+          },
+        }
+      : {}),
+    payment_intent_data: {
+      // Must-Fix 4: transfer_group = exact order.id
+      transfer_group: order.id,
+      metadata: {
+        is_stall_order: "true",
+        order_id: order.id,
+        store_id: store.id,
+      },
+    },
+    metadata: {
+      is_stall_order: "true",
+      order_id: order.id,
+      store_id: store.id,
+      currency,
+      buyer_protection_fee_minor: String(totals.buyerProtectionPence),
+      seller_payout_minor: String(totals.sellerReceivesPence),
+      buyer_country: buyerCountry,
+      buyer_state: buyerState || "",
+      is_digital_only: String(isDigitalOnly),
+      ...(acceptedOffer ? { offer_id: acceptedOffer.offerId, offer_item_id: acceptedOffer.itemId } : {}),
+    },
+    success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
+    cancel_url: `${origin}/store/${store.subdomain}?checkout=cancelled`,
+  };
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      ...baseParams,
+      ...(enableStripeTax ? { automatic_tax: { enabled: true } } : {}),
+    });
+  } catch (err) {
+    // Should-Fix (c): Never silently fall back without Stripe Tax in production.
+    if (enableStripeTax && process.env.NODE_ENV !== "production") {
+      console.warn("[stall-checkout] Stripe Tax unavailable in dev/test, retrying without automatic_tax:", err);
+      try {
+        session = await stripe.checkout.sessions.create(baseParams);
+      } catch (retryErr) {
+        if (acceptedOffer) {
+          await releaseReservedOffer(admin, {
+            offerId: acceptedOffer.offerId,
+            storeId: store.id,
+            orderId: order.id,
+          }).catch(() => {});
+        }
+        throw retryErr;
+      }
+    } else {
+      if (acceptedOffer) {
+        await releaseReservedOffer(admin, {
+          offerId: acceptedOffer.offerId,
+          storeId: store.id,
+          orderId: order.id,
+        }).catch(() => {});
+      }
+      if (enableStripeTax) {
+        return NextResponse.json(
+          { error: "Tax calculation is temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+      throw err;
+    }
+  }
+
+  await admin
+    .from("orders")
+    .update({ stripe_session_id: session.id })
+    .eq("id", order.id);
+
+  return NextResponse.json({
+    url: session.url,
+    sessionId: session.id,
+    orderId: order.id,
+    buyerAccessToken,
+    ...(offerWarnings.length > 0 ? { warnings: offerWarnings } : {}),
+  });
+}

@@ -2,11 +2,12 @@
 
 import React, { useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
-  BUYER_PROTECTION_FORMULA_LABEL,
   BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionFormulaLabel,
   calculateSingleItemTotals,
-  formatGBP,
+  formatStallMoney,
   poundsToPence,
   stallHeadlinePrice,
   stallPostageLabel,
@@ -45,7 +46,8 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
   const [colour, setColour] = useState("");
   const [notice, setNotice] = useState("");
 
-  const totals = calculateSingleItemTotals(item.pricePounds, item.postagePounds);
+  const currency = normalizeStallCurrency(stall?.currency);
+  const totals = calculateSingleItemTotals(item.pricePounds, item.postagePounds, currency);
   const photos = item.photos.length > 0 ? item.photos : [""];
   const facts = [
     ...item.facts,
@@ -70,6 +72,7 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
+      digital: item.digital,
     });
     cart.setOpen(true);
   }
@@ -133,19 +136,19 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
 
           <div className="pc-stall-price-box">
             <div className="pc-stall-total">
-              {formatGBP(totals.itemSubtotalPence + totals.buyerProtectionPence)}
+              {formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}
               {item.wasPounds && item.wasPounds > item.pricePounds ? (
                 <>
                   {" "}
                   <span className="pc-stall-was-price">
                     <span className="sr-only">Was </span>
-                    {formatGBP(stallHeadlinePrice(item.wasPounds).allInPence)}
+                    {formatStallMoney(stallHeadlinePrice(item.wasPounds, currency).allInPence, currency)}
                   </span>
                 </>
               ) : null}
             </div>
             <div className="pc-stall-total-label">
-              incl. Buyer Protection <b>+ {stallPostageLabel(item.postagePounds, item.digital)}</b>
+              incl. Buyer Protection <b>+ {stallPostageLabel(item.postagePounds, item.digital, currency)}</b>
             </div>
             <div className="pc-stall-price-line">
               <span>Item price</span>
@@ -153,27 +156,27 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
                 {item.wasPounds && item.wasPounds > item.pricePounds ? (
                   <span className="pc-stall-was-price">
                     <span className="sr-only">Item price was </span>
-                    {formatGBP(poundsToPence(item.wasPounds))}
+                    {formatStallMoney(poundsToPence(item.wasPounds), currency)}
                   </span>
                 ) : null}{" "}
-                {formatGBP(totals.itemSubtotalPence)}
+                {formatStallMoney(totals.itemSubtotalPence, currency)}
               </b>
             </div>
             <div className="pc-stall-price-line">
               <span>Buyer Protection</span>
-              <b>{formatGBP(totals.buyerProtectionPence)}</b>
+              <b>{formatStallMoney(totals.buyerProtectionPence, currency)}</b>
             </div>
-            <small>{BUYER_PROTECTION_FORMULA_LABEL}</small>
+            <small>{buyerProtectionFormulaLabel(currency)}</small>
             <div className="pc-stall-price-line">
               <span>
                 Postage
                 {item.postageService ? <small>{item.postageService}</small> : null}
               </span>
-              <b>{formatGBP(totals.postagePence)}</b>
+              <b>{formatStallMoney(totals.postagePence, currency)}</b>
             </div>
             <div className="pc-stall-price-line is-total">
               <span>Total with postage</span>
-              <b>{formatGBP(totals.totalPence)}</b>
+              <b>{formatStallMoney(totals.totalPence, currency)}</b>
             </div>
             <div className="pc-stall-price-tip">
               <StallIcon set={iconSet} name="info" />

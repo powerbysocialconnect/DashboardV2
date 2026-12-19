@@ -1,0 +1,270 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import {
+  isEuWithdrawalEligible,
+  releaseStallOrderPayout,
+  verifyOrderBuyerToken,
+} from "@/lib/stalls/money";
+import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
+
+async function lookupPublicStallForOrder(admin: ReturnType<typeof createAdminClient>, orderId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
+  const { data: orderRow } = await admin
+    .from("orders")
+    .select("store_id")
+    .eq("id", orderId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+  if (!orderRow?.store_id) return null;
+  const { data: store } = await admin
+    .from("stores")
+    .select("name, subdomain")
+    .eq("id", orderRow.store_id)
+    .maybeSingle();
+  return store ? { name: store.name, subdomain: store.subdomain } : null;
+}
+
+async function loadBuyerOrder(req: NextRequest, orderId: string, token: string | null) {
+  const admin = createAdminClient();
+  const allowed = await checkStallRateLimit(
+    admin,
+    `order-portal:${extractClientIp(req)}:${orderId}`,
+    30,
+    300
+  );
+  if (!allowed) {
+    return {
+      error: NextResponse.json(
+        { error: "Too many requests. Please wait a moment and try again." },
+        { status: 429 }
+      ),
+    };
+  }
+
+  const tokenOk = await verifyOrderBuyerToken(admin, orderId, token);
+  if (!tokenOk) {
+    const stall = await lookupPublicStallForOrder(admin, orderId);
+    return {
+      error: NextResponse.json(
+        {
+          error: `This order link has expired or isn't valid. Check your latest email from ${stall?.name || "the stall"}.`,
+          code: "invalid_token",
+          stall,
+        },
+        { status: token ? 404 : 403 }
+      ),
+    };
+  }
+
+  const { data: order } = await admin
+    .from("orders")
+    .select(
+      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
+    )
+    .eq("id", orderId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order) {
+    return {
+      error: NextResponse.json(
+        {
+          error: "This order link has expired or isn't valid. Check your latest email from the stall.",
+          code: "invalid_token",
+          stall: null,
+        },
+        { status: 404 }
+      ),
+    };
+  }
+
+  const { data: store } = await admin
+    .from("stores")
+    .select("id, name, subdomain, seller_type, business_contact")
+    .eq("id", order.store_id)
+    .maybeSingle();
+
+  return { admin, order, store };
+}
+
+/**
+ * GET /api/stalls/orders/[orderId]?token=...
+ * Buyer order status (no account required).
+ */
+export async function GET(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await props.params;
+  const token = req.nextUrl.searchParams.get("token");
+  const loaded = await loadBuyerOrder(req, orderId, token);
+  if ("error" in loaded) return loaded.error;
+  const { order, store } = loaded;
+
+  const items = Array.isArray(order.products)
+    ? (order.products as Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>)
+    : [];
+  const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
+  const canWithdrawEu = isEuWithdrawalEligible({
+    sellerType: store?.seller_type,
+    buyerCountry: order.buyer_country,
+    isDigitalOnly,
+    digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
+    deliveredAt: order.delivered_at,
+    status: order.status,
+    paymentStatus: order.payment_status,
+    withdrawalStatus: order.withdrawal_status,
+  });
+
+  return NextResponse.json(
+    {
+      order: {
+        id: order.id,
+        createdAt: order.created_at,
+        status: order.status,
+        paymentStatus: order.payment_status,
+        fulfillmentStatus: order.fulfillment_status,
+        currency: order.currency || "GBP",
+        total: order.total,
+        subtotal: order.subtotal,
+        shippingCost: order.shipping_cost,
+        taxMinor: order.tax_minor,
+        buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
+        items,
+        trackingNumber: order.tracking_number,
+        shippingCarrier: order.shipping_carrier,
+        shippingServiceName: order.shipping_service_name,
+        shippingSpeed: order.shipping_speed,
+        shippingTracked: order.shipping_tracked,
+        fulfilledAt: order.fulfilled_at,
+        deliveredAt: order.delivered_at,
+        payoutStatus: order.payout_status,
+        releaseAt: order.release_at,
+        buyerConfirmedAt: order.buyer_confirmed_at,
+        problemReportedAt: order.problem_reported_at,
+        problemReason: order.problem_reason,
+        digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
+        digitalDownloadCount: order.digital_download_count,
+        withdrawalRequestedAt: order.withdrawal_requested_at,
+        withdrawalReason: order.withdrawal_reason,
+        withdrawalStatus: order.withdrawal_status,
+        canWithdrawEu,
+        canConfirmAllGood:
+          order.payment_status === "paid" &&
+          order.payout_status === "held" &&
+          !order.problem_reported_at &&
+          !order.withdrawal_requested_at,
+        canReportProblem:
+          order.payment_status === "paid" &&
+          order.payout_status === "held" &&
+          !order.problem_reported_at,
+      },
+      stall: store
+        ? {
+            name: store.name,
+            subdomain: store.subdomain,
+            trader: store.seller_type === "trader",
+            contact: store.seller_type === "trader" ? store.business_contact : null,
+          }
+        : null,
+    },
+    { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } }
+  );
+}
+
+/**
+ * POST /api/stalls/orders/[orderId]
+ * Buyer actions: "confirm" (All good -> immediate payout release), "problem" (freezes payout),
+ * or "withdrawal" (EU 14-day return right for Trader stalls). All require payment_status = 'paid'.
+ */
+export async function POST(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await props.params;
+  const body = (await req.json().catch(() => ({}))) as {
+    token?: string;
+    action?: "confirm" | "problem" | "withdrawal";
+    reason?: string;
+  };
+
+  const loaded = await loadBuyerOrder(req, orderId, body.token ?? null);
+  if ("error" in loaded) return loaded.error;
+  const { admin, order, store } = loaded;
+  const nowIso = new Date().toISOString();
+
+  // Should-Fix (i): All buyer actions require payment_status = 'paid'.
+  if (order.payment_status !== "paid") {
+    return NextResponse.json(
+      { error: "This action is only available on paid orders." },
+      { status: 400 }
+    );
+  }
+
+  if (body.action === "confirm") {
+    if (order.payout_status !== "held" || order.problem_reported_at || order.withdrawal_requested_at) {
+      return NextResponse.json({ error: "This order cannot be confirmed right now." }, { status: 400 });
+    }
+    await admin
+      .from("orders")
+      .update({ buyer_confirmed_at: nowIso, updated_at: nowIso })
+      .eq("id", order.id);
+
+    const release = await releaseStallOrderPayout(admin, order.id);
+    if (!release.ok) {
+      return NextResponse.json({ error: release.error || "Could not release payout." }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, payoutStatus: "released", transferId: release.transferId });
+  }
+
+  if (body.action === "problem") {
+    if (order.payout_status !== "held") {
+      return NextResponse.json({ error: "Payment is no longer held for this order." }, { status: 400 });
+    }
+    const reason = (body.reason || "").trim().slice(0, 500);
+    if (reason.length < 5) {
+      return NextResponse.json({ error: "Please tell us briefly what went wrong." }, { status: 400 });
+    }
+    await admin
+      .from("orders")
+      .update({
+        payout_status: "frozen",
+        problem_reported_at: nowIso,
+        problem_reason: reason,
+        updated_at: nowIso,
+      })
+      .eq("id", order.id)
+      .eq("payment_status", "paid")
+      .eq("payout_status", "held");
+    return NextResponse.json({ ok: true, payoutStatus: "frozen" });
+  }
+
+  if (body.action === "withdrawal") {
+    const items = Array.isArray(order.products) ? (order.products as Array<{ digital?: boolean }>) : [];
+    const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
+    const eligible = isEuWithdrawalEligible({
+      sellerType: store?.seller_type,
+      buyerCountry: order.buyer_country,
+      isDigitalOnly,
+      digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
+      deliveredAt: order.delivered_at,
+      status: order.status,
+      paymentStatus: order.payment_status,
+      withdrawalStatus: order.withdrawal_status,
+    });
+    if (!eligible) {
+      return NextResponse.json(
+        { error: "EU 14-day withdrawal is not available for this order." },
+        { status: 400 }
+      );
+    }
+    await admin
+      .from("orders")
+      .update({
+        payout_status: order.payout_status === "held" ? "frozen" : order.payout_status,
+        withdrawal_requested_at: nowIso,
+        withdrawal_reason: (body.reason || "EU 14-day statutory withdrawal").trim().slice(0, 400),
+        withdrawal_status: "requested",
+        updated_at: nowIso,
+      })
+      .eq("id", order.id)
+      .eq("payment_status", "paid");
+    return NextResponse.json({ ok: true, withdrawalStatus: "requested" });
+  }
+
+  return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+}

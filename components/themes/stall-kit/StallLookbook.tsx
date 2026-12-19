@@ -2,14 +2,16 @@
 
 /** Parts of the opt-in "lookbook" layout (StallThemePresetOptions.lookbook). */
 
-import React from "react";
+import React, { useId } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { normalizeStallCurrency, type StallCurrency } from "@/lib/stalls/currencies";
+import { computeCartPostageMinor, type SellerShippingService } from "@/lib/stalls/shipping";
 import {
-  BUYER_PROTECTION_FORMULA_LABEL,
   BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionFormulaLabel,
   calculateBuyerProtectionPence,
   calculateSingleItemTotals,
-  formatGBP,
+  formatStallMoney,
   poundsToPence,
   stallHeadlinePrice,
   type StallOrderTotals,
@@ -38,17 +40,71 @@ export function LookbookPhotoNav({ active, count, onShow }: { active: number; co
   );
 }
 
-/** A seller sets one postage service per item, so it shows as the one selected choice. */
-function PostageCard({ label, service, pence }: { label: string; service: string; pence: number }) {
+/** What a seller with no saved services charges; checkout uses the same words. */
+const FALLBACK_SERVICE = "Standard domestic postage";
+
+/** "Royal Mail" + "Tracked 48" reads as one name; a courier already in the service name is not repeated. */
+export const stallServiceName = (service: SellerShippingService | null, fallback = "") =>
+  !service
+    ? fallback || FALLBACK_SERVICE
+    : service.serviceName.toLowerCase().startsWith(service.carrierName.toLowerCase())
+      ? service.serviceName
+      : `${service.carrierName} ${service.serviceName}`;
+
+const postagePrice = (pence: number, currency: StallCurrency) =>
+  pence > 0 ? formatStallMoney(pence, currency) : "Free";
+
+function PostagePicker({
+  label,
+  subtotalMinor,
+  selected,
+  fallbackName,
+  fallbackPence,
+  currency,
+}: {
+  label: string;
+  subtotalMinor: number;
+  selected: SellerShippingService | null;
+  fallbackName?: string;
+  fallbackPence: number;
+  currency: StallCurrency;
+}) {
+  const { postage } = useStall();
+  const group = useId();
+  const options = postage?.services.length
+    ? postage.services.map((service) => ({
+        id: service.id,
+        name: stallServiceName(service),
+        speed: service.speed,
+        tracked: service.tracked,
+        pence: computeCartPostageMinor(service, subtotalMinor, postage.freeOverMinor),
+      }))
+    : [{ id: "", name: stallServiceName(null, fallbackName), speed: null, tracked: null, pence: fallbackPence }];
+
   return (
-    <div className="pc-stall-postage">
-      <p className="pc-stall-option-label">{label}</p>
-      <div className="pc-stall-postage-card">
-        <span className="pc-stall-postage-dot" aria-hidden="true" />
-        <span>{service || (pence > 0 ? "Postage" : "Free postage")}</span>
-        <b>{formatGBP(pence)}</b>
-      </div>
-    </div>
+    <fieldset className="pc-stall-postage">
+      <legend className="pc-stall-option-label">{label}</legend>
+      {options.map((option) => (
+        <label key={option.id} className="pc-stall-postage-card">
+          <input
+            type="radio"
+            name={group}
+            checked={option.id === (selected?.id ?? "")}
+            onChange={() => postage?.select(option.id)}
+          />
+          <span>
+            <strong>{option.name}</strong>
+            {option.speed ? (
+              <span className="pc-stall-postage-tags">
+                <span>{option.speed}</span>
+                <span className="pc-stall-postage-tag">{option.tracked ? "Tracked" : "Untracked"}</span>
+              </span>
+            ) : null}
+          </span>
+          <b>{postagePrice(option.pence, currency)}</b>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -89,8 +145,20 @@ export function LookbookDetails({
   notice: string;
   onNotice: (text: string) => void;
 }) {
-  const { look } = useStall();
-  const totals = calculateSingleItemTotals(item.pricePounds, item.postagePounds);
+  const { look, stall, postage } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const money = (pence: number) => formatStallMoney(pence, currency);
+  const itemMinor = poundsToPence(item.pricePounds);
+  const service = item.digital
+    ? null
+    : postage?.services.find((s) => s.id === postage.selectedId) ?? postage?.services[0] ?? null;
+  const totals = calculateSingleItemTotals(
+    item.pricePounds,
+    service
+      ? computeCartPostageMinor(service, itemMinor, postage?.freeOverMinor ?? null) / 100
+      : item.postagePounds,
+    currency
+  );
   const onSale = Boolean(item.wasPounds && item.wasPounds > item.pricePounds);
   const sold = item.stock <= 0;
 
@@ -108,13 +176,13 @@ export function LookbookDetails({
       <div className="pc-stall-price-box">
         <div>
           <div className="pc-stall-total">
-            {formatGBP(totals.itemSubtotalPence + totals.buyerProtectionPence)}
+            {money(totals.itemSubtotalPence + totals.buyerProtectionPence)}
             {onSale ? (
               <>
                 {" "}
                 <span className="pc-stall-was-price">
                   <span className="sr-only">Was </span>
-                  {formatGBP(stallHeadlinePrice(item.wasPounds ?? 0).allInPence)}
+                  {money(stallHeadlinePrice(item.wasPounds ?? 0, currency).allInPence)}
                 </span>
               </>
             ) : null}
@@ -126,10 +194,10 @@ export function LookbookDetails({
           {onSale ? (
             <span className="pc-stall-was-price">
               <span className="sr-only">was </span>
-              {formatGBP(poundsToPence(item.wasPounds ?? 0))}
+              {money(poundsToPence(item.wasPounds ?? 0))}
             </span>
           ) : null}{" "}
-          <b>{formatGBP(totals.itemSubtotalPence)}</b>
+          <b>{money(totals.itemSubtotalPence)}</b>
         </p>
       </div>
 
@@ -154,15 +222,22 @@ export function LookbookDetails({
       {item.digital ? (
         <p className="pc-stall-digital-note">Digital download. The link is sent after purchase, held 2 days.</p>
       ) : (
-        <PostageCard label="Postage" service={item.postageService} pence={totals.postagePence} />
+        <PostagePicker
+          label="Postage"
+          subtotalMinor={itemMinor}
+          selected={service}
+          fallbackName={item.postageService}
+          fallbackPence={totals.postagePence}
+          currency={currency}
+        />
       )}
 
-      <div className="pc-stall-grand-total">
+      <div className="pc-stall-grand-total" aria-live="polite">
         <div>
-          <strong>Total with postage</strong>
+          <strong>{item.digital ? "Total" : "Total with selected postage"}</strong>
           <span>Includes Buyer Protection</span>
         </div>
-        <b>{formatGBP(totals.totalPence)}</b>
+        <b>{money(totals.totalPence)}</b>
       </div>
 
       <div className="pc-stall-item-actions">
@@ -200,7 +275,7 @@ export function LookbookDetails({
           <span>What is this?</span>
         </summary>
         <p>
-          {formatGBP(totals.buyerProtectionPence)} on this item ({BUYER_PROTECTION_FORMULA_LABEL}).{" "}
+          {money(totals.buyerProtectionPence)} on this item ({buyerProtectionFormulaLabel(currency)}).{" "}
           {BUYER_PROTECTION_LEGAL_NOTE}
         </p>
       </details>
@@ -213,6 +288,12 @@ export function LookbookCartBody({
   stallName,
   business,
   totals,
+  currency,
+  service,
+  subtotalMinor,
+  hasPhysical,
+  waiver,
+  busy,
   checkoutMessage,
   onCheckout,
 }: {
@@ -220,6 +301,12 @@ export function LookbookCartBody({
   stallName: string;
   business: boolean;
   totals: StallOrderTotals;
+  currency: StallCurrency;
+  service: SellerShippingService | null;
+  subtotalMinor: number;
+  hasPhysical: boolean;
+  waiver: { accepted: boolean; set: (accepted: boolean) => void } | null;
+  busy: boolean;
   checkoutMessage: string;
   onCheckout: () => void;
 }) {
@@ -228,6 +315,7 @@ export function LookbookCartBody({
   const linePence = cart.items.map((item) => poundsToPence(item.pricePounds) * item.quantity);
   const protectionUpTo = (count: number) =>
     calculateBuyerProtectionPence(linePence.slice(0, count).reduce((sum, pence) => sum + pence, 0));
+  const money = (pence: number) => formatStallMoney(pence, currency);
   const rows = cart.items.map((item, i) => ({
     item,
     itemPence: linePence[i],
@@ -272,9 +360,9 @@ export function LookbookCartBody({
               )}
             </div>
             <div className="pc-stall-drawer-price">
-              <b>{formatGBP(allInPence)}</b>
+              <b>{money(allInPence)}</b>
               <span>incl. Buyer Protection</span>
-              <span>Item price {formatGBP(itemPence)}</span>
+              <span>Item price {money(itemPence)}</span>
               <button type="button" aria-label={`Remove ${item.name}`} onClick={() => cart.remove(item.id)}>
                 Remove
               </button>
@@ -283,32 +371,52 @@ export function LookbookCartBody({
         ))}
       </section>
 
-      {/* One parcel per stall: the dearest item's postage is what gets charged. */}
-      <PostageCard label="Postage for this stall" service="" pence={totals.postagePence} />
+      {/* One parcel per stall: one service for the whole order. */}
+      {hasPhysical ? (
+        <PostagePicker
+          label="Postage for this stall"
+          subtotalMinor={subtotalMinor}
+          selected={service}
+          fallbackPence={totals.postagePence}
+          currency={currency}
+        />
+      ) : null}
+
+      {waiver ? (
+        <label className="pc-stall-waiver">
+          <input type="checkbox" checked={waiver.accepted} onChange={(e) => waiver.set(e.target.checked)} />
+          <span>
+            UK buyers only at launch. I consent to immediate digital delivery and waive my 14-day cancellation right once
+            the download starts.
+          </span>
+        </label>
+      ) : null}
 
       <dl className="pc-stall-drawer-totals" aria-label="Order totals">
         <div className="pc-stall-drawer-line">
           <dt>Item subtotal</dt>
-          <dd>{formatGBP(totals.itemSubtotalPence)}</dd>
+          <dd>{money(totals.itemSubtotalPence)}</dd>
         </div>
         <div className="pc-stall-drawer-line">
           <dt>
-            Buyer Protection <small>({BUYER_PROTECTION_FORMULA_LABEL})</small>
+            Buyer Protection <small>({buyerProtectionFormulaLabel(currency)})</small>
           </dt>
-          <dd>{formatGBP(totals.buyerProtectionPence)}</dd>
+          <dd>{money(totals.buyerProtectionPence)}</dd>
         </div>
         <div className="pc-stall-drawer-note">
           {BUYER_PROTECTION_LEGAL_NOTE}
           <br />
-          The 50p fee is included in the first item&apos;s displayed price.
+          The {buyerProtectionFormulaLabel(currency).split(" + ")[1].replace(" per order", "")} fee is included in the first item&apos;s displayed price.
         </div>
-        <div className="pc-stall-drawer-line">
-          <dt>Postage</dt>
-          <dd>{formatGBP(totals.postagePence)}</dd>
-        </div>
+        {hasPhysical ? (
+          <div className="pc-stall-drawer-line">
+            <dt>{stallServiceName(service)}</dt>
+            <dd>{money(totals.postagePence)}</dd>
+          </div>
+        ) : null}
         <div className="pc-stall-drawer-line is-total">
           <dt>Total</dt>
-          <dd>{formatGBP(totals.totalPence)}</dd>
+          <dd aria-live="polite">{money(totals.totalPence)}</dd>
         </div>
       </dl>
 
@@ -319,8 +427,8 @@ export function LookbookCartBody({
       ) : null}
 
       <div className="pc-stall-drawer-foot">
-        <button type="button" className="pc-stall-btn is-primary" onClick={onCheckout}>
-          Checkout
+        <button type="button" className="pc-stall-btn is-primary" disabled={busy} onClick={onCheckout}>
+          {busy ? "Opening checkout…" : "Checkout"}
           <StallArrowRight />
         </button>
       </div>

@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
+import type { SellerShippingService } from "@/lib/stalls/shipping";
 import type { StallCartItem } from "./StallCartDrawer";
 
 /** Everything the stall page, the item page and the cart share. */
@@ -23,9 +24,18 @@ export interface StallContextValue {
   cartMascot?: string;
   /** The editorial layout, see StallThemePresetOptions.lookbook. */
   lookbook?: boolean;
+  /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */
+  postage?: StallPostageChoice;
   /** One section's own background, or undefined when it follows the theme. */
   sectionStyle: (id: string) => React.CSSProperties | undefined;
   cart: StallCart;
+}
+
+export interface StallPostageChoice {
+  services: SellerShippingService[];
+  freeOverMinor: number | null;
+  selectedId: string;
+  select: (id: string) => void;
 }
 
 export interface StallCart {
@@ -62,6 +72,35 @@ function readCart(key: string): StallCartItem[] {
 
 const atMost = (item: StallCartItem, quantity: number) =>
   Math.max(1, Math.min(quantity, item.oneOfOne ? 1 : item.stock ?? 99));
+
+/** The buyer's postage choice, kept like the cart so it survives a page change. */
+export function useStallPostageChoice(storageKey: string | null) {
+  const [selectedId, setSelectedId] = useState("");
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      setSelectedId(window.localStorage.getItem(storageKey) ?? "");
+    } catch {
+      // Private browsing: start on the first service.
+    }
+  }, [storageKey]);
+
+  const select = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      if (!storageKey) return;
+      try {
+        window.localStorage.setItem(storageKey, id);
+      } catch {
+        // Private browsing: the choice still works for this visit.
+      }
+    },
+    [storageKey]
+  );
+
+  return { selectedId, select };
+}
 
 /** One cart per stall, kept in the buyer's browser. Previews pass no key, so nothing is kept. */
 export function useStallCart(storageKey: string | null, startItems: StallCartItem[], startOpen: boolean): StallCart {

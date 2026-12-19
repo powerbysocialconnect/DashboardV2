@@ -172,7 +172,8 @@ test("full matrix with a templates row at every level: own lane levels, other la
       for (const plan of ALL_PLANS) {
         assert.equal(
           canUseTheme(plan, code, req, flags[code].websiteOnly),
-          expected(plan, lane, tier),
+          // stall tiers are fixed in code, so the row is ignored
+          expected(plan, lane, lane === "stall" ? THEME_REQUIRED_TIER[code] : tier),
           `${plan} / ${code} listing ${ids[lane][tier]}`
         );
       }
@@ -182,7 +183,7 @@ test("full matrix with a templates row at every level: own lane levels, other la
       for (const plan of ALL_PLANS) {
         assert.equal(
           canUseTheme(plan, code, req, flags[code].websiteOnly),
-          expected(plan, lane, 0),
+          expected(plan, lane, lane === "stall" ? THEME_REQUIRED_TIER[code] : 0),
           `${plan} / ${code} open row`
         );
       }

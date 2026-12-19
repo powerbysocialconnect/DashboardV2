@@ -178,6 +178,10 @@ export const EDITORIAL_LOOKBOOK_PRESET: StallThemePresetOptions = {
     pinnedOneOfOne: false,
     pinnedDigital: false,
     itemPage: { price: 68, wasPrice: 78, sizes: ["M"], colours: ["Tobacco"] },
+    shippingServices: [
+      { id: "royal-mail-tracked-48", carrierName: "Royal Mail", serviceName: "Tracked 48", speed: "Standard", tracked: true, priceMinor: 349 },
+      { id: "dpd-next-day", carrierName: "DPD", serviceName: "Next Day", speed: "Express", tracked: true, priceMinor: 695 },
+    ],
     cartItems: [
       { id: "pinned", name: "Waxed Field Jacket", price: 68, postage: 3.49, image: "/themes/editorial-lookbook/waxed-field-jacket-front.jpg", meta: "M · Tobacco" },
       { id: "fisherman-cable-knit", name: "Fisherman Cable Knit", price: 38, postage: 0, image: "/themes/editorial-lookbook/fisherman-knit-front.jpg", meta: "L · Oat" },
@@ -189,7 +193,7 @@ export const EDITORIAL_LOOKBOOK_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "The catalogue",
-    catalogNote: "Postage is set by the seller, item by item.",
+    catalogNote: "Postage is set by the seller. Standard and express options depend on the item.",
     categories: ["Outerwear", "Knitwear", "Trousers", "Footwear"],
     items: [
       {

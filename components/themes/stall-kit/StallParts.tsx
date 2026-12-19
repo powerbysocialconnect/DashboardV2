@@ -99,8 +99,8 @@ export function StallAvatar({ className }: { className: string }) {
 }
 
 /** An item photo, or a plain tile when there is none. */
-export function StallPhoto({ src, alt }: { src: string; alt: string }) {
-  return src ? <img src={src} alt={alt} /> : <span className="pc-stall-photo-empty">No photo yet</span>;
+export function StallPhoto({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  return src ? <img className={className} src={src} alt={alt} /> : <span className="pc-stall-photo-empty">No photo yet</span>;
 }
 
 /** The price on cards and pinned items: all-in first, then the item price and postage. */

@@ -167,7 +167,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       <>
         <div className="pc-stall-item-pic">
           <StallPhoto src={c.image} alt={c.title} />
-          {lookbook && c.altImage ? <img className="pc-stall-alt-photo" src={c.altImage} alt="" aria-hidden="true" /> : null}
+          {lookbook && c.altImage ? <StallPhoto className="pc-stall-alt-photo" src={c.altImage} alt="" /> : null}
           {lookbook && c.tag && !c.sold ? <span className="pc-stall-item-tag">{c.tag}</span> : null}
           {c.sold ? (
             <span className="pc-stall-sold">

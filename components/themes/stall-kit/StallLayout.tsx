@@ -9,7 +9,7 @@ import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
-import { StallProvider, useStallCart, type StallContextValue } from "./StallContext";
+import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
@@ -151,6 +151,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
 
+  const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
+
   const context: StallContextValue = {
     look,
     stall,
@@ -164,6 +166,14 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     cartMascot: preset.cartMascot,
     lookbook: preset.lookbook,
+    postage: preset.lookbook
+      ? {
+          // A real stall only ever shows its own services; the example ones are for the theme demo.
+          services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
+          freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
+          ...postageChoice,
+        }
+      : undefined,
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };

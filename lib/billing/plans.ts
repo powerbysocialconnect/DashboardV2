@@ -1162,7 +1162,8 @@ function laneThemeAccess(
 
   // The minimum tier inside the lane: from the templates row, else the built-in fallback.
   let tier: number | null = null;
-  if (requirement?.source === "template") {
+  // Stall tiers are fixed in code: an empty or wrong templates row must not open a paid stall theme.
+  if (requirement?.source === "template" && lane !== "stall") {
     const plans = (requirement.plans || []).filter((p) => typeof p === "string" && p.trim());
     if (plans.length === 0) {
       tier = 0;

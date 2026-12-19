@@ -22,6 +22,7 @@ import { renderableStallThemeConfig } from "@/lib/stalls/downgrade";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { loadPublicStall } from "@/lib/stalls/publicStall";
+import { stallRenderThemeCode } from "@/lib/stalls/themeRender";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
 import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
@@ -153,17 +154,29 @@ export async function getStoreConfig(
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
-      .select("current_plan_name, branding, reviews_addon_active")
+      .select("current_plan_name, lane, branding, reviews_addon_active")
       .eq("id", storeId)
       .maybeSingle(),
   ]);
   const plan = getPlan(adminStoreMeta?.current_plan_name);
   // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
   // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
-  const themeConfig = renderableStallThemeConfig(
+  // A stall that left Pro while on a Pro-only theme renders the free default (lib/stalls/downgrade.ts).
+  const baseThemeConfig = renderableStallThemeConfig(
     storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name),
     adminStoreMeta?.current_plan_name
   );
+  // A stall never shows a paid theme it has no right to (refunded or disputed): shoppers see the starter theme
+  // and the saved design is kept.
+  const renderCode = await stallRenderThemeCode(
+    adminClient,
+    { id: storeId, lane: (adminStoreMeta as { lane?: string | null } | null)?.lane, current_plan_name: adminStoreMeta?.current_plan_name },
+    baseThemeConfig.theme_code
+  );
+  const themeConfig =
+    renderCode === baseThemeConfig.theme_code
+      ? baseThemeConfig
+      : { ...baseThemeConfig, theme_code: renderCode, theme_settings: { themeCode: renderCode, version: 1, tokens: {}, sections: {} } };
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
   const siteMode = isSiteModeStore({
     ...(store as Record<string, unknown>),

@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
+import { isUuid } from "@/lib/products/handle";
+import { DomainServiceError } from "@/lib/domains/service";
+import { isStallStore } from "./plans";
+import { stallDomainGate, type StallDomainGate } from "./domains";
+
+// "*": the closed/paused columns come with B4a and may not exist here yet; isStallBlocked reads them if present.
+const COLUMNS = "*";
+
+const fail = (error: string, status: number, extra?: Record<string, unknown>) =>
+  NextResponse.json({ error, ...extra }, { status });
+
+export function gateResponse(gate: Extract<StallDomainGate, { allowed: false }>) {
+  return fail(gate.message, 403, { code: gate.code, upgradeUrl: gate.upgradeUrl });
+}
+
+export function domainFail(err: unknown) {
+  if (err instanceof DomainServiceError) return fail(err.message, err.status, { code: err.code });
+  console.error("[stall-domains] unexpected", err instanceof Error ? err.message : "unknown");
+  return fail("Something went wrong. Please try again.", 500);
+}
+
+/** Owner (or admin) of a stall, with the plan gate result. `requireAllowed` refuses Basic and blocked stalls. */
+export async function openDomainStall(storeId: string, opts: { requireAllowed: boolean }) {
+  if (!isUuid(storeId)) return { error: fail("Stall not found.", 404) } as const;
+  const access = await assertStoreOwnerOrAdmin(storeId);
+  if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  const { data: store } = await access.admin.from("stores").select(COLUMNS).eq("id", storeId).maybeSingle();
+  if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
+  const gate = stallDomainGate(store);
+  if (opts.requireAllowed && !gate.allowed) return { error: gateResponse(gate) } as const;
+  return { access, store, gate } as const;
+}
+
+/** The domain row must belong to this stall, or a seller could act on another stall's domain. */
+export async function ownedDomainId(admin: { from: (t: string) => any }, storeId: string, domainId: string) {
+  if (!isUuid(domainId)) return false;
+  const { data } = await admin.from("store_domains").select("id").eq("id", domainId).eq("store_id", storeId).maybeSingle();
+  return Boolean(data);
+}

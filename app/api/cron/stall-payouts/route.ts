@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { releaseStallOrderPayout } from "@/lib/stalls/money";
@@ -5,15 +6,23 @@ import { releaseReservedOffer } from "@/lib/stalls/offers";
 
 const PENDING_ORDER_EXPIRY_HOURS = 24;
 
+function isAuthorizedCronRequest(authHeader: string | null, cronSecret: string | undefined): boolean {
+  if (!cronSecret || !authHeader) return false;
+  const expected = Buffer.from(`Bearer ${cronSecret}`, "utf8");
+  const actual = Buffer.from(authHeader, "utf8");
+  if (expected.length !== actual.length) return false;
+  return crypto.timingSafeEqual(expected, actual);
+}
+
 /**
  * GET /api/cron/stall-payouts
  * 1. Releases held stall payouts whose release_at timestamp has passed with no reported problem or withdrawal.
  * 2. Expires abandoned pending stall orders older than 24h and releases any reserved accepted offers.
  */
 export async function GET(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = process.env.CRON_SECRET?.trim();
   const authHeader = req.headers.get("authorization");
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!isAuthorizedCronRequest(authHeader, cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

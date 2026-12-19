@@ -19,6 +19,35 @@ import { stripe } from "@/lib/stripe";
 import { computeStallReleaseAt, refundStallOrder } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 
+export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
+
+async function attemptAutoRefundOrFreeze(
+  supabase: SupabaseClient,
+  orderId: string,
+  reason: string
+): Promise<boolean> {
+  try {
+    const res = await refundStallOrder(supabase, orderId, reason);
+    if (res.ok) return true;
+    throw new Error(res.error || "Refund returned not ok");
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error(`[stall-webhook] Auto-refund failed for order ${orderId}:`, errMsg);
+    const now = new Date().toISOString();
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "frozen",
+        problem_reported_at: now,
+        problem_reason: `${AUTO_REFUND_FAILED_PREFIX}: ${reason.slice(0, 220)}`,
+        updated_at: now,
+      })
+      .eq("id", orderId)
+      .neq("payout_status", "refunded");
+    return false;
+  }
+}
+
 export async function handleStallCheckoutCompleted(
   supabase: SupabaseClient,
   session: Stripe.Checkout.Session
@@ -40,7 +69,9 @@ export async function handleStallCheckoutCompleted(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, store_id, status, payment_status, products, buyer_country, buyer_state, offer_id")
+    .select(
+      "id, store_id, status, payment_status, payout_status, problem_reason, products, buyer_country, buyer_state, offer_id"
+    )
     .eq("id", orderId)
     .maybeSingle();
 
@@ -112,16 +143,35 @@ export async function handleStallCheckoutCompleted(
     .select("id")
     .maybeSingle();
 
+  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+
   if (!claimed) {
-    // Already processed by a concurrent webhook delivery.
+    // Must-Fix 1: If a prior webhook run claimed paid and froze due to a failed auto-refund,
+    // safely re-run the idempotent refund on retry without repeating stock restore.
+    if (
+      order.payment_status === "paid" &&
+      order.payout_status === "frozen" &&
+      typeof order.problem_reason === "string" &&
+      order.problem_reason.startsWith(AUTO_REFUND_FAILED_PREFIX)
+    ) {
+      const retryReason =
+        order.problem_reason.slice(AUTO_REFUND_FAILED_PREFIX.length).replace(/^:\s*/, "") ||
+        "Automatic refund retry";
+      await attemptAutoRefundOrFreeze(supabase, orderId, retryReason);
+      if (offerId) {
+        await releaseReservedOffer(supabase, {
+          offerId,
+          storeId: order.store_id,
+          orderId,
+        }).catch(() => {});
+      }
+    }
     return true;
   }
 
-  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
-
   // Should-Fix (e): For digital-only orders, verify billing country matches claimed country (and is GB at launch).
   if (isDigitalOnly && (!billingCountry || billingCountry !== claimedCountry || billingCountry !== "GB")) {
-    await refundStallOrder(
+    await attemptAutoRefundOrFreeze(
       supabase,
       orderId,
       `Automatic refund: billing country (${billingCountry || "unknown"}) does not match eligible country (${claimedCountry})`
@@ -189,21 +239,20 @@ export async function handleStallCheckoutCompleted(
   }
 
   if (oversold) {
-    // Restore any stock already decremented for earlier lines in this order.
+    // Should-Fix (c): Restore any stock already decremented using atomic increment RPC.
     for (const d of decremented) {
-      const { data: prod } = await supabase
-        .from("products")
-        .select("stock")
-        .eq("id", d.productId)
-        .maybeSingle();
-      if (prod && typeof prod.stock === "number") {
-        await supabase
-          .from("products")
-          .update({ stock: prod.stock + d.qty })
-          .eq("id", d.productId);
+      const { error: incErr } = await supabase.rpc("increment_product_stock_atomic", {
+        p_product_id: d.productId,
+        p_qty: d.qty,
+      });
+      if (incErr) {
+        console.error(
+          `[stall-webhook] increment_product_stock_atomic failed for ${d.productId} (+${d.qty}):`,
+          incErr.message
+        );
       }
     }
-    await refundStallOrder(
+    await attemptAutoRefundOrFreeze(
       supabase,
       orderId,
       "Automatic 100% refund: item sold out while checkout was completing"
@@ -280,7 +329,9 @@ export async function handleStallCheckoutExpired(
 }
 
 /**
- * Must-Fix 3: When a stall charge is refunded in Stripe, always set payout_status = 'refunded'.
+ * Must-Fix 3 & Should-Fix (i): Handle both full and partial refunds on stall charges.
+ * Full refund -> marks order & payout 'refunded'.
+ * Partial refund -> records partial refund and freezes payout for admin review without marking whole order refunded.
  */
 export async function handleStallChargeRefunded(
   supabase: SupabaseClient,
@@ -294,22 +345,52 @@ export async function handleStallChargeRefunded(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, is_stall_order, payout_status")
+    .select("id, is_stall_order, total, payout_status")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
 
   if (!order) return false;
 
-  await supabase
-    .from("orders")
-    .update({
-      payout_status: "refunded",
-      payment_status: "refunded",
-      status: "refunded",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", order.id);
+  const amountMinor = Math.max(0, Math.round(Number(charge.amount ?? 0)));
+  const amountRefundedMinor = Math.max(0, Math.round(Number(charge.amount_refunded ?? 0)));
+  const isFullRefund =
+    charge.refunded === true || (amountMinor > 0 && amountRefundedMinor >= amountMinor);
+  const refundedMajor =
+    amountRefundedMinor > 0 ? amountRefundedMinor / 100 : Number(order.total || 0);
+  const now = new Date().toISOString();
+
+  if (isFullRefund) {
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "refunded",
+        payment_status: "refunded",
+        status: "refunded",
+        refund_status: "refunded",
+        refunded_amount: refundedMajor,
+        refunded_at: now,
+        updated_at: now,
+      })
+      .eq("id", order.id);
+  } else if (amountRefundedMinor > 0) {
+    await supabase
+      .from("orders")
+      .update({
+        refund_status: "partial",
+        refunded_amount: refundedMajor,
+        refunded_at: now,
+        ...(order.payout_status !== "refunded"
+          ? {
+              payout_status: "frozen",
+              problem_reported_at: now,
+              problem_reason: `Partial refund issued (${(amountRefundedMinor / 100).toFixed(2)}) — admin review required`,
+            }
+          : {}),
+        updated_at: now,
+      })
+      .eq("id", order.id);
+  }
 
   return true;
 }
@@ -395,8 +476,9 @@ export async function handleStallChargeDispute(
 }
 
 /**
- * Should-Fix (a): charge.dispute.closed — won -> back to 'held' (eligible for release),
- * lost -> stays 'disputed'. Never overwrites 'refunded'.
+ * Should-Fix (a) & (d): charge.dispute.closed — won -> back to 'held' ONLY when no prior transfer or
+ * reversal exists (otherwise freeze for admin review so releaseStallOrderPayout doesn't match the old
+ * reversed transfer via transfers.list); lost -> stays 'disputed'. Never overwrites 'refunded'.
  */
 export async function handleStallChargeDisputeClosed(
   supabase: SupabaseClient,
@@ -410,30 +492,47 @@ export async function handleStallChargeDisputeClosed(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, is_stall_order, payout_status")
+    .select("id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
 
   if (!order || order.payout_status === "refunded") return Boolean(order);
 
+  const now = new Date().toISOString();
   if (dispute.status === "won") {
-    await supabase
-      .from("orders")
-      .update({
-        payout_status: "held",
-        problem_reported_at: null,
-        problem_reason: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", order.id)
-      .neq("payout_status", "refunded");
+    const hasPriorTransferOrReversal = Boolean(
+      order.stripe_transfer_id || order.stripe_transfer_reversal_id
+    );
+    if (!hasPriorTransferOrReversal) {
+      await supabase
+        .from("orders")
+        .update({
+          payout_status: "held",
+          problem_reported_at: null,
+          problem_reason: null,
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .neq("payout_status", "refunded");
+    } else {
+      await supabase
+        .from("orders")
+        .update({
+          payout_status: "frozen",
+          problem_reported_at: now,
+          problem_reason: "needs-admin: dispute won after prior transfer/reversal",
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .neq("payout_status", "refunded");
+    }
   } else {
     await supabase
       .from("orders")
       .update({
         payout_status: "disputed",
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       })
       .eq("id", order.id)
       .neq("payout_status", "refunded");

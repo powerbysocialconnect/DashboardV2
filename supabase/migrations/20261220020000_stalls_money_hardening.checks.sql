@@ -16,8 +16,11 @@ BEGIN
     RAISE EXCEPTION 'CHECK FAILED: authenticated must not have SELECT on stall_order_tokens';
   END IF;
 
-  IF has_column_privilege('authenticated', 'public.orders', 'buyer_access_token', 'SELECT') THEN
-    RAISE EXCEPTION 'CHECK FAILED: authenticated must not have SELECT on orders.buyer_access_token';
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'buyer_access_token'
+  ) THEN
+    RAISE EXCEPTION 'CHECK FAILED: orders.buyer_access_token column must be dropped (tokens belong only in stall_order_tokens)';
   END IF;
 
   -- 2. stores.payouts_frozen exists and is protected alongside stall_shipping_config

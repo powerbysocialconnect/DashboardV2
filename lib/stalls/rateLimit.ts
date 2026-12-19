@@ -19,8 +19,11 @@ export async function checkStallRateLimit(
   admin: SupabaseClient,
   key: string,
   limit: number,
-  windowSeconds: number
+  windowSeconds: number,
+  options: { failClosedInProd?: boolean } = {}
 ): Promise<boolean> {
+  const failClosed =
+    (options.failClosedInProd ?? true) && process.env.NODE_ENV === "production";
   try {
     const { data, error } = await admin.rpc("check_stall_rate_limit", {
       p_key: key.slice(0, 200),
@@ -28,12 +31,12 @@ export async function checkStallRateLimit(
       p_window_seconds: windowSeconds,
     });
     if (error) {
-      // If the RPC is not yet deployed on a dev instance, fail open rather than breaking checkout.
       console.warn("[stall-rate-limit] RPC check failed:", error.message);
-      return true;
+      return !failClosed;
     }
     return data === true;
-  } catch {
-    return true;
+  } catch (err) {
+    console.warn("[stall-rate-limit] RPC threw:", err);
+    return !failClosed;
   }
 }

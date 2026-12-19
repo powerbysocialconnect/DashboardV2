@@ -48,12 +48,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   const { subdomain } = await props.params;
   const admin = createAdminClient();
 
-  // Should-Fix (g): DB-backed rate limit on checkout
+  // Should-Fix (g) & (b): DB-backed rate limit on checkout (fails closed in production)
   const allowed = await checkStallRateLimit(
     admin,
     `checkout:${extractClientIp(req)}:${subdomain.toLowerCase()}`,
     20,
-    300
+    300,
+    { failClosedInProd: true }
   );
   if (!allowed) {
     return NextResponse.json(
@@ -357,7 +358,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       shipping_speed: shippingSpeed,
       shipping_tracked: shippingTracked,
       payout_status: "pending",
-      buyer_access_token: null, // Must-Fix 1: never store plaintext token on orders
       digital_waiver_accepted_at: hasDigital ? now : null,
       offer_id: acceptedOffer?.offerId ?? null,
     })
@@ -449,9 +449,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   // Stripe Tax for EU VAT (inclusive on Buyer Protection) and Pro digital downloads.
   const enableStripeTax = isEuCountry(buyerCountry) || hasDigital;
   const isDigitalOnly = hasDigital && !hasPhysical;
+  // Should-Fix (h): Expire Checkout session after 45 minutes (within 30-60 min) so late payments can't land on expired orders.
+  const checkoutExpiresAt = Math.floor(Date.now() / 1000) + 45 * 60;
 
   const baseParams: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
+    expires_at: checkoutExpiresAt,
     line_items: lineItems,
     ...(body.buyerEmail ? { customer_email: body.buyerEmail.trim() } : {}),
     // Should-Fix (e): Require billing address on digital orders so webhook can verify billing country.

@@ -40,6 +40,20 @@ import {
   getStallThemeStripePriceId,
   STALL_STRIPE_TAX_BEHAVIOR,
 } from "@/lib/stalls/stripePrices";
+import { checkStallRateLimit } from "@/lib/stalls/rateLimit";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type Stripe from "stripe";
+
+async function loadWebhookDeps() {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    process.env.STRIPE_SECRET_KEY = "sk_test_unit_mock_key_000000000000";
+  }
+  const [webhooks, stripeMod] = await Promise.all([
+    import("@/lib/stalls/webhooks"),
+    import("@/lib/stripe"),
+  ]);
+  return { ...webhooks, stripe: stripeMod.stripe };
+}
 
 test("Multi-currency all-in pricing and Buyer Protection work across GBP, USD, and EUR", () => {
   assert.equal(currencyForCountry("GB"), "GBP");
@@ -428,4 +442,244 @@ test("Should-Fix (h): EU buyer total charged equals headline total (VAT inclusiv
   // With tax_behavior='inclusive' on Buyer Protection and item/postage lines, total charged equals headline + postage (no extra VAT added at checkout).
   assert.equal(orderTotals.totalPence, headline.allInPence + postage);
   assert.equal(orderTotals.totalPence, 3060);
+});
+
+test("Should-Fix (b): checkStallRateLimit fails closed in production on RPC error and fails open in dev/test", async () => {
+  const prevEnv = process.env.NODE_ENV;
+  const failingClient = {
+    rpc: async () => ({ data: null, error: { message: "db down" } }),
+  } as unknown as SupabaseClient;
+
+  try {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    const prodAllowed = await checkStallRateLimit(failingClient, "checkout:1.2.3.4:demo", 20, 300, {
+      failClosedInProd: true,
+    });
+    assert.equal(prodAllowed, false);
+
+    (process.env as Record<string, string | undefined>).NODE_ENV = "test";
+    const devAllowed = await checkStallRateLimit(failingClient, "checkout:1.2.3.4:demo", 20, 300, {
+      failClosedInProd: true,
+    });
+    assert.equal(devAllowed, true);
+  } finally {
+    (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+  }
+});
+
+test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes on failed auto-refund, and retry re-runs refund without re-restoring stock", async () => {
+  const { AUTO_REFUND_FAILED_PREFIX, handleStallCheckoutCompleted, stripe } = await loadWebhookDeps();
+  const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  let orderState: Record<string, unknown> = {
+    id: "ord-oversell-1",
+    store_id: "store-1",
+    is_stall_order: true,
+    total: 25.0,
+    status: "pending",
+    payment_status: "pending",
+    payout_status: "pending",
+    problem_reason: null,
+    stripe_payment_intent_id: "pi_test_123",
+    stripe_transfer_id: null,
+    stripe_transfer_reversal_id: null,
+    buyer_country: "GB",
+    buyer_state: null,
+    offer_id: null,
+    products: [
+      { product_id: "prod-1", quantity: 1 },
+      { product_id: "prod-2", quantity: 1 },
+    ],
+  };
+
+  const makeQuery = () => {
+    let pendingPatch: Record<string, unknown> | null = null;
+    const filters: Array<{ col: string; val: unknown; op: "eq" | "neq" }> = [];
+    const chain = {
+      select: () => chain,
+      update: (patch: Record<string, unknown>) => {
+        pendingPatch = patch;
+        return chain;
+      },
+      eq: (col: string, val: unknown) => {
+        filters.push({ col, val, op: "eq" });
+        return chain;
+      },
+      neq: (col: string, val: unknown) => {
+        filters.push({ col, val, op: "neq" });
+        return chain;
+      },
+      maybeSingle: async () => {
+        const matches = filters.every((f) =>
+          f.op === "eq" ? orderState[f.col] === f.val : orderState[f.col] !== f.val
+        );
+        if (!matches) return { data: null, error: null };
+        if (pendingPatch) {
+          orderState = { ...orderState, ...pendingPatch };
+        }
+        return { data: { ...orderState }, error: null };
+      },
+      then: (resolve: (val: { data: null; error: null }) => void) => {
+        const matches = filters.every((f) =>
+          f.op === "eq" ? orderState[f.col] === f.val : orderState[f.col] !== f.val
+        );
+        if (matches && pendingPatch) {
+          orderState = { ...orderState, ...pendingPatch };
+        }
+        resolve({ data: null, error: null });
+      },
+    };
+    return chain;
+  };
+
+  const mockSupabase = {
+    from: () => makeQuery(),
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      rpcCalls.push({ fn, args });
+      if (fn === "decrement_product_stock_atomic") {
+        // First product succeeds, second is oversold.
+        return { data: args.p_product_id === "prod-1", error: null };
+      }
+      return { data: true, error: null };
+    },
+  } as unknown as SupabaseClient;
+
+  const session = {
+    payment_status: "paid",
+    payment_intent: "pi_test_123",
+    amount_total: 2500,
+    total_details: { amount_tax: 0 },
+    customer_details: { address: { country: "GB" }, email: "buyer@example.com", name: "Buyer" },
+    metadata: {
+      is_stall_order: "true",
+      order_id: "ord-oversell-1",
+      is_digital_only: "false",
+      buyer_country: "GB",
+    },
+  } as unknown as Stripe.Checkout.Session;
+
+  const origCreateRefund = stripe.refunds.create.bind(stripe.refunds);
+  let refundAttempts = 0;
+  (stripe.refunds as unknown as { create: (...a: unknown[]) => Promise<unknown> }).create = async () => {
+    refundAttempts += 1;
+    if (refundAttempts === 1) {
+      throw new Error("Stripe 503 temporary outage");
+    }
+    return { id: "re_test_ok" };
+  };
+
+  try {
+    // 1st delivery: claims paid, decrements prod-1, fails on prod-2, atomically increments prod-1,
+    // refund throws -> order frozen in admin queue with 'auto-refund failed' prefix.
+    await handleStallCheckoutCompleted(mockSupabase, session);
+    assert.equal(orderState.payout_status, "frozen");
+    assert.ok(String(orderState.problem_reason).startsWith(AUTO_REFUND_FAILED_PREFIX));
+    assert.equal(
+      rpcCalls.filter((c) => c.fn === "increment_product_stock_atomic").length,
+      1
+    );
+
+    // 2nd delivery (Stripe retry): !claimed, sees paid+frozen+'auto-refund failed',
+    // re-runs idempotent refund -> refunded, and does NOT repeat stock restore.
+    await handleStallCheckoutCompleted(mockSupabase, session);
+    assert.equal(refundAttempts, 2);
+    assert.equal(orderState.payout_status, "refunded");
+    assert.equal(
+      rpcCalls.filter((c) => c.fn === "increment_product_stock_atomic").length,
+      1
+    );
+  } finally {
+    (stripe.refunds as unknown as { create: typeof origCreateRefund }).create = origCreateRefund;
+  }
+});
+
+test("Should-Fix (d): dispute closed 'won' restores 'held' only when no transfer/reversal exists, else freezes for admin", async () => {
+  const { handleStallChargeDisputeClosed } = await loadWebhookDeps();
+  const runCase = async (row: Record<string, unknown>) => {
+    let updated: Record<string, unknown> | null = null;
+    const mock = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: row, error: null }),
+            }),
+          }),
+        }),
+        update: (patch: Record<string, unknown>) => {
+          updated = patch;
+          return { eq: () => ({ neq: async () => ({ error: null }) }) };
+        },
+      }),
+    } as unknown as SupabaseClient;
+
+    await handleStallChargeDisputeClosed(mock, {
+      id: "dp_1",
+      payment_intent: "pi_1",
+      status: "won",
+    } as unknown as Stripe.Dispute);
+    return updated as Record<string, unknown> | null;
+  };
+
+  const noTransfer = await runCase({
+    id: "ord-1",
+    is_stall_order: true,
+    payout_status: "disputed",
+    stripe_transfer_id: null,
+    stripe_transfer_reversal_id: null,
+  });
+  assert.equal(noTransfer?.payout_status, "held");
+
+  const hadTransfer = await runCase({
+    id: "ord-2",
+    is_stall_order: true,
+    payout_status: "disputed",
+    stripe_transfer_id: "tr_old",
+    stripe_transfer_reversal_id: "trr_old",
+  });
+  assert.equal(hadTransfer?.payout_status, "frozen");
+  assert.ok(String(hadTransfer?.problem_reason).includes("needs-admin"));
+});
+
+test("Should-Fix (i): charge.refunded handles partial refunds without marking whole order refunded", async () => {
+  const { handleStallChargeRefunded } = await loadWebhookDeps();
+  const runRefund = async (charge: Partial<Stripe.Charge>) => {
+    let updated: Record<string, unknown> | null = null;
+    const mock = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { id: "ord-r1", is_stall_order: true, total: 50, payout_status: "held" },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+        update: (patch: Record<string, unknown>) => {
+          updated = patch;
+          return { eq: async () => ({ error: null }) };
+        },
+      }),
+    } as unknown as SupabaseClient;
+
+    await handleStallChargeRefunded(mock, {
+      payment_intent: "pi_r1",
+      ...charge,
+    } as Stripe.Charge);
+    return updated as Record<string, unknown> | null;
+  };
+
+  const partial = await runRefund({ amount: 5000, amount_refunded: 1500, refunded: false });
+  assert.equal(partial?.refund_status, "partial");
+  assert.equal(partial?.refunded_amount, 15);
+  assert.equal(partial?.payout_status, "frozen");
+  assert.equal(partial?.payment_status, undefined);
+  assert.equal(partial?.status, undefined);
+
+  const full = await runRefund({ amount: 5000, amount_refunded: 5000, refunded: true });
+  assert.equal(full?.refund_status, "refunded");
+  assert.equal(full?.payout_status, "refunded");
+  assert.equal(full?.payment_status, "refunded");
+  assert.equal(full?.status, "refunded");
 });

@@ -203,7 +203,7 @@ export default function AdminStallsPage() {
   function openPlanPicker(stall: AdminStallRow) {
     const limits = getStallPlanLimits(stall.current_plan_name);
     setGiftTarget(stall);
-    setGiftTier(limits.tier);
+    setGiftTier(stall.plan_source === "admin_gift" ? limits.tier : "plus");
     setGiftUntil(stall.gifted_until ? stall.gifted_until.slice(0, 10) : "");
     setGiftNote(stall.gift_note ?? "");
     setGiftWarnMsg(null);
@@ -296,20 +296,24 @@ export default function AdminStallsPage() {
             { key: "audit", label: "Audit log" },
             { key: "dac7", label: "DAC7 / UK DPR" },
           ] as const
-        ).map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-semibold transition ${
-              tab === item.key
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        ).map((item) => {
+          const isActive = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => setTab(item.key)}
+              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold ${
+                isActive
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
       </nav>
 
       {error ? (
@@ -874,18 +878,24 @@ export default function AdminStallsPage() {
           <div>
             <span className="mb-1.5 block text-sm font-semibold text-slate-800">Plan</span>
             <div className="grid grid-cols-3 gap-2">
-              {(["basic", "plus", "pro"] as const).map((tier) => (
+              {(
+                [
+                  { tier: "basic", label: "Basic (end gift)" },
+                  { tier: "plus", label: "Plus" },
+                  { tier: "pro", label: "Pro" },
+                ] as const
+              ).map(({ tier, label }) => (
                 <button
                   key={tier}
                   type="button"
                   onClick={() => setGiftTier(tier)}
-                  className={`min-h-[44px] rounded-xl px-3 text-sm font-semibold capitalize ${
+                  className={`min-h-[44px] rounded-xl border px-2.5 text-center text-xs font-semibold sm:text-sm ${
                     giftTier === tier
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-200 bg-white text-slate-800"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-800"
                   }`}
                 >
-                  {tier}
+                  {label}
                 </button>
               ))}
             </div>

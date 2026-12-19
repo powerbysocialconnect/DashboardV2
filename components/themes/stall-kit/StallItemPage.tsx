@@ -45,7 +45,9 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
   );
 }
 
-export function StallItemPage({ item, moreItems, reviews: initialReviews = [] }: StallItemPageProps) {
+const EMPTY_REVIEWS: StallItemReview[] = [];
+
+export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY_REVIEWS }: StallItemPageProps) {
   const { look, stall, name, location, homeHref, isSample, isPreview, storeId, cart } = useStall();
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
   const [canReview, setCanReview] = useState(false);

@@ -400,6 +400,19 @@ export async function syncStallSubscription(
   return { handled: true, action: "kept" };
 }
 
+/**
+ * A plan change decides what happens to connected domains: dropping to Basic starts the same 14-day grace as
+ * a Store (domain keeps working, seller is told), going back to Plus or Pro clears it. Never blocks billing.
+ */
+async function syncDomainGrace(storeId: string, planSlug: string, customDomainAllowed: boolean) {
+  try {
+    const { handlePlanDowngradeDomainCheck } = await import("@/lib/domains/downgrade");
+    await handlePlanDowngradeDomainCheck(storeId, planSlug, customDomainAllowed);
+  } catch (err) {
+    console.error("[stall-billing] domain grace check failed", err instanceof Error ? err.message : "unknown");
+  }
+}
+
 async function setStallPlan(
   admin: Admin,
   store: { id: string; current_plan_name?: string | null; plan_source?: string | null },
@@ -419,6 +432,7 @@ async function setStallPlan(
     .select("id");
   if (error) throw new Error(`Could not set the stall plan: ${error.code ?? "unknown"}`);
   if (!data || data.length === 0) return { action: "kept", tier: before };
+  await syncDomainGrace(store.id, slug, STALL_PLAN_LIMITS[tier].allowCustomDomain);
   if (rank[tier] < rank[before]) {
     await applyPlanDowngrade(admin, store.id, tier);
     return { action: "downgraded", tier };

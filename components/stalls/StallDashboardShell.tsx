@@ -23,6 +23,7 @@ const MORE_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }
   { label: "Orders", href: "/dashboard/stall/orders", icon: "orders" },
   { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
   { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
+  { label: "Own domain", href: "/dashboard/stall/domain", icon: "globe" },
   { label: "Plan", href: "/dashboard/stall/plan", icon: "plan" },
   { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
   { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },

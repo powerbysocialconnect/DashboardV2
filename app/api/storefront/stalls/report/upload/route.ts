@@ -115,11 +115,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Could not upload photo." }, { status: 500 });
     }
 
-    await admin.from("stall_report_uploads").insert({
+    const { error: trackErr } = await admin.from("stall_report_uploads").insert({
       store_id: storeId,
       ip_hash: ipHash,
       storage_path: filePath,
     });
+
+    if (trackErr) {
+      console.error("[storefront/stalls/report/upload POST] track insert failed:", trackErr);
+      await admin.storage.from("store-images").remove([filePath]).catch(() => {});
+      return NextResponse.json({ error: "Could not save photo metadata." }, { status: 500 });
+    }
 
     // Opportunistically prune stale unattached uploads older than 24h
     const staleCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

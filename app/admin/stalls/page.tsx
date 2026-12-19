@@ -880,7 +880,7 @@ export default function AdminStallsPage() {
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { tier: "basic", label: "Basic (end gift)" },
+                  { tier: "basic", label: "Basic" },
                   { tier: "plus", label: "Plus" },
                   { tier: "pro", label: "Pro" },
                 ] as const

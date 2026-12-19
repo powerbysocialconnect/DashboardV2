@@ -3,7 +3,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { parseStallPlanParam } from "@/lib/stalls/plans";
-import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 
 /** Free stalls one person can open. Stops one account from holding many links. */
 const MAX_STALLS_PER_OWNER = 3;
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   const name = String(body?.name || "").trim().slice(0, 80);
   const slugCheck = validateStallSlug(String(body?.slug || name));
   const sellerType = body?.sellerType === "trader" ? "trader" : "private";
-  const themeCode =
+  const askedTheme =
     typeof body?.themeCode === "string" && STALL_THEME_CODES.has(body.themeCode)
       ? body.themeCode
       : "replay-rack";
@@ -67,6 +67,9 @@ export async function POST(request: NextRequest) {
     );
   }
   const planName = isAdmin ? `stall-${wantedPlan}` : "stall-basic";
+
+  // A theme the new stall's plan does not include is never saved; the stall opens on the free default.
+  const themeCode = isAdmin || canUseTheme(planName, askedTheme) ? askedTheme : "replay-rack";
 
   const { data: existing } = await admin
     .from("stores")

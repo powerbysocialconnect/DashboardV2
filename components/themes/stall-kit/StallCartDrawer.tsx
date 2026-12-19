@@ -11,6 +11,7 @@ import {
 } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import { useStall } from "./StallContext";
+import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
 
@@ -38,12 +39,12 @@ export function StallCartDrawer() {
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look, stall, isPreview, isSample } = useStall();
+  const { cart, name: stallName, look, cartMascot, lookbook, postage, stall, isPreview, isSample } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
   const currency = normalizeStallCurrency(stall?.currency);
-  const services = stall?.shipping?.services ?? [];
-  const freeOverMinor = stall?.shipping?.freeOverMinor ?? null;
+  const services = postage?.services ?? stall?.shipping?.services ?? [];
+  const freeOverMinor = postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
 
   const [selectedServiceId, setSelectedServiceId] = useState<string>(services[0]?.id ?? "");
   const [digitalWaiver, setDigitalWaiver] = useState(false);
@@ -61,7 +62,9 @@ function OpenCartDrawer() {
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    panelRef.current?.querySelector<HTMLElement>("button")?.focus();
+    // The lookbook focuses the sheet itself, so no ring shows until the buyer uses the keyboard.
+    const panel = panelRef.current;
+    (lookbook ? panel : panel?.querySelector<HTMLElement>("button"))?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab" || !panelRef.current) return;
@@ -70,7 +73,7 @@ function OpenCartDrawer() {
       );
       const first = stops[0];
       const last = stops[stops.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
         e.preventDefault();
         last?.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -83,7 +86,7 @@ function OpenCartDrawer() {
       document.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [onClose]);
+  }, [onClose, lookbook]);
 
   const hasDigital = items.some((i) => i.digital === true);
   const hasPhysical = items.some((i) => i.digital !== true);
@@ -94,7 +97,7 @@ function OpenCartDrawer() {
   );
 
   const selectedService = hasPhysical
-    ? services.find((s) => s.id === selectedServiceId) ?? services[0] ?? null
+    ? services.find((s) => s.id === (postage ? postage.selectedId : selectedServiceId)) ?? services[0] ?? null
     : null;
 
   const overridePostage = hasPhysical
@@ -172,6 +175,7 @@ function OpenCartDrawer() {
       <aside
         ref={panelRef}
         className="pc-stall-drawer"
+        tabIndex={lookbook ? -1 : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pc-stall-cart-title"
@@ -179,10 +183,14 @@ function OpenCartDrawer() {
         <header className="pc-stall-drawer-header">
           <div>
             <p className="pc-stall-drawer-eyebrow">
-              {stallName} · {totalItemCount} {totalItemCount === 1 ? "item" : "items"}
+              {lookbook ? null : <>{stallName} · </>}
+              {totalItemCount} {totalItemCount === 1 ? "item" : "items"}
             </p>
             <h1 id="pc-stall-cart-title">Your cart</h1>
           </div>
+          {cartMascot ? (
+            <img className="pc-stall-drawer-mascot" src={cartMascot} alt="" aria-hidden="true" />
+          ) : null}
           <button
             type="button"
             className="pc-stall-icon-btn"
@@ -190,7 +198,13 @@ function OpenCartDrawer() {
             title="Close cart"
             onClick={onClose}
           >
-            <StallIcon set={iconSet} name="close" />
+            {lookbook ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              ) : (
+                <StallIcon set={iconSet} name="close" />
+              )}
           </button>
         </header>
 
@@ -207,6 +221,21 @@ function OpenCartDrawer() {
               Keep browsing
             </button>
           </div>
+        ) : lookbook ? (
+          <LookbookCartBody
+            cart={cart}
+            stallName={stallName}
+            business={Boolean(stall?.trader)}
+            totals={totals}
+            currency={currency}
+            service={selectedService}
+            subtotalMinor={subtotalMinor}
+            hasPhysical={hasPhysical}
+            waiver={hasDigital ? { accepted: digitalWaiver, set: setDigitalWaiver } : null}
+            busy={checkoutBusy}
+            checkoutMessage={checkoutMessage}
+            onCheckout={() => void startCheckout()}
+          />
         ) : (
           <>
             <section className="pc-stall-drawer-items" aria-label="Items in your cart">

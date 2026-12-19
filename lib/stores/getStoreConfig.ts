@@ -18,6 +18,7 @@ import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
 import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
+import { renderableStallThemeConfig } from "@/lib/stalls/downgrade";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { loadPublicStall } from "@/lib/stalls/publicStall";
@@ -159,7 +160,10 @@ export async function getStoreConfig(
   const plan = getPlan(adminStoreMeta?.current_plan_name);
   // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
   // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
-  const themeConfig = storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name);
+  const themeConfig = renderableStallThemeConfig(
+    storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name),
+    adminStoreMeta?.current_plan_name
+  );
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
   const siteMode = isSiteModeStore({
     ...(store as Record<string, unknown>),

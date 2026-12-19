@@ -9,7 +9,7 @@ import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
-import { StallProvider, useStallCart, type StallContextValue } from "./StallContext";
+import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
@@ -20,6 +20,17 @@ const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 function sampleCartItems(preset: StallThemePresetOptions): StallCartItem[] {
   const { sample } = preset;
+  if (sample.cartItems) {
+    return sample.cartItems.map((c) => ({
+      id: c.id,
+      name: c.name,
+      pricePounds: c.price,
+      postagePounds: c.postage,
+      image: c.image,
+      meta: c.meta,
+      quantity: 1,
+    }));
+  }
   const second = sample.items[0];
   return [
     {
@@ -54,8 +65,8 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     handle: "pinned",
     title: s.pinnedTitle,
     category: s.pinnedCategory,
-    pricePounds: s.pinnedPrice,
-    wasPounds: null,
+    pricePounds: s.itemPage?.price ?? s.pinnedPrice,
+    wasPounds: s.itemPage?.wasPrice ?? null,
     postagePounds: s.pinnedPostage,
     postageService: s.pinnedPostageService,
     stock: s.pinnedOneOfOne ? 1 : 12,
@@ -63,16 +74,18 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     acceptOffers: true,
     digital: s.pinnedDigital,
     pinned: true,
-    sizes: [],
-    colours: [],
+    sizes: s.itemPage?.sizes ?? [],
+    colours: s.itemPage?.colours ?? [],
     size: s.pinnedSize,
     condition: s.pinnedCondition,
-    facts: s.pinnedOneOfOne
-      ? []
-      : [
-          { label: "Format", value: s.pinnedSize },
-          { label: "Pressing", value: s.pinnedCondition },
-        ],
+    facts: s.pinnedFacts
+      ? s.pinnedFacts
+      : s.pinnedOneOfOne
+        ? []
+        : [
+            { label: "Format", value: s.pinnedSize },
+            { label: "Pressing", value: s.pinnedCondition },
+          ],
     description: s.pinnedDescription,
     photos: s.pinnedGallery,
   };
@@ -138,6 +151,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
 
+  const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
+
   const context: StallContextValue = {
     look,
     stall,
@@ -149,6 +164,16 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     isSample,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    cartMascot: preset.cartMascot,
+    lookbook: preset.lookbook,
+    postage: preset.lookbook
+      ? {
+          // A real stall only ever shows its own services; the example ones are for the theme demo.
+          services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
+          freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
+          ...postageChoice,
+        }
+      : undefined,
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };
@@ -190,7 +215,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
 
   return (
     <StallProvider value={context}>
-      <div className="pc-stall-root" style={look.vars as React.CSSProperties} {...look.attrs}>
+      <div className="pc-stall-root" data-stall-theme={preset.code} style={look.vars as React.CSSProperties} {...look.attrs}>
         {look.pageBackground === "photo" ? (
           <div className="pc-stall-bg-photo" aria-hidden="true">
             <div className="pc-stall-bg-scrim" />

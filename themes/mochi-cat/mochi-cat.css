@@ -1,0 +1,497 @@
+/* Mochi Cat stall theme — scoped to data-stall-theme="mochi-cat".
+   Every colour, font and size reads from --stall-* variables set by lib/stalls/look.ts. */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] {
+  --mc-pink: var(--stall-hero-pink, var(--stall-hero-bg));
+  --mc-lilac: var(--stall-hero-lilac, color-mix(in srgb, var(--stall-accent) 26%, var(--stall-base)));
+  --mc-sill: var(--stall-hero-sill, color-mix(in srgb, var(--stall-accent) 42%, var(--stall-base)));
+  --mc-feature: var(--stall-feature-bg, color-mix(in srgb, var(--stall-bg) 35%, var(--stall-base)));
+  --mc-tint: var(--stall-tint, color-mix(in srgb, var(--stall-accent) 12%, var(--stall-base)));
+}
+
+/* Default repeating cat-ear SVG pattern (Plus/Pro can switch to any other pattern or background). */
+.pc-stall-root[data-stall-theme="mochi-cat"][data-stall-bg-style="pattern"][data-stall-pattern="dots"] {
+  background-image: url("/themes/mochi-cat/cat-repeat.svg");
+  background-size: auto;
+  background-repeat: repeat;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-main {
+  max-width: 1168px;
+}
+
+/* ─── Masthead ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-mast {
+  min-height: 70px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-mast-brand {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-mast-brand svg {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-demo-pill {
+  background: var(--stall-base);
+  border: 1px solid var(--stall-line);
+  color: var(--stall-ink);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  padding: 5px 11px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-cart-trigger {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--stall-line);
+  background: var(--stall-base);
+}
+
+/* ─── Diagonal Pastel Banner + Peeking Cat ─────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero {
+  border: 1px solid var(--stall-line);
+  border-radius: 34px;
+  background: var(--mc-pink);
+  color: var(--stall-ink);
+  isolation: isolate;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--mc-lilac);
+  clip-path: polygon(61% 0, 100% 0, 100% 100%, 43% 100%);
+  z-index: 0;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--mc-sill) 0 8%, transparent 8%),
+    url("/themes/mochi-cat/cat-repeat.svg") repeat;
+  opacity: 0.48;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero > img {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  left: auto;
+  top: auto;
+  width: 43%;
+  height: 98%;
+  object-fit: contain;
+  object-position: right bottom;
+  z-index: 1;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type {
+  left: 7%;
+  top: 48%;
+  max-width: 48%;
+  z-index: 2;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type strong {
+  font-size: clamp(38px, 6.2vw, 84px);
+  line-height: 0.94;
+  letter-spacing: -0.06em;
+  color: var(--stall-hero);
+  font-weight: 800;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type small {
+  margin-top: 14px;
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--stall-hero);
+  font-weight: 700;
+}
+
+/* ─── Profile Card ─────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-profile {
+  background: var(--stall-panel);
+  border: 1px solid var(--stall-line);
+  border-radius: 24px;
+  margin-top: -1px;
+  padding: 24px 30px;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  gap: 18px 24px;
+  align-items: end;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-avatar {
+  width: 90px;
+  height: 90px;
+  border: 4px solid var(--stall-panel);
+  background: var(--mc-tint);
+  margin-top: -62px;
+  padding: 4px;
+  align-self: start;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-avatar img {
+  object-fit: contain;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-profile h1 {
+  font-size: clamp(34px, 3.6vw, 44px);
+  letter-spacing: -0.04em;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-social-link {
+  border: 1px solid var(--stall-line);
+  background: var(--social-bg, var(--mc-tint));
+  color: var(--social-fg, var(--stall-ink));
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-actions {
+  align-self: end;
+  justify-content: flex-end;
+}
+
+/* ─── Pinned Drop Card ─────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-card {
+  grid-template-columns: 1fr 1fr;
+  background: var(--mc-feature);
+  border: 1px solid var(--stall-line);
+  border-radius: 26px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-card > div:first-child {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-card img {
+  height: 100%;
+  min-height: 360px;
+  max-height: 440px;
+  object-position: center 18%;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-copy {
+  padding: 36px 40px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-copy h2 {
+  font-size: clamp(30px, 3.4vw, 42px);
+  letter-spacing: -0.04em;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-price-stack {
+  margin-top: 14px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-price {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mc-tint);
+  color: var(--stall-price);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-copy .pc-stall-price {
+  font-size: 18px;
+  margin-top: 0;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-price-incl {
+  font-size: 12px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-price-split {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--stall-mute);
+}
+
+/* ─── Browse Grid & Cards ──────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-list-heading h2 {
+  font-size: clamp(30px, 3.2vw, 40px);
+  letter-spacing: -0.04em;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-tab {
+  background: var(--stall-panel);
+  border-color: var(--stall-line);
+  color: var(--stall-ink);
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-tab.is-active {
+  background: var(--mc-tint);
+  border-color: var(--stall-accent);
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-card {
+  background: var(--stall-card-bg);
+  border: 1px solid var(--stall-line);
+  border-radius: 22px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-item-pic {
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-card h3 {
+  padding: 12px 15px 0;
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-card .pc-stall-price-stack {
+  margin-top: 8px;
+  padding: 0 15px 14px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-sold {
+  background: var(--stall-sold-bg);
+  color: var(--stall-sold-ink);
+}
+
+/* ─── Share Panel ──────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-sharing {
+  background: var(--stall-share);
+  border: 1px solid var(--stall-line);
+  border-radius: 24px;
+  padding: 18px 24px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-sharing h2 svg {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-qr-box {
+  border-radius: 12px;
+  border: 1px solid var(--stall-line);
+}
+
+/* ─── Item Page ────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-gallery,
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-details,
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-seller-card,
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-reviews-box {
+  background: var(--stall-panel);
+  border: 1px solid var(--stall-line);
+  border-radius: 24px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-gallery {
+  padding: 16px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-details {
+  padding: 26px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-price-box {
+  background: var(--mc-tint);
+  border: 1px solid var(--stall-line);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-seller-card,
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-reviews-box {
+  padding: 16px 20px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-more-grid .pc-stall-card figure {
+  padding: 0;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-more-grid .pc-stall-card figcaption {
+  padding: 12px 15px 14px;
+  font-weight: 700;
+}
+
+/* ─── Cart Drawer with Peeking Mascot ──────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer {
+  background: var(--stall-panel);
+  border-left: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-header {
+  position: relative;
+  overflow: hidden;
+  background: var(--mc-tint);
+  border: 1px solid var(--stall-line);
+  border-radius: 20px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  min-height: 92px;
+  align-items: center;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-header > div {
+  position: relative;
+  z-index: 2;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-mascot {
+  position: absolute;
+  right: 78px;
+  bottom: -6px;
+  width: 108px;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-header .pc-stall-icon-btn {
+  position: relative;
+  z-index: 2;
+  background: var(--stall-panel);
+  border: 1px solid var(--stall-line);
+  border-radius: 999px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-totals {
+  background: var(--mc-tint);
+  border: 1px solid var(--stall-line);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-foot {
+  flex-direction: column;
+}
+
+.pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-foot .pc-stall-btn {
+  width: 100%;
+}
+
+/* ─── Mobile (360px / 390px) ──────────────────────────────────────────────── */
+
+@media (max-width: 759px) {
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-main {
+    padding: 0 16px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero {
+    border-radius: 26px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero > img {
+    right: -2%;
+    width: 54%;
+    height: 94%;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type {
+    left: 6%;
+    max-width: 54%;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type strong {
+    font-size: clamp(32px, 9.2vw, 40px);
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-hero-type small {
+    font-size: 11px;
+    margin-top: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-profile {
+    grid-template-columns: 1fr;
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-avatar {
+    width: 72px;
+    height: 72px;
+    margin-top: -46px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-actions .pc-stall-btn {
+    flex: 1;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-card img {
+    min-height: 260px;
+    max-height: 310px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-feature-copy {
+    padding: 20px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-grid {
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-card h3 {
+    padding: 10px 12px 0;
+    font-size: 14px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-card .pc-stall-price-stack {
+    padding: 0 12px 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-sharing {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-share-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-share-actions .pc-stall-btn {
+    flex: 1;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-details {
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="mochi-cat"] .pc-stall-drawer-mascot {
+    width: 90px;
+    right: 70px;
+  }
+}

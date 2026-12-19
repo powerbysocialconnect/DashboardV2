@@ -14,7 +14,8 @@ import {
 } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
-import { StallIcon } from "./StallIcons";
+import { StallArrowRight, StallIcon } from "./StallIcons";
+import { LookbookDetails, LookbookPhotoNav } from "./StallLookbook";
 import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
 
 export interface StallItemPageProps {
@@ -41,12 +42,13 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
 }
 
 export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = null }: StallItemPageProps) {
-  const { look, stall, name, location, homeHref, isSample, cart } = useStall();
+  const { look, stall, name, location, homeHref, isSample, cart, lookbook } = useStall();
   const iconSet = look.iconSet;
   const slidesRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [size, setSize] = useState("");
-  const [colour, setColour] = useState("");
+  // The lookbook's drop-downs start on the only choice there is.
+  const [size, setSize] = useState(lookbook && item.sizes.length === 1 ? item.sizes[0] : "");
+  const [colour, setColour] = useState(lookbook && item.colours.length === 1 ? item.colours[0] : "");
   const [notice, setNotice] = useState("");
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
 
@@ -95,6 +97,11 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
   return (
     <div className="pc-stall-main">
       <StallMasthead back />
+      {lookbook ? (
+        <a href={homeHref} className="pc-stall-back-link">
+          Back to the catalogue
+        </a>
+      ) : null}
 
       <div className="pc-stall-item-grid">
         <section className="pc-stall-gallery" aria-label="Item photos">
@@ -114,6 +121,9 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
               </figure>
             ))}
           </div>
+          {lookbook && photos.length > 1 ? (
+            <LookbookPhotoNav active={activeSlide} count={photos.length} onShow={showSlide} />
+          ) : null}
           {photos.length > 1 ? (
             <div className="pc-stall-thumbs">
               {photos.map((src, i) => (
@@ -136,6 +146,19 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
           ) : null}
         </section>
 
+        {lookbook ? (
+          <LookbookDetails
+            item={acceptedOffer ? { ...item, pricePounds, wasPounds } : item}
+            facts={facts}
+            size={size}
+            colour={colour}
+            onSize={setSize}
+            onColour={setColour}
+            onAdd={addToCart}
+            notice={notice}
+            onNotice={setNotice}
+          />
+        ) : (
         <section className="pc-stall-details">
           <div className="pc-stall-item-kicker">
             <span className="pc-stall-category-label">{item.category}</span>
@@ -265,6 +288,7 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
             </div>
           ) : null}
         </section>
+        )}
       </div>
 
       <div className="pc-stall-seller-band">
@@ -272,6 +296,7 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
           <StallAvatar className="pc-stall-seller-avatar" />
           <div>
             <strong>{name}</strong>{" "}
+            {lookbook && stall?.open !== false ? <span className="pc-stall-seller-open">Open</span> : null}
             {stall || isSample ? (
               <span className="pc-stall-trader-badge">
                 {stall?.trader ? "Business seller" : "Private seller"}
@@ -288,9 +313,11 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
           </div>
           <a href={homeHref} className="pc-stall-report-link">
             Visit stall
+            {lookbook ? <StallArrowRight /> : null}
           </a>
         </section>
 
+        {lookbook && reviews.length === 0 ? null : (
         <section className="pc-stall-reviews-box">
           <h2>Buyer reviews</h2>
           {reviews.length === 0 ? (
@@ -303,13 +330,17 @@ export function StallItemPage({ item, moreItems, reviews = [], acceptedOffer = n
             ))
           )}
         </section>
+        )}
       </div>
 
       {moreItems.length > 0 ? (
         <section className="pc-stall-more">
           <h2>More from this stall</h2>
           <div className="pc-stall-more-grid">
-            {moreItems.slice(0, 3).map((m) => (
+            {moreItems
+              .filter((m) => !lookbook || m.title !== item.title)
+              .slice(0, 3)
+              .map((m) => (
               <a key={m.id} href={m.href} className="pc-stall-card">
                 <figure>
                   <StallPhoto src={m.image} alt={m.title} />

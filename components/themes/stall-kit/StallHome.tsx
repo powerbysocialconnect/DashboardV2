@@ -71,10 +71,15 @@ interface CardItem {
   image: string;
   sold: boolean;
   href: string | null;
+  /** Lookbook layout only. */
+  ref?: string;
+  specs?: string;
+  tag?: string;
+  altImage?: string;
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle } = useStall();
+  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
@@ -129,6 +134,9 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     image: item.photos[0] ?? "",
     sold: item.stock <= 0,
     href: itemHref(item),
+    ref: item.category,
+    specs: [item.size, item.condition].filter(Boolean).join(" · "),
+    altImage: item.photos[1],
   });
 
   const ownRows = sec("catalog").items;
@@ -139,12 +147,16 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         title: str(row.title) || "Sample item",
         category: str(row.category),
         price: Number(row.price) || 0,
-        postage: sample.pinnedPostage,
+        postage: Number(row.postage ?? sample.pinnedPostage),
         digital: false,
         was: null,
         image: str(row.image),
         sold: row.sold === true,
         href: sampleHref,
+        ref: str(row.ref) || str(row.category),
+        specs: [str(row.size), str(row.condition)].filter(Boolean).join(" · "),
+        tag: str(row.tag),
+        altImage: str(row.altImage),
       }))
     : items.map(toCard);
   // Tabs come from the items themselves, so a category without items never shows.
@@ -157,6 +169,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       <>
         <div className="pc-stall-item-pic">
           <StallPhoto src={c.image} alt={c.title} />
+          {lookbook && c.altImage ? <StallPhoto className="pc-stall-alt-photo" src={c.altImage} alt="" /> : null}
+          {lookbook && c.tag && !c.sold ? <span className="pc-stall-item-tag">{c.tag}</span> : null}
           {c.sold ? (
             <span className="pc-stall-sold">
               <StallIcon set={icons} name="sold" />
@@ -165,7 +179,9 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           ) : null}
           {isSample && stall ? <span className="pc-stall-sample">Sample</span> : null}
         </div>
+        {lookbook && c.ref ? <p className="pc-stall-card-ref">{c.ref}</p> : null}
         <h3>{c.title}</h3>
+        {lookbook && c.specs ? <p className="pc-stall-card-specs">{c.specs}</p> : null}
         <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} />
       </>
     );
@@ -238,16 +254,18 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           {banner ? <img src={banner} alt="" /> : null}
           {heroTitle || subtitle ? (
             <div className="pc-stall-hero-type">
+              {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
               {heroTitle ? <strong>{heroTitle}</strong> : null}
               {subtitle ? <small>{subtitle}</small> : null}
             </div>
           ) : null}
+          {lookbook && str(s.heroCaption) ? <p className="pc-stall-hero-caption">{str(s.heroCaption)}</p> : null}
         </header>
         <section className="pc-stall-profile" data-own-bg={marks["data-own-bg"]} style={style}>
           <div className="pc-stall-avatar">
             <StallAvatar className="" />
           </div>
-          <div>
+          <div className="pc-stall-profile-main">
             <div className="pc-stall-title-row">
               <h1>{name}</h1>
               <span className="pc-stall-status" data-open={String(open)}>
@@ -318,6 +336,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             {!first && stall ? <span className="pc-stall-sample">Sample</span> : null}
           </div>
           <div className="pc-stall-feature-copy">
+            {lookbook ? <span className="pc-stall-kicker">{str(s.kicker) || "Pinned item"}</span> : null}
             <h2>{title}</h2>
             {meta ? <p>{meta}</p> : null}
             <StallPrice
@@ -326,7 +345,12 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
               was={first?.wasPounds}
               digital={first?.digital}
             />
-            {href ? (
+            {lookbook ? (
+              <a href="#pc-stall-catalogue" className="pc-stall-btn is-primary">
+                <span>{label}</span>
+                <StallArrowRight />
+              </a>
+            ) : href ? (
               <a href={href} className="pc-stall-btn is-primary">
                 <StallArrowRight />
                 <span>{label}</span>
@@ -379,10 +403,11 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   function renderCatalog() {
     const s = sec("catalog");
     return (
-      <section key="catalog" className="pc-stall-section" {...shell("catalog")}>
+      <section key="catalog" id={lookbook ? "pc-stall-catalogue" : undefined} className="pc-stall-section" {...shell("catalog")}>
         <div className="pc-stall-list-heading">
           <h2>{str(s.heading) || "Items"}</h2>
         </div>
+        {lookbook && str(s.note) ? <p className="pc-stall-catalog-note">{str(s.note)}</p> : null}
         {s.showCategoryTabs !== false && categories.length > 0 ? (
           <div className="pc-stall-tabs" role="group" aria-label="Item categories">
             {["All", ...categories].map((c) => (
@@ -393,7 +418,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
                 className={`pc-stall-tab${c === activeCategory ? " is-active" : ""}`}
                 onClick={() => setCategory(c)}
               >
-                {c}
+                {lookbook && c === "All" ? "All items" : c}
               </button>
             ))}
           </div>

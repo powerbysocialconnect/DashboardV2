@@ -2,13 +2,19 @@
 
 import React from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
-import { formatCompactStallMoney, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+import {
+  formatCompactStallMoney,
+  formatStallMoney,
+  poundsToPence,
+  stallHeadlinePrice,
+  stallPostageLabel,
+} from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 
 /** Top bar: the stall's name, the cart once it has something in it, and the sample label. */
 export function StallMasthead({ back = false, showSampleBadge = true }: { back?: boolean; showSampleBadge?: boolean }) {
-  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle } = useStall();
+  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook } = useStall();
   const own = sectionStyle("header");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   return (
@@ -21,7 +27,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
     >
       {back ? (
         <a href={homeHref} className="pc-stall-mast-brand">
-          <StallIcon set={look.iconSet} name="back" />
+          {lookbook ? null : <StallIcon set={look.iconSet} name="back" />}
           <span>{name}</span>
         </a>
       ) : (
@@ -42,7 +48,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
             <span>{count}</span>
           </button>
         ) : null}
-        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">Sample stall</span> : null}
+        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">{lookbook ? "Demo stall" : "Sample stall"}</span> : null}
       </div>
     </header>
   );
@@ -50,7 +56,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
 
 /** Report link on the left, our name on the right (Pro can remove it). */
 export function StallFooter({ reportLabel }: { reportLabel: string }) {
-  const { look, hideBranding, isPreview, sectionStyle } = useStall();
+  const { look, hideBranding, isPreview, sectionStyle, lookbook, name } = useStall();
   const own = sectionStyle("footer");
   const [told, setTold] = React.useState(false);
   const ownFill = look.colours.footerBg !== look.colours.background;
@@ -62,6 +68,7 @@ export function StallFooter({ reportLabel }: { reportLabel: string }) {
       data-fill={ownFill || own ? "own" : undefined}
       style={own}
     >
+      {lookbook ? <span className="pc-stall-footer-name">{name}</span> : null}
       <div>
         <button type="button" className="pc-stall-report-link" onClick={() => setTold(true)}>
           <StallIcon set={look.iconSet} name="report" />
@@ -92,8 +99,8 @@ export function StallAvatar({ className }: { className: string }) {
 }
 
 /** An item photo, or a plain tile when there is none. */
-export function StallPhoto({ src, alt }: { src: string; alt: string }) {
-  if (src) return <img src={src} alt={alt} />;
+export function StallPhoto({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  if (src) return <img className={className} src={src} alt={alt} />;
   return (
     <span className="pc-stall-photo-empty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -118,10 +125,45 @@ export function StallPrice({
   was?: number | null;
   digital?: boolean;
 }) {
-  const { stall } = useStall();
+  const { stall, lookbook } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const { allInPence, itemPence } = stallHeadlinePrice(price, currency);
   const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency).allInPence : null;
+    if (lookbook) {
+    return (
+      <div className="pc-stall-price-stack">
+        <p className="pc-stall-price-headline">
+          <span className="pc-stall-price">{formatStallMoney(allInPence, currency)}</span>
+          {wasAllInPence ? (
+            <>
+              {" "}
+              <span className="pc-stall-was-price">
+                <span className="sr-only">was </span>
+                {formatStallMoney(wasAllInPence, currency)}
+              </span>
+            </>
+          ) : null}{" "}
+          <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+        </p>
+        <p className="pc-stall-price-postage">
+          {poundsToPence(postage) > 0 ? "+ " : ""}
+          {stallPostageLabel(postage, digital, currency)}
+        </p>
+        <p className="pc-stall-price-item">
+          Item price {formatStallMoney(itemPence, currency)}
+          {was && was > price ? (
+            <>
+              {" "}
+              <span className="pc-stall-was-price">
+                <span className="sr-only">item price was </span>
+                {formatStallMoney(poundsToPence(was), currency)}
+              </span>
+            </>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="pc-stall-price-stack">
       <p>

@@ -23,16 +23,21 @@ export default function StallThreadPage() {
       ) : (
         <div className="pc-sd-card pc-chat-panel">
           {chat.item ? (
-            <p className="pc-chat-item">
-              {chat.item.image ? <img src={chat.item.image} alt="" /> : null}
-              <span>
+            <div className="pc-chat-pinned">
+              {chat.item.image ? (
+                <img src={chat.item.image} alt={chat.item.title} className="pc-chat-item-photo" />
+              ) : (
+                <span className="pc-chat-item-photo" aria-hidden="true" />
+              )}
+              <div className="pc-chat-pinned-info">
+                <div className="pc-chat-eyebrow">Pinned item</div>
                 <strong>{chat.item.title}</strong>
-                <span>
+                <p>
                   {formatGBP(poundsToPence(chat.item.pricePounds))}
                   {chat.item.sold ? " · Sold" : ""}
-                </span>
-              </span>
-            </p>
+                </p>
+              </div>
+            </div>
           ) : null}
           <ChatThreadView chat={chat} role="seller" act={act} />
         </div>

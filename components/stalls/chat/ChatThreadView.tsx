@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Flag, Send, Tag } from "lucide-react";
+import { Check, ChevronRight, Clock, Flag, Send, Tag, X } from "lucide-react";
 import type { ChatOffer, ChatView } from "@/lib/stalls/messaging";
 import { MESSAGE_MAX_CHARS, REPORT_REASONS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, formatGBP, poundsToPence, stallPostageLabel } from "@/lib/stalls/pricing";
@@ -11,10 +11,31 @@ import "./chat.css";
 /** Sends one action. Resolves to the words of a refusal, or null when it worked. */
 export type ChatAct = (body: Record<string, unknown>) => Promise<string | null>;
 
-const time = (iso: string) =>
+const clockTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+const fullTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(
     new Date(iso)
   );
+
+function dayKey(iso: string) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function dayLabel(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  const yesterdayKey = `${y.getFullYear()}-${y.getMonth()}-${y.getDate()}`;
+  const key = dayKey(iso);
+  if (key === todayKey) return "Today";
+  if (key === yesterdayKey) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(d);
+}
 
 /** The amount box of an offer, with what the buyer would pay shown as they type. */
 export function OfferFields({
@@ -63,55 +84,129 @@ export function OfferFields({
   );
 }
 
-const STATE_WORDS: Record<ChatOffer["state"], string> = {
-  pending: "Waiting for an answer",
-  accepted: "Accepted",
-  declined: "Declined",
-  countered: "Another price suggested",
-  expired: "Ran out of time",
-  used: "Bought",
-};
+function OfferBadge({ state }: { state: ChatOffer["state"] }) {
+  if (state === "accepted") {
+    return (
+      <span className="pc-chat-badge is-accepted">
+        <Check aria-hidden="true" />
+        Accepted
+      </span>
+    );
+  }
+  if (state === "declined") {
+    return (
+      <span className="pc-chat-badge is-declined">
+        <X aria-hidden="true" />
+        Declined
+      </span>
+    );
+  }
+  if (state === "pending") {
+    return (
+      <span className="pc-chat-badge is-pending">
+        <Clock aria-hidden="true" />
+        Awaiting reply
+      </span>
+    );
+  }
+  if (state === "countered") {
+    return (
+      <span className="pc-chat-badge is-countered">
+        <Tag aria-hidden="true" />
+        Countered
+      </span>
+    );
+  }
+  if (state === "used") {
+    return (
+      <span className="pc-chat-badge is-used">
+        <Check aria-hidden="true" />
+        Bought
+      </span>
+    );
+  }
+  return (
+    <span className="pc-chat-badge is-expired">
+      <Clock aria-hidden="true" />
+      Expired
+    </span>
+  );
+}
 
 function OfferCard({
   offer,
   chat,
   role,
   busy,
+  canMakeOffer,
   onAnswer,
   onCounter,
+  onNewOffer,
   buyHref,
 }: {
   offer: ChatOffer;
   chat: ChatView;
   role: "buyer" | "seller";
   busy: boolean;
+  canMakeOffer: boolean;
   onAnswer: (answer: "accept" | "decline", offerId: string) => void;
   onCounter: (offer: ChatOffer) => void;
+  onNewOffer: () => void;
   buyHref: string | null;
 }) {
   const mine = offer.madeBy === role;
-  const who = mine ? "You" : offer.madeBy === "seller" ? chat.stallName : chat.buyerName;
+  const other = role === "buyer" ? chat.stallName : chat.buyerName;
   const postage = chat.item?.postagePounds ?? 0;
+  const eyebrow = mine
+    ? "Your offer · Item price"
+    : offer.madeBy === "seller"
+      ? `${chat.stallName} price · Item price`
+      : `${chat.buyerName} offer · Item price`;
+
+  const description = (() => {
+    if (offer.state === "pending") {
+      if (role === "buyer" && mine) return `${chat.stallName} can accept, decline or counter.`;
+      return `Waiting for a reply until ${fullTime(offer.expiresAt)}.`;
+    }
+    if (offer.state === "accepted") {
+      if (role === "buyer") {
+        return `${chat.stallName} accepted your ${formatGBP(offer.amountPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
+      }
+      return `Accepted. The buyer pays ${formatGBP(offer.allInPence)} with Buyer Protection, plus postage.`;
+    }
+    if (offer.state === "declined") {
+      if (role === "buyer") return `${chat.stallName} declined this offer. You can send a new one.`;
+      return "This offer was declined.";
+    }
+    if (offer.state === "countered") {
+      return `${other} suggested another price.`;
+    }
+    if (offer.state === "used") {
+      return "This item has been bought at this price.";
+    }
+    return "This offer ran out of time.";
+  })();
+
   return (
     <article className={`pc-chat-offer is-${offer.state}`}>
-      <p className="pc-chat-offer-kind">
-        <Tag aria-hidden="true" />
-        {offer.madeBy === "seller" ? `${who} suggested a price` : `${who} made an offer`}
-      </p>
-      <p className="pc-chat-offer-price">{formatGBP(role === "buyer" ? offer.allInPence : offer.amountPence)}</p>
-      <p className="pc-chat-offer-detail">
-        {role === "buyer" ? (
-          <>
-            incl. Buyer Protection <b>+ {stallPostageLabel(postage, false)}</b>. Item price {formatGBP(offer.amountPence)}
-          </>
-        ) : (
-          <>Item price. The buyer pays {formatGBP(offer.allInPence)} with Buyer Protection, plus postage.</>
-        )}
-      </p>
-      <p className="pc-chat-offer-state">
-        {STATE_WORDS[offer.state]}
-        {offer.state === "pending" || offer.state === "accepted" ? ` · until ${time(offer.expiresAt)}` : ""}
-      </p>
+      <div className="pc-chat-offer-top">
+        <div>
+          <div className="pc-chat-eyebrow">{eyebrow}</div>
+          <strong className="pc-chat-offer-price">{formatGBP(offer.amountPence)}</strong>
+        </div>
+        <OfferBadge state={offer.state} />
+      </div>
+      <p className="pc-chat-offer-detail">{description}</p>
+      {role === "buyer" && offer.state !== "declined" ? (
+        <p className="pc-chat-offer-detail">
+          {formatGBP(offer.allInPence)} incl. Buyer Protection <b>+ {stallPostageLabel(postage, false)}</b>
+        </p>
+      ) : role === "seller" && offer.state === "pending" ? (
+        <p className="pc-chat-offer-detail">
+          Buyer pays {formatGBP(offer.allInPence)} with Buyer Protection, plus postage.
+        </p>
+      ) : null}
+
       {offer.canAnswer ? (
         <div className="pc-chat-offer-actions">
           <button type="button" className="pc-chat-btn is-primary" disabled={busy} onClick={() => onAnswer("accept", offer.id)}>
@@ -127,10 +222,19 @@ function OfferCard({
           </button>
         </div>
       ) : null}
+
       {offer.state === "accepted" && buyHref ? (
         <a className="pc-chat-btn is-primary" href={buyHref}>
-          Buy at {formatGBP(offer.allInPence)}
+          <ChevronRight className="pc-chat-ico" aria-hidden="true" />
+          Continue to checkout
         </a>
+      ) : null}
+
+      {offer.state === "declined" && role === "buyer" && canMakeOffer ? (
+        <button type="button" className="pc-chat-btn" disabled={busy} onClick={onNewOffer}>
+          <Tag className="pc-chat-ico" aria-hidden="true" />
+          Make another offer
+        </button>
       ) : null}
     </article>
   );
@@ -157,6 +261,7 @@ export function ChatThreadView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reported, setReported] = useState(false);
+  const [sentNotice, setSentNotice] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const item = chat.item;
   const itemPence = item ? poundsToPence(item.pricePounds) : 0;
@@ -180,7 +285,11 @@ export function ChatThreadView({
   async function send(event: FormEvent) {
     event.preventDefault();
     const message = text.trim();
-    if (message && (await run({ action: "message", message }))) setText("");
+    if (!message) return;
+    if (await run({ action: "message", message })) {
+      setText("");
+      setSentNotice(true);
+    }
   }
 
   function open(next: "offer" | "counter" | "report") {
@@ -208,50 +317,115 @@ export function ChatThreadView({
   }
 
   const waiting = chat.offers.some((o) => o.state === "pending" || o.state === "accepted");
+  const canMakeOffer = role === "buyer" && chat.offersOn && !waiting;
+  const latestOfferId = chat.offers.length ? chat.offers[chat.offers.length - 1].id : null;
+  const other = role === "buyer" ? chat.stallName : chat.buyerName;
+
   const timeline = [
     ...chat.messages.map((message) => ({ at: message.at, message, offer: null })),
     ...chat.offers.map((offer) => ({ at: offer.at, message: null, offer })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const other = role === "buyer" ? chat.stallName : chat.buyerName;
+
+  // Build rows with date dividers whenever the calendar day changes.
+  const rows: Array<
+    | { kind: "date"; key: string; label: string }
+    | { kind: "message"; key: string; message: ChatView["messages"][number] }
+    | { kind: "offer"; key: string; offer: ChatOffer }
+  > = [];
+  let lastDay = "";
+  for (const entry of timeline) {
+    const dk = dayKey(entry.at);
+    if (dk !== lastDay) {
+      lastDay = dk;
+      rows.push({ kind: "date", key: `date-${dk}`, label: dayLabel(entry.at) });
+    }
+    if (entry.message) rows.push({ kind: "message", key: entry.message.id, message: entry.message });
+    if (entry.offer) rows.push({ kind: "offer", key: entry.offer.id, offer: entry.offer });
+  }
 
   return (
     <div className="pc-chat">
-      <ol className="pc-chat-list" aria-label={`Chat with ${other}`}>
-        {timeline.map(({ message, offer }) =>
-          message ? (
-            <li key={message.id} className={`pc-chat-line${message.from === role ? " is-mine" : ""}`}>
-              <p>{message.text}</p>
-              <span>
-                {message.from === role ? "You" : other} · {time(message.at)}
-              </span>
-            </li>
-          ) : offer ? (
-            <li key={offer.id} className={`pc-chat-line${offer.madeBy === role ? " is-mine" : ""}`}>
-              <OfferCard
-                offer={offer}
-                chat={chat}
-                role={role}
-                busy={busy}
-                buyHref={buyHref}
-                onAnswer={(answer, offerId) => void run({ action: answer, offerId })}
-                onCounter={(to) => {
-                  setCounterTo(to);
-                  open("counter");
-                }}
-              />
-            </li>
-          ) : null
-        )}
-      </ol>
+      <div className="pc-chat-flow">
+        <ol className="pc-chat-list" aria-label={`Chat with ${other}`}>
+          {rows.map((row) =>
+            row.kind === "date" ? (
+              <li key={row.key} className="pc-chat-date-rule" aria-hidden="true">
+                <span>{row.label}</span>
+              </li>
+            ) : row.kind === "message" ? (
+              <li key={row.key} className={`pc-chat-line${row.message.from === role ? " is-mine" : ""}`}>
+                <div className="pc-chat-msg">
+                  <p>{row.message.text}</p>
+                  <small>
+                    {row.message.from === role ? "You" : other} · {clockTime(row.message.at)}
+                  </small>
+                </div>
+              </li>
+            ) : (
+              <li key={row.key} className="pc-chat-offer-row">
+                <OfferCard
+                  offer={row.offer}
+                  chat={chat}
+                  role={role}
+                  busy={busy}
+                  canMakeOffer={canMakeOffer && row.offer.id === latestOfferId}
+                  buyHref={buyHref}
+                  onAnswer={(answer, offerId) => void run({ action: answer, offerId })}
+                  onCounter={(to) => {
+                    setCounterTo(to);
+                    open("counter");
+                  }}
+                  onNewOffer={() => open("offer")}
+                />
+              </li>
+            )
+          )}
+        </ol>
+
+        {canMakeOffer && chat.offers.length === 0 ? (
+          <div className="pc-chat-offer pc-chat-prompt-offer">
+            <div className="pc-chat-offer-heading">
+              <Tag aria-hidden="true" />
+              <strong>Make an offer</strong>
+            </div>
+            <p className="pc-chat-offer-detail">
+              {item ? `Suggest a price for ${item.title}.` : "Suggest a price for this item."}
+            </p>
+            <button type="button" className="pc-chat-btn is-primary" onClick={() => open("offer")}>
+              <Tag className="pc-chat-ico" aria-hidden="true" />
+              Make an offer
+            </button>
+          </div>
+        ) : null}
+
+        {sentNotice ? (
+          <div role="status" className="pc-chat-confirm">
+            <Check aria-hidden="true" />
+            <span>
+              <strong>Message sent</strong>
+              <span>{other} will see it in this conversation.</span>
+            </span>
+            <button
+              type="button"
+              className="pc-chat-btn is-quiet pc-chat-icon"
+              aria-label="Dismiss confirmation"
+              onClick={() => setSentNotice(false)}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+
+        <div ref={end} />
+      </div>
 
       <p className="pc-chat-safety">
-        Pay only through the stall checkout.
+        <span>Pay only through the stall checkout.</span>
         <button type="button" className="pc-chat-report" onClick={() => open("report")} disabled={reported}>
           <Flag aria-hidden="true" />
           {reported ? "Report sent" : "Report"}
         </button>
       </p>
-      <div ref={end} />
 
       <div className="pc-chat-composer">
         {error && !sheet ? (
@@ -260,16 +434,11 @@ export function ChatThreadView({
           </p>
         ) : null}
         <form onSubmit={send}>
-          {role === "buyer" && chat.offersOn && !waiting ? (
-            <button type="button" className="pc-chat-icon" aria-label="Make an offer" onClick={() => open("offer")}>
-              <Tag aria-hidden="true" />
-            </button>
-          ) : null}
           <textarea
             rows={1}
             maxLength={MESSAGE_MAX_CHARS}
             aria-label={`Message ${other}`}
-            placeholder="Write a message"
+            placeholder="Write a message..."
             value={text}
             onChange={(event) => setText(event.target.value)}
           />

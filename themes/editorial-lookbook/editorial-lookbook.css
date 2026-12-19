@@ -244,6 +244,11 @@
   position: relative;
 }
 
+/* The left margin makes room for the social icons; with none saved the buttons start at the edge. */
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile:not(:has(.pc-stall-social > *)) .pc-stall-actions {
+  margin-left: 0;
+}
+
 .pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions .pc-stall-btn.is-primary {
   flex: none;
 }

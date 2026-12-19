@@ -5,7 +5,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { generateBuyerAccessToken } from "@/lib/stalls/money";
 import { isStallBlocked } from "@/lib/stalls/moneyRules";
-import { getAcceptedOfferByToken } from "@/lib/stalls/offers";
+import {
+  getAcceptedOfferByToken,
+  releaseReservedOffer,
+  reserveAcceptedOffer,
+  resolveOfferLinePricing,
+} from "@/lib/stalls/offers";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import {
   BUYER_PROTECTION_LEGAL_NOTE,
@@ -122,7 +127,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   let hasDigital = false;
   let hasPhysical = false;
-  let acceptedOfferId: string | null = null;
+  let acceptedOffer: { offerId: string; itemId: string } | null = null;
   const offerWarnings: string[] = [];
   const resolvedLines: Array<{
     productId: string;
@@ -158,14 +163,18 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     let unitMinor = poundsToPence(Number(product.price));
     if (typeof item.offerToken === "string" && item.offerToken.trim()) {
       const offer = await getAcceptedOfferByToken(admin, {
+        storeId: store.id,
         itemId: product.id,
         token: item.offerToken.trim(),
       });
-      const notExpired = offer && new Date(offer.expiresAt).getTime() > Date.now();
-      if (offer && notExpired && offer.pricePence > 0) {
-        unitMinor = Math.round(offer.pricePence);
-        qty = 1; // Accepted offer price applies to quantity 1.
-        acceptedOfferId = offer.offerId;
+      const matchesScope =
+        offer !== null && offer.storeId === store.id && offer.itemId === product.id;
+      const notExpired = offer !== null && new Date(offer.expiresAt).getTime() > Date.now();
+      if (offer && matchesScope && notExpired && offer.pricePence > 0) {
+        const applied = resolveOfferLinePricing(unitMinor, offer.pricePence);
+        unitMinor = applied.unitMinor;
+        qty = applied.quantity; // Accepted offer price applies to quantity 1 at min(offer, current item price).
+        acceptedOffer = { offerId: offer.offerId, itemId: product.id };
       } else {
         offerWarnings.push(
           `Your accepted offer for "${product.name}" has expired or is no longer valid — normal item price applied.`
@@ -281,7 +290,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       payout_status: "pending",
       buyer_access_token: buyerAccessToken,
       digital_waiver_accepted_at: hasDigital ? now : null,
-      offer_id: acceptedOfferId,
+      offer_id: acceptedOffer?.offerId ?? null,
     })
     .select("id")
     .single();
@@ -289,6 +298,29 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   if (orderError || !order) {
     console.error("[stall-checkout] Failed to create pending order:", orderError);
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
+  }
+
+  // Atomically reserve the accepted offer (accepted AND expires_at > now -> reserved) before opening Stripe Checkout.
+  if (acceptedOffer) {
+    const reserved = await reserveAcceptedOffer(admin, {
+      offerId: acceptedOffer.offerId,
+      storeId: store.id,
+      itemId: acceptedOffer.itemId,
+      orderId: order.id,
+    });
+    if (!reserved) {
+      await admin
+        .from("orders")
+        .update({ status: "cancelled", payment_status: "failed", payout_status: "cancelled" })
+        .eq("id", order.id);
+      return NextResponse.json(
+        {
+          error:
+            "This accepted offer is already in use or has expired. Refresh your cart to check out at the normal price.",
+        },
+        { status: 409 }
+      );
+    }
   }
 
   const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
@@ -369,7 +401,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       buyer_country: buyerCountry,
       buyer_state: buyerState || "",
       is_digital_only: String(hasDigital && !hasPhysical),
-      ...(acceptedOfferId ? { offer_id: acceptedOfferId } : {}),
+      ...(acceptedOffer ? { offer_id: acceptedOffer.offerId, offer_item_id: acceptedOffer.itemId } : {}),
     },
     success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
     cancel_url: `${origin}/store/${store.subdomain}?checkout=cancelled`,
@@ -385,8 +417,26 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     // Graceful fallback if Stripe Tax is not yet configured on the test Stripe account.
     if (enableStripeTax) {
       console.warn("[stall-checkout] Stripe Tax unavailable on test account, retrying without automatic_tax:", err);
-      session = await stripe.checkout.sessions.create(baseParams);
+      try {
+        session = await stripe.checkout.sessions.create(baseParams);
+      } catch (retryErr) {
+        if (acceptedOffer) {
+          await releaseReservedOffer(admin, {
+            offerId: acceptedOffer.offerId,
+            storeId: store.id,
+            orderId: order.id,
+          }).catch(() => {});
+        }
+        throw retryErr;
+      }
     } else {
+      if (acceptedOffer) {
+        await releaseReservedOffer(admin, {
+          offerId: acceptedOffer.offerId,
+          storeId: store.id,
+          orderId: order.id,
+        }).catch(() => {});
+      }
       throw err;
     }
   }

@@ -23,6 +23,7 @@ import {
   validateSellerShippingOption,
 } from "@/lib/stalls/shipping";
 import { computeStallReleaseAt, isEuWithdrawalEligible, isStallBlocked } from "@/lib/stalls/moneyRules";
+import { resolveOfferLinePricing } from "@/lib/stalls/offers";
 import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "@/lib/stalls/stripePrices";
 
 test("Multi-currency all-in pricing and Buyer Protection work across GBP, USD, and EUR", () => {
@@ -111,7 +112,7 @@ test("Shipping validation enforces domestic-only, soft warning, hard cap 2x, adm
     priceMinor: 600,
   });
   assert.equal(softWarn.ok, true);
-  assert.ok(softWarn.warning?.includes("Above typical rate"));
+  assert.ok(softWarn.warning?.includes("Higher than usual"));
 
   const hardBlock = validateSellerShippingOption("GB", {
     carrierName: "Royal Mail",
@@ -294,4 +295,47 @@ test("Stripe price env resolver reads currency-specific env vars and falls back 
     if (savedThemeEur !== undefined) process.env.STRIPE_STALL_THEME_299_EUR = savedThemeEur;
     else delete process.env.STRIPE_STALL_THEME_299_EUR;
   }
+});
+
+test("resolveOfferLinePricing caps at min(offer, current item price) and forces quantity 1", () => {
+  assert.deepEqual(resolveOfferLinePricing(2400, 1800), { unitMinor: 1800, quantity: 1 });
+  assert.deepEqual(resolveOfferLinePricing(1500, 2000), { unitMinor: 1500, quantity: 1 });
+  assert.deepEqual(resolveOfferLinePricing(2400, 2400), { unitMinor: 2400, quantity: 1 });
+});
+
+test("shipping validation allows below-range prices freely, warns 'Higher than usual' above priceMax, and blocks above cap", () => {
+  const below = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: 100,
+  });
+  assert.equal(below.ok, true);
+  assert.equal(below.warning, undefined);
+
+  const free = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: 0,
+  });
+  assert.equal(free.ok, true);
+
+  const softWarn = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: below.softCapMinor + 50,
+  });
+  assert.equal(softWarn.ok, true);
+  assert.ok(softWarn.warning?.includes("Higher than usual"));
+
+  const blocked = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: below.hardCapMinor + 1,
+  });
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.error);
 });

@@ -4,7 +4,11 @@ import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
-import { handleStallChargeDispute, handleStallCheckoutCompleted } from "@/lib/stalls/webhooks";
+import {
+  handleStallChargeDispute,
+  handleStallCheckoutCompleted,
+  handleStallCheckoutExpired,
+} from "@/lib/stalls/webhooks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent, logStoreEventOnce } from "@/lib/commerce/logStoreEvent";
@@ -655,6 +659,12 @@ async function handleCheckoutFailed(
   event: Stripe.Event
 ) {
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // PixeoCommerce Stalls: mark pending order expired and release any reserved accepted offer.
+  if (await handleStallCheckoutExpired(supabase, session)) {
+    return;
+  }
+
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
   if (!resolved) return;
 

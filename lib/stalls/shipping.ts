@@ -206,7 +206,7 @@ export function validateSellerShippingOption(
   if (option.priceMinor > caps.softCapMinor) {
     return {
       ok: true,
-      warning: `Above typical rate (up to ${formatStallMoney(caps.softCapMinor, currency)}). Buyers may compare postage.`,
+      warning: `Higher than usual (typical up to ${formatStallMoney(caps.softCapMinor, currency)}). Buyers may compare postage.`,
       ...caps,
     };
   }

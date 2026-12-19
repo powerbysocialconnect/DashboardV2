@@ -2,11 +2,38 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isEuWithdrawalEligible, releaseStallOrderPayout } from "@/lib/stalls/money";
 
+async function lookupPublicStallForOrder(admin: ReturnType<typeof createAdminClient>, orderId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
+  const { data: orderRow } = await admin
+    .from("orders")
+    .select("store_id")
+    .eq("id", orderId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+  if (!orderRow?.store_id) return null;
+  const { data: store } = await admin
+    .from("stores")
+    .select("name, subdomain")
+    .eq("id", orderRow.store_id)
+    .maybeSingle();
+  return store ? { name: store.name, subdomain: store.subdomain } : null;
+}
+
 async function loadBuyerOrder(orderId: string, token: string | null) {
-  if (!token || token.length < 10) {
-    return { error: NextResponse.json({ error: "Missing or invalid order link token." }, { status: 403 }) };
-  }
   const admin = createAdminClient();
+  if (!token || token.length < 10) {
+    const stall = await lookupPublicStallForOrder(admin, orderId);
+    return {
+      error: NextResponse.json(
+        {
+          error: `This order link has expired or isn't valid. Check your latest email from ${stall?.name || "the stall"}.`,
+          code: "invalid_token",
+          stall,
+        },
+        { status: 403 }
+      ),
+    };
+  }
   const { data: order } = await admin
     .from("orders")
     .select(
@@ -17,7 +44,25 @@ async function loadBuyerOrder(orderId: string, token: string | null) {
     .maybeSingle();
 
   if (!order || order.buyer_access_token !== token) {
-    return { error: NextResponse.json({ error: "Order not found." }, { status: 404 }) };
+    let stall: { name: string; subdomain: string } | null = null;
+    if (order?.store_id) {
+      const { data: storeRow } = await admin
+        .from("stores")
+        .select("name, subdomain")
+        .eq("id", order.store_id)
+        .maybeSingle();
+      if (storeRow) stall = { name: storeRow.name, subdomain: storeRow.subdomain };
+    }
+    return {
+      error: NextResponse.json(
+        {
+          error: `This order link has expired or isn't valid. Check your latest email from ${stall?.name || "the stall"}.`,
+          code: "invalid_token",
+          stall,
+        },
+        { status: 404 }
+      ),
+    };
   }
 
   const { data: store } = await admin

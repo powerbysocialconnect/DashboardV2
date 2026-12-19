@@ -209,7 +209,7 @@ export default function StallOrdersPage() {
                         setTrackingNumber("");
                       }}
                     >
-                      Mark shipped
+                      Add tracking
                     </button>
                   ) : null}
 
@@ -270,7 +270,7 @@ export default function StallOrdersPage() {
       <StallSheet
         open={Boolean(shipOrder)}
         onClose={() => setShipOrder(null)}
-        title="Mark order as shipped"
+        title="Add tracking & mark shipped"
       >
         {shipOrder ? (
           <div style={{ display: "grid", gap: 12 }}>

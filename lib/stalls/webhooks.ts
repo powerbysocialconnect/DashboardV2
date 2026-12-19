@@ -13,7 +13,7 @@ import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { computeStallReleaseAt } from "./money";
-import { markOfferUsed } from "./offers";
+import { markOfferUsed, releaseReservedOffer } from "./offers";
 
 export async function handleStallCheckoutCompleted(
   supabase: SupabaseClient,
@@ -122,9 +122,59 @@ export async function handleStallCheckoutCompleted(
   const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
   if (offerId) {
     try {
-      await markOfferUsed(supabase, offerId);
+      await markOfferUsed(supabase, {
+        offerId,
+        storeId: order.store_id,
+        itemId: session.metadata?.offer_item_id || undefined,
+      });
     } catch (err) {
       console.warn("[stall-webhook] markOfferUsed failed:", err);
+    }
+  }
+
+  return true;
+}
+
+export async function handleStallCheckoutExpired(
+  supabase: SupabaseClient,
+  session: Stripe.Checkout.Session
+): Promise<boolean> {
+  if (session.metadata?.is_stall_order !== "true" || !session.metadata?.order_id) {
+    return false;
+  }
+
+  const orderId = session.metadata.order_id;
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, store_id, status, payment_status, offer_id")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return true;
+
+  if (order.status === "pending" && order.payment_status !== "paid") {
+    await supabase
+      .from("orders")
+      .update({
+        status: "expired",
+        payment_status: "failed",
+        payout_status: "cancelled",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("status", "pending");
+  }
+
+  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+  if (offerId && order.payment_status !== "paid") {
+    try {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId: order.id,
+      });
+    } catch (err) {
+      console.warn("[stall-webhook] releaseReservedOffer failed:", err);
     }
   }
 

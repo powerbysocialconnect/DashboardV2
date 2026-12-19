@@ -1259,6 +1259,21 @@
   display: none;
 }
 
+.pc-sd-savebar.is-row {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid var(--sd-border);
+  border-radius: 13px;
+  box-shadow: 0 6px 20px rgba(21, 20, 19, 0.08);
+}
+
 @media (max-width: 767px) {
   .pc-sd-wrap {
     --sd-bnav-h: 65px;
@@ -1387,6 +1402,29 @@
     padding: 10px 16px;
     background: #ffffff;
     border-top: 1px solid var(--sd-border);
+    box-shadow: 0 -4px 14px rgba(21, 20, 19, 0.06);
+  }
+
+  .pc-sd-savebar.is-row {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--sd-bnav-h) + env(safe-area-inset-bottom));
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border: 0;
+    border-top: 1px solid var(--sd-border);
+    border-radius: 0;
+    box-shadow: 0 -4px 14px rgba(21, 20, 19, 0.06);
+  }
+
+  .pc-sd-savebar.is-row > .pc-sd-btn {
+    width: auto;
+    flex-shrink: 0;
   }
 
   .pc-sd-wrap.is-bare .pc-sd-savebar {

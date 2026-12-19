@@ -17,8 +17,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseChatToken } from "./chatToken";
 
-/** A held offer is let go after this long if the Stripe session never reported back (Checkout lasts 30 min). */
-export const RESERVATION_MINUTES = 35;
+/** A held offer is let go after this long if the Stripe session never reported back (B2 Checkout sessions last 45 min, so this must stay longer). */
+export const RESERVATION_MINUTES = 60;
 
 export interface AcceptedOfferRecord {
   offerId: string;

@@ -25,14 +25,14 @@ export function clientIp(request: NextRequest): string | null {
 
 /**
  * Counts a hit in the database (stall_rate_hit), so the limit holds across serverless instances and restarts.
- * True when the key is over its limit. If the database cannot be reached the request is let through and the
- * failure is logged: the per-buyer limits are also counted in the database.
+ * True when the key is over its limit. If the database cannot be reached the request is refused in production (let through in dev) and the
+ * failure is logged.
  */
 export async function overLimit(admin: SupabaseClient, key: string, max: number, windowSeconds: number): Promise<boolean> {
   const { data, error } = await admin.rpc("stall_rate_hit", { p_key: key, p_window_seconds: windowSeconds, p_max: max });
   if (error) {
     console.error("[stall-chat] rate limit unavailable", error.code ?? "unknown");
-    return false;
+    return process.env.NODE_ENV === "production";
   }
   return data === true;
 }

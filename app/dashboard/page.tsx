@@ -1,6 +1,8 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -17,13 +19,19 @@ import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
+import { SetupGuide } from "@/components/dashboard/SetupGuide";
+import { PausedImportBanner } from "@/components/imports/PausedImportBanner";
+import { NewMessagesCard } from "@/components/dashboard/NewMessagesCard";
+import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
+import { buildSetupSteps } from "@/lib/dashboard/setupSteps";
+import { fetchMenus } from "@/lib/dashboard/menusClient";
 import {
   filterOnboardingTasks,
   getSitePlanLabel,
-  isSiteModeStore,
-  STORE_PLANS_URL,
 } from "@/lib/themes/siteMode";
+import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { accountBillingUrl } from "@/lib/billing/storePlanOffers";
 import {
   Card,
   CardContent,
@@ -204,6 +212,8 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const w = useSiteWords();
+  const siteMode = useDashboardSiteMode();
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -219,9 +229,12 @@ export default function DashboardPage() {
     salesData: [],
   });
   const [tasks, setTasks] = useState<StoreOnboardingTask[]>([]);
+  // Unread website contact enquiries; the card above the metrics shows when this is above 0.
+  const [newEnquiries, setNewEnquiries] = useState(0);
   const [billing, setBilling] = useState<StoreBillingSettings | null>(null);
   const [planLimit, setPlanLimit] = useState<PlanLimit | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [setupFacts, setSetupFacts] = useState({ pageCount: 0, menuItemCount: 0, hasShipping: false });
   const router = useRouter();
   const supabase = createClient();
 
@@ -238,7 +251,7 @@ export default function DashboardPage() {
     const { data: stores } = await supabase
       .from("stores")
       .select("*")
-      .eq("owner_id", user.id)
+      .eq(...(await activeStoreFilter(user.id)))
       .order("created_at", { ascending: false })
       .limit(1);
 
@@ -379,12 +392,45 @@ export default function DashboardPage() {
       if (limitData) setPlanLimit(limitData as PlanLimit);
     }
 
+    // Facts for the Set up your store guide. Failures just leave a step unticked.
+    try {
+      const [pagesRes, menus, shipRes] = await Promise.all([
+        fetch(`/api/dashboard/stores/${currentStore.id}/pages`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetchMenus(currentStore.id),
+        supabase.from("shipping_profiles").select("id", { count: "exact", head: true }).eq("store_id", currentStore.id),
+      ]);
+      const pageList = Array.isArray(pagesRes?.pages) ? pagesRes.pages : Array.isArray(pagesRes) ? pagesRes : [];
+      const countItems = (items: any[]): number => items.reduce((n, i) => n + 1 + countItems(i.children || []), 0);
+      setSetupFacts({
+        pageCount: pageList.length,
+        menuItemCount: (menus || []).reduce((n, m) => n + countItems(m.items || []), 0),
+        hasShipping: (shipRes.count ?? 0) > 0,
+      });
+    } catch {}
+
     setLoading(false);
   }, [supabase, router]);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  const storeIdForEnquiries = store?.id;
+  useEffect(() => {
+    if (!storeIdForEnquiries) return;
+    let cancelled = false;
+    const refresh = () => {
+      fetchUnreadEnquiryCount(storeIdForEnquiries).then((n) => {
+        if (!cancelled) setNewEnquiries(n);
+      });
+    };
+    refresh();
+    window.addEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    };
+  }, [storeIdForEnquiries]);
 
   const handleToggleTask = useCallback(
     async (taskKey: string, completed: boolean) => {
@@ -428,12 +474,6 @@ export default function DashboardPage() {
       currency: store.currency || "GBP",
     }).format(amount);
 
-  const storeUrl = store.custom_storefront_url
-    ? store.custom_storefront_url.startsWith("http")
-      ? store.custom_storefront_url
-      : `https://${store.custom_storefront_url}`
-    : `https://${store.subdomain}.pixeocommerce.com`;
-
   const todayFormatted = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -463,7 +503,6 @@ export default function DashboardPage() {
       "Current promotions",
     ],
   ];
-  const siteMode = isSiteModeStore(store);
   const quickSetupItems = siteMode
     ? ([
         ["Theme & Design", "/dashboard/theme", "theme"],
@@ -482,7 +521,7 @@ export default function DashboardPage() {
         <div>
           <h1 className={ui.heading}>Dashboard Overview</h1>
           <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
-            A clear view of your store, all in one place.
+            A clear view of your {w.site}, all in one place.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -490,16 +529,6 @@ export default function DashboardPage() {
             <Icon name="calendar" />
             {todayFormatted}
           </span>
-          <a
-            href={storeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={ui.button}
-          >
-            Visit my store
-            <Icon name="external" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
           <button
             type="button"
             onClick={loadDashboard}
@@ -511,6 +540,29 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {store && (
+        <div className="mb-6 empty:hidden">
+          <PausedImportBanner storeId={store.id} />
+        </div>
+      )}
+
+      {!siteMode && (
+        <SetupGuide
+          steps={buildSetupSteps({
+            productCount: stats.productCount,
+            hasLogo: !!store.logo_url,
+            pageCount: setupFacts.pageCount,
+            menuItemCount: setupFacts.menuItemCount,
+            paymentsConnected: !!store.stripe_connected,
+            hasShipping: setupFacts.hasShipping,
+            hasDomain: !!store.custom_storefront_url,
+            isLive: !!(store.launched_at || store.published_at),
+          })}
+        />
+      )}
+
+      <NewMessagesCard count={newEnquiries} words={w} />
 
       {siteMode && (
         <section
@@ -526,7 +578,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <a
-            href={STORE_PLANS_URL}
+            href={accountBillingUrl(store?.id)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 text-base font-semibold text-[#FAF7F2] transition-colors duration-150 hover:bg-[#27272A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141312] focus-visible:ring-4 focus-visible:ring-[#F4B6A6] motion-reduce:transition-none"
@@ -540,13 +592,13 @@ export default function DashboardPage() {
 
       {store && (
         <div className="mb-6">
-          <UsageMeters storeId={store.id} variant="home" />
+          <UsageMeters storeId={store.id} variant="home" isWebsite={siteMode} />
         </div>
       )}
 
       {!siteMode && (
         <section
-          aria-label="Store metrics"
+          aria-label={`${w.Site} metrics`}
           className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           {cards.map(([label, value, helper]) => (
@@ -674,11 +726,11 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {filterOnboardingTasks(tasks, siteMode).length > 0 && !store.onboarding_completed && (
+      {siteMode && filterOnboardingTasks(tasks, siteMode).length > 0 && !store.onboarding_completed && (
         <section className={`${ui.panel} mt-6 p-5 sm:p-6`}>
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-[#141312]" />
-            <h2 className={ui.subheading}>Setup Your Store</h2>
+            <h2 className={ui.subheading}>Set up your {w.site}</h2>
           </div>
           <OnboardingChecklist
             tasks={tasks}

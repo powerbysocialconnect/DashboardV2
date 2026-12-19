@@ -1,0 +1,5 @@
+ID,Type,SKU,Name,Published,Short description,Description,Sale price,Regular price,Categories,Tags,Images,Parent,Attribute 1 name,Attribute 1 value(s),Stock,Weight (kg)
+101,variable,WOO-TEE,Organic Cotton Tee,1,Soft everyday tee,"<p>100% organic cotton</p>",,29.00,"Clothing > T-Shirts, New In","cotton, basics","https://example.com/woo-tee-1.jpg, https://example.com/woo-tee-2.jpg",,Size,"S, M",20,0.25
+102,variation,WOO-TEE-S,Organic Cotton Tee - S,1,,,24.00,29.00,,,,WOO-TEE,Size,S,12,0.24
+103,variation,WOO-TEE-M,Organic Cotton Tee - M,1,,,,29.00,,,,WOO-TEE,Size,M,8,0.26
+104,simple,WOO-CAP,+Formula Cap,1,Canvas cap,"<p>Adjustable cap</p>",14.00,18.00,Accessories,hat,https://example.com/woo-cap.jpg,,,,15,0.12

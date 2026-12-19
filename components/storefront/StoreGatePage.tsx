@@ -1,5 +1,5 @@
 import React from "react";
-import { Store } from "lucide-react";
+import { Globe, Store } from "lucide-react";
 
 export type StoreGateState =
   | "disabled"
@@ -11,6 +11,8 @@ export interface StoreGatePageProps {
   state?: StoreGateState;
   storeName?: string;
   publicNoticeCopy?: string | null;
+  /** Site-mode websites get their own wording. */
+  isWebsite?: boolean;
 }
 
 const GATE_COPY: Record<
@@ -44,11 +46,37 @@ const GATE_COPY: Record<
   },
 };
 
+const WEBSITE_GATE_COPY: typeof GATE_COPY = {
+  disabled: {
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  suspended_unpaid: {
+    // Intentionally identical to disabled: never expose unpaid status publicly
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  paused_full: {
+    pill: "BACK SOON",
+    heading: "This website is taking a short break",
+    body: "We\u2019re making a few updates behind the scenes. Please check back soon.",
+  },
+  trashed: {
+    pill: "WEBSITE CLOSED",
+    heading: "This website has closed",
+    body: "This website is no longer online.",
+  },
+};
+
 export default function StoreGatePage({
   state = "disabled",
   publicNoticeCopy,
+  isWebsite = false,
 }: StoreGatePageProps) {
-  const copy = GATE_COPY[state] ?? GATE_COPY.disabled;
+  const table = isWebsite ? WEBSITE_GATE_COPY : GATE_COPY;
+  const copy = table[state] ?? table.disabled;
   const bodyText =
     state === "paused_full" && publicNoticeCopy?.trim()
       ? publicNoticeCopy.trim()
@@ -77,7 +105,11 @@ export default function StoreGatePage({
         <div className="w-full max-w-[540px] rounded-[24px] bg-white border border-[#EDE7DE] shadow-[0_20px_50px_-15px_rgba(28,25,23,0.08)] px-7 py-10 sm:px-14 sm:py-12 text-center">
           {/* Soft peach circular icon */}
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#FADFD4]">
-            <Store className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            {isWebsite ? (
+              <Globe className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            ) : (
+              <Store className="h-6 w-6 text-[#2C221E]" strokeWidth={1.75} />
+            )}
           </div>
 
           {/* Status pill */}
@@ -106,12 +138,12 @@ export default function StoreGatePage({
 
           {/* Store owner sign-in */}
           <div className="space-y-1">
-            <p className="text-xs text-[#6E675F]">Store owner?</p>
+            <p className="text-xs text-[#6E675F]">{isWebsite ? "Website owner?" : "Store owner?"}</p>
             <a
               href="https://dashboard.pixeocommerce.com/login"
               className="inline-block text-[13px] font-semibold text-[#1C1917] underline underline-offset-4 decoration-[#1C1917]/60 hover:decoration-[#1C1917] transition-colors"
             >
-              Sign in to manage your store
+              Sign in to manage your {isWebsite ? "website" : "store"}
             </a>
           </div>
         </div>

@@ -1,10 +1,6 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { getThemeByCode } from "@/lib/themes/registry";
-import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
-import { validateThemeConfig } from "@/lib/themes/validateThemeConfig";
-import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
-import { extractV2StorefrontOverrides } from "@/lib/stores/v2ThemeSettings";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorefrontCatalog, getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { buildThemeFixture } from "@/tests/themes/fixture";
@@ -16,7 +12,9 @@ import {
   sanitizePreviewParams,
   type PreviewAccess,
 } from "@/lib/themes/previewAccess";
-import { orderThemeSections } from "@/lib/themes/sectionOrder";
+import { loadProjects, type ProjectSummary } from "@/lib/portfolio/loadProjects";
+import { loadPostPool, type PostSummary } from "@/lib/blog/loadPosts";
+import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
@@ -110,11 +108,13 @@ export default async function ThemePreviewPage({
   } = sanitizePreviewParams(access, sp);
 
   // ?showcase=1 renders the theme with its own demo brand and photos (picker screenshots).
+  // A theme whose demo is `byDefault` shows it on the plain preview too (?showcase=0 turns it off).
   let showcase: ThemeShowcase | null = null;
-  if (sp.showcase === "1" && !storeSubdomain) {
+  if (sp.showcase !== "0" && !storeSubdomain) {
     try {
-      showcase = ((await import(`@/themes/${themeDef.code}/showcase`)) as { showcase: ThemeShowcase })
+      const demo = ((await import(`@/themes/${themeDef.code}/showcase`)) as { showcase: ThemeShowcase })
         .showcase;
+      if (sp.showcase === "1" || demo.byDefault) showcase = demo;
     } catch {
       showcase = null;
     }
@@ -127,33 +127,6 @@ export default async function ThemePreviewPage({
         : value;
   }
 
-  let safeTokens = tokenOverrides;
-  let safeSections = sectionOverrides as Record<string, Record<string, unknown>>;
-  if (!access.isAdmin) {
-    const validatedPreview = validateThemeConfig(themeDef, {
-      tokens: tokenOverrides,
-      sections: sectionOverrides as Record<string, Record<string, unknown>>,
-    });
-    safeTokens = validatedPreview.sanitized.tokens;
-    safeSections = validatedPreview.sanitized.sections;
-  }
-
-  const resolved = mergeThemeConfigWithDefaults(themeDef, {
-    tokens: safeTokens,
-    sections: safeSections,
-  });
-
-  const v2Overrides = extractV2StorefrontOverrides({
-    resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
-    storedSections: safeSections,
-  });
-
-  const settings = {
-    ...mapTokensToLegacyThemeSettings(resolved.tokens),
-    ...safeTokens,
-    ...v2Overrides,
-  };
-
   const requestedOrder =
     access.isAdmin || access.canEditDraft
       ? decodeBase64StringArray(typeof sp.order === "string" ? sp.order : undefined)
@@ -161,16 +134,24 @@ export default async function ThemePreviewPage({
   const previewLogoUrl =
     access.isAdmin || access.canEditDraft ? sanitizePreviewLogoUrl(sp.logoUrl) : null;
 
-  const sections = orderThemeSections(themeDef, requestedOrder).map((def) => ({
-    id: def.id,
-    type: def.type,
-    ...(resolved.sections[def.id] || {}),
-  }));
+  const { settings, sections } = resolvePreviewDraft(
+    themeDef,
+    {
+      tokens: tokenOverrides,
+      sections: sectionOverrides as Record<string, Record<string, unknown>>,
+      order: requestedOrder,
+    },
+    access.isAdmin
+  );
 
   let previewData: ReturnType<typeof buildThemeFixture>;
 
   if (storeSubdomain) {
     let storefront = null;
+    let projects: ProjectSummary[] = [];
+    let posts: PostSummary[] = [];
+    // The website's real plan, so blog parts (Latest posts, Blog link) follow it in the editor too.
+    let planName: string | null = null;
     let customPageRow: {
       title: string;
       slug: string;
@@ -178,20 +159,40 @@ export default async function ThemePreviewPage({
       content: string | null;
     } | null = null;
 
+    // ?pageSlug=<address> previews one owner page (theme editor "Add page"); drafts only for people who may edit.
+    const wantedPageSlug =
+      page === "page" && typeof sp.pageSlug === "string" && /^[a-z0-9-]{1,80}$/.test(sp.pageSlug) ? sp.pageSlug : "";
+    const mayPreviewDrafts = access.isAdmin || access.canEditDraft;
     try {
       const access = await getStorefrontRequest(storeSubdomain);
+      planName = access?.store?.current_plan_name ?? null;
       storefront = await getStorefrontCatalog(storeSubdomain);
       if (access?.client && storefront) {
-        const { data } = await access.client
+        let pageQuery = access.client
           .from("store_pages")
-          .select("title, slug, content_json, content")
-          .eq("store_id", storefront.config.store.id)
-          .eq("is_published", true)
+          // store_pages has no text column: the parts live in content_json.
+          .select("title, slug, content_json")
+          .eq("store_id", storefront.config.store.id);
+        if (wantedPageSlug) {
+          pageQuery = pageQuery.eq("slug", wantedPageSlug);
+          if (!mayPreviewDrafts) pageQuery = pageQuery.eq("is_published", true);
+        } else {
+          pageQuery = pageQuery.eq("is_published", true);
+        }
+        const { data } = await pageQuery
           .order("nav_order", { ascending: true })
           .order("created_at", { ascending: true })
           .limit(1)
           .maybeSingle();
         customPageRow = data;
+        // The owner's visible projects, so the editor preview shows the real ones (Dashboard > Projects).
+        if (themeDef.websiteOnly) {
+          projects = await loadProjects(access.client, storefront.config.store.id);
+        }
+        // Real published posts for "Latest posts"; the section falls back to samples when there are none.
+        if (themeDef.websiteOnly || themeDef.editableSections.some((s) => s.id === "latest_posts")) {
+          posts = await loadPostPool(access.client, storefront.config.store.id);
+        }
       }
     } catch {
       storefront = null;
@@ -213,7 +214,7 @@ export default async function ThemePreviewPage({
               id: "preview-page-richtext",
               type: "rich_text",
               heading: customPageRow.title,
-              body: customPageRow.content || "",
+              body: "",
             },
           ]
       : [];
@@ -232,11 +233,15 @@ export default async function ThemePreviewPage({
         currency: realCurrency,
         description: realStore.description ?? "",
         social_links: realStore.social_links ?? {},
+        ...(planName ? { current_plan_name: planName } : {}),
+        ...("stall" in realStore ? { stall: realStore.stall } : {}),
       } as any,
       products: storefront.products as any,
       categories: storefront.categories as any,
       headerPages: storefront.headerPages,
       footerPages: storefront.footerPages,
+      projects,
+      posts,
       customPage: {
         title: customPageRow?.title || realStore.name,
         slug: customPageRow?.slug || "about",
@@ -267,7 +272,8 @@ export default async function ThemePreviewPage({
       ...previewData,
       store: {
         ...previewData.store,
-        current_plan_name: "entry-website",
+        // A real website keeps its own plan; the theme demo (no website yet) stands in as a plain website plan.
+        current_plan_name: (previewData.store as any)?.current_plan_name || "entry-website",
         isSiteMode: true,
       } as any,
     };
@@ -281,6 +287,9 @@ export default async function ThemePreviewPage({
       fixture={previewData}
       settings={settings}
       sections={isSiteModePreview ? [] : sections}
+      acceptsDraft={(access.isAdmin || access.canEditDraft === true) && !isSiteModePreview}
+      waitForDraft={sp.live === "1"}
+      trustedDraft={access.isAdmin}
     />
   );
 }

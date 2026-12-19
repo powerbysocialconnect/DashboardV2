@@ -448,6 +448,19 @@ test("(j) a Stripe live-charge rejection returns a safe shopper message", async 
   assert.doesNotMatch(JSON.stringify(res.body), /dashboard\.stripe\.com|cannot currently make live charges/);
 });
 
+test("(j2) a too-small total returns a clear shopper line, not Stripe's text", async () => {
+  stripeFailure = Object.assign(
+    new Error("The total amount due must add up to at least £0.30 GBP."),
+    { type: "StripeInvalidRequestError", rawType: "invalid_request_error", code: "amount_too_small", statusCode: 400 }
+  );
+
+  const res = await post({ items: [item(P_TEE)], shipping_address: { country: "GB", postcode: "M1 1AA" } });
+
+  assert.equal(res.status, 500);
+  assert.deepEqual(res.body.error, { code: "TOTAL_TOO_LOW", message: "Order total must be at least £0.30." });
+  assert.doesNotMatch(JSON.stringify(res.body), /add up to|dashboard\.stripe\.com/);
+});
+
 test("(k) an unexpected internal failure never leaks its message to the shopper", async () => {
   stripeFailure = new Error("connect ECONNREFUSED 10.0.0.5:5432 password=secret");
 

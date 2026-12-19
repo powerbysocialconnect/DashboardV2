@@ -13,6 +13,8 @@ const knownNames = new Map(
     [cleanPlanName(plan.displayName).toLowerCase(), plan.name as PlanSlug] as const,
   ])
 );
+// The name saved on records from before the plan was called Pro Website.
+knownNames.set("pro site", "pro-site");
 
 /** One filter entry per plan, with the same slugs normalizePlanName returns. */
 export const PLAN_FILTER_OPTIONS = UNIQUE_PLANS.map((plan) => ({ value: plan.name, label: plan.displayName }));

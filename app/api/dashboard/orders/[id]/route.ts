@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 
+import { ORDER_ITEM_IMAGE_SELECT } from "@/lib/commerce/orderItemImage";
+
 export async function GET(
   _request: NextRequest,
   props: { params: Promise<{ id: string }> }
@@ -27,14 +29,19 @@ export async function GET(
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-    if ((order as any).stores?.owner_id !== user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const viewOnly = (order as any).stores?.owner_id !== user.id;
+    if (viewOnly) {
+      // Platform admins may read a client's order; changing it stays with the owner.
+      const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+      if (profile?.is_admin !== true) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     const [{ data: items }, { data: events }] = await Promise.all([
       admin
         .from("order_items")
-        .select("*, products(name, image_urls)")
+        .select(ORDER_ITEM_IMAGE_SELECT)
         .eq("order_id", id),
       admin
         .from("store_events")
@@ -48,6 +55,7 @@ export async function GET(
       order,
       items: items ?? [],
       events: events ?? [],
+      viewOnly,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to load order";

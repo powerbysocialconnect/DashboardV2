@@ -1,0 +1,216 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { DashIcon } from "@/components/stalls/StallIcon";
+import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
+import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { formatGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+
+type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number };
+type Action = "publish" | "unpublish" | "pin" | "unpin" | "sold" | "available";
+
+const SAVED_TEXT: Record<string, string> = {
+  published: "Your item is on your stall.",
+  changes: "Changes saved.",
+  draft: "Saved as a draft. Buyers cannot see it yet.",
+};
+
+function ItemsScreen() {
+  const stall = useActiveStall();
+  const limits = getStallPlanLimits(stall.planName);
+  const savedText = SAVED_TEXT[useSearchParams()?.get("saved") ?? ""];
+  const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
+    savedText ? { ok: true, text: savedText } : null
+  );
+  const [menuFor, setMenuFor] = useState<StallSavedItem | null>(null);
+  const [deleting, setDeleting] = useState<StallSavedItem | null>(null);
+
+  async function send(init: RequestInit, query: string, done: string) {
+    setMenuFor(null);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-items${query}`, init);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) await reload();
+      setMessage({ ok: res.ok, text: res.ok ? done : json.error || "That did not work. Please try again." });
+    } catch {
+      setMessage({ ok: false, text: "We could not reach the server. Nothing was changed." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const act = (item: StallSavedItem, action: Action, done: string) =>
+    void send(
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId: item.id, action }),
+      },
+      "",
+      done
+    );
+
+  function actionsFor(item: StallSavedItem) {
+    const draft = item.status !== "active";
+    const sold = item.stock <= 0;
+    const list: Array<{ label: string; action: Action; done: string }> = [];
+    if (draft && item.item_type !== "digital")
+      list.push({ label: "Publish", action: "publish", done: `${item.name} is on your stall.` });
+    if (!draft && !sold) list.push({ label: "Mark as sold", action: "sold", done: `${item.name} is marked as sold.` });
+    if (sold) list.push({ label: "Put back on sale", action: "available", done: `${item.name} is for sale again.` });
+    if (!draft) list.push({ label: "Move to drafts", action: "unpublish", done: `${item.name} is a draft now.` });
+    if (item.pinned) list.push({ label: "Unpin", action: "unpin", done: "Pin removed." });
+    else if (limits.maxPinnedItems > 0)
+      list.push({ label: "Pin to top of stall", action: "pin", done: `${item.name} is pinned.` });
+    return list;
+  }
+
+  return (
+    <>
+      <StallPageHead
+        title="Items"
+        badge={`${stall.name} · ${limits.shortLabel}`}
+        action={
+          <Link
+            href={data && data.itemCount >= limits.maxItems ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
+            className="pc-sd-btn is-primary"
+          >
+            {data && data.itemCount >= limits.maxItems ? (
+              "Get more room"
+            ) : (
+              <>
+                <DashIcon name="plus" />
+                <span>Add item</span>
+              </>
+            )}
+          </Link>
+        }
+      />
+      <StallMessage message={message} />
+      {!data ? (
+        <StallLoadState error={error} onRetry={reload} />
+      ) : (
+        <div className="pc-sd-column">
+          <section className="pc-sd-card">
+            <StallItemMeter planName={stall.planName} count={data.itemCount} />
+          </section>
+          {data.items.length === 0 ? (
+            <section className="pc-sd-card">
+              <h2>No items yet</h2>
+              <p className="pc-sd-hint">
+                Your stall shows sample items until you publish your first one. Add a photo, a title and a price to
+                start.
+              </p>
+            </section>
+          ) : (
+            <ul className="pc-sd-items">
+              {data.items.map((item) => {
+                const draft = item.status !== "active";
+                const sold = item.stock <= 0;
+                const editHref = `/dashboard/stall/items/new?item=${item.id}`;
+                return (
+                  <li key={item.id} className="pc-sd-card pc-sd-item">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt="" loading="lazy" />
+                    ) : (
+                      <span className="pc-sd-item-noimg">No photo</span>
+                    )}
+                    <div className="pc-sd-item-text">
+                      <h2>{item.name}</h2>
+                      <p>
+                        <strong>{formatGBP(stallHeadlinePrice(Number(item.price)).allInPence)}</strong> incl. Buyer
+                        Protection
+                      </p>
+                      <p className="pc-sd-hint">
+                        Your price {formatGBP(poundsToPence(Number(item.price)))},{" "}
+                        {stallPostageLabel(Number(item.postage_price) || 0, item.item_type === "digital").toLowerCase()}
+                      </p>
+                      <p className="pc-sd-marks">
+                        {draft ? <span className="pc-sd-badge is-neutral">Draft</span> : null}
+                        {sold ? <span className="pc-sd-badge is-neutral">Sold</span> : null}
+                        {!draft && !sold ? <span className="pc-sd-badge is-ok">{item.stock} for sale</span> : null}
+                        {item.pinned ? <span className="pc-sd-badge">Pinned</span> : null}
+                        {item.category ? <span className="pc-sd-badge is-neutral">{item.category}</span> : null}
+                      </p>
+                    </div>
+                    <div className="pc-sd-item-actions">
+                      <Link href={editHref} className="pc-sd-btn" aria-label={`Edit ${item.name}`}>
+                        Edit
+                      </Link>
+                      <button
+                        type="button"
+                        className="pc-sd-btn"
+                        aria-haspopup="dialog"
+                        aria-label={`More actions for ${item.name}`}
+                        disabled={busy}
+                        onClick={() => setMenuFor(item)}
+                      >
+                        More
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <StallSheet open={menuFor !== null} title={menuFor?.name ?? "Item"} onClose={() => setMenuFor(null)}>
+        {menuFor ? (
+          <ul className="pc-sd-picker">
+            {actionsFor(menuFor).map((row) => (
+              <li key={row.action}>
+                <button type="button" className="pc-sd-btn" onClick={() => act(menuFor, row.action, row.done)}>
+                  {row.label}
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                type="button"
+                className="pc-sd-btn is-danger"
+                onClick={() => {
+                  setDeleting(menuFor);
+                  setMenuFor(null);
+                }}
+              >
+                Delete
+                <DashIcon name="trash" />
+              </button>
+            </li>
+          </ul>
+        ) : null}
+      </StallSheet>
+
+      <StallConfirm
+        open={deleting !== null}
+        title="Delete this item?"
+        body={`${deleting?.name ?? "This item"} will be removed from your stall. This cannot be undone.`}
+        confirmLabel="Delete item"
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) void send({ method: "DELETE" }, `?itemId=${deleting.id}`, `${deleting.name} was deleted.`);
+        }}
+      />
+    </>
+  );
+}
+
+export default function StallItemsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ItemsScreen />
+    </Suspense>
+  );
+}

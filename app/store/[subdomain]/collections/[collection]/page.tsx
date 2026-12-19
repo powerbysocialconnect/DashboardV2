@@ -1,15 +1,22 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import { listSaleProducts } from "@/lib/menus/saleCheck";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
+import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
+import { storePathPrefix } from "@/lib/blog/storefrontBlog";
+import { loadHomePosts } from "@/lib/blog/loadHomePosts";
 import { formatCurrency } from "@/lib/utils";
-import { getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
+import { getCardPrice, getProductCardImageSrc, isProductSoldOut } from "@/lib/commerce/productUtils";
 import type { Product } from "@/types/database";
 import Link from "next/link";
 import { productPath } from "@/lib/products/handle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
+import { StorefrontCardRating } from "@/components/themes/shared/StorefrontCardRating";
 
 interface CollectionPageProps {
   params: Promise<{ subdomain: string; collection: string }>;
@@ -19,13 +26,12 @@ interface CollectionPageProps {
 const ITEMS_PER_PAGE = 12;
 /** Built-in sale page slug, used when the store has no category with that slug. */
 const SALE_SLUG = "sale";
-const SALE_SCAN_LIMIT = 500;
 
 export async function generateMetadata(props: CollectionPageProps): Promise<Metadata> {
   const params = await props.params;
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
-  if (isSiteModeStore(access.store)) return { title: "Store Not Found" };
+  if (isSiteModeStore(access.store)) return { title: "Page Not Found" };
 
   const collectionName = params.collection === "all" ? "Shop All" : params.collection;
   return {
@@ -52,7 +58,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
   // Fetch paginated products
   let query = supabase
     .from("products")
-    .select("*, product_categories!inner(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
+    .select("*, product_categories!inner(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)", { count: "exact" })
     .eq("store_id", store.id)
     .eq("active", true)
     .eq("visibility", "visible")
@@ -60,15 +66,19 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
   let collectionTitle = "Shop All";
   let saleOnly = false;
+  let categoryId: string | null = null;
   if (params.collection !== "all") {
-    const { data: category } = await supabase
+    const { data: rawCategory } = await supabase
       .from("categories")
-      .select("id, name")
+      .select("id, name, active")
       .eq("store_id", store.id)
       .ilike("slug", params.collection)
       .single();
 
+    const category = rawCategory && rawCategory.active !== false ? rawCategory : null;
+
     if (category) {
+      categoryId = category.id;
       collectionTitle = category.name;
       query = query.eq("product_categories.category_id", category.id);
     } else if (params.collection.toLowerCase() === SALE_SLUG) {
@@ -78,7 +88,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       collectionTitle = "Sale";
       query = supabase
         .from("products")
-        .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+        .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
         .eq("store_id", store.id)
         .eq("active", true)
         .eq("visibility", "visible")
@@ -93,23 +103,70 @@ export default async function CollectionPage(props: CollectionPageProps) {
     // we use a simpler select if collection is "all"
     query = supabase
       .from("products")
-      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)", { count: "exact" })
+      .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)", { count: "exact" })
       .eq("store_id", store.id)
       .eq("active", true)
       .eq("visibility", "visible")
       .order("created_at", { ascending: false });
   }
 
+  // A theme with its own collection page filters and sorts the catalogue on screen.
+  const themeCode = config.themeConfig?.theme_code || "core";
+  if (themeDrawsPage(themeCode, "collection")) {
+    let shown = storefront.products;
+    if (categoryId) {
+      shown = shown.filter((p: any) => p.product_categories?.some((c: any) => c.category_id === categoryId));
+    } else if (saleOnly) {
+      const refs = await listSaleProducts(supabase, store.id);
+      if (refs && refs.length === 0) notFound();
+      const onSale = new Set((refs ?? []).map((r) => r.id));
+      shown = shown.filter((p) => onSale.has(p.id));
+    }
+    const posts = (await blogIsOpen(access))
+      ? await loadHomePosts(supabase, store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
+      : [];
+    return (
+      <ThemeShell
+        themeCode={themeCode}
+        settings={config.effectiveThemeSettings}
+        sections={config.effectiveHomepageLayout}
+        store={{ ...store, current_plan_name: access.store.current_plan_name, currency: store.currency || "GBP" }}
+        products={shown}
+        categories={storefront.categories}
+        headerPages={headerPages}
+        footerPages={footerPages}
+        posts={posts}
+      >
+        <PageViewSlot
+          view="collection"
+          data={{ slug: params.collection, title: categoryId || saleOnly ? collectionTitle : "", products: shown }}
+        />
+      </ThemeShell>
+    );
+  }
+
   let products: Product[] | null;
   let count: number | null;
   if (saleOnly) {
-    // The price comparison runs here (the query API cannot compare two columns).
-    const { data } = await query.limit(SALE_SCAN_LIMIT);
-    const onSale = ((data || []) as Product[]).filter(isMarkedDown);
-    // No real sale: no sale page either (the theme hides the Sale tab in the same case).
-    if (onSale.length === 0) notFound();
-    count = onSale.length;
-    products = onSale.slice(offset, offset + ITEMS_PER_PAGE);
+    // The database finds every discounted product in the whole catalogue (the query API cannot
+    // compare two columns, so only rows with a compare-at price are read); this page then loads
+    // just its own 12 products by id, newest first like every other collection.
+    const refs = await listSaleProducts(supabase, store.id);
+    // No real sale: no sale page either (the theme hides the Sale tab in the same case). A failed
+    // read is not "no sale": show an empty page instead of a 404.
+    if (refs && refs.length === 0) notFound();
+    const pageRefs = (refs ?? []).slice(offset, offset + ITEMS_PER_PAGE);
+    count = refs ? refs.length : 0;
+    if (pageRefs.length === 0) {
+      products = [];
+    } else {
+      const res = await supabase
+        .from("products")
+        .select("*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)")
+        .in("id", pageRefs.map((r) => r.id));
+      const byId = new Map(((res.data || []) as Product[]).map((p) => [p.id, p]));
+      products = pageRefs.map((r) => byId.get(r.id)).filter((p): p is Product => Boolean(p));
+    }
   } else {
     const res = await query.range(offset, offset + ITEMS_PER_PAGE - 1);
     products = res.data as Product[] | null;
@@ -118,6 +175,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
   const totalProducts = count || 0;
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
+  const pathPrefix = await storePathPrefix(params.subdomain);
 
   return (
     <ThemeShell
@@ -128,7 +186,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         ...store,
         currency: store.currency || "GBP",
       }}
-      products={[]}
+      products={products || []}
       headerPages={headerPages}
       footerPages={footerPages}
     >
@@ -147,7 +205,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-16 lg:gap-y-24">
           {products && products.length > 0 ? (
             products.map((product: Product) => (
-              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} subdomain={params.subdomain} showCompare={saleOnly} />
+              <ProductItem key={product.id} product={product} currency={store.currency || "GBP"} pathPrefix={pathPrefix} />
             ))
           ) : (
             <div className="col-span-full py-40 text-center border-t border-black/[0.05]">
@@ -163,7 +221,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
           <div className="mt-24 flex items-center justify-center gap-8 border-t border-black/[0.05] pt-12">
             {currentPage > 1 ? (
               <Link
-                href={`/store/${params.subdomain}/collections/${params.collection}?page=${currentPage - 1}`}
+                href={`${pathPrefix}/collections/${params.collection}?page=${currentPage - 1}`}
                 className="group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] hover:text-gray-500 transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -183,7 +241,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
                 return (
                   <Link
                     key={pageNum}
-                    href={`/store/${params.subdomain}/collections/${params.collection}?page=${pageNum}`}
+                    href={`${pathPrefix}/collections/${params.collection}?page=${pageNum}`}
                     className={`text-[11px] font-bold uppercase tracking-[0.15em] transition-colors ${
                       isCurrent ? "text-black border-b-2 border-black pb-1" : "text-gray-300 hover:text-black"
                     }`}
@@ -196,7 +254,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
 
             {currentPage < totalPages ? (
               <Link
-                href={`/store/${params.subdomain}/collections/${params.collection}?page=${currentPage + 1}`}
+                href={`${pathPrefix}/collections/${params.collection}?page=${currentPage + 1}`}
                 className="group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] hover:text-gray-500 transition-colors"
               >
                 Next
@@ -218,19 +276,10 @@ export default async function CollectionPage(props: CollectionPageProps) {
 /**
  * Local ProductItem component to match the Core theme aesthetic perfectly.
  */
-/** Compare-at above price on the product or on any active variant (variant price falls back to the product's). */
-function isMarkedDown(p: any): boolean {
-  const down = (compare: unknown, price: unknown) =>
-    compare != null && compare !== "" && Number.isFinite(Number(compare)) && Number(compare) > Number(price);
-  if (down(p.compare_at_price, p.price)) return true;
-  return (Array.isArray(p.product_variants) ? p.product_variants : []).some(
-    (v: any) => v && v.active !== false && down(v.compare_at_price, v.price ?? p.price)
-  );
-}
-
-function ProductItem({ product, currency, subdomain, showCompare = false }: { product: Product; currency: string; subdomain: string; showCompare?: boolean }) {
-  const compareAt = Number((product as any).compare_at_price);
-  const struck = showCompare && compareAt > Number(product.price);
+function ProductItem({ product, currency, pathPrefix }: { product: Product; currency: string; pathPrefix: string }) {
+  // The same price the product page and the checkout use (sale price while a sale runs, the
+  // default variant's own price), with the old price struck through.
+  const { price, wasPrice } = getCardPrice(product);
   const images = (product.image_urls as string[]) || [];
   const mainImage = getProductCardImageSrc(images);
   const hoverImage = images[1] || mainImage;
@@ -239,7 +288,7 @@ function ProductItem({ product, currency, subdomain, showCompare = false }: { pr
   return (
     <div className="relative">
     <WishlistButton productId={product.id} className="absolute right-3 top-3 z-[1]" />
-    <Link href={`/store/${subdomain}${productPath(product)}`} className="group block">
+    <Link href={`${pathPrefix}${productPath(product)}`} className="group block">
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-100 mb-6">
         {/* Images */}
         <img
@@ -270,11 +319,12 @@ function ProductItem({ product, currency, subdomain, showCompare = false }: { pr
           {product.name}
         </h3>
         <p className="text-[12px] text-gray-500 font-medium">
-          {formatCurrency(product.price, currency)}
-          {struck ? (
-            <s className="ml-2 text-gray-400">{formatCurrency(compareAt, currency)}</s>
+          {formatCurrency(price, currency)}
+          {wasPrice !== null ? (
+            <s className="ml-2 text-gray-400">{formatCurrency(wasPrice, currency)}</s>
           ) : null}
         </p>
+        <StorefrontCardRating productId={product.id} />
       </div>
     </Link>
     </div>

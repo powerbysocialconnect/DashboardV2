@@ -23,7 +23,7 @@ export function buildLegacyProfiles(
     active.length > 0
       ? active.map((m, i) => ({
           id: m.id,
-          name: (m.name || "").trim() || "Shipping",
+          name: (m.name || "").trim() || "Delivery",
           kind: "flat",
           amount: Math.max(0, Number(m.rate) || 0),
           min_value: null,
@@ -37,7 +37,7 @@ export function buildLegacyProfiles(
       : [
           {
             id: LEGACY_FREE_RATE_ID,
-            name: "Shipping",
+            name: "Delivery",
             kind: "flat",
             amount: 0,
             min_value: null,

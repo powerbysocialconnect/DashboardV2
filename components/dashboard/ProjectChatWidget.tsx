@@ -13,6 +13,8 @@ import {
   FileText,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import { useSaveBarOffset } from "@/lib/dashboard/useSaveBarOffset";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -45,11 +47,14 @@ export function ProjectChatWidget({
   mode = "floating",
   onUnreadChange,
 }: ProjectChatWidgetProps) {
+  const w = useSiteWords();
   const supabase = useMemo(() => createClient(), []);
   // Each mounted widget needs its own realtime topic: two widgets sharing one
   // topic make the second .on() throw after the first .subscribe().
   const channelInstanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [open, setOpen] = useState(mode === "embedded");
+  // Sit above a page's save bar so it never covers Save (founder, 15 Dec 2026).
+  const saveBarOffset = useSaveBarOffset(mode === "floating");
   const [notes, setNotes] = useState<ProjectNoteRow[]>([]);
   const [usage, setUsage] = useState<ThreadUsageSummary | null>(null);
   const [resolvedStoreId, setResolvedStoreId] = useState<string | null>(storeId ?? null);
@@ -73,15 +78,23 @@ export function ProjectChatWidget({
     onUnreadChange?.(unreadCount);
   }, [unreadCount, onUnreadChange]);
 
+  // Without a storeId the server opens the active site. Stay on that one, so a
+  // switch in another tab never swaps the thread under the reader.
+  const openedStoreId = useRef<string | null>(null);
+
   const fetchThread = useCallback(async () => {
     try {
-      const qs = storeId ? `?storeId=${encodeURIComponent(storeId)}` : "";
+      const threadStoreId = storeId ?? openedStoreId.current;
+      const qs = threadStoreId ? `?storeId=${encodeURIComponent(threadStoreId)}` : "";
       const res = await fetch(`/api/dashboard/messages${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       setNotes(Array.isArray(data.notes) ? data.notes : []);
       setUsage(data.usage || null);
-      if (data.storeId) setResolvedStoreId(data.storeId);
+      if (data.storeId) {
+        openedStoreId.current = data.storeId;
+        setResolvedStoreId(data.storeId);
+      }
     } catch {
       // Keep polling silently
     } finally {
@@ -264,7 +277,7 @@ export function ProjectChatWidget({
             </div>
           ) : notes.length === 0 ? (
             <div className="text-center text-xs text-muted-foreground py-12">
-              Need a store tweak, page update, or help? Send us a message below.
+              Need a {w.site} tweak, page update, or help? Send us a message below.
             </div>
           ) : (
             notes.map((n) => {
@@ -454,7 +467,11 @@ export function ProjectChatWidget({
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div
+      className="fixed bottom-5 right-5 z-50 transition-[bottom] duration-200"
+      style={saveBarOffset > 0 ? { bottom: saveBarOffset + 12 } : undefined}
+      data-lifted={saveBarOffset > 0 ? "true" : "false"}
+    >
       {open ? (
         panel
       ) : (

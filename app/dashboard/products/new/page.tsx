@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
@@ -67,6 +68,7 @@ import { isPlanLimitError, planLimitMessage } from "@/lib/billing/usageUi";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
+import { NoProductPlanNotice } from "@/components/dashboard/NoProductPlanNotice";
 import {
   HANDLE_TAKEN_MESSAGE,
   PRODUCT_FIELDS_FORM_DEFAULTS,
@@ -82,7 +84,7 @@ import {
 import { toProductColumns } from "@/lib/products/productFields";
 import { saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
-import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
+import { hasNoProductPlan, shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const productSchema = z.object({
   name: z.string().min(1, "Product name is required").max(200),
@@ -198,7 +200,7 @@ export default function CreateProductPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -356,30 +358,37 @@ export default function CreateProductPage() {
 
   if (loading) return <FormSkeleton />;
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-5">
-        <div className="flex items-start gap-3">
-          <Link
-            href="/dashboard/products"
-            aria-label="Back to products"
-            className={`${ui.button} mt-1 px-3`}
-          >
+  if (hasNoProductPlan(entitlements)) {
+    return (
+      <div className="space-y-6">
+        <header className="flex items-start gap-3">
+          <Link href="/dashboard/products" aria-label="Back to products" className={`${ui.button} mt-1 px-3`}>
             <Icon name="back" />
           </Link>
-          <div>
-            <h1 className={ui.heading}>Add Product</h1>
-            <p className={`mt-2 ${ui.muted}`}>
-              Create a new product for your store
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={`${ui.heading} mt-1`}>Add Product</h1>
+        </header>
+        <NoProductPlanNotice />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header: slim sticky bar on phones; subtitle sits below it and scrolls away */}
+      <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-[#FAFAFA]/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+        <Link
+          href="/dashboard/products"
+          aria-label="Back to products"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5E0DA] bg-white text-[#141312] hover:bg-[#F5F3F1]"
+        >
+          <Icon name="back" />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-[32px] sm:leading-tight sm:tracking-[-0.02em]">Add Product</h1>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => router.push("/dashboard/products")}
-            className={ui.button}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#E5E0DA] bg-white px-3 text-sm font-medium text-[#141312] hover:bg-[#F5F3F1] sm:px-4 sm:text-base"
           >
             Cancel
           </button>
@@ -387,13 +396,15 @@ export default function CreateProductPage() {
             type="submit"
             form="product-form"
             disabled={submitting}
-            className={ui.primary}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#141312] px-4 text-sm font-semibold text-white hover:bg-[#332E2A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-base"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? "Creating…" : "Create Product"}
+            <span className="sm:hidden">{submitting ? "Saving…" : "Save"}</span>
+            <span className="hidden sm:inline">{submitting ? "Creating…" : "Create Product"}</span>
           </button>
         </div>
       </header>
+      <p className={`-mt-4 pl-0 text-sm ${ui.muted} sm:pl-14 sm:text-base`}>Create a new product for your store</p>
 
       <ProductQuotaBanner entitlements={entitlements} />
 
@@ -536,23 +547,6 @@ export default function CreateProductPage() {
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
-              {/* Actions */}
-              <div className="flex flex-col gap-3">
-                <Button type="submit" disabled={submitting} className="w-full">
-                  {submitting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Create Product
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push("/dashboard/products")}
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
           </div>
         </form>

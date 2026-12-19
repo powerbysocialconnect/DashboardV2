@@ -7,6 +7,7 @@ import {
   findMatchingVariant,
   hasVariants,
   isSoldOut,
+  pickDefaultVariant,
   resolveImage,
   resolveInventory,
   resolvePrice,
@@ -18,6 +19,12 @@ import ProductModifiers, { type ModifierValues } from "@/components/themes/share
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import {
+  ProductRatingSummary,
+  ProductReviewsPanel,
+} from "@/components/themes/shared/ProductReviewsSlot";
+import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import type { ProductReviewsResult } from "@/lib/reviews/types";
 import { SaveButton, useCardSettings } from "./ProductCard";
 import { ProductShelf } from "./sections";
 import { Icon, bkMoney, categoryName, cssVars, isOn, list, str, useBkLink, useBkSection } from "./shared";
@@ -114,7 +121,28 @@ function Gallery({ images, name, s }: { images: string[]; name: string; s: Recor
 /** P1-P5: Beauty Klub product page. */
 export default function BeautyKlubProductPage({ product }: { product: any }) {
   const router = useRouter();
-  const { store, currency, cartDrawerConfig } = useStorefront();
+  const { store, currency, cartDrawerConfig, reviewsEnabled, isPreview, productPageConfig } = useStorefront();
+  const [reviewsData, setReviewsData] = useState<ProductReviewsResult>({
+    summary: null,
+    reviews: [],
+  });
+  useEffect(() => {
+    let active = true;
+    if (!reviewsEnabled || !store?.id || !product?.id) {
+      setReviewsData({ summary: null, reviews: [] });
+      return;
+    }
+    getProductReviews({
+      storeId: store.id,
+      productId: product.id,
+      enabled: true,
+    }).then((res) => {
+      if (active) setReviewsData(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reviewsEnabled, store?.id, product?.id]);
   const getStoreLink = useStoreLink();
   const link = useBkLink();
   const { addItem } = useCart();
@@ -161,11 +189,8 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
   const productHasVariants = hasVariants(product);
   const initialSelection = useMemo(() => {
     if (!productHasVariants) return {};
-    const def =
-      variants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-      variants.find((v: any) => v.is_default) ||
-      variants.find((v: any) => (v.stock ?? 0) > 0) ||
-      variants[0];
+    const picked = pickDefaultVariant(product);
+    const def = variants.find((v: any) => v.id === picked?.id) || variants[0];
     if (def) return def.optionValues;
     const initial: Record<string, string> = {};
     optionGroups.forEach((og: any) => {
@@ -343,6 +368,14 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
 
           <strong className="bk-desktop-only bk-price">{money(unitPrice)}</strong>
+          {reviewsEnabled && reviewsData.summary && reviewsData.summary.count > 0 ? (
+            <div style={{ margin: "6px 0 18px" }}>
+              <ProductRatingSummary
+                enabled={reviewsEnabled}
+                summary={reviewsData.summary}
+              />
+            </div>
+          ) : null}
 
           {modifierDefs.length > 0 ? (
             <div className="bk-modifiers">
@@ -366,10 +399,12 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
             <button type="button" className="bk-black-button" onClick={addToBag} disabled={disabled} data-stock={stock}>
               {buttonLabel}
             </button>
-            {m.showWishlist !== false ? (
-              <SaveButton productId={product.id} label={[str(m.saveLabel), str(product.name)].filter(Boolean).join(" ")} />
-            ) : null}
           </div>
+          {m.showWishlist !== false ? (
+            <div className="bk-buy-wish-wrap">
+              <SaveButton productId={product.id} label={[str(m.saveLabel), str(product.name)].filter(Boolean).join(" ")} inline />
+            </div>
+          ) : null}
 
           {lowStockNote ? (
             <p className="bk-low-stock" role="status">
@@ -403,6 +438,21 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
           ) : null}
         </div>
       </section>
+      {reviewsEnabled ? (
+        <div className="bk-container pb-14">
+          <ProductReviewsPanel
+            enabled={reviewsEnabled}
+            summary={reviewsData.summary}
+            reviews={reviewsData.reviews}
+            panelStyle={productPageConfig?.reviewsPanelStyle}
+            storeId={store?.id}
+            storeName={store?.name}
+            productId={product?.id}
+            productName={str(product?.name)}
+            isPreview={isPreview}
+          />
+        </div>
+      ) : null}
       {isOn(pairings) ? <ProductShelf s={pairings} exclude={product.id} /> : null}
     </div>
   );

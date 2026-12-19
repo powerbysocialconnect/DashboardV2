@@ -8,6 +8,9 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import VeluneHeader from "./Header";
 import VeluneFooter from "./Footer";
+import VeluneSearchPanel from "./SearchPanel";
+import VeluneWishlist from "./WishlistPage";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { resolveVeluneRenderSection } from "./liveStandard";
 
 /**
@@ -46,6 +49,8 @@ export function resolveVeluneActiveSections(
     : filteredSections;
 }
 
+const VIEWS: ThemePageViews = { wishlist: VeluneWishlist };
+
 export default function VeluneThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
 
@@ -62,28 +67,31 @@ export default function VeluneThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={VeluneHeader}
       footer={VeluneFooter}
+      searchPanel={VeluneSearchPanel}
     >
       <style dangerouslySetInnerHTML={{ __html: VELUNE_CSS }} />
-      {children ??
-        activeSections.map((section: any, idx: number) => {
-          const resolved = resolveVeluneRenderSection(section, { isPreview, isSiteMode });
-          if (!resolved) return null;
-          return (
-            <div
-              key={resolved.id || `${resolved.type}-${idx}`}
-              data-pc-section={resolved.type}
-              style={{ display: "contents" }}
-            >
-              <SectionRenderer
-                section={resolved}
-                products={isSiteMode ? [] : products}
-                categories={isSiteMode ? [] : categories}
-                currency={currency}
-                subdomain={subdomain}
-              />
-            </div>
-          );
-        })}
+      <ThemePageViewsProvider value={VIEWS}>
+        {children ??
+          activeSections.map((section: any, idx: number) => {
+            const resolved = resolveVeluneRenderSection(section, { isPreview, isSiteMode });
+            if (!resolved) return null;
+            return (
+              <div
+                key={resolved.id || `${resolved.type}-${idx}`}
+                data-pc-section={resolved.type}
+                style={{ display: "contents" }}
+              >
+                <SectionRenderer
+                  section={resolved}
+                  products={isSiteMode ? [] : products}
+                  categories={isSiteMode ? [] : categories}
+                  currency={currency}
+                  subdomain={subdomain}
+                />
+              </div>
+            );
+          })}
+      </ThemePageViewsProvider>
     </ThemeFrame>
   );
 }

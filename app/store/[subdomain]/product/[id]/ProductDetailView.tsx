@@ -10,6 +10,8 @@ import {
   hasVariants,
   isOptionValueAvailable,
   isOptionValueInStock,
+  getCardPrice,
+  pickDefaultVariant,
   isSoldOut,
   resolveCompareAtPrice,
   resolveImage,
@@ -33,8 +35,10 @@ import {
   ProductReviewsPanel,
 } from "@/components/themes/shared/ProductReviewsSlot";
 import ProductActions from "./ProductActions";
+import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
+import { usePageView } from "@/components/themes/shared/pageViews";
 
 interface ProductDetailViewProps {
   product: any;
@@ -49,7 +53,13 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export default function ProductDetailView({
+/** A theme may draw this page itself; the others get the shared one. */
+export default function ProductDetailView(props: ProductDetailViewProps) {
+  const View = usePageView("product");
+  return View ? <View key={props.product?.id} {...props} /> : <DefaultProductDetailView {...props} />;
+}
+
+function DefaultProductDetailView({
   product,
   store,
   storeCustomContent,
@@ -57,6 +67,10 @@ export default function ProductDetailView({
 }: ProductDetailViewProps) {
   const ctx = useStorefrontOptional();
   const getStoreLink = useStoreLink();
+  const extras = useProductPageExtras();
+  const words = extras?.words;
+  const altFor = (name: string, number: number, fallback: string) =>
+    words?.imageAlt ? words.imageAlt.replace("{product}", name).replace("{number}", String(number)) : fallback;
   // pc-allow: platform GBP currency fallback
   const currency = store?.currency || ctx?.currency || "GBP";
 
@@ -139,11 +153,8 @@ export default function ProductDetailView({
   const initialSelection = useMemo(() => {
     if (!hasVariants(product)) return {};
 
-    const defaultVar =
-      variants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-      variants.find((v: any) => v.is_default) ||
-      variants.find((v: any) => (v.stock ?? 0) > 0) ||
-      variants[0];
+    const picked = pickDefaultVariant(product);
+    const defaultVar = variants.find((v: any) => v.id === picked?.id) || variants[0];
 
     if (defaultVar) return defaultVar.optionValues;
 
@@ -222,6 +233,8 @@ export default function ProductDetailView({
     () => resolveProductContentFields(product, storeCustomContent, categoriesLabel),
     [product, storeCustomContent, categoriesLabel]
   );
+
+  const sizeGuide = contentFields.sizeGuide ?? extras?.sizeGuide ?? null;
 
   const infoBlocks = useMemo(() => {
     const blocks: {
@@ -348,7 +361,7 @@ export default function ProductDetailView({
             >
               <img
                 src={imgUrl}
-                alt={`${product.name} ${idx + 1}`}
+                alt={altFor(product.name, idx + 1, `${product.name} ${idx + 1}`)}
                 className="w-full h-full object-cover"
               />
             </button>
@@ -363,7 +376,7 @@ export default function ProductDetailView({
       {activeImage ? (
         <img
           src={activeImage}
-          alt={product.name}
+          alt={altFor(product.name, Math.max(0, galleryImages.indexOf(activeImage)) + 1, product.name)}
           onClick={() => {
             if (pageConfig.enableZoom) setIsZoomed((z) => !z);
           }}
@@ -382,7 +395,7 @@ export default function ProductDetailView({
               pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
             }`}
           >
-            {isUnavailable ? "Unavailable" : "Sold Out"}
+            {isUnavailable ? words?.unavailable || "Unavailable" : words?.soldOut || "Sold Out"}
           </span>
         </div>
       ) : badgeType === "sale" && hasDiscount ? (
@@ -402,7 +415,7 @@ export default function ProductDetailView({
               pageConfig.badgeStyle === "pill" ? "rounded-full" : "rounded-[var(--pc-radius)]"
             }`}
           >
-            New
+            {words?.newBadge || "New"}
           </span>
         </div>
       ) : null}
@@ -433,7 +446,7 @@ export default function ProductDetailView({
               {imgUrl ? (
                 <img
                   src={imgUrl}
-                  alt={`${product.name} ${idx + 1}`}
+                  alt={altFor(product.name, idx + 1, `${product.name} ${idx + 1}`)}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -476,11 +489,11 @@ export default function ProductDetailView({
       {pageConfig.showBreadcrumbs && (
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-[var(--pc-muted)]">
           <Link href={getStoreLink("/")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
-            Home
+            {extras?.homeLabel || "Home"}
           </Link>
           <span>/</span>
           <Link href={getStoreLink("/collections/all")} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center hover:text-[var(--pc-text)] transition-colors">
-            Shop
+            {extras?.shopLabel || "Shop"}
           </Link>
           <span>/</span>
           <span className="text-[var(--pc-text)] font-medium truncate">{product.name}</span>
@@ -518,7 +531,7 @@ export default function ProductDetailView({
             </div>
             {currentSKU && (
               <p className="text-[10px] text-[var(--pc-muted)] tracking-widest uppercase">
-                SKU: {currentSKU}
+                {words?.sku || "SKU:"} {currentSKU}
               </p>
             )}
           </div>
@@ -566,14 +579,14 @@ export default function ProductDetailView({
                             </span>
                           ) : null}
                         </h3>
-                        {contentFields.sizeGuide &&
+                        {sizeGuide &&
                           (key === "size" || key === "length") && (
                             <button
                               type="button"
                               onClick={() => setSizeGuideOpen(true)}
                               className="text-[11px] underline underline-offset-2 text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
                             >
-                              Size guide
+                              {extras?.sizeGuideLabel || "Size guide"}
                             </button>
                           )}
                       </div>
@@ -608,7 +621,7 @@ export default function ProductDetailView({
                                 disabled={!isAvailable}
                               >
                                 {val.value}
-                                {isAvailable && !inStock ? " (Sold out)" : ""}
+                                {isAvailable && !inStock ? ` (${words?.soldOut || "Sold out"})` : ""}
                               </option>
                             );
                           })}
@@ -660,7 +673,7 @@ export default function ProductDetailView({
                                 key={val.id}
                                 type="button"
                                 disabled={!isAvailable}
-                                title={!isAvailable ? "Unavailable" : !inStock ? "Sold out" : undefined}
+                                title={!isAvailable ? words?.unavailable || "Unavailable" : !inStock ? words?.soldOut || "Sold out" : undefined}
                                 onClick={() =>
                                   setSelectedOptions((prev) => ({ ...prev, [key]: valLower }))
                                 }
@@ -679,7 +692,7 @@ export default function ProductDetailView({
                                   !inStock &&
                                   pageConfig.soldOutStyle === "strike-label" && (
                                     <span className="text-[9px] uppercase tracking-wider opacity-80 leading-tight mt-0.5">
-                                      Sold out
+                                      {words?.soldOut || "Sold out"}
                                     </span>
                                   )}
                               </button>
@@ -861,10 +874,12 @@ export default function ProductDetailView({
               </div>
             )}
 
+            {extras?.belowBuy?.(product)}
+
             {categoriesLabel && (
               <div className="pt-4 border-t border-[var(--pc-border)]">
                 <p className="text-[12px] text-[var(--pc-muted)]">
-                  Categories:{" "}
+                  {words?.categories || "Categories:"}{" "}
                   <span className="text-[var(--pc-text)] font-medium">{categoriesLabel}</span>
                 </p>
               </div>
@@ -878,6 +893,21 @@ export default function ProductDetailView({
         summary={reviewsData.summary}
         reviews={reviewsData.reviews}
         panelStyle={pageConfig.reviewsPanelStyle}
+        storeId={store?.id}
+        productId={product?.id}
+        storeName={store?.name}
+        productName={product?.name}
+        isPreview={Boolean(ctx?.isPreview)}
+        onReviewSubmitted={(rev, status) => {
+          if (status === "published") {
+            setReviewsData((prev) => {
+              const next = [rev, ...prev.reviews];
+              const avg =
+                Math.round((next.reduce((acc, r) => acc + r.rating, 0) / next.length) * 10) / 10;
+              return { summary: { average: avg, count: next.length }, reviews: next };
+            });
+          }
+        }}
       />
 
       {relatedProducts.length > 0 && (
@@ -898,6 +928,7 @@ export default function ProductDetailView({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {relatedProducts.map((rel: any) => {
               const relImg = resolveImage(rel);
+              const relPrice = getCardPrice(rel);
               return (
                 <div key={rel.id} className="relative">
                 <WishlistButton productId={rel.id} className="absolute right-3 top-3 z-[1]" />
@@ -909,7 +940,7 @@ export default function ProductDetailView({
                     {relImg ? (
                       <img
                         src={relImg}
-                        alt={rel.name}
+                        alt={altFor(rel.name, 1, rel.name)}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -918,7 +949,10 @@ export default function ProductDetailView({
                   </div>
                   <p className="mt-3 text-sm font-bold text-[var(--pc-text)]">{rel.name}</p>
                   <p className="text-sm text-[var(--pc-muted)] tabular-nums">
-                    {formatPrice(rel.price, currency)}
+                    {formatPrice(relPrice.price, currency)}
+                    {relPrice.wasPrice !== null ? (
+                      <s className="ml-2 opacity-60">{formatPrice(relPrice.wasPrice, currency)}</s>
+                    ) : null}
                   </p>
                 </Link>
                 </div>
@@ -928,7 +962,7 @@ export default function ProductDetailView({
         </section>
       )}
 
-      {sizeGuideOpen && contentFields.sizeGuide && (
+      {sizeGuideOpen && sizeGuide && (
         <div
           className="fixed inset-0 z-[80] bg-[color-mix(in_srgb,var(--pc-text)_40%,transparent)] flex items-center justify-center p-4"
           onClick={() => setSizeGuideOpen(false)}
@@ -938,10 +972,10 @@ export default function ProductDetailView({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="pc-heading text-lg font-bold text-[var(--pc-text)]">Size guide</h3>
+              <h3 className="pc-heading text-lg font-bold text-[var(--pc-text)]">{extras?.sizeGuideTitle || "Size guide"}</h3>
               <button
                 type="button"
-                aria-label="Close size guide"
+                aria-label={extras?.closeLabel || "Close size guide"}
                 onClick={() => setSizeGuideOpen(false)}
                 className="p-1 hover:opacity-60"
               >
@@ -952,7 +986,7 @@ export default function ProductDetailView({
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--pc-border)]">
-                    {contentFields.sizeGuide.columns.map((col, idx) => (
+                    {sizeGuide.columns.map((col, idx) => (
                       <th key={idx} className="py-2 pr-4 font-bold uppercase tracking-wider text-[var(--pc-text)]">
                         {col}
                       </th>
@@ -960,7 +994,7 @@ export default function ProductDetailView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--pc-border)]">
-                  {contentFields.sizeGuide.rows.map((row, rIdx) => (
+                  {sizeGuide.rows.map((row, rIdx) => (
                     <tr key={rIdx}>
                       {row.map((cell, cIdx) => (
                         <td key={cIdx} className="py-2 pr-4 text-[var(--pc-muted)]">

@@ -51,6 +51,18 @@ function appendCheckoutSessionPlaceholder(rawUrl: string): string {
   return `${base}${sep}session_id={CHECKOUT_SESSION_ID}${hash}`;
 }
 
+/**
+ * http is accepted in a production build only for the local preview: the platform root domain is
+ * exactly "localhost" and the address is localhost or a *.localhost host. Real sites stay https only.
+ * The caller still requires the origin to be on the store's own allowed list.
+ */
+function isLocalPreviewHttp(u: URL): boolean {
+  if (u.protocol !== "http:") return false;
+  if ((process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "pixeocommerce.com") !== "localhost") return false;
+  const host = u.hostname.toLowerCase();
+  return host === "localhost" || host.endsWith(".localhost");
+}
+
 export interface SafeReturnUrlResult {
   url: string;
   rejected: boolean;
@@ -73,7 +85,7 @@ export function resolveSafeReturnUrl(
   if (typeof candidate === "string" && candidate.length > 0 && candidate.length <= 2000) {
     try {
       const u = new URL(candidate);
-      const protocolOk = u.protocol === "https:" || process.env.NODE_ENV !== "production";
+      const protocolOk = u.protocol === "https:" || process.env.NODE_ENV !== "production" || isLocalPreviewHttp(u);
       if (protocolOk && allowed.includes(u.origin)) {
         // Reconstruct without encoding `{CHECKOUT_SESSION_ID}` in query/path
         const safeUrl = candidate.trim();

@@ -4,6 +4,11 @@
  */
 
 import type { PageSection, PageSectionType } from "@/types/database";
+import { isSectionHexColour } from "@/lib/themes/sectionColours";
+import { validateTitleFields } from "./titlePart";
+import { FAQ_MAX_ANSWER, FAQ_MAX_QUESTION, FAQ_MAX_ROWS } from "@/lib/pages/parts/faq";
+import { validateReviewFields } from "./reviewsPart";
+import { validateGallerySection } from "@/lib/pages/parts/gallery";
 
 /** Human-readable labels for each section type */
 export const SECTION_LABELS: Record<PageSectionType, string> = {
@@ -15,6 +20,13 @@ export const SECTION_LABELS: Record<PageSectionType, string> = {
   cta_banner: "CTA Banner",
   testimonials: "Testimonials",
   spacer: "Spacer",
+  title: "Title",
+  faq_rows: "FAQ",
+  reviews: "Reviews",
+  gallery: "Photo Gallery",
+  logo_strip: "Logo strip",
+  numbers_bar: "Numbers bar",
+  icon_row: "Icons with text",
 };
 
 /** Description for each section type */
@@ -27,6 +39,13 @@ export const SECTION_DESCRIPTIONS: Record<PageSectionType, string> = {
   cta_banner: "Call-to-action banner with button",
   testimonials: "Customer quotes and reviews",
   spacer: "Vertical spacing between sections",
+  title: "A big title with an optional small label and second line",
+  faq_rows: "Questions that open to show an answer, used by the page editor FAQ part",
+  reviews: "Quotes from real customers, with optional stars. Hidden until a quote is added",
+  gallery: "Grid or swipeable slider of up to 12 photos",
+  logo_strip: "Partner, press or brand logos in a row",
+  numbers_bar: "Key numbers or milestones with short labels",
+  icon_row: "Two to four icons with a short title and a line of text",
 };
 
 /** 
@@ -42,7 +61,18 @@ export const ALLOWED_SECTION_TYPES: PageSectionType[] = [
   "cta_banner",
   "testimonials",
   "spacer",
+  "title",
+  "reviews",
+  "gallery",
+  "logo_strip",
+  "numbers_bar",
 ];
+
+/**
+ * Types that only the page editor parts make (not offered in the admin page builder list),
+ * but that the store and the save check must accept.
+ */
+export const PART_ONLY_SECTION_TYPES: PageSectionType[] = ["faq_rows"];
 
 /** Generate a unique ID for a new section */
 export function generateSectionId(): string {
@@ -110,10 +140,50 @@ export function createBlankSection(type: PageSectionType): PageSection {
           { name: "Jane Doe", role: "Customer", quote: "Amazing experience!", avatar_url: "" },
         ],
       };
+    case "gallery":
+      return {
+        ...base,
+        heading: "",
+        layout: "grid",
+        columns: 3,
+        lightbox: true,
+        photos: [{ id: "photo_1", url: "", alt: "", caption: "" }],
+      };
     case "spacer":
       return {
         ...base,
         height: 64,
+      };
+    case "faq_rows":
+      return {
+        ...base,
+        items: [],
+      };
+    case "title":
+      return {
+        ...base,
+        title_text: "",
+        title_size: "l",
+        title_label: "",
+        title_subtitle: "",
+        title_align: "left",
+        title_level: "h2",
+      };
+    case "reviews":
+      return { ...base, review_heading: "", review_items: [] };
+    case "logo_strip":
+      return {
+        ...base,
+        logo_label: "",
+        logo_layout: "row",
+        logo_grayscale: false,
+        logos: [],
+      };
+    case "numbers_bar":
+      return {
+        ...base,
+        numbers_count_up: true,
+        numbers: [],
       };
     default:
       return base;
@@ -128,8 +198,21 @@ export function validateSection(section: PageSection): true | string {
   if (!section.id || typeof section.id !== "string") {
     return "Section must have a valid id";
   }
-  if (!ALLOWED_SECTION_TYPES.includes(section.type)) {
+  if (!ALLOWED_SECTION_TYPES.includes(section.type) && !PART_ONLY_SECTION_TYPES.includes(section.type) && section.type !== "icon_row") {
     return `Invalid section type: ${section.type}`;
+  }
+
+  if (section.sectionStyle !== undefined) {
+    if (typeof section.sectionStyle !== "object" || section.sectionStyle === null || Array.isArray(section.sectionStyle)) {
+      return "Section style must be an object";
+    }
+    const { backgroundColor, textColor } = section.sectionStyle;
+    if (backgroundColor !== undefined && backgroundColor !== "" && !isSectionHexColour(backgroundColor)) {
+      return "Section background colour must be a valid hex colour";
+    }
+    if (textColor !== undefined && textColor !== "" && !isSectionHexColour(textColor)) {
+      return "Section text colour must be a valid hex colour";
+    }
   }
 
   switch (section.type) {
@@ -167,11 +250,80 @@ export function validateSection(section: PageSection): true | string {
         }
       }
       break;
+    case "gallery": {
+      const galleryCheck = validateGallerySection(section as unknown as Record<string, unknown>);
+      if (galleryCheck !== true) return galleryCheck;
+      break;
+    }
     case "spacer":
       if (section.height !== undefined && (typeof section.height !== "number" || section.height < 0 || section.height > 500)) {
         return "Spacer height must be a number between 0 and 500";
       }
       break;
+    case "faq_rows": {
+      if (!Array.isArray(section.items)) return "FAQ requires a list of questions";
+      if (section.items.length > FAQ_MAX_ROWS) return `A FAQ can have up to ${FAQ_MAX_ROWS} questions`;
+      for (const row of section.items) {
+        if (!row || typeof row !== "object") return "Each FAQ question must be a question and answer";
+        const r = row as Record<string, unknown>;
+        if (typeof r.question !== "string" || typeof r.answer !== "string") {
+          return "Each FAQ question must have a question and an answer";
+        }
+        if (r.question.length > FAQ_MAX_QUESTION || r.answer.length > FAQ_MAX_ANSWER) {
+          return "A FAQ question or answer is too long";
+        }
+      }
+      break;
+    }
+    case "reviews": {
+      const reviewCheck = validateReviewFields(section as any);
+      if (reviewCheck !== true) return reviewCheck;
+      break;
+    }
+    case "title": {
+      const titleCheck = validateTitleFields(section as any);
+      if (titleCheck !== true) return titleCheck;
+      break;
+    }
+    case "logo_strip": {
+      if (section.logos !== undefined && !Array.isArray(section.logos)) {
+        return "Logo strip requires a logos list";
+      }
+      if (Array.isArray(section.logos) && section.logos.length > 8) {
+        return "Logo strip can have up to 8 logos";
+      }
+      if (Array.isArray(section.logos)) {
+        for (const item of section.logos) {
+          if (!item || typeof item !== "object") return "Each logo must be an object";
+          const img = (item as any).image_url;
+          if (typeof img === "string" && img && !/^(\/(?![\/\\])|https:\/\/)/i.test(img)) {
+            return "A logo picture address is not allowed";
+          }
+        }
+      }
+      break;
+    }
+    case "icon_row": {
+      const any = section as Record<string, any>;
+      if (!Array.isArray(any.items)) return "Icons with text needs a list of items";
+      if (any.items.length < 2 || any.items.length > 4) return "Icons with text needs 2 to 4 items";
+      for (const item of any.items) {
+        if (!item || typeof item !== "object") return "Each icon row must have an icon, a title and a line of text";
+        if (typeof item.icon !== "string" || typeof item.title !== "string" || typeof item.text !== "string") {
+          return "Each icon row must have an icon, a title and a line of text";
+        }
+      }
+      break;
+    }
+    case "numbers_bar": {
+      if (section.numbers !== undefined && !Array.isArray(section.numbers)) {
+        return "Numbers bar requires a numbers list";
+      }
+      if (Array.isArray(section.numbers) && section.numbers.length > 4) {
+        return "Numbers bar can have up to 4 items";
+      }
+      break;
+    }
   }
 
   return true;

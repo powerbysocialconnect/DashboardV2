@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
 
@@ -27,25 +28,25 @@ export default function SableAcreFooter() {
   const storePages = [...headerPages, ...footerPages];
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description = String(footerSection.brandDescription || store?.footer_description || "");
   const copyrightText = footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;
   const footerStyle = footerSection.style === "minimal" ? "minimal" : "columns";
-  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: Array<FooterColumn & { sourceIndex?: number }> = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
-        .map((col: any) => {
+        .map((col: any, sourceIndex: number) => {
           const parsed = parseLinkLines(col?.links)
             .map((l) => {
               const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
               return resolved ? { label: l.label, href: resolved } : null;
             })
             .filter((l): l is FooterLink => Boolean(l));
-          return { heading: String(col?.heading ?? ""), links: parsed };
+          return { heading: String(col?.heading ?? ""), sourceIndex, links: parsed };
         })
         .filter((col: FooterColumn) => col.links.length > 0)
     : [];
-  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages) as Array<FooterColumn & { sourceIndex?: number }>;
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -57,7 +58,7 @@ export default function SableAcreFooter() {
       href="https://www.pixeocommerce.com"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-[11px] text-[var(--pc-muted)] underline underline-offset-2 hover:text-[var(--pc-text)]"
+      className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
     >
       Built with PixeoCommerce
     </a>
@@ -71,14 +72,12 @@ export default function SableAcreFooter() {
             {storeName}
           </Link>
           <div className="flex flex-wrap items-center justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex min-h-11 items-center text-sm text-[var(--pc-text)] hover:opacity-70"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             <span className="text-xs text-[var(--pc-muted)]">{copyrightText}</span>
             {badge}
@@ -103,7 +102,7 @@ export default function SableAcreFooter() {
   return (
     <footer className="bg-[var(--pc-surface)] pb-8 pt-12 md:pt-14">
       <div className="mx-auto max-w-[1600px] px-4 md:px-8 lg:px-12">
-        <div className={`grid grid-cols-1 gap-10 ${gridColsClass}`}>
+        <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-1 gap-10 ${gridColsClass}`}>
           <div className="space-y-3">
             <Link href={getStoreLink("/")} className="inline-block">
               {store?.logo_url ? (
@@ -113,15 +112,17 @@ export default function SableAcreFooter() {
               )}
             </Link>
             {description && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
+              <p data-editor-field={isPreview ? "brandDescription" : undefined} className="whitespace-pre-line text-sm leading-relaxed text-[var(--pc-text)]">{description}</p>
             )}
             {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
           </div>
 
           {columns.length > 0
-            ? columns.map((col, idx) => (
-                <div key={`${col.heading}-${idx}`} className="space-y-3">
-                  {col.heading && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
+            ? columns.map((col, idx) => {
+                const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+                return (
+                <div key={`${col.heading}-${idx}`} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
+                  {col.heading && <h3 data-editor-field={editableCol ? "heading" : undefined} className="pc-heading text-xl text-[var(--pc-text)]">{col.heading}</h3>}
                   <ul className="space-y-1">
                     {col.links.map((link, i) => (
                       <li key={`${link.label}-${i}`}>
@@ -135,18 +136,17 @@ export default function SableAcreFooter() {
                     ))}
                   </ul>
                 </div>
-              ))
+                );
+              })
             : footerPages.length > 0 && (
                 <div className="space-y-3">
                   <ul className="space-y-1">
-                    {footerPages.map((page) => (
-                      <li key={page.slug}>
-                        <Link
-                          href={getStoreLink(`/${page.slug}`)}
+                    {footerPages.map((page, idx) => (
+                      <li key={page.id || `${page.slug}-${idx}`}>
+                        <StorefrontNavLink
+                          page={page}
                           className="inline-flex min-h-11 items-center text-sm text-[var(--pc-text)] hover:opacity-70 md:min-h-0 md:py-1"
-                        >
-                          {page.title}
-                        </Link>
+                        />
                       </li>
                     ))}
                   </ul>

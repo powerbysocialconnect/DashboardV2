@@ -89,7 +89,7 @@ test.describe("core field coverage", () => {
     await expect(page.locator("main")).not.toContainText("Studio Piece 02");
   });
 
-  test("footer honours brand name, description, copyright and showSocialLinks", async ({
+  test("footer shows the store name, description, copyright and honours showSocialLinks", async ({
     page,
   }) => {
     await gotoHome(page, "core", {
@@ -101,8 +101,11 @@ test.describe("core field coverage", () => {
       },
     });
     const footer = page.locator("footer");
-    // Core uses the brand name as the letter badge when the store has no logo.
-    await expect(footer.locator("a").first()).toContainText("P");
+    // The store name comes from Brand and logo (one store name, all 9 themes); the
+    // footer's own brandName field is owner-hidden and never shown.
+    await expect(footer).not.toContainText("PC-FOOTER-BRAND");
+    // Core uses the store name as the letter badge when the store has no logo.
+    await expect(footer.locator("a").first()).toContainText("F");
     await expect(footer).toContainText("PC-FOOTER-DESC");
     await expect(footer).toContainText("PC-FOOTER-COPY");
     await expect(footer.locator('a[href*="instagram.com"]')).toHaveCount(0);
@@ -211,7 +214,7 @@ test.describe("glowing field coverage", () => {
     await expect(main.locator(`img[src="${IMG}"]`)).toHaveCount(6);
   });
 
-  test("footer honours brand fields and showSocialLinks", async ({ page }) => {
+  test("footer shows the store name, description, copyright and honours showSocialLinks", async ({ page }) => {
     await gotoHome(page, "glowing", {
       footer: {
         brandName: "PC-GLOW-FOOTER",
@@ -221,7 +224,9 @@ test.describe("glowing field coverage", () => {
       },
     });
     const footer = page.locator("footer");
-    await expect(footer).toContainText("PC-GLOW-FOOTER");
+    // One store name (Brand and logo) in all 9 themes; the footer's brandName field is owner-hidden.
+    await expect(footer).not.toContainText("PC-GLOW-FOOTER");
+    await expect(footer).toContainText("Fixture Studio");
     await expect(footer).toContainText("PC-GLOW-DESC");
     await expect(footer).toContainText("PC-GLOW-COPY");
     await expect(footer.locator('a[href*="instagram.com"]')).toHaveCount(0);

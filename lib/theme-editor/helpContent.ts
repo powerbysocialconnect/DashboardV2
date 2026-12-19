@@ -1,0 +1,595 @@
+export const THEME_EDITOR_GLOSSARY = {
+  Section: "Part of the page",
+  Block: "Item",
+  "Repeater item": "Item",
+  Template: "Page type",
+  Anchor: "Jump link",
+  "Anchor ID": "Jump link",
+  Slug: "Web address",
+  Handle: "Web address",
+  Token: "Theme colour or font",
+  Collection: "Category",
+} as const;
+
+export type ThemeEditorHelpKey =
+  | "section.announcement_bar"
+  | "section.header"
+  | "section.hero"
+  | "section.brand_statement"
+  | "section.service_features"
+  | "section.logo_cloud"
+  | "section.promo_tiles"
+  | "section.featured_products"
+  | "section.category_grid"
+  | "section.newsletter"
+  | "section.social_gallery"
+  | "section.footer"
+  | "section.clients"
+  | "section.about_intro"
+  | "section.selected_work"
+  | "section.services"
+  | "section.band"
+  | "section.reviews"
+  | "section.profile"
+  | "section.pinned_item"
+  | "section.media_embed"
+  | "section.catalog"
+  | "section.share_stall"
+  | "section.latest_posts"
+  | "section.cta"
+  | "section.about_page"
+  | "section.skills"
+  | "section.experience"
+  | "section.services_page"
+  | "section.service_detail"
+  | "section.process"
+  | "section.faq"
+  | "section.work_page"
+  | "section.project_page"
+  | "section.contact_page"
+  | "section.blog_page"
+  | "section.blog_post_page"
+  | "section.promotional_banner"
+  | "section.testimonials"
+  | "section.trust"
+  | "section.featured"
+  | "section.recent_projects"
+  | "section.areas"
+  | "section.why_us"
+  | "section.projects"
+  | "section.reviews_quote"
+  | "section.kerbline_hero"
+  | "section.kerbline_featured"
+  | "section.kerbline_categories"
+  | "section.search_overlay"
+  | "section.category_circles"
+  | "section.hero_wordmark"
+  | "section.brand_strip"
+  | "section.countdown_banners"
+  | "section.utility_bar"
+  | "section.catalog_cta"
+  | "section.cart_drawer"
+  | "section.pairings"
+  | "section.product_main"
+  | "section.product_card"
+  | "section.product_accordions"
+  | "section.sticky_buy_bar"
+  | "section.contact"
+  | "section.breadcrumb"
+  | "section.category_nav"
+  | "section.shelf_new"
+  | "section.shelf_serums"
+  | "section.shelf_hair"
+  | "section.shelf_body"
+  | "section.wordmark_divider"
+  | "section.collection_promo"
+  | "section.image_text"
+  | "section.campaign_banner"
+  | "section.split_hero"
+  | "section.trust_bar"
+  | "section.materials"
+  | "section.home_reviews"
+  | "section.product_slider"
+  | "section.editorial_pair"
+  | "section.collection_grid"
+  | "section.product_page"
+  | "section.size_guide"
+  | "section.product_specs"
+  | "section.cart_words"
+  | "section.product_cards"
+  | "section.collection_page"
+  | "section.journal_page"
+  | "section.story_page"
+  | "section.contact_words"
+  | "section.catalog_grid"
+  | "section.story"
+  | "section.menu_preview"
+  | "section.pillars"
+  | "section.gallery"
+  | "section.banner"
+  | "section.menu_hero"
+  | "section.menu_allergens"
+  | "section.menu_banner"
+  | "section.about_hero"
+  | "section.about_story"
+  | "section.about_team"
+  | "section.about_pillars"
+  | "section.about_gallery"
+  | "section.about_banner"
+  | "section.visit_hero"
+  | "section.visit_booking"
+  | "section.visit_map"
+  | "section.visit_faq"
+  | "section.visit_banner"
+  | "section.contact_hero"
+  | "section.contact_form"
+  | "section.contact_help"
+  | "section.contact_faq"
+  | "panel.theme_settings";
+
+export interface ThemeEditorHelpContent {
+  title: string;
+  text: string;
+}
+
+const productRowHelp: ThemeEditorHelpContent = {
+  title: "Row of products",
+  text: "Show your newest products, pick a category, or choose products yourself. Give the row a name that matches what shoppers will see.",
+};
+
+export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpContent> = {
+  "section.split_hero": {
+    title: "Main picture area",
+    text: "The large pictures and the message at the top of your home page. Use clear photos and describe each one for people using screen readers.",
+  },
+  "section.trust_bar": {
+    title: "Reassurance strip",
+    text: "Short promises such as delivery and returns. Only write ones your store really keeps.",
+  },
+  "section.materials": {
+    title: "Material pictures",
+    text: "Two large pictures that lead shoppers to what things are made of. Check that each link opens the right page.",
+  },
+  "section.home_reviews": {
+    title: "Customer words",
+    text: "Only add quotes real customers gave you, with permission. The sample quotes never show on your live store.",
+  },
+  "section.product_slider": {
+    title: "Sliding row of products",
+    text: "A row of products shoppers can swipe through. Show your newest ones or pick them yourself.",
+  },
+  "section.editorial_pair": {
+    title: "Two large photos",
+    text: "A pair of photos with a short caption and link. Link each one to what it shows.",
+  },
+  "section.collection_grid": {
+    title: "Category pictures",
+    text: "Pictures that lead shoppers to your categories. Check that each link opens the right one.",
+  },
+  "section.product_page": {
+    title: "Product page",
+    text: "The words and layout around each product. Only write delivery and returns lines that are true for your store.",
+  },
+  "section.size_guide": {
+    title: "Size guide",
+    text: "The size table and fit notes on product pages. Replace the sample measurements with your own.",
+  },
+  "section.product_specs": {
+    title: "Product facts",
+    text: "Short facts such as fabric and care. Check that they are true for what you sell.",
+  },
+  "section.cart_words": {
+    title: "Shopping bag words",
+    text: "The words shoppers read in the side bag and at the checkout button.",
+  },
+  "section.catalog_grid": {
+    title: "Catalogue",
+    text: "The product grid on your home and collection pages: columns, filters and the words around them.",
+  },
+  "section.search_overlay": {
+    title: "Search window",
+    text: "The words in the search window and the popular searches shoppers can tap.",
+  },
+  "section.product_cards": {
+    title: "Product cards",
+    text: "Badges, quick add words and colour dots on product pictures.",
+  },
+  "section.collection_page": {
+    title: "Collection page",
+    text: "The heading, filters and sorting words on your collection and search pages.",
+  },
+  "section.journal_page": {
+    title: "Journal page",
+    text: "The heading of your blog and what shows on each post.",
+  },
+  "section.story_page": {
+    title: "Story pages",
+    text: "The small line above the heading on pages such as your story.",
+  },
+  "section.contact_words": {
+    title: "Contact form",
+    text: "The labels and messages of the contact form on your pages.",
+  },
+  "section.shelf_new": productRowHelp,
+  "section.shelf_serums": productRowHelp,
+  "section.shelf_hair": productRowHelp,
+  "section.shelf_body": productRowHelp,
+  "section.wordmark_divider": {
+    title: "Store name between product rows",
+    text: "Leave the text blank to show your store name, or write a short line of your own. Choose colours that keep the words easy to read.",
+  },
+  "section.collection_promo": {
+    title: "Pictures that link to categories",
+    text: "Use pictures to help shoppers find categories in your store. Check that each picture opens the category it shows.",
+  },
+  "section.image_text": {
+    title: "Picture with a short message",
+    text: "Add a photo and a short message about what it shows. If you add a button, link it to a page that fits the message.",
+  },
+  "section.campaign_banner": {
+    title: "Main banner",
+    text: "Add a large picture, a short headline and a button. Use the button to lead shoppers to a category or a current offer.",
+  },
+  "section.announcement_bar": {
+    title: "Announcement bar",
+    text: "Share a short store update, such as a delivery notice. Leave it off when you have nothing current to announce.",
+  },
+  "section.header": {
+    title: "Header",
+    text: "This is the top of every store page. Add your logo and choose which menu links customers see.",
+  },
+  "section.hero": {
+    title: "Main picture and message",
+    text: "This is the large image and message near the top of your home page. Use a clear photo and one main button.",
+  },
+  "section.brand_statement": {
+    title: "What makes your store special",
+    text: "Tell shoppers what makes your store special in a few simple words.",
+  },
+  "section.service_features": {
+    title: "What shoppers can expect",
+    text: "Tell shoppers how soon you send orders or how they can return them. Only promise what you can deliver.",
+  },
+  "section.logo_cloud": {
+    title: "Brand logos",
+    text: "Show logos for brands you actually sell or work with. Hide this part if you have none to add.",
+  },
+  "section.promo_tiles": {
+    title: "Pictures that link to offers or categories",
+    text: "Link each picture to a current offer or an existing category. Check that each link opens the right page.",
+  },
+  "section.featured_products": {
+    title: "Featured products",
+    text: "Choose products to put in the spotlight. Keep the list focused so shoppers can scan it easily.",
+  },
+  "section.category_grid": {
+    title: "Category circles",
+    text: "These round pictures help shoppers browse your categories. Each one should open its matching category page.",
+  },
+  "section.category_circles": {
+    title: "Category circles",
+    text: "These round pictures link to your categories. Choose ‘Use my categories’ to show the names and pictures you’ve already added.",
+  },
+  "section.hero_wordmark": {
+    title: "Big store name on the main banner",
+    text: "Set the large store name shoppers see near the top of the page. Keep it short and easy to read.",
+  },
+  "section.brand_strip": {
+    title: "Brand logos",
+    text: "Show brands you actually sell or work with. Hide this part if you have no logos to add.",
+  },
+  "section.countdown_banners": {
+    title: "Countdown to an offer or event",
+    text: "Use a countdown only for a real event with a clear end time. Remove expired events so shoppers are not misled.",
+  },
+  "section.utility_bar": {
+    title: "Quick links",
+    text: "Add a few useful links above your main menu, such as delivery information or contact details.",
+  },
+  "section.catalog_cta": {
+    title: "Shop button",
+    text: "Point shoppers to a real category or product list. Check the button after saving to make sure it opens correctly.",
+  },
+  "section.cart_drawer": {
+    title: "Shopping bag",
+    text: "Choose what shoppers can do in the side shopping bag, including notes, discount codes and useful links.",
+  },
+  "section.pairings": {
+    title: "Matching products",
+    text: "Suggest products that genuinely go well together. Choose real products and keep the list useful.",
+  },
+  "section.product_main": {
+    title: "Product details",
+    text: "Choose how each product page shows its photos, price, options and buying button.",
+  },
+  "section.product_card": {
+    title: "Product cards",
+    text: "Choose what shoppers see when products appear in a list, including photos, prices and available options.",
+  },
+  "section.product_accordions": {
+    title: "Extra product details",
+    text: "Add useful details such as ingredients, sizing or delivery information. Keep each answer clear and accurate.",
+  },
+  "section.sticky_buy_bar": {
+    title: "Buy button that follows you as you scroll",
+    text: "Keep the buy button visible while shoppers read a product page. Turn it off if it gets in the way on small screens.",
+  },
+  "section.contact": {
+    title: "Contact details",
+    text: "Give shoppers a clear way to reach you. Only show contact details that you monitor.",
+  },
+  "section.breadcrumb": {
+    title: "Where you are",
+    text: "Show shoppers where they are in your store and let them step back to a broader category.",
+  },
+  "section.category_nav": {
+    title: "Category menu",
+    text: "Help shoppers move between your real categories. Remove links to categories you no longer use.",
+  },
+  "section.newsletter": {
+    title: "Email sign-up",
+    text: "Invite shoppers to hear from you by email. Turn this off if you are not ready to collect sign-ups.",
+  },
+  "section.social_gallery": {
+    title: "Photos from social media",
+    text: "Share recent photos from your social account. Use images you have permission to show.",
+  },
+  "section.footer": {
+    title: "Bottom of the page",
+    text: "Add useful links and current contact details at the bottom of your store pages.",
+  },
+  "section.clients": {
+    title: "Client strip",
+    text: "Show the names or logos of clients you have really worked with. Turn this part off if you have none to show yet.",
+  },
+  "section.about_intro": {
+    title: "About, on the home page",
+    text: "A short introduction to you and your work, with a picture and a button to your About page.",
+  },
+  "section.selected_work": {
+    title: "Selected work",
+    text: "Pick the projects to feature on the home page. Each one needs a picture, a title and a short line.",
+  },
+  "section.services": {
+    title: "Services, on the home page",
+    text: "List what you offer in a few words. Each service links to your Services page.",
+  },
+  "section.band": {
+    title: "Dark band",
+    text: "A bold statement with a picture and a few numbers. Only add numbers that are true, or turn the numbers off.",
+  },
+  "section.reviews": {
+    title: "Reviews",
+    text: "Quote kind words from real clients, with their permission. Turn this part off until you have some.",
+  },
+  "section.profile": {
+    title: "Banner and profile",
+    text: "The top of your stall: banner, photo, name and a few words about what you sell. Your name, location and open or closed sign are in Settings.",
+  },
+  "section.pinned_item": {
+    title: "Pinned item",
+    text: "Puts your best items at the top. Pin them from Items. Plus pins 3 and Pro pins 10.",
+  },
+  "section.media_embed": {
+    title: "Music or video",
+    text: "Paste a Spotify, SoundCloud or YouTube link to play it on your stall. It stays hidden until you add a link.",
+  },
+  "section.catalog": {
+    title: "Items",
+    text: "All your items, with a tab for each of your categories. A category without items stays hidden.",
+  },
+  "section.share_stall": {
+    title: "Share this stall",
+    text: "A QR code and link to your stall. Buyers can scan it, copy it or download it.",
+  },
+  "section.latest_posts": {
+    title: "Latest posts",
+    text: "Your blog posts on your home page. Show the newest automatically, or choose posts and drag them into your own order. It stays hidden until you publish a post.",
+  },
+  "section.cta": {
+    title: "Contact box",
+    text: "A closing invitation to get in touch, with one button.",
+  },
+  "section.about_page": {
+    title: "About page",
+    text: "Your story: a heading, a picture and a few paragraphs about how you work.",
+  },
+  "section.skills": {
+    title: "Skills",
+    text: "The tools and strengths you want people to know about.",
+  },
+  "section.experience": {
+    title: "Experience",
+    text: "Where you have worked and what you did. Only list real roles.",
+  },
+  "section.services_page": {
+    title: "Services page",
+    text: "Describe each service you offer, what it includes and how it helps.",
+  },
+  "section.service_detail": {
+    title: "Service detail page",
+    text: "Shared headings, call box, recent jobs and related advice shown on each service detail view.",
+  },
+  "section.process": {
+    title: "How you work",
+    text: "The steps from first message to finished project.",
+  },
+  "section.faq": {
+    title: "Questions and answers",
+    text: "Answer the questions clients ask most, in your own words.",
+  },
+  "section.work_page": {
+    title: "Work page",
+    text: "The heading and filter labels for your list of projects.",
+  },
+  "section.blog_page": {
+    title: "Blog page",
+    text: "Header, featured guide, advice cards and bottom callout on your Blog page.",
+  },
+  "section.blog_post_page": {
+    title: "Blog post page",
+    text: "Article layout, pull quote, tip box and callout for an individual guide.",
+  },
+  "section.project_page": {
+    title: "Project page",
+    text: "Labels and buttons shown on every project page.",
+  },
+  "section.contact_page": {
+    title: "Contact page",
+    text: "Your contact details and the enquiry form. Enquiries are emailed to your store email address.",
+  },
+  "section.promotional_banner": {
+    title: "Offer banner",
+    text: "Use this for a current offer only. Make sure the offer is real and the button goes to the right page.",
+  },
+  "section.testimonials": {
+    title: "Customer quotes",
+    text: "Show genuine customer feedback only, and make sure you have permission to share it.",
+  },
+  "section.trust": {
+    title: "Trust highlights",
+    text: "Short credentials and guarantees. Sample claims stay hidden on live websites until you replace them.",
+  },
+  "section.featured": {
+    title: "Featured work",
+    text: "Highlight one finish, craft detail, or approach with a photo and a link.",
+  },
+  "section.recent_projects": {
+    title: "Recent projects",
+    text: "A curated row of finished rooms or projects linked from your home page.",
+  },
+  "section.areas": {
+    title: "Areas covered",
+    text: "List the towns and neighbourhoods you travel to for quotes and decorating work.",
+  },
+  "section.why_us": {
+    title: "Why choose us",
+    text: "Explain how your team works, how you price jobs, and link visitors to your quote form or recent work.",
+  },
+  "section.projects": {
+    title: "Recent projects",
+    text: "Showcase recent jobs with photos and links to your Projects page.",
+  },
+  "section.reviews_quote": {
+    title: "Reviews & quick quote",
+    text: "Pair genuine customer reviews with a quick-quote form that sends enquiries to Messages. Demo claims stay hidden on live websites.",
+  },
+  "section.kerbline_hero": {
+    title: "Campaign hero",
+    text: "Your opening campaign photo, headline and button. Keep the main subject centred and link to a real collection.",
+  },
+  "section.kerbline_featured": {
+    title: "Featured drop",
+    text: "Highlight a campaign or capsule collection with an editorial photo, short story and button.",
+  },
+  "section.kerbline_categories": {
+    title: "Shop by category",
+    text: "Add up to eight category links to help shoppers jump straight to outerwear, tees, bottoms or accessories.",
+  },
+  "section.story": {
+    title: "Our story",
+    text: "Tell visitors who you are and what makes your place worth a visit. Sample figures stay hidden on a live website until you replace them.",
+  },
+  "section.menu_preview": {
+    title: "Menu (categories & dishes)",
+    text: "Edit your categories and dishes once here to update both the Home menu preview and the full Menu page.",
+  },
+  "section.pillars": {
+    title: "The little things",
+    text: "Highlight six short promises or details visitors can expect when they drop in.",
+  },
+  "section.gallery": {
+    title: "Gallery",
+    text: "Show six photos from around your website and add an optional social link.",
+  },
+  "section.banner": {
+    title: "Booking banner",
+    text: "A full-width photo banner inviting visitors to book a table or browse the menu.",
+  },
+  "section.menu_hero": {
+    title: "Menu hero",
+    text: "Set the heading, short intro and opening hours shown at the top of the Menu page.",
+  },
+  "section.menu_allergens": {
+    title: "Allergen strip",
+    text: "Remind visitors about dietary labels and how to ask the team about allergies.",
+  },
+  "section.menu_banner": {
+    title: "Menu banner",
+    text: "A closing call to action at the bottom of the Menu page.",
+  },
+  "section.about_hero": {
+    title: "About hero",
+    text: "Introduce your website with a headline, short intro and an interior photo.",
+  },
+  "section.about_story": {
+    title: "How it started",
+    text: "Share your background story and optional figures. Untouched sample figures stay hidden on a live website.",
+  },
+  "section.about_team": {
+    title: "Team",
+    text: "Introduce the people behind the counter with their photo, name and role. Sample members stay hidden on a live website.",
+  },
+  "section.about_pillars": {
+    title: "Done properly",
+    text: "List the values or standards your team works by.",
+  },
+  "section.about_gallery": {
+    title: "About gallery",
+    text: "An eight-photo grid showing everyday life around your space.",
+  },
+  "section.about_banner": {
+    title: "About banner",
+    text: "Invite visitors to book a table after reading your story.",
+  },
+  "section.visit_hero": {
+    title: "Visit hero",
+    text: "Welcome visitors with a headline, intro and shopfront photo.",
+  },
+  "section.visit_booking": {
+    title: "Booking request form",
+    text: "Visitors can request a table date, time and party size. Requests arrive in Messages so you can confirm by email.",
+  },
+  "section.visit_map": {
+    title: "Map & directions",
+    text: "Show an illustrative map and a Google Maps link built from your address.",
+  },
+  "section.visit_faq": {
+    title: "Visit FAQ",
+    text: "Answer common questions before visitors arrive.",
+  },
+  "section.visit_banner": {
+    title: "Visit banner",
+    text: "Point visitors from the Visit & Book page to your menu.",
+  },
+  "section.contact_hero": {
+    title: "Contact hero",
+    text: "Set the opening heading and intro for the Contact page.",
+  },
+  "section.contact_form": {
+    title: "Enquiry form",
+    text: "Customise form labels and topics. Messages from visitors go straight to your dashboard.",
+  },
+  "section.contact_help": {
+    title: "How can we help?",
+    text: "Cards for events, catering or jobs that jump straight to the form with the matching topic selected.",
+  },
+  "section.contact_faq": {
+    title: "Contact FAQ",
+    text: "Quick answers to common questions on the Contact page.",
+  },
+  "panel.theme_settings": {
+    title: "Theme settings",
+    text: "These choices affect the look of your whole store, including its colours and fonts.",
+  },
+};
+
+export function getThemeEditorHelp(key: string): ThemeEditorHelpContent | undefined {
+  return Object.prototype.hasOwnProperty.call(THEME_EDITOR_HELP, key)
+    ? THEME_EDITOR_HELP[key as ThemeEditorHelpKey]
+    : undefined;
+}
+
+export function toOwnerFacingTerm(term: string): string {
+  return THEME_EDITOR_GLOSSARY[term as keyof typeof THEME_EDITOR_GLOSSARY] ?? term;
+}

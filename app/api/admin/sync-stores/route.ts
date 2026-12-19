@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { repairLaunchedSites } from "@/lib/stores/launchVision";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 
-export async function POST(request: Request) {
+export async function POST() {
   try {
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -24,29 +25,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden: admin access required" }, { status: 403 });
     }
 
-    // Parse the payload
-    const body = await request.json();
-    const { storeIds } = body;
-
-    if (!storeIds || !Array.isArray(storeIds) || storeIds.length === 0 || storeIds.length > 100) {
-      return NextResponse.json({ error: "Provide between 1 and 100 store IDs" }, { status: 400 });
-    }
-
-    // Update stores
-    const { error: updateError } = await adminClient
-      .from("stores")
-      .update({ 
-        status: "live",
-        published_at: new Date().toISOString()
-      })
-      .in("id", storeIds);
-
-    if (updateError) {
-      console.error("Failed to update stores:", updateError);
-      return NextResponse.json({ error: "Database update failed" }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, count: storeIds.length });
+    // Which site goes live is decided here from the launched forms, never by the browser.
+    return NextResponse.json(await repairLaunchedSites(adminClient));
   } catch (error) {
     console.error("Sync API Error:", error);
     return NextResponse.json(

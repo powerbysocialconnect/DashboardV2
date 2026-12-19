@@ -11,6 +11,8 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 /**
  * Velune header — nav left, wordmark centred, text actions right.
@@ -30,7 +32,8 @@ export default function VeluneHeader() {
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
   const searchLabel = headerSection.searchLabel || t.search;
   const bagLabel = headerSection.bagLabel || t.shoppingCart;
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "27px", desktop: "38px", letter: [0.56, 0.58] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -48,7 +51,7 @@ export default function VeluneHeader() {
         isSticky ? "sticky top-0" : "relative"
       )}
     >
-      <div className="grid min-h-[60px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-1.5 md:min-h-[75px] md:px-8 md:py-0 lg:px-[54px]">
+      <div className="grid min-h-[60px] grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center md:grid-cols-[1fr_auto_1fr] gap-2 px-4 py-1.5 md:min-h-[75px] md:px-8 md:py-0 lg:px-[54px]">
         <div className="flex min-w-0 items-center">
           <button
             type="button"
@@ -59,30 +62,29 @@ export default function VeluneHeader() {
             <Menu className="h-5 w-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-[22px] md:flex">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="min-w-0 truncate text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 max-w-[52vw] items-center justify-center md:max-w-[40vw]"
+          className={cn("flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
             <span
               title={storeName}
-              data-long={storeName.length > 18 || undefined}
-              className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]"
+              data-long={(!nameFit && storeName.length > 18) || undefined}
+              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit ? nameFit.className : "max-md:line-clamp-2")}
+              style={nameFit?.style}
             >
               {storeName}
             </span>
@@ -100,6 +102,14 @@ export default function VeluneHeader() {
                 >
                   {searchLabel}
                 </button>
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={searchLabel}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60 md:hidden"
+                >
+                  <Search className="h-5 w-5" aria-hidden />
+                </button>
                 <WishlistLink display="text" className="hidden md:inline-flex" />
                 <WishlistLink display="icon" className="md:hidden" />
                 <button
@@ -110,7 +120,7 @@ export default function VeluneHeader() {
                 >
                   <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
                   {totalCount > 0 && (
-                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
                       {totalCount}
                     </span>
                   )}

@@ -3,8 +3,10 @@
 import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
 
 import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
+import { applySocialLinks } from "@/lib/social/links";
+import { keepEdit, keepLinkEdits } from "@/lib/admin/keepEdits";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -47,6 +49,7 @@ import { StorefrontPasswordCard } from "@/components/admin/StorefrontPasswordCar
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
 import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
 import { getEffectiveState } from "@/lib/stores/storeState";
@@ -54,8 +57,25 @@ import { AdminThreadPanel } from "@/components/admin/AdminThreadPanel";
 import { publishStore, disableStore, enableStore } from "@/lib/stores/publishStore";
 import { PLANS, UNIQUE_PLANS } from "@/lib/billing/plans";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import {
+  isWebsiteOnlyPlanForReviews,
+  planIncludesReviews,
+} from "@/lib/reviews/plan";
 import { completeOnboardingTask, getOnboardingTasks } from "@/lib/stores/onboarding";
-import { logStoreAction, getStoreActions } from "@/lib/admin/logStoreAction";
+import { logStoreAction } from "@/lib/admin/logStoreAction";
+
+/** History rows come from the server: the database does not let the browser read them. */
+async function loadStoreActions(storeId: string): Promise<unknown[]> {
+  try {
+    const res = await fetch(`/api/admin/stores/${storeId}/actions`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.actions) ? data.actions : [];
+  } catch {
+    return [];
+  }
+}
+import { AdminEditStoreButton } from "@/components/admin/AdminEditStoreButton";
 import {
   Select,
   SelectContent,
@@ -157,6 +177,14 @@ export default function StoreDetailPage() {
   const [footerDescription, setFooterDescription] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [customStorefrontUrl, setCustomStorefrontUrl] = useState("");
+  const loadedForm = useRef<{
+    storeId: string;
+    links: Record<string, string>;
+    headline: string;
+    description: string;
+    logo: string;
+    storefrontUrl: string;
+  } | null>(null);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -249,7 +277,29 @@ export default function StoreDetailPage() {
         ownerProfile = (profileData as Profile) || null;
       }
 
-      setStore({ ...(storeData as unknown as Store), owner: ownerProfile });
+      // Fill the form in the same render that shows it. A later reload of this store
+      // only replaces fields the admin has not edited.
+      const row = storeData as unknown as Store;
+      const links = row.social_links || {};
+      const next = {
+        storeId,
+        links: (Array.isArray(links)
+          ? Object.fromEntries(normalizeSocialLinks(links).map(({ platform, url }) => [platform, url]))
+          : links) as Record<string, string>,
+        headline: row.footer_headline || "",
+        description: row.footer_description || "",
+        logo: row.logo_url || "",
+        storefrontUrl: row.custom_storefront_url || "",
+      };
+      const loaded = loadedForm.current?.storeId === storeId ? loadedForm.current : null;
+      loadedForm.current = next;
+      setSocialLinks((v) => (loaded ? keepLinkEdits(v, loaded.links, next.links) : next.links));
+      setFooterHeadline((v) => (loaded ? keepEdit(v, loaded.headline, next.headline) : next.headline));
+      setFooterDescription((v) => (loaded ? keepEdit(v, loaded.description, next.description) : next.description));
+      setLogoUrl((v) => (loaded ? keepEdit(v, loaded.logo, next.logo) : next.logo));
+      setCustomStorefrontUrl((v) => (loaded ? keepEdit(v, loaded.storefrontUrl, next.storefrontUrl) : next.storefrontUrl));
+
+      setStore({ ...row, owner: ownerProfile });
       setThemeConfig((themeRes.data as StoreThemeConfig) || null);
       setTemplates(listAdminThemes((templatesRes.data as HeadlessTemplate[]) || []));
       setBilling((billingRes.data as StoreBillingSettings) || null);
@@ -260,20 +310,7 @@ export default function StoreDetailPage() {
       const tasks = await getOnboardingTasks(supabase, storeId);
       setOnboardingTasks(tasks);
 
-      // Initialize Social & Footer state
-      const sLinks = (storeData as unknown as Store).social_links || {};
-      const fHeadline = (storeData as unknown as Store).footer_headline || "";
-      const fDescription = (storeData as unknown as Store).footer_description || "";
-
-      setSocialLinks(Array.isArray(sLinks)
-        ? Object.fromEntries(normalizeSocialLinks(sLinks).map(({ platform, url }) => [platform, url]))
-        : sLinks);
-      setFooterHeadline(fHeadline);
-      setFooterDescription(fDescription);
-      setLogoUrl((storeData as unknown as Store).logo_url || "");
-      setCustomStorefrontUrl((storeData as unknown as Store).custom_storefront_url || "");
-
-      const actions = await getStoreActions(supabase, storeId);
+      const actions = await loadStoreActions(storeId);
       setAdminActions(actions as typeof adminActions);
     } catch (err: any) {
       setError(err?.message || "Failed to load store");
@@ -381,23 +418,20 @@ export default function StoreDetailPage() {
 
   const handleSaveSettings = async () => {
     if (!store) return;
-    const ensureAbsoluteUrl = (url: string) => {
-      if (!url) return url;
-      const clean = url.trim();
-      if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
-      return `https://${clean}`;
-    };
-
     setIsSavingSettings(true);
     try {
-      // Clean social links to ensure they are absolute URLs
-      const cleanedSocialLinks = Object.entries(socialLinks).reduce((acc, [key, val]) => {
-        acc[key] = ensureAbsoluteUrl(val as string);
-        return acc;
-      }, {} as Record<string, string>);
+      // Only edited networks are checked and rewritten; mailto:, the order and other keys stay.
+      const saved = store.social_links || {};
+      const social = applySocialLinks(
+        Array.isArray(saved)
+          ? Object.fromEntries(normalizeSocialLinks(saved).map(({ platform, url }) => [platform, url]))
+          : saved,
+        socialLinks,
+      );
+      if (!social.ok) throw new Error(social.error);
 
       const updateData = {
-        social_links: cleanedSocialLinks,
+        social_links: social.links,
         footer_headline: footerHeadline || null,
         footer_description: footerDescription || null,
         logo_url: logoUrl || null,
@@ -409,6 +443,8 @@ export default function StoreDetailPage() {
         .eq("id", storeId);
 
       if (updateError) throw updateError;
+      // Show the saved form of each link ("facebook.com/a" is stored with https://).
+      setSocialLinks(social.links);
 
       await logStoreAction(supabase, {
         store_id: store.id,
@@ -773,7 +809,8 @@ export default function StoreDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="default" size="sm" asChild>
+          <AdminEditStoreButton storeId={store.id} />
+          <Button variant="outline" size="sm" asChild>
             <Link href={`/admin/stores/${storeId}/pages`}>
               <FileText className="mr-2 h-4 w-4" />
               Manage Pages
@@ -890,6 +927,18 @@ export default function StoreDetailPage() {
                     {new Date(store.trial_ends_at).toLocaleDateString()}
                   </p>
                 )}
+                <div className="mt-2 pt-2 border-t text-xs text-muted-foreground flex items-center justify-between gap-2">
+                  <span>Reviews</span>
+                  {isWebsiteOnlyPlanForReviews(store.current_plan_name) ? (
+                    <span>Not offered (website)</span>
+                  ) : planIncludesReviews(store.current_plan_name) ? (
+                    <Badge variant="secondary" className="text-[11px]">Included</Badge>
+                  ) : (store as any).reviews_addon_active ? (
+                    <Badge variant="default" className="text-[11px]">Add-on (£10/mo)</Badge>
+                  ) : (
+                    <span>Not enabled</span>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -1654,6 +1703,7 @@ export default function StoreDetailPage() {
           <StoreLifecycleCard
             storeId={store.id}
             subdomain={store.subdomain}
+            isWebsite={isSiteModeStore(store)}
             publicStatus={(store as any).public_status}
             billingStatus={(store as any).billing_status}
             isDisabled={store.is_disabled}
@@ -1679,7 +1729,7 @@ export default function StoreDetailPage() {
               storeId={store.id}
               subdomain={store.subdomain}
               onChanged={() => {
-                void getStoreActions(supabase, store.id).then((actions) => setAdminActions(actions as typeof adminActions));
+                void loadStoreActions(store.id).then((actions) => setAdminActions(actions as typeof adminActions));
               }}
             />
             {/* Publish / Unpublish */}
@@ -1884,7 +1934,7 @@ export default function StoreDetailPage() {
                     <SelectValue placeholder="Select a plan" />
                   </SelectTrigger>
                   <SelectContent>
-                    {UNIQUE_PLANS.filter((p) => p.name !== "starter-site").map((p) => (
+                    {UNIQUE_PLANS.filter((p) => p.name !== "starter-site" && !p.comingSoon).map((p) => (
                       <SelectItem key={p.name} value={p.name}>
                         {p.displayName}
                         {p.priceMonthly === 0
@@ -2069,7 +2119,9 @@ export default function StoreDetailPage() {
                           </p>
                           {action.details && (
                             <p className="mt-1 truncate text-xs text-muted-foreground">
-                              {JSON.stringify(action.details)}
+                              {typeof (action.details as Record<string, unknown>).what === "string"
+                                ? String((action.details as Record<string, unknown>).what)
+                                : JSON.stringify(action.details)}
                             </p>
                           )}
                         </div>

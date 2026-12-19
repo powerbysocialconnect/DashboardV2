@@ -19,18 +19,18 @@
 [data-pc-theme="rosethimble"] [data-pc-section="service_features"] section > div span.opacity-45 { display: none !important; }
 
 /* Section rhythm: ~40px between blocks, as mocked */
-[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] > section,
-[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] > section { padding-top: 1.75rem !important; padding-bottom: 0.5rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] section,
+[data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] section { padding-top: 1.75rem !important; padding-bottom: 0.5rem !important; }
 [data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] h2,
 [data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] h2.pc-heading { font-size: clamp(26px, 2.5vw, 36px) !important; margin-bottom: 0.9rem !important; }
 [data-pc-theme="rosethimble"] [data-pc-section="collection_promo"] a span,
 [data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] a p,
 [data-pc-theme="rosethimble"] [data-pc-section="promo_tiles"] a h3 { display: block; text-align: center !important; width: 100%; font-weight: 600 !important; font-style: normal !important; }
 
-[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section { padding-top: 1.75rem !important; padding-bottom: 1.5rem !important; }
-[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section > div:first-child { margin-bottom: 0.9rem !important; flex-direction: row; align-items: flex-end; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] section { padding-top: 1.75rem !important; padding-bottom: 1.5rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] section > div:first-child { margin-bottom: 0.9rem !important; flex-direction: row; align-items: flex-end; }
 [data-pc-theme="rosethimble"] [data-pc-section="featured_products"] h2.pc-heading { font-size: clamp(26px, 3vw, 44px) !important; }
-[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] > section > div:first-child a { font-size: 14px !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="featured_products"] section > div:first-child a { font-size: 14px !important; }
 [data-pc-theme="rosethimble"] [data-pc-section="featured_products"] .grid { row-gap: 2rem !important; }
 
 /* Product cards: semibold name, regular price, full-width outlined pill */
@@ -49,9 +49,9 @@
 }
 
 /* Editorial banner */
-[data-pc-theme="rosethimble"] [data-pc-section="image_text"] > section,
-[data-pc-theme="rosethimble"] [data-pc-section="image_with_text"] > section,
-[data-pc-theme="rosethimble"] [data-pc-section="promotional_banner"] > section { padding-top: 1.5rem !important; padding-bottom: 2.25rem !important; }
+[data-pc-theme="rosethimble"] [data-pc-section="image_text"] section,
+[data-pc-theme="rosethimble"] [data-pc-section="image_with_text"] section,
+[data-pc-theme="rosethimble"] [data-pc-section="promotional_banner"] section { padding-top: 1.5rem !important; padding-bottom: 2.25rem !important; }
 
 /* Newsletter: italic line left; small label above the form on the right; square fields */
 @media (min-width: 768px) {
@@ -96,3 +96,17 @@
   [data-pc-theme="rosethimble"] header a[data-pc-wishlist-link] { font-size: 13px !important; padding-left: 3px !important; padding-right: 3px !important; white-space: nowrap; }
   [data-pc-theme="rosethimble"] header a span.pc-heading { font-size: clamp(15px, 4.1vw, 20px) !important; }
 }
+
+/* Wishlist: the save button reads as the theme's outline button under Add to bag */
+[data-pc-theme="rosethimble"] [data-pc-wishlist-button="inline"] { width: 100%; min-height: 48px; border: 1px solid var(--pc-text); border-radius: 9999px; font-size: 14px; font-weight: 700; }
+[data-pc-theme="rosethimble"] [data-pc-wishlist-button="inline"]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+@media (hover: hover) { [data-pc-theme="rosethimble"] [data-pc-wishlist-button="inline"]:hover { background: var(--pc-surface); opacity: 1; } }
+
+/* Wishlist page: theme heading size, 4 cards across on desktop and 2 on phones */
+[data-pc-theme="rosethimble"] main [data-pc-wishlist-page] h1.pc-heading { font-size: clamp(28px,3vw,44px); line-height: 1.1; }
+[data-pc-theme="rosethimble"] [data-pc-wishlist-page] [data-pc-wishlist-grid].grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (min-width: 768px) { [data-pc-theme="rosethimble"] [data-pc-wishlist-page] [data-pc-wishlist-grid].grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+[data-pc-theme="rosethimble"] [data-pc-wishlist-shop-all] { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 1.5rem; padding: 0 2rem; border-radius: 9999px; background: var(--pc-accent); color: var(--pc-accent-text); font-size: 14px; font-weight: 700; }
+[data-pc-theme="rosethimble"] [data-pc-wishlist-shop-all]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+/* Wishlist cards fill their frame; the shared centred card letterboxes on phones */
+[data-pc-theme="rosethimble"] [data-pc-wishlist-page] [data-pc-wishlist-grid] .group img { aspect-ratio: 4 / 5; height: auto; min-height: 0; object-fit: cover; }

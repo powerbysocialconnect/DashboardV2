@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,27 +10,39 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
   Lock,
   Palette,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Loader2,
-  Sparkles,
   AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
 import type { Store } from "@/types/database";
-import { getAllThemes } from "@/lib/themes/registry";
+import { getAllThemes, resolveThemeCode } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
-import { getPlan, getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
+import { getPlan, getThemeAccess, isHeadlessStore, isThemeShownForPlan, type ThemeAccess } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
-import { MerchantBrandingCard } from "@/components/dashboard/MerchantBrandingCard";
+import { buildStorefrontUrl } from "@/lib/stores/routing";
+import { useCurrentHost } from "@/lib/stores/useCurrentHost";
+import { clampPage, getPageCount, pageSlice } from "@/lib/themes/themePaging";
 import { SitePageContentCard } from "@/components/dashboard/SitePageContentCard";
+
+/** Eight cards fill two full rows of four at desktop width. */
+const OTHER_THEMES_PER_PAGE = 8;
+
+function readPageFromUrl(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("page");
+  if (raw === null) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export default function ThemePage() {
   const supabase = createClient();
@@ -44,8 +57,23 @@ export default function ThemePage() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [page, setPage] = useState<number>(1);
 
   const allThemes = getAllThemes();
+  const currentHost = useCurrentHost();
+  // A saved legacy code (e.g. "portfolio") is an alias of its theme, so compare the resolved code.
+  const activeCode = resolveThemeCode(activeThemeCode);
+  const activeDef = allThemes.find((t) => t.code === activeCode) ?? null;
+  // The theme in use has its own card at the top, so the gallery only lists the others.
+  // Only themes of the lane the plan opens are listed; other-lane themes are hidden, not locked.
+  const headless = isHeadlessStore(store);
+  const notActiveThemes = allThemes.filter((t) => t.code !== activeCode);
+  const otherThemes = notActiveThemes.filter((t) =>
+    isThemeShownForPlan(planSlug, t.code, t.websiteOnly, activeCode, headless)
+  );
+  const pageCount = getPageCount(otherThemes.length, OTHER_THEMES_PER_PAGE);
+  const currentPage = clampPage(page, otherThemes.length, OTHER_THEMES_PER_PAGE);
+  const visibleThemes = pageSlice(otherThemes, currentPage, OTHER_THEMES_PER_PAGE);
 
   useEffect(() => {
     async function init() {
@@ -57,7 +85,7 @@ export default function ThemePage() {
       const { data: storeData } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -103,14 +131,35 @@ export default function ThemePage() {
     init();
   }, [supabase]);
 
+  // Page from the URL (?page=N) on load and on back/forward.
+  useEffect(() => {
+    const fromUrl = readPageFromUrl();
+    if (fromUrl !== null) setPage(fromUrl);
+    const onPop = () => {
+      const p = readPageFromUrl();
+      setPage(p ?? 1);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const changePage = (next: number) => {
+    const target = clampPage(next, otherThemes.length, OTHER_THEMES_PER_PAGE);
+    setPage(target);
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", String(target));
+    window.history.pushState(null, "", url.toString());
+  };
+
   const handleSelectTheme = async (themeCode: string) => {
+    if (!store) return;
     setSavingCode(themeCode);
     setStatusMessage(null);
     try {
       const res = await fetch("/api/dashboard/store/theme", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ themeCode }),
+        body: JSON.stringify({ themeCode, storeId: store.id }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -122,7 +171,7 @@ export default function ThemePage() {
         setActiveThemeCode(data.themeCode);
         setStatusMessage({
           type: "success",
-          text: "Theme updated! Your live storefront now uses the new layout.",
+          text: `Theme updated! Your live ${isSiteMode ? "website" : "store"} now uses the new layout.`,
         });
       }
     } catch {
@@ -150,38 +199,20 @@ export default function ThemePage() {
   }
 
   const customDomain = (store as { custom_domain?: string | null } | null)?.custom_domain;
-  const liveStoreUrl = customDomain
-    ? `https://${customDomain}`
-    : store?.subdomain
-    ? `https://${store.subdomain}.pixeocommerce.com`
-    : null;
+  const liveStoreUrl = buildStorefrontUrl({
+    subdomain: store?.subdomain,
+    customDomain,
+    currentHost,
+  });
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6 pb-24 lg:pb-8">
+      <div>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Theme &amp; Design</h1>
           <p className="text-muted-foreground">
-            Switch your storefront theme anytime without losing products or orders.
+            {isSiteMode ? "Switch your website theme anytime without losing your pages or projects." : "Switch your storefront theme anytime without losing products or orders."}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {store && (
-            <Button asChild data-testid="customize-sections-cta">
-              <Link href="/dashboard/theme/editor">
-                <SlidersHorizontal className="mr-2 h-4 w-4" />
-                Customise sections
-              </Link>
-            </Button>
-          )}
-          {liveStoreUrl && (
-            <Button asChild variant="outline">
-              <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
-                Preview Live Store
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </a>
-            </Button>
-          )}
         </div>
       </div>
 
@@ -204,32 +235,64 @@ export default function ThemePage() {
         </Card>
       )}
 
-      {store && isSiteMode && (
-        <SitePageContentCard
-          storeId={store.id}
-          storeName={store.name}
-          sectionEditing={getPlan(planSlug).features.sectionEditing}
-          allowHero={activeThemeCode !== "core"}
-        />
+      {activeDef && (
+        <Card data-testid="your-theme-card" className="overflow-hidden">
+          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+            <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border bg-muted sm:w-44">
+              <img
+                src={activeDef.thumbnail || `/themes/${activeDef.code}/preview.png`}
+                alt={`${activeDef.name} theme preview`}
+                className="h-full w-full object-cover object-top"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your theme</p>
+              <h2 className="truncate text-xl font-semibold">{activeDef.name}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Change colours, fonts, words and pictures.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {store && (
+                <Button asChild data-testid="customize-sections-cta">
+                  <Link href="/dashboard/theme/editor">
+                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    Customise
+                  </Link>
+                </Button>
+              )}
+              {liveStoreUrl && (
+                <Button asChild variant="outline">
+                  <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
+                    {isSiteMode ? "View website" : "View your store"}
+                    <ExternalLink className="ml-2 h-4 w-4" />
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
       )}
 
-      {store && (
-        <MerchantBrandingCard
-          key={activeThemeCode}
-          storeId={store.id}
-          storeName={store.name}
-          allowCustomColors={getPlan(planSlug).features.themeCustomization}
-        />
-      )}
+      <p className="text-sm text-muted-foreground">
+        Your {isSiteMode ? "website" : "store"} name, logo and browser icon are in{" "}
+        <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
+          Settings, Brand and logo
+        </Link>
+        . Page text is in{" "}
+        <Link href="/dashboard/pages" className="font-medium text-foreground underline underline-offset-4">
+          Pages
+        </Link>
+        .
+      </p>
 
-      {/* Theme grid */}
+      {/* Other themes */}
       <div>
-        <h2 className="mb-4 text-lg font-semibold">Available Themes</h2>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {allThemes.map((theme: ThemeDefinition) => {
-            const isActive = activeThemeCode === theme.code;
+        <h2 className="mb-4 text-lg font-semibold">Other themes</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="other-themes">
+          {visibleThemes.map((theme: ThemeDefinition) => {
             // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
-            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code);
+            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code, undefined, theme.websiteOnly, activeCode, headless);
             const isLocked = !access.allowed;
             const isSaving = savingCode === theme.code;
             const requiredPlanName = access.requiredPlan;
@@ -239,67 +302,30 @@ export default function ThemePage() {
             return (
               <Card
                 key={theme.code}
-                className={`flex flex-col justify-between overflow-hidden transition-all ${
-                  isActive ? "ring-2 ring-primary shadow-md" : "hover:shadow-sm"
-                }`}
+                className="flex flex-row overflow-hidden transition-all hover:shadow-sm sm:flex-col"
               >
-                <div>
-                  <div className="relative aspect-[16/10] w-full bg-muted overflow-hidden border-b">
-                    <img
-                      src={previewSrc}
-                      alt={`${theme.name} theme preview`}
-                      className="h-full w-full object-cover object-top"
-                    />
-                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                      <Badge variant="secondary" className="bg-background/90 backdrop-blur-sm">
-                        {tierLabel}
-                      </Badge>
-                      {isActive && (
-                        <Badge className="bg-green-100 text-green-800 border-green-200">
-                          <CheckCircle2 className="mr-1 h-3 w-3" />
-                          Active
-                        </Badge>
-                      )}
-                      {!isActive && isLocked && (
-                        <Badge
-                          variant="outline"
-                          className="border-amber-300 bg-amber-50/95 text-amber-800 backdrop-blur-sm"
-                        >
-                          <Lock className="mr-1 h-3 w-3" />
-                          Upgrade
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Palette className="h-4 w-4" />
-                        {theme.name}
-                      </CardTitle>
-                    </div>
-                    <CardDescription className="text-xs">
-                      {theme.description || "A professional PixeoCommerce theme."}
-                    </CardDescription>
-                  </CardHeader>
+                <div className="relative aspect-[4/3] w-28 shrink-0 bg-muted overflow-hidden border-r sm:w-full sm:border-r-0 sm:border-b">
+                  <img
+                    src={previewSrc}
+                    alt={`${theme.name} theme preview`}
+                    className="h-full w-full object-cover object-top"
+                  />
                 </div>
 
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Tier</span>
-                      <span className="font-medium">{requiredPlanName || "Free"}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Sections</span>
-                      <span>{theme.editableSections.length}</span>
-                    </div>
+                <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-sm flex items-center gap-1.5 min-w-0">
+                      <Palette className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{theme.name}</span>
+                    </CardTitle>
+                    <Badge variant="secondary" className="shrink-0 text-[10px]">
+                      {tierLabel}
+                    </Badge>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
                     {theme.code !== "core" && (
-                      <Button asChild variant="outline" className="shrink-0">
+                      <Button asChild variant="outline" size="sm" className="shrink-0 max-sm:w-full">
                         <a
                           href={`/theme-preview/${theme.code}?showcase=1`}
                           target="_blank"
@@ -311,20 +337,20 @@ export default function ThemePage() {
                       </Button>
                     )}
 
-                    {isActive ? (
-                      <Button disabled className="flex-1" variant="secondary">
-                        Currently Active
-                      </Button>
-                    ) : isLocked ? (
-                      <Button asChild className="flex-1">
-                        <Link href="/dashboard/billing">
-                          <Sparkles className="mr-2 h-4 w-4" />
-                          Upgrade to {requiredPlanName || "a higher plan"}
+                    {isLocked ? (
+                      <Button asChild size="sm" className="flex-1 whitespace-nowrap">
+                        <Link
+                          href={`/dashboard/billing?plan=${encodeURIComponent(tierLabel.toLowerCase())}`}
+                          aria-label={`Get the ${tierLabel} plan to use ${theme.name}`}
+                        >
+                          <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Get {tierLabel}
                         </Link>
                       </Button>
                     ) : (
                       <Button
-                        className="flex-1"
+                        size="sm"
+                        className="flex-1 whitespace-nowrap"
                         disabled={isSaving || savingCode !== null}
                         onClick={() => handleSelectTheme(theme.code)}
                       >
@@ -344,60 +370,56 @@ export default function ThemePage() {
             );
           })}
         </div>
+
+        {pageCount > 1 && (
+          <nav
+            aria-label="Theme pages"
+            className="mt-5 flex items-center justify-center gap-1.5"
+          >
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Previous page"
+              disabled={currentPage <= 1}
+              onClick={() => changePage(currentPage - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+              <Button
+                key={n}
+                variant={n === currentPage ? "default" : "outline"}
+                size="icon"
+                aria-label={`Page ${n}`}
+                aria-current={n === currentPage ? "page" : undefined}
+                onClick={() => changePage(n)}
+              >
+                {n}
+              </Button>
+            ))}
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Next page"
+              disabled={currentPage >= pageCount}
+              onClick={() => changePage(currentPage + 1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </nav>
+        )}
       </div>
 
-      {/* Current theme detail */}
-      {(() => {
-        const activeDef = allThemes.find((t) => t.code === activeThemeCode);
-        if (!activeDef) return null;
-        return (
-          <div>
-            <h2 className="mb-4 text-lg font-semibold">
-              Active Theme Details: {activeDef.name}
-            </h2>
-            <Card>
-              <CardContent className="py-6">
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{activeDef.description}</p>
-                  {activeDef.editableTokens && activeDef.editableTokens.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium mb-2">Design Tokens</p>
-                      <div className="flex flex-wrap gap-2">
-                        {activeDef.editableTokens.map((t) => (
-                          <Badge key={t.key} variant="outline" className="text-[10px]">
-                            {t.label}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-xs font-medium mb-2">Editable Sections</p>
-                    <div className="flex flex-wrap gap-2">
-                      {activeDef.editableSections.map((s) => (
-                        <Badge key={s.id} variant="outline" className="text-[10px]">
-                          {s.label}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
-                    <p className="text-xs text-muted-foreground">
-                      Edit text, upload images, toggle visibility, and reorder homepage sections.
-                    </p>
-                    <Button asChild size="sm" variant="outline">
-                      <Link href="/dashboard/theme/editor">
-                        <SlidersHorizontal className="mr-2 h-3.5 w-3.5" />
-                        Customise sections
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
-      })()}
+      {/* Groundwork edits its home page in the visual editor; this old form would overwrite its layout. */}
+      {store && isSiteMode && activeCode !== "groundwork" && (
+        <SitePageContentCard
+          storeId={store.id}
+          storeName={store.name}
+          sectionEditing={getPlan(planSlug).features.sectionEditing}
+          allowHero={activeThemeCode !== "core"}
+        />
+      )}
+
     </div>
   );
 }

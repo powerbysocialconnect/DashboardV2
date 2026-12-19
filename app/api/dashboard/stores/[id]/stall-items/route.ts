@@ -1,0 +1,265 @@
+import { NextRequest, NextResponse } from "next/server";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
+import { getStallPlanLimits, isStallStore, validateStallItemForPlan } from "@/lib/stalls/plans";
+import {
+  DIGITAL_NOT_READY,
+  parseStallItemInput,
+  stallItemColumns,
+  stallItemPlanFacts,
+} from "@/lib/stalls/itemInput";
+import { handleFromName, isUuid } from "@/lib/products/handle";
+
+type Props = { params: Promise<{ id: string }> };
+
+const ITEM_COLUMNS =
+  "id, name, handle, price, compare_at_price, category, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at";
+
+const fail = (error: string, status: number, code?: string) =>
+  NextResponse.json({ error, ...(code ? { code } : {}) }, { status });
+
+async function openStall(storeId: string, access: Awaited<ReturnType<typeof assertStoreOwnerOrAdmin>>) {
+  if (!isUuid(storeId)) return { error: fail("Stall not found.", 404) } as const;
+  if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  const { data: store } = await access.admin
+    .from("stores")
+    .select("id, name, subdomain, lane, branding, current_plan_name, seller_type, business_contact")
+    .eq("id", storeId)
+    .maybeSingle();
+  if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
+  return { access, store } as const;
+}
+
+type Admin = Extract<Awaited<ReturnType<typeof openStall>>, { store: unknown }>["access"]["admin"];
+
+async function countItems(admin: Admin, storeId: string) {
+  const [all, pinned] = await Promise.all([
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("pinned", true),
+  ]);
+  if (all.error || pinned.error) return null;
+  return { items: all.count ?? 0, pinned: pinned.count ?? 0 };
+}
+
+/** Makes sure the seller's category exists, so it becomes a tab. Returns its id. */
+async function saveCategory(admin: Admin, storeId: string, name: string | null) {
+  if (!name) return { ok: true as const, id: null };
+  const slug = handleFromName(name);
+  const { data: found } = await admin
+    .from("categories")
+    .select("id")
+    .eq("store_id", storeId)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (found) return { ok: true as const, id: found.id as string };
+  const { data, error } = await admin
+    .from("categories")
+    .upsert({ store_id: storeId, name, slug, active: true }, { onConflict: "store_id,slug" })
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error("[stall-items] category save failed", error?.code);
+    return { ok: false as const, id: null };
+  }
+  return { ok: true as const, id: data.id as string };
+}
+
+function saveError(error: { message?: string; code?: string } | null, planName: string | null | undefined) {
+  if (error?.message?.includes("QUOTA_EXCEEDED")) {
+    const limits = getStallPlanLimits(planName);
+    return fail(
+      `Your ${limits.displayName} plan allows up to ${limits.maxItems} items. Upgrade your plan or open a full Store to add more.`,
+      403,
+      "ITEM_LIMIT_REACHED"
+    );
+  }
+  console.error("[stall-items] save failed", error?.code);
+  return fail("We could not save this item. Please try again.", 500);
+}
+
+/** GET: the stall's items, categories, counts and plan limits. */
+export async function GET(_request: NextRequest, props: Props) {
+  const { id: storeId } = await props.params;
+  const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId));
+  if ("error" in opened) return opened.error;
+  const { access, store } = opened;
+
+  const [items, categories] = await Promise.all([
+    access.admin
+      .from("products")
+      .select(ITEM_COLUMNS)
+      .eq("store_id", storeId)
+      .order("pinned", { ascending: false })
+      .order("created_at", { ascending: false }),
+    access.admin
+      .from("categories")
+      .select("id, name, slug")
+      .eq("store_id", storeId)
+      .order("sort_order", { ascending: true }),
+  ]);
+  if (items.error || categories.error) return fail("We could not load your items. Please try again.", 500);
+
+  const list = items.data ?? [];
+  return NextResponse.json({
+    store,
+    limits: getStallPlanLimits(store.current_plan_name),
+    itemCount: list.length,
+    pinnedCount: list.filter((it: { pinned?: boolean | null }) => it.pinned === true).length,
+    items: list,
+    categories: categories.data ?? [],
+  });
+}
+
+/** POST: add an item. Every plan limit is checked here, whatever the form allowed. */
+export async function POST(request: NextRequest, props: Props) {
+  const { id: storeId } = await props.params;
+  const opened = await openStall(
+    storeId,
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Added a stall item" })
+  );
+  if ("error" in opened) return opened.error;
+  const { access, store } = opened;
+
+  const parsed = parseStallItemInput(await request.json().catch(() => null));
+  if (!parsed.ok) return fail(parsed.error, 400);
+  const { item } = parsed;
+
+  const counts = await countItems(access.admin, storeId);
+  if (!counts) return fail("We could not check your plan. Please try again.", 500);
+  const check = validateStallItemForPlan({
+    planName: store.current_plan_name,
+    isNewItem: true,
+    existingItemCount: counts.items,
+    existingPinnedCount: counts.pinned,
+    ...stallItemPlanFacts(item),
+  });
+  if (!check.ok) return fail(check.error ?? "Your plan does not include this.", 403, check.code);
+  if (item.itemType === "digital" && !item.draft) return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
+
+  const category = await saveCategory(access.admin, storeId, item.category);
+  if (!category.ok) return fail("We could not save the category. Please try again.", 500);
+
+  const { data, error } = await access.admin
+    .from("products")
+    .insert({
+      store_id: storeId,
+      handle: `${handleFromName(item.name)}-${crypto.randomUUID().slice(0, 6)}`,
+      category_id: category.id,
+      ...stallItemColumns(item),
+    })
+    .select(ITEM_COLUMNS)
+    .single();
+  if (error || !data) return saveError(error, store.current_plan_name);
+  return access.logSaved(NextResponse.json({ item: data }, { status: 201 }));
+}
+
+const QUICK_ACTIONS = new Set(["publish", "unpublish", "pin", "unpin", "sold", "available"]);
+
+/** PATCH: edit an item ({ itemId, ...fields }) or run one quick action ({ itemId, action }). */
+export async function PATCH(request: NextRequest, props: Props) {
+  const { id: storeId } = await props.params;
+  const opened = await openStall(
+    storeId,
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Changed a stall item" })
+  );
+  if ("error" in opened) return opened.error;
+  const { access, store } = opened;
+
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const itemId = typeof body?.itemId === "string" ? body.itemId : "";
+  if (!isUuid(itemId)) return fail("Item not found.", 404);
+  const { data: current } = await access.admin
+    .from("products")
+    .select(ITEM_COLUMNS)
+    .eq("id", itemId)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!current) return fail("Item not found.", 404);
+
+  const counts = await countItems(access.admin, storeId);
+  if (!counts) return fail("We could not check your plan. Please try again.", 500);
+
+  let patch: Record<string, unknown>;
+  if (typeof body?.action === "string") {
+    const action = body.action;
+    if (!QUICK_ACTIONS.has(action)) return fail("Unknown action.", 400);
+    if (action === "publish" && current.item_type === "digital") return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
+    if (action === "pin") {
+      const check = validateStallItemForPlan({
+        planName: store.current_plan_name,
+        isNewItem: false,
+        existingItemCount: counts.items,
+        existingPinnedCount: counts.pinned,
+        wasPreviouslyPinned: current.pinned === true,
+        photoCount: 0,
+        itemType: "physical",
+        hasSizeOrColourOptions: false,
+        hasSalePrice: false,
+        pinned: true,
+      });
+      if (!check.ok) return fail(check.error ?? "Your plan does not include pins.", 403, check.code);
+    }
+    patch =
+      action === "publish"
+        ? { status: "active", visibility: "visible" }
+        : action === "unpublish"
+        ? { status: "draft", visibility: "hidden" }
+        : action === "pin" || action === "unpin"
+        ? { pinned: action === "pin" }
+        : action === "sold"
+        ? { stock: 0 }
+        : { stock: Math.max(1, Number(current.stock) || 0) };
+  } else {
+    const parsed = parseStallItemInput(body);
+    if (!parsed.ok) return fail(parsed.error, 400);
+    const { item } = parsed;
+    const check = validateStallItemForPlan({
+      planName: store.current_plan_name,
+      isNewItem: false,
+      existingItemCount: counts.items,
+      existingPinnedCount: counts.pinned,
+      wasPreviouslyPinned: current.pinned === true,
+      ...stallItemPlanFacts(item),
+    });
+    if (!check.ok) return fail(check.error ?? "Your plan does not include this.", 403, check.code);
+    if (item.itemType === "digital" && !item.draft) return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
+    const category = await saveCategory(access.admin, storeId, item.category);
+    if (!category.ok) return fail("We could not save the category. Please try again.", 500);
+    patch = { ...stallItemColumns(item), category_id: category.id };
+  }
+
+  const { data, error } = await access.admin
+    .from("products")
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", itemId)
+    .eq("store_id", storeId)
+    .select(ITEM_COLUMNS)
+    .single();
+  if (error || !data) return saveError(error, store.current_plan_name);
+  return access.logSaved(NextResponse.json({ item: data }));
+}
+
+/** DELETE ?itemId=... */
+export async function DELETE(request: NextRequest, props: Props) {
+  const { id: storeId } = await props.params;
+  const opened = await openStall(
+    storeId,
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Deleted a stall item" })
+  );
+  if ("error" in opened) return opened.error;
+  const { access } = opened;
+  const itemId = request.nextUrl.searchParams.get("itemId") ?? "";
+  if (!isUuid(itemId)) return fail("Item not found.", 404);
+  const { data, error } = await access.admin
+    .from("products")
+    .delete()
+    .eq("id", itemId)
+    .eq("store_id", storeId)
+    .select("id");
+  if (error) {
+    // Orders keep a link to what was bought, so a sold item may not be removable.
+    console.error("[stall-items] delete failed", error.code);
+    return fail("This item cannot be deleted, most likely because it has an order. Unpublish it instead.", 409);
+  }
+  if (!data?.length) return fail("Item not found.", 404);
+  return access.logSaved(NextResponse.json({ ok: true }));
+}

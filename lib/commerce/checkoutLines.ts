@@ -72,7 +72,7 @@ export function buildCheckoutLines(
   for (const item of items) {
     const product = productsById.get(item.productId);
     if (!product) {
-      return fail(404, "PRODUCT_NOT_FOUND", `Product with ID ${item.productId} was not found.`);
+      return fail(404, "PRODUCT_NOT_FOUND", "One item in your bag is no longer available. Remove it to continue.");
     }
     if (!isViewable(product)) {
       return fail(409, "PRODUCT_UNAVAILABLE", `${product.name} is no longer available.`);

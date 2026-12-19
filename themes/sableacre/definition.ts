@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -19,7 +20,7 @@ import {
  * Ivory page, Didone serif headings, sand panels, flanked hero, ritual circles,
  * product carousel, scrolling announcement and pill buttons. Defaults come from the signed-off Stage 1 demo.
  */
-export const sableacreTheme: ThemeDefinition = {
+const sableacreThemeBase: ThemeDefinition = {
   code: "sableacre",
   name: "Sable Acre",
   version: 1,
@@ -215,12 +216,22 @@ export const sableacreTheme: ThemeDefinition = {
       defaultVariant: "quotes",
     }),
 
-    createSocialGallerySection({
-      defaultEnabled: false,
-      defaultHeading: "Follow along",
-      defaultHandle: "",
-      imageCount: 6,
-    }),
+    withFieldDefaults(
+      createSocialGallerySection({
+        defaultEnabled: true,
+        defaultHeading: "Follow along",
+        defaultHandle: "",
+        imageCount: 6,
+      }),
+      {
+        image1: "/themes/sableacre/hero.webp",
+        image2: "/themes/sableacre/card-1.webp",
+        image3: "/themes/sableacre/card-2.webp",
+        image4: "/themes/sableacre/category-4.webp",
+        image5: "/themes/sableacre/card-4.webp",
+        image6: "/themes/sableacre/card-3.webp",
+      }
+    ),
 
     createNewsletterSection({
       defaultHeading: "Get collection updates",
@@ -270,6 +281,11 @@ export const sableacreTheme: ThemeDefinition = {
     ),
   ],
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
+  },
+
   brandingSpec: {
     logo: {
       recommendedSize: "500 × 200 px",
@@ -290,6 +306,9 @@ export const sableacreTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const sableacreTheme: ThemeDefinition = withEditorMetadata(sableacreThemeBase);
 
 export const theme = sableacreTheme;
 export default sableacreTheme;

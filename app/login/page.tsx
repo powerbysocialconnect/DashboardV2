@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { devLoginErrorMessage, isLocalLoginView } from "@/lib/dev-login/routing";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -37,6 +38,15 @@ export default function LoginPage() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const router = useRouter();
   const supabase = createClient();
+  // Local dev only: set by the middleware after a manual sign-out (see /dev-login).
+  const [localMode, setLocalMode] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const localView = isLocalLoginView(window.location.hostname, params);
+    setLocalMode(localView);
+    setLocalError(localView ? devLoginErrorMessage(params.get("error")) : null);
+  }, []);
 
   useEffect(() => {
     async function checkSession() {
@@ -101,7 +111,32 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <WelcomeAuthCard />
+            {localMode ? (
+              <div className="space-y-4">
+                {localError && (
+                  <p role="alert" className={`text-sm ${ui.muted}`}>
+                    {localError}
+                  </p>
+                )}
+                <a
+                  href="/dev-login?manual=1"
+                  className={`${ui.primary} flex w-full`}
+                >
+                  Open local dashboard
+                  <Icon name="arrow" />
+                </a>
+                <p className={`text-center text-sm ${ui.muted}`}>
+                  <a
+                    href="/login?form=1"
+                    className={`font-medium text-[#141312] underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] ${ui.focus}`}
+                  >
+                    Use the normal sign-in form
+                  </a>
+                </p>
+              </div>
+            ) : (
+              <WelcomeAuthCard />
+            )}
 
             <div className="mt-6 border-t border-[#E5E0DA] pt-6 text-center">
               <p className={`text-sm ${ui.muted}`}>

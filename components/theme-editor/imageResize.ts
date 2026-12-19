@@ -173,3 +173,41 @@ export async function downscaleImageToWebP(file: File, maxWidth: number): Promis
     img.src = objectUrl;
   });
 }
+
+/**
+ * Browser icon: fit the picture inside a 256 x 256 transparent square and save it as
+ * PNG (every browser shows PNG icons; WebP icons are not shown everywhere).
+ */
+export async function makeBrowserIconPng(file: File, size = 256): Promise<File> {
+  if (typeof window === "undefined") return file;
+  const problem = validateClientImageFile(file);
+  if (problem) throw new Error(problem);
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    const url = URL.createObjectURL(file);
+    el.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(el);
+    };
+    el.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("We could not read that picture. Try a PNG, JPEG or WebP file."));
+    };
+    el.src = url;
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser cannot resize pictures.");
+  const scale = Math.min(size / img.width, size / img.height);
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), "image/png"));
+  if (!blob || blob.type !== "image/png") throw new Error("We could not prepare the browser icon.");
+  return new File([blob], "browser-icon.png", { type: "image/png" });
+}

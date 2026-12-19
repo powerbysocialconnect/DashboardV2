@@ -11,6 +11,8 @@
  *  - Storefront rendering (safe config access)
  */
 
+import { sanitizeConfirmedSamples } from "./sampleClaims";
+import { cleanSectionStyle } from "./sectionColours";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -22,7 +24,12 @@ import type {
 // ─── Build complete default config from a theme schema ──────────────────────
 
 function resolveFieldDefault(field: ThemeFieldDefinition): unknown {
-  if (field.type === "repeater" || field.type === "product_multi") {
+  if (
+    field.type === "repeater" ||
+    field.type === "product_multi" ||
+    field.type === "post_multi" ||
+    field.type === "category_list"
+  ) {
     return field.defaultValue ?? [];
   }
   if (field.type === "boolean") {
@@ -59,6 +66,93 @@ export function buildDefaultThemeConfig(
     tokens,
     sections,
   };
+}
+
+// ─── Old untouched defaults (display only) ──────────────────────────────────
+
+/**
+ * Saved values that older theme builds stored as plain defaults, before the demo photos
+ * and neutral headings were added. A saved item that matches exactly is still an untouched
+ * default, so the storefront and the editor show today's demo photos and words for it.
+ * Anything the owner changed (title, link, photo, heading, handle) is kept as saved.
+ * Nothing here writes to the database.
+ */
+interface OldUntouchedPromoTile {
+  title: string;
+  buttonLabel: string;
+  buttonLink: string;
+}
+
+const OLD_UNTOUCHED_DEFAULTS: Record<
+  string,
+  { promoTiles?: OldUntouchedPromoTile[]; galleryHeading?: string }
+> = {
+  motion: {
+    promoTiles: [
+      { title: "Collection 1", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      { title: "Collection 2", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+    ],
+    galleryHeading: "In the studio",
+  },
+};
+
+function isBlankValue(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
+function isOldUntouchedTile(tile: unknown, old: OldUntouchedPromoTile): boolean {
+  if (!tile || typeof tile !== "object") return false;
+  const t = tile as Record<string, unknown>;
+  return (
+    isBlankValue(t.image) &&
+    t.title === old.title &&
+    t.buttonLabel === old.buttonLabel &&
+    t.buttonLink === old.buttonLink
+  );
+}
+
+function applyOldUntouchedDefaults(
+  themeCode: string,
+  sectionType: string,
+  stored: Record<string, unknown>,
+  merged: ResolvedSectionConfig,
+  defaults: ResolvedSectionConfig
+): ResolvedSectionConfig {
+  const old = OLD_UNTOUCHED_DEFAULTS[themeCode];
+  if (!old || stored.enabled === false) return merged;
+
+  if (sectionType === "collection_promo" && old.promoTiles && Array.isArray(stored.tiles)) {
+    const storedTiles = stored.tiles as unknown[];
+    const defaultTiles = Array.isArray(defaults.tiles) ? (defaults.tiles as unknown[]) : [];
+    const mergedTiles = Array.isArray(merged.tiles) ? [...(merged.tiles as unknown[])] : [];
+    let changed = false;
+    storedTiles.forEach((tile, index) => {
+      const oldTile = old.promoTiles?.[index];
+      const demoTile = defaultTiles[index];
+      if (oldTile && demoTile && isOldUntouchedTile(tile, oldTile)) {
+        mergedTiles[index] = demoTile;
+        changed = true;
+      }
+    });
+    return changed ? { ...merged, tiles: mergedTiles } : merged;
+  }
+
+  if (sectionType === "social_grid" && old.galleryHeading !== undefined) {
+    const images = Array.from({ length: 12 }, (_, k) => `image${k + 1}`);
+    const noPhotos = images.every((key) => isBlankValue(stored[key]));
+    const untouched =
+      stored.heading === old.galleryHeading &&
+      isBlankValue(stored.instagramHandle) &&
+      noPhotos;
+    if (!untouched) return merged;
+    const next: ResolvedSectionConfig = { ...merged, heading: defaults.heading };
+    for (const key of images) {
+      if (key in defaults) next[key] = defaults[key];
+    }
+    return next;
+  }
+
+  return merged;
 }
 
 // ─── Merge stored config over schema defaults ───────────────────────────────
@@ -104,6 +198,30 @@ export function mergeThemeConfigWithDefaults(
       if (storedVal !== undefined && storedVal !== null) {
         merged[field.key] = storedVal;
       }
+    }
+
+    const withDemoDefaults = applyOldUntouchedDefaults(
+      themeDef.code,
+      String(sectionDef.type),
+      storedSection as Record<string, unknown>,
+      merged,
+      defaultSection
+    );
+    Object.assign(merged, withDemoDefaults);
+
+    const validConfirmed = sanitizeConfirmedSamples(
+      String(sectionDef.type),
+      (storedSection as Record<string, unknown>)._confirmedSamples,
+      merged,
+      new Set(sectionDef.fields.map((f) => f.key))
+    );
+    if (validConfirmed.length > 0) {
+      merged._confirmedSamples = validConfirmed;
+    }
+
+    const cleanStyle = cleanSectionStyle((storedSection as Record<string, unknown>).sectionStyle);
+    if (cleanStyle) {
+      merged.sectionStyle = cleanStyle;
     }
 
     if (sectionDef.type === "announcement_bar") {
@@ -158,6 +276,19 @@ export function resolveSectionConfig(
       if (stored[field.key] !== undefined && stored[field.key] !== null) {
         resolved[field.key] = stored[field.key];
       }
+    }
+    const validConfirmed = sanitizeConfirmedSamples(
+      String(sectionDef.type),
+      stored._confirmedSamples,
+      resolved,
+      new Set(sectionDef.fields.map((f) => f.key))
+    );
+    if (validConfirmed.length > 0) {
+      resolved._confirmedSamples = validConfirmed;
+    }
+    const cleanStyle = cleanSectionStyle(stored.sectionStyle);
+    if (cleanStyle) {
+      resolved.sectionStyle = cleanStyle;
     }
   }
 

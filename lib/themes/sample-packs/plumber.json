@@ -1,0 +1,304 @@
+{
+  "isDemo": true,
+  "demoNotice": "Demo content for the Plumber website theme. Website owners can edit or replace every word, price, and photo.",
+  "theme": "plumber",
+  "kind": "website",
+  "brandName": "Bracken Pipe & Heat",
+  "tagline": "Plumbing, boilers, and heating across Sheffield",
+  "currency": "GBP",
+  "currencySymbol": "£",
+  "fonts": {
+    "heading": "Barlow Condensed",
+    "body": "General Sans",
+    "mono": "JetBrains Mono"
+  },
+  "menu": [
+    { "label": "Home", "href": "/" },
+    {
+      "label": "Services",
+      "href": "/services",
+      "children": [
+        { "label": "Emergency repairs", "href": "/services#emergency" },
+        { "label": "Boilers & heating", "href": "/services#boilers" },
+        { "label": "Bathrooms & pipework", "href": "/services#bathrooms" }
+      ]
+    },
+    { "label": "Projects", "href": "/projects" },
+    { "label": "About", "href": "/about" },
+    { "label": "Blog", "href": "/blog" },
+    { "label": "Contact", "href": "/contact" }
+  ],
+  "hero": {
+    "eyebrow": "Demo website · Plumbers & heating engineers",
+    "heading": "Fast, tidy plumbing and heating.",
+    "subheading": "Same-day leak repairs, annual boiler servicing, and full bathroom pipework with upfront pricing in £.",
+    "emergencyLine": "24/7 Emergency line: 0808 157 0199",
+    "callLabel": "Call 0114 496 0284",
+    "callHref": "tel:01144960284",
+    "quoteLabel": "Book a visit",
+    "quoteHref": "/contact"
+  },
+  "trustStrip": {
+    "badgePlaceholder": {
+      "isDemo": true,
+      "claim": true,
+      "text": "Registered engineer · Reg. no. 000000"
+    },
+    "responseTime": {
+      "isDemo": true,
+      "claim": true,
+      "text": "Under 2-hour local emergency response"
+    },
+    "reviewCount": {
+      "isDemo": true,
+      "claim": true,
+      "text": "140+ local demo reviews · 4.9/5"
+    }
+  },
+  "servicesPage": {
+    "heading": "Plumbing & heating services",
+    "subheading": "Upfront pricing in £, clean boot covers, and pressure-tested work on every visit.",
+    "detailCtaLabel": "Book this service"
+  },
+  "services": [
+    {
+      "isDemo": true,
+      "id": "emergency",
+      "slug": "emergency-leak-pipe-repairs",
+      "title": "Emergency leak & pipe repairs",
+      "priceFrom": 85,
+      "priceLabel": "From £85 call-out",
+      "summary": "Burst pipes, failing stopcocks, overflowing cisterns, and urgent radiator valve replacements.",
+      "detail": {
+        "overview": "Rapid isolation and repair for active leaks, split copper or push-fit joints, and seized internal stopcocks across Sheffield.",
+        "typicalDuration": "1 to 2 hours on site",
+        "whatsIncluded": [
+          "Emergency isolation and water-damage containment",
+          "Replacement compression, soldered, or brass fittings",
+          "Full pressure test before leaving your property"
+        ],
+        "guarantee": "Upfront call-out and repair cost agreed before work starts (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "boilers",
+      "slug": "boiler-servicing-repairs",
+      "title": "Boiler servicing & repairs",
+      "priceFrom": 95,
+      "priceLabel": "From £95 service",
+      "summary": "Annual safety checks, pressure loss diagnostics, smart thermostat fitting, and replacement boilers.",
+      "detail": {
+        "overview": "Routine annual servicing and fault-finding for combi, system, and regular boilers, with clear written checklists.",
+        "typicalDuration": "60 to 90 minutes for annual service",
+        "whatsIncluded": [
+          "Flue gas analysis, seal inspection, and condensate trap clean",
+          "Expansion vessel recharge and magnetic filter check",
+          "Digital service record sent to your email"
+        ],
+        "guarantee": "Registered engineer · Reg. no. 000000 (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "bathrooms",
+      "slug": "bathroom-kitchen-plumbing",
+      "title": "Bathroom & kitchen plumbing",
+      "priceFrom": 420,
+      "priceLabel": "From £420",
+      "summary": "First-fix and second-fix pipework, concealed shower valves, basins, and outdoor garden taps.",
+      "detail": {
+        "overview": "Neat concealed and exposed pipework for bathroom renovations, utility rooms, and kitchen appliance installations.",
+        "typicalDuration": "1 to 3 days depending on fixtures",
+        "whatsIncluded": [
+          "Hot and cold copper or barrier-pipe runs clipped to joists",
+          "Thermostatic mixer valves, traps, and waste falls tested",
+          "Final leak check with all isolation valves labelled"
+        ],
+        "guarantee": "12-month workmanship note on new pipework (demo placeholder)"
+      }
+    },
+    {
+      "isDemo": true,
+      "id": "heating",
+      "slug": "radiators-system-flushes",
+      "title": "Radiators & system flushes",
+      "priceFrom": 160,
+      "priceLabel": "From £160",
+      "summary": "Power flushing, magnetic filter installation, and balancing cold radiators across multi-floor homes.",
+      "detail": {
+        "overview": "Restore heat output to cold spots and noisy boilers by clearing magnetite sludge and fitting inline protection.",
+        "typicalDuration": "Half day to 1 full day",
+        "whatsIncluded": [
+          "Thermal check of every radiator before and after flushing",
+          "System inhibitor dose and magnetic filter fitting",
+          "Full bleed and lockshield balancing across all floors"
+        ],
+        "guarantee": "Written inhibitor and balance report (demo placeholder)"
+      }
+    }
+  ],
+  "projectsPage": {
+    "heading": "Before & after projects",
+    "subheading": "Sample boiler, pipework, and bathroom upgrades for visitors."
+  },
+  "beforeAfter": [
+    {
+      "isDemo": true,
+      "slug": "combi-boiler-copper-manifold",
+      "title": "Combi boiler & copper manifold",
+      "location": "Ecclesall, Sheffield",
+      "duration": "2 days",
+      "beforeNote": "Ageing open-vented cylinder with tangled pipework.",
+      "afterNote": "Compact wall-hung boiler, clipped copper runs, and magnetic system filter."
+    },
+    {
+      "isDemo": true,
+      "slug": "walk-in-shower-concealed-valve",
+      "title": "Walk-in shower & concealed valve",
+      "location": "Dore",
+      "duration": "1 day",
+      "beforeNote": "Leaking mixer bar and low hot-water pressure.",
+      "afterNote": "Balanced 22mm supply pipework and thermostatic brass valve."
+    }
+  ],
+  "process": [
+    { "step": "01", "title": "Call or book online", "text": "Tell us what has gone wrong and we confirm an arrival window the same day." },
+    { "step": "02", "title": "Clear price in £", "text": "We diagnose the fault and agree the exact cost before picking up a spanner." },
+    { "step": "03", "title": "Tested & left clean", "text": "Pressure-tested joints, bled radiators, and protective floor runners removed when we finish." }
+  ],
+  "serviceAreas": ["Sheffield", "Ecclesall", "Broomhill", "Dore", "Dronfield", "Rotherham"],
+  "reviews": [
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Stopped an under-sink leak within two hours of calling and explained every step clearly.",
+      "author": "Rachel Dawson",
+      "location": "Broomhill"
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Neat copper pipework on our new boiler and no surprise extras on the invoice.",
+      "author": "Gareth Owen",
+      "location": "Dore"
+    },
+    {
+      "isDemo": true,
+      "claim": true,
+      "quote": "Every radiator in the attic finally heats up evenly after the system flush.",
+      "author": "Samira Hussain",
+      "location": "Ecclesall"
+    }
+  ],
+  "faq": [
+    {
+      "isDemo": true,
+      "question": "Do you charge a call-out fee for quotes?",
+      "answer": "Planned boiler replacements and bathroom pipework quotes are free. Emergency call-outs start from £85 including the first 30 minutes of diagnostics."
+    },
+    {
+      "isDemo": true,
+      "question": "How quickly can you reach an active leak?",
+      "answer": "For burst pipes or uncontainable leaks in our local service area, we aim to attend within two hours."
+    },
+    {
+      "isDemo": true,
+      "question": "Can I book an annual boiler service online?",
+      "answer": "Yes. Send a message through the quote form with your preferred day and boiler make, and we will confirm a slot."
+    },
+    {
+      "isDemo": true,
+      "question": "Do you remove old radiators and cylinders?",
+      "answer": "Yes. We drain, disconnect, and responsibly recycle all old copper, steel radiators, and boilers."
+    }
+  ],
+  "about": {
+    "eyebrow": "About us",
+    "heading": "Local heating engineers you can reach on the first ring.",
+    "paragraphs": [
+      "Bracken Pipe & Heat is a demo plumbing and heating website showing visitors clear upfront pricing, emergency contact details, and tidy copper workmanship.",
+      "Website owners can edit this page with their own registration details, team bios, and local coverage."
+    ],
+    "highlights": [
+      { "label": "Emergency response", "value": "Under 2 hours" },
+      { "label": "Call-out fee", "value": "From £85" },
+      { "label": "Service area", "value": "Sheffield & Peak" }
+    ]
+  },
+  "blogPage": {
+    "heading": "Blog",
+    "subheading": "Heating tips, winter prep checklists, and local updates for visitors.",
+    "readMoreLabel": "Read article",
+    "backToBlogLabel": "Back to all posts"
+  },
+  "blogPosts": [
+    {
+      "isDemo": true,
+      "title": "Planning a radiator replacement",
+      "slug": "planning-a-radiator-replacement",
+      "summary": "Simple measurements and valve checks to make before swapping an older radiator.",
+      "category": "Guide",
+      "daysAgo": 2,
+      "paragraphs": [
+        "This is a sample blog post for your website. Measuring pipe centres and wall clearances early avoids surprises on installation day.",
+        "Note whether your existing valves are straight or angled, and check how much space sits below a bay window sill."
+      ],
+      "list": [
+        "Measure the distance between pipe centres in millimetres",
+        "Check wall bracket clearance above skirting boards",
+        "Let us know if you want thermostatic valves fitted"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "Before the plumber arrives",
+      "slug": "before-the-plumber-arrives",
+      "summary": "Quick steps that help your heating or plumbing visit start smoothly.",
+      "category": "Planning",
+      "daysAgo": 14,
+      "paragraphs": [
+        "This is a sample blog post for your website. Clearing the cupboard under the sink or around the boiler saves time at the start of the visit.",
+        "Knowing where your internal stopcock sits also helps if water needs to be isolated for part of the job."
+      ],
+      "list": [
+        "Clear space around the sink, boiler, or cylinder",
+        "Keep pets safely in another room while tools are out",
+        "Share any error codes or photos when booking"
+      ]
+    },
+    {
+      "isDemo": true,
+      "title": "When a tap starts to drip",
+      "slug": "when-a-tap-starts-to-drip",
+      "summary": "Why a slow drip starts, what to check first, and when a cartridge swap fixes it.",
+      "category": "Care",
+      "daysAgo": 28,
+      "paragraphs": [
+        "This is a sample blog post for your website. A steady drip is usually a worn washer or ceramic cartridge rather than a failed tap body.",
+        "Avoid overtightening the handle, as extra force can score the brass seat inside the tap."
+      ],
+      "list": [
+        "Check whether the drip comes from the hot or cold side",
+        "Clean limescale from the aerator mesh gently",
+        "Book a quick cartridge or washer replacement before it worsens"
+      ]
+    }
+  ],
+  "contact": {
+    "heading": "Contact & emergency call-out",
+    "subheading": "Call our emergency line for urgent leaks, or send a message below to book a boiler service or quote.",
+    "phone": "0114 496 0284",
+    "emergencyPhone": "0808 157 0199",
+    "email": "hello@brackenpipe.example",
+    "address": "18 Abbeydale Workshops, Sheffield S7 1FS",
+    "hours": "Mon–Fri 7:30–18:00, 24/7 emergency call-out",
+    "formHeading": "Book a plumber or request a quote",
+    "formSubheading": "Messages arrive in your website inbox. Include your postcode and boiler make if relevant.",
+    "formButton": "Send message"
+  },
+  "footer": {
+    "summary": "Bracken Pipe & Heat — Demo website content for PixeoCommerce.",
+    "copyright": "Demo website · Bracken Pipe & Heat"
+  }
+}

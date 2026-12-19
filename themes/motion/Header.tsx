@@ -11,6 +11,8 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 
 /**
  * Motion header — nav left, wordmark centred, text actions right.
@@ -30,7 +32,8 @@ export default function MotionHeader() {
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
   const searchLabel = headerSection.searchLabel || t.search;
   const bagLabel = headerSection.bagLabel || t.shoppingCart;
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "20px", desktop: "38px", letter: [0.6, 0.6] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -59,27 +62,30 @@ export default function MotionHeader() {
             <Menu className="h-5 w-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-[22px] md:flex">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="min-w-0 truncate text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]"
+          className={cn("flex min-h-11 min-w-0 items-center justify-center md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]">
+            <span
+              title={storeName}
+              data-long={(!nameFit && storeName.length > 18) || undefined}
+              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit?.className)}
+              style={nameFit?.style}
+            >
               {storeName}
             </span>
           )}
@@ -96,15 +102,31 @@ export default function MotionHeader() {
                 >
                   {searchLabel}
                 </button>
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={searchLabel}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60 md:hidden"
+                >
+                  <Search className="h-5 w-5" />
+                </button>
                 <WishlistLink display="text" className="hidden md:inline-flex" />
                 <WishlistLink display="icon" className="md:hidden" />
                 <button
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="inline-flex min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60"
+                  className="relative inline-flex h-11 w-11 shrink-0 justify-center min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60 md:h-auto md:w-auto"
                 >
-                  {bagLabel} ({totalCount})
+                  <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
+                  {totalCount > 0 && (
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold tracking-normal text-[var(--pc-accent-text)] md:hidden">
+                      {totalCount}
+                    </span>
+                  )}
+                  <span className="hidden md:inline">
+                    {bagLabel} ({totalCount})
+                  </span>
                 </button>
               </>
             ) : (

@@ -3,7 +3,11 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
 import { checkPageLimit, createOwnerPage, listOwnerPages } from "@/lib/stores/ownerPages";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
+import { getThemeByCode } from "@/lib/themes/registry.generated";
+import { themeOwnAddresses } from "@/lib/themes/ownerPageStarts";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -89,12 +93,30 @@ export async function POST(
       resolveStorePlan(store).slug
     );
 
+    let sections;
+    if (Array.isArray(body?.sections)) {
+      const checked = validateOwnerParts(body.sections);
+      if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
+      sections = checked.parts;
+    }
+
+    // The store's theme uses some web addresses for its own pages; a new page there would never show.
+    const { data: themeRow } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    const themeDef = themeRow?.theme_code ? getThemeByCode(themeRow.theme_code) : undefined;
+    const blockedSlugs = themeOwnAddresses((themeDef?.editorPages ?? []).map((p) => String(p.key)));
+
     const result = await createOwnerPage(admin, {
+      blockedSlugs,
       storeId,
       planSlug: entitlements.planSlug,
       title: String(body?.title || ""),
       slug: String(body?.slug || ""),
       content: String(body?.content || ""),
+      sections,
       showInHeader: body?.show_in_header !== false,
       showInFooter: Boolean(body?.show_in_footer),
       isPublished: body?.is_published !== false,
@@ -118,6 +140,14 @@ export async function POST(
       revalidatePath(`/store/${store.subdomain}`);
       revalidatePath(`/store/${store.subdomain}/${result.page.slug}`);
     }
+
+    await noteNonOwnerSave({
+      userId: access.user.id,
+      store,
+      area: "Pages",
+      detail: `Created "${result.page.title ?? result.page.slug}"`,
+      admin,
+    });
 
     return NextResponse.json({ page: result.page }, { status: 201 });
   } catch (err: any) {

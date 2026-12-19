@@ -1,0 +1,61 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+/**
+ * The stall the dashboard is open on. app/dashboard/layout.tsx works it out from the
+ * site switcher (or the admin "Edit this store" session), so no page looks up a stall itself.
+ */
+export interface ActiveStall {
+  id: string;
+  name: string;
+  planName: string | null;
+  /** Public address, or undefined when the stall has no link yet. */
+  url?: string;
+}
+
+export const ActiveStallContext = createContext<ActiveStall | null>(null);
+
+export function useActiveStall(): ActiveStall {
+  const stall = useContext(ActiveStallContext);
+  if (!stall) throw new Error("useActiveStall must be used inside the stall dashboard.");
+  return stall;
+}
+
+/** Loads one of the stall's own endpoints, such as "stall-items" or "stall-settings". */
+export function useStallData<T>(stallId: string, endpoint: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/dashboard/stores/${stallId}/${endpoint}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error);
+      return { data: json as T, error: null };
+    } catch (cause) {
+      const message = cause instanceof Error && cause.message !== "Failed to fetch" ? cause.message : "";
+      return { data: null, error: message || "We could not load this. Check your connection and try again." };
+    }
+  }, [stallId, endpoint]);
+
+  const reload = useCallback(async () => {
+    const result = await load();
+    setError(result.error);
+    if (result.data) setData(result.data);
+  }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void load().then((result) => {
+      if (cancelled) return;
+      setError(result.error);
+      if (result.data) setData(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
+
+  return { data, error, loading: !data && !error, reload };
+}

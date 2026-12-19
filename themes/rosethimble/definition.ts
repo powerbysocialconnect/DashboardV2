@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -111,7 +112,7 @@ const imageTextSection: ThemeSectionDefinition = {
     },
     { key: "heading", label: "Heading", type: "text", defaultValue: "The evening routine" },
     { key: "body", label: "Text", type: "textarea", defaultValue: "Cleanse, then smooth on a pump of Petal Milk." },
-    { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: "Shop the ritual →" },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: "Shop the ritual →" },
     { key: "ctaLink", label: "Button Link", type: "url", defaultValue: "/collections/all" },
   ],
 };
@@ -130,11 +131,11 @@ function withFieldDefaults<T extends { fields: any[] }>(section: T, defaults: Re
   };
 }
 
-export const rosethimbleTheme: ThemeDefinition = {
+const rosethimbleThemeBase: ThemeDefinition = {
   code: "rosethimble",
   name: "Rosethimble",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A soft, rose-toned skincare theme with a blob hero panel, italic serif headings and landscape product cards.",
@@ -326,7 +327,7 @@ export const rosethimbleTheme: ThemeDefinition = {
         supportsToggle: false,
         extraFields: [
           { key: "backgroundColor", label: "Footer Background", type: "color", defaultValue: "#D9A59C" },
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
           {
             key: "linkColumns",
             label: "Link Columns (Columns style)",
@@ -349,6 +350,11 @@ export const rosethimbleTheme: ThemeDefinition = {
     ),
   ],
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
+  },
+
   brandingSpec: {
     logo: { recommendedSize: "500 × 200 px", maxWidth: 1000, maxHeight: 400, maxBytesMb: 5 },
     hero: {
@@ -365,6 +371,9 @@ export const rosethimbleTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const rosethimbleTheme: ThemeDefinition = withEditorMetadata(rosethimbleThemeBase);
 
 export const theme = rosethimbleTheme;
 export default rosethimbleTheme;

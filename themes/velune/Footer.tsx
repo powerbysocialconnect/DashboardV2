@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { appendUnlinkedFooterPages, resolveLiveFooterHref, type FooterColumn, type FooterLink } from "./liveStandard";
@@ -33,7 +34,7 @@ export default function VeluneFooter() {
   const storePages = [...headerPages, ...footerPages];
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description = footerSection.brandDescription || store?.footer_description || "";
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
@@ -42,20 +43,20 @@ export default function VeluneFooter() {
   const hasSocials =
     footerSection.showSocialLinks !== false && listSocialLinks(store?.social_links).length > 0;
 
-  const baseColumns: FooterColumn[] = Array.isArray(footerSection.linkColumns)
+  const baseColumns: Array<FooterColumn & { sourceIndex?: number }> = Array.isArray(footerSection.linkColumns)
     ? footerSection.linkColumns
-        .map((col: any) => {
+        .map((col: any, sourceIndex: number) => {
           const parsed = parseLinkLines(col?.links)
             .map((l) => {
               const resolved = resolveLiveFooterHref(l, Boolean(isPreview), storePages, Boolean(isSiteMode));
               return resolved ? { label: l.label, href: resolved } : null;
             })
             .filter((l): l is FooterLink => Boolean(l));
-          return { heading: String(col?.heading ?? ""), links: parsed };
+          return { heading: String(col?.heading ?? ""), sourceIndex, links: parsed };
         })
         .filter((col: FooterColumn) => col.links.length > 0)
     : [];
-  const columns = appendUnlinkedFooterPages(baseColumns, footerPages);
+  const columns = appendUnlinkedFooterPages(baseColumns, footerPages) as Array<FooterColumn & { sourceIndex?: number }>;
 
   const resolveHref = (href: string) => {
     if (!href) return getStoreLink("/");
@@ -80,14 +81,12 @@ export default function VeluneFooter() {
                   {item.label}
                 </Link>
               ))}
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
             {hasSocials && <SocialLinks links={store?.social_links} className="flex flex-wrap items-center justify-center gap-2" iconClassName="w-4 h-4" />}
             <span className="text-[12px] text-[var(--pc-muted)]">{copyrightText}</span>
@@ -96,7 +95,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center min-h-[44px] text-[11px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center justify-center min-h-[44px] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -122,7 +121,7 @@ export default function VeluneFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-12 md:py-14">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className={`grid grid-cols-1 ${colsClass} gap-8 md:gap-10 pb-10 border-b border-[var(--pc-border)]`}>
+          <div data-editor-repeater={isPreview ? "linkColumns" : undefined} className={`grid grid-cols-1 ${colsClass} gap-8 md:gap-10 pb-10 border-b border-[var(--pc-border)]`}>
             <div className="space-y-3">
               <Link href={getStoreLink("/")} className="inline-flex items-center min-h-[44px] pc-heading text-xl text-[var(--pc-text)]">
                 {store?.logo_url ? (
@@ -132,17 +131,19 @@ export default function VeluneFooter() {
                 )}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
               {hasSocials && (
                 <SocialLinks links={store?.social_links} className="flex flex-wrap items-center gap-4 pt-1" iconClassName="w-5 h-5" />
               )}
             </div>
             {columns.length > 0
-              ? columns.map((col, idx) => (
-                  <div key={`${col.heading}-${idx}`} className="space-y-3">
+              ? columns.map((col, idx) => {
+                  const editableCol = Boolean(isPreview) && typeof col.sourceIndex === "number";
+                  return (
+                  <div key={`${col.heading}-${idx}`} data-editor-block={editableCol ? String(col.sourceIndex) : undefined} className="space-y-3">
                     {col.heading && (
-                      <h3 className="pc-heading text-base text-[var(--pc-text)]">{col.heading}</h3>
+                      <h3 data-editor-field={editableCol ? "heading" : undefined} className="pc-heading text-base text-[var(--pc-text)]">{col.heading}</h3>
                     )}
                     <ul className="space-y-1">
                       {col.links.map((link, i) => (
@@ -157,19 +158,18 @@ export default function VeluneFooter() {
                       ))}
                     </ul>
                   </div>
-                ))
+                  );
+                })
               : footerPages.length > 0 && (
                   <div className="space-y-3">
                     <h3 className="pc-heading text-base text-[var(--pc-text)]">Links</h3>
                     <ul className="space-y-1">
-                      {footerPages.map((page) => (
-                        <li key={page.slug}>
-                          <Link
-                            href={getStoreLink(`/${page.slug}`)}
+                      {footerPages.map((page, idx) => (
+                        <li key={page.id || `${page.slug}-${idx}`}>
+                          <StorefrontNavLink
+                            page={page}
                             className="inline-flex min-h-[44px] md:min-h-0 md:py-1 items-center text-sm text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-                          >
-                            {page.title}
-                          </Link>
+                          />
                         </li>
                       ))}
                     </ul>
@@ -183,7 +183,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -213,21 +213,19 @@ export default function VeluneFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}
         {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </div>
         )}
@@ -241,7 +239,7 @@ export default function VeluneFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>

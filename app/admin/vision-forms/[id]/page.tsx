@@ -5,8 +5,12 @@ import { normalizePlanName } from "@/lib/plans/normalizePlanName";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { normalizeInspirationUrls, normalizeSocialLinks } from "@/lib/vision/socialLinks";
+import { resolveVisionTarget, visionPlanMismatch } from "@/lib/stores/visionTarget";
+import { siteWords } from "@/lib/dashboard/siteWords";
+import { isSiteModeStore, isSitePlanName } from "@/lib/themes/siteMode";
 import type {
   VisionForm,
   VisionFormStatus,
@@ -65,7 +69,8 @@ export default function VisionFormDetailPage() {
 
   const [form, setForm] = useState<VisionForm | null>(null);
   const [admins, setAdmins] = useState<Profile[]>([]);
-  const [associatedStore, setAssociatedStore] = useState<Store | null>(null);
+  const [ownerSites, setOwnerSites] = useState<Store[]>([]);
+  const [siteUpdating, setSiteUpdating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -97,18 +102,16 @@ export default function VisionFormDetailPage() {
       setAdmins(adminData || []);
 
       if (visionData?.user_id) {
-        const { data: storeData, error: storeError } = await supabase
+        const { data: siteData, error: siteError } = await supabase
           .from("stores")
           .select("*")
           .eq("owner_id", visionData.user_id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .order("name");
 
-        if (storeError) throw new Error("Could not check the existing store.");
-        setAssociatedStore(storeData);
+        if (siteError) throw new Error("Could not check the owner's sites.");
+        setOwnerSites(siteData || []);
       } else {
-        setAssociatedStore(null);
+        setOwnerSites([]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load vision form");
@@ -121,36 +124,79 @@ export default function VisionFormDetailPage() {
     fetchData();
   }, [fetchData]);
 
-  async function handleStatusChange(newStatus: VisionFormStatus) {
+  // The same rule the build uses, so the page always names the site that gets built.
+  const target = form ? resolveVisionTarget(form, ownerSites) : null;
+  const associatedStore = target && "site" in target ? target.site : null;
+  const mustChoose = target?.kind === "choose";
+  const inTrash = target?.kind === "trashed";
+  const openSites = ownerSites.filter((site) => site.public_status !== "trashed");
+  const mismatch =
+    form && target?.kind === "site" ? visionPlanMismatch(form, target.site, ownerSites) : null;
+  const words = siteWords(
+    associatedStore ? isSiteModeStore(associatedStore) : isSitePlanName(form?.plan_name)
+  );
+  // Buttons say "website" when the form or its site is one, also when the two do not match.
+  const buttonWords = siteWords(
+    isSitePlanName(form?.plan_name) || (associatedStore !== null && isSiteModeStore(associatedStore))
+  );
+
+  async function handleSiteChange(siteId: string) {
     if (!form) return;
-    setStatusUpdating(true);
+    setSiteUpdating(true);
     try {
-      // 1. Update the vision form status
-      const { error: updateError } = await supabase
+      // The database refuses a site of another owner and keeps the form's address in step.
+      const { data, error: updateError } = await supabase
         .from("vision_forms")
-        .update({ status: newStatus })
-        .eq("id", form.id);
+        .update({ store_id: siteId })
+        .eq("id", form.id)
+        .select("store_id, subdomain")
+        .single();
 
       if (updateError) throw updateError;
+      setForm((current) => (current ? { ...current, ...data } : current));
+    } catch {
+      alert("The site could not be saved. Please try again.");
+    } finally {
+      setSiteUpdating(false);
+    }
+  }
 
-      // 2. If launching, sync with the associated store
-      if (newStatus === "launched" && associatedStore) {
-        const { error: storeUpdateError } = await supabase
-          .from("stores")
-          .update({ 
-            status: "live",
-            published_at: new Date().toISOString() 
-          })
-          .eq("id", associatedStore.id);
-        
-        if (storeUpdateError) throw storeUpdateError;
-        
-        // Update local state for store
-        setAssociatedStore({
-          ...associatedStore,
-          status: "live",
-          published_at: new Date().toISOString()
+  async function handleStatusChange(newStatus: VisionFormStatus) {
+    if (!form) return;
+    if (newStatus === "launched" && mustChoose) {
+      alert("This owner has more than one site. Choose which one this form is for, then launch it.");
+      return;
+    }
+    if (newStatus === "launched" && inTrash) {
+      alert(`This ${words.site} is in the trash. Restore it before you launch it.`);
+      return;
+    }
+    if (newStatus === "launched" && mismatch) {
+      alert(mismatch);
+      return;
+    }
+    setStatusUpdating(true);
+    try {
+      if (newStatus === "launched") {
+        // The server checks the site again and puts only that one live.
+        const response = await fetch(`/api/admin/vision-forms/${form.id}/launch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storeId: associatedStore?.id }),
         });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Failed to launch");
+        if (data.store) {
+          setOwnerSites((sites) =>
+            sites.map((site) => (site.id === data.store.id ? { ...site, ...data.store } : site))
+          );
+        }
+      } else {
+        const { error: updateError } = await supabase
+          .from("vision_forms")
+          .update({ status: newStatus })
+          .eq("id", form.id);
+        if (updateError) throw updateError;
       }
 
       setForm({ ...form, status: newStatus });
@@ -190,15 +236,15 @@ export default function VisionFormDetailPage() {
       const response = await fetch("/api/admin/generate-store", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visionFormId: form.id }),
+        body: JSON.stringify({ visionFormId: form.id, storeId: associatedStore?.id }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to generate store setup");
+      if (!response.ok) throw new Error(data.error || "Failed to generate the setup");
 
       setGenerateDialogOpen(false);
       await fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to generate store setup");
+      alert(err instanceof Error ? err.message : "Failed to generate the setup");
     } finally {
       setGenerating(false);
     }
@@ -271,7 +317,7 @@ export default function VisionFormDetailPage() {
           {associatedStore && (
             <Button asChild variant="outline" size="sm">
               <Link href={`/admin/stores/${associatedStore.id}`}>
-                View Store
+                View {buttonWords.Site}
               </Link>
             </Button>
           )}
@@ -325,21 +371,87 @@ export default function VisionFormDetailPage() {
               </Select>
             </div>
 
+            {inTrash && (
+              <p className="text-sm text-muted-foreground">
+                {associatedStore?.name} is in the trash. Restore it before you build on it.
+              </p>
+            )}
+
+            {(openSites.length > 1 || (inTrash && openSites.length > 0)) && (
+              <div>
+                <label htmlFor="vision-site" className="mb-1.5 block text-sm font-medium">
+                  Site to build on
+                </label>
+                <Select
+                  value={target?.kind === "site" ? target.site.id : ""}
+                  onValueChange={handleSiteChange}
+                  disabled={siteUpdating || generating}
+                >
+                  <SelectTrigger
+                    id="vision-site"
+                    aria-describedby="vision-site-help"
+                    className="h-auto min-h-10 w-full py-2 [&>span]:line-clamp-none [&>span]:min-w-0"
+                  >
+                    <SelectValue placeholder="Choose a site" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {openSites.map((site) => (
+                      <SelectItem key={site.id} value={site.id}>
+                        <span className="flex min-w-0 flex-col text-left">
+                          <span className="truncate">
+                            {site.name} ({siteWords(isSiteModeStore(site)).site})
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {site.subdomain}.pixeocommerce.com
+                          </span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p id="vision-site-help" className="mt-1.5 text-xs text-muted-foreground">
+                  {mustChoose
+                    ? `This owner has ${openSites.length} sites and the form does not say which one it is for. Choose one to continue.`
+                    : inTrash
+                    ? "Or choose another of this owner's sites."
+                    : `This owner has ${openSites.length} sites. Only this one changes when you generate or launch.`}
+                </p>
+              </div>
+            )}
+
             <Separator />
+
+            {mismatch && (
+              <div id="vision-plan-mismatch" role="alert" className="flex gap-2.5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-medium">{mismatch}</p>
+                  <p className="mt-0.5 break-words text-muted-foreground">
+                    {associatedStore?.name} is a {words.site}, so building this form on it is blocked.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <Dialog open={generateDialogOpen} onOpenChange={(open) => {
               if (!generating) setGenerateDialogOpen(open);
             }}>
               <DialogTrigger asChild>
-                <Button className="w-full">Generate Store Setup</Button>
+                <Button
+                  className="w-full"
+                  disabled={mustChoose || inTrash || Boolean(mismatch) || siteUpdating}
+                  aria-describedby={mismatch ? "vision-plan-mismatch" : undefined}
+                >
+                  Generate {buttonWords.Site} Setup
+                </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>{associatedStore ? "Replace existing store setup?" : "Generate store setup?"}</DialogTitle>
+                  <DialogTitle>{associatedStore ? `Replace the setup of ${associatedStore.name}?` : `Generate ${words.site} setup?`}</DialogTitle>
                   <DialogDescription>
                     {associatedStore
-                      ? `This replaces the name, logo, theme settings, and homepage layout for ${associatedStore.name} (${associatedStore.subdomain}.pixeocommerce.com) using this vision form.`
-                      : "This creates a store from the vision form. If a store already exists, it replaces that store’s name, logo, theme settings, and homepage layout."}{" "}
+                      ? `This replaces the name, logo, theme settings, and homepage layout for this ${words.site} (${associatedStore.subdomain}.pixeocommerce.com) using this vision form.`
+                      : `This owner has no site yet, so this creates a ${words.site} from the vision form.`}{" "}
                     The vision form moves to Building, and default onboarding tasks are added.
                   </DialogDescription>
                 </DialogHeader>
@@ -356,7 +468,7 @@ export default function VisionFormDetailPage() {
                     onClick={handleGenerate}
                     disabled={generating}
                   >
-                    {generating ? "Generating…" : associatedStore ? "Replace and generate" : "Generate store"}
+                    {generating ? "Generating…" : associatedStore ? "Replace and generate" : `Generate ${words.site}`}
                   </Button>
                 </DialogFooter>
               </DialogContent>

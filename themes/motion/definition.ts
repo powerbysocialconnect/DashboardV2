@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -30,11 +31,11 @@ function withFieldDefaults(
  * overlay-card hero, sage text strip, three-up product grid, square buttons.
  * Defaults come from the signed-off Stage 1 demo (themes-demo/motion/data.js).
  */
-export const motionTheme: ThemeDefinition = {
+const motionThemeBase: ThemeDefinition = {
   code: "motion",
   name: "Motion",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A crisp activewear theme with a full-bleed hero, floating copy card, sage strip and square buttons.",
@@ -47,6 +48,8 @@ export const motionTheme: ThemeDefinition = {
     { key: "muted", label: "Muted Text Color", type: "color", defaultValue: "#5E6660" },
     { key: "accent", label: "Accent / Button Color", type: "color", defaultValue: "#222724" },
     { key: "accentText", label: "Button Text Color", type: "color", defaultValue: "#FFFFFF" },
+    { key: "motion_stripBg", label: "Strip Band Colour", type: "color", defaultValue: "#D6DCD5" },
+    { key: "motion_stripText", label: "Strip Text Colour", type: "color" },
     { key: "border", label: "Border Color", type: "color", defaultValue: "#D9D2C8" },
     { key: "headingFont", label: "Heading Font", type: "font", defaultValue: "Barlow" },
     { key: "bodyFont", label: "Body Font", type: "font", defaultValue: "Arimo" },
@@ -104,7 +107,7 @@ export const motionTheme: ThemeDefinition = {
           { title: "Shop the collection", subtitle: "" },
         ],
       }),
-      { style: "strip", stripBgColor: "#D6DCD5", separator: "/" }
+      { style: "strip", separator: "/" }
     ),
 
     createFeaturedProductsSection({
@@ -126,19 +129,35 @@ export const motionTheme: ThemeDefinition = {
       defaultHeading: "Made to move with you",
       defaultBody: "Training layers designed for studio sessions and everything after.",
     }),
-    createPromoTilesSection({ defaultEnabled: true }),
+    createPromoTilesSection({
+      defaultEnabled: true,
+      defaultTiles: [
+        { image: "/themes/motion/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+        { image: "/themes/motion/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      ],
+    }),
     createNewsletterSection({
       defaultEnabled: true,
       defaultHeading: "Join the studio list",
       defaultSubheading: "New drops and studio notes, straight to your inbox.",
       defaultButtonLabel: "Sign up",
     }),
-    createSocialGallerySection({
-      defaultEnabled: true,
-      defaultHeading: "In the studio",
-      defaultHandle: "",
-      imageCount: 6,
-    }),
+    withFieldDefaults(
+      createSocialGallerySection({
+        defaultEnabled: true,
+        defaultHeading: "Follow us",
+        defaultHandle: "",
+        imageCount: 6,
+      }),
+      {
+        image1: "/themes/motion/product-1.webp",
+        image2: "/themes/motion/card-2.webp",
+        image3: "/themes/motion/hero.webp",
+        image4: "/themes/motion/card-3.webp",
+        image5: "/themes/motion/card-1.webp",
+        image6: "/themes/motion/hero-mobile.webp",
+      }
+    ),
 
     withFieldDefaults(
       createFooterSection({
@@ -147,7 +166,7 @@ export const motionTheme: ThemeDefinition = {
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [
-          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: false },
+          { key: "showSocialLinks", label: "Show Social Links", type: "boolean", defaultValue: true },
         ],
       }),
       { style: "minimal" }
@@ -198,6 +217,11 @@ export const motionTheme: ThemeDefinition = {
     deliveryNoteText: "Delivery calculated at checkout.",
   },
 
+  uiStrings: {
+    searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
+  },
+
   brandingSpec: {
     logo: {
       recommendedSize: "500 × 120 px",
@@ -215,10 +239,13 @@ export const motionTheme: ThemeDefinition = {
       { name: "Studio White", background: "#FFFFFF", surface: "#EDEDEB", text: "#1F2421", accent: "#222724", accentText: "#FFFFFF" },
       { name: "Sage", background: "#F4F6F3", surface: "#D6DCD5", text: "#1F2421", accent: "#4F6150", accentText: "#FFFFFF" },
       { name: "Stone", background: "#FAF7F2", surface: "#EAE3D8", text: "#2A2622", accent: "#2A2622", accentText: "#FAF7F2" },
-      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A" },
+      { name: "Night Session", background: "#16191A", surface: "#222724", text: "#EDEDEB", accent: "#D6DCD5", accentText: "#16191A", muted: "#9AA39C", motion_stripBg: "#222724", motion_stripText: "#EDEDEB" },
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const motionTheme: ThemeDefinition = withEditorMetadata(motionThemeBase);
 
 export const theme = motionTheme;
 export default motionTheme;

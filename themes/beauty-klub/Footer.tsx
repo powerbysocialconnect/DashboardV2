@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { useStorefront } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
 import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkLink, useBkSection, useBrand } from "./shared";
@@ -17,6 +20,7 @@ const SAMPLE_CITIES = "London,Manchester,Edinburgh";
 function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boolean }) {
   const [status, setStatus] = useState("");
   const action = str(s.newsletterAction).trim();
+  const bc = buttonColourProps(s, "newsletterButton", "second", { bg: "var(--pc-bg)", fg: "var(--pc-text)" });
   return (
     <form
       noValidate
@@ -53,8 +57,8 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
         placeholder={str(s.newsletterPlaceholder)}
         required
       />
-      <button type="submit" className="bk-white-button">
-        {str(s.newsletterButton)}
+      <button type="submit" className={`bk-white-button ${bc.className}`} style={bc.style}>
+        <span data-editor-field={isPreview ? "newsletterButton" : undefined}>{str(s.newsletterButton)}</span>
       </button>
       <p className="bk-news-status" role="status">
         {status}
@@ -67,7 +71,10 @@ function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boole
 export default function BeautyKlubFooter() {
   const s = useBkSection("footer");
   const header = useBkSection("header");
-  const { store, isPreview } = useStorefront();
+  const { store, isPreview, footerPages = [], showPlatformBadge } = useStorefront();
+  // Same rule as every theme: shown unless the plan allows removal and the owner hid it.
+  const hideBadge = showPlatformBadge === false;
+  const getStoreLink = useStoreLink();
   const live = !isPreview;
   // Sample "/#footer" links open the store's page of the same name once it exists. On a
   // live store a link that leads nowhere is left out (null); the demo keeps every sample.
@@ -77,35 +84,49 @@ export default function BeautyKlubFooter() {
       .filter((l) => str(l.label))
       .map((l) => ({ label: str(l.label), url: link(l) }))
       .filter((l): l is { label: string; url: string } => Boolean(l.url));
-  // Without a sign-up form URL the live newsletter would collect nothing, so it is hidden there.
-  const newsletterOn = s.showNewsletter === true && (!live || Boolean(str(s.newsletterAction).trim()));
+  // Without a sign-up form URL the live newsletter still shows; a submit only says
+  // sign-ups open soon (newsletterClosedText), so nothing is faked.
+  const newsletterOn = s.showNewsletter === true;
   const appUrl = str(s.appUrl).trim();
   const appHref = appUrl ? link({ url: appUrl }) : null;
   // Live store: the app card only shows with a real link (the demo keeps the sample card).
   const appOn = s.showApp === true && Boolean(str(s.appText).trim()) && (!live || Boolean(appHref));
   // Store social links (Theme & Design > social) first. The section's links add to them;
   // its sample links (still on "/#footer") only show in the demo while the store has none of its own.
-  const storeSocial = listSocialLinks(store?.social_links).map((l) => ({ label: l.label, url: l.href, external: true }));
+  // The owner's own networks show as icons; the section's text links follow them.
+  const storeSocial = listSocialLinks(store?.social_links);
   const socials = [
-    ...storeSocial,
     ...list(s.socialLinks)
-      .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).toLowerCase()))
+      .filter((l) => str(l.label) && !storeSocial.some((x) => x.label.toLowerCase() === str(l.label).trim().toLowerCase()))
       .filter((l) => storeSocial.length === 0 || !isSamplePlaceholder(l.url))
       .map((l) => ({ label: str(l.label), url: link(l), external: false }))
       .filter((l): l is { label: string; url: string; external: boolean } => Boolean(l.url)),
   ];
   const style = str(s.style, "full");
   // A column whose links all lead nowhere is dropped on a live store; the grid reflows.
-  const menus = [
-    { title: s.menu1Title, links: pickLinks(s.menu1Links) },
-    { title: s.menu2Title, links: pickLinks(s.menu2Links) },
-    { title: s.menu3Title, links: pickLinks(s.menu3Links) },
+  const sectionMenus: Array<{ title: unknown; titleKey?: string; links: Array<{ label: string; url: string; openInNewTab?: boolean }> }> = [
+    { title: s.menu1Title, titleKey: "menu1Title", links: pickLinks(s.menu1Links) },
+    { title: s.menu2Title, titleKey: "menu2Title", links: pickLinks(s.menu2Links) },
+    { title: s.menu3Title, titleKey: "menu3Title", links: pickLinks(s.menu3Links) },
   ].filter((m) => (live ? m.links.length > 0 : str(m.title) || m.links.length > 0));
+
+  const ownerFooterLinks =
+    live && footerPages.length > 0
+      ? footerPages.map((p) => {
+          const resolved = resolveNavPageLink(p, getStoreLink);
+          return { label: p.title, url: resolved.href, openInNewTab: resolved.openInNewTab };
+        })
+      : [];
+
+  const menus =
+    ownerFooterLinks.length > 0
+      ? [{ title: str(s.menu1Title) || "Links", titleKey: "menu1Title", links: ownerFooterLinks }, ...sectionMenus.slice(1)]
+      : sectionMenus;
   const lines = str(s.brandDescription).split("\n").filter(Boolean);
   // The city picker changes nothing in the shop, so the sample list stays demo-only.
   const cities = live && csv(s.cityOptions).join(",") === SAMPLE_CITIES ? [] : csv(s.cityOptions);
   const brand = useBrand();
-  const brandName = str(s.brandName) || brand.name;
+  const brandName = brand.name || str(s.brandName);
   const [m1, m2] = brand.initials(header.monogramFirst, header.monogramSecond);
   const giantMark = brand.wordmark(s.wordmarkText);
   const newsletterHeading = str(s.newsletterHeading) || (brand.name ? `Get ${brand.name} news` : "Get our news");
@@ -122,14 +143,14 @@ export default function BeautyKlubFooter() {
       id={str(s.anchorId).replace(/^#/, "") || undefined}
       className="bk-footer"
       data-style={style}
-      style={cssVars({ "--bk-footer-bg": s.bgColor, "--bk-footer-text": s.textColor, "--bk-footer-mark": s.wordmarkColor })}
+      style={cssVars({ "--bk-footer-bg": s.sectionStyle?.backgroundColor || s.bgColor, "--bk-footer-text": s.sectionStyle?.textColor || s.textColor, "--bk-footer-mark": s.wordmarkColor })}
     >
       <div className="bk-container bk-footer-body">
         {brandName || lines.length ? (
           <div className="bk-footer-intro">
             {brandName ? <h2>{brandName}</h2> : null}
             {lines.length ? (
-              <p>
+              <p data-editor-field={isPreview ? "brandDescription" : undefined}>
                 {lines.map((line, i) => (
                   <React.Fragment key={i}>
                     {i > 0 ? (
@@ -154,9 +175,14 @@ export default function BeautyKlubFooter() {
           >
             {menus.map((m, i) => (
               <section key={i}>
-                {m.title ? <h3>{str(m.title)}</h3> : null}
+                {m.title ? <h3 data-editor-field={isPreview && m.titleKey ? m.titleKey : undefined}>{str(m.title)}</h3> : null}
                 {m.links.map((l, j) => (
-                  <a key={`${l.label}-${j}`} href={l.url}>
+                  <a
+                    key={`${l.label}-${j}`}
+                    href={l.url}
+                    target={l.openInNewTab ? "_blank" : undefined}
+                    rel={l.openInNewTab ? "noopener noreferrer" : undefined}
+                  >
                     {l.label}
                   </a>
                 ))}
@@ -166,21 +192,21 @@ export default function BeautyKlubFooter() {
               <section className="bk-newsletter">
                 {newsletterOn ? (
                   <>
-                    <h3>{newsletterHeading}</h3>
+                    <h3 data-editor-field={isPreview ? "newsletterHeading" : undefined}>{newsletterHeading}</h3>
                     <Newsletter s={s} isPreview={Boolean(isPreview)} />
-                    {s.newsletterConsent ? <small>{str(s.newsletterConsent)}</small> : null}
+                    {s.newsletterConsent ? <small data-editor-field={isPreview ? "newsletterConsent" : undefined}>{str(s.newsletterConsent)}</small> : null}
                   </>
                 ) : null}
                 {appOn ? (
                   appHref ? (
                     <a className="bk-app-card" href={appHref}>
                       <Monogram first={m1} second={m2} />
-                      <span>{str(s.appText)}</span>
+                      <span data-editor-field={isPreview ? "appText" : undefined}>{str(s.appText)}</span>
                     </a>
                   ) : (
                     <div className="bk-app-card">
                       <Monogram first={m1} second={m2} />
-                      <span>{str(s.appText)}</span>
+                      <span data-editor-field={isPreview ? "appText" : undefined}>{str(s.appText)}</span>
                     </div>
                   )
                 ) : null}
@@ -213,10 +239,23 @@ export default function BeautyKlubFooter() {
           ) : null}
         </div>
         ) : null}
-        {copyright || socials.length ? (
+        {copyright || socials.length || storeSocial.length || !hideBadge ? (
         <div className="bk-footer-line bk-bottom">
-          <span>{copyright}</span>
-          <div>
+          <span className="bk-copy">
+            {copyright ? <span>{copyright}</span> : null}
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bk-built-with"
+              >
+                Built with PixeoCommerce
+              </a>
+            )}
+          </span>
+          <div className="bk-social">
+            <SocialLinks links={store?.social_links} className="bk-social-icons" iconClassName="w-[18px] h-[18px]" />
             {socials.map((l, i) => (
               <a
                 key={`${l.label}-${i}`}

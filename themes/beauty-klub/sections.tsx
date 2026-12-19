@@ -3,19 +3,22 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buildGoogleFontsUrl } from "@/components/themes/shared/tokens";
+import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { ProductCard, type CardStyle } from "./ProductCard";
+import { circleItems, type CircleItem } from "./categoryCircles";
 import { Icon, Wordmark, cssVars, list, pickProducts, str, useBk, useBkLink, useBrand } from "./shared";
 
 type S = Record<string, any>;
 
 /* H1 */
 function HeroWordmark({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const tilt = Number(s.tilt) || 0;
   const offsetY = Number(s.offsetY) || 0;
   const brand = useBrand();
   return (
     <section className="bk-hero" style={cssVars({ "--bk-wordmark": s.textColor })}>
-      <h1>
+      <h1 data-editor-field={isPreview ? "text" : undefined}>
         <Wordmark text={brand.wordmark(s.text)} />
       </h1>
       {s.image ? (
@@ -33,23 +36,34 @@ function HeroWordmark({ s }: { s: S }) {
 /* H2 */
 function CategoryCircles({ s }: { s: S }) {
   const link = useBkLink();
+  const { categories, products, isPreview } = useStorefront();
+  // "Use my categories" (default) or the owner's own list; a store without categories shows the list.
   // On a live store a circle whose link leads nowhere is left out; the row reflows.
-  const items = list(s.items)
-    .map((item) => ({ item, url: link({ url: item.url }) }))
-    .filter((c): c is { item: S; url: string } => Boolean(c.url));
+  const items = circleItems(s.source, list(s.items), categories, products, Boolean(isPreview))
+    .map((item) => ({ item, url: link({ label: item.label, url: item.url }) }))
+    .filter((c): c is { item: CircleItem; url: string } => Boolean(c.url));
   if (items.length === 0) return null;
+  const hasEditableCustom = Boolean(isPreview) && items.some((c) => !c.item.fromCategory && typeof c.item.sourceIndex === "number");
   return (
     <section
-      className="bk-container bk-category-strip"
+      className={`bk-container bk-category-strip${items.length < 3 ? " bk-category-few" : ""}`}
       aria-label={str(s.ariaLabel) || undefined}
       style={cssVars({ "--bk-cat-cols": items.length })}
+      data-editor-repeater={hasEditableCustom ? "items" : undefined}
     >
-      {items.map(({ item, url }, i) => (
-        <a key={`${item.label}-${i}`} href={url}>
-          {item.image ? <img src={str(item.image)} alt="" /> : <span className="bk-circle-empty" />}
-          <span>{str(item.label)}</span>
-        </a>
-      ))}
+      {items.map(({ item, url }, i) => {
+        const editable = Boolean(isPreview) && !item.fromCategory && typeof item.sourceIndex === "number";
+        return (
+          <a
+            key={`${item.label}-${i}`}
+            href={url}
+            data-editor-block={editable ? String(item.sourceIndex) : undefined}
+          >
+            {item.image ? <img src={item.image} alt="" /> : <span className="bk-circle-empty" aria-hidden="true">{item.initial}</span>}
+            <span data-editor-field={editable ? "label" : undefined}>{item.label}</span>
+          </a>
+        );
+      })}
     </section>
   );
 }
@@ -104,7 +118,7 @@ function BrandStrip({ s }: { s: S }) {
 
 /* H4/H5/H7/H9 and P5: product shelf */
 export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
-  const { products } = useStorefront();
+  const { products, isPreview } = useStorefront();
   const link = useBkLink();
   const items = useMemo(() => {
     const pool = exclude ? products.filter((p: any) => p.id !== exclude) : products;
@@ -115,15 +129,17 @@ export function ProductShelf({ s, exclude }: { s: S; exclude?: string }) {
       productIds: s.productIds,
       offset,
       limit: s.limit,
+      // A real store never repeats the first products under a different title; the demo may.
+      repeatWhenShort: Boolean(isPreview),
     });
-  }, [products, exclude, s.source, s.categoryId, s.productIds, s.offset, s.limit]);
+  }, [products, isPreview, exclude, s.source, s.categoryId, s.productIds, s.offset, s.limit]);
   if (items.length === 0) return null;
   const style = (["dots", "sizes", "plain"].includes(s.cardStyle) ? s.cardStyle : "plain") as CardStyle;
   const viewAll = str(s.viewAllUrl).trim() ? link({ url: s.viewAllUrl }) : null;
   return (
     <section id={str(s.anchorId).replace(/^#/, "") || undefined} className={`bk-shelf bk-container${s.large ? " bk-shelf-large" : ""}`}>
       <div className="bk-section-head">
-        <h2>{str(s.title)}</h2>
+        <h2 data-editor-field={isPreview ? "title" : undefined}>{str(s.title)}</h2>
         {viewAll ? (
           <a className="bk-icon-button" href={viewAll} aria-label={str(s.viewAllLabel) || undefined}>
             <Icon name="right" />
@@ -182,7 +198,7 @@ function CountdownBanners({ s }: { s: S }) {
                   <span className="bk-timer" suppressHydrationWarning>
                     {hms(left)}
                   </span>
-                  <span>{str(s.caption)}</span>
+                  <span data-editor-field={isPreview ? "caption" : undefined}>{str(s.caption)}</span>
                 </figcaption>
               ) : null}
             </figure>
@@ -195,26 +211,32 @@ function CountdownBanners({ s }: { s: S }) {
 
 /* H8 */
 function WordmarkDivider({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const brand = useBrand();
   return (
     <div
       className="bk-container bk-division"
       aria-hidden="true"
-      style={cssVars({ "--bk-division-bg": s.bgColor, "--bk-wordmark": s.textColor })}
+      style={cssVars({ "--bk-division-bg": s.sectionStyle?.backgroundColor || s.bgColor, "--bk-wordmark": s.sectionStyle?.textColor || s.textColor })}
     >
-      <Wordmark text={brand.wordmark(s.text)} />
+      <span data-editor-field={isPreview ? "text" : undefined}>
+        <Wordmark text={brand.wordmark(s.text)} />
+      </span>
     </div>
   );
 }
 
 /* H10 */
 function ButtonCta({ s }: { s: S }) {
+  const { isPreview } = useStorefront();
   const link = useBkLink();
   const url = link({ label: s.label, url: s.url });
   if (!url) return null;
+  const solid = str(s.style, "outline-pill") === "solid-pill";
+  const bc = buttonColourProps(s, "label", solid ? "main" : "second", solid ? { bg: "var(--pc-text)", fg: "var(--pc-bg)" } : { bg: "transparent", fg: "var(--pc-text)" });
   return (
-    <a className="bk-catalog" data-style={str(s.style, "outline-pill")} href={url}>
-      {str(s.label)} <Icon name="right" />
+    <a className={`bk-catalog ${bc.className}`} style={bc.style} data-style={str(s.style, "outline-pill")} href={url}>
+      <span data-editor-field={isPreview ? "label" : undefined}>{str(s.label)}</span> <Icon name="right" />
     </a>
   );
 }

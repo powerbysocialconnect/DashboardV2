@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter, getActiveStoreTarget } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,8 @@ import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import { FulfillmentBadge } from "@/components/commerce/FulfillmentBadge";
 import { RefundBadge } from "@/components/commerce/RefundBadge";
 import { FulfillmentPanel } from "@/components/commerce/FulfillmentPanel";
+import { OrderItemThumb } from "@/components/commerce/OrderItemThumb";
+import { ORDER_ITEM_IMAGE_SELECT, pickOrderItemImage } from "@/lib/commerce/orderItemImage";
 import {
   Search,
   ChevronLeft,
@@ -99,6 +102,8 @@ export default function OrdersPage() {
     trackingUrl: string;
   } | null>(null);
   const [shipError, setShipError] = useState("");
+  // An admin reads a client's orders; only the store owner can change them.
+  const [viewOnly, setViewOnly] = useState(false);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -108,10 +113,11 @@ export default function OrdersPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
+      setViewOnly((await getActiveStoreTarget()).mode === "admin");
       const { data } = await supabase
         .from("stores")
         .select("id, currency")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .single();
@@ -187,7 +193,7 @@ export default function OrdersPage() {
     try {
       const { data } = await supabase
         .from("order_items")
-        .select("*")
+        .select(ORDER_ITEM_IMAGE_SELECT)
         .eq("order_id", order.id);
       setOrderItems((data as OrderItem[]) || []);
     } catch (err) {
@@ -382,7 +388,7 @@ export default function OrdersPage() {
                       <TableHead>Order ID</TableHead>
                       <TableHead>Customer</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Fulfillment</TableHead>
+                      <TableHead>Fulfilment</TableHead>
                       <TableHead className="text-right">Total</TableHead>
                       <TableHead className="text-center">Items</TableHead>
                       <TableHead>Date</TableHead>
@@ -516,7 +522,7 @@ export default function OrdersPage() {
                     {selectedOrder.status}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                {!viewOnly && <div className="flex items-center gap-2">
                   <Select
                     value={selectedOrder.status}
                     onValueChange={(val) => changeOrderStatus(selectedOrder, val)}
@@ -535,7 +541,7 @@ export default function OrdersPage() {
                       )}
                     </SelectContent>
                   </Select>
-                </div>
+                </div>}
               </div>
 
               <Separator />
@@ -604,12 +610,16 @@ export default function OrdersPage() {
                         className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white border font-bold text-xs">
-                            {item.quantity}x
-                          </div>
+                          <OrderItemThumb
+                            src={pickOrderItemImage(item) || item.image || null}
+                            alt={item.name || item.products?.name || "Product"}
+                          />
                           <div className="min-w-0 break-words">
                             <p className="text-sm font-bold">
                               {item.name || (item.products?.name) || `Product #${(item.product_id || "").slice(0, 5)}`}
+                              <span className="ml-2 rounded-md border bg-white px-1.5 py-0.5 align-middle text-[11px] font-bold">
+                                Qty {item.quantity}
+                              </span>
                             </p>
                             <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
                               {formatCurrency(item.unit_price || item.price || 0, selectedOrder.currency || storeCurrency)} each
@@ -662,6 +672,7 @@ export default function OrdersPage() {
                 key={`${selectedOrder.id}-${selectedOrder.fulfillment_status}-${selectedOrder.tracking_number}-${selectedOrder.tracking_url}`}
                 order={selectedOrder as Order}
                 apiBasePath="/api/dashboard/orders"
+                viewOnly={viewOnly}
                 onUpdated={() => {
                   fetchOrders();
                   setSelectedOrder(null);

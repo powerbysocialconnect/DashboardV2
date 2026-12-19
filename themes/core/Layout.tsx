@@ -7,6 +7,7 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import CoreHeader from "./Header";
 import CoreFooter from "./Footer";
+import CoreSearchPanel from "./SearchPanel";
 
 export function resolveCoreActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -50,6 +51,7 @@ export default function CoreThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={CoreHeader}
       footer={CoreFooter}
+      searchPanel={CoreSearchPanel}
     >
       {children ??
         activeSections.map((section: any, idx: number) => (

@@ -3,57 +3,123 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Product } from "@/types/database";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
+import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
+import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
+import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
+import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
+import {
+  countAllStorefrontCategoryProducts,
+  prepareStorefrontCategories,
+  STOREFRONT_PRODUCT_LIMIT,
+  tallyCategoryProductCounts,
+  type ProductCategoryRow,
+  type RawStorefrontCategory,
+} from "@/lib/storefront/categoryProductCounts";
 
-interface NavPageData {
-  title: string;
-  slug: string;
+/** Themes read the published page addresses from the settings, to leave out preset links that would 404. */
+async function addPublishedPages(supabase: SupabaseClient, config: NonNullable<Awaited<ReturnType<typeof getStoreConfig>>>) {
+  const { data, error } = await supabase
+    .from("store_pages")
+    .select("slug")
+    .eq("store_id", config.store.id)
+    .eq("is_published", true);
+  if (error || !data) return;
+  config.effectiveThemeSettings = {
+    ...config.effectiveThemeSettings,
+    publishedPageSlugs: data.map((page: { slug: string }) => page.slug),
+  } as typeof config.effectiveThemeSettings;
+}
+
+/**
+ * Theme shell only: config, header and footer pages. Reads no catalog products, so cart and
+ * checkout pages can use it without counting as a storefront page view or loading the catalog.
+ * Dead and Sale links are hidden the same way as on the full storefront (no product list, so
+ * home-section jumps stay as saved).
+ */
+export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: string) {
+  const config = await getStoreConfig(supabase, storeId);
+  if (!config) return null;
+
+  const isBeautyKlub = (config.themeConfig?.theme_code as string | undefined) === "beauty-klub";
+  const probe = isBeautyKlub
+    ? await beautyKlubProductList(supabase, config.store.id)
+    : null;
+  const resolvedMenus = await applyLiveMenuLinks(
+    supabase,
+    config,
+    await loadResolvedStoreMenus(supabase, config.store.id),
+    probe
+  );
+  await addPublishedPages(supabase, config);
+  return {
+    config,
+    headerPages: menuItemsToNavPages(resolvedMenus.header) as NavPage[],
+    footerPages: menuItemsToNavPages(
+      resolvedMenus.footer.flatMap((menu) => menu.items)
+    ) as NavPage[],
+  };
 }
 
 export async function resolveStorefront(supabase: SupabaseClient, storeId: string) {
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
 
-  const [productsRes, categoriesRes, headerPagesRes, footerPagesRes] = await Promise.all([
+  // REPVALE cards show colour dots and ask for a size before adding, so they need the options too.
+  const cardsNeedOptions = ["repvale", "pegandgable"].includes(String(config.themeConfig?.theme_code));
+  const productColumns: string = cardsNeedOptions
+    ? "*, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
+    : "*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)";
+
+  const [productsRes, categoriesRes, resolvedMenus] = await Promise.all([
     supabase
       .from("products")
-      .select("*, product_categories(category_id), product_variants(id, stock, active, price, compare_at_price)")
+      .select(productColumns)
       .eq("store_id", config.store.id)
       .eq("active", true)
       .eq("visibility", "visible")
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(STOREFRONT_PRODUCT_LIMIT),
     supabase
       .from("categories")
-      .select("id, name, slug, image_url")
+      .select("id, name, slug, image_url, active")
       .eq("store_id", config.store.id)
       .order("name"),
-    supabase
-      .from("store_pages")
-      .select("title, slug")
-      .eq("store_id", config.store.id)
-      .eq("is_published", true)
-      .eq("show_in_header", true)
-      .order("nav_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("store_pages")
-      .select("title, slug")
-      .eq("store_id", config.store.id)
-      .eq("is_published", true)
-      .eq("show_in_footer", true)
-      .order("footer_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+    loadResolvedStoreMenus(supabase, config.store.id),
+    addPublishedPages(supabase, config),
   ]);
 
-  if ([productsRes, categoriesRes, headerPagesRes, footerPagesRes].some(result => result.error)) {
-    return null;
-  }
+  // A failed read (for example a statement timeout) must not look like "no store": throw so the error page shows and can retry.
+  const failedRead = [productsRes, categoriesRes].find((result) => result.error);
+  if (failedRead?.error) throw failedRead.error;
+
+  const loadedProducts = (productsRes.data || []) as unknown as Product[];
+  const categoryCounts =
+    loadedProducts.length >= STOREFRONT_PRODUCT_LIMIT
+      ? await countAllStorefrontCategoryProducts(supabase, config.store.id)
+      : tallyCategoryProductCounts(loadedProducts as unknown as ProductCategoryRow[]);
+  const categories = prepareStorefrontCategories(
+    (categoriesRes.data || []) as RawStorefrontCategory[],
+    categoryCounts
+  );
+
+  const liveMenus = await applyLiveMenuLinks(
+    supabase,
+    config,
+    resolvedMenus,
+    loadedProducts as any[]
+  );
+
+  const headerPages: NavPage[] = menuItemsToNavPages(liveMenus.header);
+  const footerPages: NavPage[] = menuItemsToNavPages(
+    liveMenus.footer.flatMap((menu) => menu.items)
+  );
 
   return {
     config,
-    products: (productsRes.data || []) as Product[],
-    categories: categoriesRes.data || [],
-    headerPages: (headerPagesRes.data || []) as NavPageData[],
-    footerPages: (footerPagesRes.data || []) as NavPageData[],
+    products: loadedProducts,
+    categories,
+    headerPages,
+    footerPages,
+    menus: liveMenus,
   };
 }

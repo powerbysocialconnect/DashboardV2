@@ -7,6 +7,7 @@ import {
 } from "../lib/themes/siteStarterLayout";
 import { isCommerceHref, isSiteModeSkippedSection } from "../lib/themes/siteMode";
 import { canUseTheme, getPlan } from "../lib/billing/plans";
+import { WEBSITE_PLANS_LIVE } from "../lib/billing/websitePlans";
 import { checkPageLimit, createOwnerPage } from "../lib/stores/ownerPages";
 import {
   processStorefrontContact,
@@ -134,7 +135,7 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   const basic = getPlan("basic-site");
   assert.equal(basic.priceMonthly, 10);
   assert.equal(basic.priceYearly, 100);
-  assert.equal(getPlan("premium").priceYearly, 200);
+  assert.equal(getPlan("premium").priceYearly, WEBSITE_PLANS_LIVE ? 400 : 200);
   assert.equal(getPlan("custom-site").priceMonthly, 179);
   assert.equal(getPlan("custom-site").priceYearly, 1718);
   assert.equal(basic.trialDays, 0);
@@ -143,12 +144,16 @@ test("Starter Site vs Basic Site plan definitions & theme allow-list", () => {
   assert.equal(basic.features.removeBranding, true);
   assert.equal(basic.features.contactEmailNotify, true);
 
+  // Website plans open website themes only (theme lanes): Groundwork yes, every store theme no.
+  for (const plan of ["starter-site", "basic-site"]) {
+    assert.equal(canUseTheme(plan, "groundwork"), true, plan);
+    assert.equal(canUseTheme(plan, "glowing"), false, plan);
+  }
+  // Starter Site (the trial) also keeps the basic store themes; Basic Site does not
   assert.equal(canUseTheme("starter-site", "core"), true);
   assert.equal(canUseTheme("starter-site", "motion"), true);
-  assert.equal(canUseTheme("starter-site", "glowing"), false);
-  assert.equal(canUseTheme("basic-site", "core"), true);
-  assert.equal(canUseTheme("basic-site", "motion"), true);
-  assert.equal(canUseTheme("basic-site", "glowing"), false);
+  assert.equal(canUseTheme("basic-site", "core"), false);
+  assert.equal(canUseTheme("basic-site", "motion"), false);
 });
 
 test("createOwnerPage enforces 5-page limit on Starter Site and 3-page limit on Basic Site", async () => {
@@ -271,7 +276,8 @@ test("Starter Site 90-day expiry returns paused_full (Coming soon) and upgrading
   assert.equal(upgradedStore.id, "store_driptonia");
   assert.equal(isStarterSiteExpired(upgradedStore), false);
   assert.equal(getEffectiveState(upgradedStore), "active");
-  assert.equal(canUseTheme(upgradedStore.current_plan_name, "motion"), true);
+  assert.equal(canUseTheme(upgradedStore.current_plan_name, "groundwork"), true);
+  assert.equal(canUseTheme(upgradedStore.current_plan_name, "motion"), false);
   assert.equal(canUseTheme(upgradedStore.current_plan_name, "glowing"), false);
   assert.equal(getPlan(upgradedStore.current_plan_name).maxPages, 3);
   assert.equal(customContent.introHeading, "Driptonia Custom");

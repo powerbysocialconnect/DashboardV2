@@ -14,6 +14,7 @@ import {
   validateSubdomain,
   isSubdomainTaken,
 } from "@/lib/stores/subdomain";
+import { requireBuildSite } from "@/lib/stores/visionTarget";
 
 function inferThemeCode(brandStyle: string | null): ThemeCode {
   if (!brandStyle) return "starter";
@@ -78,7 +79,9 @@ function buildHomepageLayout(vision: VisionForm): HomepageSection[] {
 export async function generateStoreConfigFromVision(
   supabase: SupabaseClient,
   visionFormId: string,
-  adminUserId: string
+  adminUserId: string,
+  /** The site the admin confirmed. Must belong to the form's owner. */
+  targetStoreId?: string | null
 ): Promise<{ storeId: string; themeConfigId: string; assignedTo: string | null }> {
   const { data: vision, error: visionError } = await supabase
     .from("vision_forms")
@@ -95,14 +98,12 @@ export async function generateStoreConfigFromVision(
   let storeId: string;
   let accessMode: string | null;
 
-  // An upgrade or partial retry must build on the owner's existing store.
-  const { data: existingStore, error: lookupError } = await supabase.from("stores")
-    .select("id, access_mode")
-    .eq("owner_id", vision.user_id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (lookupError) throw new Error("Could not check the owner's existing store");
+  // An upgrade or partial retry must build on the owner's existing site, and on the right one.
+  const { data: ownSites, error: lookupError } = await supabase.from("stores")
+    .select("id, subdomain, public_status, access_mode, current_plan_name, branding")
+    .eq("owner_id", vision.user_id);
+  if (lookupError) throw new Error("Could not check the owner's existing sites");
+  const existingStore = requireBuildSite(vision, ownSites ?? [], targetStoreId);
 
   if (existingStore) {
     storeId = existingStore.id;
@@ -114,7 +115,8 @@ export async function generateStoreConfigFromVision(
         status: "building",
         logo_url: vision.logo_url,
       })
-      .eq("id", storeId);
+      .eq("id", storeId)
+      .eq("owner_id", vision.user_id);
   } else {
     // Generate a unique, validated subdomain from the vision form data
     let subdomain: string;
@@ -221,11 +223,12 @@ export async function generateStoreConfigFromVision(
     themeConfigId = newConfig.id;
   }
 
-  // Update vision form status
-  await supabase
+  // Update vision form status and remember the site it was built on
+  const { error: formError } = await supabase
     .from("vision_forms")
-    .update({ status: "building" })
+    .update({ status: "building", store_id: storeId })
     .eq("id", visionFormId);
+  if (formError) throw new Error("The setup was generated, but the vision form could not be updated. Retry generation.");
 
   // Create provisioning job
   await supabase.from("store_provisioning_jobs").insert({

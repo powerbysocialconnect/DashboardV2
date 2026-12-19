@@ -9,7 +9,6 @@ import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
 import { getStoreOrigin, getVerifiedStoreDomains } from "@/lib/stores/origin";
 import {
   buildHeadlessCorsHeaders,
-  getStoreCorsHeaders,
   handleHeadlessOptions,
   HEADLESS_NO_STORE_HEADER,
   headlessJson,
@@ -21,6 +20,7 @@ import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/chec
 import { shopperCheckoutError } from "@/lib/commerce/checkoutError";
 import { toMinorUnits } from "@/lib/commerce/pricing";
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
+import { evaluateCartDiscount, subtotalChanged, toCartPriceLines } from "@/lib/commerce/cartPrices";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
@@ -71,6 +71,13 @@ const CheckoutBodySchema = z.object({
   shipping_rate_id: z.string().trim().max(64).optional().nullable(),
   /** Shopper's cart note (delivery instructions, gift note). Cleaned and capped at 500 below. */
   order_note: z.string().max(5000).optional().nullable(),
+  /**
+   * Item subtotal the shopper was shown. Never used to charge: it is only compared with the
+   * server's own subtotal, so a price that changed meanwhile stops the payment (409 PRICE_CHANGED).
+   */
+  expected_subtotal: z.number().min(0).max(100000000).optional().nullable(),
+  /** Amount off the shopper was shown (0 when no code). Compared the same way, never used to charge. */
+  expected_discount: z.number().min(0).max(100000000).optional().nullable(),
 });
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -106,7 +113,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note } =
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note, expected_subtotal, expected_discount } =
       parsed.data;
 
     // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
@@ -193,6 +200,30 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       return headlessJson(
         { error: { code: built.code, message: built.message } },
         { status: built.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+
+    // The shopper pays what they were shown: if a price moved since, nothing starts and the
+    // page gets the current prices to show before they press pay again.
+    // The amount off is compared too: the owner may change a code's rate while the page is open.
+    const currentDiscount = discount_code ? await evaluateCartDiscount(supabase, storeId, discount_code, built.subtotal) : null;
+    if (
+      expected_subtotal != null &&
+      (subtotalChanged(expected_subtotal, built.subtotal) ||
+        (expected_discount != null && subtotalChanged(expected_discount, currentDiscount?.valid ? currentDiscount.amount : 0)))
+    ) {
+      const discount = currentDiscount;
+      return headlessJson(
+        {
+          error: {
+            code: "PRICE_CHANGED",
+            message: "A price in your bag changed. Check the new total, then pay again.",
+            lines: toCartPriceLines(built.lines),
+            subtotal: built.subtotal,
+            discount,
+          },
+        },
+        { status: 409, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
       );
     }
 
@@ -306,6 +337,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           shipping_method: shipping.option.name.slice(0, 500),
           delivery_estimate: String(shipping.option.estimatedDays || "").slice(0, 500),
           shipping_rate_id: shipping.option.rateId.slice(0, 64),
+          // Plain name and kind so the order can show what the shopper chose (pickup flag comes from the rate, not the name).
+          delivery_name: shipping.option.name.slice(0, 200),
+          delivery_kind: shipping.option.kind === "pickup" ? "pickup" : "shipping",
+          // What the price was quoted for, so the webhook can notice a different postcode typed on Stripe.
+          ...(shipping.collectShippingAddress && shipping.quotedDest
+            ? { quoted_country: shipping.quotedDest.country, quoted_postcode: (shipping.quotedDest.postcode || "").slice(0, 20) }
+            : {}),
           ...pickupMetadata(shipping.option.name, pickupLocation),
         }
       : {};

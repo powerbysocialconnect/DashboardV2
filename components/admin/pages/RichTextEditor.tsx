@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   Bold,
@@ -10,6 +10,8 @@ import {
   Strikethrough,
   Heading2,
   Heading3,
+  Heading4,
+  Tag,
   List,
   ListOrdered,
   Quote,
@@ -22,6 +24,7 @@ import {
   Image as ImageIcon,
   Video as YoutubeIcon,
   Table as TableIcon,
+  Columns3,
   Undo,
   Redo,
   RemoveFormatting,
@@ -34,7 +37,9 @@ import {
   getRichTextExtensions,
   plainTextToTiptapDoc,
   tiptapDocToPlainText,
+  unwrapColumnsHtml,
 } from "@/lib/pages/richText";
+import { findColumnsAt, MAX_COLUMNS, MIN_COLUMNS } from "@/lib/pages/columns";
 
 export interface InternalLinkOption {
   label: string;
@@ -51,6 +56,16 @@ interface RichTextEditorProps {
   placeholder?: string;
   /** Hide the text-align buttons (for HTML that is stored without inline styles). */
   hideAlign?: boolean;
+  /**
+   * Show the Columns button. Only turn this on where the saved output can show columns
+   * (page text on the store and website pages). Product text and custom storefront fields leave it off.
+   */
+  enableColumns?: boolean;
+  /**
+   * Send the store with picture uploads so they count towards the store's storage and stop when it is full.
+   * Only for owners editing their own store.
+   */
+  countUploadsTowardsStorage?: boolean;
 }
 
 function cleanPastedHtml(html: string): string {
@@ -70,6 +85,8 @@ export function RichTextEditor({
   storePages = [],
   placeholder = "Start writing rich content...",
   hideAlign = false,
+  enableColumns = false,
+  countUploadsTowardsStorage = false,
 }: RichTextEditorProps) {
   const initialContent = useMemo(() => {
     if (valueDoc && typeof valueDoc === "object" && valueDoc.type === "doc") {
@@ -90,6 +107,7 @@ export function RichTextEditor({
   const [linkUrl, setLinkUrl] = useState("");
   const [youtubeOpen, setYoutubeOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const [internalLinks, setInternalLinks] = useState<InternalLinkOption[]>([]);
 
   const editor = useEditor({
@@ -97,7 +115,8 @@ export function RichTextEditor({
     extensions: [...getRichTextExtensions(), Placeholder.configure({ placeholder })],
     content: initialContent,
     editorProps: {
-      transformPastedHTML: cleanPastedHtml,
+      transformPastedHTML: (html: string) =>
+        cleanPastedHtml(enableColumns ? html : unwrapColumnsHtml(html)),
       attributes: {
         class:
           "prose prose-sm max-w-none min-h-[220px] p-4 focus:outline-none text-foreground [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-muted-foreground/40 [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:p-2 [&_th]:bg-muted/50 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_img]:rounded-md [&_img]:my-3",
@@ -108,6 +127,15 @@ export function RichTextEditor({
       const json = ed.getJSON() as Record<string, unknown>;
       const plain = tiptapDocToPlainText(json);
       onChangeRef.current(json, plain);
+    },
+  });
+
+  // Re-render when the cursor moves in or out of a set of columns (a plain cursor move does not re-render the toolbar).
+  const columnsState = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => {
+      const found = enableColumns && ed ? findColumnsAt(ed.state.selection.$from) : null;
+      return { inColumns: Boolean(found), count: found?.node.childCount ?? 0 };
     },
   });
 
@@ -204,8 +232,9 @@ export function RichTextEditor({
     try {
       const fd = new FormData();
       fd.append("file", file);
+      if (countUploadsTowardsStorage && storeId) fd.append("storeId", storeId);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.url) {
         throw new Error(data?.error || "Image upload failed");
       }
@@ -248,6 +277,9 @@ export function RichTextEditor({
     setYoutubeUrl("");
   };
 
+  const inColumns = columnsState?.inColumns ?? false;
+  const columnCount = columnsState?.count ?? 0;
+
   const btnCls = (active: boolean) =>
     `h-7 w-7 p-0 ${active ? "bg-muted text-foreground" : "text-muted-foreground"}`;
 
@@ -274,6 +306,27 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         >
           <Heading3 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          title="Heading 4"
+          className={btnCls(editor.isActive("heading", { level: 4 }))}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+        >
+          <Heading4 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          title="Label: small capitals above a heading"
+          aria-label="Label style"
+          className={btnCls(editor.isActive("pxcLabel"))}
+          onClick={() => editor.chain().focus().toggleMark("pxcLabel").run()}
+        >
+          <Tag className="h-3.5 w-3.5" />
         </Button>
 
         <div className="w-px h-4 bg-border mx-1" />
@@ -483,6 +536,25 @@ export function RichTextEditor({
           <TableIcon className="h-3.5 w-3.5" />
         </Button>
 
+        {enableColumns && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Columns"
+            aria-label="Columns"
+            aria-expanded={columnsOpen}
+            className={btnCls(inColumns || columnsOpen)}
+            onClick={() => {
+              setColumnsOpen((v) => !v);
+              setLinkOpen(false);
+              setYoutubeOpen(false);
+            }}
+          >
+            <Columns3 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+
         <div className="w-px h-4 bg-border mx-1" />
 
         <Button
@@ -538,6 +610,49 @@ export function RichTextEditor({
           <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs text-destructive" onClick={() => editor.chain().focus().deleteTable().run()}>
             Delete Table
           </Button>
+        </div>
+      )}
+
+      {/* Columns controls */}
+      {enableColumns && (columnsOpen || inColumns) && (
+        <div
+          className="flex flex-wrap items-center gap-1 px-2 py-1 border-b bg-muted/20 text-xs"
+          role="group"
+          aria-label="Columns"
+        >
+          {inColumns ? (
+            <>
+              <span className="text-muted-foreground mr-1">Columns ({columnCount}):</span>
+              <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs" disabled={columnCount >= MAX_COLUMNS} onClick={() => editor.chain().focus().addColumn().run()}>
+                + Column
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs" disabled={columnCount <= MIN_COLUMNS} onClick={() => editor.chain().focus().removeColumn().run()}>
+                - Column
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-xs text-destructive" onClick={() => editor.chain().focus().deleteColumns().run()}>
+                Delete columns
+              </Button>
+            </>
+          ) : (
+            <>
+              <span className="text-muted-foreground mr-1">Add columns:</span>
+              {Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, i) => MIN_COLUMNS + i).map((n) => (
+                <Button
+                  key={n}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => {
+                    editor.chain().focus().insertColumns(n).run();
+                    setColumnsOpen(false);
+                  }}
+                >
+                  {n} columns
+                </Button>
+              ))}
+            </>
+          )}
         </div>
       )}
 
@@ -602,7 +717,7 @@ export function RichTextEditor({
       )}
 
       {uploadError && (
-        <div className="px-3 py-1.5 text-xs text-destructive bg-destructive/10 border-b">
+        <div role="alert" className="px-3 py-1.5 text-xs text-destructive bg-destructive/10 border-b">
           {uploadError}
         </div>
       )}

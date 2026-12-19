@@ -10,6 +10,8 @@ export type CheckoutShippingResult =
       /** Countries Stripe may accept for the shipping address (locked to the quoted destination). */
       allowedCountries: string[];
       collectShippingAddress: boolean;
+      /** The destination the price was quoted for (country is the default one when the shopper gave none). */
+      quotedDest?: { country: string; postcode: string | null };
     }
   | { ok: false; status: number; code: string; message: string };
 
@@ -86,5 +88,6 @@ export function resolveCheckoutShipping(input: {
     option,
     allowedCountries,
     collectShippingAddress: option.kind !== "pickup",
+    quotedDest: { country: dest.country, postcode: dest.postcode ?? null },
   };
 }

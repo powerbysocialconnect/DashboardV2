@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { CheckCircle2, ArrowRight, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import type { Store } from "@/types/database";
@@ -12,23 +13,25 @@ import type { Store } from "@/types/database";
  * SUCCESS CONTENT COMPONENT
  * This sits INSIDE CoreLayout so it can access the CartProvider context
  */
-function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain: string, sessionId: string | null }) {
+function SuccessContent({ store, subdomain, sessionId, degraded }: { store: any, subdomain: string, sessionId: string | null, degraded: boolean }) {
   const router = useRouter();
-  const { clearCart } = useCart();
+  const getStoreLink = useStoreLink();
+  const { clearCart, isHydrated } = useCart();
   const [countdown, setCountdown] = useState(7);
 
   useEffect(() => {
-    // Clear the cart on successful checkout
-    // This now works because we are inside the CartProvider provided by CoreLayout
-    clearCart();
-  }, [clearCart]);
+    // Empty the bag after a payment, but only once the saved bag has loaded: clearing
+    // earlier is undone when the load puts the paid items back.
+    if (isHydrated && sessionId) clearCart();
+  }, [isHydrated, sessionId, clearCart]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          router.push(`/store/${subdomain}`);
+          // In fallback mode (theme read failed) stay on the order confirmation.
+          if (!degraded) router.push(getStoreLink("/"));
           return 0;
         }
         return prev - 1;
@@ -36,7 +39,7 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [subdomain, router]);
+  }, [subdomain, router, degraded, getStoreLink]);
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-6 py-20 bg-white font-sans">
@@ -52,9 +55,9 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
         {/* Typography */}
         <div className="space-y-4">
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-black">
-            &mdash; Thank You
+            Thank You
           </h1>
-          <p className="text-gray-400 text-lg md:text-xl font-medium max-w-md mx-auto leading-relaxed">
+          <p className="text-gray-600 text-lg md:text-xl font-medium max-w-md mx-auto leading-relaxed">
             Your order has been received and is being processed.
             A confirmation email will be sent to you shortly.
           </p>
@@ -63,7 +66,7 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
         {/* Order Reference */}
         {sessionId && (
           <div className="pt-8 border-t border-black/[0.05]">
-            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-400 mb-2 font-black">Order Reference</p>
+            <p className="text-xs uppercase font-bold tracking-[0.2em] text-gray-600 mb-2 font-black">Order Reference</p>
             <code className="text-[13px] font-bold text-black bg-gray-50 px-3 py-1.5 rounded uppercase tracking-tighter">
               {sessionId.slice(-12)}
             </code>
@@ -73,22 +76,24 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
         {/* Action Buttons */}
         <div className="pt-8 flex flex-col items-center justify-center gap-6">
           <Link
-            href={`/store/${subdomain}`}
-            className="group flex items-center gap-3 text-[11px] font-black uppercase tracking-[0.2em] text-black border-b-2 border-black pb-1 hover:gap-5 transition-all"
+            href={getStoreLink("/")}
+            className="group flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] text-black border-b-2 border-black pb-1 hover:gap-5 transition-all"
           >
             Continue Shopping <ArrowRight className="w-4 h-4" />
           </Link>
-          <p className="text-[10px] text-gray-300 uppercase font-bold tracking-widest">
-            Redirecting to homepage in {countdown}s
-          </p>
+          {!degraded && (
+            <p className="text-xs text-gray-600 uppercase font-bold tracking-widest">
+              Redirecting to homepage in {countdown}s
+            </p>
+          )}
         </div>
 
         {/* Secondary Links */}
         <div className="pt-20">
-            <div className="flex justify-center items-center gap-4 text-gray-300">
+            <div className="flex justify-center items-center gap-4 text-gray-600">
               <ShoppingBag className="w-4 h-4" />
-              <span className="w-px h-4 bg-gray-200" />
-              <p className="text-[10px] uppercase font-bold tracking-[0.25em]">PixeoCommerce Checkout</p>
+              <span className="w-px h-4 bg-gray-400" />
+              <p className="text-xs uppercase font-bold tracking-[0.25em]">PixeoCommerce Checkout</p>
             </div>
         </div>
       </div>
@@ -96,7 +101,17 @@ function SuccessContent({ store, subdomain, sessionId }: { store: any, subdomain
   );
 }
 
-export default function SuccessPageClient({ store, themeCode }: { store: Store; themeCode: string }) {
+export default function SuccessPageClient({
+  store,
+  themeCode,
+  shell = {},
+  degraded = false,
+}: {
+  store: Store;
+  themeCode: string;
+  shell?: Record<string, unknown>;
+  degraded?: boolean;
+}) {
   const params = useParams<{ subdomain: string }>();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
@@ -116,8 +131,8 @@ export default function SuccessPageClient({ store, themeCode }: { store: Store; 
   }, [params.subdomain]);
 
   return (
-    <ThemeShell themeCode={themeCode} store={store} currency={store.currency || 'GBP'} products={[]}>
-      <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} />
+    <ThemeShell themeCode={themeCode} {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
+      <SuccessContent store={store} subdomain={params.subdomain} sessionId={sessionId} degraded={degraded} />
     </ThemeShell>
   );
 }

@@ -30,12 +30,18 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { data, error } = await admin
-      .from("contact_messages")
-      .select("id, first_name, last_name, email, subject, message, created_at, viewed")
-      .eq("store_id", storeId)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const columns = "id, first_name, last_name, email, subject, message, created_at, viewed";
+    const load = (select: string) =>
+      admin
+        .from("contact_messages")
+        .select(select)
+        .eq("store_id", storeId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+    let { data, error } = await load(`${columns}, need_option`);
+    // Keep messages readable before the need_option column exists.
+    if (error?.message?.includes("need_option")) ({ data, error } = await load(columns));
 
     if (error) {
       if (error.message?.includes("store_id")) {

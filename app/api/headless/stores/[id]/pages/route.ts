@@ -6,6 +6,8 @@ import {
   headlessJson,
 } from "@/lib/headless/http";
 import { assertStorePublic, getHeadlessStoreClient } from "@/lib/headless/storeGate";
+import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
+import { menuItemsToNavPages } from "@/lib/menus/navPageHelpers";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -70,31 +72,46 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
     }
 
     const published = pages || [];
-    const header_menu = published
-      .filter((p) => p.show_in_header)
-      .sort((a, b) => (a.nav_order ?? 0) - (b.nav_order ?? 0))
-      .map((p) => ({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        nav_order: p.nav_order,
-      }));
+    const resolvedMenus = await loadResolvedStoreMenus(supabase, storeId);
 
-    const footer_menu = published
-      .filter((p) => p.show_in_footer)
-      .sort((a, b) => (a.footer_order ?? 0) - (b.footer_order ?? 0))
-      .map((p) => ({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        footer_order: p.footer_order,
-      }));
+    const header_menu = menuItemsToNavPages(resolvedMenus.header).map((item, idx) => ({
+      id: item.id,
+      title: item.title,
+      slug: item.slug,
+      href: item.href,
+      open_in_new_tab: Boolean(item.openInNewTab),
+      nav_order: idx,
+      ...(item.children && item.children.length > 0
+        ? {
+            children: item.children.map((c, cIdx) => ({
+              id: c.id,
+              title: c.title,
+              slug: c.slug,
+              href: c.href,
+              open_in_new_tab: Boolean(c.openInNewTab),
+              nav_order: cIdx,
+            })),
+          }
+        : {}),
+    }));
+
+    const footer_menu = menuItemsToNavPages(
+      resolvedMenus.footer.flatMap((m) => m.items)
+    ).map((item, idx) => ({
+      id: item.id,
+      title: item.title,
+      slug: item.slug,
+      href: item.href,
+      open_in_new_tab: Boolean(item.openInNewTab),
+      footer_order: idx,
+    }));
 
     return headlessJson(
       {
         pages: published,
         header_menu,
         footer_menu,
+        menus_source: resolvedMenus.source,
       },
       { cacheControl: HEADLESS_READ_CACHE_HEADER, corsHeaders }
     );

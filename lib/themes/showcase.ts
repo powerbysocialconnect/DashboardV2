@@ -1,4 +1,6 @@
 import type { ThemeFixtureData } from "@/tests/themes/fixture";
+import type { PostSummary } from "@/lib/blog/loadPosts";
+import type { NavPage } from "@/components/themes/shared/NavSidebar";
 
 /**
  * Showcase data for a theme's picker screenshot (`preview.png`).
@@ -15,6 +17,8 @@ export interface ShowcaseProduct {
   /** Optional extra gallery photos shown after `image` on the product page. */
   gallery?: string[];
   description?: string;
+  /** Extra product data, e.g. size options and variants. */
+  extra?: Record<string, unknown>;
 }
 
 export interface ShowcaseCategory {
@@ -33,6 +37,14 @@ export interface ThemeShowcase {
    * demo shows the theme's own sample links instead of the grey fixture's accounts.
    */
   socialLinks?: Record<string, string>;
+  /** A demo menu (with submenus); default: the fixture's flat one. */
+  headerPages?: NavPage[];
+  /** Demo blog posts, for a theme with a "Latest posts" section. */
+  posts?: PostSummary[];
+  /** Demo owner pages, shown at ?page=<name> on the theme preview. */
+  demoPages?: Record<string, Record<string, unknown>[]>;
+  /** Show this demo on the plain theme preview too, not only with ?showcase=1. */
+  byDefault?: boolean;
 }
 
 function slugify(value: string): string {
@@ -64,6 +76,7 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     images: [product.image, ...(product.gallery ?? [])],
     category_id: categories.length > 0 ? categories[idx % categories.length].id : null,
     is_active: true,
+    ...product.extra,
   }));
 
   return {
@@ -71,5 +84,8 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {} },
     products,
     categories,
+    ...(showcase.posts ? { posts: showcase.posts } : {}),
+    ...(showcase.demoPages ? { demoPages: showcase.demoPages } : {}),
+    ...(showcase.headerPages ? { headerPages: showcase.headerPages as ThemeFixtureData["headerPages"] } : {}),
   };
 }

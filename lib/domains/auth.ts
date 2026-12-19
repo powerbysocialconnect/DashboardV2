@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { DomainServiceError } from "./service";
+import { resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 
 export async function requireMerchantStore(requestedStoreId?: string | null) {
   const userClient = await createServerSupabaseClient();
@@ -36,13 +37,16 @@ export async function requireMerchantStore(requestedStoreId?: string | null) {
     return { user, store };
   }
 
-  const { data: store } = await admin
-    .from("stores")
-    .select("id, owner_id, name, subdomain, public_status")
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  // No store named: the owner's active site, or the client store an admin is
+  // editing ("Edit this store"; the admin flag is re-checked inside).
+  const { storeId } = await resolveDashboardStoreId(user.id, admin);
+  const { data: store } = storeId
+    ? await admin
+        .from("stores")
+        .select("id, owner_id, name, subdomain, public_status")
+        .eq("id", storeId)
+        .maybeSingle()
+    : { data: null };
 
   if (!store) {
     throw new DomainServiceError("Store not found", 404, "STORE_NOT_FOUND");

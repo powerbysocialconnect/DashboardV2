@@ -24,24 +24,29 @@ export async function GET(request: NextRequest) {
     // Verify ownership
     const { data: store } = await supabase
       .from("stores")
-      .select("id, owner_id")
+      .select("id, owner_id, current_plan_name")
       .eq("id", storeId)
       .single();
 
-    if (!store || store.owner_id !== user.id) {
+    if (!store) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-
-    const { data: billing } = await supabase
-      .from("store_billing_settings")
-      .select("plan_name")
-      .eq("store_id", storeId)
-      .single();
+    if (store.owner_id !== user.id) {
+      // Platform admins editing a client's store see the same limits (read only).
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!profile?.is_admin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
 
     const productLimit = await checkProductLimit(
       supabase,
       storeId,
-      billing?.plan_name || null
+      store.current_plan_name
     );
 
     return NextResponse.json({

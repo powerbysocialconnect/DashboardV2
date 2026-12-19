@@ -14,14 +14,41 @@ import {
 } from "@/lib/themes/sectionOrder";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
-import { getThemeAccess, type ThemeAccess } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getThemeAccess, isHeadlessStore, type ThemeAccess } from "@/lib/billing/plans";
 import {
   buildThemeAccessMap,
   readThemePlanRequirements,
 } from "@/lib/billing/themePlanRequirements";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
-import type { ThemeConfigData } from "@/lib/themes/types";
+import type { ThemeConfigData, ThemeDefinition } from "@/lib/themes/types";
+import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
+import { applyStallPlanToConfig } from "@/lib/stalls/look";
+import { isStallStore } from "@/lib/stalls/plans";
+
+/**
+ * Stalls only: keeps what the stall's plan may change and drops the rest, so an API call cannot give
+ * a Basic stall a Plus look. The stall's plan decides, not who is editing. Other sites pass through.
+ */
+export function keepWithinStallPlan(
+  store: Parameters<typeof isStallStore>[0],
+  themeDef: ThemeDefinition,
+  config: {
+    tokens: Record<string, unknown>;
+    sections: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+  }
+) {
+  if (!isStallStore(store)) return config;
+  const order = Array.isArray(config.sectionOrder)
+    ? config.sectionOrder.filter((id): id is string => typeof id === "string")
+    : null;
+  return applyStallPlanToConfig(
+    themeDef,
+    { tokens: config.tokens, sections: config.sections, sectionOrder: order },
+    store?.current_plan_name
+  );
+}
 
 const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
@@ -32,11 +59,13 @@ const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
  */
 export async function loadThemeAccessForPlan(
   admin: SupabaseClient,
-  planSlug: string | null | undefined
+  planSlug: string | null | undefined,
+  currentThemeCode?: string | null,
+  headless?: boolean
 ): Promise<{ themeAccess: Record<string, ThemeAccess>; themePlans: Record<string, string | null> }> {
   const themes = getAllThemes();
   const requirements = await readThemePlanRequirements(admin, themes);
-  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes);
+  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes, currentThemeCode, headless);
   const themePlans: Record<string, string | null> = {};
   for (const [code, access] of Object.entries(themeAccess)) {
     themePlans[code] = access.requiredPlan;
@@ -51,12 +80,13 @@ export async function loadStoreThemeEditorPayload(
   const [
     { data: store },
     { data: themeConfig },
-    { data: categories },
+    { data: rawCategories },
     { data: products },
+    { data: productCategoryLinks },
   ] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, logo_url, current_plan_name, public_status")
+      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency, custom_storefront_url")
       .eq("id", storeId)
       .maybeSingle(),
     admin
@@ -66,18 +96,51 @@ export async function loadStoreThemeEditorPayload(
       .maybeSingle(),
     admin
       .from("categories")
-      .select("id, name")
+      .select("id, name, slug, image_url, active")
       .eq("store_id", storeId)
-      .eq("active", true)
       .order("name"),
     admin
       .from("products")
-      .select("id, name, category_id")
+      .select("id, name, category_id, price, image_urls, active, status, stock, product_variants(price, active), product_categories(category_id)")
       .eq("store_id", storeId)
-      .eq("active", true)
       .order("created_at", { ascending: false })
       .limit(200),
+    admin
+      .from("products")
+      .select("id, category_id, active, status, product_categories(category_id)")
+      .eq("store_id", storeId)
+      .eq("active", true),
   ]);
+
+  // Count live products per category (primary category_id + join table, deduped per product).
+  const categoryProductCounts = new Map<string, number>();
+  for (const row of (productCategoryLinks ?? []) as Array<{
+    id: string;
+    category_id?: string | null;
+    status?: string | null;
+    product_categories?: Array<{ category_id?: string | null }> | null;
+  }>) {
+    if (row.status === "draft" || row.status === "archived") continue;
+    const catIds = new Set<string>();
+    if (row.category_id) catIds.add(row.category_id);
+    if (Array.isArray(row.product_categories)) {
+      for (const link of row.product_categories) {
+        if (link?.category_id) catIds.add(link.category_id);
+      }
+    }
+    for (const cid of catIds) {
+      categoryProductCounts.set(cid, (categoryProductCounts.get(cid) ?? 0) + 1);
+    }
+  }
+
+  const categories = (rawCategories ?? []).map((c: { id: string; name: string; slug?: string | null; image_url?: string | null; active?: boolean | null }) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug ?? null,
+    image_url: c.image_url ?? null,
+    active: c.active !== false,
+    product_count: categoryProductCounts.get(c.id) ?? 0,
+  }));
 
   if (!store) {
     return null;
@@ -89,9 +152,9 @@ export async function loadStoreThemeEditorPayload(
     resolveStorePlan(store).slug
   );
 
-  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug);
+  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store));
 
-  const themeCode = themeConfig?.theme_code || "core";
+  const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(entitlements.planSlug);
   const themeDef = getThemeByCode(themeCode) || null;
 
   if (!themeDef) {
@@ -120,13 +183,56 @@ export async function loadStoreThemeEditorPayload(
         sections: storedSettings.sections,
       })
     : null;
+  // A stall opens in the editor the way buyers see it on its plan.
+  const shown = sanitized ? keepWithinStallPlan(store, themeDef, sanitized) : null;
 
-  const resolvedConfig = mergeThemeConfigWithDefaults(themeDef, sanitized);
-  const sectionOrder = extractStoredSectionOrder(
+  const resolvedConfig = mergeThemeConfigWithDefaults(themeDef, shown);
+  const storedOrder = extractStoredSectionOrder(
     themeDef,
     storedSettings,
     themeConfig?.homepage_layout
   );
+  const sectionOrder = normalizeSectionOrder(
+    themeDef,
+    keepWithinStallPlan(store, themeDef, { tokens: {}, sections: {}, sectionOrder: storedOrder }).sectionOrder
+  );
+
+  // Resolve draft state if present (never leaks to live storefront)
+  const rawDraftSettings = (themeConfig?.draft_theme_settings ?? null) as
+    | (ThemeConfigData & { logoUrl?: string | null })
+    | null;
+  const rawDraftThemeCode =
+    typeof themeConfig?.draft_theme_code === "string" && themeConfig.draft_theme_code.trim()
+      ? themeConfig.draft_theme_code.trim()
+      : null;
+  const hasDraft = Boolean(rawDraftSettings || rawDraftThemeCode);
+  const draftThemeCode = hasDraft ? rawDraftThemeCode || themeCode : null;
+  const draftThemeDef = draftThemeCode ? getThemeByCode(draftThemeCode) || themeDef : null;
+  const draftSanitized =
+    hasDraft && draftThemeDef && rawDraftSettings
+      ? sanitizeStoredConfig(draftThemeDef, {
+          tokens: rawDraftSettings.tokens,
+          sections: rawDraftSettings.sections,
+        })
+      : null;
+  const draftResolvedConfig =
+    hasDraft && draftThemeDef
+      ? mergeThemeConfigWithDefaults(
+          draftThemeDef,
+          draftSanitized ? keepWithinStallPlan(store, draftThemeDef, draftSanitized) : null
+        )
+      : null;
+  const draftSectionOrder =
+    hasDraft && draftThemeDef
+      ? extractStoredSectionOrder(
+          draftThemeDef,
+          rawDraftSettings,
+          themeConfig?.draft_homepage_layout
+        )
+      : null;
+  // The logo belongs to Brand and logo, not to theme drafts. Older drafts may still
+  // carry one; it is never shown or published.
+  const draftLogoUrl = null;
 
   return {
     storeId: store.id,
@@ -134,6 +240,7 @@ export async function loadStoreThemeEditorPayload(
     subdomain: store.subdomain,
     logoUrl: store.logo_url || "",
     planSlug: entitlements.planSlug,
+    headless: isHeadlessStore(store),
     themeAccess,
     themePlans,
     themeConfig,
@@ -143,6 +250,14 @@ export async function loadStoreThemeEditorPayload(
     sectionOrder,
     categories: categories || [],
     products: products || [],
+    currency: store.currency || "GBP",
+    hasDraft,
+    draftUpdatedAt: (themeConfig?.draft_updated_at as string | null) ?? null,
+    publishedAt: (themeConfig?.published_at as string | null) ?? null,
+    draftThemeCode,
+    draftResolvedConfig,
+    draftSectionOrder,
+    draftLogoUrl,
   };
 }
 
@@ -167,6 +282,7 @@ export async function saveStoreThemeEditorPayload(
     tokens?: Record<string, unknown>;
     sections?: Record<string, Record<string, unknown>>;
     sectionOrder?: unknown;
+    /** Ignored. The logo is changed only in Brand and logo. */
     logoUrl?: unknown;
   }
 ): Promise<SaveThemeConfigResult> {
@@ -184,7 +300,7 @@ export async function saveStoreThemeEditorPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -199,10 +315,19 @@ export async function saveStoreThemeEditorPayload(
       resolveStorePlan(store).slug
     );
     const requirements = await readThemePlanRequirements(admin, getAllThemes());
+    // The saved theme stays editable even in the other lane; switching to another other-lane theme does not.
+    const { data: savedConfig } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
     const access = getThemeAccess(
       entitlements.planSlug,
       themeDef.code,
-      requirements[themeDef.code]
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly),
+      savedConfig?.theme_code,
+      isHeadlessStore(store)
     );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";
@@ -218,40 +343,14 @@ export async function saveStoreThemeEditorPayload(
     }
   }
 
-  // Validate logoUrl if explicitly provided
-  let nextLogoUrl: string | undefined;
-  if (opts.logoUrl !== undefined) {
-    if (opts.logoUrl === null || opts.logoUrl === "") {
-      nextLogoUrl = "";
-    } else if (typeof opts.logoUrl === "string") {
-      const trimmed = opts.logoUrl.trim();
-      if (trimmed.length > 0 && !SAFE_LOGO_URL_RE.test(trimmed)) {
-        return {
-          ok: false,
-          status: 422,
-          error: "Validation failed",
-          details: [
-            {
-              path: "logoUrl",
-              message: "Store Logo is not a valid URL (must start with / or http)",
-            },
-          ],
-        };
-      }
-      nextLogoUrl = trimmed;
-    } else {
-      return {
-        ok: false,
-        status: 422,
-        error: "Validation failed",
-        details: [{ path: "logoUrl", message: "Store Logo must be a string URL" }],
-      };
-    }
-  }
-
-  const validation = validateThemeConfig(themeDef, {
+  const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
+    sectionOrder: opts.sectionOrder,
+  });
+  const validation = validateThemeConfig(themeDef, {
+    tokens: allowed.tokens,
+    sections: allowed.sections,
   });
 
   if (!validation.valid) {
@@ -263,7 +362,7 @@ export async function saveStoreThemeEditorPayload(
     };
   }
 
-  const normalizedOrder = normalizeSectionOrder(themeDef, opts.sectionOrder);
+  const normalizedOrder = normalizeSectionOrder(themeDef, allowed.sectionOrder);
   const orderedDefs = orderThemeSections(themeDef, normalizedOrder);
   const orderedHomepageLayout = orderedDefs.map((def) => ({
     id: def.id,
@@ -324,6 +423,8 @@ export async function saveStoreThemeEditorPayload(
     (configPayload.sections as Record<string, unknown>).site_content = existingSiteContent;
   }
 
+  const nowIso = new Date().toISOString();
+
   if (existing) {
     const { error } = await admin
       .from("store_theme_configs")
@@ -331,7 +432,12 @@ export async function saveStoreThemeEditorPayload(
         theme_code: themeDef.code,
         theme_settings: configPayload,
         homepage_layout: orderedHomepageLayout,
-        updated_at: new Date().toISOString(),
+        draft_theme_code: null,
+        draft_theme_settings: null,
+        draft_homepage_layout: null,
+        draft_updated_at: null,
+        published_at: nowIso,
+        updated_at: nowIso,
       })
       .eq("store_id", storeId);
 
@@ -342,18 +448,10 @@ export async function saveStoreThemeEditorPayload(
       theme_code: themeDef.code,
       theme_settings: configPayload,
       homepage_layout: orderedHomepageLayout,
+      published_at: nowIso,
     });
 
     if (error) throw error;
-  }
-
-  // Sync single-source-of-truth logo to stores.logo_url if provided
-  if (nextLogoUrl !== undefined) {
-    const { error: logoErr } = await admin
-      .from("stores")
-      .update({ logo_url: nextLogoUrl || null })
-      .eq("id", storeId);
-    if (logoErr) throw logoErr;
   }
 
   await logStoreAction(admin, {
@@ -363,7 +461,7 @@ export async function saveStoreThemeEditorPayload(
       actor_role: isAdmin ? "admin" : "merchant",
       theme_code: themeDef.code,
       section_order: normalizedOrder,
-      logo_url: nextLogoUrl !== undefined ? nextLogoUrl || null : store.logo_url || null,
+      logo_url: store.logo_url || null,
       before: existing
         ? { theme_code: existing.theme_code, theme_settings: existing.theme_settings }
         : null,
@@ -371,6 +469,10 @@ export async function saveStoreThemeEditorPayload(
     },
     performed_by: actorUserId,
   });
+
+  if (existing?.theme_code !== themeDef.code) {
+    await applyThemeStarterPages(admin, storeId, themeDef.code);
+  }
 
   if (store.subdomain) {
     try {
@@ -381,4 +483,283 @@ export async function saveStoreThemeEditorPayload(
   }
 
   return { ok: true, themeCode: themeDef.code, sectionOrder: normalizedOrder };
+}
+
+export type SaveThemeDraftResult =
+  | { ok: true; hasDraft: true; draftUpdatedAt: string; themeCode: string; sectionOrder: string[] }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      details?: ValidationError[];
+      requiresUpgrade?: boolean;
+      requiredPlan?: string;
+    };
+
+/**
+ * Saves theme edits strictly to draft_* columns on store_theme_configs.
+ * Never mutates published theme columns or stores.logo_url (the logo is not part of
+ * a theme draft).
+ */
+export async function saveStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  opts: {
+    storeId: string;
+    actorUserId: string;
+    isAdmin: boolean;
+    themeCode: unknown;
+    tokens?: Record<string, unknown>;
+    sections?: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+    logoUrl?: unknown;
+  }
+): Promise<SaveThemeDraftResult> {
+  const { storeId, isAdmin } = opts;
+
+  if (!opts.themeCode || typeof opts.themeCode !== "string") {
+    return { ok: false, status: 400, error: "themeCode is required" };
+  }
+
+  const normalizedThemeCode = opts.themeCode.toLowerCase().trim();
+  const themeDef = getThemeByCode(normalizedThemeCode);
+  if (!themeDef) {
+    return { ok: false, status: 400, error: `Unknown theme: ${opts.themeCode}` };
+  }
+
+  const { data: store } = await admin
+    .from("stores")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
+    .eq("id", storeId)
+    .maybeSingle();
+
+  if (!store) {
+    return { ok: false, status: 404, error: "Store not found" };
+  }
+
+  if (!isAdmin) {
+    const entitlements = await getStoreEntitlements(
+      admin,
+      storeId,
+      resolveStorePlan(store).slug
+    );
+    const requirements = await readThemePlanRequirements(admin, getAllThemes());
+    // The saved theme stays editable even in the other lane; switching to another other-lane theme does not.
+    const { data: savedConfig } = await admin
+      .from("store_theme_configs")
+      .select("theme_code")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    const access = getThemeAccess(
+      entitlements.planSlug,
+      themeDef.code,
+      requirements[themeDef.code],
+      Boolean(themeDef.websiteOnly),
+      savedConfig?.theme_code,
+      isHeadlessStore(store)
+    );
+    if (!access.allowed) {
+      const requiredPlan = access.requiredPlan || "a higher plan";
+      return {
+        ok: false,
+        status: 403,
+        error: access.requiredPlan
+          ? `The ${themeDef.name} theme requires ${access.requiredPlan} or higher.`
+          : `The ${themeDef.name} theme is not included in your plan.`,
+        requiresUpgrade: true,
+        requiredPlan,
+      };
+    }
+  }
+
+  const allowed = keepWithinStallPlan(store, themeDef, {
+    tokens: opts.tokens || {},
+    sections: opts.sections || {},
+    sectionOrder: opts.sectionOrder,
+  });
+  const validation = validateThemeConfig(themeDef, {
+    tokens: allowed.tokens,
+    sections: allowed.sections,
+  });
+
+  if (!validation.valid) {
+    return {
+      ok: false,
+      status: 422,
+      error: "Validation failed",
+      details: validation.errors,
+    };
+  }
+
+  const normalizedOrder = normalizeSectionOrder(themeDef, allowed.sectionOrder);
+  const orderedDefs = orderThemeSections(themeDef, normalizedOrder);
+  const orderedHomepageLayout = orderedDefs.map((def) => ({
+    id: def.id,
+    type: def.type,
+    ...(validation.sanitized.sections[def.id] || {}),
+  }));
+
+  const { data: existing } = await admin
+    .from("store_theme_configs")
+    .select("id, theme_code, theme_settings")
+    .eq("store_id", storeId)
+    .maybeSingle();
+
+  const draftPayload: ThemeConfigData = {
+    themeCode: themeDef.code,
+    version: themeDef.version,
+    tokens: validation.sanitized.tokens,
+    sections: validation.sanitized.sections,
+    sectionOrder: normalizedOrder,
+  };
+
+  const nowIso = new Date().toISOString();
+
+  if (existing) {
+    const { error } = await admin
+      .from("store_theme_configs")
+      .update({
+        draft_theme_code: themeDef.code,
+        draft_theme_settings: draftPayload,
+        draft_homepage_layout: orderedHomepageLayout,
+        draft_updated_at: nowIso,
+      })
+      .eq("store_id", storeId);
+
+    if (error) throw error;
+  } else {
+    const { error } = await admin.from("store_theme_configs").insert({
+      store_id: storeId,
+      theme_code: defaultThemeCodeForPlan(resolveStorePlan(store).slug),
+      theme_settings: {},
+      homepage_layout: [],
+      draft_theme_code: themeDef.code,
+      draft_theme_settings: draftPayload,
+      draft_homepage_layout: orderedHomepageLayout,
+      draft_updated_at: nowIso,
+    });
+
+    if (error) throw error;
+  }
+
+  return {
+    ok: true,
+    hasDraft: true,
+    draftUpdatedAt: nowIso,
+    themeCode: themeDef.code,
+    sectionOrder: normalizedOrder,
+  };
+}
+
+/**
+ * Publishes either an explicit validated body payload or the stored draft_* columns
+ * to the live published columns. The store logo is never changed here (it belongs to
+ * Brand and logo), so an older draft cannot bring back an old logo. Always runs full schema
+ * validation and plan entitlement checks.
+ */
+export async function publishStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  opts: {
+    storeId: string;
+    actorUserId: string;
+    isAdmin: boolean;
+    body?: {
+      themeCode?: unknown;
+      tokens?: Record<string, unknown>;
+      sections?: Record<string, Record<string, unknown>>;
+      sectionOrder?: unknown;
+      logoUrl?: unknown;
+    } | null;
+  }
+): Promise<
+  | { ok: true; themeCode: string; sectionOrder: string[]; publishedAt: string }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      details?: ValidationError[];
+      requiresUpgrade?: boolean;
+      requiredPlan?: string;
+    }
+> {
+  const hasExplicitPayload = Boolean(
+    opts.body && typeof opts.body.themeCode === "string" && opts.body.themeCode.trim()
+  );
+
+  let payloadToPublish: {
+    themeCode: unknown;
+    tokens?: Record<string, unknown>;
+    sections?: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+    logoUrl?: unknown;
+  };
+
+  if (hasExplicitPayload && opts.body) {
+    payloadToPublish = {
+      themeCode: opts.body.themeCode,
+      tokens: opts.body.tokens,
+      sections: opts.body.sections,
+      sectionOrder: opts.body.sectionOrder,
+    };
+  } else {
+    const { data: existing } = await admin
+      .from("store_theme_configs")
+      .select("draft_theme_code, draft_theme_settings, draft_homepage_layout")
+      .eq("store_id", opts.storeId)
+      .maybeSingle();
+
+    const draftSettings = (existing?.draft_theme_settings ?? null) as
+      | (ThemeConfigData & { logoUrl?: string })
+      | null;
+    const draftCode = existing?.draft_theme_code || draftSettings?.themeCode;
+
+    if (!draftCode || !draftSettings) {
+      return { ok: false, status: 400, error: "No draft changes to publish." };
+    }
+
+    payloadToPublish = {
+      themeCode: draftCode,
+      tokens: draftSettings.tokens,
+      sections: draftSettings.sections as Record<string, Record<string, unknown>>,
+      sectionOrder: draftSettings.sectionOrder,
+    };
+  }
+
+  const saved = await saveStoreThemeEditorPayload(admin, {
+    storeId: opts.storeId,
+    actorUserId: opts.actorUserId,
+    isAdmin: opts.isAdmin,
+    ...payloadToPublish,
+  });
+
+  if (!saved.ok) {
+    return saved;
+  }
+
+  return {
+    ok: true,
+    themeCode: saved.themeCode,
+    sectionOrder: saved.sectionOrder,
+    publishedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Discards unpublished draft_* columns without touching the live store.
+ */
+export async function discardStoreThemeDraftPayload(
+  admin: SupabaseClient,
+  storeId: string
+): Promise<{ ok: true; hasDraft: false }> {
+  const { error } = await admin
+    .from("store_theme_configs")
+    .update({
+      draft_theme_code: null,
+      draft_theme_settings: null,
+      draft_homepage_layout: null,
+      draft_updated_at: null,
+    })
+    .eq("store_id", storeId);
+
+  if (error) throw error;
+  return { ok: true, hasDraft: false };
 }

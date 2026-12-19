@@ -11,6 +11,8 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 import GlowingStyles from "./GlowingStyles";
 
 export default function GlowingHeader() {
@@ -25,7 +27,8 @@ export default function GlowingHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "16px", desktop: "24px", letter: [0.74, 0.88] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -56,24 +59,22 @@ export default function GlowingHeader() {
             <Menu className="w-5 h-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-2 md:flex lg:gap-4">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="inline-flex min-h-[44px] items-center min-w-0 truncate text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className={cn("flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]", nameFit && STORE_NAME_FIT_BOX)}>
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} data-long={(!nameFit && storeName.length > 18) || undefined} className={cn("pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]", nameFit && "tracking-[0.04em]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}
@@ -91,7 +92,7 @@ export default function GlowingHeader() {
                 >
                   Search
                 </button>
-                <WishlistLink display="text" />
+                <WishlistLink display="text" className="px-2 text-xs uppercase tracking-[0.18em]" />
                 <button
                   type="button"
                   onClick={handleCartClick}
@@ -120,7 +121,7 @@ export default function GlowingHeader() {
                 >
                   <ShoppingBag className="w-5 h-5" />
                   {totalCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[11px] font-bold leading-none flex items-center justify-center">
                       {totalCount}
                     </span>
                   )}

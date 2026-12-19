@@ -1,9 +1,12 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React from "react";
 import Link from "next/link";
+import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { selectCategoryGridItems } from "@/lib/themes/catalogPicker";
 
 export function CategoryGridSection({
   settings = {},
@@ -13,10 +16,9 @@ export function CategoryGridSection({
   categories?: any[];
 }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const categories = propCategories ?? ctx?.categories ?? [];
-
-  if (!categories || categories.length === 0) return null;
 
   const variant = settings.variant || "cards";
   const heading = settings.heading;
@@ -25,13 +27,38 @@ export function CategoryGridSection({
   const ctaLabel = settings.ctaLabel;
   const ctaLink = settings.ctaLink ? getStoreLink(settings.ctaLink) : getStoreLink("/collections/all");
 
-  const selectedIds = Array.isArray(settings.categoryIds) ? settings.categoryIds : [];
-  const items =
-    settings.source === "manual" && selectedIds.length > 0
-      ? categories.filter((c) => selectedIds.includes(c.id))
-      : categories;
+  const items = selectCategoryGridItems(
+    { source: settings.source, categoryIds: settings.categoryIds },
+    categories,
+    { isPreview, products: ctx?.products }
+  );
 
-  if (items.length === 0) return null;
+  if (!items || items.length === 0) {
+    if (!isPreview) return null;
+    return (
+      <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
+          {heading && (
+            <PageHeading
+              data-editor-field="heading"
+              className="pc-heading text-2xl md:text-3xl text-[var(--pc-text)] text-center mb-6"
+            >
+              {heading}
+            </PageHeading>
+          )}
+          <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-10 text-center">
+            <LayoutGrid className="mx-auto mb-3 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--pc-text)]">
+              Add categories to show them here
+            </p>
+            <p className="mt-1 text-xs text-[var(--pc-muted)]">
+              This part hides automatically on your live store until you add categories.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const aspectClass =
     shape === "square"
@@ -52,9 +79,9 @@ export function CategoryGridSection({
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-xl font-bold uppercase tracking-tight text-[var(--pc-text)] mb-6">
               {heading}
-            </h2>
+            </PageHeading>
           )}
           <div className="flex flex-wrap gap-3">
             {items.map((cat) => (
@@ -77,9 +104,9 @@ export function CategoryGridSection({
       <section className="w-full pt-10 pb-6 md:pt-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">
           {heading && (
-            <h2 className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)] text-center mb-8 md:mb-10">
               {heading}
-            </h2>
+            </PageHeading>
           )}
           <div
             className={cn(
@@ -120,13 +147,13 @@ export function CategoryGridSection({
           {(heading || ctaLabel) && (
             <div className="flex items-end justify-between mb-5 gap-4">
               {heading ? (
-                <h2 className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)]">{heading}</h2>
+                <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl text-[var(--pc-text)]">{heading}</PageHeading>
               ) : (
                 <span />
               )}
               {ctaLabel && (
                 <Link href={ctaLink} className="text-sm text-[var(--pc-text)] hover:opacity-70">
-                  {ctaLabel}
+                  <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
                 </Link>
               )}
             </div>
@@ -169,9 +196,9 @@ export function CategoryGridSection({
         {(heading || ctaLabel) && (
           <div className="flex items-end justify-between mb-10 gap-4">
             {heading ? (
-              <h2 className="pc-heading text-2xl md:text-3xl font-bold tracking-tight text-[var(--pc-text)]">
+              <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-bold tracking-tight text-[var(--pc-text)]">
                 {heading}
-              </h2>
+              </PageHeading>
             ) : (
               <span />
             )}
@@ -180,7 +207,7 @@ export function CategoryGridSection({
                 href={ctaLink}
                 className="inline-flex min-h-[44px] items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
-                {ctaLabel}
+                <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
             )}
           </div>

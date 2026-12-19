@@ -85,3 +85,20 @@
 [data-pc-theme="sableacre"] aside > div > div:first-child > .items-baseline { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 [data-pc-theme="sableacre"] aside > div > div:first-child > .items-baseline > span { font-size: 0.95rem !important; color: var(--pc-text) !important; }
 [data-pc-theme="sableacre"] aside .p-2\.5.border.bg-\[var\(--pc-bg\)\] { border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+
+/* Wishlist: the save button reads as the theme's outline button under Add to bag */
+[data-pc-theme="sableacre"] [data-pc-wishlist-button="inline"] { width: 100%; min-height: 48px; border: 1px solid var(--pc-text); border-radius: var(--pc-radius); font-size: 14px; font-weight: 700; }
+[data-pc-theme="sableacre"] [data-pc-wishlist-button="inline"]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+@media (hover: hover) { [data-pc-theme="sableacre"] [data-pc-wishlist-button="inline"]:hover { background: var(--pc-surface); opacity: 1; } }
+[data-pc-theme="sableacre"][data-pc-button="pill"] [data-pc-wishlist-button="inline"] { border-radius: 9999px; }
+
+/* Wishlist page: theme heading size, 4 cards across on desktop and 2 on phones */
+[data-pc-theme="sableacre"] main [data-pc-wishlist-page] h1.pc-heading { font-size: clamp(30px,2.9vw,42px); line-height: 1.1; }
+[data-pc-theme="sableacre"] [data-pc-wishlist-page] [data-pc-wishlist-grid].grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (min-width: 768px) { [data-pc-theme="sableacre"] [data-pc-wishlist-page] [data-pc-wishlist-grid].grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+[data-pc-theme="sableacre"] [data-pc-wishlist-shop-all] { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 1.5rem; padding: 0 2rem; border-radius: var(--pc-radius); background: var(--pc-accent); color: var(--pc-accent-text); font-size: 14px; font-weight: 700; }
+[data-pc-theme="sableacre"] [data-pc-wishlist-shop-all]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+[data-pc-theme="sableacre"][data-pc-button="pill"] [data-pc-wishlist-shop-all] { border-radius: 9999px; }
+[data-pc-theme="sableacre"] [data-pc-wishlist-count] { border-radius: 0; }
+/* Wishlist cards keep the portrait product photo, so people and products are not cropped */
+[data-pc-theme="sableacre"] [data-pc-section="featured_products"] [data-pc-wishlist-grid] .group a > div:first-child > :not(.absolute) { aspect-ratio: 4 / 5 !important; height: auto; min-height: 0; object-fit: cover; }

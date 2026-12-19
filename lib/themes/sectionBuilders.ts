@@ -58,6 +58,8 @@ export function createAnnouncementBarSection(
     marquee?: boolean;
     marqueeDefault?: boolean;
     marqueeSecondText?: string;
+    /** A website theme: the examples talk about a website, not a shop. */
+    website?: boolean;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -75,7 +77,7 @@ export function createAnnouncementBarSection(
           type: "text",
           maxLength: 120,
           defaultValue: opts.defaultText ?? "",
-          placeholder: "e.g. Free UK delivery this weekend",
+          placeholder: opts.website ? "e.g. Booking new projects for spring" : "e.g. Free UK delivery this weekend",
         },
         {
           key: "linkLabel",
@@ -83,14 +85,14 @@ export function createAnnouncementBarSection(
           type: "text",
           maxLength: 30,
           defaultValue: opts.defaultLinkLabel ?? "",
-          placeholder: "e.g. Shop now",
+          placeholder: opts.website ? "e.g. Get in touch" : "e.g. Shop now",
         },
         {
           key: "linkUrl",
           label: "Link URL",
           type: "url",
           defaultValue: opts.defaultLinkUrl ?? "",
-          placeholder: "/collections/all",
+          placeholder: opts.website ? "/contact" : "/collections/all",
         },
         {
           key: "backgroundColor",
@@ -183,7 +185,7 @@ export function createHeroSection(
         { key: "eyebrow", label: "Eyebrow Text", type: "text", defaultValue: opts.defaultEyebrow ?? "", placeholder: "e.g. THE COLLECTION" },
         { key: "overlayHeading", label: "Overlay Heading", type: "text", defaultValue: opts.defaultHeading ?? "", placeholder: "e.g. New Collection" },
         { key: "overlaySubheading", label: "Overlay Subheading", type: "text", defaultValue: opts.defaultSubheading ?? "", placeholder: "e.g. Discover our latest arrivals" },
-        { key: "ctaLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
+        { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: opts.defaultCtaLabel ?? "Shop Now" },
         { key: "ctaLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
         { key: "insetImage", label: "Inset Image (optional)", type: "image", helpText: "Second smaller image shown on the framed layout" },
         {
@@ -387,9 +389,10 @@ export function createPromoTilesSection(
           maxItems: 6,
           defaultValue: defaults,
           itemFields: [
+            { key: "categoryId", label: "Category", type: "category_pick" },
             { key: "image", label: "Tile Image", type: "image" },
             { key: "title", label: "Title", type: "text" },
-            { key: "buttonLabel", label: "Button Label", type: "text" },
+            { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true },
             { key: "buttonLink", label: "Button Link", type: "url" },
           ],
         },
@@ -432,13 +435,24 @@ export function createFeaturedProductsSection(
           ],
           helpText: "Choose how products are selected for this section.",
         },
-        { key: "categoryId", label: "Selected Category", type: "category", helpText: "Leave empty to show all products" },
+        {
+          key: "categoryId",
+          label: "Selected Category",
+          type: "category_pick",
+          helpText: "Pick a category or leave empty to show all products.",
+        },
         {
           key: "productIds",
           label: "Manual Products",
           type: "product_multi",
           defaultValue: [],
           helpText: "Used when Product Source is Manual Selection.",
+        },
+        {
+          key: "hideSoldOut",
+          label: "Hide sold-out products",
+          type: "boolean",
+          defaultValue: false,
         },
         {
           key: "sortBy",
@@ -506,6 +520,15 @@ export function createCategoryGridSection(
           ],
         },
         {
+          key: "categoryIds",
+          label: "Selected Categories",
+          type: "category_list",
+          maxItems: 8,
+          defaultValue: [],
+          visibleWhen: { field: "source", equals: "manual" },
+          helpText: "Pick the categories to show and drag to set their order.",
+        },
+        {
           key: "columns",
           label: "Grid Columns",
           type: "select",
@@ -559,13 +582,14 @@ export function createNewsletterSection(
       [
         { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "Stay in touch" },
         { key: "subheading", label: "Subheading", type: "textarea", defaultValue: opts.defaultSubheading ?? "Sign up for our newsletter." },
-        { key: "buttonLabel", label: "Button Text", type: "text", defaultValue: opts.defaultButtonLabel ?? "Subscribe" },
+        { key: "buttonLabel", label: "Button Text", type: "text", buttonColour: true, defaultValue: opts.defaultButtonLabel ?? "Subscribe" },
         {
           key: "newsletterAction",
           label: "Newsletter Form Action URL",
           type: "url",
           placeholder: "https://...",
-          helpText: "POST endpoint for your email marketing form. Required for the newsletter to appear on live stores.",
+          helpText:
+            "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
         },
         {
           key: "newsletterFieldName",
@@ -683,7 +707,7 @@ export function createPromotionalBannerSection(
       [
         { key: "heading", label: "Heading", type: "text", defaultValue: opts.defaultHeading ?? "" },
         { key: "description", label: "Text", type: "textarea", defaultValue: opts.defaultSubheading ?? "" },
-        { key: "buttonLabel", label: "Button Label", type: "text", defaultValue: opts.defaultCtaLabel ?? "" },
+        { key: "buttonLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: opts.defaultCtaLabel ?? "" },
         { key: "buttonLink", label: "Button Link", type: "url", defaultValue: opts.defaultCtaLink ?? "/collections/all" },
         { key: "image", label: "Image", type: "image", defaultValue: opts.defaultImage ?? "" },
         {
@@ -752,6 +776,65 @@ export function createTestimonialsSection(
       opts.defaultVariant
     ),
   };
+}
+
+// ─── Category Tile Item Fields (shared kit) ──────────────────────────────────
+
+/**
+ * Standard repeater `itemFields` for a category tile (e.g. "What are you looking for?").
+ * Picking a category fills in title, photo and link automatically; title and photo stay
+ * editable overrides with "Use category name" / "Use category photo" reset buttons.
+ * Old saved tiles with only `link` keep working with no data migration.
+ */
+export function createCategoryTileItemFields(opts?: {
+  includeSubtitle?: boolean;
+  includeBadge?: boolean;
+  extraFields?: ThemeFieldDefinition[];
+}): ThemeFieldDefinition[] {
+  const fields: ThemeFieldDefinition[] = [
+    {
+      key: "categoryId",
+      label: "Category",
+      type: "category_pick",
+      defaultValue: "",
+      hint: "Title, photo and link fill in from the category.",
+    },
+    {
+      key: "title",
+      label: "Title (optional override)",
+      type: "text",
+      defaultValue: "",
+      placeholder: "Uses category name",
+    },
+    {
+      key: "image",
+      label: "Photo (optional override)",
+      type: "image",
+      defaultValue: "",
+      hint: "Uses category photo when left empty.",
+    },
+    ...(opts?.includeSubtitle
+      ? [{ key: "subtitle", label: "Subtitle", type: "text" as const, defaultValue: "" }]
+      : []),
+    ...(opts?.includeBadge
+      ? [{ key: "badge", label: "Badge", type: "text" as const, defaultValue: "" }]
+      : []),
+    {
+      key: "link",
+      label: "Custom link (when no category picked)",
+      type: "url",
+      level: "advanced",
+      defaultValue: "",
+      placeholder: "/collections/all",
+    },
+  ];
+  if (opts?.extraFields && opts.extraFields.length > 0) {
+    const seen = new Set(fields.map((f) => f.key));
+    for (const f of opts.extraFields) {
+      if (!seen.has(f.key)) fields.push(f);
+    }
+  }
+  return fields;
 }
 
 // ─── Theme-level default overrides ───────────────────────────────────────────

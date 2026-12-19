@@ -10,7 +10,7 @@ interface MockStoreState {
   branding: Record<string, unknown>;
 }
 
-function makeAdminDeps(initialStore: MockStoreState) {
+function makeAdminDeps(initialStore: MockStoreState, subscriptionId: string | null = null) {
   const storeState: MockStoreState = {
     ...initialStore,
     branding: { ...initialStore.branding },
@@ -64,6 +64,11 @@ function makeAdminDeps(initialStore: MockStoreState) {
       }
       if (table === "store_billing_settings") {
         return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { stripe_subscription_id: subscriptionId }, error: null }),
+            }),
+          }),
           upsert: async (payload: Record<string, unknown>) => {
             billingUpsert = payload;
             return { error: null };
@@ -119,7 +124,8 @@ test("PUT /api/admin/stores/[id]/plan moves basic-site store to custom store mod
   assert.deepEqual(updated.branding, { kind: "store", accent: "#111111" });
   assert.equal(isSiteModeStore(updated), false);
   assert.equal(mock.getBillingUpsert()?.plan_name, "custom-store");
-  assert.equal(mock.getProfileUpdate()?.subscription_plan, "custom-store");
+  assert.equal(mock.getBillingUpsert()?.subscription_plan, "custom-store");
+  assert.equal(mock.getProfileUpdate(), null, "the owner's account is not changed");
 });
 
 test("PUT /api/admin/stores/[id]/plan moves growth-store to basic-site website mode and merges branding", async () => {
@@ -146,5 +152,27 @@ test("PUT /api/admin/stores/[id]/plan moves growth-store to basic-site website m
   assert.deepEqual(updated.branding, { kind: "site", logo: "https://example.com/logo.png" });
   assert.equal(isSiteModeStore(updated), true);
   assert.equal(mock.getBillingUpsert()?.plan_name, "basic-site");
-  assert.equal(mock.getProfileUpdate()?.subscription_plan, "basic-site");
+  assert.equal(mock.getProfileUpdate(), null, "the owner's account is not changed");
+});
+
+test("PUT /api/admin/stores/[id]/plan keeps what Stripe bills when the site has a subscription", async () => {
+  const mock = makeAdminDeps(
+    { id: "store-3", owner_id: "owner-3", current_plan_name: "growth-store", branding: {} },
+    "sub_3"
+  );
+  const req = new Request("http://localhost/api/admin/stores/store-3/plan", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ planName: "custom" }),
+  }) as any;
+
+  const res = await handleAdminStorePlanPut(req, "store-3", mock.deps);
+  assert.equal(res.status, 200);
+  assert.equal(mock.getStoreState().current_plan_name, "custom-store");
+  assert.deepEqual(mock.getBillingUpsert(), {
+    store_id: "store-3",
+    plan_name: "custom-store",
+    billing_status: "active",
+  });
+  assert.equal(mock.getProfileUpdate(), null);
 });

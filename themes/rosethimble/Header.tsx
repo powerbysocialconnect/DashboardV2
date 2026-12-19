@@ -11,6 +11,8 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 import RosethimbleStyles from "./RosethimbleStyles";
 
 export default function RosethimbleHeader() {
@@ -25,7 +27,8 @@ export default function RosethimbleHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "clamp(15px, 4.1vw, 20px)", desktop: "clamp(23px, 3vw, 35px)", letter: [0.73, 0.73] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -56,24 +59,22 @@ export default function RosethimbleHeader() {
             <Menu className="w-5 h-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-2 md:flex lg:gap-4">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="min-w-0 truncate text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className="flex min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]">
+        <Link href={getStoreLink("/")} className={cn("flex min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]", nameFit && STORE_NAME_FIT_BOX)}>
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]">
+            <span title={storeName} data-long={(!nameFit && storeName.length > 18) || undefined} className={cn("pc-heading pc-store-name text-base sm:text-lg md:text-2xl tracking-[0.12em] md:tracking-[0.18em] uppercase text-[var(--pc-text)]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}
@@ -105,9 +106,17 @@ export default function RosethimbleHeader() {
                   type="button"
                   onClick={handleCartClick}
                   aria-label={t.shoppingCart}
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
+                  className="relative inline-flex h-11 w-11 shrink-0 justify-center min-h-[44px] items-center whitespace-nowrap text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity md:h-auto md:w-auto md:px-2"
                 >
-                  Bag ({totalCount})
+                  <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
+                  {totalCount > 0 && (
+                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold tracking-normal text-[var(--pc-accent-text)] md:hidden">
+                      {totalCount}
+                    </span>
+                  )}
+                  <span className="hidden md:inline">
+                    Bag ({totalCount})
+                  </span>
                 </button>
               </>
             ) : (

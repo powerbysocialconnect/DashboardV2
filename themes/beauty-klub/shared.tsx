@@ -118,18 +118,62 @@ export function useBkLink(): (link: { label?: unknown; url?: unknown }) => strin
  * it is kept for the visit so other pages do not ask again.
  */
 const CATALOG_SELECT =
-  "id, price, compare_at_price, category_id, product_categories(category_id), product_variants(price, compare_at_price, active)";
+  "id, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, category_id, product_categories(category_id), product_variants(price, compare_at_price, sale_price, active)";
+
+/**
+ * Whether the store runs a sale right now, asked of the server (the whole catalogue, not just the
+ * newest 200). undefined = still asking, null = could not be read (callers fall back to the list
+ * they have). The answer is kept for one minute per visit, so a sale that starts or ends shows
+ * within a minute at most.
+ */
+const SALE_ANSWER_MS = 60_000;
+export function useBkHasSale(subdomain: string, skip: boolean): boolean | null | undefined {
+  const [answer, setAnswer] = useState<boolean | null | undefined>(undefined);
+  useEffect(() => {
+    if (skip || !subdomain) return;
+    const key = `bk-sale-v1:${subdomain}`;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (cached && Date.now() - cached.at < SALE_ANSWER_MS && typeof cached.value === "boolean") {
+        setAnswer(cached.value);
+        return;
+      }
+    } catch {
+      /* storage blocked */
+    }
+    let live = true;
+    fetch(`/api/storefront/sale?subdomain=${encodeURIComponent(subdomain)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (!live) return;
+        const value = typeof body?.hasSale === "boolean" ? body.hasSale : null;
+        setAnswer(value);
+        if (value !== null) {
+          try {
+            sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), value }));
+          } catch {
+            /* storage full or blocked */
+          }
+        }
+      })
+      .catch(() => live && setAnswer(null));
+    return () => {
+      live = false;
+    };
+  }, [subdomain, skip]);
+  return answer;
+}
 
 export function useBkCatalog(storeId: string, known: any[] | null, skip: boolean): any[] | null {
   const [fetched, setFetched] = useState<any[] | null>(null);
   useEffect(() => {
     if (skip || !storeId) return;
-    const key = `bk-catalog-v2:${storeId}`;
+    const key = `bk-catalog-v3:${storeId}`;
     if (known) {
       try {
         sessionStorage.setItem(
           key,
-          JSON.stringify(known.map((p) => ({ id: p.id, price: p.price, compare_at_price: p.compare_at_price, category_id: p.category_id, product_categories: p.product_categories, product_variants: (p.product_variants || []).map((v: any) => ({ price: v.price, compare_at_price: v.compare_at_price, active: v.active })) })))
+          JSON.stringify(known.map((p) => ({ id: p.id, price: p.price, compare_at_price: p.compare_at_price, sale_price: p.sale_price, sale_starts_at: p.sale_starts_at, sale_ends_at: p.sale_ends_at, category_id: p.category_id, product_categories: p.product_categories, product_variants: (p.product_variants || []).map((v: any) => ({ price: v.price, compare_at_price: v.compare_at_price, sale_price: v.sale_price, active: v.active })) })))
         );
       } catch {
         /* storage full or blocked */

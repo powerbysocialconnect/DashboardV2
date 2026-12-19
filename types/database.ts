@@ -47,6 +47,8 @@ export type StoreEventType =
   | "order.created"
   | "order.paid"
   | "order.items_partial_failure"
+  | "order.delivery_check"
+  | "order.delivery_chosen"
   | "order.refunded"
   | "order.fulfillment_updated"
   | "order.shipped"
@@ -350,6 +352,8 @@ export interface Customer {
 export interface VisionForm {
   id: string;
   user_id: string;
+  /** The owner's site this form is for. The database keeps it to the owner's own sites. */
+  store_id?: string | null;
   brand_name: string;
   subdomain: string | null;
   brand_style: string | null;
@@ -525,10 +529,17 @@ export type PageSectionType =
   | "text"
   | "image_text"
   | "faq_accordion"
+  | "faq_rows"
   | "contact_form"
   | "cta_banner"
   | "testimonials"
-  | "spacer";
+  | "spacer"
+  | "title"
+  | "reviews"
+  | "gallery"
+  | "logo_strip"
+  | "numbers_bar"
+  | "icon_row";
 
 export interface PageSection {
   id: string;
@@ -539,6 +550,10 @@ export interface PageSection {
   button_text?: string;
   button_url?: string;
   background_image_url?: string;
+  // Shared look for every owner part (see lib/pages/parts/look.ts). Absent = unchanged rendering.
+  look?: { background?: string; backgroundImage?: string; darkness?: number; spaceAbove?: string; spaceBelow?: string };
+  // Per-section background & text colours (hex). Empty/absent = use theme colours.
+  sectionStyle?: { backgroundColor?: string; textColor?: string };
   // Text
   content?: string;
   content_doc?: Record<string, unknown>;
@@ -553,6 +568,7 @@ export interface PageSection {
   phone?: string;
   address?: string;
   form_heading?: string;
+  intro?: string;
   // CTA Banner
   cta_heading?: string;
   cta_description?: string;
@@ -561,8 +577,31 @@ export interface PageSection {
   cta_background_color?: string;
   // Testimonials
   testimonials?: { name: string; role?: string; quote: string; avatar_url?: string }[];
+  // Photo gallery
+  layout?: "grid" | "slider";
+  columns?: 2 | 3 | 4;
+  lightbox?: boolean;
+  photos?: { id: string; url: string; alt?: string; caption?: string }[];
   // Spacer
   height?: number;
+  // Title
+  title_text?: string;
+  title_size?: "s" | "m" | "l" | "xl";
+  title_label?: string;
+  title_subtitle?: string;
+  title_align?: "left" | "center";
+  title_level?: "h1" | "h2";
+  // Reviews
+  review_heading?: string;
+  review_items?: { quote: string; name?: string; role?: string; stars?: number }[];
+  // Logo strip
+  logo_label?: string;
+  logo_layout?: "row" | "scroll";
+  logo_grayscale?: boolean;
+  logos?: { id: string; name: string; image_url: string; link: string }[];
+  // Numbers bar
+  numbers_count_up?: boolean;
+  numbers?: { id: string; value: string; label: string }[];
 }
 
 export interface StorePage {

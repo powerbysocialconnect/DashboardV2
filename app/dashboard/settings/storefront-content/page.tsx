@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Save } from "lucide-react";
@@ -36,7 +37,7 @@ export default function StorefrontContentSettingsPage() {
       const { data, error } = await supabase
         .from("stores")
         .select("id, name, current_plan_name")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -154,7 +155,7 @@ export default function StorefrontContentSettingsPage() {
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 md:-mx-6 md:px-6">
+      <div data-save-bar className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 md:-mx-6 md:px-6">
         <div className="flex items-center justify-end">
           <Button className="min-h-11" onClick={handleSave} disabled={saving}>
             <Save className="mr-2 h-4 w-4" />

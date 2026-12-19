@@ -111,6 +111,14 @@ function url(page: "home" | "product", variant: Variant, productId = "fixture-pr
 
 const SEARCHES = ["Studio", "Piece 01", "zzzz-nothing"];
 
+/**
+ * Platform attribution, not theme copy: the "Built with PixeoCommerce" link is in every
+ * footer of every theme, is switched off only by the platform's showPlatformBadge setting,
+ * and is checked by tests/themes/built-with-link.test.mts. The theme cannot change it.
+ */
+const PLATFORM_COPY = ["Built with PixeoCommerce"];
+const PLATFORM_LINKS = ["https://www.pixeocommerce.com"];
+
 const fixture = buildThemeFixture();
 const DATA_STRINGS = (() => {
   const out = new Set<string>([fixture.store.name, fixture.store.subdomain]);
@@ -179,9 +187,14 @@ async function collect(page: Page): Promise<Found[]> {
     // Not theme output: the platform's shared search/menu overlays, which the frame mounts
     // hidden for every theme but Beauty Klub never opens (it has its own search panel and
     // menu; the "shared overlays stay closed" check proves it), and the app-wide toast region.
+    // Shared overlays are fixed-position boxes the frame mounts directly. The header and footer
+    // come through a plain wrapper (display: contents) that is not an overlay, so it is audited.
     const frame = document.querySelector("[data-pc-theme]");
     const sharedOverlays = Array.from(frame?.children || []).filter(
-      (c) => !/(^|\s)bk-/.test(String((c as HTMLElement).className || "")) && !/^(MAIN|LINK|STYLE)$/.test(c.tagName)
+      (c) =>
+        !/(^|\s)bk-/.test(String((c as HTMLElement).className || "")) &&
+        !/^(MAIN|LINK|STYLE)$/.test(c.tagName) &&
+        getComputedStyle(c).position === "fixed"
     );
     const skip = (el: Element | null) =>
       !el ||
@@ -318,8 +331,9 @@ test.describe("beauty-klub hardcode audit", () => {
     const unexplained = new Map<string, Found>();
     for (const f of found) {
       let problem: string | null = null;
-      if (f.kind === "href") problem = hrefExplained(f.value);
+      if (f.kind === "href") problem = PLATFORM_LINKS.includes(f.value) ? null : hrefExplained(f.value);
       else if (f.kind === "src") problem = f.value.includes(IMG_MARKER) || DATA_IMAGES.has(f.value) ? null : `img src "${f.value}"`;
+      else if (PLATFORM_COPY.includes(f.value)) problem = null;
       else if (!textExplained(f.value)) problem = `${f.kind} "${f.value}"`;
       if (problem) unexplained.set(`${problem} @ ${f.where}`, f);
     }
@@ -345,7 +359,14 @@ test.describe("beauty-klub hardcode audit", () => {
           const frame = document.querySelector("[data-pc-theme]");
           return Array.from(frame?.children || [])
             .filter((c) => !/(^|\s)bk-/.test(String((c as HTMLElement).className || "")) && !/^(MAIN|LINK|STYLE)$/.test(c.tagName))
+            .filter((c) => getComputedStyle(c).position === "fixed")
             .filter((c) => c.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            // A closed menu drawer is slid off the left edge (translate), which checkVisibility
+            // does not see, so "open" also needs the box to be on screen.
+            .filter((c) => {
+              const r = c.getBoundingClientRect();
+              return r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+            })
             .map((c) => `${c.tagName} ${(c.textContent || "").slice(0, 40)}`);
         });
         expect(open).toEqual([]);

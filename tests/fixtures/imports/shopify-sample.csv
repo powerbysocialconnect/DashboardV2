@@ -1,0 +1,5 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Grams,Variant Inventory Qty,Variant Price,Variant Compare At Price,Variant Barcode,Image Src,Image Position,SEO Title,SEO Description,Status
+rose-glow-serum,"=SUM(A1) Rose Glow Serum","<p>Brightening serum.</p><script>alert(1)</script>",Beauty Klub,Serums,"skincare, glow",TRUE,Size,30ml,Finish,Dewy,BK-SER-30,120,15,28.00,34.00,5012345678901,https://cdn.shopify.com/s/files/1/rose-1.jpg,1,Rose Glow Serum,Daily vitamin C serum,active
+rose-glow-serum,,,,,,,Size,50ml,Finish,Dewy,BK-SER-50,180,8,42.00,,5012345678902,https://cdn.shopify.com/s/files/1/rose-2.jpg,2,,,
+cloud-cleanser,Cloud Cleanser,"<p>Gentle foam cleanser</p>",Beauty Klub,Cleansers,cleanser,TRUE,Title,Default Title,,,BK-CLN-01,200,25,18.50,,,https://cdn.shopify.com/s/files/1/cloud-1.jpg,1,,,active
+,Broken Row Without Handle,,,,,,,,,,,,0,10.00,,,,,,,

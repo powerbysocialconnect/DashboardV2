@@ -10,7 +10,8 @@ export interface ResolvedHostRecord {
 
 export type HostRoutingDecision =
   | { action: "redirect_platform"; targetHost: string; status: 308 }
-  | { action: "redirect_primary"; targetHost: string; status: 308 }
+  | { action: "redirect_primary"; targetHost: string; pathname?: string; status: 308 }
+  | { action: "redirect_short_path"; pathname: string; status: 308 }
   | { action: "redirect_external"; targetUrl: string; status: 307 }
   | {
       action: "rewrite_store";
@@ -19,6 +20,22 @@ export type HostRoutingDecision =
       isCustomDomain: boolean;
     }
   | { action: "next" };
+
+/**
+ * If `pathname` starts with `/store/<subdomain>` (case-insensitive on the slug),
+ * returns the clean short path ("/" or "/..."). Otherwise returns null.
+ */
+export function stripStorePrefix(pathname: string, subdomain: string): string | null {
+  const sub = subdomain.trim().toLowerCase();
+  if (!sub) return null;
+  const prefix = `/store/${sub}`;
+  const lower = pathname.toLowerCase();
+  if (lower === prefix) return "/";
+  if (lower.startsWith(`${prefix}/`)) {
+    return pathname.slice(prefix.length) || "/";
+  }
+  return null;
+}
 
 export function isPlatformDomainHost(host: string, rootDomain: string): boolean {
   const cleanHost = host.split(":")[0].toLowerCase();
@@ -54,6 +71,41 @@ export function loopbackRewriteHost(
   if (!slug || !["store", "store-gate", "storefront-holding"].includes(root)) return null;
   if (forwardedHost?.split(":")[0].toLowerCase() !== `${slug.toLowerCase()}.localhost`) return null;
   return forwardedHost;
+}
+
+const DEFAULT_ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
+
+/**
+ * Storefront URL to open from the dashboard.
+ *
+ * Production keeps the existing behaviour: a custom domain wins, then
+ * `<subdomain>.pixeocommerce.com`. On a local dev host the platform serves stores as
+ * `<subdomain>.localhost:<port>`, so the dashboard link must point there instead of the
+ * live platform, where a test store does not exist.
+ */
+export function buildStorefrontUrl(input: {
+  subdomain?: string | null;
+  customDomain?: string | null;
+  /** Host the dashboard is served from, e.g. window.location.host ("localhost:5423"). */
+  currentHost?: string | null;
+  rootDomain?: string;
+}): string | null {
+  const subdomain = String(input.subdomain ?? "").trim().replace(/^\.+|\.+$/g, "");
+  const host = String(input.currentHost ?? "").trim().replace(/^https?:\/\//i, "");
+  const custom = String(input.customDomain ?? "").trim();
+
+  if (host && isLocalDevHost(host) && subdomain) {
+    const port = host.split(":")[1];
+    return `http://${subdomain}.localhost${port ? `:${port}` : ""}`;
+  }
+
+  if (custom) {
+    const clean = custom.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    return `https://${clean}`;
+  }
+
+  if (!subdomain) return null;
+  return `https://${subdomain}.${input.rootDomain ?? DEFAULT_ROOT_DOMAIN}`;
 }
 
 export function shouldBypassCanonicalRedirect(pathname: string): boolean {
@@ -185,11 +237,13 @@ export function resolveHostRouting(params: {
   }
 
   if (!shouldBypassCanonicalRedirect(pathname)) {
+    const strippedPath = stripStorePrefix(pathname, resolvedHost.subdomain);
     const primary = resolvedHost.primary_domain?.toLowerCase() ?? null;
     if (primary && cleanHost !== primary) {
       return {
         action: "redirect_primary",
         targetHost: primary,
+        ...(strippedPath ? { pathname: strippedPath } : {}),
         status: 308,
       };
     }
@@ -208,6 +262,14 @@ export function resolveHostRouting(params: {
         action: "redirect_external",
         targetUrl: externalTarget,
         status: 307,
+      };
+    }
+
+    if (strippedPath) {
+      return {
+        action: "redirect_short_path",
+        pathname: strippedPath,
+        status: 308,
       };
     }
 

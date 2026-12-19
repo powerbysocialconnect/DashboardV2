@@ -24,10 +24,12 @@ interface UsageMetersProps {
   storeId: string;
   /** "home" shows only the alert banners and a compact row; "plan" shows every meter in a card. */
   variant: "home" | "plan";
+  /** A website sells nothing: no Products row. */
+  isWebsite: boolean;
 }
 
 /** Plan usage from GET /api/dashboard/stores/[id]/usage. Shows nothing until the server route exists. */
-export function UsageMeters({ storeId, variant }: UsageMetersProps) {
+export function UsageMeters({ storeId, variant, isWebsite }: UsageMetersProps) {
   const [usage, setUsage] = useState<StoreUsage | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
 
@@ -63,8 +65,8 @@ export function UsageMeters({ storeId, variant }: UsageMetersProps) {
     return variant === "plan" ? <p className={`text-sm ${ui.muted}`}>Usage isn&apos;t available right now.</p> : null;
   }
 
-  const alerts = alertsFor(usage);
-  const meters = visibleMeters(usage);
+  const alerts = alertsFor(usage, isWebsite);
+  const meters = visibleMeters(usage, isWebsite);
 
   return (
     <section aria-label="Plan usage" className="space-y-3">

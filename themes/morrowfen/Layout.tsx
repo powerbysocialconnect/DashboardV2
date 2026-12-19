@@ -4,12 +4,17 @@ import React from "react";
 import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import MorrowFenHeader from "./Header";
 import MorrowFenFooter from "./Footer";
+import MorrowfenSearchPanel from "./SearchPanel";
+import MorrowfenWishlist from "./WishlistPage";
 import { applyLiveSections, applyLiveSettings, liveReadyCategories } from "./liveStandard";
 import { MORROWFEN_SAMPLE } from "./sample";
+
+const MORROWFEN_VIEWS: ThemePageViews = { wishlist: MorrowfenWishlist };
 
 export function resolveMorrowFenActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -53,8 +58,11 @@ export default function MorrowFenThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={MorrowFenHeader}
       footer={MorrowFenFooter}
+      searchPanel={MorrowfenSearchPanel}
     >
-      {children ??
+      {children ? (
+        <ThemePageViewsProvider value={MORROWFEN_VIEWS}>{children}</ThemePageViewsProvider>
+      ) : (
         activeSections.map((section: any, idx: number) => (
           <div
             key={section.id || `${section.type}-${idx}`}
@@ -69,7 +77,8 @@ export default function MorrowFenThemeLayout(props: ThemeLayoutProps) {
               subdomain={subdomain}
             />
           </div>
-        ))}
+        ))
+      )}
     </ThemeFrame>
   );
 }

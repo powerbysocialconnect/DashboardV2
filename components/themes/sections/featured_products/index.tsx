@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/themes/shared/PageHeading";
 import React, { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,45 +11,18 @@ import { formatPrice } from "@/lib/currency";
 import {
   hasVariants,
   isProductSoldOut,
+  pickDefaultVariant,
   resolveCompareAtPrice,
   resolveImage,
   resolvePrice,
+  variantLabel,
 } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { productPath } from "@/lib/products/handle";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
-
-function pickDefaultVariant(product: any) {
-  if (!hasVariants(product)) return null;
-  const activeVariants = (product.product_variants || []).filter(
-    (v: any) => v && v.active !== false
-  );
-  if (activeVariants.length === 0) return null;
-  return (
-    activeVariants.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => (v.stock ?? 0) > 0) ||
-    activeVariants.find((v: any) => v.is_default) ||
-    activeVariants[0]
-  );
-}
-
-function formatVariantLabel(variant: any): string | null {
-  if (!variant) return null;
-  const opts = Array.isArray(variant.product_variant_options)
-    ? variant.product_variant_options
-    : [];
-  const parts = opts
-    .map((vo: any) => {
-      const ov = Array.isArray(vo?.product_option_values)
-        ? vo.product_option_values[0]
-        : vo?.product_option_values;
-      return ov?.value;
-    })
-    .filter(Boolean);
-  return parts.length > 0 ? parts.join(" / ") : variant.sku || null;
-}
+import { ProductRatingSummary } from "@/components/themes/shared/ProductReviewsSlot";
 
 export function ProductCard({
   product,
@@ -97,7 +71,7 @@ export function ProductCard({
       id: defaultVariant?.id || product.id,
       product_id: product.id,
       name: product.name,
-      variant_name: formatVariantLabel(defaultVariant),
+      variant_name: variantLabel(defaultVariant),
       price: currentPrice,
       image: mainImage,
       quantity: 1,
@@ -176,6 +150,13 @@ export function ProductCard({
               </p>
             )}
           </div>
+          <div className="mt-1.5">
+            <ProductRatingSummary
+              enabled={Boolean(ctx?.reviewsEnabled)}
+              summary={ctx?.reviewSummaries?.[product.id]}
+              compact
+            />
+          </div>
         </div>
       </Link>
       {showQuickAdd && !isSoldOut && (
@@ -213,6 +194,7 @@ export function FeaturedProductsSection({
   const t = useUIStrings();
   const trackRef = useRef<HTMLDivElement>(null);
 
+  const isPreview = Boolean(ctx?.isPreview);
   const products = propProducts ?? ctx?.products ?? [];
   // pc-allow: platform GBP currency fallback
   const currency = propCurrency ?? ctx?.currency ?? "GBP";
@@ -255,6 +237,10 @@ export function FeaturedProductsSection({
     );
   }
 
+  if (settings.hideSoldOut === true) {
+    filtered = filtered.filter((p) => !isProductSoldOut(p));
+  }
+
   if (sortBy === "price_asc") filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
   else if (sortBy === "price_desc") filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
   else if (sortBy === "name_asc") filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
@@ -279,9 +265,9 @@ export function FeaturedProductsSection({
       {(heading || ctaLabel) && (
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-14 gap-4">
           {heading ? (
-            <h2 className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-2xl md:text-3xl font-black uppercase tracking-tight text-[var(--pc-text)]">
               {heading}
-            </h2>
+            </PageHeading>
           ) : (
             <span />
           )}
@@ -291,10 +277,10 @@ export function FeaturedProductsSection({
                 href={ctaLink}
                 className="min-h-[44px] inline-flex items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
               >
-                {ctaLabel}
+                <span data-editor-field={isPreview ? "ctaLabel" : undefined}>{ctaLabel}</span>
               </Link>
             )}
-            {carousel && settings.showArrows !== false && (
+            {carousel && settings.showArrows !== false && displayed.length > 1 && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"

@@ -23,6 +23,10 @@ const ROOT = process.cwd();
 const THEMES_DIR = path.join(ROOT, "themes");
 const PAGE_BLOCKS = "components/themes/sections/page_blocks/index.tsx";
 const FRAME = "components/themes/shared/ThemeFrame.tsx";
+const TEXT_BLOCK = "components/themes/sections/page_blocks/TextBlock.tsx";
+const IMAGE_TEXT_BLOCK = "components/themes/sections/page_blocks/ImageTextBlock.tsx";
+const CTA_BLOCK = "components/themes/sections/page_blocks/CTABlock.tsx";
+const SPACER_BLOCK = "components/themes/sections/page_blocks/SpacerBlock.tsx";
 const SECTION_RENDERER = "components/themes/sections/SectionRenderer.tsx";
 
 /** Section type -> files whose source must read its fields. */
@@ -43,19 +47,20 @@ const SECTION_SOURCES: Record<string, string[]> = {
   promotional_banner: [PAGE_BLOCKS],
   social_grid: [PAGE_BLOCKS],
   social_gallery: [PAGE_BLOCKS],
-  text: [PAGE_BLOCKS],
-  rich_text: [PAGE_BLOCKS],
-  image_text: [PAGE_BLOCKS],
-  image_with_text: [PAGE_BLOCKS],
+  text: [PAGE_BLOCKS, TEXT_BLOCK],
+  rich_text: [PAGE_BLOCKS, TEXT_BLOCK],
+  image_text: [PAGE_BLOCKS, IMAGE_TEXT_BLOCK],
+  image_with_text: [PAGE_BLOCKS, IMAGE_TEXT_BLOCK],
   faq: [PAGE_BLOCKS],
   faq_accordion: [PAGE_BLOCKS],
+  faq_rows: [PAGE_BLOCKS],
   contact_form: [PAGE_BLOCKS],
-  cta_banner: [PAGE_BLOCKS],
+  cta_banner: [PAGE_BLOCKS, CTA_BLOCK],
   testimonials: [PAGE_BLOCKS],
-  spacer: [PAGE_BLOCKS],
+  spacer: [PAGE_BLOCKS, SPACER_BLOCK],
 };
 
-function evaluateDefinition(defPath: string): Record<string, any> {
+function evaluateModule(defPath: string): Record<string, any> {
   const source = fs.readFileSync(defPath, "utf8");
   const transpiled = ts.transpileModule(source, {
     compilerOptions: {
@@ -105,7 +110,55 @@ function evaluateDefinition(defPath: string): Record<string, any> {
   ).runInThisContext();
   fn(mod.exports, localRequire, mod);
 
-  return mod.exports.theme || mod.exports.default || mod.exports;
+  return mod.exports;
+}
+
+function evaluateDefinition(defPath: string): Record<string, any> {
+  const exp = evaluateModule(defPath);
+  return exp.theme || exp.default || exp;
+}
+
+// Website theme rules (lib/themes/websiteContract.ts); loaded like a definition so its `@/` imports resolve.
+const website = evaluateModule(path.join(ROOT, "lib/themes/websiteContract.ts")) as {
+  validateWebsiteTheme: (def: Record<string, any>, files: Record<string, any>) => string[];
+  imageSizeFromBytes: (b: Uint8Array) => { width: number; height: number } | null;
+  allowedSourceLines: (files: Record<string, any>) => Array<{ file: string; line: number; reason: string }>;
+};
+
+function listFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    return e.isDirectory() ? listFiles(full) : [full];
+  });
+}
+
+const rel = (full: string) => path.relative(ROOT, full).split(path.sep).join("/");
+
+function websiteFiles(code: string) {
+  const at = (p: string) => path.join(ROOT, p);
+  return {
+    exists: (p: string) => fs.existsSync(at(p)),
+    read: (p: string) => (fs.existsSync(at(p)) ? fs.readFileSync(at(p), "utf8") : null),
+    imageSize: (p: string) => {
+      try {
+        const fd = fs.openSync(at(p), "r");
+        const buf = Buffer.alloc(256 * 1024);
+        const n = fs.readSync(fd, buf, 0, buf.length, 0);
+        fs.closeSync(fd);
+        return website.imageSizeFromBytes(buf.subarray(0, n));
+      } catch {
+        return null;
+      }
+    },
+    themeImages: listFiles(at(`public/themes/${code}`))
+      .filter((f) => /\.(jpe?g|png|webp|avif|gif)$/i.test(f))
+      .map(rel),
+    themeSources: listFiles(at(`themes/${code}`))
+      .filter((f) => /\.(tsx?|css)$/.test(f) && !/[\\/](definition|liveRules)\.ts$/.test(f))
+      .map((f) => ({ file: rel(f), text: fs.readFileSync(f, "utf8") })),
+    list: (dir: string) => listFiles(at(dir)).map(rel),
+  };
 }
 
 function readSource(files: string[]): string {
@@ -121,11 +174,17 @@ function readSource(files: string[]): string {
 function themeSource(code: string): string {
   const dir = path.join(THEMES_DIR, code);
   if (!fs.existsSync(dir)) return "";
-  return fs
+  const own = fs
     .readdirSync(dir)
     .filter((f) => /\.(ts|tsx)$/.test(f) && !/^(definition|showcase|fixture)\.ts$/.test(f))
     .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
     .join("\n");
+  // A theme built on a shared kit renders its sections from the kit folder.
+  const kits = [...own.matchAll(/@\/components\/themes\/([a-z0-9-]+-kit)\//g)].map((m) => `components/themes/${m[1]}`);
+  const shared = [...new Set(kits)].flatMap((kit) => listFiles(path.join(ROOT, kit)).filter((f) => /\.tsx?$/.test(f)).map(rel));
+  // Stall themes read each section's background through the shared resolver, not in the kit itself.
+  const stallLook = shared.some((f) => readSource([f]).includes("stallSectionBackground(")) ? ["lib/stalls/look.ts"] : [];
+  return [own, readSource([...shared, ...stallLook])].join("\n");
 }
 
 function hasCase(source: string, type: string): boolean {
@@ -157,7 +216,12 @@ function contractSection(
   }
 
   if (type === "footer") {
-    const file = `themes/${code}/Footer.tsx`;
+    let file = `themes/${code}/Footer.tsx`;
+    // Kit themes have no footer of their own: the kit's footer reads the fields.
+    // A theme that imports a kit footer by name is checked against that one, not the first kit it imports.
+    const own = themeSource(code);
+    const kit = (own.match(/@\/components\/themes\/([a-z0-9-]+-kit)\/Footer["']/) || own.match(/@\/components\/themes\/([a-z0-9-]+-kit)\//))?.[1];
+    if (kit && !fs.existsSync(path.join(ROOT, file))) file = `components/themes/${kit}/Footer.tsx`;
     const exists = fs.existsSync(path.join(ROOT, file));
     return { ...base, source: exists ? readSource([file]) : "", rendered: exists };
   }
@@ -187,9 +251,31 @@ function contractSection(
   };
 }
 
+/**
+ * Founder rule: every shop theme has the wishlist. These are not there yet; delete a line in the
+ * commit that finishes its theme (the check fails while a finished theme is still listed).
+ */
+const WISHLIST_PENDING = new Set<string>([]);
+// Core is the fallback theme, not one a shop picks, so like a website it needs no wishlist.
+const WISHLIST_EXEMPT = new Set(["core"]);
+
+/** What a shop theme still misses. Websites (site mode) never have a wishlist. */
+function wishlistGaps(code: string, def: Record<string, any>): string[] {
+  const source = themeSource(code);
+  const header = (def.editableSections || []).find((s: any) => (s?.type || s?.id) === "header");
+  const gaps: string[] = [];
+  if (def.supportsWishlist !== true) gaps.push("supportsWishlist: true");
+  if (def.supportsReviews !== true) gaps.push("supportsReviews: true");
+  if (!header?.fields?.some((f: any) => f.key === "showWishlist")) gaps.push('the header "Show wishlist" toggle');
+  if (!source.includes("<WishlistLink")) gaps.push("a header heart (WishlistLink)");
+  if (!/\bwishlist:\s*[A-Z]\w*/.test(source)) gaps.push('its own wishlist page view (pageViews "wishlist")');
+  return gaps;
+}
+
 function main() {
   const issues: string[] = [];
   const summaries: string[] = [];
+  const allowed: string[] = [];
   const rendererSource = readSource([SECTION_RENDERER]);
 
   if (!fs.existsSync(THEMES_DIR)) {
@@ -223,15 +309,36 @@ function main() {
       brandingSpec: def.brandingSpec || null,
     });
     issues.push(...themeIssues);
+    if (def.websiteOnly) {
+      const files = websiteFiles(code);
+      issues.push(...website.validateWebsiteTheme(def, files));
+      for (const a of website.allowedSourceLines(files)) {
+        allowed.push(`${a.file}:${a.line} ${a.reason ? `(${a.reason})` : "(NO REASON: fails)"}`);
+      }
+    }
+
+    // Draft themes are bases that no merchant can pick. Stall themes are micro-shops without a Store wishlist.
+    if (!def.websiteOnly && !def.stallOnly && !def.draft && !WISHLIST_EXEMPT.has(dir)) {
+      const gaps = wishlistGaps(dir, def);
+      if (WISHLIST_PENDING.has(dir)) {
+        if (gaps.length === 0) issues.push(`${code}: the wishlist is done, remove it from WISHLIST_PENDING`);
+      } else if (gaps.length > 0) {
+        issues.push(`${code}: shop theme without a full wishlist, missing ${gaps.join(", ")}`);
+      }
+    }
 
     summaries.push(
       `${code}: ${sections.length} sections, ${fieldCount} fields` +
-        `${def.brandingSpec?.hero ? ", hero branding" : ", no hero"}`
+        `${def.brandingSpec?.hero ? ", hero branding" : ", no hero"}` +
+        `${def.websiteOnly ? ", website rules" : ""}`
     );
   }
 
   console.log(`theme:contract checked ${summaries.length} themes`);
   for (const summary of summaries) console.log(`  ${summary}`);
+  // Every line a website theme keeps out of the wording and link checks, so a review sees each one.
+  console.log(`website pc-allow lines: ${allowed.length}`);
+  for (const line of allowed) console.log(`  ${line}`);
 
   if (issues.length > 0) {
     console.error("Theme contract failures:");

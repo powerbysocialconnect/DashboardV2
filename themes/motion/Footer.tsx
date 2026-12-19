@@ -4,14 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 
 export default function MotionFooter() {
-  const { store, footerPages, sections, showPlatformBadge } = useStorefront();
+  const { store, footerPages, sections, showPlatformBadge, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
-  const storeName = footerSection.brandName || store?.name || "";
+  const storeName = store?.name || footerSection.brandName || "";
   const description = footerSection.brandDescription || store?.footer_description || "";
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
@@ -22,18 +23,29 @@ export default function MotionFooter() {
     return (
       <footer className="border-t border-[var(--pc-border)] bg-[var(--pc-bg)] py-2">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <Link href={getStoreLink("/")} className="pc-footer-wordmark inline-flex items-center min-h-[44px] min-w-[44px] pc-heading text-lg md:text-xl text-[var(--pc-text)]">
-            {storeName}
-          </Link>
-          <div className="flex flex-wrap items-center justify-center gap-x-5">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
+          <div className="flex w-full sm:w-auto min-w-0 items-center justify-between sm:justify-start gap-x-5">
+            <Link href={getStoreLink("/")} className="pc-footer-wordmark inline-flex items-center min-h-[44px] min-w-[44px] pc-heading text-lg md:text-xl text-[var(--pc-text)] min-w-0 break-words">
+              {storeName}
+            </Link>
+            {!hideBadge && (
+              <a
+                href="https://www.pixeocommerce.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] leading-none underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity shrink-0 whitespace-nowrap"
               >
-                {page.title}
-              </Link>
+                Built with PixeoCommerce
+              </a>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-5">
+            {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} className="flex flex-wrap justify-center" />}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[13px] text-[var(--pc-text)] hover:opacity-70"
+              />
             ))}
             {footerSection.copyrightText ? (
               <span className="text-[12px] text-[var(--pc-muted)]">{copyrightText}</span>
@@ -54,20 +66,18 @@ export default function MotionFooter() {
                 {storeName}
               </Link>
               {description && (
-                <p className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
+                <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xs leading-relaxed">{description}</p>
               )}
             </div>
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--pc-text)]">Links</p>
               <div className="flex flex-col gap-2">
-                {footerPages.map((page) => (
-                  <Link
-                    key={page.slug}
-                    href={getStoreLink(`/${page.slug}`)}
+                {footerPages.map((page, idx) => (
+                  <StorefrontNavLink
+                    key={page.id || `${page.slug}-${idx}`}
+                    page={page}
                     className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.15em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-                  >
-                    {page.title}
-                  </Link>
+                  />
                 ))}
               </div>
             </div>
@@ -80,7 +90,7 @@ export default function MotionFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[10px] text-[var(--pc-muted)] hover:text-[var(--pc-text)] underline underline-offset-2"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>
@@ -110,21 +120,19 @@ export default function MotionFooter() {
           </Link>
         </div>
         {description && (
-          <p className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
+          <p data-editor-field={isPreview ? "brandDescription" : undefined} className="text-sm text-[var(--pc-muted)] max-w-xl mx-auto leading-relaxed">
             {description}
           </p>
         )}
         {footerSection.showSocialLinks !== false && <SocialLinks links={store?.social_links} />}
         {footerPages.length > 0 && (
           <div className="flex flex-wrap justify-center gap-6">
-            {footerPages.map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
+            {footerPages.map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs uppercase tracking-[0.18em] text-[var(--pc-muted)] hover:text-[var(--pc-text)]"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </div>
         )}
@@ -138,7 +146,7 @@ export default function MotionFooter() {
                 href="https://www.pixeocommerce.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--pc-text)] underline underline-offset-2 transition-colors"
+                className="relative after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-[''] underline underline-offset-2 text-[12px] text-[var(--pc-text)] hover:opacity-70 transition-opacity"
               >
                 Built with PixeoCommerce
               </a>

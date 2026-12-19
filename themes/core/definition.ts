@@ -1,9 +1,11 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
   createHeaderSection,
   createFeaturedProductsSection,
   createFooterSection,
+  createNewsletterSection,
 } from "@/lib/themes/sectionBuilders";
 
 /**
@@ -11,11 +13,11 @@ import {
  * Fully schema-driven: 11 shared tokens and section fields with defaults
  * matching the original Core storefront rendering.
  */
-export const coreTheme: ThemeDefinition = {
+const coreThemeBase: ThemeDefinition = {
   code: "core",
   name: "Core",
   version: 3,
-  supportsReviews: false,
+  supportsReviews: true,
   description: "High-end minimalist theme. The default baseline for PixeoCommerce stores.",
 
   editableTokens: [
@@ -62,6 +64,21 @@ export const coreTheme: ThemeDefinition = {
       defaultVariant: "grid",
     }),
 
+    // Off by default so existing Core stores do not gain a visible sign-up form.
+    createNewsletterSection({
+      defaultEnabled: false,
+      defaultHeading: "Join the list",
+      defaultSubheading: "Get news and new arrivals by email.",
+      defaultButtonLabel: "Sign up",
+      defaultBg: "",
+      defaultTextColor: "",
+      variants: [
+        { label: "Split", value: "split" },
+        { label: "Banner", value: "banner" },
+      ],
+      defaultVariant: "banner",
+    }),
+
     createFooterSection({
       defaultBrandName: "",
       defaultBrandDescription: "",
@@ -72,6 +89,10 @@ export const coreTheme: ThemeDefinition = {
       ],
     }),
   ],
+
+  uiStrings: {
+    searchPlaceholder: "Search products",
+  },
 
   brandingSpec: {
     logo: {
@@ -90,6 +111,9 @@ export const coreTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const coreTheme: ThemeDefinition = withEditorMetadata(coreThemeBase);
 
 export const theme = coreTheme;
 export default coreTheme;

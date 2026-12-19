@@ -110,32 +110,6 @@ export async function getCurrentUserProfile(
   return upsertProfileFromAuthUser(supabase, user);
 }
 
-// ─── getUserStore ──────────────────────────────────────────────────────────
-/**
- * Find the store owned by the current authenticated user.
- *
- * Returns the most recently created store for the user,
- * or null if the user has no stores.
- */
-export async function getUserStore(
-  supabase: SupabaseClient
-): Promise<{ profile: Profile; store: Store } | null> {
-  const profile = await getCurrentUserProfile(supabase);
-  if (!profile) return null;
-
-  const { data: store } = await supabase
-    .from("stores")
-    .select("*")
-    .eq("owner_id", profile.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .single();
-
-  if (!store) return null;
-
-  return { profile, store: store as Store };
-}
-
 // ─── requireOwnedStore ─────────────────────────────────────────────────────
 /**
  * Server-side guard: verify the current authenticated user owns a specific store.

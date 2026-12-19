@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import {
   extractRawSiteContent,
   sanitizeSitePageContent,
@@ -11,11 +12,8 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
-import {
-  SOCIAL_PLATFORMS,
-  normaliseSocialUrl,
-  type SocialPlatform,
-} from "@/lib/social/links";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
+import { applySocialLinks, socialRows } from "@/lib/social/links";
 import {
   buildMerchantSectionValues,
   getMerchantEditableSections,
@@ -78,7 +76,7 @@ export async function GET(
         .order("nav_order", { ascending: true }),
     ]);
 
-    const themeCode = themeConfig?.theme_code || "core";
+    const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(store.current_plan_name);
     const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
     if (!themeDef) {
       return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });
@@ -93,19 +91,9 @@ export async function GET(
       : null;
     const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
 
-    const storedSocial =
-      store.social_links && typeof store.social_links === "object"
-        ? (store.social_links as Record<string, unknown>)
-        : {};
     const socialLinks = Object.fromEntries(
-      SOCIAL_PLATFORMS.map((platform) => {
-        const direct = typeof storedSocial[platform] === "string" ? storedSocial[platform] : "";
-        if (!direct && platform === "x" && typeof storedSocial.twitter === "string") {
-          return [platform, storedSocial.twitter];
-        }
-        return [platform, direct];
-      })
-    ) as Record<SocialPlatform, string>;
+      socialRows(store.social_links).map((r) => [r.platform, r.value])
+    );
 
     const editableSections = getMerchantEditableSections(themeDef);
     const sections = buildMerchantSectionValues(
@@ -192,9 +180,8 @@ export async function PUT(
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors
-    const SAFE_ASSET_URL_RE = /^(\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
     const logoUrl = typeof body.logoUrl === "string" ? body.logoUrl.trim() : undefined;
-    if (logoUrl && !SAFE_ASSET_URL_RE.test(logoUrl)) {
+    if (logoUrl && !isSafeAssetUrl(logoUrl)) {
       return NextResponse.json({ error: "Invalid logoUrl" }, { status: 400 });
     }
     const rawColors = (body.colors && typeof body.colors === "object" ? body.colors : {}) as Record<
@@ -207,7 +194,7 @@ export async function PUT(
     >;
     for (const heroKey of ["desktopImage", "mobileImage"] as const) {
       const v = rawHero[heroKey];
-      if (typeof v === "string" && v.trim() && !SAFE_ASSET_URL_RE.test(v.trim())) {
+      if (typeof v === "string" && v.trim() && !isSafeAssetUrl(v.trim())) {
         return NextResponse.json({ error: `Invalid ${heroKey} URL` }, { status: 400 });
       }
     }
@@ -219,7 +206,7 @@ export async function PUT(
     ) as Record<string, unknown> | null;
     if (rawAnnouncement && typeof rawAnnouncement.linkUrl === "string") {
       const linkTrimmed = rawAnnouncement.linkUrl.trim();
-      if (linkTrimmed && !SAFE_ASSET_URL_RE.test(linkTrimmed)) {
+      if (linkTrimmed && !isSafeAssetUrl(linkTrimmed)) {
         return NextResponse.json({ error: "Invalid announcement linkUrl" }, { status: 400 });
       }
     }
@@ -237,27 +224,11 @@ export async function PUT(
       if (!rawSocial || typeof rawSocial !== "object" || Array.isArray(rawSocial)) {
         return NextResponse.json({ error: "Invalid socialLinks payload" }, { status: 400 });
       }
-      const socialRec = rawSocial as Record<string, unknown>;
-      nextSocialLinks = { ...prevSocialLinks };
-      for (const platform of SOCIAL_PLATFORMS) {
-        if (!Object.hasOwn(socialRec, platform)) continue;
-        const rawVal = socialRec[platform];
-        if (rawVal !== null && rawVal !== undefined && typeof rawVal !== "string") {
-          return NextResponse.json({ error: `Invalid ${platform} link` }, { status: 400 });
-        }
-        const normalised = normaliseSocialUrl(platform, typeof rawVal === "string" ? rawVal : "");
-        if (!normalised.ok) {
-          return NextResponse.json({ error: normalised.error }, { status: 400 });
-        }
-        if (normalised.url === "") {
-          delete nextSocialLinks[platform];
-        } else {
-          nextSocialLinks[platform] = normalised.url;
-        }
-        if (platform === "x") {
-          delete nextSocialLinks.twitter;
-        }
+      const social = applySocialLinks(prevSocialLinks, rawSocial, body.socialOrder);
+      if (!social.ok) {
+        return NextResponse.json({ error: social.error }, { status: 400 });
       }
+      nextSocialLinks = social.links;
     }
 
     const { data: themeConfig } = await admin
@@ -266,7 +237,7 @@ export async function PUT(
       .eq("store_id", storeId)
       .maybeSingle();
 
-    const themeCode = themeConfig?.theme_code || "core";
+    const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(store.current_plan_name);
     const themeDef = getThemeByCode(themeCode) || getThemeByCode("core");
     if (!themeDef) {
       return NextResponse.json({ error: "Theme definition missing" }, { status: 500 });
@@ -465,6 +436,7 @@ export async function PUT(
       revalidatePath(`/store/${store.subdomain}`);
     }
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Branding", detail: "Saved logo, images or colours", admin });
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("[dashboard/branding PUT]", err);

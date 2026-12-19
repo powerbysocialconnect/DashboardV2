@@ -3,16 +3,22 @@
 import React, { useMemo } from "react";
 import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import BeautyKlubHeader from "./Header";
 import BeautyKlubFooter from "./Footer";
 import BeautyKlubCartDrawer from "./CartDrawer";
 import BeautyKlubProductPage from "./ProductPage";
+import BeautyKlubWishlist from "./WishlistPage";
+
+const BK_VIEWS: ThemePageViews = { wishlist: BeautyKlubWishlist };
 import { renderBkSection } from "./sections";
-import { BkProvider, isOnSale, renderedAnchors, useBkCatalog } from "./shared";
+import { BkProvider, isOnSale, renderedAnchors, useBkCatalog, useBkHasSale } from "./shared";
 import { beautyKlubTheme } from "./definition";
+import { applyLiveHonestWords } from "@/lib/themes/liveHonestWords";
 
 /** Default layout when a store has no saved sections: the definition's own defaults. */
 function defaultSections(): any[] {
@@ -36,7 +42,16 @@ function resolveSections(props: ThemeLayoutProps): any[] {
 export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
   const isSiteMode = props.isSiteMode ?? isSiteModeStore(store);
-  const sections = useMemo(() => resolveSections(props), [props]);
+  const sections = useMemo(
+    () =>
+      applyLiveHonestWords({
+        themeCode: "beauty-klub",
+        sections: resolveSections(props),
+        settings: props.settings,
+        isPreview: Boolean(props.isPreview),
+      }).sections,
+    [props]
+  );
   // The theme header draws the announcement under the menu, so the frame must not add it on top.
   const frameSections = useMemo(
     () => sections.filter((s: any) => s && s.type !== "announcement_bar" && s.id !== "announcement_bar"),
@@ -59,7 +74,11 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   const catalog = useBkCatalog(String(store?.id ?? ""), known, Boolean(props.isPreview) || isSiteMode);
   // Home sections that really render: on a live store "/#anchor" links to hidden or empty ones are hidden.
   const anchors = useMemo(() => (catalog ? renderedAnchors(sections, catalog) : null), [sections, catalog]);
-  const hasSale = catalog ? catalog.some(isOnSale) : null;
+  // "Is a product on sale" is asked of the server across the whole catalogue; the product list
+  // above only holds the newest 200, so it is a stand-in until the answer arrives (or if it fails).
+  const askedSale = useBkHasSale(String(store?.subdomain ?? ""), Boolean(props.isPreview) || isSiteMode);
+  const listSale = catalog ? catalog.some((p) => isOnSale(p)) : null;
+  const hasSale = askedSale === undefined ? (listSale === true ? true : null) : askedSale ?? listSale;
   const header = sections.find((s: any) => s?.type === "header") || {};
   // Secondary accent for the whole page (header, footer, bag); only colour-safe characters pass.
   const strong = /^[#\w\s(),.%-]+$/.test(String(header.highlightColor ?? "")) ? String(header.highlightColor) : "";
@@ -75,7 +94,20 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
       .map((section: any, idx: number) => {
         const own = renderBkSection(section);
         const key = section.id || `${section.type}-${idx}`;
-        if (own !== undefined) return <React.Fragment key={key}>{own}</React.Fragment>;
+        if (own !== undefined) {
+          if (own === null) return null;
+          return (
+            <EditorSectionMarker
+              key={key}
+              sectionId={String(section.id || section.type)}
+              label={typeof section.label === "string" ? section.label : undefined}
+              isPreview={Boolean(props.isPreview)}
+              section={section}
+            >
+              {own}
+            </EditorSectionMarker>
+          );
+        }
         return (
           <SectionRenderer
             key={key}
@@ -101,7 +133,7 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
       >
         {strong ? <style>{`[data-pc-theme="beauty-klub"]{--bk-strong:${strong}}`}</style> : null}
         <div className="bk-root" data-bk-page={page}>
-          {body}
+          <ThemePageViewsProvider value={BK_VIEWS}>{body}</ThemePageViewsProvider>
         </div>
       </ThemeFrame>
     </BkProvider>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ui } from "@/components/dashboard/dashboard-shell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -56,11 +58,17 @@ import { Plus, Pencil, Trash2, Tag, Loader2, ImageIcon } from "lucide-react";
 import type { Category, Store } from "@/types/database";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
+import Link from "next/link";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { usesCategoriesInCircles } from "@/lib/dashboard/categoryCirclesUsage";
+import { fetchMenus, menuUsage, type MenuLite } from "@/lib/dashboard/menusClient";
 
 export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [menus, setMenus] = useState<MenuLite[] | null>(null);
+  const [inCircles, setInCircles] = useState(false);
   // Form State
   const [formData, setFormData] = useState({
     name: "",
@@ -107,7 +115,7 @@ export default function CategoriesPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -119,6 +127,16 @@ export default function CategoriesPage() {
       const currentStore = stores[0] as Store;
       setStore(currentStore);
       await loadCategories(currentStore.id);
+      setMenus(await fetchMenus(currentStore.id));
+      try {
+        const { data: cfg } = await supabase
+          .from("store_theme_configs")
+          .select("theme_code, theme_settings")
+          .eq("store_id", currentStore.id)
+          .maybeSingle();
+        const def = getThemeByCode((cfg?.theme_code as string) || "core");
+        setInCircles(usesCategoriesInCircles(def, cfg?.theme_settings as Record<string, unknown> | null));
+      } catch {}
       setLoading(false);
     }
 
@@ -249,9 +267,9 @@ export default function CategoriesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Product Categories</h1>
-          <p className="text-sm text-muted-foreground">
-            Organize products with hierarchical structures and custom sorting
+          <h1 className={ui.heading}>Categories</h1>
+          <p className={`mt-2 max-w-[65ch] ${ui.muted}`}>
+            Group your products so customers can browse them.
           </p>
         </div>
         
@@ -376,7 +394,7 @@ export default function CategoriesPage() {
         <CardHeader>
           <CardTitle className="text-lg">Existing Categories</CardTitle>
           <CardDescription>
-            Hierarchical overview of your store categories
+            Your categories, and the products inside each one.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -386,8 +404,12 @@ export default function CategoriesPage() {
                 <Tag className="h-6 w-6 text-muted-foreground" />
               </div>
               <p className="text-sm text-muted-foreground">
-                No categories found. Create your first category to get started.
+                You have no categories yet. Categories group your products so customers can browse them.
               </p>
+              <Button className="mt-4" onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create your first category
+              </Button>
             </div>
           ) : (
             <Table>
@@ -416,6 +438,23 @@ export default function CategoriesPage() {
                         </div>
                       )}
                       <span className="max-w-[12rem] break-words">{cat.name}</span>
+                      {(() => {
+                        const used = menus ? menuUsage(menus, "category", cat.id) : [];
+                        return used.length > 0 || (inCircles && cat.active) ? (
+                          <span className="flex flex-wrap gap-1">
+                            {used.map((u) => (
+                              <Link key={u} href="/dashboard/navigation" className="rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
+                                Used in: {u}
+                              </Link>
+                            ))}
+                            {inCircles && cat.active && (
+                              <Link href="/dashboard/theme" className="rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
+                                Used in: Homepage Category Circles (edit in theme)
+                              </Link>
+                            )}
+                          </span>
+                        ) : null;
+                      })()}
                     </TableCell>
                     <TableCell className="min-w-32 max-w-[12rem] break-all text-muted-foreground font-mono text-xs">{cat.slug}</TableCell>
                     <TableCell className="max-w-[12rem] break-words text-xs">

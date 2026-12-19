@@ -17,6 +17,13 @@ test("no rate chosen → cheapest valid option (free when over threshold)", () =
   assert.notEqual(r.ok && r.option?.kind, undefined);
 });
 
+test("exactly one option and no rate chosen → that option, with the quoted destination", () => {
+  const one: any = [{ id: "p", is_default: true, zones: [{ id: "z", name: "UK", countries: ["GB"], postcode_patterns: [], position: 0, rates: [{ id: "only", name: "Standard", kind: "flat", amount: 4, active: true, position: 0 }] }] }];
+  const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 20, dest: { country: "GB", postcode: "SW1A 1AA" }, profiles: one, freeShippingCoupon: false });
+  assert.equal(r.ok && r.option?.rateId, "only");
+  assert.deepEqual(r.ok ? r.quotedDest : null, { country: "GB", postcode: "SW1A 1AA" });
+});
+
 test("the free rate cannot be claimed under the threshold", () => {
   const r = resolveCheckoutShipping({ lines: [line], discountedSubtotal: 99, dest: { country: "GB" }, profiles, freeShippingCoupon: false, requestedRateId: "free" });
   assert.deepEqual(r.ok ? null : [r.status, r.code], [400, "SHIPPING_RATE_INVALID"]);

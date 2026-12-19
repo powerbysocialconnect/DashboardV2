@@ -14,22 +14,30 @@ import {
   LogOut,
   MessageSquare,
   Globe,
+  Share2,
   Menu,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 const navGroups = [
   {
     group: "Operations",
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/stores", label: "Stores", icon: Store },
-      { href: "/admin/websites", label: "Websites", icon: Globe },
+      { href: "/admin/stores", label: "Sites", icon: Store },
+      { href: "/admin/websites", label: "Hosting", icon: Globe },
       { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
       { href: "/admin/templates", label: "Templates", icon: Palette },
+    ],
+  },
+  {
+    group: "Stalls",
+    items: [
+      { href: "/admin/stalls/social-networks", label: "Social networks", icon: Share2 },
     ],
   },
   {
@@ -91,6 +99,7 @@ export function AdminSidebar() {
   async function performSignOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    markLocalManualSignOut();
   }
 
   function requestSignOut(fromMobile: boolean) {

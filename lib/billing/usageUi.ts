@@ -51,10 +51,10 @@ export function meterAlert(metric: UsageMetric): MeterAlert {
   return "none"
 }
 
-/** Meters worth showing: site plans (no shop) hide Products; unlimited pages still show as a plain count. */
-export function visibleMeters(usage: StoreUsage): MeterKey[] {
+/** Meters worth showing: a website has no shop, so no Products; unlimited pages still show as a plain count. */
+export function visibleMeters(usage: StoreUsage, isWebsite = false): MeterKey[] {
   const keys: MeterKey[] = ["products", "pages", "storageMb", "bandwidthGb"]
-  return keys.filter((key) => key !== "products" || (usage.products.limit !== 0))
+  return keys.filter((key) => key !== "products" || (!isWebsite && usage.products.limit !== 0))
 }
 
 export function formatAmount(key: MeterKey, value: number): string {
@@ -76,9 +76,9 @@ export interface MeterAlertItem {
 }
 
 /** Banners to show, worst first. */
-export function alertsFor(usage: StoreUsage): MeterAlertItem[] {
+export function alertsFor(usage: StoreUsage, isWebsite = false): MeterAlertItem[] {
   const out: MeterAlertItem[] = []
-  for (const key of visibleMeters(usage)) {
+  for (const key of visibleMeters(usage, isWebsite)) {
     const level = meterAlert(usage[key])
     const pct = percentUsed(usage[key])
     if (level !== "none" && pct !== null) out.push({ key, level, pct, message: alertCopy(key, pct, usage.plan) })

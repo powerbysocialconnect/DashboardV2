@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { loadOrderStatusByToken } from "@/lib/storefront/loadOrderStatus";
+import { storePathPrefix } from "@/lib/blog/storefrontBlog";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default async function CustomerOrderStatusPage({
@@ -26,6 +27,8 @@ export default async function CustomerOrderStatusPage({
       ? 2
       : 1;
 
+  const homeHref = (await storePathPrefix(subdomain)) || "/";
+
   return (
     <main className="min-h-screen bg-[#FAF8F5] px-4 py-12 text-[#18181B]">
       <div className="mx-auto max-w-2xl space-y-6">
@@ -42,7 +45,7 @@ export default async function CustomerOrderStatusPage({
             </p>
           </div>
           <Link
-            href={`/store/${subdomain}`}
+            href={homeHref}
             className="text-sm font-medium underline underline-offset-4"
           >
             Back to store

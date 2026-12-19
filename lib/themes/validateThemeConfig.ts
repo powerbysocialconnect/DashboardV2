@@ -5,6 +5,10 @@
  * Used in the admin PUT API route to reject bad data server-side.
  */
 
+import { sanitizeConfirmedSamples } from "./sampleClaims";
+import { cleanSectionStyle, validateSectionStyle } from "./sectionColours";
+import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
+import { isSafeLinkUrl, isStructuredLinkValue, normalizeLinkValue } from "@/lib/themes/linkValue";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -33,7 +37,6 @@ export interface ValidationResult {
 export const HEX_COLOR_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 export const PC_VAR_COLOR_RE = /^var\(--pc-[a-z0-9-]+\)$/i;
 const CSS_COLOR_FN_RE = /^(rgb|rgba|hsl|hsla|color-mix)\([^;{}]+\)$/i;
-const SAFE_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
 export function isValidCssColor(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -83,17 +86,36 @@ function validateScalarField(
       return value;
     }
 
-    case "image":
-    case "url": {
+    case "image": {
       if (typeof value !== "string") {
         errors.push({ path, message: `"${field.label}" must be a string URL` });
         return undefined;
       }
-      if (value.length > 0 && !SAFE_URL_RE.test(value)) {
+      if (value.length > 0 && !isSafeAssetUrl(value)) {
         errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or http)` });
         return undefined;
       }
       return value;
+    }
+
+    case "url": {
+      if (typeof value === "string") {
+        if (value.length > 0 && !isSafeLinkUrl(value) && !isSafeAssetUrl(value)) {
+          errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or https://)` });
+          return undefined;
+        }
+        return value;
+      }
+      if (isStructuredLinkValue(value)) {
+        const trimmedUrl = value.url.trim();
+        if (trimmedUrl.length > 0 && !isSafeLinkUrl(trimmedUrl)) {
+          errors.push({ path, message: `"${field.label}" is not a valid URL (must start with / or https://)` });
+          return undefined;
+        }
+        return normalizeLinkValue(value);
+      }
+      errors.push({ path, message: `"${field.label}" must be a string URL or link reference` });
+      return undefined;
     }
 
     case "number": {
@@ -145,9 +167,31 @@ function validateScalarField(
       return String(value);
     }
 
-    case "category": {
+    case "category":
+    case "category_pick": {
       if (typeof value !== "string") {
-        errors.push({ path, message: `\"${field.label}\" must be a category id string` });
+        errors.push({ path, message: `"${field.label}" must be a category id string` });
+        return undefined;
+      }
+      return value;
+    }
+
+    case "category_list": {
+      if (!Array.isArray(value)) {
+        errors.push({ path, message: `"${field.label}" must be an array of category ids` });
+        return [];
+      }
+      const ids = value.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+      if (ids.length !== value.length) {
+        errors.push({ path, message: `"${field.label}" contains invalid category ids` });
+      }
+      const cap = field.maxItems ?? field.max ?? 50;
+      return Array.from(new Set(ids)).slice(0, cap);
+    }
+
+    case "product_pick": {
+      if (typeof value !== "string") {
+        errors.push({ path, message: `"${field.label}" must be a product id string` });
         return undefined;
       }
       return value;
@@ -165,6 +209,18 @@ function validateScalarField(
         errors.push({ path, message: `\"${field.label}\" contains invalid product ids` });
       }
       return validIds;
+    }
+
+    case "post_multi": {
+      if (!Array.isArray(value)) {
+        errors.push({ path, message: `"${field.label}" must be an array of post ids` });
+        return [];
+      }
+      const ids = value.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+      if (ids.length !== value.length) {
+        errors.push({ path, message: `"${field.label}" contains invalid post ids` });
+      }
+      return Array.from(new Set(ids)).slice(0, field.max ?? 12);
     }
 
     case "repeater": {
@@ -261,7 +317,7 @@ function validateTokens(
 // ─── Section validation ──────────────────────────────────────────────────────
 
 function validateSections(
-  sectionDefs: { id: string; fields: ThemeFieldDefinition[] }[],
+  sectionDefs: { id: string; type?: string; fields: ThemeFieldDefinition[] }[],
   sections: Record<string, Record<string, unknown>>,
   errors: ValidationError[]
 ): Record<string, ThemeSectionConfigData> {
@@ -285,6 +341,33 @@ function validateSections(
       if (key === "enabled") {
         sanitizedSection.enabled =
           typeof val === "boolean" ? val : val === "true" ? true : val === "false" ? false : true;
+        continue;
+      }
+
+      if (key === "_confirmedSamples") {
+        // Claim fields (offers, delivery/returns, press, brands, reviews...) can never be
+        // confirmed: a saved entry for one of them is dropped here.
+        const valid = sanitizeConfirmedSamples(
+          String(sectionDef.type ?? sectionId),
+          val,
+          sectionData,
+          fieldKeySet
+        );
+        if (valid.length > 0) {
+          sanitizedSection._confirmedSamples = valid;
+        }
+        continue;
+      }
+
+      if (key === "sectionStyle") {
+        const cleanStyle = validateSectionStyle(
+          val,
+          `sections.${sectionId}.sectionStyle`,
+          errors
+        );
+        if (cleanStyle) {
+          sanitizedSection.sectionStyle = cleanStyle;
+        }
         continue;
       }
 
@@ -355,6 +438,8 @@ export function getAllowedFieldPaths(themeDef: ThemeDefinition): string[] {
   }
   for (const section of themeDef.editableSections) {
     paths.push(`sections.${section.id}.enabled`);
+    paths.push(`sections.${section.id}.sectionStyle.backgroundColor`);
+    paths.push(`sections.${section.id}.sectionStyle.textColor`);
     for (const field of section.fields) {
       paths.push(`sections.${section.id}.${field.key}`);
     }
@@ -399,6 +484,7 @@ export function sanitizeStoredConfig(
   const sectionMap = new Map(
     themeDef.editableSections.map((s) => [s.id, new Set(s.fields.map((f) => f.key))])
   );
+  const sectionTypes = new Map(themeDef.editableSections.map((s) => [s.id, String(s.type)]));
   const cleanSections: Record<string, ThemeSectionConfigData> = {};
   for (const [sectionId, sectionData] of Object.entries(stored.sections || {})) {
     const fieldKeys = sectionMap.get(sectionId);
@@ -407,6 +493,17 @@ export function sanitizeStoredConfig(
     for (const [k, v] of Object.entries(sectionData as Record<string, unknown>)) {
       if (k === "enabled" || fieldKeys.has(k)) {
         clean[k] = v;
+      } else if (k === "sectionStyle") {
+        const cleanStyle = cleanSectionStyle(v);
+        if (cleanStyle) clean.sectionStyle = cleanStyle;
+      } else if (k === "_confirmedSamples") {
+        const valid = sanitizeConfirmedSamples(
+          sectionTypes.get(sectionId) ?? sectionId,
+          v,
+          sectionData as Record<string, unknown>,
+          fieldKeys
+        );
+        if (valid.length > 0) clean._confirmedSamples = valid;
       }
     }
     cleanSections[sectionId] = clean;

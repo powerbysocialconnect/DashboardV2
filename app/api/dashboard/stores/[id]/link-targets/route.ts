@@ -1,0 +1,295 @@
+import { NextRequest, NextResponse } from "next/server";
+import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { planHasBlog } from "@/lib/blog/plan";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { mergeBuiltInAndCustomPages } from "@/lib/themes/linkValue";
+
+export interface LinkTargetOption {
+  type: "page" | "category" | "product" | "post";
+  id: string;
+  label: string;
+  href: string;
+  subtitle?: string;
+  hint?: string;
+  imageUrl?: string | null;
+  /** A built-in address (such as Home, Shop all, Blog, Contact) saved without a DB row id. */
+  fixed?: boolean;
+}
+
+/**
+ * Escapes PostgREST filter special characters and ILIKE wildcards so user search input
+ * is matched literally and cannot break `.or(...)` syntax.
+ */
+function sanitizeSearchPattern(raw: string): string {
+  return raw
+    .trim()
+    .slice(0, 80)
+    .replace(/[\\%_,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function matchesSearch(q: string, ...fields: Array<string | undefined | null>): boolean {
+  if (!q) return true;
+  const needle = q.toLowerCase();
+  return fields.some((f) => typeof f === "string" && f.toLowerCase().includes(needle));
+}
+
+function builtInPages(
+  isWebsite: boolean,
+  showBuiltInBlog: boolean,
+  q: string
+): Array<LinkTargetOption & { type: "page" }> {
+  const candidates: Array<LinkTargetOption & { type: "page" }> = [
+    {
+      type: "page",
+      id: "builtin:home",
+      label: "Home",
+      href: "/",
+      subtitle: "/",
+      fixed: true,
+    },
+    ...(!isWebsite
+      ? [
+          {
+            type: "page" as const,
+            id: "builtin:shop-all",
+            label: "Shop all",
+            href: "/collections/all",
+            subtitle: "/collections/all",
+            fixed: true,
+          },
+        ]
+      : []),
+    ...(showBuiltInBlog
+      ? [
+          {
+            type: "page" as const,
+            id: "builtin:blog",
+            label: "Blog",
+            href: "/blog",
+            subtitle: "/blog",
+            fixed: true,
+          },
+        ]
+      : []),
+  ];
+  return candidates.filter((c) => matchesSearch(q, c.label, c.href));
+}
+
+/**
+ * GET /api/dashboard/stores/[id]/link-targets?q=&type=all|page|category|product|post
+ * Returns ONLY live, publicly reachable targets (built-in pages, published custom pages,
+ * active categories with slug, active visible products, and published blog posts on plans
+ * with the blog) with server-side ILIKE search.
+ */
+export async function GET(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  const { id: storeId } = await props.params;
+  try {
+    const access = await assertStoreOwnerOrAdmin(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const q = sanitizeSearchPattern(request.nextUrl.searchParams.get("q") || "");
+    const typeFilter = (request.nextUrl.searchParams.get("type") || "all").toLowerCase();
+
+    const isWebsite = isSiteModeStore(access.store);
+    const hasBlog = planHasBlog(access.store.current_plan_name);
+
+    const wantPages = typeFilter === "all" || typeFilter === "page";
+    const wantCategories = !isWebsite && (typeFilter === "all" || typeFilter === "category");
+    const wantProducts = !isWebsite && (typeFilter === "all" || typeFilter === "product");
+    const wantPosts = hasBlog && (typeFilter === "all" || typeFilter === "post");
+
+    const nowIso = new Date().toISOString();
+
+    const pagesQuery = wantPages
+      ? (() => {
+          let qb = access.admin
+            .from("store_pages")
+            .select("id, title, slug")
+            .eq("store_id", storeId)
+            .eq("is_published", true)
+            .not("slug", "is", null)
+            .neq("slug", "");
+          if (q) {
+            qb = qb.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
+          }
+          return qb.order("title").limit(50);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const categoriesQuery = wantCategories
+      ? (() => {
+          let qb = access.admin
+            .from("categories")
+            .select("id, name, slug, image_url, active")
+            .eq("store_id", storeId)
+            .not("slug", "is", null)
+            .neq("slug", "");
+          if (q) {
+            qb = qb.or(`name.ilike.%${q}%,slug.ilike.%${q}%`);
+          }
+          return qb.order("name").limit(60);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const productsQuery = wantProducts
+      ? (() => {
+          let qb = access.admin
+            .from("products")
+            .select("id, name, handle, image_url, price, status, visibility, active")
+            .eq("store_id", storeId)
+            .eq("active", true)
+            .eq("status", "active")
+            .neq("visibility", "hidden");
+          if (q) {
+            qb = qb.or(`name.ilike.%${q}%,handle.ilike.%${q}%`);
+          }
+          return qb.order("name").limit(30);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const postsQuery = wantPosts
+      ? (() => {
+          let qb = access.admin
+            .from("blog_posts")
+            .select("id, title, slug, cover_url, status, published_at")
+            .eq("store_id", storeId)
+            .in("status", ["published", "scheduled"])
+            .not("published_at", "is", null)
+            .lte("published_at", nowIso)
+            .not("slug", "is", null)
+            .neq("slug", "");
+          if (q) {
+            qb = qb.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
+          }
+          return qb.order("published_at", { ascending: false }).limit(30);
+        })()
+      : Promise.resolve({ data: [] });
+
+    const blogAvailabilityQuery =
+      wantPages && hasBlog
+        ? isWebsite
+          ? access.admin
+              .from("store_pages")
+              .select("is_published")
+              .eq("store_id", storeId)
+              .eq("slug", "blog")
+              .maybeSingle()
+          : access.admin
+              .from("blog_posts")
+              .select("id")
+              .eq("store_id", storeId)
+              .in("status", ["published", "scheduled"])
+              .not("published_at", "is", null)
+              .lte("published_at", nowIso)
+              .not("slug", "is", null)
+              .neq("slug", "")
+              .limit(1)
+        : Promise.resolve({ data: null });
+
+    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes] = await Promise.all([
+      pagesQuery,
+      categoriesQuery,
+      productsQuery,
+      postsQuery,
+      blogAvailabilityQuery,
+    ]);
+
+    const showBuiltInBlog = (() => {
+      if (!wantPages || !hasBlog) return false;
+      if (isWebsite) {
+        const row = blogAvailRes.data as { is_published?: boolean | null } | null;
+        // Matches lib/blog/blogRoute.ts blogIsOpen: if a Blog page row exists and is hidden, /blog 404s.
+        return !row || row.is_published !== false;
+      }
+      // Matches app/store/[subdomain]/blog/page.tsx: a shop with zero published posts 404s on /blog.
+      const rows = (blogAvailRes.data ?? []) as Array<{ id: string }>;
+      return rows.length > 0;
+    })();
+
+    const rawCustomPages = (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>;
+    const pages: LinkTargetOption[] = wantPages
+      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, showBuiltInBlog, q), rawCustomPages, {
+          hasBlog: showBuiltInBlog,
+        })
+      : [];
+
+    const categories: LinkTargetOption[] = (
+      (catsRes.data ?? []) as Array<{
+        id: string;
+        name: string;
+        slug?: string | null;
+        image_url?: string | null;
+        active?: boolean | null;
+      }>
+    )
+      .filter((c) => c.active !== false && Boolean(c.slug?.trim()))
+      .slice(0, 30)
+      .map((c) => {
+        const slug = c.slug!.trim();
+        return {
+          type: "category",
+          id: c.id,
+          label: c.name,
+          href: `/collections/${slug}`,
+          subtitle: `/collections/${slug}`,
+          imageUrl: c.image_url ?? null,
+        };
+      });
+
+    const products: LinkTargetOption[] = (
+      (prodsRes.data ?? []) as Array<{
+        id: string;
+        name: string;
+        handle?: string | null;
+        image_url?: string | null;
+        price?: number | null;
+      }>
+    ).map((p) => ({
+      type: "product",
+      id: p.id,
+      label: p.name,
+      href: `/product/${p.handle || p.id}`,
+      subtitle: `/product/${p.handle || p.id}`,
+      imageUrl: p.image_url ?? null,
+    }));
+
+    const posts: LinkTargetOption[] = (
+      (postsRes.data ?? []) as Array<{
+        id: string;
+        title: string;
+        slug?: string | null;
+        cover_url?: string | null;
+      }>
+    )
+      .filter((p) => Boolean(p.slug?.trim()))
+      .map((p) => {
+        const slug = p.slug!.trim();
+        return {
+          type: "post",
+          id: p.id,
+          label: p.title,
+          href: `/blog/${slug}`,
+          subtitle: `/blog/${slug}`,
+          imageUrl: p.cover_url ?? null,
+        };
+      });
+
+    return NextResponse.json(
+      { isWebsite, hasBlog, pages, categories, products, posts },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err: unknown) {
+    console.error("[dashboard/link-targets GET]", err);
+    return NextResponse.json(
+      { error: (err as Error).message || "Failed to load link options" },
+      { status: 500 }
+    );
+  }
+}

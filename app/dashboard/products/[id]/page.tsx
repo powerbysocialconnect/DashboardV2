@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
@@ -45,6 +46,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Loader2, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Icon } from "@/components/dashboard/dashboard-shell";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
 import { ProductContentSection, colourValues, useProductContent } from "@/components/custom-storefront/ProductContentSection";
 import {
@@ -218,7 +220,7 @@ export default function EditProductPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -428,19 +430,29 @@ export default function EditProductPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
-          <Button variant="ghost" size="icon" className="shrink-0" asChild>
-            <Link href="/dashboard/products">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
+      {/* Header: slim sticky bar on phones; product name and Delete sit below it */}
+      <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-[#FAFAFA]/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+        <Link
+          href="/dashboard/products"
+          aria-label="Back to products"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5E0DA] bg-white text-[#141312] hover:bg-[#F5F3F1]"
+        >
+          <Icon name="back" />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-3xl">Edit Product</h1>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Button type="button" variant="outline" className="h-11 px-3 sm:px-4" onClick={() => router.push("/dashboard/products")}>
+            Cancel
           </Button>
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight">Edit Product</h1>
-            <p className="break-words text-sm text-muted-foreground">{product?.name}</p>
-          </div>
+          <Button type="submit" form="product-edit-form" disabled={submitting} className="h-11 px-4 sm:px-5">
+            {submitting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+            <span className="sm:hidden">Save</span>
+            <span className="hidden sm:inline">Save Changes</span>
+          </Button>
         </div>
+      </header>
+      <div className="-mt-4 flex flex-wrap items-center justify-between gap-3 pl-0 sm:pl-14">
+        <p className="min-w-0 break-words text-sm text-muted-foreground">{product?.name}</p>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="sm">
@@ -495,7 +507,7 @@ export default function EditProductPage() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
+        <form id="product-edit-form" onSubmit={form.handleSubmit(onSubmit, (errors) => {
           console.error("Form validation errors:", errors);
         })} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -615,23 +627,6 @@ export default function EditProductPage() {
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
 
-              {/* Actions */}
-              <div className="flex flex-col gap-3">
-                <Button type="submit" disabled={submitting} className="w-full">
-                  {submitting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Save Changes
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push("/dashboard/products")}
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
           </div>
         </form>

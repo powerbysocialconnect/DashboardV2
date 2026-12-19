@@ -1,140 +1,54 @@
 "use client";
 
-import React, { useState } from "react";
+export { TextSection } from "./TextBlock";
+export { ImageTextSection } from "./ImageTextBlock";
+export { CTABannerSection } from "./CTABlock";
+export { SpacerSection } from "./SpacerBlock";
+
+import { PageHeading } from "@/components/themes/shared/PageHeading";
+import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, Award, ChevronDown, ImagePlus, MessageSquareQuote } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { buttonStyleClasses } from "@/lib/pages/parts/buttonStyle";
 import { isCommerceHref, isSiteModeStore } from "@/lib/themes/siteMode";
-import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { liveCollectionTiles, socialGridImages } from "@/lib/themes/liveSectionContent";
+import { resolveCategoryTile } from "@/lib/themes/catalogPicker";
 import { RichText } from "./RichText";
 import type { PageSection } from "@/types/database";
 
-export function TextSection({ section }: { section: PageSection & Record<string, any> }) {
-  const body = section.content ?? section.body ?? "";
-  const heading = section.heading;
-  return (
-    <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
-      {heading && (
-        <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)] mb-6">
-          {heading}
-        </h2>
-      )}
-      <RichText doc={section.content_doc} fallbackText={String(body)} />
-    </section>
-  );
-}
 
-export function ImageTextSection({ section }: { section: PageSection & Record<string, any> }) {
-  const getStoreLink = useStoreLink();
-  const isLeftImage = (section.image_position ?? section.imagePosition) !== "right";
-  const imageUrl = section.image_url ?? section.image;
-  const body = section.content ?? section.body ?? "";
-  const ctaLabel = section.ctaLabel;
-  const ctaLink = section.ctaLink || "/collections/all";
-
-  if (section.variant === "banner") {
-    return (
-      <section className="mx-auto max-w-[1440px] px-5 md:px-[54px] my-10 md:my-[52px]">
-        <div
-          className={cn(
-            "grid md:grid-cols-[minmax(0,650px)_1fr] bg-[var(--pc-surface)]",
-            !isLeftImage && "md:[direction:rtl]"
-          )}
-        >
-          <div className="aspect-[650/274] md:aspect-auto md:min-h-[274px] overflow-hidden md:[direction:ltr]">
-            {imageUrl && (
-              <img src={imageUrl} alt={section.imageAlt || ""} className="h-full w-full object-cover" />
-            )}
-          </div>
-          <div className="px-5 py-7 md:px-11 md:pt-9 md:pb-8 md:[direction:ltr]">
-            {section.heading && (
-              <h2 className="pc-heading text-3xl md:text-[41px] leading-tight mb-4 text-[var(--pc-text)]">
-                {section.heading}
-              </h2>
-            )}
-            {body && <p className="text-[17px] mb-7 text-[var(--pc-text)]">{String(body)}</p>}
-            {ctaLabel && (
-              <Link
-                href={String(ctaLink).startsWith("http") ? ctaLink : getStoreLink(ctaLink)}
-                data-pc-button
-                className="inline-flex items-center justify-center min-h-[48px] px-8 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[999px] text-[12px] font-bold uppercase tracking-[0.16em] hover:opacity-85 transition-opacity"
-              >
-                {ctaLabel}
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="mx-auto max-w-[1400px] px-6 py-16 md:py-24">
-      <div
-        className={cn(
-          "grid items-center gap-12 md:grid-cols-2 lg:gap-20",
-          !isLeftImage && "md:[direction:rtl]"
-        )}
-      >
-        <div className="aspect-[4/5] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] md:[direction:ltr]">
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={section.image_alt || ""}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center bg-[color-mix(in_srgb,var(--pc-text)_5%,transparent)] text-[var(--pc-muted)]">
-              <span className="text-sm uppercase tracking-widest">Image</span>
-            </div>
-          )}
-        </div>
-
-        <div className="md:[direction:ltr]">
-          {section.heading && (
-            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
-              {section.heading}
-            </h2>
-          )}
-          {(body || section.content_doc) && (
-            <div className="mt-6">
-              <RichText doc={section.content_doc} fallbackText={String(body)} />
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function FAQSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   return (
     <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
       {section.heading && (
-        <h2 className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+        <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-12 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
           {section.heading}
-        </h2>
+        </PageHeading>
       )}
-      <div className="space-y-0 divide-y divide-[var(--pc-border)]">
+      <div data-editor-repeater={isPreview ? "items" : undefined} className="space-y-0 divide-y divide-[var(--pc-border)]">
         {(section.items || []).map((item: any, index: number) => (
-          <FAQItem key={index} question={item.question} answer={item.answer} />
+          <FAQItem key={index} index={index} question={item.question} answer={item.answer} isPreview={isPreview} />
         ))}
       </div>
     </section>
   );
 }
 
-function FAQItem({ question, answer }: { question: string; answer: string }) {
+function FAQItem({ index, question, answer, isPreview }: { index: number; question: string; answer: string; isPreview: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="py-6">
+    <div data-editor-block={isPreview ? String(index) : undefined} className="py-6">
       <button
         onClick={() => setOpen(!open)}
         className="flex w-full items-center justify-between text-left group"
       >
-        <span className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
+        <span data-editor-field={isPreview ? "question" : undefined} className="text-[14px] font-bold uppercase tracking-tight text-[var(--pc-text)] pr-8 group-hover:text-[var(--pc-muted)] transition-colors">
           {question}
         </span>
         <ChevronDown
@@ -150,7 +64,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
           open ? "mt-4 max-h-96 opacity-100" : "max-h-0 opacity-0"
         )}
       >
-        <p className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
+        <p data-editor-field={isPreview ? "answer" : undefined} className="text-[14px] leading-[1.8] text-[var(--pc-muted)]">{answer}</p>
       </div>
     </div>
   );
@@ -165,6 +79,24 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const ui = useUIStrings();
+  const [needQuestion, setNeedQuestion] = useState<{ label: string; options: string[] } | null>(null);
+  const [need, setNeed] = useState("");
+  const needStoreId = ctx?.store?.id;
+
+  useEffect(() => {
+    if (!needStoreId) return;
+    let cancelled = false;
+    fetch(`/api/storefront/contact?storeId=${encodeURIComponent(needStoreId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.need?.options?.length) setNeedQuestion(json.need);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needStoreId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -184,7 +116,8 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
             name: senderName,
             email: senderEmail,
             message: senderMessage,
-            website: honeypot,
+            need: need || undefined,
+            pc_hp: honeypot,
           }),
         });
         if (!res.ok) {
@@ -196,6 +129,7 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
       setSenderName("");
       setSenderEmail("");
       setSenderMessage("");
+      setNeed("");
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
@@ -208,9 +142,15 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
       <div className="grid gap-16 md:grid-cols-2">
         <div>
           {section.form_heading && (
-            <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+            <PageHeading className="pc-heading text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
               {section.form_heading}
-            </h2>
+            </PageHeading>
+          )}
+          {/* Optional intro text (opt-in; sections without it render as before). */}
+          {typeof section.intro === "string" && section.intro.trim() && (
+            <p className="mt-6 whitespace-pre-line text-[14px] leading-[1.8] text-[var(--pc-muted)]">
+              {section.intro}
+            </p>
           )}
           <div className="mt-8 space-y-6">
             {section.email && (
@@ -255,13 +195,15 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
         <div>
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div className="sr-only" aria-hidden="true">
-              <label htmlFor="contact-website">Website</label>
+              <label htmlFor="contact-pc-hp">Leave this field empty</label>
               <input
-                id="contact-website"
-                name="website"
+                id="contact-pc-hp"
+                name="pc_hp"
                 type="text"
                 tabIndex={-1}
                 autoComplete="off"
+                data-1p-ignore="true"
+                data-lpignore="true"
                 value={honeypot}
                 onChange={(e) => setHoneypot(e.target.value)}
               />
@@ -321,65 +263,54 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
   );
 }
 
-export function CTABannerSection({ section }: { section: PageSection & Record<string, any> }) {
-  const getStoreLink = useStoreLink();
-  const bgColor = section.cta_background_color || "var(--pc-accent)";
-  const fgColor = section.cta_background_color ? "var(--pc-bg)" : "var(--pc-accent-text)";
-  const href = section.cta_button_url
-    ? section.cta_button_url.startsWith("http")
-      ? section.cta_button_url
-      : getStoreLink(section.cta_button_url)
-    : undefined;
-
-  return (
-    <section
-      className="px-6 py-20 md:py-28 text-center"
-      style={{ backgroundColor: bgColor, color: fgColor }}
-    >
-      <div className="mx-auto max-w-2xl">
-        {section.cta_heading && (
-          <h2 className="pc-heading text-2xl font-black uppercase tracking-tight md:text-4xl">
-            {section.cta_heading}
-          </h2>
-        )}
-        {section.cta_description && (
-          <p className="mt-4 text-[14px] leading-relaxed opacity-80">
-            {section.cta_description}
-          </p>
-        )}
-        {section.cta_button_text && href && (
-          <Link
-            href={href}
-            className="mt-8 inline-flex min-h-[44px] items-center border-2 border-current px-8 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-80"
-          >
-            {section.cta_button_text}
-          </Link>
-        )}
-      </div>
-    </section>
-  );
-}
 
 export function TestimonialsSection({ section }: { section: PageSection & Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
+  const repeaterKey = Array.isArray(section.testimonials) ? "testimonials" : "items";
   const list = section.testimonials || section.items || [];
-  if (list.length === 0) return null;
+  if (list.length === 0) {
+    if (!isPreview) return null;
+    return (
+      <section className="px-4 md:px-8 lg:px-12 py-12 md:py-16 bg-[var(--pc-bg)]">
+        <div className="mx-auto max-w-[1600px] text-center">
+          {section.heading && (
+            <PageHeading
+              data-editor-field="heading"
+              className="pc-heading mb-6 text-2xl md:text-3xl text-[var(--pc-text)]"
+            >
+              {section.heading}
+            </PageHeading>
+          )}
+          <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-10 text-center">
+            <MessageSquareQuote className="mx-auto mb-3 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--pc-text)]">
+              Add customer quotes to show them here
+            </p>
+            <p className="mt-1 text-xs text-[var(--pc-muted)]">
+              This part hides automatically on your live store until you add quotes.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (section.variant === "quotes") {
     return (
       <section className="px-4 md:px-8 lg:px-12 py-14 md:py-20 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
           {section.heading && (
-            <h2 className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</h2>
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-10 text-3xl md:text-4xl text-[var(--pc-text)]">{section.heading}</PageHeading>
           )}
-          <div className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
+          <div data-editor-repeater={isPreview ? repeaterKey : undefined} className={cn("grid gap-10 mx-auto", list.length >= 3 ? "md:grid-cols-3" : list.length === 2 ? "md:grid-cols-2 max-w-4xl" : "max-w-xl")}>
             {list.map((t: any, index: number) => (
-              <figure key={index}>
-                <blockquote className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
+              <figure key={index} data-editor-block={isPreview ? String(index) : undefined}>
+                <blockquote data-editor-field={isPreview ? "quote" : undefined} className="pc-heading text-xl italic leading-relaxed text-[var(--pc-text)]">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
                 <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pc-muted)]">
-                  {t.name}
-                  {t.role ? ` · ${t.role}` : ""}
+                  <span data-editor-field={isPreview ? "name" : undefined}>{t.name}</span>
+                  {t.role ? <> · <span data-editor-field={isPreview ? "role" : undefined}>{t.role}</span></> : ""}
                 </figcaption>
               </figure>
             ))}
@@ -393,17 +324,18 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
     <section className="bg-[var(--pc-surface)] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-5xl">
         {section.heading && (
-          <h2 className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
+          <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading mb-16 text-center text-2xl font-black uppercase tracking-tight md:text-3xl text-[var(--pc-text)]">
             {section.heading}
-          </h2>
+          </PageHeading>
         )}
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div data-editor-repeater={isPreview ? repeaterKey : undefined} className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {list.map((t: any, index: number) => (
             <div
               key={index}
+              data-editor-block={isPreview ? String(index) : undefined}
               className="rounded-[var(--pc-radius)] bg-[var(--pc-bg)] border border-[var(--pc-border)] p-8 shadow-sm transition-shadow hover:shadow-md"
             >
-              <p className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
+              <p data-editor-field={isPreview ? "quote" : undefined} className="text-[14px] italic leading-[1.8] text-[var(--pc-muted)]">
                 &ldquo;{t.quote}&rdquo;
               </p>
               <div className="mt-6 flex items-center gap-3">
@@ -423,8 +355,8 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
                   </div>
                 )}
                 <div>
-                  <p className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
-                  {t.role && <p className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
+                  <p data-editor-field={isPreview ? "name" : undefined} className="text-[12px] font-bold text-[var(--pc-text)]">{t.name}</p>
+                  {t.role && <p data-editor-field={isPreview ? "role" : undefined} className="text-[11px] text-[var(--pc-muted)]">{t.role}</p>}
                 </div>
               </div>
             </div>
@@ -435,11 +367,9 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
   );
 }
 
-export function SpacerSection({ section }: { section: PageSection & Record<string, any> }) {
-  return <div style={{ height: `${section.height || 64}px` }} />;
-}
 
 export function AnnouncementBarSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const storeLink = useStoreLink();
   if (!section || section.enabled === false) return null;
 
@@ -453,8 +383,8 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
   const hasValidLink = isInternal || isExternal;
 
   const style: React.CSSProperties = {
-    backgroundColor: section.backgroundColor || "var(--pc-accent)",
-    color: section.textColor || "var(--pc-accent-text)",
+    backgroundColor: section.sectionStyle?.backgroundColor || section.backgroundColor || "var(--pc-accent)",
+    color: section.sectionStyle?.textColor || section.textColor || "var(--pc-accent-text)",
   };
 
   if (section.marquee === true) {
@@ -496,11 +426,11 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 
   const inner = (
     <span className="inline-block max-w-full whitespace-normal break-words leading-snug align-bottom">
-      {text}
+      <span data-editor-field={isPreview ? "text" : undefined}>{text}</span>
       {linkLabel ? (
         <>
           <span className="mx-1.5 opacity-60">·</span>
-          <span className="underline underline-offset-2">{linkLabel}</span>
+          <span data-editor-field={isPreview ? "linkLabel" : undefined} className="underline underline-offset-2">{linkLabel}</span>
         </>
       ) : null}
     </span>
@@ -550,6 +480,7 @@ export function AnnouncementBarSection({ section }: { section: Record<string, an
 }
 
 export function ServiceFeaturesSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const items = Array.isArray(section.items) ? section.items : [];
   if (items.length === 0) return null;
 
@@ -559,15 +490,15 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
       <section
         className="w-full py-3.5 border-y border-[var(--pc-border)]"
         style={{
-          backgroundColor: section.stripBgColor || "var(--pc-surface)",
-          ...(section.stripTextColor ? { color: section.stripTextColor } : {}),
+          backgroundColor: section.stripBgColor || "var(--pc-strip-bg, var(--pc-surface))",
+          color: section.stripTextColor || "var(--pc-strip-text, currentColor)",
         }}
       >
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
+        <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.2em] text-inherit">
           {items.map((item: any, idx: number) => (
             <React.Fragment key={idx}>
               {idx > 0 && <span className="opacity-45">{sep}</span>}
-              <span>{item.title}</span>
+              <span data-editor-block={isPreview ? String(idx) : undefined} data-editor-field={isPreview ? "title" : undefined}>{item.title}</span>
             </React.Fragment>
           ))}
         </div>
@@ -578,11 +509,11 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
   if (section.style === "columns") {
     return (
       <section className="w-full bg-[var(--pc-bg)] px-4 md:px-8 lg:px-12">
-        <div className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
+        <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 py-8 border-y border-[var(--pc-border)]">
           {items.map((item: any, idx: number) => (
-            <div key={idx} className="md:px-8 space-y-1">
-              <h3 className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
-              {item.subtitle && <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
+            <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className="md:px-8 space-y-1">
+              <h3 data-editor-field={isPreview ? "title" : undefined} className="text-sm font-semibold text-[var(--pc-text)]">{item.title}</h3>
+              {item.subtitle && <p data-editor-field={isPreview ? "subtitle" : undefined} className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>}
             </div>
           ))}
         </div>
@@ -592,17 +523,17 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
 
   return (
     <section className="w-full py-12 md:py-16 border-y border-[var(--pc-border)] bg-[var(--pc-bg)]">
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div data-editor-repeater={isPreview ? "items" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
         {items.map((item: any, idx: number) => (
-          <div key={idx} className="space-y-2">
+          <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className="space-y-2">
             {item.icon && (
               <img src={item.icon} alt="" className="w-6 h-6 mx-auto object-contain" />
             )}
-            <h3 className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
+            <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-xs font-bold uppercase tracking-widest text-[var(--pc-text)]">
               {item.title}
             </h3>
             {item.subtitle && (
-              <p className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
+              <p data-editor-field={isPreview ? "subtitle" : undefined} className="text-xs text-[var(--pc-muted)]">{item.subtitle}</p>
             )}
           </div>
         ))}
@@ -613,13 +544,18 @@ export function ServiceFeaturesSection({ section }: { section: Record<string, an
 
 export function PromotionalBannerSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
   const title = section.title ?? section.heading ?? "";
   const subtitle = section.subtitle ?? section.description ?? "";
   const imageUrl = section.imageUrl ?? section.image ?? "";
   const ctaLabel = section.ctaLabel ?? section.buttonLabel ?? "";
+  const titleFieldKey = section.title !== undefined && section.heading === undefined ? "title" : "heading";
+  const subtitleFieldKey = section.subtitle !== undefined && section.description === undefined ? "subtitle" : "description";
+  const ctaFieldKey = section.ctaLabel !== undefined && section.buttonLabel === undefined ? "ctaLabel" : "buttonLabel";
   const rawUrl = section.ctaUrl ?? section.buttonLink ?? "/collections/all";
+  const bc = buttonColourProps(section, ctaFieldKey, "main", MAIN_LOOK);
   const showCta = Boolean(ctaLabel) && !(isSiteMode && isCommerceHref(rawUrl));
   const href = rawUrl.startsWith("http") ? rawUrl : getStoreLink(rawUrl);
   const imageLeft = section.imageSide === "left";
@@ -645,12 +581,18 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
           )}
         >
           {title && (
-            <h2 className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]">
+            <PageHeading
+              data-editor-field={isPreview ? titleFieldKey : undefined}
+              className="pc-heading text-3xl md:text-4xl font-bold tracking-tight text-[var(--pc-text)]"
+            >
               {title}
-            </h2>
+            </PageHeading>
           )}
           {subtitle && (
-            <p className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed max-w-md">
+            <p
+              data-editor-field={isPreview ? subtitleFieldKey : undefined}
+              className="text-sm md:text-base text-[var(--pc-muted)] leading-relaxed max-w-md"
+            >
               {subtitle}
             </p>
           )}
@@ -658,9 +600,10 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
             <div>
               <Link
                 href={href}
-                className="pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity"
+                className={cn("pc-btn inline-flex min-h-[44px] items-center px-7 py-3.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-85 transition-opacity", bc.className)}
+                style={bc.style}
               >
-                {ctaLabel}
+                <span data-editor-field={isPreview ? ctaFieldKey : undefined}>{ctaLabel}</span>
               </Link>
             </div>
           )}
@@ -702,13 +645,42 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
 }
 
 export function LogoCloudSection({ section }: { section: Record<string, any> }) {
+  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
   const logos = Array.isArray(section.logos) ? section.logos : [];
-  if (logos.length === 0) return null;
+  if (logos.length === 0) {
+    if (!isPreview) return null;
+    return (
+      <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+          {section.heading && (
+            <p
+              data-editor-field="heading"
+              className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-5"
+            >
+              {section.heading}
+            </p>
+          )}
+          <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-8 text-center">
+            <Award className="mx-auto mb-2.5 h-6 w-6 text-[var(--pc-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--pc-text)]">
+              Add press or brand names to show them here
+            </p>
+            <p className="mt-1 text-xs text-[var(--pc-muted)]">
+              This part hides automatically on your live store until you add names or logos.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="w-full py-12 md:py-16 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-8">
+          <p
+            data-editor-field={isPreview ? "heading" : undefined}
+            className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--pc-muted)] mb-8"
+          >
             {section.heading}
           </p>
         )}
@@ -731,11 +703,49 @@ export function LogoCloudSection({ section }: { section: Record<string, any> }) 
   );
 }
 
+/** Owner preview only: a tile with no photo shows a short hint. Live stores never reach this. */
+function PromoTileHint({ isPreview }: { isPreview: boolean }) {
+  if (!isPreview) return null;
+  return (
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-[var(--pc-muted)]">
+      <ImagePlus className="h-5 w-5" aria-hidden="true" />
+      Add a photo to show this tile on your live store
+    </span>
+  );
+}
+
 export function PromoTilesSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const getStoreLink = useStoreLink();
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
-  const rawTiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const categories = ctx?.categories ?? [];
+  const products = ctx?.products ?? [];
+  const inputTiles = Array.isArray(section.tiles) ? section.tiles : [];
+  const rawTiles = inputTiles
+    .map((tile: any) => {
+      const catId = typeof tile?.categoryId === "string" ? tile.categoryId.trim() : "";
+      if (!catId) return tile;
+      const resolved = resolveCategoryTile(
+        {
+          categoryId: catId,
+          title: tile.title,
+          image: tile.image,
+          link: tile.buttonLink,
+        },
+        categories,
+        { isPreview, products }
+      );
+      if (!resolved) return null;
+      return {
+        ...tile,
+        title: resolved.title,
+        image: resolved.image,
+        buttonLink: resolved.link,
+        editorNotice: resolved.editorNotice,
+      };
+    })
+    .filter(Boolean);
   const tiles = liveCollectionTiles(rawTiles, Boolean(ctx?.isPreview));
   if (tiles.length === 0) return null;
   if (section.variant === "caption-below") {
@@ -743,29 +753,29 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
       <section className="w-full py-6 md:py-8 bg-[var(--pc-bg)]">
         <div className="max-w-[1440px] mx-auto px-5 md:px-[54px]">
           {section.heading && (
-            <h2 className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</h2>
+            <PageHeading data-editor-field={isPreview ? "heading" : undefined} className="pc-heading text-3xl md:text-4xl mb-4 text-[var(--pc-text)]">{section.heading}</PageHeading>
           )}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          <div data-editor-repeater={isPreview ? "tiles" : undefined} className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
             const href = rawLink.startsWith("http") ? rawLink : getStoreLink(rawLink);
             const body = (
               <>
-                <div className="aspect-[318/172] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">
+                <div className="relative aspect-[318/172] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)]">{!tile.image && <PromoTileHint isPreview={isPreview} />}
                   {tile.image && (
                     <img src={tile.image} alt={tile.title || ""} className="w-full h-full object-cover" />
                   )}
                 </div>
                 {tile.title && (
-                  <span className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
+                  <span data-editor-field={isPreview ? "title" : undefined} className="block mt-2 py-2 text-[17px] text-[var(--pc-text)]">{tile.title}</span>
                 )}
               </>
             );
             return linkable ? (
-              <Link key={idx} href={href} className="block">{body}</Link>
+              <Link key={idx} data-editor-block={isPreview ? String(idx) : undefined} href={href} className="block">{body}</Link>
             ) : (
-              <div key={idx}>{body}</div>
+              <div key={idx} data-editor-block={isPreview ? String(idx) : undefined}>{body}</div>
             );
           })}
           </div>
@@ -776,7 +786,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   if (section.variant === "caption-card") {
     return (
       <section className="w-full py-8 md:py-12 bg-[var(--pc-bg)]">
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div data-editor-repeater={isPreview ? "tiles" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-3 gap-6">
           {tiles.map((tile: any, idx: number) => {
             const rawLink = tile.buttonLink || "/collections/all";
             const linkable = !(isSiteMode && isCommerceHref(rawLink));
@@ -786,24 +796,24 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
                 {tile.image ? (
                   <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
                 ) : (
-                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                  <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]"><PromoTileHint isPreview={isPreview} /></div>
                 )}
                 <div className="relative z-10 m-4 w-[calc(100%-2rem)] rounded-[calc(var(--pc-radius)*0.75)] bg-[var(--pc-bg)] px-5 py-4">
                   {tile.eyebrow && (
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
+                    <p data-editor-field={isPreview ? "eyebrow" : undefined} className="text-[10px] uppercase tracking-[0.2em] text-[var(--pc-muted)]">{tile.eyebrow}</p>
                   )}
-                  {tile.title && <h3 className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
+                  {tile.title && <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-xl text-[var(--pc-text)]">{tile.title}</h3>}
                   {tile.buttonLabel && (
-                    <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
+                    <p data-editor-field={isPreview ? "buttonLabel" : undefined} className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)]">{tile.buttonLabel}</p>
                   )}
                 </div>
               </>
             );
             const cls = "relative aspect-[4/3] md:aspect-[3/4] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end";
             return linkable ? (
-              <Link key={idx} href={href} className={cls}>{body}</Link>
+              <Link key={idx} data-editor-block={isPreview ? String(idx) : undefined} href={href} className={cls}>{body}</Link>
             ) : (
-              <div key={idx} className={cls}>{body}</div>
+              <div key={idx} data-editor-block={isPreview ? String(idx) : undefined} className={cls}>{body}</div>
             );
           })}
         </div>
@@ -812,31 +822,34 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
   }
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div data-editor-repeater={isPreview ? "tiles" : undefined} className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
         {tiles.map((tile: any, idx: number) => {
           const rawLink = tile.buttonLink || "/collections/all";
           const showButton =
             Boolean(tile.buttonLabel) && !(isSiteMode && isCommerceHref(rawLink));
+          const tileBc = buttonColourProps(tile, "buttonLabel", "main", MAIN_LOOK);
           return (
             <div
               key={idx}
+              data-editor-block={isPreview ? String(idx) : undefined}
               className="relative aspect-[4/3] overflow-hidden rounded-[var(--pc-radius)] bg-[var(--pc-surface)] flex items-end p-8"
             >
               {tile.image ? (
                 <img src={tile.image} alt={tile.title || ""} className="absolute inset-0 w-full h-full object-cover" />
               ) : (
-                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]" />
+                <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--pc-text)_8%,var(--pc-surface))]"><PromoTileHint isPreview={isPreview} /></div>
               )}
               <div className="relative z-10 space-y-3">
                 {tile.title && (
-                  <h3 className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
+                  <h3 data-editor-field={isPreview ? "title" : undefined} className="pc-heading text-2xl font-bold text-[var(--pc-text)]">{tile.title}</h3>
                 )}
                 {showButton && (
                   <Link
                     href={getStoreLink(rawLink)}
-                    className="inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest"
+                    className={cn("inline-flex min-h-[44px] items-center px-6 py-2.5 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase tracking-widest", tileBc.className)}
+                    style={tileBc.style}
                   >
-                    {tile.buttonLabel}
+                    <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{tile.buttonLabel}</span>
                   </Link>
                 )}
               </div>
@@ -850,6 +863,7 @@ export function PromoTilesSection({ section }: { section: Record<string, any> })
 
 export function SocialGridSection({ section }: { section: Record<string, any> }) {
   const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const images = socialGridImages(
     [
       section.image1,
@@ -861,14 +875,15 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
     ],
     Boolean(ctx?.isPreview)
   );
-  // Live stores hide the whole section until the owner uploads photos.
+  // Live stores hide the whole section when no photo is left to show.
   if (!ctx?.isPreview && images.length === 0) return null;
 
   return (
     <section className="w-full py-12 md:py-20 bg-[var(--pc-bg)]">
       <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">
         {section.heading && (
-          <h2
+          <PageHeading
+            data-editor-field={isPreview ? "heading" : undefined}
             className={
               section.variant === "editorial"
                 ? "pc-heading text-3xl md:text-4xl text-[var(--pc-text)] mb-4"
@@ -876,10 +891,10 @@ export function SocialGridSection({ section }: { section: Record<string, any> })
             }
           >
             {section.heading}
-          </h2>
+          </PageHeading>
         )}
         {section.instagramHandle && (
-          <p className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>
+          <p data-editor-field={isPreview ? "instagramHandle" : undefined} className="text-xs text-[var(--pc-muted)] mb-8">{section.instagramHandle}</p>
         )}
         {images.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3">

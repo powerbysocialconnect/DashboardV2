@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { SiteSwitcher } from "@/components/dashboard/SiteSwitcher";
+import type { DashboardSite } from "@/lib/dashboard/ownerSites";
+import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
+import { isAdminEditViewOnlyPath, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { SiteModeContext } from "@/components/dashboard/SiteModeContext";
 import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StoreStatusBanner } from "@/components/dashboard/StoreStatusBanner";
@@ -14,6 +20,13 @@ import { ArrowRight, Store as StoreIcon } from "lucide-react";
 import type { Store } from "@/types/database";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { getNoStoreState } from "@/lib/dashboard/no-store-state";
+import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
+import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
+import { ActiveStallContext } from "@/components/stalls/useActiveStall";
+import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
+import { isStallPath, stallDashboardRedirect, STALL_SETUP } from "@/lib/stalls/dashboardRoutes";
+import { isStallStore } from "@/lib/stalls/plans";
+import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 export default function DashboardLayout({
   children,
@@ -22,15 +35,42 @@ export default function DashboardLayout({
 }) {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
+  // Effective plan (admin override first); undefined until known, "" for no plan.
+  const [effectivePlan, setEffectivePlan] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
   const [noStore, setNoStore] = useState(false);
   const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  // Unread website contact enquiries; added to the Messages badge in the menu.
+  const [unreadEnquiries, setUnreadEnquiries] = useState(0);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  // True while a platform admin edits a client's store ("Edit this store" in /admin).
+  const [adminEditing, setAdminEditing] = useState(false);
+  // The owner's own sites, for the switcher. Empty while an admin edits a client's store.
+  const [sites, setSites] = useState<DashboardSite[]>([]);
+  // The server could not say which store to open, so no screen is shown (a save could hit the wrong store).
+  const [storeCheckFailed, setStoreCheckFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const isMessagesPage = pathname === "/dashboard/messages";
+  const isMessagesPage = pathname === "/dashboard/messages" || pathname === "/dashboard/stall/messages";
   const isThemeEditorPage = pathname === "/dashboard/theme/editor";
+  const storeIdForAlerts = store?.id;
+
+  useEffect(() => {
+    if (!storeIdForAlerts) return;
+    let cancelled = false;
+    const refresh = () => {
+      fetchUnreadEnquiryCount(storeIdForAlerts).then((n) => {
+        if (!cancelled) setUnreadEnquiries(n);
+      });
+    };
+    refresh();
+    window.addEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(ENQUIRIES_CHANGED_EVENT, refresh);
+    };
+  }, [storeIdForAlerts, pathname]);
   const supabase = createClient();
 
   useEffect(() => {
@@ -44,11 +84,21 @@ export default function DashboardLayout({
         return;
       }
 
+      let target: ActiveStoreTarget;
+      try {
+        target = await getActiveStoreTarget();
+      } catch {
+        setStoreCheckFailed(true);
+        setLoading(false);
+        return;
+      }
+      setStoreCheckFailed(false);
+
       const [{ data: stores }, { data: profile }, { data: visionForms }] = await Promise.all([
         supabase
           .from("stores")
           .select("*")
-          .eq("owner_id", user.id)
+          .eq(...(await activeStoreFilter(user.id)))
           .order("created_at", { ascending: false })
           .limit(1),
         supabase
@@ -66,12 +116,21 @@ export default function DashboardLayout({
       if (profile?.is_admin) {
         setIsAdmin(true);
       }
+      setAdminEditing(target.mode === "admin");
+      setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
       if (!stores || stores.length === 0) {
         setHasVisionForm(Boolean(visionForms?.length));
         setNoStore(true);
         setLoading(false);
         return;
+      }
+
+      try {
+        const res = await fetch(`/api/dashboard/stores/${stores[0].id}/entitlements`);
+        if (res.ok) setEffectivePlan((await res.json()).planSlug);
+      } catch {
+        // Falls back to the store's own plan below.
       }
 
       setStore(stores[0] as Store);
@@ -93,7 +152,11 @@ export default function DashboardLayout({
     };
   }, [supabase, router, pathname]);
 
-  const siteMode = isSiteModeStore(store);
+  // Without a plan (it ended, not paid yet) a website is still a website: then its saved kind decides.
+  const siteMode = isSiteModeStore(store, { planName: effectivePlan });
+  const [currentHost, setCurrentHost] = useState<string | null>(null);
+  useEffect(() => setCurrentHost(window.location.host), []);
+  const storeUrl = store ? getPublicStoreUrl(store, currentHost) : undefined;
   const isHiddenSiteRoute = siteMode && isSiteModeHiddenDashboardPath(pathname);
 
   useEffect(() => {
@@ -108,9 +171,18 @@ export default function DashboardLayout({
     }
   }, [isHiddenSiteRoute, router]);
 
+  // A stall has its own screens; stores and websites keep the ones below.
+  const isStall = isStallStore(store);
+  const stallRedirect =
+    store || noStore ? stallDashboardRedirect(pathname, noStore ? "none" : isStall ? "stall" : "other") : null;
+  useEffect(() => {
+    if (stallRedirect) router.replace(stallRedirect);
+  }, [stallRedirect, router]);
+
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    markLocalManualSignOut();
   }
 
   if (loading) {
@@ -118,6 +190,42 @@ export default function DashboardLayout({
       <div className="flex h-screen items-center justify-center bg-[#FAFAFA]">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#141312] border-t-transparent" />
       </div>
+    );
+  }
+
+  if (storeCheckFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] p-6">
+        <Card className="w-full max-w-md border-[#E5E0DA] text-center">
+          <CardHeader>
+            <CardTitle className="text-2xl text-[#141312]">We could not open your dashboard</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p role="alert" className="text-sm text-[#6B625D]">
+              We could not check which store or website to show, so nothing was opened or changed. Check your connection and try again.
+            </p>
+            <Button className="min-h-11 w-full bg-[#141312] hover:bg-[#332E2A]" onClick={() => window.location.reload()}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (stallRedirect) return null;
+
+  if (pathname === STALL_SETUP && !adminEditing) {
+    return (
+      <StallDashboardShell
+        bare
+        pathname={pathname}
+        homeHref={noStore || isStall ? undefined : "/dashboard"}
+        siteSwitcher={store && sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+        onSignOut={handleSignOut}
+      >
+        {children}
+      </StallDashboardShell>
     );
   }
 
@@ -146,6 +254,9 @@ export default function DashboardLayout({
               <Button asChild variant="outline" className="w-full border-[#E5E0DA]">
                 <a href="https://www.pixeocommerce.com/pricing">View Store Plans</a>
               </Button>
+              <Button asChild variant="outline" className="w-full border-[#E5E0DA]">
+                <a href={STALL_SETUP}>Set up a free stall</a>
+              </Button>
               <Button
                 variant="ghost"
                 className="w-full text-[#6B625D]"
@@ -166,21 +277,71 @@ export default function DashboardLayout({
     );
   }
 
+  if (store && isStall) {
+    return (
+      <StallDashboardShell
+        pathname={pathname}
+        stallUrl={storeUrl}
+        isAdmin={isAdmin}
+        unreadMessages={unreadMessages}
+        topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} /> : undefined}
+        siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+        onSignOut={handleSignOut}
+      >
+        <ActiveStallContext.Provider
+          value={{ id: store.id, name: store.name ?? "My stall", planName: store.current_plan_name ?? null, url: storeUrl }}
+        >
+          <StoreStatusBanner
+            store={store}
+            onStoreUpdated={(patch) => setStore((prev) => (prev ? { ...prev, ...patch } : prev))}
+          />
+          {adminEditing && isMessagesPage ? (
+            <AdminEditNotice
+              title="Reply to this client from the admin side"
+              body="Messages with the client live on the stall's admin page, so your replies come from the team."
+              href={`/admin/stores/${store.id}?tab=messages`}
+              linkLabel="Open messages"
+            />
+          ) : (
+            children
+          )}
+          {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
+            <div className="pc-sd-desktop-chat">
+              <ProjectChatWidget storeId={store.id} onUnreadChange={setUnreadMessages} />
+            </div>
+          )}
+        </ActiveStallContext.Provider>
+      </StallDashboardShell>
+    );
+  }
+
   return (
     <DashboardShell
       storeName={store?.name}
       isAdmin={isAdmin}
       isSiteMode={siteMode}
-      unreadMessagesCount={unreadMessages}
+      unreadMessagesCount={unreadMessages + unreadEnquiries}
+      storeUrl={storeUrl}
       onSignOut={handleSignOut}
+      topBanner={adminEditing ? <AdminEditBanner storeName={store?.name ?? ""} /> : undefined}
+      siteSwitcher={store && sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+      hiddenHrefs={adminEditing ? ["/dashboard/billing", "/dashboard/settings#payments"] : undefined}
     >
-      <StoreStatusBanner
-        store={store}
-        onStoreUpdated={(patch) =>
-          setStore((prev) => (prev ? { ...prev, ...patch } : prev))
-        }
-      />
-      {store && isStarterSiteExpired(store as any) && (
+      <SiteModeContext.Provider value={siteMode}>
+        <StoreStatusBanner
+          store={store}
+          onStoreUpdated={(patch) =>
+            setStore((prev) => (prev ? { ...prev, ...patch } : prev))
+          }
+        />
+      </SiteModeContext.Provider>
+      {adminEditing && isAdminEditViewOnlyPath(pathname) && (
+        <AdminEditNotice
+          title="Orders are view only for admins"
+          body="You can read every order here. Only the store owner can ship, cancel or refund one, because that emails the buyer or moves their money."
+        />
+      )}
+      {!adminEditing && store && isStarterSiteExpired(store as any) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <span>Your trial site has ended. Choose Basic Site to put it back online.</span>
           <a
@@ -191,12 +352,39 @@ export default function DashboardLayout({
           </a>
         </div>
       )}
-      {isHiddenSiteRoute ? null : children}
-      {isMessagesPage || isThemeEditorPage ? null : (
-        <ProjectChatWidget
-          storeId={store?.id}
-          onUnreadChange={setUnreadMessages}
-        />
+      <SiteModeContext.Provider value={siteMode}>
+        {isHiddenSiteRoute ? null : isStallPath(pathname) ? (
+          <AdminEditNotice
+            title="This page is for stalls"
+            body="You are working on a store or website now. Switch to your stall in the menu, or set up a free one."
+            href={STALL_SETUP}
+            linkLabel="Set up a free stall"
+          />
+        ) : adminEditing && isMessagesPage ? (
+          <AdminEditNotice
+            title="Reply to this client from the admin side"
+            body="Messages with the client live on the store's admin page, so your replies come from the team."
+            href={store ? `/admin/stores/${store.id}?tab=messages` : "/admin/stores"}
+            linkLabel="Open messages"
+          />
+        ) : adminEditing && isAdminEditOwnerOnlyPath(pathname) ? (
+          <AdminEditNotice
+            title="Plan and billing stay with the owner"
+            body="Admins cannot change this store's plan or payments from here. Use the store's admin page to see its plan."
+            href={store ? `/admin/stores/${store.id}` : "/admin/stores"}
+            linkLabel="Open the store's admin page"
+          />
+        ) : (
+          children
+        )}
+      </SiteModeContext.Provider>
+      {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
+        <SiteModeContext.Provider value={siteMode}>
+          <ProjectChatWidget
+            storeId={store?.id}
+            onUnreadChange={setUnreadMessages}
+          />
+        </SiteModeContext.Provider>
       )}
     </DashboardShell>
   );

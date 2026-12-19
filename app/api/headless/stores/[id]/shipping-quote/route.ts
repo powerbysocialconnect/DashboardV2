@@ -7,7 +7,7 @@ import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/chec
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
-import { defaultShippingCountry, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
+import { defaultShippingCountry, postcodeCountries, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 /**
@@ -73,10 +73,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     const admin = createAdminClient();
     const { profiles, storeCountry } = await loadShippingSetup(admin, storeId);
     const countries = shippingCountries(profiles);
+    const postcodeNeeded = postcodeCountries(profiles);
     const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles, storeCountry) || "", postcode: null };
 
     if (items.length === 0) {
-      return reply({ ok: true, options: [], freeShipping: null, countries, dest: destination });
+      return reply({ ok: true, options: [], freeShipping: null, countries, postcodeCountries: postcodeNeeded, dest: destination });
     }
 
     const productIds = Array.from(new Set(items.map((i) => i.productId)));
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     });
 
     if (!quote.ok) {
-      return reply({ ok: false, reason: quote.reason, message: MESSAGES[quote.reason], countries, dest: destination });
+      return reply({ ok: false, reason: quote.reason, message: MESSAGES[quote.reason], countries, postcodeCountries: postcodeNeeded, dest: destination });
     }
     return reply({
       ok: true,
@@ -131,6 +132,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       subtotal: built.subtotal,
       discount: off,
       countries,
+      postcodeCountries: postcodeNeeded,
       dest: destination,
       storeCountry,
     });

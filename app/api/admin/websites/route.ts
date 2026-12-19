@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { VercelDomainError } from "@/lib/vercel/domains";
 import {
   bringHostedWebsiteOnline,
   listTeamWebsites,
@@ -14,6 +15,15 @@ export async function GET() {
     const websites = await listTeamWebsites(adminClient);
     return NextResponse.json({ websites });
   } catch (err) {
+    // Vercel refused or failed the team listing. Say so with Vercel's message, not a bare 500.
+    if (err instanceof VercelDomainError) {
+      console.error("[admin/websites] Vercel team listing failed", {
+        status: err.status,
+        code: err.code,
+        message: err.message,
+      });
+      return NextResponse.json({ error: err.message, code: err.code }, { status: 502 });
+    }
     return domainErrorResponse(err);
   }
 }

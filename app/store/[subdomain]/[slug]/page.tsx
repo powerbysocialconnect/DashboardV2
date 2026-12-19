@@ -1,9 +1,21 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { applyPageVisibility } from "@/lib/stores/pageVisibility";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageSectionsRenderer } from "@/components/themes/sections/SectionRenderer";
 import type { StorePage } from "@/types/database";
+import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
+import { THEME_PORTFOLIO_VIEWS } from "@/components/portfolio/themeViews";
+import WorkView from "@/components/portfolio/WorkView";
+import { projectPagesAllowed } from "@/lib/portfolio/plan";
+import { loadProjects, projectCategories } from "@/lib/portfolio/loadProjects";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import {
+  resolveNewsletterAllowed,
+  stripNewsletterLink,
+  withoutNewsletterSections,
+} from "@/lib/themes/newsletterPlanLock";
 
 interface PageProps {
   params: Promise<{ subdomain: string; slug: string }>;
@@ -25,9 +37,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     .eq("store_id", store.id)
     .eq("slug", params.slug);
 
-  if (!isPreview) {
-    query.eq("is_published", true);
-  }
+  applyPageVisibility(query, isPreview);
 
   const { data: page } = await query.maybeSingle();
 
@@ -68,18 +78,33 @@ export default async function StorePageRoute(props: PageProps) {
     .eq("store_id", store.id)
     .eq("slug", params.slug);
 
-  // Only show published pages to non-admin visitors
-  if (!isPreview) {
-    query.eq("is_published", true);
-  }
+  // Hidden pages are "not found" for visitors (one shared rule).
+  applyPageVisibility(query, isPreview);
 
   const { data: pageData } = await query.maybeSingle();
 
   if (!pageData) {
+    const redirectTo = await lookupStoreRedirect(supabase, store.id, `/${params.slug}`);
+    if (redirectTo) {
+      const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+      permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${redirectTo}`);
+    }
     notFound();
   }
 
   const page = pageData as StorePage;
+
+  // The "work" page of a website shows the owner's projects. Themes get them through the shell; a
+  // theme with no Work view of its own gets the default grid under the page.
+  const themeCode = config.themeConfig?.theme_code || "core";
+  const projects = access.isSiteMode && params.slug === "work" ? await loadProjects(supabase, store.id) : undefined;
+  const GridView = projects?.length && !THEME_PORTFOLIO_VIEWS[themeCode]?.Work ? WorkView : null;
+
+  // Newsletter in saved page content follows the same plan lock as the homepage.
+  const newsletterAllowed = await resolveNewsletterAllowed(store);
+  const pageSectionsForPlan = newsletterAllowed
+    ? page.content_json || []
+    : stripNewsletterLink(withoutNewsletterSections(page.content_json || []));
 
   return (
     <ThemeShell
@@ -88,6 +113,7 @@ export default async function StorePageRoute(props: PageProps) {
       sections={config.effectiveHomepageLayout}
       store={{
         ...store,
+        current_plan_name: access.store.current_plan_name,
         isSiteMode: access.isSiteMode,
         currency: store.currency || "GBP",
       }}
@@ -95,6 +121,7 @@ export default async function StorePageRoute(props: PageProps) {
       headerPages={headerPages}
       footerPages={footerPages}
       isSiteMode={access.isSiteMode}
+      projects={projects}
     >
       {/* Draft Preview Banner */}
       {!page.is_published && isPreview && (
@@ -104,7 +131,14 @@ export default async function StorePageRoute(props: PageProps) {
       )}
 
       {/* Page Sections */}
-      <PageSectionsRenderer sections={page.content_json || []} />
+      <PageSectionsRenderer sections={pageSectionsForPlan} title={page.title} titleElsewhere={Boolean(projects?.length)} singleTitle={["repvale", "pegandgable", "stillblock"].includes(String(themeCode))} />
+      {GridView && projects && (
+        <GridView
+          projects={projects}
+          categories={projectCategories(projects)}
+          linked={projectPagesAllowed(access.store.current_plan_name, access.isSiteMode)}
+        />
+      )}
     </ThemeShell>
   );
 }

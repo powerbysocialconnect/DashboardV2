@@ -10,6 +10,8 @@ import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefr
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
+import { STORE_NAME_FIT_BOX, storeNameFit } from "@/components/themes/shared/storeNameFit";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 
 /** Sable Acre header: page links left, serif wordmark centre, text actions right. */
@@ -25,7 +27,8 @@ export default function SableAcreHeader() {
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
   const isSticky = headerSection.sticky === true;
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
-  const storeName = headerSection.logoText || store?.name || "";
+  const storeName = store?.name || headerSection.logoText || "";
+  const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "20px", desktop: "2.1rem", letter: [0.57, 0.59] });
   const isSiteMode = ctxSiteMode ?? isSiteModeStore(store);
 
   const handleCartClick = () => {
@@ -59,27 +62,25 @@ export default function SableAcreHeader() {
             <Menu className="h-5 w-5" />
           </button>
           <nav className="hidden min-w-0 items-center gap-6 md:flex">
-            {headerPages.slice(0, 4).map((page) => (
-              <Link
-                key={page.slug}
-                href={getStoreLink(`/${page.slug}`)}
-                title={page.title}
+            {headerPages.slice(0, 4).map((page, idx) => (
+              <StorefrontNavLink
+                key={page.id || `${page.slug}-${idx}`}
+                page={page}
+                allowDropdown
                 className="inline-flex min-h-11 min-w-0 items-center truncate text-[15px] text-[var(--pc-text)] hover:opacity-60 transition-opacity"
-              >
-                {page.title}
-              </Link>
+              />
             ))}
           </nav>
         </div>
 
         <Link
           href={getStoreLink("/")}
-          className="flex min-w-0 items-center justify-center max-w-[66vw] md:max-w-[40vw]"
+          className={cn("flex min-w-0 items-center justify-center max-w-[66vw] md:max-w-[40vw]", nameFit && STORE_NAME_FIT_BOX)}
         >
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,66vw)]")} />
           ) : (
-            <span title={storeName} data-long={storeName.length > 18 || undefined} className="pc-heading pc-store-name text-xl md:text-[2.1rem] text-[var(--pc-text)]">
+            <span title={storeName} data-long={(!nameFit && storeName.length > 18) || undefined} className={cn("pc-heading pc-store-name text-xl md:text-[2.1rem] text-[var(--pc-text)]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}
@@ -98,7 +99,7 @@ export default function SableAcreHeader() {
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={cn(actionClass, "relative px-1.5 md:px-2")}>
                   <ShoppingBag className="h-5 w-5 md:hidden" aria-hidden />
                   {totalCount > 0 && (
-                    <span className="absolute right-0 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
+                    <span className="absolute right-0 top-1 flex h-[18px] min-w-[18px] items-center justify-center bg-[var(--pc-accent)] px-1 text-[10px] font-bold text-[var(--pc-accent-text)] md:hidden">
                       {totalCount}
                     </span>
                   )}

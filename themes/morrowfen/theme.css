@@ -99,6 +99,81 @@
 }
 [data-pc-theme="morrowfen"] .max-w-7xl.mx-auto.py-12 .grid [class*="aspect-[4/5]"] { aspect-ratio: 431 / 264 !important; }
 
+/* Wishlist: square count badge matching bag, buy-area save button, and empty-state CTA */
+[data-pc-theme="morrowfen"] [data-pc-wishlist-link="icon"] [data-pc-wishlist-count] {
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 0;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+[data-pc-theme="morrowfen"] [data-pc-wishlist-button="inline"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--pc-border);
+  border-radius: 0;
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: center;
+  gap: 8px;
+  opacity: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+[data-pc-theme="morrowfen"] [data-pc-wishlist-button="inline"][data-saved="true"] {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+  border-color: var(--pc-text);
+}
+
+@media (hover: hover) {
+  [data-pc-theme="morrowfen"] [data-pc-wishlist-button="inline"]:hover {
+    opacity: 1;
+    background: var(--pc-accent);
+    color: var(--pc-accent-text);
+    border-color: var(--pc-accent);
+  }
+}
+
+[data-pc-theme="morrowfen"] :is([data-pc-wishlist-button], [data-pc-wishlist-link], .mf-shop-all) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-pc-theme="morrowfen"] :is([data-pc-wishlist-button], [data-pc-wishlist-link], .mf-shop-all):focus {
+  outline: none;
+}
+
+[data-pc-theme="morrowfen"] :is([data-pc-wishlist-button], [data-pc-wishlist-link], .mf-shop-all):focus-visible {
+  outline: 2px solid var(--pc-text);
+  outline-offset: 2px;
+}
+
+[data-pc-theme="morrowfen"] .mf-shop-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 0 28px;
+  border-radius: 0;
+  background: var(--pc-accent);
+  color: var(--pc-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* Bag drawer as mocked: count under the title, plain upsell row */
 [data-pc-theme="morrowfen"] aside > div > div:first-child { height: auto !important; padding-top: 1.25rem; padding-bottom: 1.25rem; align-items: flex-start; }
 [data-pc-theme="morrowfen"] aside > div > div:first-child > .items-baseline { flex-direction: column; align-items: flex-start; gap: 0.35rem; }

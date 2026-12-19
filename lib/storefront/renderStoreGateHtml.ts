@@ -36,6 +36,43 @@ const GATE_COPY: Record<
   },
 };
 
+/** Website (site-mode) copy: visitors, not shoppers; no orders. */
+const WEBSITE_GATE_COPY: typeof GATE_COPY = {
+  disabled: {
+    title: "Website Unavailable | PixeoCommerce",
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  suspended_unpaid: {
+    // Intentionally identical to disabled: never expose unpaid status publicly
+    title: "Website Unavailable | PixeoCommerce",
+    pill: "WEBSITE UNAVAILABLE",
+    heading: "This website is currently unavailable",
+    body: "This website can\u2019t be viewed right now. Please check back later.",
+  },
+  paused_full: {
+    title: "Back Soon | PixeoCommerce",
+    pill: "BACK SOON",
+    heading: "This website is taking a short break",
+    body: "We\u2019re making a few updates behind the scenes. Please check back soon.",
+  },
+  trashed: {
+    title: "Website Closed | PixeoCommerce",
+    pill: "WEBSITE CLOSED",
+    heading: "This website has closed",
+    body: "This website is no longer online.",
+  },
+};
+
+// Lucide "globe" for websites, Lucide "store" for shops.
+const GLOBE_ICON_PATHS = `          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+          <path d="M2 12h20"></path>`;
+const SHOP_ICON_PATHS = `          <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"></path>
+          <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"></path>
+          <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"></path>`;
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -48,10 +85,12 @@ function escapeHtml(text: string): string {
 export function renderStoreGateHtml(opts: {
   state?: StoreGateState;
   publicNoticeCopy?: string | null;
+  isWebsite?: boolean;
 }): string {
   const state: StoreGateState =
     opts.state && opts.state in GATE_COPY ? opts.state : "disabled";
-  const copy = GATE_COPY[state];
+  const copy = (opts.isWebsite ? WEBSITE_GATE_COPY : GATE_COPY)[state];
+  const site = opts.isWebsite ? "website" : "store";
   const rawBody =
     state === "paused_full" && opts.publicNoticeCopy?.trim()
       ? opts.publicNoticeCopy.trim()
@@ -219,9 +258,7 @@ export function renderStoreGateHtml(opts: {
     <div class="card">
       <div class="icon-wrap">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2C221E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"></path>
-          <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"></path>
-          <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"></path>
+${opts.isWebsite ? GLOBE_ICON_PATHS : SHOP_ICON_PATHS}
         </svg>
       </div>
       <div class="pill">
@@ -232,8 +269,8 @@ export function renderStoreGateHtml(opts: {
       <p class="subtext">${escapeHtml(rawBody)}</p>
       <hr />
       <div>
-        <p class="owner-label">Store owner?</p>
-        <a href="https://dashboard.pixeocommerce.com/login" class="owner-link">Sign in to manage your store</a>
+        <p class="owner-label">${opts.isWebsite ? "Website owner?" : "Store owner?"}</p>
+        <a href="https://dashboard.pixeocommerce.com/login" class="owner-link">Sign in to manage your ${site}</a>
       </div>
     </div>
   </main>

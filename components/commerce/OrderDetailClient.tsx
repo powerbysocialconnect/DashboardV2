@@ -1,5 +1,7 @@
 "use client";
 
+import { deliveryDisplayFromEvents } from "@/lib/commerce/deliveryChoice";
+import { formatEventLabel, formatEventReason, formatEventSource } from "@/lib/commerce/eventLabels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -21,6 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { FulfillmentBadge } from "@/components/commerce/FulfillmentBadge";
 import { FulfillmentPanel } from "@/components/commerce/FulfillmentPanel";
+import { OrderItemThumb } from "@/components/commerce/OrderItemThumb";
+import { pickOrderItemImage } from "@/lib/commerce/orderItemImage";
 import { RefundBadge } from "@/components/commerce/RefundBadge";
 import { canCancelOrder, derivePaymentStatus } from "@/lib/commerce/orderTransitions";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
@@ -43,7 +47,8 @@ interface OrderDetailItem {
   price: number;
   unit_price?: number | null;
   total_price?: number | null;
-  products?: { name?: string | null; image_urls?: string[] | null } | null;
+  products?: { name?: string | null; image_url?: string | null; image_urls?: string[] | null } | null;
+  product_variants?: { image_url?: string | null } | null;
   modifiers?: OrderItemModifier[] | null;
 }
 
@@ -65,6 +70,8 @@ function modifierLines(mods: unknown, currency: string): string[] {
 }
 
 interface OrderDetailResponse {
+  /** True for an admin reading a client's order: only the owner can change it. */
+  viewOnly?: boolean;
   order: Order & {
     payment_status?: string | null;
     cancelled_at?: string | null;
@@ -95,22 +102,6 @@ const PAYMENT_BADGE_STYLE: Record<string, string> = {
   refunded: "bg-slate-100 text-slate-800 border-slate-200",
   failed: "bg-red-50 text-red-800 border-red-200",
 };
-
-function formatEventLabel(eventType: string): string {
-  const labels: Record<string, string> = {
-    "order.created": "Order placed",
-    "payment.succeeded": "Payment succeeded",
-    "payment.failed": "Payment failed",
-    "order.shipped": "Marked as shipped",
-    "order.tracking_updated": "Tracking updated",
-    "order.delivered": "Marked as delivered",
-    "order.fulfillment_updated": "Fulfilment updated",
-    "order.refunded": "Refund issued",
-    "order.restocked": "Inventory restocked",
-    "order.cancelled": "Order cancelled",
-  };
-  return labels[eventType] || eventType;
-}
 
 export function OrderDetailClient({ initialData }: { initialData?: OrderDetailResponse | null }) {
   const params = useParams<{ id: string }>();
@@ -190,7 +181,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           productId: it.product_id,
           variantId: it.variant_id,
           name: it.products?.name || "Item",
-          image: it.products?.image_urls?.[0] || null,
+          image: pickOrderItemImage(it),
           quantity: it.quantity,
           price: Number(it.total_price ?? it.price * it.quantity),
           modifiers: it.modifiers,
@@ -280,9 +271,10 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
     }
   }
 
+  const delivery = deliveryDisplayFromEvents(events);
   const addr = order.address as Record<string, string | undefined> | null;
   const addressLines = addr
-    ? [addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country].filter(
+    ? [addr.name, addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country, addr.phone].filter(
         Boolean
       )
     : [];
@@ -334,7 +326,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {!data.viewOnly && <div className="flex flex-wrap items-center gap-2">
           {fulfillmentStatus === "shipped" && (
             <Button
               variant="outline"
@@ -375,11 +367,11 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
               Cancel order
             </Button>
           )}
-        </div>
+        </div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -395,18 +387,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                     className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="h-11 w-11 rounded border object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 items-center justify-center rounded border bg-muted shrink-0">
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
+                      <OrderItemThumb src={item.image} alt={item.name} />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{item.name}</p>
                         {modifierLines(item.modifiers, currency).map((line, i) => (
@@ -430,7 +411,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                   <span>{formatCurrency(Number(order.subtotal ?? order.total), currency)}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Shipping</span>
+                  <span data-delivery-label>{delivery ? delivery.costLabel : "Shipping"}</span>
                   <span>{formatCurrency(Number(order.shipping_cost ?? 0), currency)}</span>
                 </div>
                 {Number(order.discount_amount ?? 0) > 0 && (
@@ -465,6 +446,7 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                 order={order}
                 apiBasePath="/api/dashboard/orders"
                 onUpdated={loadOrder}
+                viewOnly={data.viewOnly}
               />
             </CardContent>
           </Card>
@@ -484,16 +466,21 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
                   {events.map((ev) => (
                     <li key={ev.id} className="flex items-start justify-between gap-4 border-l-2 pl-3">
                       <div className="space-y-0.5">
-                        <p className="text-sm font-medium">{formatEventLabel(ev.event_type)}</p>
+                        <p className="text-sm font-medium">{formatEventLabel(ev.event_type, order.payment_status)}</p>
                         <p className="text-xs text-muted-foreground">
-                          Source: {ev.source}
+                          Source: {formatEventSource(ev.source)}
                           {ev.payload?.tracking_number
                             ? ` · Tracking: ${String(ev.payload.tracking_number)}`
                             : ""}
                           {ev.payload?.refunded_amount
                             ? ` · Refunded: ${formatCurrency(Number(ev.payload.refunded_amount), currency)}`
                             : ""}
-                          {ev.payload?.reason ? ` · Reason: ${String(ev.payload.reason)}` : ""}
+                          {ev.payload?.reason ? ` · Reason: ${formatEventReason(String(ev.payload.reason))}` : ""}
+                          {ev.event_type === "order.delivery_chosen" && typeof ev.payload?.method === "string"
+                            ? ` · ${ev.payload.method}${ev.payload.kind === "pickup" ? " (collection)" : ""}${
+                                ev.payload.estimate ? `, ${String(ev.payload.estimate)}` : ""
+                              }`
+                            : ""}
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
@@ -533,13 +520,23 @@ export function OrderDetailClient({ initialData }: { initialData?: OrderDetailRe
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Shipping Address</CardTitle>
+              <CardTitle className="text-base">{delivery?.isPickup ? "Collect in store" : "Shipping Address"}</CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
+              {delivery?.isPickup && (
+                <div className="mb-3 space-y-0.5 border-b pb-3" data-collection>
+                  <p className="font-medium text-foreground">The customer will collect this order. Do not post it.</p>
+                  {delivery.pickupPlace && <p>{delivery.pickupPlace}</p>}
+                  {delivery.estimate && <p>{delivery.estimate}</p>}
+                </div>
+              )}
+              {delivery?.isPickup && addressLines.length > 0 && (
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide">Billing address</p>
+              )}
               {addressLines.length > 0 ? (
                 addressLines.map((line, i) => <div key={i}>{line}</div>)
               ) : (
-                <p>No shipping address recorded.</p>
+                <p>{delivery?.isPickup ? "No billing address recorded." : "No shipping address recorded."}</p>
               )}
             </CardContent>
           </Card>

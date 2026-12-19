@@ -12,6 +12,29 @@ interface LogEventInput {
 }
 
 /**
+ * Same as logStoreEvent, but keeps one row of this type per order: Stripe can resend a
+ * webhook under a new event id. Check-then-insert, like the chosen-delivery event.
+ */
+export async function logStoreEventOnce(
+  supabase: SupabaseClient,
+  input: LogEventInput & { order_id: string }
+) {
+  try {
+    const { data } = await supabase
+      .from("store_events")
+      .select("id")
+      .eq("order_id", input.order_id)
+      .eq("event_type", input.event_type)
+      .limit(1);
+    if (data && data.length > 0) return;
+  } catch (err) {
+    // A failed check must not lose the event.
+    console.error("[logStoreEventOnce] lookup failed:", err);
+  }
+  await logStoreEvent(supabase, input);
+}
+
+/**
  * Insert a row into store_events.
  * Uses service-role client so RLS insert policies are bypassed on webhook paths.
  * Fails silently with a console.error so callers are never broken by event logging.

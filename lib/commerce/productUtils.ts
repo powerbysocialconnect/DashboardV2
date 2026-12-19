@@ -1,4 +1,4 @@
-import { getEffectivePrice, type PriceInput } from "./pricing";
+import { getEffectivePrice, type EffectivePrice, type PriceInput } from "./pricing";
 /**
  * Shared product & variant commerce helpers used across themes, storefront pages, and tests.
  */
@@ -62,6 +62,56 @@ export function priceInputFor(product: any, selectedVariant?: any): PriceInput {
     sale_starts_at: product.sale_starts_at ?? null,
     sale_ends_at: product.sale_ends_at ?? null,
   };
+}
+
+/**
+ * The variant a product card prices and quick-adds, and the product page opens on: the default
+ * if it is in stock, else any variant in stock, else the default, else the first. A card, its
+ * page and its quick-add all agree, and a sold-out default never hides an in-stock option.
+ */
+export function pickDefaultVariant(product: any): any | null {
+  const active = getActiveVariants(product);
+  if (active.length === 0) return null;
+  return (
+    active.find((v: any) => v.is_default && (v.stock ?? 0) > 0) ||
+    active.find((v: any) => (v.stock ?? 0) > 0) ||
+    active.find((v: any) => v.is_default) ||
+    active[0]
+  );
+}
+
+/** Short option label for a variant ("Small / Red"), or its SKU, or null. */
+export function variantLabel(variant: any): string | null {
+  if (!variant) return null;
+  const opts = Array.isArray(variant.product_variant_options) ? variant.product_variant_options : [];
+  const parts = opts
+    .map((vo: any) => {
+      const ov = Array.isArray(vo?.product_option_values) ? vo.product_option_values[0] : vo?.product_option_values;
+      return ov?.value;
+    })
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(" / ") : variant.sku || variant.name || null;
+}
+
+/** The cart line a card or upsell adds for a product: the default variant's id and name, its effective price. */
+export function quickAddLine(product: any, image: string, now: Date = new Date()) {
+  const variant = pickDefaultVariant(product);
+  return {
+    id: variant?.id || product.id,
+    product_id: product.id,
+    name: product.name,
+    variant_id: variant?.id || null,
+    variant_name: variantLabel(variant),
+    price: getCardPrice(product, now).price,
+    image,
+    quantity: 1,
+  };
+}
+
+/** What a product card shows: the effective price now, and the struck-through old price. */
+export function getCardPrice(product: any, now: Date = new Date()): EffectivePrice {
+  if (!product) return { price: 0, wasPrice: null, onSale: false };
+  return getEffectivePrice(priceInputFor(product, pickDefaultVariant(product)), now);
 }
 
 export function resolvePrice(product: any, selectedVariant?: any, now: Date = new Date()): number {

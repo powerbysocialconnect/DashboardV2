@@ -35,6 +35,7 @@ export const SUPPORTED_FIELD_TYPES = [
   "color",
   "category",
   "product_multi",
+  "post_multi",
   "repeater",
 ] as const;
 
@@ -99,7 +100,7 @@ export const ThemeFieldSchema: z.ZodType<ThemeFieldInput> = z.lazy(() =>
 export const ThemeTokenSchema = z.object({
   key: z.string().min(1),
   label: z.string().min(1),
-  type: z.enum(["color", "text", "font", "select"]),
+  type: z.enum(["color", "text", "font", "select", "image"]),
   defaultValue: z.string().optional(),
   helpText: z.string().optional(),
   options: z.array(ThemeFieldOptionSchema).optional(),

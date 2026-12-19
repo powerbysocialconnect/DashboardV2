@@ -1,4 +1,6 @@
 import { generateHTML } from "@tiptap/html";
+import { isSafeRelativePath } from "@/lib/safeAssetUrl";
+import { Mark } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -10,12 +12,28 @@ import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 import Youtube from "@tiptap/extension-youtube";
 import sanitizeHtml from "sanitize-html";
+import { Column, Columns, ColumnsDocument, MAX_COLUMNS, MIN_COLUMNS } from "./columns";
+
+/** "Label" style: small, uppercase, tracked text. Renders as a span with one fixed class. */
+export const LabelMark = Mark.create({
+  name: "pxcLabel",
+  parseHTML() {
+    return [{ tag: "span.pxc-label" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", { ...HTMLAttributes, class: "pxc-label" }, 0];
+  },
+});
 
 export function getRichTextExtensions() {
   return [
     StarterKit.configure({
       heading: { levels: [2, 3, 4] },
+      // Replaced by ColumnsDocument, which also lets the page hold a set of columns.
+      document: false,
     }),
+    ColumnsDocument,
+    LabelMark,
     Underline,
     Link.configure({
       openOnClick: false,
@@ -37,6 +55,8 @@ export function getRichTextExtensions() {
     Youtube.configure({
       nocookie: true,
     }),
+    Columns,
+    Column,
   ];
 }
 
@@ -64,6 +84,14 @@ export function tiptapDocToPlainText(doc: any): string {
   function extractText(node: any): string {
     if (!node) return "";
     if (node.type === "text" && typeof node.text === "string") return node.text;
+    if (node.type === "columns" && Array.isArray(node.content)) {
+      // One block of text per column, in reading order.
+      return node.content
+        .flatMap((col: any) => (Array.isArray(col?.content) ? col.content.map(extractText) : []))
+        .map((t: string) => t.trim())
+        .filter(Boolean)
+        .join("\n\n");
+    }
     if (Array.isArray(node.content)) {
       return node.content.map(extractText).join("");
     }
@@ -78,7 +106,7 @@ export function tiptapDocToPlainText(doc: any): string {
 }
 
 function isAllowedImageSrc(src: string): boolean {
-  if (src.startsWith("/")) return true;
+  if (isSafeRelativePath(src)) return true;
   try {
     const url = new URL(src);
     return (
@@ -92,7 +120,7 @@ function isAllowedImageSrc(src: string): boolean {
 }
 
 function isAllowedHref(href: string): boolean {
-  if (href.startsWith("/")) return true;
+  if (isSafeRelativePath(href)) return true;
   try {
     const url = new URL(href);
     return ["https:", "http:", "mailto:", "tel:"].includes(url.protocol);
@@ -101,11 +129,61 @@ function isAllowedHref(href: string): boolean {
   }
 }
 
+/**
+ * Columns only live at the top level of a page. The editor refuses to build them anywhere else,
+ * but a saved doc could come from anywhere, so a "columns" block found inside a column, a list,
+ * a quote or any other block is replaced by its column contents, in order. Nothing is lost.
+ */
+export function flattenNestedColumns(node: any, parentIsDoc = true): any {
+  if (!node || typeof node !== "object") return node;
+  if (!Array.isArray(node.content)) return node;
+  const isDoc = node.type === "doc";
+  const content: any[] = [];
+  for (const child of node.content) {
+    if (child?.type === "columns" && !isDoc) {
+      for (const col of child.content || []) {
+        for (const inner of col?.content || []) content.push(flattenNestedColumns(inner, false));
+      }
+    } else {
+      content.push(flattenNestedColumns(child, false));
+    }
+  }
+  return { ...node, content };
+}
+
+/**
+ * For editors that have no columns (product text, custom fields): turns pasted columns HTML
+ * into plain blocks by dropping the two wrapper divs and keeping what is inside, in order.
+ */
+export function unwrapColumnsHtml(html: string): string {
+  if (!html.includes("data-pxc-column")) return html;
+  const token = /<div\b[^>]*>|<\/div\s*>/gi;
+  const stack: boolean[] = [];
+  let out = "";
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = token.exec(html))) {
+    const t = m[0];
+    if (t.startsWith("</")) {
+      const wrapper = stack.pop();
+      out += html.slice(last, m.index);
+      if (!wrapper) out += t;
+    } else {
+      const wrapper = /\bdata-pxc-columns?\b/i.test(t);
+      stack.push(wrapper);
+      out += html.slice(last, m.index);
+      if (!wrapper) out += t;
+    }
+    last = m.index + t.length;
+  }
+  return out + html.slice(last);
+}
+
 export function renderSanitizedRichTextHtml(
   doc: Record<string, unknown>,
   resolveStoreLink?: (path: string) => string
 ): string {
-  const rawHtml = generateHTML(doc as any, getRichTextExtensions());
+  const rawHtml = generateHTML(flattenNestedColumns(doc) as any, getRichTextExtensions());
 
   return sanitizeHtml(rawHtml, {
     allowedTags: [
@@ -133,6 +211,7 @@ export function renderSanitizedRichTextHtml(
       "br",
       "div",
       "iframe",
+      "span",
     ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
@@ -141,9 +220,18 @@ export function renderSanitizedRichTextHtml(
       h2: ["style"],
       h3: ["style"],
       h4: ["style"],
+      span: [{ name: "class", multiple: false, values: ["pxc-label"] }],
       td: ["colspan", "rowspan"],
       th: ["colspan", "rowspan"],
       iframe: ["src", "width", "height", "allowfullscreen", "frameborder"],
+      div: [
+        {
+          name: "data-pxc-columns",
+          multiple: false,
+          values: Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, i) => String(MIN_COLUMNS + i)),
+        },
+        "data-pxc-column",
+      ],
     },
     allowedStyles: {
       "*": {

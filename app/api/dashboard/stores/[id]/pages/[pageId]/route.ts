@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
-import { plainTextToTiptapDoc } from "@/lib/pages/richText";
-import { normalizePageSlug } from "@/lib/stores/ownerPages";
+import { validateOwnerParts } from "@/lib/pages/ownerPageContent";
+import { normalizePageSlug, ownerPageContentPatch } from "@/lib/stores/ownerPages";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 
 async function assertStoreAccess(storeId: string) {
   const supabase = await createServerSupabaseClient();
@@ -28,9 +29,32 @@ async function assertStoreAccess(storeId: string) {
     return { error: "Forbidden", status: 403 } as const;
   }
 
-  return { admin, store } as const;
+  return { admin, store, userId: user.id } as const;
 }
 
+export async function GET(
+  _request: NextRequest,
+  props: { params: Promise<{ id: string; pageId: string }> }
+) {
+  try {
+    const { id: storeId, pageId } = await props.params;
+    const access = await assertStoreAccess(storeId);
+    if ("error" in access) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+    const { data, error } = await access.admin
+      .from("store_pages")
+      .select("id, title, slug, content_json, seo_title, seo_description, is_published, show_in_header, show_in_footer, updated_at")
+      .eq("id", pageId)
+      .eq("store_id", storeId)
+      .maybeSingle();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ error: "Page not found" }, { status: 404 });
+    return NextResponse.json({ page: { ...data, sections: data.content_json || [] } });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || "Failed to load page" }, { status: 500 });
+  }
+}
 export async function PATCH(
   request: NextRequest,
   props: { params: Promise<{ id: string; pageId: string }> }
@@ -62,9 +86,30 @@ export async function PATCH(
       patch.slug = slugRes.slug;
     }
 
-    if (typeof body.content === "string") {
-      patch.content_doc = plainTextToTiptapDoc(body.content);
+    if (Array.isArray(body.sections)) {
+      const checked = validateOwnerParts(body.sections);
+      if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
+      patch.content_json = checked.parts;
+    } else if (typeof body.content === "string" || typeof patch.title === "string") {
+      // The storefront renders content_json; the owner's text lives in its first text section.
+      // Unchanged text leaves it alone, so page-builder formatting survives a title or toggle edit.
+      const { data: current } = await admin
+        .from("store_pages")
+        .select("title, content_json")
+        .eq("id", pageId)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (!current) return NextResponse.json({ error: "Page not found" }, { status: 404 });
+      const nextSections = ownerPageContentPatch(current.content_json, {
+        title: String(current.title ?? ""),
+        nextTitle: typeof patch.title === "string" ? patch.title : undefined,
+        content: typeof body.content === "string" ? body.content : undefined,
+      });
+      if (nextSections) patch.content_json = nextSections;
     }
+
+    if (typeof body.seo_title === "string") patch.seo_title = body.seo_title.trim().slice(0, 70) || null;
+    if (typeof body.seo_description === "string") patch.seo_description = body.seo_description.trim().slice(0, 170) || null;
 
     if (typeof body.is_published === "boolean") {
       patch.is_published = body.is_published;
@@ -81,7 +126,7 @@ export async function PATCH(
       .update(patch)
       .eq("id", pageId)
       .eq("store_id", storeId)
-      .select("id, title, slug, is_published, show_in_header, show_in_footer, updated_at")
+      .select("id, title, slug, content_json, seo_title, seo_description, is_published, show_in_header, show_in_footer, updated_at")
       .maybeSingle();
 
     if (error) {
@@ -95,6 +140,8 @@ export async function PATCH(
       revalidatePath(`/store/${store.subdomain}`);
       revalidatePath(`/store/${store.subdomain}/${updated.slug}`);
     }
+
+    await noteNonOwnerSave({ userId: access.userId, store, area: "Pages", detail: `Edited "${updated.title}"`, admin });
 
     return NextResponse.json({ page: updated });
   } catch (err: any) {
@@ -135,6 +182,8 @@ export async function DELETE(
     if (store.subdomain) {
       revalidatePath(`/store/${store.subdomain}`);
     }
+
+    await noteNonOwnerSave({ userId: access.userId, store, area: "Pages", detail: `Deleted /${deleted.slug}`, admin });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

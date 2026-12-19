@@ -1,15 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
 import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
 import { cartLineId } from "@/lib/commerce/cartLine";
+import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
+import { startCheckout } from "@/lib/commerce/startCheckout";
+import { toCheckoutItem } from "@/lib/commerce/cartLine";
+import { deliveryChoiceNeeded } from "@/lib/shipping/deliveryChoice";
 import ProductModifiers, { type ModifierValues } from "@/components/themes/shared/ProductModifiers";
 
 interface ProductActionsProps {
@@ -28,6 +33,10 @@ interface ProductActionsProps {
   showLowStockNote?: boolean;
   lowStockThreshold?: number;
   lowStockTemplate?: string;
+  /** Drawn after the label on the add button. */
+  buttonIcon?: React.ReactNode;
+  /** Photo shown in the bag, when a theme wants another than the main one. */
+  cartImage?: string;
 }
 
 export default function ProductActions({
@@ -46,11 +55,16 @@ export default function ProductActions({
   showLowStockNote = true,
   lowStockThreshold = 5,
   lowStockTemplate = "Only {count} left",
+  buttonIcon,
+  cartImage,
 }: ProductActionsProps) {
   const router = useRouter();
   const ctx = useStorefrontOptional();
+  const hostShortUrls = useStorefrontShortUrls();
   const getStoreLink = useStoreLink();
-  const { addItem } = useCart();
+  const words = useProductPageExtras()?.words;
+  const { items, addItem, subtotal, total, discount, discountApplies, orderNote } = useCart();
+  const [buyNowLine, setBuyNowLine] = useState<string | null>(null);
   const { openCart } = useUI();
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
@@ -64,7 +78,7 @@ export default function ProductActions({
   const unitPrice = currentPrice + (resolvedModifiers.ok ? resolvedModifiers.total : 0);
 
   const cartType = ctx?.cartDrawerConfig?.cartType ?? "drawer";
-  const mainImage = resolveImage(product, selectedVariant);
+  const mainImage = cartImage || resolveImage(product, selectedVariant);
   const effectiveQty = showQuantity ? quantity : 1;
   const maxQuantity = Math.max(1, currentStock || 1);
   const isDisabled = isSoldOut || isUnavailable || isAdding;
@@ -121,11 +135,88 @@ export default function ProductActions({
     }, 300);
   };
 
+  // "Buy now" adds the item, then goes straight to Stripe when there is no delivery choice to make
+  // (one option, one country, no postcode needed, or nothing to ship). Otherwise the bag opens so
+  // the shopper chooses first. Any problem along the way also opens the bag, which explains it.
+  const showBag = () => {
+    if (cartType === "page") router.push(getStoreLink("/cart"));
+    else openCart();
+  };
+
   const handleBuyNow = () => {
     if (isDisabled || ctx?.isPreview) return;
     if (!addSelectionToCart()) return;
-    router.push(getStoreLink("/checkout"));
+    if (!resolvedModifiers.ok) return;
+    setIsAdding(true);
+    setBuyNowLine(cartLineId(product.id, selectedVariant?.id || null, resolvedModifiers.key));
   };
+
+  // Back from Stripe can restore this page from the browser cache while the button still says "Adding...".
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setIsAdding(false);
+        setBuyNowLine(null);
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
+  useEffect(() => {
+    if (!buyNowLine || !items.some((i) => i.id === buyNowLine)) return;
+    setBuyNowLine(null);
+    // Pro and Custom stores that use the checkout page: Buy now opens it, as the bag does.
+    if (ctx?.checkoutPageActive) {
+      setIsAdding(false);
+      router.push(getStoreLink("/checkout"));
+      return;
+    }
+    const storeId = ctx?.store?.id;
+    if (!storeId) {
+      setIsAdding(false);
+      showBag();
+      return;
+    }
+    (async () => {
+      try {
+        const res = await fetch(`/api/headless/stores/${storeId}/shipping-quote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((i) => toCheckoutItem(i as any)),
+            discount_code: discountApplies ? discount?.code || null : null,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!deliveryChoiceNeeded(data)) {
+          const result = await startCheckout({
+            storeId,
+            subdomain: ctx?.subdomain || "",
+            origin: window.location.origin,
+            shortUrls: hostShortUrls && !ctx?.isPreview,
+            items: items as any,
+            orderNote: ctx?.cartDrawerConfig?.orderNoteEnabled ? orderNote || null : null,
+            discountCode: discountApplies ? discount?.code || null : null,
+            expectedSubtotal: subtotal,
+            expectedDiscount: discount && discountApplies ? Math.round((subtotal - total) * 100) / 100 : 0,
+            country: data?.ok ? data.dest?.country : null,
+            postcode: null,
+            shippingRateId: data?.ok ? data.options?.[0]?.rateId : null,
+          });
+          if (result.kind === "redirect") {
+            window.location.href = result.url;
+            return;
+          }
+        }
+      } catch {
+        // fall through to the bag
+      }
+      setIsAdding(false);
+      showBag();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buyNowLine, items]);
 
   const selectedLabel = (() => {
     const displaySelections =
@@ -145,6 +236,8 @@ export default function ProductActions({
 
   const lowStockText = (() => {
     if (!showLowStock) return "";
+    const own = selectedLabel ? words?.lowStockOption : words?.lowStock;
+    if (own) return own.replace("{count}", String(currentStock)).replace("{variant}", selectedLabel);
     if (lowStockTemplate.includes("{variant}")) {
       return lowStockTemplate
         .replace("{count}", String(currentStock))
@@ -159,11 +252,11 @@ export default function ProductActions({
 
   const baseLabel = addToCartLabel.trim() || "Add to Cart";
   const buttonLabel = isAdding
-    ? "Adding..."
+    ? words?.adding || "Adding..."
     : isUnavailable
-      ? "Unavailable"
+      ? words?.unavailable || "Unavailable"
       : isSoldOut
-        ? "Sold Out"
+        ? words?.soldOut || "Sold Out"
         : showPriceInButton
           ? `${baseLabel} · ${formatPrice(unitPrice * effectiveQty, currency)}`
           : baseLabel;
@@ -185,7 +278,7 @@ export default function ProductActions({
           <div className="flex items-center justify-between">
             {showQuantity ? (
               <span className="text-[13px] font-bold uppercase tracking-wider text-[var(--pc-text)]">
-                Quantity
+                {words?.quantity || "Quantity"}
               </span>
             ) : (
               <span />
@@ -233,7 +326,7 @@ export default function ProductActions({
             disabled={isDisabled || Boolean(ctx?.isPreview)}
             className="pc-action-btn h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
           >
-            {isSoldOut ? "Sold Out" : "Buy it now"}
+            {isSoldOut ? words?.soldOut || "Sold Out" : words?.buyNow || "Buy it now"}
           </button>
           <button
             type="button"
@@ -241,7 +334,7 @@ export default function ProductActions({
             disabled={isDisabled}
             className="pc-action-btn h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
           >
-            {isAdding ? "Adding..." : baseLabel}
+            {isAdding ? words?.adding || "Adding..." : baseLabel}
           </button>
         </div>
       ) : (
@@ -253,6 +346,7 @@ export default function ProductActions({
           className="w-full h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
         >
           <span>{buttonLabel}</span>
+          {buttonIcon}
         </button>
 
         {showBuyNow && !isSoldOut && !isUnavailable && (
@@ -262,7 +356,7 @@ export default function ProductActions({
             disabled={Boolean(ctx?.isPreview)}
             className="w-full h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
           >
-            {ctx?.isPreview ? "Preview only" : "Buy it now"}
+            {ctx?.isPreview ? "Preview only" : words?.buyNow || "Buy it now"}
           </button>
         )}
       </div>

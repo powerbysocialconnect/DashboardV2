@@ -13,11 +13,13 @@ test("sableacre: fresh store defaults contain no fake delivery, return, or socia
   assert.equal((sections.announcement_bar as any).enabled, false);
   assert.doesNotMatch(String((sections.announcement_bar as any).text), /free delivery|easy returns/i);
   assert.equal((sections.service_features as any).enabled, false);
-  assert.equal((sections.social_gallery as any).enabled, false);
+  // Demo look, honest words: the gallery shows the demo photos, with no invented handle.
+  assert.equal((sections.social_gallery as any).enabled, true);
+  assert.equal((sections.social_gallery as any).instagramHandle, "");
   assert.equal((sections.testimonials as any).enabled, false);
 
   for (let i = 1; i <= 6; i++) {
-    assert.equal((sections.social_gallery as any)[`image${i}`], "");
+    assert.match((sections.social_gallery as any)[`image${i}`], /^\/themes\/sableacre\//);
   }
 
   assert.equal(sableacreTheme.productPage?.trustRowEnabled, false);

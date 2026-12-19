@@ -1,3 +1,4 @@
+import { withEditorMetadata } from "@/lib/themes/editorMetadata";
 import type { ThemeDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 import {
   createAnnouncementBarSection,
@@ -30,11 +31,11 @@ function withFieldDefaults(
  * split hero, lilac text strip, three-up product grid, pill buttons, serif headings.
  * Defaults come from the signed-off Stage 1 demo (themes-demo/velune/data.js).
  */
-export const veluneTheme: ThemeDefinition = {
+const veluneThemeBase: ThemeDefinition = {
   code: "velune",
   name: "Velune",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A soft lilac beauty theme with a split hero, serif headings, lilac strip and pill buttons.",
@@ -128,7 +129,13 @@ export const veluneTheme: ThemeDefinition = {
       defaultHeading: "Our story",
       defaultBody: "Thoughtfully chosen essentials designed for everyday use.",
     }),
-    createPromoTilesSection({ defaultEnabled: false }),
+    createPromoTilesSection({
+      defaultEnabled: false,
+      defaultTiles: [
+        { image: "/themes/velune/card-1.webp", title: "New arrivals", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+        { image: "/themes/velune/card-2.webp", title: "Shop all", buttonLabel: "Shop Now", buttonLink: "/collections/all" },
+      ],
+    }),
     createNewsletterSection({
       defaultEnabled: false,
       defaultHeading: "Join the Velune list",
@@ -156,7 +163,7 @@ export const veluneTheme: ThemeDefinition = {
             maxItems: 4,
             defaultValue: [
               { heading: "Shop", links: "New arrivals | /collections/all?sort=newest\nAll products | /collections/all" },
-              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nOrders | /orders\nDelivery & returns | /delivery-returns\nContact | /contact" },
+              { heading: "Help", links: "Your bag | /cart\nWishlist | /wishlist\nDelivery & returns | /delivery-returns\nContact | /contact" },
               { heading: "About", links: "Our story | /about\nPrivacy | /privacy" },
             ],
             itemFields: [
@@ -170,6 +177,11 @@ export const veluneTheme: ThemeDefinition = {
       { style: "columns" }
     ),
   ],
+
+  uiStrings: {
+    searchPlaceholder: "Search products",
+    addToCart: "Add to bag",
+  },
 
   productPage: {
     showBreadcrumbs: true,
@@ -236,6 +248,9 @@ export const veluneTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, hints and Simple/Advanced levels (lib/themes/editorMetadata.ts). */
+export const veluneTheme: ThemeDefinition = withEditorMetadata(veluneThemeBase);
 
 export const theme = veluneTheme;
 export default veluneTheme;

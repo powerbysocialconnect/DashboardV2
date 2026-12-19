@@ -1,14 +1,20 @@
 "use client";
 
 import React from "react";
+import "./theme.css";
 import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode";
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import GlowingHeader from "./Header";
 import GlowingFooter from "./Footer";
+import GlowingSearchPanel from "./SearchPanel";
+import GlowingWishlist from "./WishlistPage";
 import { applyLiveSections, applyLiveSettings } from "./liveStandard";
 import { GLOWING_SAMPLE } from "./sample";
+
+const GLOWING_VIEWS: ThemePageViews = { wishlist: GlowingWishlist };
 
 export function resolveGlowingActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -57,8 +63,11 @@ export default function GlowingThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={GlowingHeader}
       footer={GlowingFooter}
+      searchPanel={GlowingSearchPanel}
     >
-      {children ??
+      {children ? (
+        <ThemePageViewsProvider value={GLOWING_VIEWS}>{children}</ThemePageViewsProvider>
+      ) : (
         activeSections.map((section: any, idx: number) => (
           <SectionRenderer
             key={section.id || `${section.type}-${idx}`}
@@ -68,7 +77,8 @@ export default function GlowingThemeLayout(props: ThemeLayoutProps) {
             currency={currency}
             subdomain={subdomain}
           />
-        ))}
+        ))
+      )}
     </ThemeFrame>
   );
 }

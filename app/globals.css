@@ -91,6 +91,15 @@
   50% { opacity: 0; }
 }
 
+/* Page part text fonts and colours (part.text_style, see components/themes/shared/TextStyleScope).
+   Only present when an owner picked a style, so older pages are unchanged. The values are
+   theme variables set on the wrapper, never owner-written CSS. Unlayered, so these beat the
+   theme utility classes inside the part. Links and buttons keep their own colours. */
+[data-pc-ts][data-pc-ts-fonts] { font-family: var(--pc-font-body), ui-sans-serif, system-ui; }
+[data-pc-ts][data-pc-ts-fonts] :is(h1, h2, h3, h4, .pc-heading) { font-family: var(--pc-font-heading), ui-serif, serif; }
+[data-pc-ts][data-pc-ts-heading] :is(h1, h2, h3, h4) { color: var(--pcs-heading); }
+[data-pc-ts][data-pc-ts-body] :is(p, li, blockquote, td) { color: var(--pcs-body); }
+
 /* Merchant rich text (product description + tabs). Tailwind typography isn't installed, so
    `prose` was a no-op; these follow the theme's own colour/font variables. */
 .pc-prose > * + * { margin-top: 0.75em; }
@@ -128,5 +137,110 @@
   .pc-store-name.pc-store-name[data-long] {
     font-size: 0.8125rem;
     letter-spacing: 0.06em;
+  }
+}
+
+/* A single long word stays on one line and shrinks to fit (see components/themes/shared/storeNameFit.ts). */
+header .pc-store-name.pc-name-fit.pc-name-fit {
+  --pc-name-room: 36vw;
+  --pc-name-max: var(--pc-name-desktop);
+  --pc-name-width: var(--pc-name-width-desktop);
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-wrap: nowrap;
+  overflow-wrap: normal;
+  line-height: 1.3;
+  font-size: max(10px, min(var(--pc-name-max), calc(var(--pc-name-room) / var(--pc-name-width)))) !important;
+}
+
+@media (max-width: 767px) {
+  header .pc-store-name.pc-name-fit.pc-name-fit {
+    --pc-name-room: 100cqi;
+    --pc-name-max: var(--pc-name-phone);
+    --pc-name-width: var(--pc-name-width-phone);
+  }
+}
+
+/* Rich text columns (editor, owner preview and live pages). One column on phones, side by side from 768px. */
+[data-pxc-columns] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin: 1.25rem 0;
+}
+[data-pxc-column] {
+  min-width: 0;
+}
+[data-pxc-column] > :first-child {
+  margin-top: 0;
+}
+[data-pxc-column] > :last-child {
+  margin-bottom: 0;
+}
+[data-pxc-column] img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 768px) {
+  [data-pxc-columns="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-pxc-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  [data-pxc-columns="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  [data-pxc-columns="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Owner page preview "phone" mode: the frame is narrow even on a wide screen, so force the stack. */
+.pxc-preview-phone [data-pxc-columns] {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+/* In the editor, show where each column is. */
+.ProseMirror [data-pxc-columns] {
+  gap: 0.75rem;
+}
+.ProseMirror [data-pxc-column] {
+  border: 1px dashed hsl(var(--border));
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}
+.ProseMirror [data-pxc-column]:focus-within {
+  border-color: hsl(var(--primary) / 0.6);
+}
+[data-pxc-column] > * + * {
+  margin-top: 1rem;
+}
+
+/* iPhone Safari zooms in when a field under 16px is focused, or when a
+   button is double-tapped, and the page stays zoomed (cart cut off on the
+   right). Stop both on every store theme and the dashboard. iOS only, so
+   the design is unchanged everywhere else. */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

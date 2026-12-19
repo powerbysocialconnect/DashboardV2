@@ -1,10 +1,10 @@
-import type { ProductReviewsResult } from "./types";
+import type { ProductReviewsResult, Review, ReviewSummary } from "./types";
 
 /**
- * Stub product reviews provider.
- *
- * Returns empty results when reviews are disabled or no real review backend
- * is connected yet. Later review persistence plugs into this single function.
+ * Fetches published product reviews for a storefront product.
+ * Works safely from client components (calls GET /api/storefront/reviews).
+ * Returns empty results when disabled or when the store does not have reviews access.
+ * Never fabricates sample ratings on live stores.
  */
 export async function getProductReviews(args: {
   storeId?: string;
@@ -15,6 +15,44 @@ export async function getProductReviews(args: {
     return { summary: null, reviews: [] };
   }
 
-  // No review storage yet — never fabricate sample ratings on live stores.
-  return { summary: null, reviews: [] };
+  try {
+    const url = `/api/storefront/reviews?storeId=${encodeURIComponent(args.storeId)}&productId=${encodeURIComponent(args.productId)}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return { summary: null, reviews: [] };
+    const data = (await res.json()) as {
+      summary?: ReviewSummary | null;
+      reviews?: Review[];
+    };
+    return {
+      summary: data.summary ?? null,
+      reviews: Array.isArray(data.reviews) ? data.reviews : [],
+    };
+  } catch {
+    return { summary: null, reviews: [] };
+  }
+}
+
+/**
+ * Fetches rating summaries for multiple products (used by product cards).
+ */
+export async function getProductReviewSummaries(args: {
+  storeId?: string;
+  productIds?: string[];
+  enabled?: boolean;
+}): Promise<Record<string, ReviewSummary>> {
+  if (!args.enabled || !args.storeId || !args.productIds?.length) {
+    return {};
+  }
+  const uniqueIds = Array.from(new Set(args.productIds.filter(Boolean))).slice(0, 100);
+  if (uniqueIds.length === 0) return {};
+
+  try {
+    const url = `/api/storefront/reviews?storeId=${encodeURIComponent(args.storeId)}&productIds=${encodeURIComponent(uniqueIds.join(","))}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return {};
+    const data = (await res.json()) as { summaries?: Record<string, ReviewSummary> };
+    return data.summaries && typeof data.summaries === "object" ? data.summaries : {};
+  } catch {
+    return {};
+  }
 }

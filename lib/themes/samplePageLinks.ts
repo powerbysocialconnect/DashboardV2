@@ -31,6 +31,12 @@ const ALIASES: Record<string, string[]> = {
   "site map": ["sitemap"],
 };
 
+/**
+ * One combined page covers both Delivery and Return Policy, but the two stay separate from each
+ * other (an existing Delivery page must not stand in for a Return Policy label).
+ */
+const COMBINED = { key: "shipping and returns", covers: ["delivery", "return policy"] };
+
 export function isSamplePlaceholder(url: unknown, placeholder = "/#footer"): boolean {
   return typeof url === "string" && url.trim() === placeholder;
 }
@@ -40,6 +46,15 @@ export function findStorePageFor(label: string, pages: StorePageRef[]): StorePag
   const key = norm(label);
   if (!key) return null;
   const wanted = new Set([key, ...(ALIASES[key] ?? [])]);
+  if (key === COMBINED.key) COMBINED.covers.forEach((c) => (ALIASES[c] ?? []).concat(c).forEach((a) => wanted.add(a)));
+  if (COMBINED.covers.includes(key)) wanted.add(COMBINED.key);
+  // Aliases work both ways: a "Gift Cards" tab finds the "Gift Card" page too.
+  for (const [base, aliases] of Object.entries(ALIASES)) {
+    if (aliases.includes(key)) {
+      wanted.add(base);
+      for (const a of aliases) wanted.add(a);
+    }
+  }
   for (const p of pages) {
     if (!p?.slug) continue;
     if (wanted.has(norm(p.title ?? "")) || wanted.has(norm(p.slug))) return p;

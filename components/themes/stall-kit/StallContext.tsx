@@ -1,0 +1,105 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { StallLook } from "@/lib/stalls/look";
+import type { PublicStallInfo } from "@/lib/stalls/publicStall";
+import type { StallCartItem } from "./StallCartDrawer";
+
+/** Everything the stall page, the item page and the cart share. */
+export interface StallContextValue {
+  look: StallLook;
+  stall: PublicStallInfo | null;
+  name: string;
+  location: string;
+  /** Empty when the stall has no photo: show its first letter instead. */
+  avatar: string;
+  homeHref: string;
+  isPreview: boolean;
+  /** Example content is on show: a preview, or a stall without its first item. */
+  isSample: boolean;
+  hideBranding: boolean;
+  reportLabel: string;
+  /** One section's own background, or undefined when it follows the theme. */
+  sectionStyle: (id: string) => React.CSSProperties | undefined;
+  cart: StallCart;
+}
+
+export interface StallCart {
+  items: StallCartItem[];
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  add: (item: StallCartItem) => void;
+  setQuantity: (id: string, quantity: number) => void;
+  remove: (id: string) => void;
+}
+
+const StallContext = createContext<StallContextValue | null>(null);
+export const StallProvider = StallContext.Provider;
+
+export function useStall(): StallContextValue {
+  const value = useContext(StallContext);
+  if (!value) throw new Error("useStall must be used inside a stall theme");
+  return value;
+}
+
+function readCart(key: string): StallCartItem[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (i): i is StallCartItem =>
+        Boolean(i) && typeof i.id === "string" && typeof i.name === "string" &&
+        Number.isFinite(i.pricePounds) && Number.isFinite(i.postagePounds) && Number.isInteger(i.quantity) && i.quantity > 0
+    );
+  } catch {
+    return [];
+  }
+}
+
+const atMost = (item: StallCartItem, quantity: number) =>
+  Math.max(1, Math.min(quantity, item.oneOfOne ? 1 : item.stock ?? 99));
+
+/** One cart per stall, kept in the buyer's browser. Previews pass no key, so nothing is kept. */
+export function useStallCart(storageKey: string | null, startItems: StallCartItem[], startOpen: boolean): StallCart {
+  const [items, setItems] = useState<StallCartItem[]>(startItems);
+  const [open, setOpen] = useState(startOpen);
+
+  useEffect(() => {
+    // Saved carts only exist in the browser, so they load after the first paint.
+    if (storageKey) setItems(readCart(storageKey));
+  }, [storageKey]);
+
+  const change = useCallback(
+    (next: (prev: StallCartItem[]) => StallCartItem[]) =>
+      setItems((prev) => {
+        const result = next(prev);
+        if (storageKey) {
+          try {
+            window.localStorage.setItem(storageKey, JSON.stringify(result));
+          } catch {
+            // Private browsing: the cart still works for this visit.
+          }
+        }
+        return result;
+      }),
+    [storageKey]
+  );
+
+  return useMemo(
+    () => ({
+      items,
+      open,
+      setOpen,
+      add: (item) =>
+        change((prev) =>
+          prev.some((p) => p.id === item.id)
+            ? prev.map((p) => (p.id === item.id ? { ...item, quantity: atMost(item, p.quantity + item.quantity) } : p))
+            : [...prev, item]
+        ),
+      setQuantity: (id, quantity) =>
+        change((prev) => prev.map((p) => (p.id === id ? { ...p, quantity: atMost(p, quantity) } : p))),
+      remove: (id) => change((prev) => prev.filter((p) => p.id !== id)),
+    }),
+    [items, open, change]
+  );
+}

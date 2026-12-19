@@ -8,6 +8,9 @@ import { isSiteModeSkippedSection, isSiteModeStore } from "@/lib/themes/siteMode
 import { getSiteStarterLayout, hasUsableBodySections } from "@/lib/themes/siteStarterLayout";
 import RosethimbleHeader from "./Header";
 import RosethimbleFooter from "./Footer";
+import RosethimbleSearchPanel from "./SearchPanel";
+import RosethimbleWishlist from "./WishlistPage";
+import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 
 export function resolveRosethimbleActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -32,6 +35,8 @@ export function resolveRosethimbleActiveSections(
     : filteredSections;
 }
 
+const VIEWS: ThemePageViews = { wishlist: RosethimbleWishlist };
+
 export default function RosethimbleThemeLayout(props: ThemeLayoutProps) {
   const {
     products = [],
@@ -52,23 +57,26 @@ export default function RosethimbleThemeLayout(props: ThemeLayoutProps) {
       sections={activeSections}
       header={RosethimbleHeader}
       footer={RosethimbleFooter}
+      searchPanel={RosethimbleSearchPanel}
     >
-      {children ??
-        activeSections.map((section: any, idx: number) => (
-          <div
-            key={section.id || `${section.type}-${idx}`}
-            data-pc-section={section.type}
-            style={{ display: "contents" }}
-          >
-            <SectionRenderer
-              section={section}
-              products={isSiteMode ? [] : products}
-              categories={isSiteMode ? [] : categories}
-              currency={currency}
-              subdomain={subdomain}
-            />
-          </div>
-        ))}
+      <ThemePageViewsProvider value={VIEWS}>
+        {children ??
+          activeSections.map((section: any, idx: number) => (
+            <div
+              key={section.id || `${section.type}-${idx}`}
+              data-pc-section={section.type}
+              style={{ display: "contents" }}
+            >
+              <SectionRenderer
+                section={section}
+                products={isSiteMode ? [] : products}
+                categories={isSiteMode ? [] : categories}
+                currency={currency}
+                subdomain={subdomain}
+              />
+            </div>
+          ))}
+      </ThemePageViewsProvider>
     </ThemeFrame>
   );
 }

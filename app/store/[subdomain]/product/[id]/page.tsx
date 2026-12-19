@@ -4,6 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { isUuid, productPath } from "@/lib/products/handle";
 import { STORE_TABS_SELECT, TAB_OVERRIDES_SELECT } from "@/lib/products/resolveTabs";
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
+import { blogIsOpen } from "@/lib/blog/blogRoute";
+import { loadHomePosts } from "@/lib/blog/loadHomePosts";
+import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
+import { lookupStoreRedirect } from "@/lib/imports/resolveStoreRedirect";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
@@ -11,6 +15,9 @@ import { getContentSchema } from "@/lib/custom-storefront/registry";
 import { loadGlobalContent } from "@/lib/custom-storefront/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import { toStallItem } from "@/lib/stalls/item";
+import { StallItemPage } from "@/components/themes/stall-kit/StallItemPage";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
@@ -71,7 +78,7 @@ export default async function ProductPage(props: PageProps) {
   const { config, products, categories, headerPages, footerPages } = storefront;
   const store = config.store;
 
-  const { data: product } = await supabase
+  const { data: product, error: productError } = await supabase
     .from("products")
     .select(`
       *,
@@ -108,7 +115,17 @@ export default async function ProductPage(props: PageProps) {
     .neq("visibility", "hidden")
     .maybeSingle();
 
-  if (!product) notFound();
+  // A read error (for example a Postgres statement timeout) is not a missing product: throw so the error page can retry.
+  if (productError) throw productError;
+
+  if (!product) {
+    const redirectTo = await lookupStoreRedirect(supabase, store.id, `/product/${params.id}`);
+    if (redirectTo) {
+      const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+      permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${redirectTo}`);
+    }
+    notFound();
+  }
 
   // Old /product/<uuid> links (carts, emails, bookmarks) move to the readable URL.
   if (isUuid(params.id) && product.handle) {
@@ -131,16 +148,56 @@ export default async function ProductPage(props: PageProps) {
 
   const themeCode = config.themeConfig?.theme_code || "core";
 
+  if (STALL_THEME_CODES.has(themeCode)) {
+    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    const prefix = onStoreHost ? "" : `/store/${params.subdomain}`;
+
+    const names = new Map(categories.map((c) => [String(c.id), c.name]));
+    const otherProducts = products
+      .filter((p) => p.id !== product.id)
+      // Available items first; sold ones only fill gaps.
+      .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
+      .slice(0, 3)
+      .map((p) => ({
+        id: p.id,
+        title: p.name,
+        image: (Array.isArray(p.image_urls) ? p.image_urls[0] : "") || "",
+        href: `${prefix}${productPath(p)}`,
+      }));
+
+    return (
+      <ThemeShell
+        themeCode={themeCode}
+        settings={config.effectiveThemeSettings}
+        sections={config.effectiveHomepageLayout}
+        store={store}
+        products={products}
+        categories={categories}
+        headerPages={headerPages}
+        footerPages={footerPages}
+        posts={[]}
+      >
+        <StallItemPage item={toStallItem(product, names)} moreItems={otherProducts} />
+      </ThemeShell>
+    );
+  }
+
+  // A theme with its own product page can show the latest posts under the product.
+  const posts = themeDrawsPage(themeCode, "product") && (await blogIsOpen(access))
+    ? await loadHomePosts(createAdminClient(), store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
+    : [];
+
   return (
     <ThemeShell
       themeCode={themeCode}
       settings={config.effectiveThemeSettings}
       sections={config.effectiveHomepageLayout}
-      store={store}
+      store={{ ...store, current_plan_name: access.store.current_plan_name }}
       products={products}
       categories={categories}
       headerPages={headerPages}
       footerPages={footerPages}
+      posts={posts}
     >
       <ProductDetailView
         product={product}

@@ -9,6 +9,7 @@ import {
   loopbackRewriteHost,
   resolveHostRouting,
   shouldBypassCanonicalRedirect,
+  stripStorePrefix,
   type ResolvedHostRecord,
 } from "@/lib/stores/routing";
 import { isStorePubliclyAccessible, type EffectiveStoreState } from "@/lib/stores/storeState";
@@ -137,6 +138,14 @@ export async function runProxy(
   if (visitorHost) {
     const headers = new Headers(request.headers);
     headers.set("host", visitorHost);
+    if (!headers.get("x-store-pathname") && pathname.startsWith("/store/")) {
+      const slug = pathname.split("/")[2] || "";
+      const stripped = stripStorePrefix(pathname, slug);
+      if (stripped) {
+        headers.set("x-store-pathname", stripped);
+        headers.set("x-store-subdomain", slug);
+      }
+    }
     return NextResponse.next({ request: { headers } });
   }
 
@@ -240,7 +249,20 @@ export async function runProxy(
     ) {
       const redirectUrl = new URL(request.url);
       redirectUrl.host = canonicalDecision.targetHost;
-      return NextResponse.redirect(redirectUrl, canonicalDecision.status);
+      if (canonicalDecision.action === "redirect_primary" && canonicalDecision.pathname) {
+        redirectUrl.pathname = canonicalDecision.pathname;
+      }
+      const response = NextResponse.redirect(redirectUrl, canonicalDecision.status);
+      applyPasswordLockedHeaders(response.headers, true);
+      return response;
+    }
+
+    if (canonicalDecision.action === "redirect_short_path") {
+      const redirectUrl = new URL(request.url);
+      redirectUrl.pathname = canonicalDecision.pathname;
+      const response = NextResponse.redirect(redirectUrl, canonicalDecision.status);
+      applyPasswordLockedHeaders(response.headers, true);
+      return response;
     }
 
     if (!bypassStoreGate) {
@@ -289,7 +311,20 @@ export async function runProxy(
   if (decision.action === "redirect_platform" || decision.action === "redirect_primary") {
     const redirectUrl = new URL(request.url);
     redirectUrl.host = decision.targetHost;
+    if (decision.action === "redirect_primary" && decision.pathname) {
+      redirectUrl.pathname = decision.pathname;
+    }
     return NextResponse.redirect(redirectUrl, decision.status);
+  }
+
+  if (decision.action === "redirect_short_path") {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.pathname = decision.pathname;
+    const response = NextResponse.redirect(redirectUrl, decision.status);
+    if (gate?.effective_state === "password_locked") {
+      applyPasswordLockedHeaders(response.headers, true);
+    }
+    return response;
   }
 
   if (decision.action === "redirect_external") {
@@ -302,7 +337,14 @@ export async function runProxy(
     const url = request.nextUrl.clone();
     url.pathname = `/store/${decision.subdomain}${pathname === "/" ? "" : pathname}`;
 
-    const response = NextResponse.rewrite(url);
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-store-subdomain", decision.subdomain);
+    requestHeaders.set("x-store-pathname", pathname);
+    if (decision.isCustomDomain) {
+      requestHeaders.set("x-custom-domain", cleanHost);
+    }
+
+    const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     response.headers.set("x-store-subdomain", decision.subdomain);
     response.headers.set("x-store-public-status", decision.publicStatus);
     response.headers.set("x-store-pathname", pathname);

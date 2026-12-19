@@ -1,13 +1,19 @@
+import { recordDeliveryChoice } from "@/lib/commerce/deliveryChoice";
 import crypto from "node:crypto";
+import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
-import { logStoreEvent } from "@/lib/commerce/logStoreEvent";
+import { logStoreEvent, logStoreEventOnce } from "@/lib/commerce/logStoreEvent";
+import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
+import { recheckDeliveryZone } from "@/lib/shipping/deliveryRecheck";
 import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
+import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
+import { isReviewsAddonSubscriptionActive } from "@/lib/reviews/plan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -172,6 +178,11 @@ export async function POST(request: NextRequest) {
         await handleChargeRefunded(supabase, event);
         break;
 
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await handleReviewsAddonSubscriptionChange(supabase, event);
+        break;
+
       default:
         // Unhandled event types — log but do not error
         console.log(`[stripe-webhook] Unhandled event type: ${event.type}`);
@@ -227,6 +238,49 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Platform add-on checkout: £10/month Reviews add-on
+  if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {
+    const addonStoreId = session.metadata.storeId;
+    const subId =
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id ?? null;
+
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: true,
+        ...(subId ? { reviews_addon_subscription_id: subId } : {}),
+      })
+      .eq("id", addonStoreId);
+
+    await setStorefrontReviewsEnabled(supabase, addonStoreId, true, true);
+
+    if (session.metadata.userId) {
+      const { data: existingAddon } = await supabase
+        .from("addon_purchases")
+        .select("id")
+        .eq("stripe_session_id", session.id)
+        .maybeSingle();
+
+      if (!existingAddon) {
+        await supabase.from("addon_purchases").insert({
+          user_id: session.metadata.userId,
+          store_id: addonStoreId,
+          addon_slug: "reviews-monthly",
+          stripe_session_id: session.id,
+          stripe_price_id: process.env.STRIPE_ADDON_REVIEWS_MONTHLY ?? null,
+          amount_pence: session.amount_total ?? 1000,
+          source: "buy_extras",
+          status: "paid",
+          details: subId ? { subscription_id: subId } : {},
+        });
+      }
+    }
+    return;
+  }
+
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
   if (!resolved) {
@@ -288,7 +342,7 @@ async function handleCheckoutCompleted(
   });
 
   // 5. Extract Best Available Address
-  const addressObj = fullSession.shipping_details?.address || fullSession.customer_details?.address || null;
+  const addressObj = orderAddressFromSession(fullSession as any);
 
   // 6. Resolve or Create Customer if missing
   let customerId = metadata.customer_id || null;
@@ -494,7 +548,7 @@ async function handleCheckoutCompleted(
     }
   }
 
-  await logStoreEvent(supabase, {
+  await logStoreEventOnce(supabase, {
     store_id: resolved.storeId,
     order_id: order.id,
     customer_id: customerId,
@@ -508,7 +562,7 @@ async function handleCheckoutCompleted(
     },
   });
 
-  await logStoreEvent(supabase, {
+  await logStoreEventOnce(supabase, {
     store_id: resolved.storeId,
     order_id: order.id,
     customer_id: customerId,
@@ -517,6 +571,47 @@ async function handleCheckoutCompleted(
     event_status: "success",
     payload: { order_id: order.id },
   });
+
+  try {
+    await recordDeliveryChoice(supabase, { storeId: resolved.storeId, orderId: order.id, customerId, metadata });
+  } catch (err) {
+    console.error("[stripe-webhook] saving the chosen delivery failed (order kept):", err);
+  }
+
+  // Stripe locks the country but not the postcode: flag the order (never block it) when the postcode
+  // entered at payment is in a different delivery zone than the one quoted.
+  try {
+    if (metadata.quoted_country) {
+      const sd = (fullSession as any).shipping_details?.address ?? (fullSession as any).customer_details?.address ?? null;
+      const actual = { country: String(sd?.country || "").toUpperCase(), postcode: sd?.postal_code ?? null };
+      const quoted = { country: String(metadata.quoted_country).toUpperCase(), postcode: metadata.quoted_postcode || null };
+      if (actual.country) {
+        const { profiles } = await loadShippingSetup(supabase, resolved.storeId);
+        const check = recheckDeliveryZone({ profiles, quoted, actual });
+        if (check.status === "changed") {
+          await logStoreEvent(supabase, {
+            store_id: resolved.storeId,
+            order_id: order.id,
+            customer_id: customerId,
+            source: "system",
+            event_type: "order.delivery_check",
+            event_status: "needs_review",
+            payload: {
+              reason: check.reason,
+              quoted_country: quoted.country,
+              quoted_postcode: quoted.postcode,
+              paid_country: actual.country,
+              paid_postcode: actual.postcode,
+              quoted_zone: check.quotedZone,
+              paid_zone: check.actualZone,
+            },
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[stripe-webhook] delivery check failed (order kept):", err);
+  }
 
   if (paid) {
     // Sent after the response, so a slow or failing email never delays the order or webhook.
@@ -709,5 +804,76 @@ async function handleChargeRefunded(
         refundId: latestRefund?.id || event.id,
       })
     );
+  }
+}
+
+async function handleReviewsAddonSubscriptionChange(
+  supabase: ReturnType<typeof createAdminClient>,
+  event: Stripe.Event
+) {
+  const subscription = event.data.object as Stripe.Subscription;
+  const subActive = isReviewsAddonSubscriptionActive(event.type, subscription.status);
+  const reviewPriceIds = new Set(
+    [
+      process.env.STRIPE_ADDON_REVIEWS_MONTHLY,
+      process.env.STRIPE_ADDON_REVIEWS_YEARLY,
+    ].filter((v): v is string => Boolean(v))
+  );
+  const items = subscription.items?.data ?? [];
+  const matchingReviewItem = items.find((it) => {
+    const pid = typeof it.price === "string" ? it.price : it.price?.id;
+    return pid ? reviewPriceIds.has(pid) : false;
+  });
+
+  // Fallback / bundled lookup by subscription ID first so bundled item IDs are preserved accurately
+  const { data: matchingStore } = await supabase
+    .from("stores")
+    .select("id, reviews_addon_subscription_item_id")
+    .eq("reviews_addon_subscription_id", subscription.id)
+    .maybeSingle();
+
+  if (matchingStore) {
+    const savedItemId = matchingStore.reviews_addon_subscription_item_id as string | null;
+    if (savedItemId) {
+      // Bundled add-on inside a plan subscription: active only while both subscription AND item exist
+      const stillHasItem =
+        items.some((it) => it.id === savedItemId) || Boolean(matchingReviewItem);
+      const nextItemId =
+        matchingReviewItem?.id ?? (items.some((it) => it.id === savedItemId) ? savedItemId : null);
+      const active = subActive && stillHasItem;
+      await supabase
+        .from("stores")
+        .update({
+          reviews_addon_active: active,
+          reviews_addon_subscription_id: active ? subscription.id : null,
+          reviews_addon_subscription_item_id: active ? nextItemId : null,
+        })
+        .eq("id", matchingStore.id);
+      return;
+    }
+
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: subActive,
+        reviews_addon_subscription_id: subActive ? subscription.id : null,
+        reviews_addon_subscription_item_id: null,
+      })
+      .eq("id", matchingStore.id);
+    return;
+  }
+
+  const isReviewsSub = subscription.metadata?.addons === "reviews-monthly";
+  const storeIdFromMeta = subscription.metadata?.storeId;
+  if (isReviewsSub && storeIdFromMeta) {
+    // Standalone add-on subscription bought from /dashboard/reviews
+    await supabase
+      .from("stores")
+      .update({
+        reviews_addon_active: subActive,
+        reviews_addon_subscription_id: subActive ? subscription.id : null,
+        reviews_addon_subscription_item_id: null,
+      })
+      .eq("id", storeIdFromMeta);
   }
 }

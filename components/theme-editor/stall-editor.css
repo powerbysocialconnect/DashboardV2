@@ -1,0 +1,20 @@
+/* Sellers design their stall on a phone: 44px targets and 16px inputs, so iOS does not zoom. */
+@media (max-width: 1023px) {
+  .pc-stall-editor :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), select, textarea, [role="combobox"]) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .pc-stall-editor :is(button:not([role="switch"], [role="checkbox"]), a, summary) {
+    min-height: 44px;
+  }
+  .pc-stall-editor button:not([role="switch"], [role="checkbox"]) {
+    min-width: 44px;
+  }
+  .pc-stall-editor li:has(> button) {
+    min-height: 44px;
+  }
+  .pc-stall-editor a {
+    display: inline-flex;
+    align-items: center;
+  }
+}

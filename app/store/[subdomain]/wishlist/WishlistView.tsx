@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react
 import Link from "next/link";
 import { ProductCard } from "@/components/themes/sections/featured_products";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 
 /**
@@ -64,7 +65,10 @@ export default function WishlistView() {
     .map((id) => catalogById[id] || fetched[id])
     .filter(Boolean);
 
+  const ready = mounted && !(items.length === 0 && loading && missing.length > 0);
+
   return (
+    <PageViewSlot view="wishlist" data={{ products: items, ready }}>
     <section data-pc-wishlist-page className="mx-auto w-full max-w-[1600px] px-4 py-10 md:px-8 md:py-16 lg:px-12">
       <h1 className="pc-heading mb-8 text-3xl text-[var(--pc-text)] md:mb-12 md:text-4xl">{t.wishlist}</h1>
 
@@ -89,5 +93,6 @@ export default function WishlistView() {
         </div>
       )}
     </section>
+    </PageViewSlot>
   );
 }

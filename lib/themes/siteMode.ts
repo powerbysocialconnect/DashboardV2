@@ -47,12 +47,19 @@ export function isSiteModeStore(
 
 export function shouldRedirectSiteModeCommercePage(
   store?: SiteModeStoreLike | null,
-  entitlements?: { maxProducts?: number | null } | null
+  entitlements?: { planSlug?: string | null; maxProducts?: number | null } | null
 ): boolean {
-  if (entitlements && typeof entitlements.maxProducts === "number" && entitlements.maxProducts === 0) {
-    return true;
-  }
-  return isSiteModeStore(store);
+  // The effective plan (admin override first). Only a real plan may send an owner away.
+  const plan = entitlements?.planSlug ?? store?.current_plan_name;
+  if (!isRecognizedPlanName(plan)) return false;
+  return entitlements?.maxProducts === 0 || isSitePlanName(plan);
+}
+
+/** No plan at all: the owner stays on the products pages and is told why they can't add one. */
+export function hasNoProductPlan(
+  entitlements?: { planSlug?: string | null; maxProducts?: number | null } | null
+): boolean {
+  return Boolean(entitlements) && !entitlements!.planSlug && entitlements!.maxProducts === 0;
 }
 
 export function isSiteModeSkippedSection(sectionType: string | null | undefined): boolean {
@@ -92,8 +99,6 @@ export function filterOnboardingTasks<T extends { task_key: string }>(
   return tasks.filter((task) => !SITE_MODE_HIDDEN_ONBOARDING_TASKS.has(task.task_key));
 }
 
-export const STORE_PLANS_URL = "https://www.pixeocommerce.com/dashboard";
-
 /** Human plan name for a site-mode store, e.g. "Starter Site". Falls back to "Website". */
 export function getSitePlanLabel(store?: SiteModeStoreLike | null): string {
   const planName = store?.current_plan_name;
@@ -101,4 +106,17 @@ export function getSitePlanLabel(store?: SiteModeStoreLike | null): string {
     return getPlan(planName).displayName;
   }
   return "Website";
+}
+
+/**
+ * Whether the frame must leave out the shop overlays (cart drawer, search panel, store menu): a website
+ * plan store, a stall (it has its own cart drawer), or a website-only theme in the editor preview. A website-only theme on a selling store
+ * keeps them, so the cart still works.
+ */
+export function hidesShopOverlays(
+  isSiteMode: boolean,
+  themeDef?: { websiteOnly?: boolean; stallOnly?: boolean } | null,
+  isPreview = false
+): boolean {
+  return isSiteMode || Boolean(themeDef?.stallOnly) || (Boolean(themeDef?.websiteOnly) && isPreview);
 }

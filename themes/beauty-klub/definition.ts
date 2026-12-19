@@ -1,3 +1,4 @@
+import { withBeautyKlubEditorMetadata } from "./editorMeta";
 import type {
   ThemeDefinition,
   ThemeFieldDefinition,
@@ -98,6 +99,10 @@ const links = (
 /** Sample footer links; the footer swaps "/#footer" for the store page of the same name when it exists. */
 const footerLinks = (labels: string[]) => labels.map((label) => ({ label, url: "/#footer" }));
 
+/** Footer menu 2 and 3 pages, created with starter text when the theme is applied (see starterPages). */
+const MENU2_PAGES = ["Delivery", "Return Policy", "Gift Card", "Loyalty Program"];
+const MENU3_PAGES = ["About Us", "Reviews", "Contacts", "Stores"];
+
 const CARD_STYLES: Array<[string, string]> = [
   ["dots", "Colour dots"],
   ["sizes", "Size pills"],
@@ -133,14 +138,14 @@ function shelf(opts: {
         "Products to show",
         [
           ["latest", "Latest products"],
-          ["category", "A collection"],
+          ["category", "One of my categories"],
           ["manual", "Hand-picked products"],
         ],
         "latest"
       ),
-      { key: "categoryId", label: "Collection", type: "category", helpText: "Used when 'A collection' is chosen" },
+      { key: "categoryId", label: "Category", type: "category_pick", hint: "Pick the category whose products you want to show." },
       { key: "productIds", label: "Hand-picked products", type: "product_multi", defaultValue: [] },
-      num("offset", "Skip the first N products (latest only)", opts.offset, 0, 200),
+      num("offset", "Skip the first N products", opts.offset, 0, 200),
       num("limit", "Number of products", 4, 1, 12),
       select("cardStyle", "Card style", CARD_STYLES, opts.cardStyle),
       bool("large", "Large two-line title", opts.large ?? false),
@@ -148,15 +153,32 @@ function shelf(opts: {
   };
 }
 
-export const beautyKlubTheme: ThemeDefinition = {
+const beautyKlubBase: ThemeDefinition = {
   code: "beauty-klub",
   name: "Beauty Klub",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A bright pink skincare theme with a giant wordmark hero, category circles, brand strip, product shelves, countdown banners and a pink footer.",
   minPlan: "Premium Store",
+  // Missing footer pages are created when the theme is applied, so the live footer keeps the
+  // demo's menus. The category menu's "Stores" / "Gift Cards" tabs open the same pages.
+  starterPages: [...MENU2_PAGES, ...MENU3_PAGES],
+
+  // What the two button settings control here (see sections.tsx and Footer.tsx).
+  buttonLooks: {
+    main: {
+      fill: "text",
+      text: "background",
+      hint: "Solid buttons in the page sections. Leave on Auto to keep the theme's own look.",
+    },
+    second: {
+      fill: "transparent",
+      text: "text",
+      hint: "Outline buttons in the page sections, and the subscribe button in the footer. Leave on Auto to keep the theme's own look.",
+    },
+  },
 
   editableTokens: [
     { key: "background", label: "Page Background", type: "color", defaultValue: "#FFFFFF" },
@@ -224,7 +246,7 @@ export const beautyKlubTheme: ThemeDefinition = {
         bool("showBag", "Show bag", true),
         bool("showAccount", "Show account", true),
         bool("showShareOnProduct", "Show share on product pages (mobile)", true),
-        url("accountUrl", "Account link", "/orders"),
+        url("accountUrl", "Account link", ""),
         text("homeLabel", "Logo label (screen readers)", "", "Empty = store name"),
         text("searchLabel", "Search label", "Search"),
         text("bagLabel", "Bag label", "Open your bag"),
@@ -240,6 +262,10 @@ export const beautyKlubTheme: ThemeDefinition = {
         text("searchResultsTextOne", "Results count text (one match)", "{count} product"),
         text("searchEmptyText", "No results text", "No results for “{query}”", "{query} = what the shopper typed"),
         text("searchEmptyHint", "No results hint", "Try another product name or a shorter word."),
+        text("searchLoadingText", "Searching text", "Searching..."),
+        text("searchErrorText", "Search problem text", "Search is not working right now."),
+        text("searchRetryText", "Try again button", "Try again"),
+        text("searchMoreText", "Show more button", "Show more results"),
         num("searchMaxResults", "Most results to show", 8, 1, 24),
       ],
     }),
@@ -294,7 +320,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       id: "hero_wordmark",
       type: "bk_hero_wordmark",
       label: "Hero Wordmark",
-      description: "Giant wordmark with a tilted product photo",
+      description: "Your store name in giant letters, with a tilted product photo",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
@@ -312,17 +338,42 @@ export const beautyKlubTheme: ThemeDefinition = {
       id: "category_circles",
       type: "bk_category_circles",
       label: "Category Circles",
+      hint: "A row of round pictures that open your categories.",
       description: "Round category images with labels",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        text("ariaLabel", "Row label (screen readers)", "Skincare categories"),
+        {
+          ...select(
+            "source",
+            "Which circles to show",
+            [
+              ["categories", "Use my categories"],
+              ["custom", "My own list"],
+            ],
+            "categories"
+          ),
+          level: "simple",
+          group: "content",
+          hint: "Add pictures to your categories to fill these circles.",
+        },
         {
           key: "items",
-          label: "Categories",
+          label: "My circles",
+          hint: "Each circle has a name, a picture and a link. Sample circles: replace them with your own.",
           type: "repeater",
+          level: "simple",
+          group: "content",
+          visibleWhen: { field: "source", equals: "custom" },
+          isSample: true,
+          sampleAction: "use_my_categories",
           maxItems: 10,
-          itemFields: [text("label", "Label"), img("image", "Image"), url("url", "Link")],
+          itemFields: [
+            { key: "categoryId", label: "Category", type: "category_pick" },
+            text("label", "Name"),
+            img("image", "Picture"),
+            url("url", "Opens"),
+          ],
           defaultValue: [
             { label: "Cleansers", image: `${IMG}/category-1.webp`, url: "/#new" },
             { label: "Serums", image: `${IMG}/category-2.webp`, url: "/#serums" },
@@ -333,6 +384,7 @@ export const beautyKlubTheme: ThemeDefinition = {
             { label: "Body Care", image: `${IMG}/category-7.webp`, url: "/#body" },
           ],
         },
+        { ...text("ariaLabel", "Row label (screen readers)", "Skincare categories"), level: "advanced" },
       ],
     },
 
@@ -426,7 +478,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       id: "wordmark_divider",
       type: "bk_wordmark_divider",
       label: "Wordmark Divider",
-      description: "Pink band with the wordmark",
+      description: "A coloured band with your store name",
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
@@ -448,7 +500,7 @@ export const beautyKlubTheme: ThemeDefinition = {
       supportsToggle: true,
       defaultEnabled: true,
       fields: [
-        text("label", "Button label", "View the entire catalog"),
+        { ...text("label", "Button label", "View the entire catalog"), buttonColour: true },
         url("url", "Button link", "/collections/all"),
         select("style", "Button style", [["outline-pill", "Outline pill"], ["solid-pill", "Solid pill"], ["outline", "Outline"]], "outline-pill"),
       ],
@@ -529,7 +581,6 @@ export const beautyKlubTheme: ThemeDefinition = {
         text("unavailableLabel", "Unavailable label", "Unavailable"),
         text("addingLabel", "Adding label", "Adding..."),
         bool("showWishlist", "Show save button", true),
-        text("saveLabel", "Save label (screen readers)", "Save"),
         text("availabilityLabel", "Availability link text", "", "Leave empty to hide the link"),
         url("availabilityUrl", "Availability link", "/#footer"),
         bool("showDescription", "Show the product description under the button (desktop)", true),
@@ -678,15 +729,15 @@ export const beautyKlubTheme: ThemeDefinition = {
           { label: "Customer Days", url: "/#sale" },
         ], 8),
         text("menu2Title", "Menu 2 title", "For buyers"),
-        links("menu2Links", "Menu 2 links", footerLinks(["Delivery", "Return Policy", "Gift Card", "Loyalty Program"]), 8),
+        links("menu2Links", "Menu 2 links", footerLinks(MENU2_PAGES), 8),
         text("menu3Title", "Menu 3 title", "About the company"),
-        links("menu3Links", "Menu 3 links", footerLinks(["About Us", "Reviews", "Contacts", "Stores"]), 8),
+        links("menu3Links", "Menu 3 links", footerLinks(MENU3_PAGES), 8),
         bool("showNewsletter", "Show newsletter", true),
         url(
           "newsletterAction",
           "Newsletter sign-up form URL",
           "",
-          "Add your sign-up form URL to collect emails. Empty = the newsletter is hidden on your live store."
+          "Add your sign-up form URL to collect emails. Until then the live sign-up shows your \"no sign-up address\" message and sends nothing."
         ),
         text(
           "newsletterFieldName",
@@ -697,7 +748,7 @@ export const beautyKlubTheme: ThemeDefinition = {
         text("newsletterHeading", "Newsletter heading", "", "Empty = Get <store name> news"),
         text("emailLabel", "Email label (screen readers)", "Email address"),
         text("newsletterPlaceholder", "Email placeholder", "Enter your email"),
-        text("newsletterButton", "Button label", "Subscribe to our news"),
+        { ...text("newsletterButton", "Button label", "Subscribe to our news"), buttonColour: true },
         text("newsletterConsent", "Consent note", "By subscribing, you agree to our Privacy Policy."),
         text("newsletterInvalid", "Invalid email message", "Enter a valid email address."),
         text("newsletterPreviewText", "Message in theme preview", "Preview only: sign-ups are not sent."),
@@ -760,6 +811,9 @@ export const beautyKlubTheme: ThemeDefinition = {
     ],
   },
 };
+
+/** Plain labels, Simple/Advanced levels and hints (themes/beauty-klub/editorMeta.ts). */
+export const beautyKlubTheme: ThemeDefinition = withBeautyKlubEditorMetadata(beautyKlubBase);
 
 export const theme = beautyKlubTheme;
 export default beautyKlubTheme;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,7 +82,7 @@ export default function CustomersPage() {
       const { data } = await supabase
         .from("stores")
         .select("id, currency")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .limit(1)
         .single();
       if (data) {

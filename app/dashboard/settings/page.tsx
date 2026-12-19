@@ -1,11 +1,12 @@
 "use client";
 
+import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,16 +36,20 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { OrderNotesCard } from "@/components/dashboard/settings/OrderNotesCard";
+import { PricesIncludeVatCard } from "@/components/dashboard/settings/PricesIncludeVatCard";
+import { UseCheckoutPageCard } from "@/components/dashboard/settings/UseCheckoutPageCard";
 import { StoreAccessCard, type StoreAccessSettings } from "@/components/dashboard/settings/StoreAccessCard";
 import {
+  restoredPatch,
+  showRestored,
   publishStoreStatusChange,
   subscribeToStoreStatusChanges,
   type MerchantStoreStatusPatch,
 } from "@/components/dashboard/StoreStatusBanner";
 import { Separator } from "@/components/ui/separator";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { useDashboardSiteMode } from "@/components/dashboard/SiteModeContext";
 import { getContentSchema } from "@/lib/custom-storefront/registry";
-import { getPlan } from "@/lib/billing/plans";
+import { getPlan, isRecognizedPlanName } from "@/lib/billing/plans";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -73,17 +78,16 @@ const CURRENCIES = [
 type SettingsStore = Store & StoreAccessSettings & { current_plan_name?: string | null };
 
 export default function SettingsPage() {
+  const w = useSiteWords();
+  const siteMode = useDashboardSiteMode();
   const supabase = createClient();
   const [store, setStore] = useState<SettingsStore | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [currency, setCurrency] = useState("GBP");
-  const [logoUrl, setLogoUrl] = useState("");
   const [hidePlatformBadge, setHidePlatformBadge] = useState(false);
 
   useEffect(() => {
@@ -95,24 +99,22 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("id, name, description, currency, logo_url, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
-        .eq("owner_id", user.id)
+        .select("id, name, description, currency, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
       if (storeError) {
         console.error("Failed to load store:", storeError);
-        toast.error(storeError.message || "Could not load store settings.");
+        toast.error(storeError.message || `Could not load ${w.site} settings.`);
       }
 
       if (data) {
         const s = data as unknown as SettingsStore;
         setStore(s);
-        setName(s.name || "");
         setDescription(s.description || "");
         setCurrency(s.currency || "GBP");
-        setLogoUrl(s.logo_url || "");
         const b = (s.branding || {}) as Record<string, unknown>;
         setHidePlatformBadge(Boolean(b.hidePlatformBadge));
       }
@@ -122,46 +124,21 @@ export default function SettingsPage() {
     init();
   }, [supabase]);
 
-  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !store) return;
-
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("field", "logo");
-
-      const res = await fetch(`/api/dashboard/stores/${store.id}/assets`, {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to upload logo");
-
-      setLogoUrl(data.url);
-      setSaved(false);
-      toast.success("Logo uploaded — save settings to apply");
-    } catch (err) {
-      console.error("Failed to upload logo:", err);
-      toast.error("Failed to upload image. Please try again.");
-    } finally {
-      setIsUploading(false);
-    }
-  }
-
   async function handleSave() {
     if (!store) {
-      toast.error("Store is not loaded. Refresh the page and try again.");
-      return;
-    }
-    if (!name.trim() || name.trim().length < 2) {
-      toast.error("Store name must be at least 2 characters.");
+      toast.error(`${w.Site} is not loaded. Refresh the page and try again.`);
       return;
     }
     setSaving(true);
     try {
-      const existingBranding = (store.branding || {}) as Record<string, unknown>;
+      // Read the latest branding first, so saving here never overwrites the browser
+      // icon that Brand and logo may have saved since this page loaded.
+      const { data: fresh } = await supabase
+        .from("stores")
+        .select("branding")
+        .eq("id", store.id)
+        .maybeSingle();
+      const existingBranding = ((fresh?.branding ?? store.branding) || {}) as Record<string, unknown>;
       const canRemoveBranding = getPlan(store.current_plan_name).features.removeBranding;
       const nextBranding = {
         ...existingBranding,
@@ -171,10 +148,8 @@ export default function SettingsPage() {
       const { data: updated, error } = await supabase
         .from("stores")
         .update({
-          name,
           description: description || null,
           currency,
-          logo_url: logoUrl || null,
           branding: nextBranding,
           updated_at: new Date().toISOString(),
         })
@@ -185,7 +160,7 @@ export default function SettingsPage() {
       if (error) throw error;
       if (!updated) {
         toast.error(
-          "Could not save changes. You may not have permission to update this store, or it was removed."
+          `Could not save changes. You may not have permission to update this ${w.site}, or it was removed.`
         );
         return;
       }
@@ -194,10 +169,8 @@ export default function SettingsPage() {
         prev
           ? {
               ...prev,
-              name,
               description,
               currency,
-              logo_url: logoUrl || null,
               branding: nextBranding,
             }
           : null
@@ -242,7 +215,7 @@ export default function SettingsPage() {
   async function setStoreOffline(offline: boolean) {
     await requestLifecycleAction(offline ? "disable" : "enable");
     updateStoreStatus({ is_disabled: offline, disabled_reason: offline ? "owner_request" : null });
-    toast.success(offline ? "Store taken offline." : "Store re-opened.");
+    toast.success(offline ? `${w.Site} taken offline.` : `${w.Site} re-opened.`);
   }
 
   async function handleStoreLifecycleAction(action: "close" | "restore") {
@@ -254,10 +227,10 @@ export default function SettingsPage() {
           trashed_at: data.trashed_at ?? new Date().toISOString(),
           purge_after: data.purge_after ?? null,
         });
-        toast.success("Store moved to trash. You can restore it within 30 days.");
+        toast.success(`${w.Site} moved to trash. You can restore it within 30 days.`);
       } else {
-        updateStoreStatus({ public_status: "active", trashed_at: null, purge_after: null });
-        toast.success("Store restored from trash.");
+        updateStoreStatus(restoredPatch(data));
+        showRestored(w.Site, data);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to ${action} store.`);
@@ -278,26 +251,22 @@ export default function SettingsPage() {
     );
   }
 
-  const nameValid = name.trim().length >= 2;
-
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Store Settings</h1>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight">{w.Site} details</h1>
           <p className="text-muted-foreground">
-            Manage your store configuration and preferences
+            {siteMode
+              ? "Your website description, contact details and brand"
+              : "Your store description, currency, contact details and how customers pay you"}
           </p>
         </div>
         <Button
           type="button"
           onClick={handleSave}
-          disabled={saving || !nameValid}
-          title={
-            !nameValid
-              ? "Store name must be at least 2 characters"
-              : undefined
-          }
+          disabled={saving}
+          className="w-full shrink-0 sm:w-auto"
         >
           {saved ? (
             <>
@@ -314,8 +283,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Stripe Connection */}
-      {!isSiteModeStore(store) && (
-        <Card className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
+      {!siteMode && (
+        <Card id="payments" className={store?.stripe_account_id ? "border-green-200 bg-green-50/10" : "border-amber-200 bg-amber-50/10"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CreditCard className="h-5 w-5" />
@@ -397,11 +366,11 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle>Plan &amp; usage</CardTitle>
             <CardDescription>
-              {store.current_plan_name ? `You're on ${store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
+              {store.current_plan_name ? `You're on ${isRecognizedPlanName(store.current_plan_name) ? getPlan(store.current_plan_name).displayName : store.current_plan_name}. ` : ""}Limits reset or update with your plan. Bandwidth is an estimate.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <UsageMeters storeId={store.id} variant="plan" />
+            <UsageMeters storeId={store.id} variant="plan" isWebsite={siteMode} />
           </CardContent>
         </Card>
       )}
@@ -414,32 +383,23 @@ export default function SettingsPage() {
             General Information
           </CardTitle>
           <CardDescription>
-            Basic information about your store
+            Basic information about your {w.site}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="storeName">
-              Store Name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="storeName"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setSaved(false);
-              }}
-              placeholder="My Awesome Store"
-            />
-            {!nameValid && name.length > 0 && (
-              <p className="text-xs text-destructive">
-                Store name must be at least 2 characters
-              </p>
-            )}
-          </div>
+          <p className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            <ImageIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Your {w.site} name, logo and browser icon are in{" "}
+              <Link href="/dashboard/settings/brand" className="font-medium text-foreground underline underline-offset-4">
+                Brand and logo
+              </Link>
+              .
+            </span>
+          </p>
 
           <div className="space-y-2">
-            <Label htmlFor="storeDescription">Store Description</Label>
+            <Label htmlFor="storeDescription">{w.Site} description</Label>
             <Textarea
               id="storeDescription"
               value={description}
@@ -447,11 +407,13 @@ export default function SettingsPage() {
                 setDescription(e.target.value);
                 setSaved(false);
               }}
-              placeholder="A brief description of your store and what you sell..."
+              placeholder={siteMode ? "A brief description of your website..." : "A brief description of your store and what you sell..."}
               rows={3}
             />
           </div>
 
+          {/* A website sells nothing, so currency does nothing there. The saved value is kept. */}
+          {!siteMode && (
           <div className="space-y-2">
             <Label htmlFor="currency">Currency</Label>
             <Select
@@ -473,141 +435,64 @@ export default function SettingsPage() {
               </SelectContent>
             </Select>
           </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Logo */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ImageIcon className="h-5 w-5" />
-            Store Logo
-          </CardTitle>
-          <CardDescription>
-            Provide a URL to your store logo image
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="relative group">
-              <div className="h-32 w-32 overflow-hidden rounded-xl border-2 border-dashed border-muted-foreground/20 bg-muted/30 flex items-center justify-center">
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt="Store logo preview"
-                    className="h-full w-full object-contain p-2"
-                  />
-                ) : (
-                  <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
-                )}
-                {isUploading && (
-                  <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-4">
-              <div className="space-y-2">
-                <Label>Logo Image</Label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="relative cursor-pointer"
-                    disabled={isUploading}
-                    asChild
-                  >
-                    <label>
-                      {isUploading ? "Uploading..." : "Upload New Logo"}
-                      <input
-                        type="file"
-                        className="sr-only"
-                        accept="image/*"
-                        onChange={handleLogoUpload}
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </Button>
-                  {logoUrl && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/5"
-                      onClick={() => {
-                        setLogoUrl("");
-                        setSaved(false);
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
-                  PNG, JPG or SVG. Max 2MB recommended.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="logoUrl" className="text-xs">Or use Image URL</Label>
-                <Input
-                  id="logoUrl"
-                  value={logoUrl}
-                  onChange={(e) => {
-                    setLogoUrl(e.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="https://example.com/logo.png"
-                  type="url"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
-                    <p className="text-xs text-muted-foreground">
-                      {getPlan(store?.current_plan_name).features.removeBranding
-                        ? "Turn on to remove the PixeoCommerce credit link from your site footer."
-                        : "Available on Basic Site and higher plans."}
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    aria-label="Hide Built with PixeoCommerce footer badge"
-                    checked={hidePlatformBadge}
-                    disabled={!getPlan(store?.current_plan_name).features.removeBranding}
-                    onChange={(e) => {
-                      setHidePlatformBadge(e.target.checked);
-                      setSaved(false);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
+      {/* Footer badge */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Settings className="h-5 w-5" />
-            Product tabs
+            Footer badge
           </CardTitle>
-          <CardDescription>Tabs like Details, Materials and Size &amp; fit that show on every product.</CardDescription>
+          <CardDescription>The small PixeoCommerce credit in your {w.site} footer</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Change or hide them per product on the product page.</p>
-            <Button variant="outline" className="min-h-11" asChild>
-              <Link href="/dashboard/settings/product-tabs">Edit tabs</Link>
-            </Button>
+        <div className="rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Hide &ldquo;Built with PixeoCommerce&rdquo; footer badge</p>
+              <p className="text-xs text-muted-foreground">
+                {getPlan(store?.current_plan_name).features.removeBranding
+                  ? "Turn on to remove the PixeoCommerce credit link from your site footer."
+                  : "Available on Basic Site and higher plans."}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Hide Built with PixeoCommerce footer badge"
+              checked={hidePlatformBadge}
+              disabled={!getPlan(store?.current_plan_name).features.removeBranding}
+              onChange={(e) => {
+                setHidePlatformBadge(e.target.checked);
+                setSaved(false);
+              }}
+            />
           </div>
+        </div>
         </CardContent>
       </Card>
+
+      {!siteMode && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Product tabs
+            </CardTitle>
+            <CardDescription>Tabs like Details, Materials and Size &amp; fit that show on every product.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">Change or hide them per product on the product page.</p>
+              <Button variant="outline" className="min-h-11" asChild>
+                <Link href="/dashboard/settings/product-tabs">Edit tabs</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {store && getContentSchema(store) && (
         <Card>
@@ -660,7 +545,10 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {store && !isSiteModeStore(store) && <OrderNotesCard storeId={store.id} />}
+      {store && !siteMode && <OrderNotesCard storeId={store.id} />}
+
+      {store && !siteMode && <PricesIncludeVatCard storeId={store.id} />}
+      {store && !siteMode && <UseCheckoutPageCard storeId={store.id} />}
 
       {store && (
         <StoreAccessCard
@@ -682,14 +570,14 @@ export default function SettingsPage() {
             Danger Zone
           </CardTitle>
           <CardDescription>
-            Irreversible and destructive actions for your store
+            Irreversible and destructive actions for your {w.site}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {store && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
               <div>
-                <p className="text-sm font-medium">Export Store Data</p>
+                <p className="text-sm font-medium">Export {w.site} data</p>
                 <p className="text-xs text-muted-foreground">
                   Download your products or orders as CSV files before closing or migrating.
                 </p>
@@ -714,42 +602,41 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
             <div>
               <p className="text-sm font-medium">
-                {store?.public_status === "trashed" ? "Restore Closed Store" : "Close Store (Move to Trash)"}
+                {store?.public_status === "trashed" ? `Restore closed ${w.site}` : `Close ${w.site} (move to Trash)`}
               </p>
               <p className="text-xs text-muted-foreground">
                 {store?.public_status === "trashed"
-                  ? "Your store is currently closed in Trash. Restore it within 30 days to bring it back."
-                  : "Closes your storefront with a 30-day restore window before permanent removal."}
+                  ? `Your ${w.site} is currently closed in Trash. Restore it within 30 days to bring it back.`
+                  : `Closes your ${siteMode ? "website" : "storefront"} with a 30-day restore window before permanent removal.`}
               </p>
             </div>
             {store?.public_status === "trashed" ? (
               <Button
                 variant="outline"
                 size="sm"
-                disabled={
-                  store.billing_status === "suspended" ||
-                  Boolean(store.disabled_reason && store.disabled_reason !== "owner_request")
-                }
+                disabled={Boolean(
+                  store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)
+                )}
                 onClick={() => handleStoreLifecycleAction("restore")}
               >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Restore Store
+                Restore {w.site}
               </Button>
             ) : (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
                     <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                    Close Store
+                    Close {w.site}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
-                      Close your store and move it to Trash?
+                      Close your {w.site} and move it to Trash?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      Your storefront will immediately show as closed (410 Gone). You have 30 days to restore it or export your CSV data before it can be permanently deleted.
+                      Your {w.site} goes offline right away. Its plan stops renewing, so you are not charged for it again, unless another of your sites uses the same plan. You have 30 days to restore it or export your data before it can be permanently deleted.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -758,7 +645,7 @@ export default function SettingsPage() {
                       onClick={() => handleStoreLifecycleAction("close")}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Yes, Close Store
+                      Yes, close {w.site}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

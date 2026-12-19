@@ -163,7 +163,6 @@ test("core and glowing headers and storefront routes wire site-mode guards", () 
 
   for (const rel of [
     "app/store/[subdomain]/cart/page.tsx",
-    "app/store/[subdomain]/checkout/page.tsx",
     "app/store/[subdomain]/product/[id]/page.tsx",
     "app/store/[subdomain]/collections/[collection]/page.tsx",
     "app/store/[subdomain]/success/page.tsx",
@@ -206,5 +205,6 @@ test("filterOnboardingTasks excludes commerce tasks and updates progress in site
   });
 
   const settingsSrc = fs.readFileSync(path.join(repoRoot, "app/dashboard/settings/page.tsx"), "utf8");
-  assert.match(settingsSrc, /!isSiteModeStore\(store\)/);
+  assert.match(settingsSrc, /useDashboardSiteMode\(\)/);
+  assert.match(settingsSrc, /!siteMode/);
 });

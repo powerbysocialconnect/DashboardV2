@@ -28,8 +28,8 @@ test("vision generation locks a newly created store and repairs a failed secret 
         upsert: (fields: FixtureRow) => { method = "upsert"; payload = fields; return query; },
         maybeSingle: () => query,
         single: () => query,
-        then: (resolve: (result: { data: FixtureRow | null; error: { message: string } | null }) => void) => {
-          let data: FixtureRow | null = null;
+        then: (resolve: (result: { data: FixtureRow | FixtureRow[] | null; error: { message: string } | null }) => void) => {
+          let data: FixtureRow | FixtureRow[] | null = null;
           let error: { message: string } | null = null;
           if (table === "vision_forms") data = { id: "vision", user_id: "owner", brand_name: "Fixture", subdomain: "fixture-shop" };
           if (table === "stores") {
@@ -39,7 +39,8 @@ test("vision generation locks a newly created store and repairs a failed secret 
             } else if (method === "update") {
               store = { ...store, ...payload };
             }
-            data = store;
+            // The lookup returns the owner's sites as a list, the insert returns one row.
+            data = method === "select" ? (store ? [store] : []) : store;
           }
           if (table === "store_access_secrets") {
             if (method === "upsert") {

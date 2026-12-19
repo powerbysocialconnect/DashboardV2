@@ -1,0 +1,13 @@
+/* Wishlist: the header heart, the save button under Add to bag and the wishlist page. */
+[data-pc-theme="northform"] .nf-wishlist { width: auto; min-height: 0; gap: 8px; padding: 8px; }
+[data-pc-theme="northform"] .nf-wishlist svg { width: 18px; height: 18px; stroke-width: 1.5; }
+[data-pc-theme="northform"] .nf-wishlist [data-pc-wishlist-count] { position: static; min-width: 19px; height: 19px; line-height: 19px; }
+[data-pc-theme="northform"] [data-pc-wishlist-button="inline"] { width: 100%; min-height: 48px; justify-content: center; gap: 8px; border: 1px solid var(--pc-border); border-radius: var(--pc-radius); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; opacity: 1; }
+[data-pc-theme="northform"] [data-pc-wishlist-button="inline"]:hover { border-color: var(--pc-text); opacity: 1; }
+[data-pc-theme="northform"] [data-pc-wishlist-button="inline"][data-saved="true"] { border-color: var(--pc-text); }
+[data-pc-theme="northform"] :is([data-pc-wishlist-button], .nf-wishlist, .nf-shop-all):focus-visible { outline: 2px solid var(--pc-text); outline-offset: 2px; }
+[data-pc-theme="northform"] .nf-shop-all { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 24px; padding: 0 32px; border-radius: var(--pc-radius); background: var(--pc-accent); color: var(--pc-accent-text); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; }
+@media (max-width: 359px) {
+  [data-pc-theme="northform"] .nf-actions { gap: 0; }
+  [data-pc-theme="northform"] .nf-actions > * { gap: 4px; padding-inline: 5px; }
+}

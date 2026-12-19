@@ -171,7 +171,7 @@ export function SitePageContentCard({
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="site-intro-heading">Intro heading</Label>
                 <Input
@@ -192,6 +192,19 @@ export function SitePageContentCard({
                     setContent((prev) => ({ ...prev, introText: e.target.value }))
                   }
                   maxLength={240}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="site-contact-email">Contact email</Label>
+                <Input
+                  id="site-contact-email"
+                  type="email"
+                  placeholder="hello@yourdomain.com"
+                  value={content.contactEmail}
+                  onChange={(e) =>
+                    setContent((prev) => ({ ...prev, contactEmail: e.target.value }))
+                  }
+                  maxLength={160}
                 />
               </div>
             </div>
@@ -232,20 +245,6 @@ export function SitePageContentCard({
                   </div>
                 ))}
               </div>
-            </div>
-
-            <div className="max-w-sm space-y-1.5">
-              <Label htmlFor="site-contact-email">Contact email</Label>
-              <Input
-                id="site-contact-email"
-                type="email"
-                placeholder="hello@yourdomain.com"
-                value={content.contactEmail}
-                onChange={(e) =>
-                  setContent((prev) => ({ ...prev, contactEmail: e.target.value }))
-                }
-                maxLength={160}
-              />
             </div>
 
             {sectionEditing && (

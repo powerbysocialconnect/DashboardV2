@@ -4,7 +4,9 @@ import React, { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SearchPanel } from "./SearchPanel";
 import { Icon, Monogram, Wordmark, cssVars, isOn, list, str, useBk, useBkLink, useBkSection, useBrand } from "./shared";
 
@@ -18,7 +20,7 @@ function AnnouncementBar() {
   if (showOn !== "all" && showOn !== page) return null;
   const target = s.linkLabel ? link({ label: s.linkLabel, url: s.linkUrl }) : null;
   return (
-    <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.backgroundColor, "--bk-ann-text": s.textColor })}>
+    <div className="bk-announcement" data-pc-announcement-bar="true" style={cssVars({ "--bk-ann-bg": s.sectionStyle?.backgroundColor || s.backgroundColor, "--bk-ann-text": s.sectionStyle?.textColor || s.textColor })}>
       {str(s.text)}
       {target ? (
         <>
@@ -59,8 +61,30 @@ function UtilityBar() {
 
 /** G3: category menu; on mobile it opens from the menu button. */
 function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode }) {
+  const { headerPages, isPreview } = useStorefront();
   const s = useBkSection("bk_category_nav");
   const link = useBkLink();
+  const hasOwnerMenu = Array.isArray(headerPages) && headerPages.length > 0 && !isPreview;
+
+  if (hasOwnerMenu) {
+    return (
+      <nav
+        id="bk-main-nav"
+        className={`bk-main-nav${open ? " bk-nav-open" : ""}`}
+        aria-label={str(s.ariaLabel) || "Main navigation"}
+      >
+        {headerPages.map((p, i) => (
+          <StorefrontNavLink
+            key={p.id || `${p.slug}-${i}`}
+            page={p}
+            allowDropdown
+          />
+        ))}
+        {extras}
+      </nav>
+    );
+  }
+
   const all = isOn(s) ? list(s.items).filter((l) => str(l.label)) : [];
   // Links that lead nowhere on a live store are left out; the highlight stays on the last
   // item the owner set, so a hidden "Sale" never passes its colour to another tab.
@@ -87,7 +111,7 @@ function CategoryNav({ open, extras }: { open: boolean; extras?: React.ReactNode
 /** G2: header group (utility bar, logo row, category menu, announcement). */
 export default function BeautyKlubHeader() {
   const router = useRouter();
-  const { store, cartDrawerConfig, isSiteMode, products } = useStorefront();
+  const { store, cartDrawerConfig, isSiteMode } = useStorefront();
   const getStoreLink = useStoreLink();
   const { page } = useBk();
   const h = useBkSection("header");
@@ -106,15 +130,18 @@ export default function BeautyKlubHeader() {
     setSearchOpen(false);
     searchOpener.current?.focus({ preventScroll: true });
   }, []);
-  // pages that pass no products (collection, cart) hide search instead of showing "No results"
-  const showSearch = h.showSearch !== false && !isSiteMode && (products?.length ?? 0) > 0;
+  // search asks the server for this store's products, so it works on every page (collection, cart too)
+  const showSearch = h.showSearch !== false && !isSiteMode;
+  // There is no account page yet: the link shows only once it points somewhere other than the old "/orders" default (a 404).
+  const accountUrl = str(h.accountUrl).trim();
+  const showAccount = h.showAccount !== false && !isSiteMode && Boolean(accountUrl) && !/^\/orders\/?$/.test(accountUrl);
 
   const inner = page !== "home";
   const isProduct = page === "product";
   const textActions = h.iconStyle === "text";
   const count = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const brand = useBrand();
-  const homeLabel = str(h.homeLabel) || str(h.logoText) || brand.name;
+  const homeLabel = str(h.homeLabel) || brand.name || str(h.logoText);
   const [m1, m2] = brand.initials(h.monogramFirst, h.monogramSecond);
   const monogram = <Monogram first={m1} second={m2} />;
   const wordmark = (
@@ -192,14 +219,20 @@ export default function BeautyKlubHeader() {
                 <Icon name="share" />
               </button>
             ) : null}
+            {!isSiteMode ? (
+              <WishlistLink
+                display={textActions ? "text" : "icon"}
+                className="bk-icon-button bk-wishlist-trigger"
+              />
+            ) : null}
             {h.showBag !== false && !isSiteMode ? (
               <button type="button" className="bk-icon-button bk-bag-trigger" aria-label={str(h.bagLabel)} onClick={onBag}>
                 {action("bag", str(h.bagLabel))}
                 {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
               </button>
             ) : null}
-            {h.showAccount !== false && !isSiteMode ? (
-              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(str(h.accountUrl))} aria-label={str(h.accountLabel)}>
+            {showAccount ? (
+              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(accountUrl)} aria-label={str(h.accountLabel)}>
                 {action("account", str(h.accountLabel))}
               </a>
             ) : null}
@@ -224,13 +257,11 @@ export default function BeautyKlubHeader() {
           open={navOpen}
           extras={
             // Phones: the account link lives in the menu (search has its own icon in the header row).
-            h.showAccount !== false && !isSiteMode ? (
+            showAccount ? (
               <span className="bk-mobile-only bk-menu-extras">
-                {h.showAccount !== false ? (
-                  <a href={getStoreLink(str(h.accountUrl))}>
-                    <Icon name="account" /> {str(h.accountLabel)}
-                  </a>
-                ) : null}
+                <a href={getStoreLink(accountUrl)}>
+                  <Icon name="account" /> {str(h.accountLabel)}
+                </a>
               </span>
             ) : null
           }

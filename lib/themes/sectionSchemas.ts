@@ -359,7 +359,7 @@ const newsletterSchema: SectionSchemaDefinition = {
       type: "url",
       label: "Newsletter Form Action URL",
       description:
-        "POST endpoint (https://) for your email marketing form. Required for the newsletter to appear on live stores.",
+        "POST endpoint (https://) for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
       default: "",
       group: "cta",
     },

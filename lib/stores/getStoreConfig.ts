@@ -1,3 +1,6 @@
+import { planHasBlog } from "@/lib/blog/plan";
+import { storeHasReviews } from "@/lib/reviews/plan";
+import { checkoutPageActive } from "@/lib/stores/brandSettings";
 import { SupabaseClient } from "@supabase/supabase-js";
 import type {
   Store,
@@ -9,11 +12,15 @@ import type {
 import { getThemeByCode } from "@/lib/themes/registry";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
+import { resolveThemeConfigLinks } from "@/lib/themes/resolveLinks";
 import { extractStoredSectionOrder, orderThemeSections } from "@/lib/themes/sectionOrder";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/billing/plans";
+import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
+import { applyStallPlanToConfig } from "@/lib/stalls/look";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { loadPublicStall } from "@/lib/stalls/publicStall";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
 import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
@@ -86,6 +93,28 @@ function mapResolvedSectionsToHomepageLayout(
   });
 }
 
+/** The in-memory theme row for a website that has none yet; null when the plan's default is Core. Never written. */
+export function virtualDefaultThemeConfig(
+  storeId: string,
+  planName: string | null | undefined
+): StoreThemeConfig | null {
+  const code = defaultThemeCodeForPlan(planName);
+  if (code === "core") return null;
+  const def = getThemeByCode(code);
+  if (!def) return null;
+  const now = new Date(0).toISOString();
+  return {
+    id: "",
+    store_id: storeId,
+    theme_code: code,
+    theme_settings: { themeCode: code, version: def.version, tokens: {}, sections: {} } as unknown as ThemeSettings,
+    homepage_layout: [],
+    custom_css: null,
+    created_at: now,
+    updated_at: now,
+  } as StoreThemeConfig;
+}
+
 export interface StoreConfig {
   store: Store;
   themeConfig: StoreThemeConfig | null;
@@ -109,23 +138,28 @@ export async function getStoreConfig(
     .from("stores")
     .select(PUBLIC_STORE_SELECT)
     .eq("id", storeId)
-    .single();
+    .maybeSingle();
 
-  if (storeError || !store) return null;
+  // A read error (for example a statement timeout) is not "no store": throw so the error page can retry.
+  if (storeError) throw storeError;
+  if (!store) return null;
 
   // The public gate above runs on the caller's client. Theme configs and plan
   // columns (current_plan_name) are not readable by anon, so read them with the
   // service-role client and pass only derived flags to the browser.
   const adminClient = createAdminClient();
-  const [themeConfig, { data: adminStoreMeta }] = await Promise.all([
+  const [storedThemeConfig, { data: adminStoreMeta }] = await Promise.all([
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
-      .select("current_plan_name, branding")
+      .select("current_plan_name, branding, reviews_addon_active")
       .eq("id", storeId)
       .maybeSingle(),
   ]);
   const plan = getPlan(adminStoreMeta?.current_plan_name);
+  // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
+  // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
+  const themeConfig = storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name);
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
   const siteMode = isSiteModeStore({
     ...(store as Record<string, unknown>),
@@ -134,10 +168,19 @@ export async function getStoreConfig(
   });
   const showPlatformBadge =
     !plan.features.removeBranding || !Boolean(storeBranding.hidePlatformBadge);
+  // Plan AND owner setting, decided here on the server so the browser never sees the plan itself.
+  const checkoutPageOn = checkoutPageActive(adminStoreMeta?.current_plan_name, storeBranding);
+  // Lets a footer keep its Blog link on every page, including ones that are not sent the plan.
+  const blogOnPlan = planHasBlog(adminStoreMeta?.current_plan_name);
+  // Server-derived plan/add-on gate for customer product reviews (never leaks current_plan_name to browser).
+  const reviewsAllowed = storeHasReviews({
+    current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+    reviews_addon_active: (adminStoreMeta as { reviews_addon_active?: boolean | null } | null)?.reviews_addon_active ?? false,
+  });
 
   // Fetch section overrides for the active theme (published only)
   let sectionOverrides: StoreSectionOverride[] = [];
-  if (themeConfig) {
+  if (storedThemeConfig) {
     const { data: overrides } = await supabase
       .from("store_section_overrides")
       .select("*")
@@ -157,30 +200,54 @@ export async function getStoreConfig(
       const themeDef = getThemeByCode(activeThemeCode);
 
       if (themeDef) {
-        const sanitized = sanitizeStoredConfig(themeDef, {
+        const stored = sanitizeStoredConfig(themeDef, {
           tokens: rawThemeSettings.tokens,
           sections: rawThemeSettings.sections as Record<string, Record<string, unknown>>,
         });
+        // A stall only shows what its plan may change, also after it moves to a smaller plan.
+        const sanitized = themeDef.stallOnly
+          ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, adminStoreMeta?.current_plan_name) }
+          : stored;
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
+        const [resolvedSections, resolvedStoredSections] = await Promise.all([
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            resolved.sections as Record<string, Record<string, unknown>>
+          ),
+          resolveThemeConfigLinks(
+            adminClient,
+            store.id,
+            adminStoreMeta?.current_plan_name ?? null,
+            sanitized.sections as Record<string, Record<string, unknown>>
+          ),
+        ]);
 
         const fallback = getFallbackCoreConfig();
         const mappedSettings = buildV2EffectiveThemeSettings({
           fallbackSettings: fallback.settings,
           resolvedTokens: resolved.tokens,
-          resolvedSections: resolved.sections as Record<string, Record<string, unknown>>,
-          storedSections: sanitized.sections as Record<string, Record<string, unknown>>,
+          resolvedSections,
+          storedSections: resolvedStoredSections,
           rawThemeSettings: rawThemeSettings as unknown as Record<string, unknown>,
           showPlatformBadge,
+          checkoutPageActive: checkoutPageOn,
         });
 
-        const sectionOrder = extractStoredSectionOrder(
+        const storedOrder = extractStoredSectionOrder(
           themeDef,
           rawThemeSettings,
           themeConfig.homepage_layout
         );
+        const sectionOrder =
+          themeDef.stallOnly && !getStallPlanLimits(adminStoreMeta?.current_plan_name).allowFullCustomisation
+            ? undefined
+            : storedOrder;
+        const stall = themeDef.stallOnly ? await loadPublicStall(adminClient, store.id) : null;
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
-          resolved.sections as Record<string, Record<string, unknown>>,
+          resolvedSections,
           sectionOrder
         );
         const siteContent = extractRawSiteContent(rawThemeSettings);
@@ -196,9 +263,9 @@ export async function getStoreConfig(
           : fallback.layout;
 
         return {
-          store: store as unknown as Store,
+          store: (stall ? { ...store, stall } : store) as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
-          effectiveThemeSettings: mappedSettings,
+          effectiveThemeSettings: { ...mappedSettings, ...(themeDef.stallOnly ? resolved.tokens : {}), blogOnPlan, reviewsAllowed } as ThemeSettings,
           effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,
@@ -228,6 +295,9 @@ export async function getStoreConfig(
         ...fallback.settings,
         ...(rawThemeSettings as ThemeSettings),
         showPlatformBadge,
+        checkoutPageActive: checkoutPageOn,
+        blogOnPlan,
+        reviewsAllowed,
       } as ThemeSettings,
       effectiveHomepageLayout,
       sectionOverrides,
@@ -238,13 +308,16 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean } = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean; reviewsAllowed?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
     accentColor:
       (branding.accentColor as string) || fallback.settings.accentColor,
     showPlatformBadge,
+    checkoutPageActive: checkoutPageOn,
+    blogOnPlan,
+    reviewsAllowed,
   };
 
   return {

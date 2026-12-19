@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { uploadThemeAsset } from "@/lib/themes/themeAssetUpload";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
@@ -100,6 +101,7 @@ export async function POST(
       performed_by: user.id,
     });
 
+    await noteNonOwnerSave({ userId: user.id, store, area: "Images", detail: "Uploaded a section image", admin });
     return NextResponse.json({
       url: result.url,
       path: result.path,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -41,13 +42,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Archive, Upload, ShoppingBag } from "lucide-react";
+import { ui } from "@/components/dashboard/dashboard-shell";
+import { NoProductPlanNotice } from "@/components/dashboard/NoProductPlanNotice";
 import { toast } from "sonner";
 import type { Product, Category, Store } from "@/types/database";
 import { hasVariants, resolvePrice, getTotalVariantStock } from "@/lib/commerce/productUtils";
 import { ProductQuotaBanner } from "@/components/dashboard/ProductQuotaBanner";
 import type { StoreEntitlements } from "@/lib/billing/enforcement";
-import { shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
+import { hasNoProductPlan, shouldRedirectSiteModeCommercePage } from "@/lib/themes/siteMode";
 
 const PAGE_SIZE = 10;
 
@@ -162,7 +165,7 @@ export default function ProductsPage() {
       const { data: stores } = await supabase
         .from("stores")
         .select("*")
-        .eq("owner_id", user.id)
+        .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -288,21 +291,31 @@ export default function ProductsPage() {
     );
   }
 
+  const noPlan = hasNoProductPlan(entitlements);
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your store&apos;s product catalog
+          <h1 className={ui.heading}>Products</h1>
+          <p className={`text-sm ${ui.muted}`}>
+            Everything you sell. Add, edit or import products.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!noPlan && (
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/dashboard/import">
+                <Upload className="mr-2 h-4 w-4" />
+                Import products
+              </Link>
+            </Button>
+          )}
           <Button asChild variant="outline" className="min-h-11">
             <Link href="/dashboard/products/attributes">Attributes</Link>
           </Button>
-          {entitlements?.isAtLimit ? (
+          {noPlan ? null : entitlements?.isAtLimit ? (
             <Button asChild variant="destructive" className="min-h-11">
               <Link href="/dashboard/billing">
                 Upgrade to Add More
@@ -319,7 +332,7 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <ProductQuotaBanner entitlements={entitlements} />
+      {noPlan ? <NoProductPlanNotice /> : <ProductQuotaBanner entitlements={entitlements} />}
 
       {/* Filters */}
       <Card>
@@ -415,15 +428,23 @@ export default function ProductsPage() {
               <p className="text-sm text-muted-foreground">
                 {search || categoryFilter !== "all" || statusFilter !== "all"
                   ? statusFilter === "archived" && !search && categoryFilter === "all" ? "No archived products." : "No products match your filters."
-                  : "No products yet. Add your first product to get started."}
+                  : noPlan ? "No products yet." : "No products yet. Add your first product to get started."}
               </p>
-              {!search && categoryFilter === "all" && statusFilter === "all" && (
-                <Button asChild className="mt-4">
-                  <Link href="/dashboard/products/new">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Product
-                  </Link>
-                </Button>
+              {!noPlan && !search && categoryFilter === "all" && statusFilter === "all" && (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Button asChild>
+                    <Link href="/dashboard/products/new">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Product
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href="/dashboard/import">
+                      <Upload className="mr-2 h-4 w-4" />
+                      Import products
+                    </Link>
+                  </Button>
+                </div>
               )}
             </div>
           ) : (
@@ -479,8 +500,8 @@ export default function ProductsPage() {
                             />
                           </div>
                         ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted text-xs text-muted-foreground">
-                            N/A
+                          <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                            <ShoppingBag className="h-5 w-5 opacity-40" aria-hidden="true" />
                           </div>
                         )}
                       </TableCell>

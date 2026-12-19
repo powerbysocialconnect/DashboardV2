@@ -8,6 +8,11 @@
 -- 3. Owners cannot change their lane, plan source or gift through the API.
 -- 4. A free stall never counts as the owner's account plan (it would hide their paid Store plan).
 
+-- The live and test databases already have products.sale_price (the app reads it), but the baseline
+-- dump does not, and the plan-limit trigger below reads NEW.sale_price. A no-op where it exists;
+-- it lets the whole chain run on a fresh database.
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS sale_price numeric(12,2);
+
 INSERT INTO public.plans (
   slug, track, display_name,
   stripe_price_id_monthly, stripe_price_id_yearly, stripe_price_id_onetime,

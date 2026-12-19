@@ -1,96 +1,118 @@
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
 import { releaseReservedOffer } from "@/lib/stalls/offers";
+import { cronDeadline, drainQueue, isAuthorizedCronRequest } from "@/lib/stalls/cronRuns";
 import {
   AUTO_REFUND_FAILED_PREFIX,
   hasPendingStockDecrement,
   reconcileStallOrderStock,
 } from "@/lib/stalls/webhooks";
 
-// Checkout sessions expire after 45 min; sweep abandoned pending orders after 2h.
-const PENDING_ORDER_EXPIRY_HOURS = 2;
+export const maxDuration = 60;
 
-function isAuthorizedCronRequest(authHeader: string | null, cronSecret: string | undefined): boolean {
-  if (!cronSecret || !authHeader) return false;
-  const expected = Buffer.from(`Bearer ${cronSecret}`, "utf8");
-  const actual = Buffer.from(authHeader, "utf8");
-  if (expected.length !== actual.length) return false;
-  return crypto.timingSafeEqual(expected, actual);
-}
+// Checkout sessions expire after 45 min (Stripe's checkout.session.expired releases the order and offer at
+// once); this sweep only catches orders whose expiry event never arrived. Any order still pending after 2h
+// is abandoned, however long ago the last run was.
+const PENDING_ORDER_EXPIRY_HOURS = 2;
+// The stock marker is written within seconds of payment, so a missing marker can only come from a crash
+// right after it. The route runs once a day: look back 3 days so one missed run never loses an order.
+const STOCK_RECONCILE_LOOKBACK_HOURS = 72;
+const PAGE_SIZE = 50;
 
 /**
- * GET /api/cron/stall-payouts
- * 1. Releases held stall payouts whose release_at timestamp has passed with no reported problem or withdrawal.
+ * GET /api/cron/stall-payouts (scheduled once a day in vercel.json)
+ * 1. Releases held stall payouts whose release_at has passed with no reported problem or withdrawal.
  * 2. Expires abandoned pending stall orders older than 2h and releases any reserved accepted offers.
- * 3. Sweeps frozen orders with 'auto-refund failed' and retries their idempotent Stripe refund.
- * 4. Reconciles any paid+held stall orders whose stock_decremented marker was not written after a crash.
+ * 3. Retries the idempotent Stripe refund for orders frozen with 'auto-refund failed'.
+ * 4. Reconciles recent paid+held stall orders whose stock_decremented marker was not written after a crash.
+ * Each step drains its whole queue within the time limit, since there is only one run a day.
  */
 export async function GET(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  const authHeader = req.headers.get("authorization");
-  if (!isAuthorizedCronRequest(authHeader, cronSecret)) {
+  if (!isAuthorizedCronRequest(req.headers.get("authorization"), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const startMs = Date.now();
+  const deadlineMs = cronDeadline(startMs, maxDuration);
   const admin = createAdminClient();
-  const now = new Date();
-  const nowIso = now.toISOString();
+  const nowIso = new Date(startMs).toISOString();
 
-  // 1. Auto-release due held payouts
-  const { data: dueOrders, error } = await admin
-    .from("orders")
-    .select("id")
-    .eq("is_stall_order", true)
-    .eq("payment_status", "paid")
-    .eq("payout_status", "held")
-    .is("problem_reported_at", null)
-    .is("withdrawal_requested_at", null)
-    .lte("release_at", nowIso)
-    .limit(50);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
+  // 1. Auto-release due held payouts. A released order leaves the query; a failed one stays held.
   const released: string[] = [];
   const failed: Array<{ orderId: string; error: string }> = [];
+  let releaseQueryError: string | null = null;
+  const releaseRun = await drainQueue<{ id: string }>({
+    pageSize: PAGE_SIZE,
+    deadlineMs,
+    fetchPage: async (offset, size) => {
+      const { data, error } = await admin
+        .from("orders")
+        .select("id")
+        .eq("is_stall_order", true)
+        .eq("payment_status", "paid")
+        .eq("payout_status", "held")
+        .is("problem_reported_at", null)
+        .is("withdrawal_requested_at", null)
+        .lte("release_at", nowIso)
+        .order("id", { ascending: true })
+        .range(offset, offset + size - 1);
+      if (error) {
+        releaseQueryError = error.message;
+        return [];
+      }
+      return (data ?? []) as Array<{ id: string }>;
+    },
+    handle: async (row) => {
+      const res = await releaseStallOrderPayout(admin, row.id);
+      if (res.ok) {
+        released.push(row.id);
+        return true;
+      }
+      failed.push({ orderId: row.id, error: res.error || "Unknown error" });
+      return false;
+    },
+  });
 
-  for (const row of dueOrders ?? []) {
-    const res = await releaseStallOrderPayout(admin, row.id);
-    if (res.ok) released.push(row.id);
-    else failed.push({ orderId: row.id, error: res.error || "Unknown error" });
+  if (releaseQueryError && released.length === 0 && failed.length === 0) {
+    return NextResponse.json({ error: releaseQueryError }, { status: 500 });
   }
 
-  // 2. Expire abandoned pending stall orders (> 2h old) and release any reserved offers (Should-Fix g & Tidy b)
-  const cutoffIso = new Date(now.getTime() - PENDING_ORDER_EXPIRY_HOURS * 60 * 60 * 1000).toISOString();
-  const { data: stalePending } = await admin
-    .from("orders")
-    .select("id, store_id, offer_id")
-    .eq("is_stall_order", true)
-    .eq("status", "pending")
-    .eq("payment_status", "pending")
-    .lte("created_at", cutoffIso)
-    .limit(100);
-
+  // 2. Expire abandoned pending stall orders (> 2h old) and release any reserved offers.
+  const cutoffIso = new Date(startMs - PENDING_ORDER_EXPIRY_HOURS * 60 * 60 * 1000).toISOString();
   const expiredPendingIds: string[] = [];
-  for (const row of stalePending ?? []) {
-    const { data: updated } = await admin
-      .from("orders")
-      .update({
-        status: "expired",
-        payment_status: "failed",
-        payout_status: "cancelled",
-        updated_at: nowIso,
-      })
-      .eq("id", row.id)
-      .eq("status", "pending")
-      .eq("payment_status", "pending")
-      .select("id")
-      .maybeSingle();
-
-    if (updated) {
+  const expireRun = await drainQueue<{ id: string; store_id: string; offer_id: string | null }>({
+    pageSize: PAGE_SIZE,
+    deadlineMs,
+    fetchPage: async (offset, size) => {
+      const { data } = await admin
+        .from("orders")
+        .select("id, store_id, offer_id")
+        .eq("is_stall_order", true)
+        .eq("status", "pending")
+        .eq("payment_status", "pending")
+        .lte("created_at", cutoffIso)
+        .order("id", { ascending: true })
+        .range(offset, offset + size - 1);
+      return (data ?? []) as Array<{ id: string; store_id: string; offer_id: string | null }>;
+    },
+    handle: async (row) => {
+      const { data: updated, error } = await admin
+        .from("orders")
+        .update({
+          status: "expired",
+          payment_status: "failed",
+          payout_status: "cancelled",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", row.id)
+        .eq("status", "pending")
+        .eq("payment_status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (error) return false;
+      // No row back: the webhook changed it meanwhile, so it has left the queue either way.
+      if (!updated) return true;
       expiredPendingIds.push(row.id);
       if (row.offer_id) {
         await releaseReservedOffer(admin, {
@@ -99,30 +121,45 @@ export async function GET(req: NextRequest) {
           orderId: row.id,
         }).catch(() => {});
       }
-    }
-  }
+      return true;
+    },
+  });
 
-  // 3. Retry frozen auto-refund failures (Tidy a: safe via idempotency key stall_refund_<orderId>)
-  const { data: failedAutoRefunds } = await admin
-    .from("orders")
-    .select("id, store_id, offer_id, problem_reason")
-    .eq("is_stall_order", true)
-    .eq("payment_status", "paid")
-    .eq("payout_status", "frozen")
-    .ilike("problem_reason", `${AUTO_REFUND_FAILED_PREFIX}%`)
-    .limit(50);
-
+  // 3. Retry frozen auto-refund failures (safe: idempotency key stall_refund_<orderId>).
   const autoRefundRetriedIds: string[] = [];
   const autoRefundRetryFailed: Array<{ orderId: string; error: string }> = [];
-  for (const row of failedAutoRefunds ?? []) {
-    const reason =
-      typeof row.problem_reason === "string"
-        ? row.problem_reason.slice(AUTO_REFUND_FAILED_PREFIX.length).replace(/^:\s*/, "") ||
-          "Automatic refund retry"
-        : "Automatic refund retry";
-    try {
-      const res = await refundStallOrder(admin, row.id, reason);
-      if (res.ok) {
+  const refundRun = await drainQueue<{
+    id: string;
+    store_id: string;
+    offer_id: string | null;
+    problem_reason: string | null;
+  }>({
+    pageSize: PAGE_SIZE,
+    deadlineMs,
+    fetchPage: async (offset, size) => {
+      const { data } = await admin
+        .from("orders")
+        .select("id, store_id, offer_id, problem_reason")
+        .eq("is_stall_order", true)
+        .eq("payment_status", "paid")
+        .eq("payout_status", "frozen")
+        .ilike("problem_reason", `${AUTO_REFUND_FAILED_PREFIX}%`)
+        .order("id", { ascending: true })
+        .range(offset, offset + size - 1);
+      return (data ?? []) as Array<{ id: string; store_id: string; offer_id: string | null; problem_reason: string | null }>;
+    },
+    handle: async (row) => {
+      const reason =
+        typeof row.problem_reason === "string"
+          ? row.problem_reason.slice(AUTO_REFUND_FAILED_PREFIX.length).replace(/^:\s*/, "") ||
+            "Automatic refund retry"
+          : "Automatic refund retry";
+      try {
+        const res = await refundStallOrder(admin, row.id, reason);
+        if (!res.ok) {
+          autoRefundRetryFailed.push({ orderId: row.id, error: res.error || "Refund returned not ok" });
+          return false;
+        }
         autoRefundRetriedIds.push(row.id);
         if (row.offer_id) {
           await releaseReservedOffer(admin, {
@@ -131,42 +168,58 @@ export async function GET(req: NextRequest) {
             orderId: row.id,
           }).catch(() => {});
         }
-      } else {
-        autoRefundRetryFailed.push({ orderId: row.id, error: res.error || "Refund returned not ok" });
+        return true;
+      } catch (err) {
+        autoRefundRetryFailed.push({
+          orderId: row.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return false;
       }
-    } catch (err) {
-      autoRefundRetryFailed.push({
-        orderId: row.id,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
+    },
+  });
 
-  // 4. Reconcile any paid+held orders missing stock_decremented markers (Tidy d)
-  const { data: recentPaidHeld } = await admin
-    .from("orders")
-    .select("id, store_id, offer_id, products")
-    .eq("is_stall_order", true)
-    .eq("payment_status", "paid")
-    .eq("payout_status", "held")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
+  // 4. Reconcile recent paid+held orders missing stock_decremented markers. Reconciled orders stay
+  // paid+held (they stay in the query, so paging moves past them); an oversold one is refunded and leaves.
+  const lookbackIso = new Date(startMs - STOCK_RECONCILE_LOOKBACK_HOURS * 60 * 60 * 1000).toISOString();
   const stockReconciledIds: string[] = [];
-  for (const row of recentPaidHeld ?? []) {
-    if (!hasPendingStockDecrement(row.products)) continue;
-    const res = await reconcileStallOrderStock(
-      admin,
-      { id: row.id, store_id: row.store_id, products: row.products },
-      (row.offer_id as string | null) ?? null
-    );
-    if (res.ok || res.oversold) {
-      stockReconciledIds.push(row.id);
-    }
+  const stockRun = await drainQueue<{ id: string; store_id: string; offer_id: string | null; products: unknown }>({
+    pageSize: PAGE_SIZE,
+    deadlineMs,
+    fetchPage: async (offset, size) => {
+      const { data } = await admin
+        .from("orders")
+        .select("id, store_id, offer_id, products")
+        .eq("is_stall_order", true)
+        .eq("payment_status", "paid")
+        .eq("payout_status", "held")
+        .gte("created_at", lookbackIso)
+        .order("id", { ascending: true })
+        .range(offset, offset + size - 1);
+      return (data ?? []) as Array<{ id: string; store_id: string; offer_id: string | null; products: unknown }>;
+    },
+    handle: async (row) => {
+      if (!hasPendingStockDecrement(row.products)) return false;
+      const res = await reconcileStallOrderStock(
+        admin,
+        { id: row.id, store_id: row.store_id, products: row.products },
+        row.offer_id ?? null
+      );
+      if (res.ok || res.oversold) stockReconciledIds.push(row.id);
+      return Boolean(res.oversold);
+    },
+  });
+
+  const timedOut = [releaseRun, expireRun, refundRun, stockRun].some((r) => r.timedOut);
+  if (timedOut) {
+    console.warn("[cron/stall-payouts] stopped at the time limit; the rest runs tomorrow", {
+      released: released.length,
+      expired: expiredPendingIds.length,
+    });
   }
 
   return NextResponse.json({
-    checked: (dueOrders ?? []).length,
+    checked: released.length + failed.length,
     releasedCount: released.length,
     released,
     failed,
@@ -177,5 +230,6 @@ export async function GET(req: NextRequest) {
     autoRefundRetryFailed,
     stockReconciledCount: stockReconciledIds.length,
     stockReconciledIds,
+    timedOut,
   });
 }

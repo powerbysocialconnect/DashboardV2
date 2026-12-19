@@ -251,7 +251,11 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
               <span className="pc-stall-status" data-open={String(open)}>
                 {open ? "Open" : "Closed"}
               </span>
-              <span className="pc-stall-trader-badge">{stall?.trader ? "Business seller" : "Private seller"}</span>
+              {stall || isSample ? (
+                <span className="pc-stall-trader-badge">
+                  {stall?.trader ? "Business seller" : "Private seller"}
+                </span>
+              ) : null}
             </div>
             {location ? (
               <p className="pc-stall-meta">

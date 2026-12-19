@@ -48,10 +48,19 @@ BEGIN
   IF auth.role() = 'service_role' OR (auth.role() IS NULL AND auth.uid() IS NULL AND session_user IN ('postgres','supabase_admin'))
      OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true) THEN RETURN NEW; END IF;
   IF TG_OP = 'INSERT' THEN
+    IF NEW.lane = 'stall' THEN
+      NEW.current_plan_name := 'stall-basic';
+    ELSIF lower(coalesce(NEW.current_plan_name, '')) LIKE 'stall-%' THEN
+      NEW.current_plan_name := NULL;
+    END IF;
     NEW.lane := NULL; NEW.plan_source := 'signup'; NEW.gifted_until := NULL; NEW.gifted_by := NULL;
     RETURN NEW;
   END IF;
   IF NEW.lane IS DISTINCT FROM OLD.lane THEN RAISE EXCEPTION 'Cannot modify protected store column: lane'; END IF;
+  IF NEW.current_plan_name IS DISTINCT FROM OLD.current_plan_name
+     AND (OLD.lane = 'stall' OR lower(coalesce(NEW.current_plan_name, '')) LIKE 'stall-%') THEN
+    RAISE EXCEPTION 'Cannot modify protected store column: current_plan_name';
+  END IF;
   IF NEW.plan_source IS DISTINCT FROM OLD.plan_source THEN RAISE EXCEPTION 'Cannot modify protected store column: plan_source'; END IF;
   IF NEW.gifted_until IS DISTINCT FROM OLD.gifted_until THEN RAISE EXCEPTION 'Cannot modify protected store column: gifted_until'; END IF;
   -- The foreign key may clear gifted_by when the admin's profile is removed.
@@ -64,6 +73,74 @@ REVOKE ALL ON FUNCTION public.protect_stores_stall_columns() FROM PUBLIC, anon, 
 DROP TRIGGER IF EXISTS protect_stores_stall_columns ON public.stores;
 CREATE TRIGGER protect_stores_stall_columns BEFORE INSERT OR UPDATE ON public.stores
   FOR EACH ROW EXECUTE FUNCTION public.protect_stores_stall_columns();
+
+CREATE OR REPLACE FUNCTION public.enforce_stall_product_limits() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_lane text;
+  v_plan text;
+  v_max_photos integer;
+  v_max_pins integer;
+  v_allow_digital boolean;
+  v_allow_sale boolean;
+  v_pinned_count integer;
+BEGIN
+  IF auth.role() = 'service_role' OR (auth.role() IS NULL AND auth.uid() IS NULL AND session_user IN ('postgres','supabase_admin'))
+     OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true) THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT s.lane, s.current_plan_name INTO v_lane, v_plan
+  FROM public.stores s WHERE s.id = NEW.store_id;
+
+  IF v_lane IS DISTINCT FROM 'stall' THEN
+    RETURN NEW;
+  END IF;
+
+  IF lower(coalesce(v_plan, '')) LIKE '%pro%' THEN
+    v_max_photos := 12; v_max_pins := 10; v_allow_digital := true; v_allow_sale := true;
+  ELSIF lower(coalesce(v_plan, '')) LIKE '%plus%' THEN
+    v_max_photos := 8; v_max_pins := 3; v_allow_digital := false; v_allow_sale := true;
+  ELSE
+    v_max_photos := 4; v_max_pins := 0; v_allow_digital := false; v_allow_sale := false;
+  END IF;
+
+  IF NEW.item_type = 'digital' AND NOT v_allow_digital THEN
+    RAISE EXCEPTION 'STALL_PLAN_LIMIT:digital_requires_pro';
+  END IF;
+
+  IF coalesce(cardinality(NEW.image_urls), 0) > v_max_photos THEN
+    RAISE EXCEPTION 'STALL_PLAN_LIMIT:photo_limit_exceeded';
+  END IF;
+
+  IF (NEW.compare_at_price IS NOT NULL OR NEW.sale_price IS NOT NULL) AND NOT v_allow_sale THEN
+    RAISE EXCEPTION 'STALL_PLAN_LIMIT:sale_price_requires_plus';
+  END IF;
+
+  IF NEW.pinned = true THEN
+    IF v_max_pins = 0 THEN
+      RAISE EXCEPTION 'STALL_PLAN_LIMIT:pin_requires_plus';
+    END IF;
+    SELECT count(*) INTO v_pinned_count
+    FROM public.products
+    WHERE store_id = NEW.store_id
+      AND pinned = true
+      AND (TG_OP = 'INSERT' OR id IS DISTINCT FROM NEW.id);
+    IF v_pinned_count >= v_max_pins THEN
+      RAISE EXCEPTION 'STALL_PLAN_LIMIT:pin_limit_exceeded';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION public.enforce_stall_product_limits() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS enforce_stall_product_limits ON public.products;
+CREATE TRIGGER enforce_stall_product_limits BEFORE INSERT OR UPDATE ON public.products
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_stall_product_limits();
 
 CREATE OR REPLACE FUNCTION public.get_effective_access_plan(p_user_id uuid)
  RETURNS text

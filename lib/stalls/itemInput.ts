@@ -3,6 +3,7 @@
  * Plain logic with no database access, so the rules can be unit tested.
  */
 import type { StallItemValidationInput } from "@/lib/stalls/plans";
+import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
 
 export const STALL_ITEM_CONDITIONS = ["New", "Like new", "Very good", "Good", "Fair"] as const;
 export const MAX_STALL_PRICE = 50_000;
@@ -51,11 +52,7 @@ function options(value: unknown): string[] {
 }
 
 function isSavedPhoto(url: string): boolean {
-  try {
-    return new URL(url).protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isAllowedStallAssetUrl(url);
 }
 
 export function parseStallItemInput(raw: unknown): StallItemParse {

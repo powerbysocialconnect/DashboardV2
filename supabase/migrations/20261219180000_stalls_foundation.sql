@@ -77,17 +77,11 @@ ALTER TABLE public.stall_social_networks ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'stall_social_networks'
-      AND policyname = 'stall_social_networks_public_read'
-  ) THEN
-    CREATE POLICY stall_social_networks_public_read
-      ON public.stall_social_networks
-      FOR SELECT
-      USING (true);
-  END IF;
+  DROP POLICY IF EXISTS stall_social_networks_public_read ON public.stall_social_networks;
+  CREATE POLICY stall_social_networks_public_read
+    ON public.stall_social_networks
+    FOR SELECT
+    USING (enabled);
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies

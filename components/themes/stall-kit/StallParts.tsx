@@ -108,20 +108,30 @@ export function StallPrice({
   digital?: boolean;
 }) {
   const { allInPence, itemPence } = stallHeadlinePrice(price);
+  const wasAllInPence = was && was > price ? stallHeadlinePrice(was).allInPence : null;
   return (
     <div className="pc-stall-price-stack">
       <p>
-        <span className="pc-stall-price">{formatCompactGBP(allInPence)}</span>{" "}
+        <span className="pc-stall-price">{formatCompactGBP(allInPence)}</span>
+        {wasAllInPence ? (
+          <>
+            {" "}
+            <span className="pc-stall-was-price">
+              <span className="sr-only">was </span>
+              {formatCompactGBP(wasAllInPence)}
+            </span>
+          </>
+        ) : null}{" "}
         <span className="pc-stall-price-incl">incl. Buyer Protection</span>
       </p>
       <p className="pc-stall-price-split">
         <span>
           {formatCompactGBP(itemPence)} item
-          {was ? (
+          {was && was > price ? (
             <>
               {" "}
               <span className="pc-stall-was-price">
-                <span className="sr-only">was </span>
+                <span className="sr-only">item price was </span>
                 {formatCompactGBP(poundsToPence(was))}
               </span>
             </>

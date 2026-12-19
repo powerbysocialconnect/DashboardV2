@@ -170,7 +170,7 @@ export default async function ProductPage(props: PageProps) {
         themeCode={themeCode}
         settings={config.effectiveThemeSettings}
         sections={config.effectiveHomepageLayout}
-        store={{ ...store, current_plan_name: access.store.current_plan_name }}
+        store={store}
         products={products}
         categories={categories}
         headerPages={headerPages}

@@ -124,6 +124,14 @@ export async function PATCH(
   }
 
   if (body.stall_social_config && typeof body.stall_social_config === "object") {
+    const { data: enabledNetworks } = await access.admin
+      .from("stall_social_networks")
+      .select("slug")
+      .eq("enabled", true);
+    const allowedSlugs = new Set(
+      ((enabledNetworks ?? []) as Array<{ slug: string }>).map((n) => String(n.slug).toLowerCase())
+    );
+
     const raw = body.stall_social_config as Partial<StallSocialConfig>;
     const validShapes = new Set(["circle", "square", "plain", "outline"]);
     const shape =
@@ -132,10 +140,9 @@ export async function PATCH(
     const items = Array.isArray(raw.items)
       ? raw.items
           .filter((it) => it && typeof it.slug === "string")
-          .slice(0, 20)
           .map((it) => ({
             slug: String(it.slug).toLowerCase().trim(),
-            handle: String(it.handle || "").trim(),
+            handle: String(it.handle || "").trim().slice(0, 200),
             hidden: Boolean(it.hidden),
             ...(limits.allowSocialIconColours
               ? {
@@ -144,6 +151,8 @@ export async function PATCH(
                 }
               : {}),
           }))
+          .filter((it) => allowedSlugs.has(it.slug))
+          .slice(0, 20)
       : [];
 
     patch.stall_social_config = {

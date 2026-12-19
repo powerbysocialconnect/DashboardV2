@@ -130,12 +130,36 @@ function readOption<T extends string>(themeDef: ThemeDefinition, tokens: Values,
   return ((allowed as readonly string[]).includes(def) ? def : allowed[0]) as T;
 }
 
-/** A web address that is safe inside url("…"): our own files or http(s), nothing that can end the string. */
-export function safeCssUrl(value: unknown): string {
-  if (typeof value !== "string") return "";
+/**
+ * True only for local `/themes/...` assets or our Supabase public storage bucket.
+ * Blocks third-party hosts so sellers cannot inject tracking pixels via background or item URLs.
+ */
+export function isAllowedStallAssetUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
   const v = value.trim();
-  if (!/^(https?:\/\/|\/(?!\/))/i.test(v) || /["'\\\s()<>]/.test(v)) return "";
-  return `url("${v}")`;
+  if (!v || /["'\\\s()<>]/.test(v)) return false;
+  if (v.startsWith("/themes/")) {
+    return !v.includes("..") && !v.startsWith("//");
+  }
+  try {
+    const parsed = new URL(v);
+    if (parsed.protocol !== "https:") return false;
+    if (!parsed.pathname.startsWith("/storage/v1/object/public/")) return false;
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (configured) {
+      const allowedHost = new URL(configured).hostname.toLowerCase();
+      return parsed.hostname.toLowerCase() === allowedHost;
+    }
+    return /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** A web address that is safe inside url("…"): our own /themes/ files or Supabase storage only. */
+export function safeCssUrl(value: unknown): string {
+  if (!isAllowedStallAssetUrl(value)) return "";
+  return `url("${String(value).trim()}")`;
 }
 
 const SAFE_FONT = /^[A-Za-z0-9 ,-]{1,60}$/;

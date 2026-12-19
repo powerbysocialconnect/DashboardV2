@@ -6,7 +6,9 @@ import {
   calculateStallOrderTotals,
   formatGBP,
   poundsToPence,
+  stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
+import { isAllowedStallAssetUrl, safeCssUrl } from "@/lib/stalls/look";
 import {
   getStallPlanLimits,
   shouldShowStallItemNudge,
@@ -50,6 +52,26 @@ test("Buyer Protection maths matches every founder and mockup example to the pen
   assert.equal(sfmBundle.totalPence, 5649);
 
   assert.equal(calculateBuyerProtectionPence(0), 0);
+
+  // All-in sale "was" price always exceeds all-in "now" price (never compares £21.50 against raw £20)
+  const nowHeadline = stallHeadlinePrice(20);
+  const wasHeadline = stallHeadlinePrice(25);
+  assert.equal(formatGBP(nowHeadline.allInPence), "£21.50");
+  assert.equal(formatGBP(wasHeadline.allInPence), "£26.75");
+  assert.ok(wasHeadline.allInPence > nowHeadline.allInPence);
+});
+
+test("Stall asset URL allowlist permits /themes and Supabase storage, rejects external trackers", () => {
+  assert.equal(isAllowedStallAssetUrl("/themes/replay-rack/banner.png"), true);
+  assert.equal(
+    isAllowedStallAssetUrl("https://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/store-assets/a.jpg"),
+    true
+  );
+  assert.equal(isAllowedStallAssetUrl("https://tracker.evil.example/pixel.gif"), false);
+  assert.equal(isAllowedStallAssetUrl("http://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/a.jpg"), false);
+  assert.equal(isAllowedStallAssetUrl("/themes/../etc/passwd"), false);
+  assert.equal(safeCssUrl("https://tracker.evil.example/pixel.gif"), "");
+  assert.equal(safeCssUrl("/themes/replay-rack/banner.png"), 'url("/themes/replay-rack/banner.png")');
 });
 
 test("Stall plan limits and server-side item validation enforce Basic / Plus / Pro rules", () => {

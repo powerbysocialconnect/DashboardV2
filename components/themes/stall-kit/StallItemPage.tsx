@@ -8,6 +8,7 @@ import {
   calculateSingleItemTotals,
   formatGBP,
   poundsToPence,
+  stallHeadlinePrice,
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
@@ -36,7 +37,7 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
 }
 
 export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPageProps) {
-  const { look, stall, name, location, homeHref, cart } = useStall();
+  const { look, stall, name, location, homeHref, isSample, cart } = useStall();
   const iconSet = look.iconSet;
   const slidesRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -131,16 +132,27 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
           <h1>{item.title}</h1>
 
           <div className="pc-stall-price-box">
-            <div className="pc-stall-total">{formatGBP(totals.itemSubtotalPence + totals.buyerProtectionPence)}</div>
+            <div className="pc-stall-total">
+              {formatGBP(totals.itemSubtotalPence + totals.buyerProtectionPence)}
+              {item.wasPounds && item.wasPounds > item.pricePounds ? (
+                <>
+                  {" "}
+                  <span className="pc-stall-was-price">
+                    <span className="sr-only">Was </span>
+                    {formatGBP(stallHeadlinePrice(item.wasPounds).allInPence)}
+                  </span>
+                </>
+              ) : null}
+            </div>
             <div className="pc-stall-total-label">
               incl. Buyer Protection <b>+ {stallPostageLabel(item.postagePounds, item.digital)}</b>
             </div>
             <div className="pc-stall-price-line">
               <span>Item price</span>
               <b>
-                {item.wasPounds ? (
+                {item.wasPounds && item.wasPounds > item.pricePounds ? (
                   <span className="pc-stall-was-price">
-                    <span className="sr-only">Was </span>
+                    <span className="sr-only">Item price was </span>
                     {formatGBP(poundsToPence(item.wasPounds))}
                   </span>
                 ) : null}{" "}
@@ -235,7 +247,11 @@ export function StallItemPage({ item, moreItems, reviews = [] }: StallItemPagePr
           <StallAvatar className="pc-stall-seller-avatar" />
           <div>
             <strong>{name}</strong>{" "}
-            <span className="pc-stall-trader-badge">{stall?.trader ? "Business seller" : "Private seller"}</span>
+            {stall || isSample ? (
+              <span className="pc-stall-trader-badge">
+                {stall?.trader ? "Business seller" : "Private seller"}
+              </span>
+            ) : null}
             {location ? (
               <p>
                 <StallIcon set={iconSet} name="location" /> {location}

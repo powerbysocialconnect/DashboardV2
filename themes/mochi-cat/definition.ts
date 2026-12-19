@@ -8,7 +8,7 @@ export const MOCHI_CAT_PRESET: StallThemePresetOptions = {
   name: "Mochi Cat",
   description:
     "Soft pastel plush, charms & stickers stall theme with a peeking cat banner, cat-ear pattern, pill controls, and Gel icons.",
-  minPlan: "Stall Plus",
+  minPlan: "Stall Basic",
   pricePence: 299,
   freeOnPlans: ["stall-plus", "stall-pro"],
   cartMascot: "/themes/mochi-cat/mochi-peeking.svg",

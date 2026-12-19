@@ -32,7 +32,7 @@ export function StallCartDrawer() {
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look } = useStall();
+  const { cart, name: stallName, look, cartMascot } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
   const [checkoutNotice, setCheckoutNotice] = useState(false);
@@ -95,6 +95,9 @@ function OpenCartDrawer() {
             </p>
             <h1 id="pc-stall-cart-title">Your cart</h1>
           </div>
+          {cartMascot ? (
+            <img className="pc-stall-drawer-mascot" src={cartMascot} alt="" aria-hidden="true" />
+          ) : null}
           <button
             type="button"
             className="pc-stall-icon-btn"

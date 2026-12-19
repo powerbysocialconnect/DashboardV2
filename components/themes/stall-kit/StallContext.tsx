@@ -19,6 +19,8 @@ export interface StallContextValue {
   isSample: boolean;
   hideBranding: boolean;
   reportLabel: string;
+  /** Optional decorative mascot image rendered in the cart drawer header. */
+  cartMascot?: string;
   /** One section's own background, or undefined when it follows the theme. */
   sectionStyle: (id: string) => React.CSSProperties | undefined;
   cart: StallCart;

@@ -62,7 +62,12 @@ export type StallPaletteExtraKey =
   | "btnLine"
   | "btn2Bg"
   | "btn2Text"
-  | "btn2Line";
+  | "btn2Line"
+  | "heroPink"
+  | "heroLilac"
+  | "heroSill"
+  | "featureBg"
+  | "tintBg";
 
 export type StallPaletteDetails = Partial<Record<StallDetailColourKey | StallPaletteExtraKey, string>>;
 
@@ -326,7 +331,8 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
   const corners = CORNERS[readOption(themeDef, tokens, "corners", ["medium", "none", "small", "large", "extra"] as const)];
   const columns = readOption(themeDef, tokens, "gridColumns", ["4", "3", "2"] as const);
   const italic = readOption(themeDef, tokens, "headingStyle", ["normal", "italic"] as const) === "italic";
-  const pattern = patternCss(readOption(themeDef, tokens, "bgPattern", STALL_PATTERNS), main.accent);
+  const patternName = readOption(themeDef, tokens, "bgPattern", STALL_PATTERNS);
+  const pattern = patternCss(patternName, main.accent);
   const bgTo = ownButton("bgTo") || mixHex(main.background, main.accent, 0.22);
   const photo = pageBackground === "photo" ? safeCssUrl(tokens.bgPhotoUrl) : "";
 
@@ -389,6 +395,11 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
     "--stall-bg-to": bgTo,
   };
   if (photo) vars["--stall-photo"] = photo;
+  if (details.heroPink && isHex(details.heroPink)) vars["--stall-hero-pink"] = normalHex(details.heroPink);
+  if (details.heroLilac && isHex(details.heroLilac)) vars["--stall-hero-lilac"] = normalHex(details.heroLilac);
+  if (details.heroSill && isHex(details.heroSill)) vars["--stall-hero-sill"] = normalHex(details.heroSill);
+  if (details.featureBg && isHex(details.featureBg)) vars["--stall-feature-bg"] = normalHex(details.featureBg);
+  if (details.tintBg && isHex(details.tintBg)) vars["--stall-tint"] = normalHex(details.tintBg);
 
   return {
     colours: { ...main, ...detail },
@@ -404,6 +415,7 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
       "data-stall-btn": buttonStyle,
       "data-stall-card": cardStyle,
       "data-stall-bg-style": pageBackground === "photo" && !photo ? "none" : pageBackground,
+      "data-stall-pattern": patternName,
       "data-stall-mode": dark ? "dark" : "light",
       ...(ownButton("cardBg") ? { "data-stall-card-fill": "own" } : {}),
     },

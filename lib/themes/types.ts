@@ -243,6 +243,10 @@ export interface ThemeDefinition {
   description?: string;
   thumbnail?: string;
   minPlan?: string;
+  /** Optional one-off theme price in pence for lower tiers (e.g. 299 for £2.99 on Stall Basic). */
+  pricePence?: number;
+  /** Plans that include this theme for free (e.g. ["stall-plus", "stall-pro"]). */
+  freeOnPlans?: readonly string[];
   supportsReviews?: boolean;
   /** Device-only wishlist: hearts on product cards and pages, header count, /wishlist page. */
   supportsWishlist?: boolean;

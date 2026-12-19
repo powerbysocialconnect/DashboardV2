@@ -67,12 +67,14 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     colours: [],
     size: s.pinnedSize,
     condition: s.pinnedCondition,
-    facts: s.pinnedOneOfOne
-      ? []
-      : [
-          { label: "Format", value: s.pinnedSize },
-          { label: "Pressing", value: s.pinnedCondition },
-        ],
+    facts: s.pinnedFacts
+      ? s.pinnedFacts
+      : s.pinnedOneOfOne
+        ? []
+        : [
+            { label: "Format", value: s.pinnedSize },
+            { label: "Pressing", value: s.pinnedCondition },
+          ],
     description: s.pinnedDescription,
     photos: s.pinnedGallery,
   };
@@ -149,6 +151,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     isSample,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    cartMascot: preset.cartMascot,
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };
@@ -190,7 +193,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
 
   return (
     <StallProvider value={context}>
-      <div className="pc-stall-root" style={look.vars as React.CSSProperties} {...look.attrs}>
+      <div className="pc-stall-root" data-stall-theme={preset.code} style={look.vars as React.CSSProperties} {...look.attrs}>
         {look.pageBackground === "photo" ? (
           <div className="pc-stall-bg-photo" aria-hidden="true">
             <div className="pc-stall-bg-scrim" />

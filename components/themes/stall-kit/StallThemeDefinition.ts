@@ -257,6 +257,14 @@ export interface StallThemePresetOptions {
   code: string;
   name: string;
   description: string;
+  /** Plan tier label shown in theme metadata. Defaults to "Stall Basic". */
+  minPlan?: string;
+  /** Optional one-off price in pence for lower tiers (e.g. 299 for 2.99 GBP on Stall Basic). */
+  pricePence?: number;
+  /** Plans that include this theme for free (e.g. ["stall-plus", "stall-pro"]). */
+  freeOnPlans?: readonly string[];
+  /** Optional decorative mascot image rendered in the cart drawer header. */
+  cartMascot?: string;
   /** Starting value of every look setting. Nothing about the look lives in code or CSS. */
   look: {
     headingFont: string;
@@ -294,6 +302,7 @@ export interface StallThemePresetOptions {
     pinnedDescription: string;
     pinnedSize: string;
     pinnedCondition: string;
+    pinnedFacts?: Array<{ label: string; value: string }>;
     pinnedGallery: string[];
     pinnedOneOfOne: boolean;
     pinnedDigital: boolean;
@@ -551,7 +560,9 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
     version: 1,
     name: opts.name,
     description: opts.description,
-    minPlan: "Stall Basic",
+    minPlan: opts.minPlan ?? "Stall Basic",
+    ...(typeof opts.pricePence === "number" ? { pricePence: opts.pricePence } : {}),
+    ...(opts.freeOnPlans ? { freeOnPlans: opts.freeOnPlans } : {}),
     stallOnly: true,
     buttonLooks: {
       main: { fill: "accent", text: "accentText", hint: "View item, Add to cart and Checkout." },

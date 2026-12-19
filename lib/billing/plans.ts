@@ -897,6 +897,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   // Starter stall themes (founder, 19 Dec 2026).
   "replay-rack": 0,
   "static-fm": 0,
+  // Paid on Basic (£2.99 one-off), free on Plus and Pro.
+  "mochi-cat": 1,
 };
 
 /**
@@ -978,7 +980,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */
-export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm"]);
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "mochi-cat"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(

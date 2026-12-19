@@ -47,6 +47,23 @@ export function currencyForCountry(countryCode: string | null | undefined): Stal
   return "GBP";
 }
 
+/**
+ * A stall's money currency, from the seller country it ships from (stall_shipping_config.countryCode, else
+ * stores.country, else GB). Same rule as checkout, so the dashboard shows the currency buyers pay in.
+ */
+export function stallCurrencyOf(store: {
+  country?: string | null;
+  stall_shipping_config?: unknown;
+}): { currency: StallCurrency; country: string } {
+  const config = store.stall_shipping_config;
+  const fromConfig =
+    config && typeof config === "object" && typeof (config as { countryCode?: unknown }).countryCode === "string"
+      ? ((config as { countryCode: string }).countryCode || "").trim().toUpperCase()
+      : "";
+  const country = (fromConfig || store.country || "GB").trim().toUpperCase();
+  return { currency: currencyForCountry(country), country };
+}
+
 export function currencySymbol(currency: StallCurrency = "GBP"): string {
   switch (currency) {
     case "USD":

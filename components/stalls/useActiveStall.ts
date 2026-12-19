@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { StallCurrency } from "@/lib/stalls/currencies";
 
 /**
  * The stall the dashboard is open on. app/dashboard/layout.tsx works it out from the
@@ -12,6 +13,8 @@ export interface ActiveStall {
   planName: string | null;
   planSource?: string | null;
   giftedUntil?: string | null;
+  /** The currency buyers pay in (from the seller country); GBP when unknown. */
+  currency?: StallCurrency;
   /** Public address, or undefined when the stall has no link yet. */
   url?: string;
 }

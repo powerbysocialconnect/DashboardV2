@@ -8,7 +8,7 @@ import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboar
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import type { ThreadSummary } from "@/lib/stalls/messaging";
-import { formatGBP } from "@/lib/stalls/pricing";
+import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import "@/components/stalls/chat/chat.css";
 
 function threadTime(iso: string) {
@@ -60,7 +60,17 @@ function SupportPanel({ storeId }: { storeId: string }) {
   );
 }
 
-function InboxRow({ thread, stallName, needsAttention }: { thread: ThreadSummary; stallName: string; needsAttention: boolean }) {
+function InboxRow({
+  thread,
+  stallName,
+  currency,
+  needsAttention,
+}: {
+  thread: ThreadSummary;
+  stallName: string;
+  currency: StallCurrency;
+  needsAttention: boolean;
+}) {
   return (
     <li>
       <Link
@@ -87,7 +97,7 @@ function InboxRow({ thread, stallName, needsAttention }: { thread: ThreadSummary
         <span className="pc-desk-end">
           <time dateTime={thread.at}>{threadTime(thread.at)}</time>
           {thread.offerPence !== null ? (
-            <span className="pc-chat-badge is-pending">Offer {formatGBP(thread.offerPence)}</span>
+            <span className="pc-chat-badge is-pending">Offer {formatStallMoney(thread.offerPence, currency)}</span>
           ) : thread.unread > 0 ? (
             <span className="pc-chat-badge is-new">New message</span>
           ) : null}
@@ -189,7 +199,7 @@ export default function StallMessagesPage() {
                   <ul className="pc-desk-list" aria-label="Needs attention">
                     {attentionThreads.length > 0 ? (
                       attentionThreads.map((t) => (
-                        <InboxRow key={t.id} thread={t} stallName={stall.name} needsAttention />
+                        <InboxRow key={t.id} thread={t} stallName={stall.name} currency={stall.currency ?? "GBP"} needsAttention />
                       ))
                     ) : (
                       <li className="pc-desk-empty-group">All caught up.</li>
@@ -205,7 +215,7 @@ export default function StallMessagesPage() {
                     <ul className="pc-desk-list" aria-label="Recent threads">
                       {recentThreads.length > 0 ? (
                         recentThreads.map((t) => (
-                          <InboxRow key={t.id} thread={t} stallName={stall.name} needsAttention={false} />
+                          <InboxRow key={t.id} thread={t} stallName={stall.name} currency={stall.currency ?? "GBP"} needsAttention={false} />
                         ))
                       ) : (
                         <li className="pc-desk-empty-group">No earlier threads yet.</li>

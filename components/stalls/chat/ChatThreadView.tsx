@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, ChevronRight, Clock, Flag, Send, Tag, X } from "lucide-react";
 import type { ChatOffer, ChatView } from "@/lib/stalls/messaging";
 import { MESSAGE_MAX_CHARS, REPORT_REASONS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
-import { calculateSingleItemTotals, formatGBP, poundsToPence, stallPostageLabel } from "@/lib/stalls/pricing";
+import { calculateSingleItemTotals, poundsToPence, stallPostageLabel } from "@/lib/stalls/pricing";
+import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { ChatSheet } from "./ChatSheet";
 import "./chat.css";
 
@@ -44,21 +45,25 @@ export function OfferFields({
   itemPence,
   postagePounds,
   label = "Your offer",
+  currency = "GBP",
 }: {
   value: string;
   onChange: (next: string) => void;
   itemPence: number;
   postagePounds: number;
   label?: string;
+  /** The stall's currency (buyers pay in it). */
+  currency?: StallCurrency;
 }) {
   const pence = parseOfferPence(value);
-  const totals = pence ? calculateSingleItemTotals(pence / 100, postagePounds) : null;
+  const totals = pence ? calculateSingleItemTotals(pence / 100, postagePounds, currency) : null;
+  const money = (minor: number) => formatStallMoney(minor, currency);
   return (
     <>
       <label className="pc-chat-field">
         <span>{label}</span>
         <span className="pc-chat-money">
-          <span aria-hidden="true">£</span>
+          <span aria-hidden="true">{currencySymbol(currency)}</span>
           <input
             inputMode="decimal"
             autoComplete="off"
@@ -68,15 +73,15 @@ export function OfferFields({
           />
         </span>
       </label>
-      <p className="pc-chat-hint">Item price now {formatGBP(itemPence)}</p>
+      <p className="pc-chat-hint">Item price now {money(itemPence)}</p>
       {totals && pence < itemPence ? (
         <div className="pc-chat-sum" aria-live="polite">
-          <strong>{formatGBP(totals.itemSubtotalPence + totals.buyerProtectionPence)}</strong>
+          <strong>{money(totals.itemSubtotalPence + totals.buyerProtectionPence)}</strong>
           <span>
-            incl. Buyer Protection <b>+ {stallPostageLabel(postagePounds, false)}</b>
+            incl. Buyer Protection <b>+ {stallPostageLabel(postagePounds, false, currency)}</b>
           </span>
           <span>
-            Offer {formatGBP(totals.itemSubtotalPence)} and Buyer Protection {formatGBP(totals.buyerProtectionPence)}
+            Offer {money(totals.itemSubtotalPence)} and Buyer Protection {money(totals.buyerProtectionPence)}
           </span>
         </div>
       ) : null}
@@ -157,6 +162,7 @@ function OfferCard({
   const mine = offer.madeBy === role;
   const other = role === "buyer" ? chat.stallName : chat.buyerName;
   const postage = chat.item?.postagePounds ?? 0;
+  const money = (minor: number) => formatStallMoney(minor, chat.currency);
   const eyebrow =
     role === "buyer"
       ? mine
@@ -173,9 +179,9 @@ function OfferCard({
     }
     if (offer.state === "accepted") {
       if (role === "buyer") {
-        return `${chat.stallName} accepted your ${formatGBP(offer.allInPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
+        return `${chat.stallName} accepted your ${money(offer.allInPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
       }
-      return `Accepted. The buyer pays ${formatGBP(offer.allInPence)} with Buyer Protection, plus postage.`;
+      return `Accepted. The buyer pays ${money(offer.allInPence)} with Buyer Protection, plus postage.`;
     }
     if (offer.state === "declined") {
       if (role === "buyer") return `${chat.stallName} declined this offer. You can send a new one.`;
@@ -196,7 +202,7 @@ function OfferCard({
         <div>
           <div className="pc-chat-eyebrow">{eyebrow}</div>
           <strong className="pc-chat-offer-price">
-            {formatGBP(role === "buyer" ? offer.allInPence : offer.amountPence)}
+            {money(role === "buyer" ? offer.allInPence : offer.amountPence)}
           </strong>
         </div>
         <OfferBadge state={offer.state} />
@@ -204,11 +210,11 @@ function OfferCard({
       <p className="pc-chat-offer-detail">{description}</p>
       {role === "buyer" ? (
         <p className="pc-chat-offer-detail">
-          Item price {formatGBP(offer.amountPence)} <b>+ {stallPostageLabel(postage, false)}</b>
+          Item price {money(offer.amountPence)} <b>+ {stallPostageLabel(postage, false, chat.currency)}</b>
         </p>
       ) : offer.state === "pending" ? (
         <p className="pc-chat-offer-detail">
-          Buyer pays {formatGBP(offer.allInPence)} with Buyer Protection, plus postage.
+          Buyer pays {money(offer.allInPence)} with Buyer Protection, plus postage.
         </p>
       ) : null}
 
@@ -468,6 +474,7 @@ export function ChatThreadView({
             itemPence={itemPence}
             postagePounds={item?.postagePounds ?? 0}
             label={sheet === "counter" ? "Your price" : "Your offer"}
+            currency={chat.currency}
           />
           {error ? (
             <p className="pc-chat-error" role="alert">

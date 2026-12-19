@@ -6,6 +6,7 @@ import { ChatSheet } from "@/components/stalls/chat/ChatSheet";
 import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { poundsToPence } from "@/lib/stalls/pricing";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { useStall } from "./StallContext";
 
 export type ContactMode = "offer" | "message";
@@ -23,7 +24,7 @@ export function StallContactSheet({
   onClose: () => void;
   item?: { id: string; pricePounds: number; postagePounds: number };
 }) {
-  const { isPreview, isSample, name: stallName } = useStall();
+  const { isPreview, isSample, name: stallName, stall } = useStall();
   const { subdomain } = useStorefront();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -101,6 +102,7 @@ export function StallContactSheet({
               onChange={setAmount}
               itemPence={poundsToPence(item.pricePounds)}
               postagePounds={item.postagePounds}
+              currency={normalizeStallCurrency(stall?.currency)}
             />
           ) : null}
           <label className="pc-chat-field">

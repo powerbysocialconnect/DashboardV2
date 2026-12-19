@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { currencySymbol } from "@/lib/stalls/currencies";
 import { getStallPlanLimits, isGiftedStall, parseStallPlanParam, STALL_PLAN_LIMITS, type StallPlanTier } from "@/lib/stalls/plans";
 
 const PLAN_POINTS: Record<StallPlanTier, string[]> = {
@@ -158,7 +159,7 @@ function Plans() {
                   "Free plan from PixeoCommerce"
                 ) : (
                   <>
-                    {planTier === "basic" ? "Free" : (paid?.priceLabel ?? `£${plan.priceMonthly.toFixed(2)} /month`).replace(/\/month$/, "")}
+                    {planTier === "basic" ? "Free" : (paid?.priceLabel ?? `${currencySymbol(stall.currency ?? "GBP")}${plan.priceMonthly.toFixed(2)} /month`).replace(/\/month$/, "")}
                     {planTier !== "basic" ? <small> a month</small> : null}
                   </>
                 )}

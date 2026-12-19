@@ -15,7 +15,9 @@
  */
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { currencyForCountry, isEuCountry, isLaunchCountryEnabled, type StallCurrency } from "./currencies";
+import { currencyForCountry, isEuCountry, isLaunchCountryEnabled, stallCurrencyOf, type StallCurrency } from "./currencies";
+
+export { stallCurrencyOf };
 import { applyPlanDowngrade } from "./downgrade";
 import { getStallPlanTier, isGiftedStall, STALL_PLAN_LIMITS, type StallPlanTier } from "./plans";
 import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "./stripePrices";
@@ -34,20 +36,6 @@ export class StallBillingError extends Error {
     this.status = status;
     this.code = code;
   }
-}
-
-/** The seller's country sets the currency, as in stall checkout. */
-export function stallCurrencyOf(store: {
-  country?: string | null;
-  stall_shipping_config?: unknown;
-}): { currency: StallCurrency; country: string } {
-  const config = store.stall_shipping_config;
-  const fromConfig =
-    config && typeof config === "object" && typeof (config as { countryCode?: unknown }).countryCode === "string"
-      ? ((config as { countryCode: string }).countryCode || "").trim().toUpperCase()
-      : "";
-  const country = (fromConfig || store.country || "GB").trim().toUpperCase();
-  return { currency: currencyForCountry(country), country };
 }
 
 export interface StallBillingStore {

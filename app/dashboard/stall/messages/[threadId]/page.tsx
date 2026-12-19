@@ -5,7 +5,8 @@ import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboar
 import { useActiveStall } from "@/components/stalls/useActiveStall";
 import { ChatThreadView } from "@/components/stalls/chat/ChatThreadView";
 import { useChat } from "@/components/stalls/chat/useChat";
-import { formatGBP, poundsToPence } from "@/lib/stalls/pricing";
+import { formatStallMoney } from "@/lib/stalls/currencies";
+import { poundsToPence } from "@/lib/stalls/pricing";
 
 export default function StallThreadPage() {
   const stall = useActiveStall();
@@ -33,7 +34,7 @@ export default function StallThreadPage() {
                 <div className="pc-chat-eyebrow">Pinned item</div>
                 <strong>{chat.item.title}</strong>
                 <p>
-                  {formatGBP(poundsToPence(chat.item.pricePounds))}
+                  {formatStallMoney(poundsToPence(chat.item.pricePounds), chat.currency)}
                   {chat.item.sold ? " · Sold" : ""}
                 </p>
               </div>

@@ -45,17 +45,17 @@ export const cleanEmail = (value: unknown) => {
   return email.length <= 160 && /^[^\s@<>"'(),;:?&]+@[^\s@<>"'(),;:?&]+\.[^\s@<>"'(),;:?&]+$/.test(email) ? email : "";
 };
 
-/** "24", "24.5" or "£24.50" to pence; 0 when it is not a plain amount of money. */
+/** "24", "24.5", "£24.50", "$24.50" or "€24,50" to minor units (pence or cents); 0 when it is not a plain amount of money. */
 export function parseOfferPence(value: unknown): number {
-  const text = String(value ?? "").trim().replace(/^£/, "").replace(",", ".");
+  const text = String(value ?? "").trim().replace(/^[£$€]\s*/, "").replace(",", ".");
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(text)) return 0;
   return Math.round(Number(text) * 100);
 }
 
-/** An offer has to be a real saving, and at least £1. Returns the reason it is not allowed. */
+/** An offer has to be a real saving, and at least 1.00 in the stall's currency. Returns the reason it is not allowed. */
 export function offerProblem(amountPence: number, itemPricePence: number): string | null {
   if (!amountPence) return "Enter your offer as an amount, for example 24.50.";
-  if (amountPence < OFFER_MIN_PENCE) return "Offers start at £1.00.";
+  if (amountPence < OFFER_MIN_PENCE) return "Offers start at 1.00.";
   if (amountPence >= itemPricePence) return "Your offer needs to be lower than the item price.";
   return null;
 }

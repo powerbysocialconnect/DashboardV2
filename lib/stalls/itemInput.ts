@@ -42,7 +42,7 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 /** null when empty, NaN when it is not an amount of money. */
 function money(value: unknown): number | null {
   if (value == null || value === "") return null;
-  const n = typeof value === "number" ? value : Number(String(value).replace(/[£,\s]/g, ""));
+  const n = typeof value === "number" ? value : Number(String(value).replace(/[£$€,\s]/g, ""));
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
 }
 
@@ -62,8 +62,8 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
   if (name.length < 2) return fail("Enter a title for your item.");
 
   const price = money(body.price);
-  if (price === null || Number.isNaN(price) || price <= 0) return fail("Enter a price above £0.");
-  if (price > MAX_STALL_PRICE) return fail(`The highest price is £${MAX_STALL_PRICE.toLocaleString("en-GB")}.`);
+  if (price === null || Number.isNaN(price) || price <= 0) return fail("Enter a price above 0.");
+  if (price > MAX_STALL_PRICE) return fail(`The highest price is ${MAX_STALL_PRICE.toLocaleString("en-GB")}.`);
 
   const was = money(body.compareAtPrice);
   const now = money(body.salePrice);

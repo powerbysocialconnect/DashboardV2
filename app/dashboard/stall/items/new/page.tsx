@@ -33,6 +33,7 @@ function ItemScreen() {
       existingPinnedCount={data.pinnedCount}
       categories={data.categories.map((c) => c.name)}
       item={item}
+      currency={stall.currency ?? "GBP"}
     />
   );
 }

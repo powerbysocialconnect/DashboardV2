@@ -20,7 +20,7 @@ test("offer amounts are read as pence and must be a real saving", () => {
   assert.equal(parseOfferPence("1e3"), 0);
   assert.equal(offerProblem(2450, 4800), null);
   assert.match(offerProblem(4800, 4800) ?? "", /lower than/);
-  assert.match(offerProblem(50, 4800) ?? "", /£1\.00/);
+  assert.match(offerProblem(50, 4800) ?? "", /start at 1\.00/);
 });
 
 test("links are spotted and ordinary sentences are not", () => {

@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const messageId = message ? await addMessage(admin, thread, "buyer", message) : null;
     const offerId = offering ? await createBuyerOffer(admin, stall, thread, item, pence) : null;
 
-    const facts = offering ? offerFacts(item!, pence) : undefined;
+    const facts = offering ? offerFacts(item!, pence, stall.currency) : undefined;
     const eventId = offerId ?? messageId!;
     await Promise.all([
       notifyStall(admin, {

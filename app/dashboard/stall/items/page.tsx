@@ -10,7 +10,8 @@ import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
-import { formatGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+import { formatStallMoney } from "@/lib/stalls/currencies";
+import { poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 
 type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number };
 type Action = "publish" | "unpublish" | "pin" | "unpin" | "sold" | "available";
@@ -23,6 +24,7 @@ const SAVED_TEXT: Record<string, string> = {
 
 function ItemsScreen() {
   const stall = useActiveStall();
+  const currency = stall.currency ?? "GBP";
   const limits = getStallPlanLimits(stall.planName);
   const savedText = SAVED_TEXT[useSearchParams()?.get("saved") ?? ""];
   const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
@@ -128,12 +130,12 @@ function ItemsScreen() {
                     <div className="pc-sd-item-text">
                       <h2>{item.name}</h2>
                       <p>
-                        <strong>{formatGBP(stallHeadlinePrice(Number(item.price)).allInPence)}</strong> incl. Buyer
+                        <strong>{stallHeadlinePrice(Number(item.price), currency).formattedAllIn}</strong> incl. Buyer
                         Protection
                       </p>
                       <p className="pc-sd-hint">
-                        Your price {formatGBP(poundsToPence(Number(item.price)))},{" "}
-                        {stallPostageLabel(Number(item.postage_price) || 0, item.item_type === "digital").toLowerCase()}
+                        Your price {formatStallMoney(poundsToPence(Number(item.price)), currency)},{" "}
+                        {stallPostageLabel(Number(item.postage_price) || 0, item.item_type === "digital", currency).toLowerCase()}
                       </p>
                       <p className="pc-sd-marks">
                         {draft ? <span className="pc-sd-badge is-neutral">Draft</span> : null}

@@ -26,6 +26,7 @@ import { ActiveStallContext } from "@/components/stalls/useActiveStall";
 import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
 import { isStallPath, stallDashboardRedirect, STALL_SETUP } from "@/lib/stalls/dashboardRoutes";
 import { isStallStore } from "@/lib/stalls/plans";
+import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 export default function DashboardLayout({
@@ -317,6 +318,7 @@ export default function DashboardLayout({
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,
+            currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,
           }}
         >

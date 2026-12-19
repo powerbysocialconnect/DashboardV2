@@ -8,9 +8,9 @@ import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/component
 import { useDraft } from "@/components/stalls/useDraft";
 import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import {
   calculateSingleItemTotals,
-  formatGBP,
   poundsToPence,
   stallHeadlinePrice,
   stallPostageLabel,
@@ -114,9 +114,9 @@ function fromSaved(item: StallSavedItem): FormValues {
   };
 }
 
-/** Reads "£1,200.50" or "12,50" (how some phone keyboards type a decimal). */
+/** Reads "£1,200.50", "$12" or "12,50" (how some phone keyboards type a decimal). */
 function readPounds(raw: string): number {
-  const clean = raw.replace(/[£\s]/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
+  const clean = raw.replace(/[£$€\s]/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
   const n = Number(clean);
   return clean && Number.isFinite(n) && n > 0 ? n : 0;
 }
@@ -132,6 +132,7 @@ export function StallAddItemForm({
   existingPinnedCount,
   categories,
   item,
+  currency = "GBP",
 }: {
   storeId: string;
   stallName: string;
@@ -140,6 +141,8 @@ export function StallAddItemForm({
   existingPinnedCount: number;
   categories: string[];
   item?: StallSavedItem;
+  /** The currency buyers pay in, from the stall's seller country. */
+  currency?: StallCurrency;
 }) {
   const router = useRouter();
   const limits = getStallPlanLimits(planName);
@@ -154,7 +157,7 @@ export function StallAddItemForm({
   const digital = form.itemType === "digital";
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
   const postage = digital ? 0 : readPounds(form.postage);
-  const totals = calculateSingleItemTotals(sellingPrice, postage);
+  const totals = calculateSingleItemTotals(sellingPrice, postage, currency);
   const receives = poundsToPence(sellingPrice) + poundsToPence(postage);
   const atLimit = !item && existingItemCount >= limits.maxItems;
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
@@ -267,7 +270,7 @@ export function StallAddItemForm({
                   inputMode="decimal"
                   value={form.price}
                   onChange={(e) => update({ price: e.target.value })}
-                  placeholder="£0.00"
+                  placeholder={`${currencySymbol(currency)}0.00`}
                 />
               </label>
               <label className="pc-sd-field">
@@ -320,7 +323,7 @@ export function StallAddItemForm({
                       disabled={lockedSale}
                       value={form[key]}
                       onChange={(e) => update({ [key]: e.target.value })}
-                      placeholder="£0.00"
+                      placeholder={`${currencySymbol(currency)}0.00`}
                     />
                   </label>
                 ))}
@@ -419,7 +422,7 @@ export function StallAddItemForm({
                     inputMode="decimal"
                     value={form.postage}
                     onChange={(e) => update({ postage: e.target.value })}
-                    placeholder="£0.00"
+                    placeholder={`${currencySymbol(currency)}0.00`}
                   />
                 </label>
               </div>
@@ -509,13 +512,13 @@ export function StallAddItemForm({
             {sellingPrice > 0 ? (
               <div className="pc-sd-price-preview">
                 <p>
-                  Buyers see <strong>{formatGBP(totals.totalPence)}</strong> incl. postage and Buyer Protection. You
-                  receive <strong>{formatGBP(receives)}</strong>
+                  Buyers see <strong>{formatStallMoney(totals.totalPence, currency)}</strong> incl. postage and Buyer Protection. You
+                  receive <strong>{formatStallMoney(receives, currency)}</strong>
                   {postage > 0 ? " incl. postage" : ""} (0% seller fee).
                 </p>
                 <p>
-                  On your stall: <strong>{formatGBP(stallHeadlinePrice(sellingPrice).allInPence)}</strong> incl. Buyer
-                  Protection, {stallPostageLabel(postage, digital).toLowerCase()}.
+                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency).formattedAllIn}</strong> incl. Buyer
+                  Protection, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
                 </p>
               </div>
             ) : (

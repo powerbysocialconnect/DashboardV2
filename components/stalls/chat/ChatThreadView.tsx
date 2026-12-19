@@ -157,11 +157,14 @@ function OfferCard({
   const mine = offer.madeBy === role;
   const other = role === "buyer" ? chat.stallName : chat.buyerName;
   const postage = chat.item?.postagePounds ?? 0;
-  const eyebrow = mine
-    ? "Your offer · Item price"
-    : offer.madeBy === "seller"
-      ? `${chat.stallName} price · Item price`
-      : `${chat.buyerName} offer · Item price`;
+  const eyebrow =
+    role === "buyer"
+      ? mine
+        ? "Your offer · incl. Buyer Protection"
+        : `${chat.stallName} price · incl. Buyer Protection`
+      : mine
+        ? "Your price · Item price"
+        : `${chat.buyerName} offer · Item price`;
 
   const description = (() => {
     if (offer.state === "pending") {
@@ -170,7 +173,7 @@ function OfferCard({
     }
     if (offer.state === "accepted") {
       if (role === "buyer") {
-        return `${chat.stallName} accepted your ${formatGBP(offer.amountPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
+        return `${chat.stallName} accepted your ${formatGBP(offer.allInPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
       }
       return `Accepted. The buyer pays ${formatGBP(offer.allInPence)} with Buyer Protection, plus postage.`;
     }
@@ -192,16 +195,18 @@ function OfferCard({
       <div className="pc-chat-offer-top">
         <div>
           <div className="pc-chat-eyebrow">{eyebrow}</div>
-          <strong className="pc-chat-offer-price">{formatGBP(offer.amountPence)}</strong>
+          <strong className="pc-chat-offer-price">
+            {formatGBP(role === "buyer" ? offer.allInPence : offer.amountPence)}
+          </strong>
         </div>
         <OfferBadge state={offer.state} />
       </div>
       <p className="pc-chat-offer-detail">{description}</p>
-      {role === "buyer" && offer.state !== "declined" ? (
+      {role === "buyer" ? (
         <p className="pc-chat-offer-detail">
-          {formatGBP(offer.allInPence)} incl. Buyer Protection <b>+ {stallPostageLabel(postage, false)}</b>
+          Item price {formatGBP(offer.amountPence)} <b>+ {stallPostageLabel(postage, false)}</b>
         </p>
-      ) : role === "seller" && offer.state === "pending" ? (
+      ) : offer.state === "pending" ? (
         <p className="pc-chat-offer-detail">
           Buyer pays {formatGBP(offer.allInPence)} with Buyer Protection, plus postage.
         </p>
@@ -349,7 +354,7 @@ export function ChatThreadView({
         <ol className="pc-chat-list" aria-label={`Chat with ${other}`}>
           {rows.map((row) =>
             row.kind === "date" ? (
-              <li key={row.key} className="pc-chat-date-rule" aria-hidden="true">
+              <li key={row.key} className="pc-chat-date-rule">
                 <span>{row.label}</span>
               </li>
             ) : row.kind === "message" ? (
@@ -357,7 +362,10 @@ export function ChatThreadView({
                 <div className="pc-chat-msg">
                   <p>{row.message.text}</p>
                   <small>
-                    {row.message.from === role ? "You" : other} · {clockTime(row.message.at)}
+                    {row.message.from === role ? "You" : other} ·{" "}
+                    <time dateTime={row.message.at} aria-label={fullTime(row.message.at)}>
+                      {clockTime(row.message.at)}
+                    </time>
                   </small>
                 </div>
               </li>

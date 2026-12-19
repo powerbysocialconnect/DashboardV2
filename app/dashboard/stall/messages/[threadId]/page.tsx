@@ -25,7 +25,7 @@ export default function StallThreadPage() {
           {chat.item ? (
             <div className="pc-chat-pinned">
               {chat.item.image ? (
-                <img src={chat.item.image} alt={chat.item.title} className="pc-chat-item-photo" />
+                <img src={chat.item.image} alt="" className="pc-chat-item-photo" />
               ) : (
                 <span className="pc-chat-item-photo" aria-hidden="true" />
               )}

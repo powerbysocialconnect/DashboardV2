@@ -62,16 +62,30 @@ test("Buyer Protection maths matches every founder and mockup example to the pen
 });
 
 test("Stall asset URL allowlist permits /themes and Supabase storage, rejects external trackers", () => {
-  assert.equal(isAllowedStallAssetUrl("/themes/replay-rack/banner.png"), true);
-  assert.equal(
-    isAllowedStallAssetUrl("https://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/store-assets/a.jpg"),
-    true
-  );
-  assert.equal(isAllowedStallAssetUrl("https://tracker.evil.example/pixel.gif"), false);
-  assert.equal(isAllowedStallAssetUrl("http://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/a.jpg"), false);
-  assert.equal(isAllowedStallAssetUrl("/themes/../etc/passwd"), false);
-  assert.equal(safeCssUrl("https://tracker.evil.example/pixel.gif"), "");
-  assert.equal(safeCssUrl("/themes/replay-rack/banner.png"), 'url("/themes/replay-rack/banner.png")');
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const warnings: string[] = [];
+  const origWarn = console.warn;
+  console.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
+  try {
+    assert.equal(isAllowedStallAssetUrl("/themes/replay-rack/banner.png"), true);
+    assert.equal(
+      isAllowedStallAssetUrl("https://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/store-assets/a.jpg"),
+      true
+    );
+    assert.ok(
+      warnings.some((w) => w.includes("NEXT_PUBLIC_SUPABASE_URL is unset")),
+      "should log a server warning when falling back to *.supabase.co"
+    );
+    assert.equal(isAllowedStallAssetUrl("https://tracker.evil.example/pixel.gif"), false);
+    assert.equal(isAllowedStallAssetUrl("http://cxxejzrxeqydygwxpalz.supabase.co/storage/v1/object/public/a.jpg"), false);
+    assert.equal(isAllowedStallAssetUrl("/themes/../etc/passwd"), false);
+    assert.equal(safeCssUrl("https://tracker.evil.example/pixel.gif"), "");
+    assert.equal(safeCssUrl("/themes/replay-rack/banner.png"), 'url("/themes/replay-rack/banner.png")');
+  } finally {
+    console.warn = origWarn;
+    if (prevUrl !== undefined) process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+  }
 });
 
 test("Stall plan limits and server-side item validation enforce Basic / Plus / Pro rules", () => {

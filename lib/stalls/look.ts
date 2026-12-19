@@ -130,6 +130,8 @@ function readOption<T extends string>(themeDef: ThemeDefinition, tokens: Values,
   return ((allowed as readonly string[]).includes(def) ? def : allowed[0]) as T;
 }
 
+let warnedMissingSupabaseUrl = false;
+
 /**
  * True only for local `/themes/...` assets or our Supabase public storage bucket.
  * Blocks third-party hosts so sellers cannot inject tracking pixels via background or item URLs.
@@ -149,6 +151,12 @@ export function isAllowedStallAssetUrl(value: unknown): boolean {
     if (configured) {
       const allowedHost = new URL(configured).hostname.toLowerCase();
       return parsed.hostname.toLowerCase() === allowedHost;
+    }
+    if (typeof window === "undefined" && !warnedMissingSupabaseUrl) {
+      warnedMissingSupabaseUrl = true;
+      console.warn(
+        "[stalls] NEXT_PUBLIC_SUPABASE_URL is unset; falling back to *.supabase.co host check in isAllowedStallAssetUrl."
+      );
     }
     return /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname);
   } catch {

@@ -15,11 +15,17 @@ export function ColorSetPicker({
   tokens,
   values,
   onApply,
+  alsoReset = [],
+  canEditColours = true,
 }: {
   presets: ThemeColorPreset[] | undefined;
   tokens: ThemeTokenDefinition[];
   values: Record<string, unknown>;
   onApply: (next: Record<string, string>) => void;
+  /** Other colour settings a set puts back to the theme's own value. */
+  alsoReset?: readonly string[];
+  /** False when the plan has no single colours below the sets. */
+  canEditColours?: boolean;
 }) {
   const sets = usableColorSets(presets);
   const [undo, setUndo] = useState<{ name: string; previous: Record<string, string>; applied: Record<string, string> } | null>(null);
@@ -29,6 +35,9 @@ export function ColorSetPicker({
 
   function pick(preset: ThemeColorPreset) {
     const next = colorSetValues(preset, tokens, sets);
+    for (const key of alsoReset) {
+      if (!(key in next) && defaults.has(key)) next[key] = defaults.get(key) ?? "";
+    }
     const previous: Record<string, string> = {};
     for (const key of Object.keys(next)) {
       previous[key] = String(values[key] ?? defaults.get(key) ?? "");
@@ -42,7 +51,7 @@ export function ColorSetPicker({
       <div>
         <p className="text-sm font-medium">Colour sets</p>
         <p className="text-[11px] text-muted-foreground">
-          Pick a ready-made set of colours. You can still change any colour below.
+          Pick a ready-made set of colours.{canEditColours ? " You can still change any colour below." : ""}
         </p>
       </div>
       <div role="radiogroup" aria-label="Colour sets" className="grid grid-cols-2 gap-2">

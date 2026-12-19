@@ -50,6 +50,14 @@ export interface PlanDefinition {
     customDesign?: boolean;
     /** Quote requests, booking calendar and deposits. Not built yet, so never true. */
     bookings?: boolean;
+    /** Stall Pro only: digital downloads (beats, tracks, art files). */
+    digitalDownloads?: boolean;
+    /** Stall Plus/Pro: choose any stall icon set (Stamp, Signal, Gel). */
+    stallIconSetChoice?: boolean;
+    /** Stall Plus/Pro: customise social icon background and logo colours. */
+    stallSocialIconColours?: boolean;
+    /** Stall Plus/Pro: custom page background (photo+scrim, gradient, pattern, grain). */
+    stallCustomBackground?: boolean;
   };
   priceMonthly: number;
   priceYearly: number;
@@ -637,6 +645,120 @@ const planDefinitions = {
     projectAttachmentsPerMonth: null,
     replyTimePromise: "Priority, same day",
   },
+  "stall-basic": {
+    name: "stall-basic",
+    displayName: "Stall Basic",
+    maxProducts: 10,
+    maxPages: 1,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 512,
+    maxBandwidthGbMonthly: 10,
+    allowedThemes: ["replay-rack", "static-fm"],
+    customDomain: false,
+    includesDomainOnAnnual: false,
+    sellable: true,
+    features: {
+      customDomain: false,
+      themeCustomization: true,
+      premiumThemes: false,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: false,
+      checkoutPage: false,
+      contactEmailNotify: true,
+      reviewsSupport: true,
+      digitalDownloads: false,
+      stallIconSetChoice: false,
+      stallSocialIconColours: false,
+      stallCustomBackground: false,
+    },
+    priceMonthly: 0,
+    priceYearly: 0,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 20,
+    projectAttachmentsPerMonth: 5,
+    replyTimePromise: "2 business days",
+  },
+  "stall-plus": {
+    name: "stall-plus",
+    displayName: "Stall Plus",
+    maxProducts: 40,
+    maxPages: 1,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 2048,
+    maxBandwidthGbMonthly: 25,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: false,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: false,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: false,
+      checkoutPage: false,
+      contactEmailNotify: true,
+      reviewsSupport: true,
+      digitalDownloads: false,
+      stallIconSetChoice: true,
+      stallSocialIconColours: true,
+      stallCustomBackground: true,
+    },
+    priceMonthly: 3.99,
+    priceYearly: 39.9,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 50,
+    projectAttachmentsPerMonth: 15,
+    replyTimePromise: "1–2 business days",
+  },
+  "stall-pro": {
+    name: "stall-pro",
+    displayName: "Stall Pro",
+    maxProducts: 75,
+    maxPages: 1,
+    maxOrdersPerMonth: null,
+    maxStorageMb: 5120,
+    maxBandwidthGbMonthly: 50,
+    allowedThemes: null,
+    customDomain: true,
+    includesDomainOnAnnual: false,
+    sellable: true,
+    features: {
+      customDomain: true,
+      themeCustomization: true,
+      premiumThemes: true,
+      prioritySupport: true,
+      analytics: true,
+      discountCodes: false,
+      multipleImages: true,
+      sectionEditing: true,
+      removeBranding: true,
+      checkoutPage: false,
+      contactEmailNotify: true,
+      reviewsSupport: true,
+      digitalDownloads: true,
+      stallIconSetChoice: true,
+      stallSocialIconColours: true,
+      stallCustomBackground: true,
+    },
+    priceMonthly: 7.5,
+    priceYearly: 75,
+    trialDays: 0,
+    transactionFeePercent: 0,
+    projectMessagesPerMonth: 100,
+    projectAttachmentsPerMonth: 30,
+    replyTimePromise: "1 business day",
+  },
 } satisfies Record<string, PlanDefinition>;
 
 export const UNIQUE_PLANS: PlanDefinition[] = Array.from(
@@ -662,6 +784,7 @@ export function isRecognizedPlanName(planName: string | null | undefined): boole
   if (normalized in PLANS) return true;
   if (bundleSlug(normalized)) return true;
   return (
+    normalized.includes("stall") ||
     normalized.includes("launch") ||
     normalized.includes("starter") ||
     normalized.includes("basic") ||
@@ -694,6 +817,12 @@ export function getPlan(planName: string | null | undefined): PlanDefinition {
 
   const bundle = bundleSlug(normalized);
   if (bundle) return PLANS[bundle];
+
+  if (normalized.includes("stall")) {
+    if (normalized.includes("pro")) return PLANS["stall-pro"];
+    if (normalized.includes("plus")) return PLANS["stall-plus"];
+    return PLANS["stall-basic"];
+  }
 
   if (normalized.includes("site") || normalized.includes("website")) {
     if (normalized.includes("basic") || normalized.includes("entry")) return PLANS["basic-site"];
@@ -765,6 +894,9 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   // Free streetwear themes (founder, 17 Dec 2026).
   stillblock: 0,
   kerbline: 0,
+  // Starter stall themes (founder, 19 Dec 2026).
+  "replay-rack": 0,
+  "static-fm": 0,
 };
 
 /**
@@ -794,10 +926,16 @@ const PLAN_THEME_RANK: Record<string, number> = {
   "website-store-blog": 5,
   custom: 6,
   "custom-site": 6,
+  "stall-basic": 0,
+  "stall-plus": 1,
+  "stall-pro": 2,
 };
 
-export type ThemeLane = "store" | "website";
+export type ThemeLane = "store" | "website" | "stall";
 export type PlanThemeLane = ThemeLane | "both";
+
+/** Plans that open stall themes ONLY. Store/Website/Both plans never open stall themes. */
+const STALL_LANE_PLANS = new Set(["stall-basic", "stall-plus", "stall-pro"]);
 
 /** Plans that open website themes only. Every other plan is a store plan, except the "both" plans below. */
 const WEBSITE_LANE_PLANS = new Set([
@@ -839,25 +977,37 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "kerbline",
 ]);
 
+/** Codes of the stall themes (third lane: Stall owners and admins only). */
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm"]);
+
 /** The lane a theme belongs to. */
-export function getThemeLane(themeCode: string | null | undefined, websiteOnly?: boolean): ThemeLane {
+export function getThemeLane(
+  themeCode: string | null | undefined,
+  websiteOnly?: boolean,
+  stallOnly?: boolean
+): ThemeLane {
+  if (stallOnly === true) return "stall";
+  const normalized = (themeCode || "").toLowerCase().trim();
+  if (STALL_THEME_CODES.has(normalized)) return "stall";
   if (typeof websiteOnly === "boolean") return websiteOnly ? "website" : "store";
-  return WEBSITE_THEME_CODES.has((themeCode || "").toLowerCase().trim()) ? "website" : "store";
+  return WEBSITE_THEME_CODES.has(normalized) ? "website" : "store";
 }
 
 /** The lane(s) a plan opens, by its canonical name ("growth-site") or any name getPlan understands. */
 export function getPlanLane(planNameOrSlug: string | null | undefined): PlanThemeLane {
   const name = getPlan(planNameOrSlug).name;
+  if (STALL_LANE_PLANS.has(name)) return "stall";
   if (BOTH_LANE_PLANS.has(name) || BASIC_BOTH_LANE_PLANS.has(name)) return "both";
   return WEBSITE_LANE_PLANS.has(name) ? "website" : "store";
 }
 
 /**
- * The theme a site shows before it has a saved theme row. Website plans start on Groundwork (the website lane's
- * entry theme), every other plan on Core, so a first save never trips the lane rule.
+ * The theme a site shows before it has a saved theme row. Stall plans start on Replay Rack,
+ * Website plans start on Groundwork, every other plan on Core, so a first save never trips the lane rule.
  */
 export function defaultThemeCodeForPlan(planNameOrSlug: string | null | undefined): string {
   const name = getPlan(planNameOrSlug).name;
+  if (STALL_LANE_PLANS.has(name)) return "replay-rack";
   return WEBSITE_LANE_PLANS.has(name) || BASIC_BOTH_LANE_PLANS.has(name) ? "groundwork" : "core";
 }
 
@@ -881,9 +1031,10 @@ const THEME_RANK_PLAN_NAME: Record<ThemeLane, string[]> = {
     "Website + Store + Blog",
     "Custom Site",
   ],
+  stall: ["Stall Basic", "Stall Plus", "Stall Pro"],
 };
 
-const KNOWN_PLAN_WORD = /(launch|starter|entry|basic|growth|premium|premuim|maintain|maintenance|pro|custom|blog)/;
+const KNOWN_PLAN_WORD = /(stall|launch|starter|entry|basic|plus|growth|premium|premuim|maintain|maintenance|pro|custom|blog)/;
 
 /** What the templates table says about one theme. */
 export type ThemePlanRequirement =
@@ -919,7 +1070,11 @@ export function templatePlanRank(slug: string, lane?: ThemeLane): number | undef
   const name = getPlan(normalized).name;
   if (lane) {
     const planLane = getPlanLane(name);
-    if (planLane !== "both" && planLane !== lane) return undefined;
+    if (lane === "stall" || planLane === "stall") {
+      if (planLane !== lane) return undefined;
+    } else if (planLane !== "both" && planLane !== lane) {
+      return undefined;
+    }
   }
   return PLAN_THEME_RANK[name];
 }
@@ -963,6 +1118,10 @@ function canonicalThemeCode(code: string | null | undefined): string {
 
 function planOpensLane(planNameOrSlug: string | null | undefined, lane: ThemeLane): boolean {
   const planLane = getPlanLane(planNameOrSlug);
+  // Stall themes are strictly isolated: only Stall plans open stall themes, and Stall plans never open Store/Website themes.
+  if (lane === "stall" || planLane === "stall") {
+    return planLane === lane;
+  }
   return planLane === "both" || planLane === lane;
 }
 
@@ -992,9 +1151,8 @@ function laneThemeAccess(
 ): ThemeAccess {
   const code = (themeCode || "core").toLowerCase().trim();
   const lane = getThemeLane(code, websiteOnly);
-  const planLane = getPlanLane(planNameOrSlug);
   // A headless store renders no PixeoCommerce theme, so the lane split never applies to it.
-  const laneOk = headless || planLane === "both" || planLane === lane;
+  const laneOk = headless || planOpensLane(planNameOrSlug, lane);
   const rank = laneOk ? planThemeRank(planNameOrSlug) : -1;
   const names = THEME_RANK_PLAN_NAME[lane];
 

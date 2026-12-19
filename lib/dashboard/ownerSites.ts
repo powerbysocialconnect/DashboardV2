@@ -10,6 +10,7 @@
  */
 
 import { isStoreId, parseAdminEditCookie } from "@/lib/admin/editStore";
+import { isStallStore } from "@/lib/stalls/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 export const ACTIVE_SITE_COOKIE = "pc_active_site";
@@ -30,10 +31,12 @@ export type OwnerSiteRow = {
   created_at?: string | null;
 };
 
+const UNNAMED = { Website: "My website", Store: "My store", Stall: "My stall" } as const;
+
 export type DashboardSite = {
   id: string;
   name: string;
-  type: "Website" | "Store";
+  type: "Website" | "Store" | "Stall";
   /** In the trash: still reachable, so the owner can restore it. */
   closed: boolean;
 };
@@ -65,10 +68,10 @@ export function pickOwnerSite<S extends OwnerSiteRow>(input: {
 export function listDashboardSites(sites: OwnerSiteRow[]): DashboardSite[] {
   return sites
     .map((s) => {
-      const type = isSiteModeStore(s) ? ("Website" as const) : ("Store" as const);
+      const type: DashboardSite["type"] = isStallStore(s) ? "Stall" : isSiteModeStore(s) ? "Website" : "Store";
       return {
         id: s.id,
-        name: s.name?.trim() || s.subdomain || (type === "Website" ? "My website" : "My store"),
+        name: s.name?.trim() || s.subdomain || UNNAMED[type],
         type,
         closed: isClosed(s),
       };

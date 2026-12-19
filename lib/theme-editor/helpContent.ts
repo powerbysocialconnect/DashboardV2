@@ -30,6 +30,11 @@ export type ThemeEditorHelpKey =
   | "section.services"
   | "section.band"
   | "section.reviews"
+  | "section.profile"
+  | "section.pinned_item"
+  | "section.media_embed"
+  | "section.catalog"
+  | "section.share_stall"
   | "section.latest_posts"
   | "section.cta"
   | "section.about_page"
@@ -356,6 +361,26 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.reviews": {
     title: "Reviews",
     text: "Quote kind words from real clients, with their permission. Turn this part off until you have some.",
+  },
+  "section.profile": {
+    title: "Banner and profile",
+    text: "The top of your stall: banner, photo, name and a few words about what you sell. Your name, location and open or closed sign are in Settings.",
+  },
+  "section.pinned_item": {
+    title: "Pinned item",
+    text: "Puts your best items at the top. Pin them from Items. Plus pins 3 and Pro pins 10.",
+  },
+  "section.media_embed": {
+    title: "Music or video",
+    text: "Paste a Spotify, SoundCloud or YouTube link to play it on your stall. It stays hidden until you add a link.",
+  },
+  "section.catalog": {
+    title: "Items",
+    text: "All your items, with a tab for each of your categories. A category without items stays hidden.",
+  },
+  "section.share_stall": {
+    title: "Share this stall",
+    text: "A QR code and link to your stall. Buyers can scan it, copy it or download it.",
   },
   "section.latest_posts": {
     title: "Latest posts",

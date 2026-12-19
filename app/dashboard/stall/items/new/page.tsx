@@ -1,0 +1,46 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { StallAddItemForm, type StallSavedItem } from "@/components/stalls/StallAddItemForm";
+import { StallLoadState } from "@/components/stalls/StallDashboardShell";
+import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+
+type ItemsData = {
+  items: StallSavedItem[];
+  itemCount: number;
+  pinnedCount: number;
+  categories: Array<{ name: string }>;
+};
+
+/** Add an item, or edit one with ?item=<id>. */
+function ItemScreen() {
+  const stall = useActiveStall();
+  const itemId = useSearchParams()?.get("item");
+  const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
+  if (!data) return <StallLoadState error={error} onRetry={reload} />;
+  const item = itemId ? data.items.find((row) => row.id === itemId) : undefined;
+  if (itemId && !item) {
+    return <StallLoadState error="We could not find that item. It may have been deleted." onRetry={reload} />;
+  }
+  return (
+    <StallAddItemForm
+      key={item?.id ?? "new"}
+      storeId={stall.id}
+      stallName={stall.name}
+      planName={stall.planName}
+      existingItemCount={data.itemCount}
+      existingPinnedCount={data.pinnedCount}
+      categories={data.categories.map((c) => c.name)}
+      item={item}
+    />
+  );
+}
+
+export default function StallAddItemPage() {
+  return (
+    <Suspense fallback={null}>
+      <ItemScreen />
+    </Suspense>
+  );
+}

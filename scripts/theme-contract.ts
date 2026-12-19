@@ -182,7 +182,9 @@ function themeSource(code: string): string {
   // A theme built on a shared kit renders its sections from the kit folder.
   const kits = [...own.matchAll(/@\/components\/themes\/([a-z0-9-]+-kit)\//g)].map((m) => `components/themes/${m[1]}`);
   const shared = [...new Set(kits)].flatMap((kit) => listFiles(path.join(ROOT, kit)).filter((f) => /\.tsx?$/.test(f)).map(rel));
-  return [own, readSource(shared)].join("\n");
+  // Stall themes read each section's background through the shared resolver, not in the kit itself.
+  const stallLook = shared.some((f) => readSource([f]).includes("stallSectionBackground(")) ? ["lib/stalls/look.ts"] : [];
+  return [own, readSource([...shared, ...stallLook])].join("\n");
 }
 
 function hasCase(source: string, type: string): boolean {
@@ -315,8 +317,8 @@ function main() {
       }
     }
 
-    // Draft themes are bases that no merchant can pick.
-    if (!def.websiteOnly && !def.draft && !WISHLIST_EXEMPT.has(dir)) {
+    // Draft themes are bases that no merchant can pick. Stall themes are micro-shops without a Store wishlist.
+    if (!def.websiteOnly && !def.stallOnly && !def.draft && !WISHLIST_EXEMPT.has(dir)) {
       const gaps = wishlistGaps(dir, def);
       if (WISHLIST_PENDING.has(dir)) {
         if (gaps.length === 0) issues.push(`${code}: the wishlist is done, remove it from WISHLIST_PENDING`);

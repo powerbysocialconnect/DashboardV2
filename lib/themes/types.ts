@@ -128,7 +128,7 @@ export interface ThemeFieldDefinition {
 export interface ThemeTokenDefinition {
   key: string;
   label: string;
-  type: "color" | "text" | "font" | "select";
+  type: "color" | "text" | "font" | "select" | "image";
   defaultValue?: string;
   helpText?: string;
   options?: ThemeFieldOption[];
@@ -194,6 +194,10 @@ export interface ThemeColorPreset {
   motion_stripBg?: string;
   /** Strip band text colour. A preset without it clears any saved strip text colour. */
   motion_stripText?: string;
+  /** Line colour. A preset without it clears any saved line colour. */
+  border?: string;
+  /** Stall themes: exact colours for small parts (price, sold tag, buttons) while this preset is in use. */
+  details?: Record<string, string>;
 }
 
 export interface ThemeBrandingSpec {
@@ -265,6 +269,11 @@ export interface ThemeDefinition {
    * even in the editor preview, so nothing shop-related is reachable by keyboard or screen reader.
    */
   websiteOnly?: boolean;
+  /**
+   * A Stall theme (third lane, micro-shop). Visible only to Stall owners and admins;
+   * Store and Website owners never see stall themes.
+   */
+  stallOnly?: boolean;
   /** A preview-only base theme: left out of every theme list, and unknown in production. */
   draft?: boolean;
   /**

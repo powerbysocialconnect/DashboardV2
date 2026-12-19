@@ -1,6 +1,6 @@
 "use client";
 
-import { siteWords } from "@/lib/dashboard/siteWords";
+import { STALL_WORDS, siteWords } from "@/lib/dashboard/siteWords";
 import { applySectionFieldEdit } from "@/lib/themes/sampleClaims";
 import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
@@ -102,6 +102,9 @@ import type { PickerCategory } from "@/lib/themes/catalogPicker";
 import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
 import { isSitePlanName } from "@/lib/themes/siteMode";
 import { ColorSetPicker } from "./ColorSetPicker";
+import { StallLockedControls, StallLooksPanel, StallSettingsLink } from "./StallPlanEditor";
+import { STALL_PALETTE_RESETS, stallSectionForPlan, stallTokensForPlan } from "@/lib/stalls/editor";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
@@ -139,6 +142,8 @@ const SITE_PAGE_ICONS: Partial<Record<EditorPageType, typeof House>> = {
   work: Briefcase,
   contact: Mail,
   blog: FileText,
+  product: Package,
+  cart: ShoppingCart,
 };
 
 export interface ThemeEditorProps {
@@ -564,12 +569,24 @@ export function ThemeEditor({
 
   // A website plan (no products) or a website-only theme is a website, so the editor says "website".
   const isWebsite = isSitePlanName(planSlug) || Boolean(themeDef?.websiteOnly);
-  const w = siteWords(isWebsite);
+  const isStall = Boolean(themeDef?.stallOnly);
+  const w = isStall ? STALL_WORDS : siteWords(isWebsite);
+  // A stall's plan decides what can be changed, whoever is editing. The save route checks the same rules.
+  const stallFullLook = !isStall || getStallPlanLimits(planSlug).allowFullCustomisation;
+  const { tokens: openTokens, locked: lockedTokens } = useMemo(
+    () =>
+      isStall
+        ? stallTokensForPlan(themeDef?.editableTokens ?? [], planSlug)
+        : { tokens: themeDef?.editableTokens ?? [], locked: [] },
+    [isStall, themeDef, planSlug]
+  );
+  const sectionForPlan = (section: ThemeDefinition["editableSections"][number]) =>
+    isStall ? stallSectionForPlan(section, planSlug) : { section, locked: [] };
 
   // A website has no Product or Cart page, so its tabs are the theme's own pages.
   const pageTabs = useMemo(
     () =>
-      themeDef?.websiteOnly && themeDef.editorPages
+      (themeDef?.websiteOnly || themeDef?.stallOnly) && themeDef.editorPages
         ? themeDef.editorPages
             .filter((p) => !(mode === "merchant" && p.key === "blog" && !planHasBlog(planSlug)))
             .map((p) => ({ key: p.key, label: p.label, Icon: SITE_PAGE_ICONS[p.key] ?? House }))
@@ -585,14 +602,14 @@ export function ThemeEditor({
     const pageLabel = pageTabs.find((p) => p.key === editorPage)?.label ?? "This";
     return [
       { key: "header", title: "Header", items: visibleSections.filter((s) => zoneOf(s) === "header") },
-      { key: "page", title: `${pageLabel} page`, items: visibleSections.filter((s) => zoneOf(s) === "page") },
+      { key: "page", title: isStall ? pageLabel : `${pageLabel} page`, items: visibleSections.filter((s) => zoneOf(s) === "page") },
       { key: "footer", title: "Footer", items: visibleSections.filter((s) => zoneOf(s) === "footer") },
     ];
-  }, [visibleSections, pageTabs, editorPage]);
+  }, [visibleSections, pageTabs, editorPage, isStall]);
 
   const reorderableIds = useMemo(
-    () => orderedSections.filter(isSectionReorderable).map((s) => s.id),
-    [orderedSections]
+    () => (stallFullLook ? orderedSections.filter(isSectionReorderable).map((s) => s.id) : []),
+    [orderedSections, stallFullLook]
   );
 
   // The theme's own page addresses; an owner page never takes one of these tabs.
@@ -600,7 +617,7 @@ export function ThemeEditor({
     () => themeOwnAddresses(pageTabs.map((p) => String(p.key))),
     [pageTabs]
   );
-  const ownerTabs = useMemo(() => ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home"), { websiteMode: isWebsite }), [ownerPages, themePageSlugs, isWebsite]);
+  const ownerTabs = useMemo(() => (isStall ? [] : ownerPageTabs(ownerPages, themePageSlugs.filter((s) => s !== "home"), { websiteMode: isWebsite })), [ownerPages, themePageSlugs, isWebsite, isStall]);
   const activeOwnerPage = ownerPageId ? ownerPages.find((p) => p.id === ownerPageId) ?? null : null;
 
   const loadOwnerPages = useCallback(async () => {
@@ -1051,6 +1068,83 @@ export function ThemeEditor({
     );
   }
 
+  // Both layouts need these: without them Discard, Reset part and a theme switch do nothing.
+  const dialogs = (
+    <>
+      <AlertDialog
+        open={resetPartId !== null}
+        onOpenChange={(open) => {
+          if (!open) setResetPartId(null);
+        }}
+      >
+        <AlertDialogContent data-testid="reset-part-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Reset “{shortPartLabel(themeDef?.editableSections.find((s) => s.id === resetPartId)?.label || "this part")}” to the theme&apos;s default?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Your changes to this part will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (resetPartId) handleResetSection(resetPartId);
+                setResetPartId(null);
+              }}
+            >
+              Reset part
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent data-testid="discard-draft-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The editor goes back to the last published version of this {w.site}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                discardDraft();
+                setDiscardOpen(false);
+              }}
+            >
+              Discard changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={confirmThemeSwitchOpen}
+        onOpenChange={setConfirmThemeSwitchOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Switch {w.site} theme to {themeDef?.name || themeCode}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Saving will replace your {w.site}&apos;s current active theme and its saved customisations with{" "}
+              {themeDef?.name || themeCode}. You can switch back in the editor before saving without losing your current edits.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void persistSave()}>
+              Switch &amp; Save
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+
   if (layout === "studio" && !embedded && themeDef) {
     // Parts that share a name get a muted second line: their own headline,
     // or "Name N" when they have no text, so a beginner can tell them apart.
@@ -1076,7 +1170,7 @@ export function ThemeEditor({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in duration-200"
+        className={`fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in duration-200 ${isStall ? "pc-stall-editor" : ""}`}
         data-testid="shared-theme-editor"
         data-editor-mode={mode}
         data-store-id={storeId}
@@ -1226,6 +1320,8 @@ export function ThemeEditor({
                 </button>
               ))}
             </div>
+            {!isStall && (
+              <>
             <button
               type="button"
               data-testid="add-page-button"
@@ -1242,6 +1338,8 @@ export function ThemeEditor({
                   Try again
                 </button>
               </p>
+            )}
+              </>
             )}
             {/* Theme settings: the whole-site colours and fonts, always first. */}
             <div
@@ -1387,6 +1485,16 @@ export function ThemeEditor({
                 </div>
               )
             )}
+            {!stallFullLook && (
+              <div className="mt-4">
+                <StallLockedControls
+                  locked={[
+                    { label: "Change the order", plan: "Plus" },
+                    { label: "Rename a section", plan: "Plus" },
+                  ]}
+                />
+              </div>
+            )}
           </aside>
 
           {/* Middle: live preview */}
@@ -1492,7 +1600,7 @@ export function ThemeEditor({
                 <NewsletterAwareSectionFieldGroup
                   key={`${activeSection.id}:${editorPage}`}
                   storeId={storeId}
-                  section={filterSectionFieldsForPage(activeSection, editorPage)}
+                  section={filterSectionFieldsForPage(sectionForPlan(activeSection).section, editorPage)}
                   values={sections[activeSection.id] || {}}
                   categories={categories}
                   categoriesLoaded={categoriesLoaded}
@@ -1509,7 +1617,18 @@ export function ThemeEditor({
                   themeCode={themeDef?.code || ""}
                   onChange={(key, val) => updateSectionField(activeSection.id, key, val)}
                 />
-                {activeSection.id === "footer" && (
+                {isStall && (
+                  <>
+                    <StallLockedControls locked={sectionForPlan(activeSection).locked} />
+                    {activeSection.id === "profile" && (
+                      <div className="flex flex-wrap gap-x-4">
+                        <StallSettingsLink href="/dashboard/stall/settings">Change name, location or words</StallSettingsLink>
+                        <StallSettingsLink href="/dashboard/stall/social-icons">Change social icons</StallSettingsLink>
+                      </div>
+                    )}
+                  </>
+                )}
+                {activeSection.id === "footer" && !isStall && (
                   <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
                 )}
                 <div className="border-t pt-3">
@@ -1539,10 +1658,12 @@ export function ThemeEditor({
                     Colours and fonts used across the whole {w.site}.
                   </p>
                 </div>
-                <div className="space-y-1.5 rounded-lg border bg-background p-3">
-                  <Label className="text-sm font-medium">{logoLabel(isWebsite)}</Label>
-                  <StoreLogoLink logoUrl={logoUrl} isWebsite={isWebsite} />
-                </div>
+                {!isStall && (
+                  <div className="space-y-1.5 rounded-lg border bg-background p-3">
+                    <Label className="text-sm font-medium">{logoLabel(isWebsite)}</Label>
+                    <StoreLogoLink logoUrl={logoUrl} isWebsite={isWebsite} />
+                  </div>
+                )}
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <ColorSetPicker
                     key={themeCode}
@@ -1550,21 +1671,23 @@ export function ThemeEditor({
                     tokens={themeDef.editableTokens}
                     values={tokenValuesWithDefaults}
                     onApply={applyColorSet}
+                    alsoReset={isStall ? STALL_PALETTE_RESETS : undefined}
+                    canEditColours={stallFullLook}
                   />
                 )}
                 {themeDef.editableTokens && themeDef.editableTokens.length > 0 && (
                   <TokenFieldGroup
-                    tokens={themeDef.editableTokens.filter((t) => t.type !== "color")}
+                    tokens={openTokens.filter((t) => t.type !== "color")}
                     values={tokens}
                     products={products}
                     uploadEndpoint={uploadEndpoint}
                     onChange={updateToken}
                   />
                 )}
-                {themeDef.editableTokens && themeDef.editableTokens.some((t) => t.type === "color") && (
-                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
+                {openTokens.some((t) => t.type === "color") && (
+                  <SingleColoursDisclosure count={openTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
                     <ColourTokenGroups
-                      tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      tokens={openTokens.filter((t) => t.type === "color")}
                       buttonLooks={themeDef.buttonLooks}
                       values={tokenValuesWithDefaults}
                       products={products}
@@ -1573,6 +1696,17 @@ export function ThemeEditor({
                     />
                   </SingleColoursDisclosure>
                 )}
+                {isStall && stallFullLook && (
+                  <StallLooksPanel
+                    key={`looks-${themeCode}`}
+                    storeId={storeId}
+                    themeCode={themeCode}
+                    tokens={themeDef.editableTokens ?? []}
+                    values={tokenValuesWithDefaults}
+                    onApply={applyColorSet}
+                  />
+                )}
+                <StallLockedControls locked={lockedTokens} />
               </div>
             )}
           </aside>
@@ -1650,6 +1784,8 @@ export function ThemeEditor({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {dialogs}
 
         <AddPageDialog
           open={addPageOpen}
@@ -1908,18 +2044,20 @@ export function ThemeEditor({
                   tokens={themeDef.editableTokens}
                   values={tokenValuesWithDefaults}
                   onApply={applyColorSet}
+                  alsoReset={isStall ? STALL_PALETTE_RESETS : undefined}
+                  canEditColours={stallFullLook}
                 />
                 <TokenFieldGroup
-                  tokens={themeDef.editableTokens.filter((t) => t.type !== "color")}
+                  tokens={openTokens.filter((t) => t.type !== "color")}
                   values={tokens}
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   onChange={updateToken}
                 />
-                {themeDef.editableTokens.some((t) => t.type === "color") && (
-                  <SingleColoursDisclosure count={themeDef.editableTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
+                {openTokens.some((t) => t.type === "color") && (
+                  <SingleColoursDisclosure count={openTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>
                     <ColourTokenGroups
-                      tokens={themeDef.editableTokens.filter((t) => t.type === "color")}
+                      tokens={openTokens.filter((t) => t.type === "color")}
                       buttonLooks={themeDef.buttonLooks}
                       values={tokenValuesWithDefaults}
                       products={products}
@@ -1928,6 +2066,17 @@ export function ThemeEditor({
                     />
                   </SingleColoursDisclosure>
                 )}
+                {isStall && stallFullLook && (
+                  <StallLooksPanel
+                    key={`looks-${themeCode}`}
+                    storeId={storeId}
+                    themeCode={themeCode}
+                    tokens={themeDef.editableTokens ?? []}
+                    values={tokenValuesWithDefaults}
+                    onApply={applyColorSet}
+                  />
+                )}
+                <StallLockedControls locked={lockedTokens} />
               </CardContent>
             </Card>
           )}
@@ -1959,7 +2108,7 @@ export function ThemeEditor({
                     ? Boolean(sectionValues.enabled)
                     : section.defaultEnabled !== false;
                 const showToggle = section.supportsToggle !== false;
-                const canReorder = isSectionReorderable(section);
+                const canReorder = stallFullLook && isSectionReorderable(section);
                 const bodyIndex = canReorder ? reorderableIds.indexOf(section.id) : -1;
                 const isFirstBody = bodyIndex === 0;
                 const isLastBody =
@@ -2092,7 +2241,7 @@ export function ThemeEditor({
                             </p>
                           )}
 
-                        {section.type === "header" && (
+                        {section.type === "header" && !isStall && (
                           <div className="space-y-1.5 rounded-lg border bg-background p-3">
                             <Label className="text-sm font-medium">
                               Header &amp; Footer Logo
@@ -2102,7 +2251,7 @@ export function ThemeEditor({
                         )}
 
                         <NewsletterAwareSectionFieldGroup
-                          section={section}
+                          section={sectionForPlan(section).section}
                           storeId={storeId}
                           values={sectionValues}
                           categories={categories}
@@ -2124,7 +2273,8 @@ export function ThemeEditor({
                           }
                         />
 
-                        {section.id === "footer" && (
+                        {isStall && <StallLockedControls locked={sectionForPlan(section).locked} />}
+                        {section.id === "footer" && !isStall && (
                           <EditorSocialLinks storeId={storeId} siteWord={themeDef ? (isWebsite ? "website" : "store") : "site"} onSaved={() => setPreviewNonce((n) => n + 1)} />
                         )}
                       </div>
@@ -2200,77 +2350,7 @@ export function ThemeEditor({
           )}
         </>
       )}
-      <AlertDialog
-        open={resetPartId !== null}
-        onOpenChange={(open) => {
-          if (!open) setResetPartId(null);
-        }}
-      >
-        <AlertDialogContent data-testid="reset-part-dialog">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Reset “{shortPartLabel(themeDef?.editableSections.find((s) => s.id === resetPartId)?.label || "this part")}” to the theme&apos;s default?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Your changes to this part will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (resetPartId) handleResetSection(resetPartId);
-                setResetPartId(null);
-              }}
-            >
-              Reset part
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <AlertDialogContent data-testid="discard-draft-dialog">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard your unsaved changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The editor goes back to the last published version of this website.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep my changes</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                discardDraft();
-                setDiscardOpen(false);
-              }}
-            >
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog
-        open={confirmThemeSwitchOpen}
-        onOpenChange={setConfirmThemeSwitchOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Switch {w.site} theme to {themeDef?.name || themeCode}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Saving will replace your {w.site}&apos;s current active theme and its saved customisations with{" "}
-              {themeDef?.name || themeCode}. You can switch back in the editor before saving without losing your current edits.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void persistSave()}>
-              Switch &amp; Save
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {dialogs}
     </div>
   );
 }

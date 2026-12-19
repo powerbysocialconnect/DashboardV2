@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check, ChevronsUpDown, Globe, Loader2, Store } from "lucide-react";
+import { Check, ChevronsUpDown, Globe, Loader2, Store, Tag } from "lucide-react";
 import { switchActiveSite } from "@/lib/dashboard/activeStore";
 import type { DashboardSite } from "@/lib/dashboard/ownerSites";
 import { UNSAVED_CHANGES_MESSAGE } from "@/lib/dashboard/useUnsavedChangesWarning";
@@ -23,7 +23,7 @@ function mayLeavePage(): boolean {
 }
 
 function SiteIcon({ type }: { type: DashboardSite["type"] }) {
-  const Glyph = type === "Website" ? Globe : Store;
+  const Glyph = type === "Website" ? Globe : type === "Stall" ? Tag : Store;
   return <Glyph aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.6} />;
 }
 

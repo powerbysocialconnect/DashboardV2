@@ -1,0 +1,194 @@
+import { NextRequest, NextResponse } from "next/server";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
+import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
+import { validateStallSlug } from "@/lib/stalls/slug";
+import { parseBusinessContact } from "@/lib/stalls/businessContact";
+import { cleanSavedStallLooks } from "@/lib/stalls/look";
+import { sanitizeHex, type StallSocialConfig } from "@/lib/stalls/social";
+
+/**
+ * GET /api/dashboard/stores/[id]/stall-settings
+ * Returns stall profile settings, seller type, social config, and admin-enabled social networks.
+ */
+export async function GET(
+  _request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  const { id: storeId } = await props.params;
+  const access = await assertStoreOwnerOrAdmin(storeId);
+  if ("error" in access) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
+
+  const [{ data: store }, { data: networks }] = await Promise.all([
+    access.admin
+      .from("stores")
+      .select(
+        "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding"
+      )
+      .eq("id", storeId)
+      .single(),
+    access.admin
+      .from("stall_social_networks")
+      .select("id, slug, name, svg_markup, url_pattern, enabled, sort_order")
+      .eq("enabled", true)
+      .order("sort_order", { ascending: true }),
+  ]);
+
+  if (!store || !isStallStore(store)) {
+    return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
+  }
+  const limits = getStallPlanLimits(store.current_plan_name);
+
+  return NextResponse.json({
+    store,
+    limits,
+    networks: networks ?? [],
+  });
+}
+
+/**
+ * PATCH /api/dashboard/stores/[id]/stall-settings
+ * Updates stall profile, Private/Trader seller type, slug, or social icons config.
+ * Enforces plan gating server-side (Basic cannot save custom social icon colours).
+ */
+export async function PATCH(
+  request: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  const { id: storeId } = await props.params;
+  const access = await assertStoreOwnerOrAdmin(storeId, {
+    area: "Stall settings",
+    detail: "Saved stall settings",
+  });
+  if ("error" in access) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const { data: current } = await access.admin
+    .from("stores")
+    .select("id, lane, branding, current_plan_name, subdomain")
+    .eq("id", storeId)
+    .single();
+
+  if (!current || !isStallStore(current)) {
+    return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
+  }
+
+  const limits = getStallPlanLimits(current.current_plan_name);
+  const patch: Record<string, unknown> = {};
+
+  if (typeof body.name === "string") {
+    const name = body.name.trim().slice(0, 80);
+    if (name.length < 2) {
+      return NextResponse.json({ error: "Enter a name for your stall." }, { status: 400 });
+    }
+    patch.name = name;
+  }
+  if (typeof body.stall_open === "boolean") {
+    patch.stall_open = body.stall_open;
+  }
+  if (typeof body.stall_location === "string") {
+    patch.stall_location = body.stall_location.trim().slice(0, 80) || null;
+  }
+  if (typeof body.stall_bio === "string") {
+    patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
+  }
+  if (body.seller_type === "private" || body.seller_type === "trader") {
+    patch.seller_type = body.seller_type;
+    if (body.seller_type === "private") {
+      patch.business_contact = null;
+    } else {
+      const contact = parseBusinessContact(body.business_contact);
+      if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: 400 });
+      patch.business_contact = contact.contact;
+    }
+  }
+
+  if (typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain) {
+    const slugCheck = validateStallSlug(body.subdomain);
+    if (!slugCheck.valid) {
+      return NextResponse.json({ error: slugCheck.error }, { status: 400 });
+    }
+    const { data: conflict } = await access.admin
+      .from("stores")
+      .select("id")
+      .eq("subdomain", slugCheck.slug)
+      .neq("id", storeId)
+      .maybeSingle();
+    if (conflict) {
+      return NextResponse.json({ error: "That stall link is already taken." }, { status: 409 });
+    }
+    patch.subdomain = slugCheck.slug;
+  }
+
+  if (body.stall_social_config && typeof body.stall_social_config === "object") {
+    const raw = body.stall_social_config as Partial<StallSocialConfig>;
+    const validShapes = new Set(["circle", "square", "plain", "outline"]);
+    const shape =
+      typeof raw.shape === "string" && validShapes.has(raw.shape) ? raw.shape : "square";
+    const colourMode = raw.colourMode === "all" ? "all" : "per";
+    const items = Array.isArray(raw.items)
+      ? raw.items
+          .filter((it) => it && typeof it.slug === "string")
+          .slice(0, 20)
+          .map((it) => ({
+            slug: String(it.slug).toLowerCase().trim(),
+            handle: String(it.handle || "").trim(),
+            hidden: Boolean(it.hidden),
+            ...(limits.allowSocialIconColours
+              ? {
+                  bgColor: sanitizeHex(it.bgColor) || undefined,
+                  fgColor: sanitizeHex(it.fgColor) || undefined,
+                }
+              : {}),
+          }))
+      : [];
+
+    patch.stall_social_config = {
+      shape,
+      colourMode: limits.allowSocialIconColours ? colourMode : "per",
+      ...(limits.allowSocialIconColours
+        ? {
+            allBgColor: sanitizeHex(raw.allBgColor) || undefined,
+            allFgColor: sanitizeHex(raw.allFgColor) || undefined,
+          }
+        : {}),
+      items,
+    };
+  }
+
+  if (body.saved_looks !== undefined) {
+    if (!limits.allowFullCustomisation) {
+      return NextResponse.json({ error: "Saving your own looks comes with Stall Plus." }, { status: 403 });
+    }
+    patch.branding = {
+      ...((current.branding as Record<string, unknown> | null) ?? {}),
+      stallLooks: cleanSavedStallLooks(body.saved_looks),
+    };
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ error: "No changes provided." }, { status: 400 });
+  }
+
+  const { data: updated, error } = await access.admin
+    .from("stores")
+    .update(patch)
+    .eq("id", storeId)
+    .select(
+      "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config"
+    )
+    .single();
+
+  if (error?.code === "23505") {
+    return NextResponse.json({ error: "That stall link is already taken." }, { status: 409 });
+  }
+  if (error) {
+    console.error("[stall-settings] save failed", error.code);
+    return NextResponse.json({ error: "We could not save your settings. Please try again." }, { status: 500 });
+  }
+
+  return access.logSaved(NextResponse.json({ store: updated }));
+}

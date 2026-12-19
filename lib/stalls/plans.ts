@@ -1,0 +1,245 @@
+/**
+ * PixeoCommerce Stalls — Plan Limits, Feature Flags & Server-Side Validation
+ *
+ * Plans (founder decisions, 19 Dec 2026):
+ * - Stall Basic (free):  10 items, 4 photos/item, no options/sale price/pins, no digital
+ * - Stall Plus (£3.99):  40 items, 8 photos/item, options + sale price + up to 3 pins, no digital
+ * - Stall Pro (£7.50):   75 items, 12 photos/item, options + sale price + up to 10 pins, digital downloads
+ */
+
+export type StallPlanTier = "basic" | "plus" | "pro";
+
+export interface StallPlanLimits {
+  tier: StallPlanTier;
+  slug: "stall-basic" | "stall-plus" | "stall-pro";
+  displayName: string;
+  shortLabel: "Basic" | "Plus" | "Pro";
+  priceMonthly: number;
+  maxItems: number;
+  maxPhotosPerItem: number;
+  allowOptions: boolean;
+  allowSalePrice: boolean;
+  maxPinnedItems: number;
+  allowDigitalDownloads: boolean;
+  allowIconSetChoice: boolean;
+  allowSocialIconColours: boolean;
+  allowCustomBackground: boolean;
+  /** Every colour, font, background, spacing, button, card and section setting. Basic picks a palette. */
+  allowFullCustomisation: boolean;
+  allowRemoveBranding: boolean;
+  allowCustomDomain: boolean;
+}
+
+export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
+  basic: {
+    tier: "basic",
+    slug: "stall-basic",
+    displayName: "Stall Basic",
+    shortLabel: "Basic",
+    priceMonthly: 0,
+    maxItems: 10,
+    maxPhotosPerItem: 4,
+    allowOptions: false,
+    allowSalePrice: false,
+    maxPinnedItems: 0,
+    allowDigitalDownloads: false,
+    allowIconSetChoice: false,
+    allowSocialIconColours: false,
+    allowCustomBackground: false,
+    allowFullCustomisation: false,
+    allowRemoveBranding: false,
+    allowCustomDomain: false,
+  },
+  plus: {
+    tier: "plus",
+    slug: "stall-plus",
+    displayName: "Stall Plus",
+    shortLabel: "Plus",
+    priceMonthly: 3.99,
+    maxItems: 40,
+    maxPhotosPerItem: 8,
+    allowOptions: true,
+    allowSalePrice: true,
+    maxPinnedItems: 3,
+    allowDigitalDownloads: false,
+    allowIconSetChoice: true,
+    allowSocialIconColours: true,
+    allowCustomBackground: true,
+    allowFullCustomisation: true,
+    allowRemoveBranding: false,
+    allowCustomDomain: true,
+  },
+  pro: {
+    tier: "pro",
+    slug: "stall-pro",
+    displayName: "Stall Pro",
+    shortLabel: "Pro",
+    priceMonthly: 7.5,
+    maxItems: 75,
+    maxPhotosPerItem: 12,
+    allowOptions: true,
+    allowSalePrice: true,
+    maxPinnedItems: 10,
+    allowDigitalDownloads: true,
+    allowIconSetChoice: true,
+    allowSocialIconColours: true,
+    allowCustomBackground: true,
+    allowFullCustomisation: true,
+    allowRemoveBranding: true,
+    allowCustomDomain: true,
+  },
+};
+
+export const STALL_ITEM_LIMIT_NUDGE =
+  "Running out of room? Move up to Pro (75 items) or open a full Store and keep everything.";
+
+export function isStallPlanName(planName: string | null | undefined): boolean {
+  if (!planName) return false;
+  const n = planName.toLowerCase().trim();
+  return n === "stall-basic" || n === "stall-plus" || n === "stall-pro" || n.startsWith("stall ");
+}
+
+export function getStallPlanTier(planName: string | null | undefined): StallPlanTier {
+  const n = (planName || "").toLowerCase().trim();
+  if (n === "stall-pro" || n === "stall pro") return "pro";
+  if (n === "stall-plus" || n === "stall plus") return "plus";
+  return "basic";
+}
+
+export function getStallPlanLimits(planName: string | null | undefined): StallPlanLimits {
+  return STALL_PLAN_LIMITS[getStallPlanTier(planName)];
+}
+
+/** Reads a plan from a link such as /register?stall=plus. Unknown values give null and are ignored. */
+export function parseStallPlanParam(raw: string | null | undefined): StallPlanTier | null {
+  const n = (raw || "").toLowerCase().trim().replace(/^stall-/, "");
+  return n === "basic" || n === "plus" || n === "pro" ? n : null;
+}
+
+/**
+ * Who set the plan. Plan checks never read this: they read current_plan_name whatever the source.
+ * Billing webhooks must skip a stall when this is true, so a gift is never overwritten.
+ */
+export function isGiftedStall(store: { plan_source?: string | null } | null | undefined): boolean {
+  return store?.plan_source === "admin_gift";
+}
+
+export interface StallStoreLike {
+  lane?: string | null;
+  current_plan_name?: string | null;
+  branding?: Record<string, unknown> | null;
+}
+
+export function isStallStore(store: StallStoreLike | null | undefined): boolean {
+  if (!store) return false;
+  if (store.lane === "stall") return true;
+  if (isStallPlanName(store.current_plan_name)) return true;
+  return Boolean(
+    store.branding &&
+      typeof store.branding === "object" &&
+      (store.branding as Record<string, unknown>).kind === "stall"
+  );
+}
+
+/** True when current item count has reached or exceeded 80% of the plan's item limit. */
+export function shouldShowStallItemNudge(currentCount: number, maxItems: number): boolean {
+  if (maxItems <= 0) return false;
+  return currentCount / maxItems >= 0.8;
+}
+
+export interface StallItemValidationInput {
+  planName: string | null | undefined;
+  isNewItem: boolean;
+  existingItemCount: number;
+  existingPinnedCount: number;
+  wasPreviouslyPinned?: boolean;
+  photoCount: number;
+  itemType: "physical" | "digital";
+  hasSizeOrColourOptions: boolean;
+  hasSalePrice: boolean;
+  pinned: boolean;
+}
+
+export interface StallItemValidationResult {
+  ok: boolean;
+  error?: string;
+  code?:
+    | "ITEM_LIMIT_REACHED"
+    | "PHOTO_LIMIT_EXCEEDED"
+    | "DIGITAL_REQUIRES_PRO"
+    | "OPTIONS_REQUIRE_PLUS"
+    | "SALE_PRICE_REQUIRES_PLUS"
+    | "PIN_REQUIRES_PLUS"
+    | "PIN_LIMIT_REACHED";
+}
+
+/**
+ * Server-side enforcement of all Stall plan item limits (called by POST/PATCH stall-items routes).
+ */
+export function validateStallItemForPlan(
+  input: StallItemValidationInput
+): StallItemValidationResult {
+  const limits = getStallPlanLimits(input.planName);
+
+  if (input.isNewItem && input.existingItemCount >= limits.maxItems) {
+    return {
+      ok: false,
+      code: "ITEM_LIMIT_REACHED",
+      error: `Your ${limits.displayName} plan allows up to ${limits.maxItems} items. Upgrade your plan or open a full Store to add more.`,
+    };
+  }
+
+  if (input.photoCount > limits.maxPhotosPerItem) {
+    return {
+      ok: false,
+      code: "PHOTO_LIMIT_EXCEEDED",
+      error: `Your ${limits.displayName} plan allows up to ${limits.maxPhotosPerItem} photos per item.`,
+    };
+  }
+
+  if (input.itemType === "digital" && !limits.allowDigitalDownloads) {
+    return {
+      ok: false,
+      code: "DIGITAL_REQUIRES_PRO",
+      error: "Digital downloads require Stall Pro.",
+    };
+  }
+
+  if (input.hasSizeOrColourOptions && !limits.allowOptions) {
+    return {
+      ok: false,
+      code: "OPTIONS_REQUIRE_PLUS",
+      error: "Size and colour options require Stall Plus or Pro.",
+    };
+  }
+
+  if (input.hasSalePrice && !limits.allowSalePrice) {
+    return {
+      ok: false,
+      code: "SALE_PRICE_REQUIRES_PLUS",
+      error: "Sale prices (was/now) require Stall Plus or Pro.",
+    };
+  }
+
+  if (input.pinned) {
+    if (limits.maxPinnedItems <= 0) {
+      return {
+        ok: false,
+        code: "PIN_REQUIRES_PLUS",
+        error: "Pinning items to the top of your stall requires Stall Plus or Pro.",
+      };
+    }
+    const effectivePinned = input.wasPreviouslyPinned
+      ? input.existingPinnedCount
+      : input.existingPinnedCount + 1;
+    if (effectivePinned > limits.maxPinnedItems) {
+      return {
+        ok: false,
+        code: "PIN_LIMIT_REACHED",
+        error: `Your ${limits.displayName} plan allows up to ${limits.maxPinnedItems} pinned items.`,
+      };
+    }
+  }
+
+  return { ok: true };
+}

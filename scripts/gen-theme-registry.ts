@@ -43,6 +43,17 @@ const STANDARD_TOKEN_KEYS = new Set([
   "backgroundColor",
 ]);
 
+/**
+ * Extra look settings that every stall theme shares (components/themes/stall-kit/StallThemeDefinition.ts).
+ * They have the same name in each stall theme on purpose, so a seller can change theme and keep their look.
+ */
+const STALL_TOKEN_KEYS = new Set([
+  "headingColor", "priceColor", "cardBg", "soldBg", "soldText", "bannerBg", "bannerText",
+  "shareBg", "shareText", "playerBg", "playerText", "footerBg", "footerText", "stockBg", "stockText",
+  "openBg", "openText", "closedBg", "closedText", "bgTo", "headingStyle", "headingWeight", "cardStyle",
+  "iconSet", "bannerHeight", "gridColumns", "spacing", "corners", "bgStyle", "bgPattern", "bgPhotoUrl",
+]);
+
 function evaluateDefinition(defPath: string): Record<string, any> {
   const source = fs.readFileSync(defPath, "utf8");
   const transpiled = ts.transpileModule(source, {
@@ -168,6 +179,7 @@ function main() {
       }
 
       for (const token of def.editableTokens || []) {
+        if (def.stallOnly === true && STALL_TOKEN_KEYS.has(token.key)) continue;
         if (!STANDARD_TOKEN_KEYS.has(token.key) && !token.key.startsWith(`${code}_`)) {
           errors.push(
             `themes/${dir}/definition.ts token "${token.key}" is outside the shared vocabulary and must be prefixed with "${code}_"`

@@ -207,7 +207,12 @@ test("a store with no saved theme row still starts on core", async () => {
 test("default theme follows the plan's lane for every plan", () => {
   for (const plan of Object.values(PLANS)) {
     const lane = getPlanLane(plan.name);
-    const want = lane === "website" || plan.name === "starter-site" ? "groundwork" : "core";
+    const want =
+      lane === "stall"
+        ? "replay-rack"
+        : lane === "website" || plan.name === "starter-site"
+        ? "groundwork"
+        : "core";
     assert.equal(defaultThemeCodeForPlan(plan.name), want, plan.name);
   }
 });

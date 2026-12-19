@@ -60,6 +60,18 @@ const WEBSITE_WORDS: SiteWords = {
   iconRowExamples: ["Fast replies", "Clear pricing", "Here to help"],
 };
 
+/** A stall is never called a store: "store" is the bigger product. */
+export const STALL_WORDS: SiteWords = {
+  ...STORE_WORDS,
+  site: "stall",
+  Site: "Stall",
+  people: "buyers",
+  People: "Buyers",
+  person: "buyer",
+  navGroup: "Stall",
+  shops: "stalls",
+};
+
 export function siteWords(isSiteMode: boolean | null | undefined): SiteWords {
   return isSiteMode ? WEBSITE_WORDS : STORE_WORDS;
 }

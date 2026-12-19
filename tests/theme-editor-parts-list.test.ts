@@ -25,7 +25,7 @@ test("parts list is grouped into header, page and footer", () => {
   assert.match(src, /partGroups\.map\(/);
   assert.match(src, /title: "Header"/);
   assert.match(src, /title: "Footer"/);
-  assert.match(src, /title: `\$\{pageLabel\} page`/);
+  assert.match(src, /title: isStall \? pageLabel : `\$\{pageLabel\} page`/);
 });
 
 test("logo label says Website logo on a website and Store logo on a store", () => {
@@ -38,7 +38,7 @@ test("logo label says Website logo on a website and Store logo on a store", () =
   assert.match(src, /\{logoLabel\(isWebsite\)\}/);
   assert.doesNotMatch(src, />Store logo</);
   assert.doesNotMatch(src, /Store Logo\n/);
-  assert.match(src, /const w = siteWords\(isWebsite\);/);
+  assert.match(src, /const w = isStall \? STALL_WORDS : siteWords\(isWebsite\);/);
   assert.match(src, /across the whole \{w\.site\}/);
 });
 

@@ -234,6 +234,7 @@ export default async function ThemePreviewPage({
         description: realStore.description ?? "",
         social_links: realStore.social_links ?? {},
         ...(planName ? { current_plan_name: planName } : {}),
+        ...("stall" in realStore ? { stall: realStore.stall } : {}),
       } as any,
       products: storefront.products as any,
       categories: storefront.categories as any,

@@ -18,6 +18,9 @@ import type { ThemeConfigData } from "@/lib/themes/types";
 import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/tokens";
 import { createAdminClient } from "@/lib/supabase/server";
 import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
+import { applyStallPlanToConfig } from "@/lib/stalls/look";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { loadPublicStall } from "@/lib/stalls/publicStall";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
 import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
@@ -197,10 +200,14 @@ export async function getStoreConfig(
       const themeDef = getThemeByCode(activeThemeCode);
 
       if (themeDef) {
-        const sanitized = sanitizeStoredConfig(themeDef, {
+        const stored = sanitizeStoredConfig(themeDef, {
           tokens: rawThemeSettings.tokens,
           sections: rawThemeSettings.sections as Record<string, Record<string, unknown>>,
         });
+        // A stall only shows what its plan may change, also after it moves to a smaller plan.
+        const sanitized = themeDef.stallOnly
+          ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, adminStoreMeta?.current_plan_name) }
+          : stored;
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
         const [resolvedSections, resolvedStoredSections] = await Promise.all([
           resolveThemeConfigLinks(
@@ -228,11 +235,16 @@ export async function getStoreConfig(
           checkoutPageActive: checkoutPageOn,
         });
 
-        const sectionOrder = extractStoredSectionOrder(
+        const storedOrder = extractStoredSectionOrder(
           themeDef,
           rawThemeSettings,
           themeConfig.homepage_layout
         );
+        const sectionOrder =
+          themeDef.stallOnly && !getStallPlanLimits(adminStoreMeta?.current_plan_name).allowFullCustomisation
+            ? undefined
+            : storedOrder;
+        const stall = themeDef.stallOnly ? await loadPublicStall(adminClient, store.id) : null;
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
           resolvedSections,
@@ -251,9 +263,9 @@ export async function getStoreConfig(
           : fallback.layout;
 
         return {
-          store: store as unknown as Store,
+          store: (stall ? { ...store, stall } : store) as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
-          effectiveThemeSettings: { ...mappedSettings, blogOnPlan, reviewsAllowed } as ThemeSettings,
+          effectiveThemeSettings: { ...mappedSettings, ...(themeDef.stallOnly ? resolved.tokens : {}), blogOnPlan, reviewsAllowed } as ThemeSettings,
           effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,

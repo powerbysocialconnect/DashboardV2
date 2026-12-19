@@ -1,0 +1,171 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallLinkField } from "@/components/stalls/StallLinkField";
+import {
+  EMPTY_BUSINESS_CONTACT,
+  StallSellerTypeFields,
+  type StallSellerType,
+} from "@/components/stalls/StallSellerTypeFields";
+import { useActiveStall, useStallData, type ActiveStall } from "@/components/stalls/useActiveStall";
+import { StallConfirm } from "@/components/stalls/StallSheet";
+import { useDraft } from "@/components/stalls/useDraft";
+import type { StallBusinessContact } from "@/lib/stalls/businessContact";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
+
+type StoreSettings = {
+  name: string | null;
+  subdomain: string | null;
+  stall_open: boolean | null;
+  stall_location: string | null;
+  stall_bio: string | null;
+  seller_type: string | null;
+  business_contact: Partial<StallBusinessContact> | null;
+};
+
+function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettings }) {
+  const [savedLink, setSavedLink] = useState(saved.subdomain ?? "");
+  const draft = useDraft(`settings:${stall.id}`, {
+    name: saved.name ?? "",
+    subdomain: saved.subdomain ?? "",
+    open: saved.stall_open !== false,
+    location: saved.stall_location ?? "",
+    bio: saved.stall_bio ?? "",
+    sellerType: (saved.seller_type === "trader" ? "trader" : "private") as StallSellerType,
+    contact: { ...EMPTY_BUSINESS_CONTACT, ...saved.business_contact } as StallBusinessContact,
+  });
+  const { value: form, update: set } = draft;
+  const [askLink, setAskLink] = useState(false);
+  const [linkFree, setLinkFree] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const onAvailable = useCallback((ok: boolean) => setLinkFree(ok), []);
+  const linkChanged = form.subdomain !== savedLink;
+
+  async function save() {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          ...(linkChanged ? { subdomain: form.subdomain } : {}),
+          stall_open: form.open,
+          stall_location: form.location,
+          stall_bio: form.bio,
+          seller_type: form.sellerType,
+          business_contact: form.sellerType === "trader" ? form.contact : null,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSavedLink(form.subdomain);
+        draft.markSaved(form);
+      }
+      setMessage({ ok: res.ok, text: res.ok ? "Settings saved." : json.error || "We could not save your settings." });
+    } catch {
+      setMessage({ ok: false, text: "We could not reach the server. Your changes are kept on this device." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      className="pc-sd-columns"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (linkChanged && savedLink) setAskLink(true);
+        else void save();
+      }}
+    >
+      <div className="pc-sd-column">
+        <section className="pc-sd-card">
+          <h2>Stall details</h2>
+          <div className="pc-sd-group">
+            <label className="pc-sd-field">
+              <span>Stall name</span>
+              <input value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} required />
+            </label>
+            <StallLinkField
+              label="Free stall link"
+              value={form.subdomain}
+              current={savedLink}
+              onChange={(subdomain) => set({ subdomain })}
+              onAvailable={onAvailable}
+            />
+            <label className="pc-sd-field">
+              <span>Location</span>
+              <input
+                value={form.location}
+                maxLength={80}
+                onChange={(e) => set({ location: e.target.value })}
+                placeholder="Town or area, such as East London, UK"
+              />
+            </label>
+            <label className="pc-sd-field">
+              <span>Short bio</span>
+              <textarea value={form.bio} maxLength={400} onChange={(e) => set({ bio: e.target.value })} />
+            </label>
+            <label className="pc-sd-toggle">
+              <span>
+                Stall is open
+                <small>Turn this off to show a Closed badge while you are away.</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={form.open}
+                onChange={(e) => set({ open: e.target.checked })}
+              />
+            </label>
+            <p className="pc-sd-hint">
+              Your banner, profile photo and stall text are in <Link href="/dashboard/theme/editor">your design</Link>.
+            </p>
+          </div>
+        </section>
+      </div>
+      <div className="pc-sd-column">
+        <StallSellerTypeFields
+          sellerType={form.sellerType}
+          contact={form.contact}
+          onSellerType={(sellerType) => set({ sellerType })}
+          onContact={(contact) => set({ contact })}
+        />
+        <div className="pc-sd-savebar" data-save-bar>
+          <StallMessage message={message} />
+          <button
+            type="submit"
+            className="pc-sd-btn is-primary"
+            disabled={saving || !draft.dirty || (linkChanged && !linkFree)}
+          >
+            {saving ? "Saving..." : "Save settings"}
+          </button>
+        </div>
+      </div>
+      <StallConfirm
+        open={askLink}
+        title="Change your link?"
+        body={`${savedLink}.pixeocommerce.com will stop working, also on printed QR codes.`}
+        confirmLabel="Change link"
+        onClose={() => setAskLink(false)}
+        onConfirm={() => void save()}
+      />
+    </form>
+  );
+}
+
+export default function StallSettingsPage() {
+  const stall = useActiveStall();
+  const { data, error, reload } = useStallData<{ store: StoreSettings }>(stall.id, "stall-settings");
+  return (
+    <>
+      <StallPageHead title="Settings" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
+      {data ? <SettingsForm stall={stall} saved={data.store} /> : <StallLoadState error={error} onRetry={reload} />}
+    </>
+  );
+}

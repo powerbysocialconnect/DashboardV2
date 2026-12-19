@@ -14,6 +14,7 @@ import {
   LogOut,
   MessageSquare,
   Globe,
+  Share2,
   Menu,
   X,
 } from "lucide-react";
@@ -31,6 +32,12 @@ const navGroups = [
       { href: "/admin/websites", label: "Hosting", icon: Globe },
       { href: "/admin/vision-forms", label: "Vision Forms", icon: FileText },
       { href: "/admin/templates", label: "Templates", icon: Palette },
+    ],
+  },
+  {
+    group: "Stalls",
+    items: [
+      { href: "/admin/stalls/social-networks", label: "Social networks", icon: Share2 },
     ],
   },
   {

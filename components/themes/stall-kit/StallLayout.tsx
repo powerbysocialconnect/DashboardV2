@@ -1,0 +1,226 @@
+"use client";
+
+import React, { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { productPath } from "@/lib/products/handle";
+import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
+import type { PublicStallInfo } from "@/lib/stalls/publicStall";
+import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
+import { StallProvider, useStallCart, type StallContextValue } from "./StallContext";
+import { StallHome, type SectionRecord } from "./StallHome";
+import { StallItemPage } from "./StallItemPage";
+import type { StallThemePresetOptions } from "./StallThemeDefinition";
+import "./stall.css";
+
+const NO_SECTION: SectionRecord = {};
+const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+function sampleCartItems(preset: StallThemePresetOptions): StallCartItem[] {
+  const { sample } = preset;
+  const second = sample.items[0];
+  return [
+    {
+      id: "pinned",
+      name: sample.pinnedTitle,
+      pricePounds: sample.pinnedPrice,
+      postagePounds: sample.pinnedPostage,
+      image: sample.pinnedGallery[0] ?? sample.pinnedImage,
+      meta: sample.pinnedOneOfOne
+        ? `Size ${sample.pinnedSize} · ${sample.pinnedCondition}`
+        : `${sample.pinnedSize} · ${sample.pinnedCondition}`,
+      quantity: 1,
+      oneOfOne: sample.pinnedOneOfOne,
+    },
+    {
+      id: second.id,
+      name: second.title,
+      pricePounds: second.price,
+      postagePounds: sample.pinnedPostage,
+      image: second.image,
+      meta: [second.size ? `Size ${second.size}` : "", second.condition ?? ""].filter(Boolean).join(" · "),
+      quantity: 1,
+      oneOfOne: sample.pinnedOneOfOne,
+    },
+  ];
+}
+
+function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
+  const s = preset.sample;
+  return {
+    id: "pinned",
+    handle: "pinned",
+    title: s.pinnedTitle,
+    category: s.pinnedCategory,
+    pricePounds: s.pinnedPrice,
+    wasPounds: null,
+    postagePounds: s.pinnedPostage,
+    postageService: s.pinnedPostageService,
+    stock: s.pinnedOneOfOne ? 1 : 12,
+    oneOfOne: s.pinnedOneOfOne,
+    acceptOffers: true,
+    digital: s.pinnedDigital,
+    pinned: true,
+    sizes: [],
+    colours: [],
+    size: s.pinnedSize,
+    condition: s.pinnedCondition,
+    facts: s.pinnedOneOfOne
+      ? []
+      : [
+          { label: "Format", value: s.pinnedSize },
+          { label: "Pressing", value: s.pinnedCondition },
+        ],
+    description: s.pinnedDescription,
+    photos: s.pinnedGallery,
+  };
+}
+
+interface StallInnerProps {
+  preset: StallThemePresetOptions;
+  look: StallLook;
+  props: ThemeLayoutProps;
+}
+
+function StallInner({ preset, look, props }: StallInnerProps) {
+  const search = useSearchParams();
+  const buildLink = useStoreLink();
+  const { sections, subdomain } = useStorefront();
+  const isPreview = Boolean(props.isPreview);
+  const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  const stall = (store.stall ?? null) as PublicStallInfo | null;
+  const { sample } = preset;
+
+  const list = sections as unknown as SectionRecord[];
+  const byId = useMemo(() => new Map(list.map((s) => [String(s?.id ?? ""), s])), [list]);
+  const sec = (id: string) => byId.get(id) ?? NO_SECTION;
+
+  // A theme demo has no stall behind it; its store items are only test data.
+  const items = useMemo(() => {
+    if (!stall) return [];
+    const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
+    return (props.products ?? []).map((p) => toStallItem(p, names));
+  }, [stall, props.products, props.categories]);
+  const isSample = items.length === 0;
+
+  /** The seller's own words win, then what they set in their stall, then the example while there are no items. */
+  const pick = (value: unknown, example: string, fromStall = "") => {
+    const own = str(value);
+    if (own && own !== example.trim()) return own;
+    return fromStall || (isSample ? example : "");
+  };
+
+  const storeName = str(store.name);
+  const name =
+    pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
+  const location = pick(sec("profile").location, sample.location, stall?.location);
+  const ownAvatar = str(sec("profile").avatarImage);
+  const avatar =
+    ownAvatar && ownAvatar !== sample.avatarImage
+      ? ownAvatar
+      : (stall ? str(store.logo_url) : "") || (isSample ? sample.avatarImage : "");
+
+  const previewHref = (view: string, id?: string) => {
+    const params = new URLSearchParams(search?.toString() ?? "");
+    for (const key of ["pf", "page", "item"]) params.delete(key);
+    if (view) params.set("pf", view);
+    if (id) params.set("item", id);
+    const query = params.toString();
+    return `/theme-preview/${preset.code}${query ? `?${query}` : ""}`;
+  };
+  const itemHref = (item: StallItemData) =>
+    isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
+
+  const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const cartView = view === "cart" || view === "cart-empty";
+  const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+
+  const context: StallContextValue = {
+    look,
+    stall,
+    name,
+    location,
+    avatar,
+    homeHref: isPreview ? previewHref("") : buildLink("/"),
+    isPreview,
+    isSample,
+    hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
+    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
+    cart,
+  };
+
+  let page: React.ReactNode;
+  if (cartView || view === "product") {
+    const wanted =
+      items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
+    const more = isSample
+      ? sample.items
+          .slice(0, 3)
+          .map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product") }))
+      : items
+          .filter((i) => i.id !== wanted?.id)
+          .slice(0, 3)
+          .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i) }));
+    page = <StallItemPage item={wanted ?? samplePinnedItem(preset)} moreItems={more} />;
+  } else if (props.children) {
+    // The live item page.
+    page = props.children;
+  } else {
+    page = (
+      <StallHome
+        preset={preset}
+        items={items}
+        sec={sec}
+        order={list.map((s) => String(s?.id ?? ""))}
+        pick={pick}
+        link={stall && subdomain ? `${subdomain}.pixeocommerce.com` : str(sec("share_stall").displayUrl) || sample.shareUrl}
+        itemHref={itemHref}
+        sampleHref={isPreview && !stall ? previewHref("product") : null}
+      />
+    );
+  }
+
+  return (
+    <StallProvider value={context}>
+      <div className="pc-stall-root" style={look.vars as React.CSSProperties} {...look.attrs}>
+        {look.pageBackground === "photo" ? (
+          <div className="pc-stall-bg-photo" aria-hidden="true">
+            <div className="pc-stall-bg-scrim" />
+          </div>
+        ) : null}
+        {page}
+        <StallCartDrawer />
+      </div>
+    </StallProvider>
+  );
+}
+
+/** Builds the Layout component of one stall theme. See STALL_KIT.md. */
+export function createStallThemeLayout(preset: StallThemePresetOptions) {
+  return function StallThemeLayout(props: ThemeLayoutProps) {
+    const themeDef = getThemeByCode(preset.code);
+    const look = useMemo(
+      () => (themeDef ? resolveStallLook(themeDef, (props.settings ?? {}) as Record<string, unknown>) : null),
+      [themeDef, props.settings]
+    );
+    // The shared frame (announcement bar, page behind the stall) uses the same colours.
+    const settings = useMemo(
+      () => ({
+        ...props.settings,
+        ...(look ? Object.fromEntries(STALL_MAIN_COLOUR_KEYS.map((k) => [k, look.colours[k]])) : {}),
+        colorMode: look?.mode,
+      }),
+      [props.settings, look]
+    );
+    if (!look) return null;
+    return (
+      <ThemeFrame {...props} settings={settings as ThemeLayoutProps["settings"]}>
+        <StallInner preset={preset} look={look} props={props} />
+      </ThemeFrame>
+    );
+  };
+}

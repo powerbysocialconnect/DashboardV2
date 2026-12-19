@@ -4,6 +4,7 @@ import { readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import {
   PLANS,
+  STALL_THEME_CODES,
   STORE_THEME_CODES,
   WEBSITE_THEME_CODES,
   getPlanLane,
@@ -35,7 +36,8 @@ const WEBSITE_PLANS = [
 const BOTH_PLANS = ["website-store-blog", "custom", "custom-site"];
 /** The 90-day trial: basic level (0) in both lanes, nothing higher. */
 const TRIAL_PLANS = ["starter-site"];
-const ALL_PLANS = [...STORE_PLANS, ...TRIAL_PLANS, ...WEBSITE_PLANS, ...BOTH_PLANS];
+const STALL_PLANS = ["stall-basic", "stall-plus", "stall-pro"];
+const ALL_PLANS = [...STORE_PLANS, ...TRIAL_PLANS, ...WEBSITE_PLANS, ...BOTH_PLANS, ...STALL_PLANS];
 
 /** Level inside a lane, the same ladder on both sides: 0 entry, 1 growth, 2 premium, 3 pro. */
 const LEVEL: Record<string, number> = {
@@ -53,6 +55,9 @@ const LEVEL: Record<string, number> = {
   "pro-site": 3,
   "website-blog": 4,
   "website-bookings-blog": 4,
+  "stall-basic": 0,
+  "stall-plus": 1,
+  "stall-pro": 2,
 };
 
 const themesDir = path.join(process.cwd(), "themes");
@@ -60,12 +65,15 @@ const themeFolders = readdirSync(themesDir, { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(path.join(themesDir, d.name, "definition.ts")))
   .map((d) => d.name);
 
-async function loadWebsiteFlags(): Promise<Record<string, boolean>> {
-  const flags: Record<string, boolean> = {};
+async function loadLaneFlags(): Promise<Record<string, { websiteOnly: boolean; stallOnly: boolean }>> {
+  const flags: Record<string, { websiteOnly: boolean; stallOnly: boolean }> = {};
   for (const code of themeFolders) {
     const mod = await import(`../themes/${code}/definition.ts`);
     const def = mod.theme ?? mod.default;
-    flags[code] = Boolean(def?.websiteOnly);
+    flags[code] = {
+      websiteOnly: Boolean(def?.websiteOnly),
+      stallOnly: Boolean(def?.stallOnly),
+    };
   }
   return flags;
 }
@@ -73,7 +81,11 @@ async function loadWebsiteFlags(): Promise<Record<string, boolean>> {
 const template = (plans: string[] | null): ThemePlanRequirement => ({ source: "template", plans });
 
 /** What the rule says for one plan and one theme of a given lane and fallback/table level. */
-function expected(plan: string, lane: "store" | "website", tier: number): boolean {
+function expected(plan: string, lane: "store" | "website" | "stall", tier: number): boolean {
+  if (lane === "stall" || STALL_PLANS.includes(plan)) {
+    if (!STALL_PLANS.includes(plan) || lane !== "stall") return false;
+    return LEVEL[plan] >= tier;
+  }
   if (BOTH_PLANS.includes(plan)) return true;
   if (TRIAL_PLANS.includes(plan)) return tier === 0;
   const planLane = WEBSITE_PLANS.includes(plan) ? "website" : "store";
@@ -81,50 +93,61 @@ function expected(plan: string, lane: "store" | "website", tier: number): boolea
   return LEVEL[plan] >= tier;
 }
 
-test("the plan list in this test is every plan, all 17", () => {
-  assert.equal(ALL_PLANS.length, 17);
+test("the plan list in this test is every plan, all 20", () => {
+  assert.equal(ALL_PLANS.length, 20);
   // PLANS also holds aliases (pro-store, maintain-site ...): compare by canonical name
   assert.deepEqual([...ALL_PLANS].sort(), [...new Set(Object.values(PLANS).map((p) => p.name))].sort());
   // every alias lands in the same lane as its canonical plan
   for (const [key, plan] of Object.entries(PLANS)) assert.equal(getPlanLane(key), getPlanLane(plan.name), key);
 });
 
-test("plan lanes: store plans, website plans and the three both-lane plans", () => {
+test("plan lanes: store plans, website plans, stall plans and the both-lane plans", () => {
   for (const plan of STORE_PLANS) assert.equal(getPlanLane(plan), "store", plan);
   for (const plan of WEBSITE_PLANS) assert.equal(getPlanLane(plan), "website", plan);
+  for (const plan of STALL_PLANS) assert.equal(getPlanLane(plan), "stall", plan);
   for (const plan of [...BOTH_PLANS, ...TRIAL_PLANS]) assert.equal(getPlanLane(plan), "both", plan);
 });
 
-test("WEBSITE_THEME_CODES matches the websiteOnly flag in every theme definition", async () => {
-  const flags = await loadWebsiteFlags();
+test("WEBSITE_THEME_CODES and STALL_THEME_CODES match definition flags", async () => {
+  const flags = await loadLaneFlags();
   for (const code of themeFolders) {
-    assert.equal(getThemeLane(code), flags[code] ? "website" : "store", code);
-    assert.equal(WEBSITE_THEME_CODES.has(code), flags[code], code);
+    const lane = flags[code].stallOnly ? "stall" : flags[code].websiteOnly ? "website" : "store";
+    assert.equal(getThemeLane(code), lane, code);
+    assert.equal(WEBSITE_THEME_CODES.has(code), flags[code].websiteOnly, code);
+    assert.equal(STALL_THEME_CODES.has(code), flags[code].stallOnly, code);
   }
-  assert.ok(Object.values(flags).some(Boolean), "no website theme found");
+  assert.ok(Object.values(flags).some((f) => f.websiteOnly), "no website theme found");
+  assert.ok(Object.values(flags).some((f) => f.stallOnly), "no stall theme found");
 });
 
 test("every theme folder is registered in exactly one lane", () => {
   for (const code of themeFolders) {
-    const lanes = Number(STORE_THEME_CODES.has(code)) + Number(WEBSITE_THEME_CODES.has(code));
-    assert.equal(lanes, 1, `add "${code}" to STORE_THEME_CODES or WEBSITE_THEME_CODES (and to PixeoCommerce lib/theme-lanes.ts)`);
+    const lanes =
+      Number(STORE_THEME_CODES.has(code)) +
+      Number(WEBSITE_THEME_CODES.has(code)) +
+      Number(STALL_THEME_CODES.has(code));
+    assert.equal(
+      lanes,
+      1,
+      `add "${code}" to STORE_THEME_CODES, WEBSITE_THEME_CODES, or STALL_THEME_CODES`
+    );
   }
 });
 
-test("full matrix, built-in fallback tier: 17 plans x every theme", async () => {
-  const flags = await loadWebsiteFlags();
+test("full matrix, built-in fallback tier: 20 plans x every theme", async () => {
+  const flags = await loadLaneFlags();
   const header = ["plan", ...themeFolders];
   const rows: string[][] = [];
   for (const plan of ALL_PLANS) {
     const row = [plan];
     for (const code of themeFolders) {
-      const lane = flags[code] ? "website" : "store";
+      const lane = flags[code].stallOnly ? "stall" : flags[code].websiteOnly ? "website" : "store";
       const want = expected(plan, lane, THEME_REQUIRED_TIER[code]);
-      assert.equal(canUseTheme(plan, code, undefined, flags[code]), want, `${plan} / ${code}`);
+      assert.equal(canUseTheme(plan, code, undefined, flags[code].websiteOnly), want, `${plan} / ${code}`);
       // without the flag, the lane comes from the code
       assert.equal(canUseTheme(plan, code), want, `${plan} / ${code} (no flag)`);
       // a failed templates read still gives the fallback answer for a known theme
-      assert.equal(canUseTheme(plan, code, { source: "error" }, flags[code]), want, `${plan} / ${code} (error)`);
+      assert.equal(canUseTheme(plan, code, { source: "error" }, flags[code].websiteOnly), want, `${plan} / ${code} (error)`);
       row.push(want ? "yes" : "-");
     }
     rows.push(row);
@@ -135,19 +158,20 @@ test("full matrix, built-in fallback tier: 17 plans x every theme", async () => 
 });
 
 test("full matrix with a templates row at every level: own lane levels, other lane never", async () => {
-  const flags = await loadWebsiteFlags();
+  const flags = await loadLaneFlags();
   const ids = {
     store: ["launch", "growth-store", "premium-store", "pro-store"],
     website: ["starter-site", "growth-site", "premium-site", "pro-site"],
+    stall: ["stall-basic", "stall-plus", "stall-pro"],
   };
   for (const code of themeFolders) {
-    const lane = flags[code] ? "website" : "store";
-    for (let tier = 0; tier <= 3; tier++) {
+    const lane = flags[code].stallOnly ? "stall" : flags[code].websiteOnly ? "website" : "store";
+    for (let tier = 0; tier < ids[lane].length; tier++) {
       // the row lists the plan of this tier in the right lane
       const req = template([ids[lane][tier]]);
       for (const plan of ALL_PLANS) {
         assert.equal(
-          canUseTheme(plan, code, req, flags[code]),
+          canUseTheme(plan, code, req, flags[code].websiteOnly),
           expected(plan, lane, tier),
           `${plan} / ${code} listing ${ids[lane][tier]}`
         );
@@ -156,7 +180,11 @@ test("full matrix with a templates row at every level: own lane levels, other la
     // empty or null list: open to every plan of the lane, still closed to the other lane
     for (const req of [template(null), template([])]) {
       for (const plan of ALL_PLANS) {
-        assert.equal(canUseTheme(plan, code, req, flags[code]), expected(plan, lane, 0), `${plan} / ${code} open row`);
+        assert.equal(
+          canUseTheme(plan, code, req, flags[code].websiteOnly),
+          expected(plan, lane, 0),
+          `${plan} / ${code} open row`
+        );
       }
     }
   }

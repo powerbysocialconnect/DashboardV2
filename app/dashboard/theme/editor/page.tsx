@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
+import { isStallStore } from "@/lib/stalls/plans";
 import { ThemeEditor } from "@/components/theme-editor/ThemeEditor";
 import { NewsletterPlanProvider } from "@/components/theme-editor/NewsletterPlanContext";
 import { isNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
@@ -99,6 +100,7 @@ export default function MerchantThemeEditorPage() {
   }
 
   // Locked unless the plan includes the newsletter (no add-on can be bought yet).
+  const isStall = isStallStore({ current_plan_name: planName });
   const newsletterLocked = !isNewsletterAllowed({ planName, hasAddon: false });
 
   return (
@@ -110,8 +112,8 @@ export default function MerchantThemeEditorPage() {
         storeName={storeName}
         configEndpoint={`/api/dashboard/stores/${storeId}/theme-config`}
         uploadEndpoint={`/api/dashboard/stores/${storeId}/theme-assets`}
-        backHref="/dashboard/theme"
-        backLabel="Back to Theme & Design"
+        backHref={isStall ? "/dashboard/stall/theme" : "/dashboard/theme"}
+        backLabel={isStall ? "Back to your stall" : "Back to Theme & Design"}
         allowThemeSwitch={true}
       />
     </NewsletterPlanProvider>

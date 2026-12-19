@@ -1,0 +1,471 @@
+"use client";
+
+import React, { useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
+import { sanitizeHex } from "@/lib/stalls/social";
+import { useStall } from "./StallContext";
+import { StallEmbed } from "./StallEmbed";
+import { StallArrowRight, StallIcon } from "./StallIcons";
+import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
+import { StallQRCode, downloadStallQR } from "./StallQRCode";
+import type { StallThemePresetOptions } from "./StallThemeDefinition";
+import { SAMPLE_SOCIAL_SVGS } from "./sampleSocials";
+
+export type SectionRecord = Record<string, unknown> & { id?: string; enabled?: boolean };
+
+const BODY_ORDER = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "share_stall"];
+
+/** The sections a seller can move, by id, with the type that renders them. */
+const SECTION_TYPES: Record<string, string> = {
+  profile: "stall_profile",
+  pinned_item: "stall_pinned_item",
+  media_embed: "stall_media_embed",
+  catalog: "stall_catalog",
+  reviews: "stall_reviews",
+  share_stall: "stall_share",
+};
+const SAMPLE_ITEM_NOTE = "This is a sample item. Add your first item to replace it.";
+
+const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** A long name goes on two lines of about the same length. */
+function balanceTitle(title: string): string {
+  const words = title.split(/\s+/);
+  if (title.includes("\n") || words.length < 2) return title;
+  let best = title;
+  let bestLength = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    const longest = Math.max(lines[0].length, lines[1].length);
+    if (longest < bestLength) {
+      best = lines.join("\n");
+      bestLength = longest;
+    }
+  }
+  return best;
+}
+
+export interface StallHomeProps {
+  preset: StallThemePresetOptions;
+  /** The seller's real items; empty on a fresh stall and in the theme demo. */
+  items: StallItemData[];
+  sec: (id: string) => SectionRecord;
+  order: string[];
+  pick: (value: unknown, example: string, fromStall?: string) => string;
+  /** The stall's address without https. */
+  link: string;
+  itemHref: (item: StallItemData) => string;
+  /** Where sample items lead in the theme demo; null on a seller's stall. */
+  sampleHref: string | null;
+}
+
+interface CardItem {
+  key: string;
+  title: string;
+  category: string;
+  price: number;
+  postage: number;
+  digital: boolean;
+  was: number | null;
+  image: string;
+  sold: boolean;
+  href: string | null;
+}
+
+export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
+  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle } = useStall();
+  const { sample } = preset;
+  const icons = look.iconSet;
+  const [category, setCategory] = useState("All");
+  const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
+  const address = `https://${link}`;
+
+  const noticeAt = (place: string) =>
+    notice?.place === place ? (
+      <p className="pc-stall-notice" role="status">
+        {notice.text}
+      </p>
+    ) : null;
+
+  /** Section markers for the editor, plus the section's own background when it has one. */
+  const shell = (id: string) => {
+    const style = sectionStyle(id);
+    return {
+      "data-pc-section": id,
+      "data-editor-section": isPreview ? id : undefined,
+      "data-own-bg": style ? "true" : undefined,
+      style,
+    };
+  };
+
+  async function copyLink(place: string) {
+    try {
+      await navigator.clipboard.writeText(address);
+      setNotice({ place, text: "Link copied." });
+    } catch {
+      setNotice({ place, text: `Copy this link: ${address}` });
+    }
+  }
+
+  async function shareStall() {
+    if (typeof navigator.share !== "function") return copyLink("profile");
+    try {
+      await navigator.share({ title: name, url: address });
+    } catch {
+      // The buyer closed the share sheet.
+    }
+  }
+
+  const toCard = (item: StallItemData): CardItem => ({
+    key: item.id,
+    title: item.title,
+    category: item.category,
+    price: item.pricePounds,
+    postage: item.postagePounds,
+    digital: item.digital,
+    was: item.wasPounds,
+    image: item.photos[0] ?? "",
+    sold: item.stock <= 0,
+    href: itemHref(item),
+  });
+
+  const ownRows = sec("catalog").items;
+  const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
+  const cards: CardItem[] = isSample
+    ? sampleRows.map((row, i) => ({
+        key: `${str(row.id) || "sample"}-${i}`,
+        title: str(row.title) || "Sample item",
+        category: str(row.category),
+        price: Number(row.price) || 0,
+        postage: sample.pinnedPostage,
+        digital: false,
+        was: null,
+        image: str(row.image),
+        sold: row.sold === true,
+        href: sampleHref,
+      }))
+    : items.map(toCard);
+  // Tabs come from the items themselves, so a category without items never shows.
+  const categories = [...new Set(cards.map((c) => c.category).filter(Boolean))];
+  const activeCategory = categories.includes(category) ? category : "All";
+  const shown = activeCategory === "All" ? cards : cards.filter((c) => c.category === activeCategory);
+
+  const card = (c: CardItem) => {
+    const inner = (
+      <>
+        <div className="pc-stall-item-pic">
+          <StallPhoto src={c.image} alt={c.title} />
+          {c.sold ? (
+            <span className="pc-stall-sold">
+              <StallIcon set={icons} name="sold" />
+              <span>Sold</span>
+            </span>
+          ) : null}
+          {isSample && stall ? <span className="pc-stall-sample">Sample</span> : null}
+        </div>
+        <h3>{c.title}</h3>
+        <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} />
+      </>
+    );
+    return c.href ? (
+      <a key={c.key} href={c.href} className="pc-stall-card">
+        {inner}
+      </a>
+    ) : (
+      <div key={c.key} className="pc-stall-card">
+        {inner}
+      </div>
+    );
+  };
+
+  function renderSocials(s: SectionRecord) {
+    const colours = (bg: string, fg: string) =>
+      ({ ...(bg ? { "--social-bg": bg } : {}), ...(fg ? { "--social-fg": fg } : {}) }) as React.CSSProperties;
+    if (stall?.socials?.items.length) {
+      return (
+        <div className="pc-stall-social" data-shape={stall.socials.shape}>
+          {stall.socials.items.map((item, i) => (
+            <a
+              key={`${item.slug}-${i}`}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pc-stall-social-link"
+              style={colours(item.bg, item.fg)}
+              aria-label={`${item.name} (opens in a new tab)`}
+              dangerouslySetInnerHTML={{ __html: item.svg }}
+            />
+          ))}
+        </div>
+      );
+    }
+    if (!isSample) return null;
+    const rows = (Array.isArray(s.socials) ? s.socials : sample.socials) as Array<Record<string, unknown>>;
+    return (
+      <div className="pc-stall-social" data-shape={str(s.socialShape) || sample.socialShape}>
+        {rows.map((row, i) => (
+          <span
+            key={`${str(row.slug)}-${i}`}
+            className="pc-stall-social-link"
+            style={colours(sanitizeHex(str(row.bgColor), ""), sanitizeHex(str(row.fgColor), ""))}
+            title={`${str(row.label) || "Social"} (example)`}
+            dangerouslySetInnerHTML={{ __html: SAMPLE_SOCIAL_SVGS[str(row.slug)] ?? SAMPLE_SOCIAL_SVGS.website }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  function renderProfile() {
+    const s = sec("profile");
+    const { style, ...marks } = shell("profile");
+    const heroTitle = balanceTitle(pick(s.heroTitle, sample.heroTitle, stall ? name : ""));
+    const subtitle = pick(s.heroSubtitle, sample.heroSubtitle);
+    const bio = pick(s.bio, sample.bio, stall?.bio);
+    const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
+    const open = stall?.open !== false && s.isOpen !== false;
+    const contact = stall?.trader ? stall.contact : null;
+    const banner = str(s.bannerImage);
+    const heroVars = {
+      "--hero-fit": Math.min(1, 7 / longest),
+      ...(str(s.bannerFocus) ? { "--stall-hero-focus": str(s.bannerFocus) } : {}),
+    } as React.CSSProperties;
+    return (
+      <div key="profile" data-pc-section="profile" data-editor-section={marks["data-editor-section"]}>
+        <header className="pc-stall-hero" style={heroVars}>
+          {banner ? <img src={banner} alt="" /> : null}
+          {heroTitle || subtitle ? (
+            <div className="pc-stall-hero-type">
+              {heroTitle ? <strong>{heroTitle}</strong> : null}
+              {subtitle ? <small>{subtitle}</small> : null}
+            </div>
+          ) : null}
+        </header>
+        <section className="pc-stall-profile" data-own-bg={marks["data-own-bg"]} style={style}>
+          <div className="pc-stall-avatar">
+            <StallAvatar className="" />
+          </div>
+          <div>
+            <div className="pc-stall-title-row">
+              <h1>{name}</h1>
+              <span className="pc-stall-status" data-open={String(open)}>
+                {open ? "Open" : "Closed"}
+              </span>
+              {stall ? (
+                <span className="pc-stall-trader-badge">{stall.trader ? "Business seller" : "Private seller"}</span>
+              ) : null}
+            </div>
+            {location ? (
+              <p className="pc-stall-meta">
+                <StallIcon set={icons} name="location" />
+                <span>{location}</span>
+              </p>
+            ) : null}
+            {bio ? <p className="pc-stall-bio">{bio}</p> : null}
+            {contact ? (
+              <p className="pc-stall-trader-contact">
+                {[contact.businessName, contact.address, contact.email, contact.phone].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
+            {renderSocials(s)}
+          </div>
+          <div className="pc-stall-actions">
+            <button
+              type="button"
+              className="pc-stall-btn is-primary"
+              onClick={() => setNotice({ place: "profile", text: "Messages are not open yet, so nothing was sent." })}
+            >
+              <StallIcon set={icons} name="message" />
+              <span>{str(s.messageButtonLabel) || "Message seller"}</span>
+            </button>
+            <button type="button" className="pc-stall-btn" onClick={shareStall}>
+              <StallIcon set={icons} name="share" />
+              <span>{str(s.shareButtonLabel) || "Share"}</span>
+            </button>
+            {noticeAt("profile")}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  function renderPinned() {
+    const s = sec("pinned_item");
+    const pinned = items.filter((i) => i.pinned).slice(0, stall?.maxPinned ?? 0);
+    if (!isSample && pinned.length === 0) return null;
+    const first: StallItemData | undefined = pinned[0];
+    const title = first ? first.title : str(s.title) || sample.pinnedTitle;
+    const meta = first
+      ? [first.size ? `Size ${first.size}` : "", first.condition].filter(Boolean).join(" · ")
+      : str(s.meta) || sample.pinnedMeta;
+    const image = first ? (first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
+    const href = first ? itemHref(first) : sampleHref;
+    const label = str(s.buttonLabel) || "View item";
+    return (
+      <section key="pinned_item" className="pc-stall-section" {...shell("pinned_item")}>
+        <p className="pc-stall-kicker">
+          <StallIcon set={icons} name="pin" />
+          <span>{str(s.kicker) || "Pinned item"}</span>
+        </p>
+        <div className="pc-stall-feature-card">
+          <div>
+            <StallPhoto src={image} alt={title} />
+            {!first && stall ? <span className="pc-stall-sample">Sample</span> : null}
+          </div>
+          <div className="pc-stall-feature-copy">
+            <h2>{title}</h2>
+            {meta ? <p>{meta}</p> : null}
+            <StallPrice
+              price={first ? first.pricePounds : Number(s.price ?? sample.pinnedPrice) || 0}
+              postage={first ? first.postagePounds : sample.pinnedPostage}
+              was={first?.wasPounds}
+              digital={first?.digital}
+            />
+            {href ? (
+              <a href={href} className="pc-stall-btn is-primary">
+                <StallArrowRight />
+                <span>{label}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="pc-stall-btn is-primary"
+                onClick={() => setNotice({ place: "pinned", text: SAMPLE_ITEM_NOTE })}
+              >
+                <StallArrowRight />
+                <span>{label}</span>
+              </button>
+            )}
+            {noticeAt("pinned")}
+          </div>
+        </div>
+        {pinned.length > 1 ? (
+          <div className="pc-stall-grid pc-stall-pinned-more">{pinned.slice(1).map((i) => card(toCard(i)))}</div>
+        ) : null}
+      </section>
+    );
+  }
+
+  function renderEmbed() {
+    const s = sec("media_embed");
+    const url = str(s.embedUrl);
+    const title = pick(s.previewTitle, sample.embedTitle);
+    if (!url && !(isSample && title)) return null;
+    return (
+      <section key="media_embed" className="pc-stall-embed" {...shell("media_embed")}>
+        <StallEmbed
+          embedUrl={url}
+          accent={look.colours.accent}
+          sample={
+            isSample
+              ? {
+                  cover: str(s.previewCover) || sample.embedCover,
+                  label: pick(s.previewProviderLabel, sample.embedProviderLabel),
+                  title,
+                  artist: pick(s.previewArtist, sample.embedArtist),
+                }
+              : null
+          }
+        />
+      </section>
+    );
+  }
+
+  function renderCatalog() {
+    const s = sec("catalog");
+    return (
+      <section key="catalog" className="pc-stall-section" {...shell("catalog")}>
+        <div className="pc-stall-list-heading">
+          <h2>{str(s.heading) || "Items"}</h2>
+        </div>
+        {s.showCategoryTabs !== false && categories.length > 0 ? (
+          <div className="pc-stall-tabs" role="group" aria-label="Item categories">
+            {["All", ...categories].map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={c === activeCategory}
+                className={`pc-stall-tab${c === activeCategory ? " is-active" : ""}`}
+                onClick={() => setCategory(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="pc-stall-grid">{shown.map(card)}</div>
+      </section>
+    );
+  }
+
+  function renderShare() {
+    const s = sec("share_stall");
+    // The demo shows the picture from the theme; a real stall always gets its own working code.
+    const demoQr = stall ? undefined : str(s.qrImage) || sample.qrImage;
+    const saveQr = () => {
+      if (!downloadStallQR(address, link.split(".")[0], demoQr)) {
+        setNotice({ place: "share", text: "Your browser could not save the picture. Take a screenshot instead." });
+      }
+    };
+    return (
+      <section key="share_stall" className="pc-stall-section pc-stall-sharing" {...shell("share_stall")}>
+        <div className="pc-stall-qr-box">
+          <StallQRCode url={address} fallbackImageSrc={demoQr} alt={`QR code for ${link}`} />
+        </div>
+        <div>
+          <h2>
+            <StallIcon set={icons} name="qr" />
+            <span>{str(s.heading) || "Share this stall"}</span>
+          </h2>
+          <p>{link}</p>
+        </div>
+        <div className="pc-stall-share-actions">
+          <button type="button" className="pc-stall-btn" onClick={saveQr}>
+            <StallIcon set={icons} name="download" />
+            <span>{str(s.downloadLabel) || "Download QR"}</span>
+          </button>
+          <button type="button" className="pc-stall-btn" onClick={() => copyLink("share")}>
+            <StallIcon set={icons} name="copy-link" />
+            <span>{str(s.copyLabel) || "Copy link"}</span>
+          </button>
+          {noticeAt("share")}
+        </div>
+      </section>
+    );
+  }
+
+  const render = (type: string): React.ReactNode => {
+    switch (type) {
+      case "stall_header":
+        return <StallMasthead showSampleBadge={sec("header").showSampleBadge !== false} />;
+      case "stall_profile":
+        return renderProfile();
+      case "stall_pinned_item":
+        return renderPinned();
+      case "stall_media_embed":
+        return renderEmbed();
+      case "stall_catalog":
+        return renderCatalog();
+      case "stall_reviews":
+        // Hidden until real buyer reviews exist. Never show made-up stars.
+        return null;
+      case "stall_share":
+        return renderShare();
+      case "stall_footer":
+        return <StallFooter reportLabel={reportLabel} />;
+      default:
+        return null;
+    }
+  };
+  const bodyOrder = [...order.filter((id) => BODY_ORDER.includes(id)), ...BODY_ORDER.filter((id) => !order.includes(id))];
+  // A section that is off may be left out of the list, so only listed sections show.
+  const visible = order.length > 0 ? bodyOrder.filter((id) => order.includes(id)) : bodyOrder;
+
+  return (
+    <div className="pc-stall-main">
+      {render("stall_header")}
+      {visible.filter((id) => sec(id).enabled !== false).map((id) => render(SECTION_TYPES[id]))}
+      {render("stall_footer")}
+    </div>
+  );
+}

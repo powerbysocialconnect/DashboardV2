@@ -21,8 +21,34 @@ import {
 } from "@/lib/billing/themePlanRequirements";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
-import type { ThemeConfigData } from "@/lib/themes/types";
+import type { ThemeConfigData, ThemeDefinition } from "@/lib/themes/types";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
+import { applyStallPlanToConfig } from "@/lib/stalls/look";
+import { isStallStore } from "@/lib/stalls/plans";
+
+/**
+ * Stalls only: keeps what the stall's plan may change and drops the rest, so an API call cannot give
+ * a Basic stall a Plus look. The stall's plan decides, not who is editing. Other sites pass through.
+ */
+export function keepWithinStallPlan(
+  store: Parameters<typeof isStallStore>[0],
+  themeDef: ThemeDefinition,
+  config: {
+    tokens: Record<string, unknown>;
+    sections: Record<string, Record<string, unknown>>;
+    sectionOrder?: unknown;
+  }
+) {
+  if (!isStallStore(store)) return config;
+  const order = Array.isArray(config.sectionOrder)
+    ? config.sectionOrder.filter((id): id is string => typeof id === "string")
+    : null;
+  return applyStallPlanToConfig(
+    themeDef,
+    { tokens: config.tokens, sections: config.sections, sectionOrder: order },
+    store?.current_plan_name
+  );
+}
 
 const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
 
@@ -157,12 +183,18 @@ export async function loadStoreThemeEditorPayload(
         sections: storedSettings.sections,
       })
     : null;
+  // A stall opens in the editor the way buyers see it on its plan.
+  const shown = sanitized ? keepWithinStallPlan(store, themeDef, sanitized) : null;
 
-  const resolvedConfig = mergeThemeConfigWithDefaults(themeDef, sanitized);
-  const sectionOrder = extractStoredSectionOrder(
+  const resolvedConfig = mergeThemeConfigWithDefaults(themeDef, shown);
+  const storedOrder = extractStoredSectionOrder(
     themeDef,
     storedSettings,
     themeConfig?.homepage_layout
+  );
+  const sectionOrder = normalizeSectionOrder(
+    themeDef,
+    keepWithinStallPlan(store, themeDef, { tokens: {}, sections: {}, sectionOrder: storedOrder }).sectionOrder
   );
 
   // Resolve draft state if present (never leaks to live storefront)
@@ -185,7 +217,10 @@ export async function loadStoreThemeEditorPayload(
       : null;
   const draftResolvedConfig =
     hasDraft && draftThemeDef
-      ? mergeThemeConfigWithDefaults(draftThemeDef, draftSanitized)
+      ? mergeThemeConfigWithDefaults(
+          draftThemeDef,
+          draftSanitized ? keepWithinStallPlan(store, draftThemeDef, draftSanitized) : null
+        )
       : null;
   const draftSectionOrder =
     hasDraft && draftThemeDef
@@ -308,9 +343,14 @@ export async function saveStoreThemeEditorPayload(
     }
   }
 
-  const validation = validateThemeConfig(themeDef, {
+  const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
+    sectionOrder: opts.sectionOrder,
+  });
+  const validation = validateThemeConfig(themeDef, {
+    tokens: allowed.tokens,
+    sections: allowed.sections,
   });
 
   if (!validation.valid) {
@@ -322,7 +362,7 @@ export async function saveStoreThemeEditorPayload(
     };
   }
 
-  const normalizedOrder = normalizeSectionOrder(themeDef, opts.sectionOrder);
+  const normalizedOrder = normalizeSectionOrder(themeDef, allowed.sectionOrder);
   const orderedDefs = orderThemeSections(themeDef, normalizedOrder);
   const orderedHomepageLayout = orderedDefs.map((def) => ({
     id: def.id,
@@ -531,9 +571,14 @@ export async function saveStoreThemeDraftPayload(
     }
   }
 
-  const validation = validateThemeConfig(themeDef, {
+  const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
+    sectionOrder: opts.sectionOrder,
+  });
+  const validation = validateThemeConfig(themeDef, {
+    tokens: allowed.tokens,
+    sections: allowed.sections,
   });
 
   if (!validation.valid) {
@@ -545,7 +590,7 @@ export async function saveStoreThemeDraftPayload(
     };
   }
 
-  const normalizedOrder = normalizeSectionOrder(themeDef, opts.sectionOrder);
+  const normalizedOrder = normalizeSectionOrder(themeDef, allowed.sectionOrder);
   const orderedDefs = orderThemeSections(themeDef, normalizedOrder);
   const orderedHomepageLayout = orderedDefs.map((def) => ({
     id: def.id,

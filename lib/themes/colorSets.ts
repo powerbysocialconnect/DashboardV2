@@ -15,7 +15,7 @@ function isButtonKey(key: string): boolean {
  * writes an empty value, which returns the theme default, so switching sets never keeps the
  * last set's band or soft text. Themes whose sets never use them are unaffected.
  */
-export const OPTIONAL_COLOR_SET_KEYS = ["muted", "motion_stripBg", "motion_stripText"] as const;
+export const OPTIONAL_COLOR_SET_KEYS = ["muted", "motion_stripBg", "motion_stripText", "border"] as const;
 export type OptionalColorSetKey = (typeof OPTIONAL_COLOR_SET_KEYS)[number];
 
 function norm(value: unknown): string {

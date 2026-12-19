@@ -78,8 +78,8 @@ export async function activeStoreFilter(userId: string): Promise<[string, string
   return target.storeId ? ["id", target.storeId] : ["owner_id", userId];
 }
 
-/** Open another of the owner's own sites. Returns an error message or reloads the dashboard. */
-export async function switchActiveSite(storeId: string): Promise<string | null> {
+/** Open another of the owner's own sites. Returns an error message or loads the dashboard (or `destination`). */
+export async function switchActiveSite(storeId: string, destination = "/dashboard"): Promise<string | null> {
   try {
     const res = await fetch("/api/dashboard/active-store", {
       method: "POST",
@@ -91,7 +91,7 @@ export async function switchActiveSite(storeId: string): Promise<string | null> 
     if (!res.ok) return typeof body?.error === "string" ? body.error : "Could not switch. Try again.";
     // A full load, so nothing from the previous site stays on screen or in memory.
     resetActiveStoreTarget();
-    window.location.assign("/dashboard");
+    window.location.assign(destination);
     return null;
   } catch {
     return "Could not reach the server. Try again.";

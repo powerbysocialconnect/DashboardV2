@@ -15,6 +15,9 @@ import { getContentSchema } from "@/lib/custom-storefront/registry";
 import { loadGlobalContent } from "@/lib/custom-storefront/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import { toStallItem } from "@/lib/stalls/item";
+import { StallItemPage } from "@/components/themes/stall-kit/StallItemPage";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
@@ -144,6 +147,39 @@ export default async function ProductPage(props: PageProps) {
     .order("position", { ascending: true });
 
   const themeCode = config.themeConfig?.theme_code || "core";
+
+  if (STALL_THEME_CODES.has(themeCode)) {
+    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    const prefix = onStoreHost ? "" : `/store/${params.subdomain}`;
+
+    const names = new Map(categories.map((c) => [String(c.id), c.name]));
+    const otherProducts = products
+      .filter((p) => p.id !== product.id)
+      .slice(0, 3)
+      .map((p) => ({
+        id: p.id,
+        title: p.name,
+        image: (Array.isArray(p.image_urls) ? p.image_urls[0] : "") || "",
+        href: `${prefix}${productPath(p)}`,
+      }));
+
+    return (
+      <ThemeShell
+        themeCode={themeCode}
+        settings={config.effectiveThemeSettings}
+        sections={config.effectiveHomepageLayout}
+        store={{ ...store, current_plan_name: access.store.current_plan_name }}
+        products={products}
+        categories={categories}
+        headerPages={headerPages}
+        footerPages={footerPages}
+        posts={[]}
+      >
+        <StallItemPage item={toStallItem(product, names)} moreItems={otherProducts} />
+      </ThemeShell>
+    );
+  }
+
   // A theme with its own product page can show the latest posts under the product.
   const posts = themeDrawsPage(themeCode, "product") && (await blogIsOpen(access))
     ? await loadHomePosts(createAdminClient(), store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])

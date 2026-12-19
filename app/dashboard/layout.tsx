@@ -22,6 +22,10 @@ import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
 import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
+import { ActiveStallContext } from "@/components/stalls/useActiveStall";
+import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
+import { isStallPath, stallDashboardRedirect, STALL_SETUP } from "@/lib/stalls/dashboardRoutes";
+import { isStallStore } from "@/lib/stalls/plans";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 
 export default function DashboardLayout({
@@ -48,7 +52,7 @@ export default function DashboardLayout({
   const [storeCheckFailed, setStoreCheckFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const isMessagesPage = pathname === "/dashboard/messages";
+  const isMessagesPage = pathname === "/dashboard/messages" || pathname === "/dashboard/stall/messages";
   const isThemeEditorPage = pathname === "/dashboard/theme/editor";
   const storeIdForAlerts = store?.id;
 
@@ -167,6 +171,14 @@ export default function DashboardLayout({
     }
   }, [isHiddenSiteRoute, router]);
 
+  // A stall has its own screens; stores and websites keep the ones below.
+  const isStall = isStallStore(store);
+  const stallRedirect =
+    store || noStore ? stallDashboardRedirect(pathname, noStore ? "none" : isStall ? "stall" : "other") : null;
+  useEffect(() => {
+    if (stallRedirect) router.replace(stallRedirect);
+  }, [stallRedirect, router]);
+
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
@@ -201,6 +213,22 @@ export default function DashboardLayout({
     );
   }
 
+  if (stallRedirect) return null;
+
+  if (pathname === STALL_SETUP && !adminEditing) {
+    return (
+      <StallDashboardShell
+        bare
+        pathname={pathname}
+        homeHref={noStore || isStall ? undefined : "/dashboard"}
+        siteSwitcher={store && sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+        onSignOut={handleSignOut}
+      >
+        {children}
+      </StallDashboardShell>
+    );
+  }
+
   if (noStore) {
     const noStoreState = getNoStoreState(hasVisionForm);
     return (
@@ -226,6 +254,9 @@ export default function DashboardLayout({
               <Button asChild variant="outline" className="w-full border-[#E5E0DA]">
                 <a href="https://www.pixeocommerce.com/pricing">View Store Plans</a>
               </Button>
+              <Button asChild variant="outline" className="w-full border-[#E5E0DA]">
+                <a href={STALL_SETUP}>Set up a free stall</a>
+              </Button>
               <Button
                 variant="ghost"
                 className="w-full text-[#6B625D]"
@@ -243,6 +274,42 @@ export default function DashboardLayout({
           onSuccess={() => router.push("/login")}
         />
       </div>
+    );
+  }
+
+  if (store && isStall) {
+    return (
+      <StallDashboardShell
+        pathname={pathname}
+        stallUrl={storeUrl}
+        isAdmin={isAdmin}
+        unreadMessages={unreadMessages}
+        topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} /> : undefined}
+        siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+        onSignOut={handleSignOut}
+      >
+        <ActiveStallContext.Provider
+          value={{ id: store.id, name: store.name ?? "My stall", planName: store.current_plan_name ?? null, url: storeUrl }}
+        >
+          <StoreStatusBanner
+            store={store}
+            onStoreUpdated={(patch) => setStore((prev) => (prev ? { ...prev, ...patch } : prev))}
+          />
+          {adminEditing && isMessagesPage ? (
+            <AdminEditNotice
+              title="Reply to this client from the admin side"
+              body="Messages with the client live on the stall's admin page, so your replies come from the team."
+              href={`/admin/stores/${store.id}?tab=messages`}
+              linkLabel="Open messages"
+            />
+          ) : (
+            children
+          )}
+          {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
+            <ProjectChatWidget storeId={store.id} onUnreadChange={setUnreadMessages} />
+          )}
+        </ActiveStallContext.Provider>
+      </StallDashboardShell>
     );
   }
 
@@ -284,7 +351,14 @@ export default function DashboardLayout({
         </div>
       )}
       <SiteModeContext.Provider value={siteMode}>
-        {isHiddenSiteRoute ? null : adminEditing && isMessagesPage ? (
+        {isHiddenSiteRoute ? null : isStallPath(pathname) ? (
+          <AdminEditNotice
+            title="This page is for stalls"
+            body="You are working on a store or website now. Switch to your stall in the menu, or set up a free one."
+            href={STALL_SETUP}
+            linkLabel="Set up a free stall"
+          />
+        ) : adminEditing && isMessagesPage ? (
           <AdminEditNotice
             title="Reply to this client from the admin side"
             body="Messages with the client live on the store's admin page, so your replies come from the team."

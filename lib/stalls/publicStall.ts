@@ -1,0 +1,101 @@
+/**
+ * What a buyer may see about a stall beyond the normal public store fields. Read on the server and
+ * handed to the theme as `store.stall`; the plan name itself never reaches the browser.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getStallPlanLimits } from "./plans";
+import { buildSocialProfileUrl, sanitizeHex, sanitizeSvgMarkup, type StallSocialConfig } from "./social";
+
+export interface StallContact {
+  businessName?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface PublicStallSocial {
+  slug: string;
+  name: string;
+  url: string;
+  svg: string;
+  bg: string;
+  fg: string;
+}
+
+export interface PublicStallInfo {
+  open: boolean;
+  location: string;
+  bio: string;
+  trader: boolean;
+  contact: StallContact | null;
+  socials: { shape: string; items: PublicStallSocial[] } | null;
+  maxPinned: number;
+  canHideBranding: boolean;
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+export async function loadPublicStall(admin: SupabaseClient, storeId: string): Promise<PublicStallInfo | null> {
+  const { data: row } = await admin
+    .from("stores")
+    .select(
+      "current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config"
+    )
+    .eq("id", storeId)
+    .maybeSingle();
+  if (!row) return null;
+
+  const limits = getStallPlanLimits(row.current_plan_name);
+  const config = (row.stall_social_config ?? null) as Partial<StallSocialConfig> | null;
+  const wanted = (config?.items ?? []).filter((i) => i && !i.hidden && text(i.handle));
+  let socials: PublicStallInfo["socials"] = null;
+  if (wanted.length > 0) {
+    const { data: networks } = await admin
+      .from("stall_social_networks")
+      .select("slug, name, svg_markup, url_pattern")
+      .eq("enabled", true)
+      .in("slug", wanted.map((i) => i.slug));
+    const bySlug = new Map((networks ?? []).map((n) => [n.slug as string, n]));
+    const all = config?.colourMode === "all";
+    socials = {
+      shape: text(config?.shape) || "square",
+      items: wanted.flatMap((item) => {
+        const network = bySlug.get(item.slug);
+        const url = network ? buildSocialProfileUrl(network.url_pattern, item.handle) : null;
+        const svg = network ? sanitizeSvgMarkup(network.svg_markup) : "";
+        if (!network || !url || !svg) return [];
+        return [
+          {
+            slug: item.slug,
+            name: network.name as string,
+            url,
+            svg,
+            bg: limits.allowSocialIconColours ? sanitizeHex(all ? config?.allBgColor : item.bgColor) : "",
+            fg: limits.allowSocialIconColours ? sanitizeHex(all ? config?.allFgColor : item.fgColor) : "",
+          },
+        ];
+      }),
+    };
+  }
+
+  const trader = row.seller_type === "trader";
+  const contact = (row.business_contact ?? null) as StallContact | null;
+  return {
+    open: row.stall_open !== false,
+    location: text(row.stall_location),
+    bio: text(row.stall_bio),
+    trader,
+    contact:
+      trader && contact
+        ? {
+            businessName: text(contact.businessName),
+            address: text(contact.address),
+            email: text(contact.email),
+            phone: text(contact.phone),
+          }
+        : null,
+    socials,
+    maxPinned: limits.maxPinnedItems,
+    canHideBranding: limits.allowRemoveBranding,
+  };
+}

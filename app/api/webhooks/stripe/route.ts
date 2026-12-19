@@ -14,6 +14,12 @@ import { handleRefundEvent } from "@/lib/commerce/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
 import { isReviewsAddonSubscriptionActive } from "@/lib/reviews/plan";
+import { stripe as stallStripe } from "@/lib/stripe";
+import {
+  handleStallBillingCheckout,
+  revokeStallThemePurchase,
+  syncStallSubscription,
+} from "@/lib/stalls/stallBilling";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -180,6 +186,8 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
+        // Stall Plus/Pro subscriptions first; anything else is the reviews add-on.
+        if ((await syncStallSubscription(supabase, event.data.object as Stripe.Subscription)).handled) break;
         await handleReviewsAddonSubscriptionChange(supabase, event);
         break;
 
@@ -238,6 +246,9 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Stall theme shop and Plus/Pro plan checkouts (lib/stalls/stallBilling.ts)
+  if (await handleStallBillingCheckout(supabase, session, { stripe: stallStripe })) return;
 
   // Platform add-on checkout: £10/month Reviews add-on
   if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {
@@ -748,6 +759,9 @@ async function handleChargeRefunded(
   event: Stripe.Event
 ) {
   const charge = event.data.object as Stripe.Charge;
+  // A fully refunded stall theme purchase is taken back (a partial refund keeps the theme)
+  const stallIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (charge.refunded === true && stallIntent && (await revokeStallThemePurchase(supabase, stallIntent))) return;
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
   if (!resolved) {

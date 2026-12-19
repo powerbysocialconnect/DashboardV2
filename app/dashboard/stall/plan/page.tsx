@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
 import { getStallPlanLimits, parseStallPlanParam, STALL_PLAN_LIMITS, type StallPlanTier } from "@/lib/stalls/plans";
 
@@ -23,10 +24,93 @@ const PLAN_POINTS: Record<StallPlanTier, string[]> = {
   ],
 };
 
+interface Billing {
+  tier: StallPlanTier;
+  currency: string;
+  gifted: boolean;
+  subscription: { tier: "plus" | "pro"; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null } | null;
+  plans: Record<"plus" | "pro", { priceLabel: string; available: boolean }>;
+}
+
+type Upgrade =
+  | { eligible: true; planName: string }
+  | { eligible: false; message: string; url: string };
+
 function Plans() {
   const stall = useActiveStall();
-  const wanted = parseStallPlanParam(useSearchParams()?.get("plan"));
+  const search = useSearchParams();
+  const wanted = parseStallPlanParam(search?.get("plan"));
   const current = getStallPlanLimits(stall.planName);
+  const [billing, setBilling] = useState<Billing | null>(null);
+  const [upgrade, setUpgrade] = useState<Upgrade | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmUpgrade, setConfirmUpgrade] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
+    search?.get("subscribed")
+      ? { ok: true, text: "Thank you. Your new plan switches on in a moment." }
+      : search?.get("cancelled")
+        ? { ok: false, text: "Checkout was cancelled. You were not charged." }
+        : null
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const [b, u] = await Promise.all([
+        fetch(`/api/dashboard/stores/${stall.id}/stall-billing`, { cache: "no-store" }),
+        fetch(`/api/dashboard/stores/${stall.id}/stall-upgrade`, { cache: "no-store" }),
+      ]);
+      const bj = await b.json().catch(() => ({}));
+      if (!b.ok) throw new Error(bj.error || "We could not load your plan.");
+      setBilling(bj as Billing);
+      if (u.ok) setUpgrade((await u.json()) as Upgrade);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "We could not load your plan.");
+    }
+  }, [stall.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function post(path: string, body: unknown, key: string) {
+    setBusy(key);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${stall.id}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body ?? {}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.url) {
+        window.location.assign(json.url);
+        return;
+      }
+      if (res.ok && (json.changed || json.upgraded)) {
+        setMessage({ ok: true, text: json.upgraded ? "Your stall is now a Store." : "Your plan has changed." });
+        await load();
+      } else if (json.needsPlan && json.url) {
+        window.location.assign(json.url);
+        return;
+      } else {
+        setMessage({ ok: false, text: json.error || json.message || "That did not work. You were not charged." });
+      }
+    } catch {
+      setMessage({ ok: false, text: "We could not reach the server. You were not charged." });
+    }
+    setBusy(null);
+  }
+
+  const tier = billing?.tier ?? current.tier;
+  const gifted = billing?.gifted === true;
+  const sub = billing?.subscription ?? null;
+  const rank = { basic: 0, plus: 1, pro: 2 } as const;
+  const endDate = sub?.currentPeriodEnd
+    ? new Date(sub.currentPeriodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    : null;
+
   return (
     <>
       <StallPageHead
@@ -34,33 +118,99 @@ function Plans() {
         badge={`${stall.name} · ${current.shortLabel}`}
         back={{ href: "/dashboard/stall", label: "Overview" }}
       />
-      <div className="pc-sd-lock-note is-top" role="status">
-        Paid stall plans cannot be bought yet. They open here together with stall checkout, and you will not be
-        charged before then.
-      </div>
+      <StallMessage message={message} />
+      {gifted ? (
+        <div className="pc-sd-lock-note is-top" role="status">
+          Free plan from PixeoCommerce. There is nothing to pay or manage.
+        </div>
+      ) : null}
+      {sub?.cancelAtPeriodEnd && endDate ? (
+        <div className="pc-sd-lock-note is-top" role="status">
+          Your plan ends on {endDate}. After that your stall goes back to Basic and anything over its limits is hidden,
+          not deleted.
+        </div>
+      ) : null}
+      {loadError ? <StallLoadState error={loadError} onRetry={() => void load()} /> : null}
       <div className="pc-sd-plans">
-        {(["basic", "plus", "pro"] as const).map((tier) => {
-          const plan = STALL_PLAN_LIMITS[tier];
-          const isCurrent = tier === current.tier;
+        {(["basic", "plus", "pro"] as const).map((planTier) => {
+          const plan = STALL_PLAN_LIMITS[planTier];
+          const isCurrent = planTier === tier;
+          const paid = planTier === "plus" || planTier === "pro" ? billing?.plans[planTier] : null;
           return (
-            <section key={tier} className={`pc-sd-card pc-sd-plan${wanted === tier ? " is-wanted" : ""}`}>
+            <section key={planTier} className={`pc-sd-card pc-sd-plan${wanted === planTier ? " is-wanted" : ""}`}>
               <div className="pc-sd-feature-head">
                 <h2>{plan.shortLabel}</h2>
                 {isCurrent ? <span className="pc-sd-badge is-ok">Your plan</span> : null}
               </div>
               <p className="pc-sd-plan-price">
-                {plan.priceMonthly === 0 ? "Free" : `£${plan.priceMonthly.toFixed(2)}`}
-                {plan.priceMonthly > 0 ? <small> a month</small> : null}
+                {planTier === "basic" ? "Free" : (paid?.priceLabel ?? `£${plan.priceMonthly.toFixed(2)} /month`).replace(/\/month$/, "")}
+                {planTier !== "basic" ? <small> a month</small> : null}
               </p>
               <ul className="pc-sd-list">
-                {PLAN_POINTS[tier].map((point) => (
+                {PLAN_POINTS[planTier].map((point) => (
                   <li key={point}>{point}</li>
                 ))}
               </ul>
+              {planTier !== "basic" && billing && !gifted && !isCurrent ? (
+                <div className="pc-sd-plan-actions">
+                  <button
+                    type="button"
+                    className="pc-sd-btn is-primary"
+                    disabled={busy !== null || !paid?.available}
+                    onClick={() => void post("stall-billing/checkout", { tier: planTier }, planTier)}
+                  >
+                    {busy === planTier
+                      ? "One moment..."
+                      : sub && sub.status !== "canceled" && rank[planTier] < rank[tier]
+                        ? `Switch to ${plan.shortLabel}`
+                        : `Get ${plan.shortLabel}`}
+                  </button>
+                  {!paid?.available ? (
+                    <p className="pc-sd-hint is-error">Not available in {billing.currency} yet. You will not be charged.</p>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
           );
         })}
       </div>
+      {sub && !gifted ? (
+        <div className="pc-sd-plan-actions" style={{ maxWidth: 620 }}>
+          <button type="button" className="pc-sd-btn" disabled={busy !== null} onClick={() => void post("stall-billing/portal", {}, "portal")}>
+            {busy === "portal" ? "One moment..." : "Manage billing"}
+          </button>
+          <p className="pc-sd-hint">Update your card, see invoices or cancel. Cancelling keeps your plan until the month ends.</p>
+        </div>
+      ) : null}
+      {upgrade ? (
+        <section className="pc-sd-card pc-sd-upgrade">
+          <h2>Ready for a full Store?</h2>
+          <p className="pc-sd-hint">
+            A Store has its own website, more themes and room to grow. Your items, orders and reviews come with you.
+            Themes you bought stay yours.
+          </p>
+          {upgrade.eligible ? (
+            <button type="button" className="pc-sd-btn is-primary" disabled={busy !== null} onClick={() => setConfirmUpgrade(true)}>
+              Upgrade to a Store
+            </button>
+          ) : (
+            <>
+              <p className="pc-sd-hint">{upgrade.message}</p>
+              <a className="pc-sd-btn is-primary" href={upgrade.url} target="_blank" rel="noopener noreferrer">
+                See Store plans
+              </a>
+            </>
+          )}
+        </section>
+      ) : null}
+      <StallConfirm
+        open={confirmUpgrade}
+        title="Turn this stall into a Store?"
+        body="Your items, orders and reviews stay. Your stall plan ends when its paid month does, so you are not charged twice."
+        confirmLabel="Upgrade to a Store"
+        onClose={() => setConfirmUpgrade(false)}
+        onConfirm={() => void post("stall-upgrade", {}, "upgrade")}
+      />
     </>
   );
 }

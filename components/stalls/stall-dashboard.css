@@ -1496,3 +1496,39 @@
     max-width: none;
   }
 }
+
+.pc-sd-theme-soon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px dashed var(--sd-border);
+  border-radius: 9px;
+  background: #f3f1ec;
+  color: var(--sd-muted);
+  font-size: 34px;
+  font-weight: 650;
+}
+
+.pc-sd-plan-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pc-sd-plan-actions .pc-sd-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.pc-sd-upgrade {
+  display: grid;
+  gap: 8px;
+  max-width: 620px;
+  margin-top: 18px;
+}
+
+.pc-sd-upgrade h2 {
+  margin: 0;
+  font-size: 18px;
+}

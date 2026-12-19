@@ -11,6 +11,7 @@ import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
+import { stallThemeGate } from "@/lib/stalls/themeGate";
 
 /** The owner's active site, or the client store an admin is editing. */
 async function findOwnedStore(userId: string) {
@@ -19,7 +20,7 @@ async function findOwnedStore(userId: string) {
   if (!storeId) return { adminClient, store: null, adminEdit };
   const { data: store } = await adminClient
     .from("stores")
-    .select("id, owner_id, subdomain, current_plan_name, custom_storefront_url")
+    .select("id, owner_id, subdomain, current_plan_name, custom_storefront_url, lane")
     .eq("id", storeId)
     .maybeSingle();
   return { adminClient, store, adminEdit };
@@ -100,14 +101,21 @@ export async function PUT(request: NextRequest) {
       .select("theme_code")
       .eq("store_id", store.id)
       .maybeSingle();
-    const access = getThemeAccess(
-      entitlements.planSlug,
-      themeDef.code,
-      requirements[themeDef.code],
-      Boolean(themeDef.websiteOnly),
-      savedConfig?.theme_code,
-      isHeadlessStore(store)
-    );
+    // A stall's themes are bought or included by plan (lib/stalls/themeShop.ts), checked here on the server.
+    const stallGate = await stallThemeGate(adminClient, store, themeDef.code, savedConfig?.theme_code);
+    if (stallGate.handled && !stallGate.allowed) {
+      return NextResponse.json(stallGate.body, { status: 403 });
+    }
+    const access = stallGate.handled
+      ? { allowed: true as const, requiredPlan: undefined }
+      : getThemeAccess(
+          entitlements.planSlug,
+          themeDef.code,
+          requirements[themeDef.code],
+          Boolean(themeDef.websiteOnly),
+          savedConfig?.theme_code,
+          isHeadlessStore(store)
+        );
 
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";

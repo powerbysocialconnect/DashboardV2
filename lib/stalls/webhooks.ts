@@ -13,6 +13,7 @@ import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { computeStallReleaseAt } from "./money";
+import { markOfferUsed } from "./offers";
 
 export async function handleStallCheckoutCompleted(
   supabase: SupabaseClient,
@@ -30,7 +31,7 @@ export async function handleStallCheckoutCompleted(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, store_id, status, payment_status, products, buyer_country, buyer_state")
+    .select("id, store_id, status, payment_status, products, buyer_country, buyer_state, offer_id")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -115,6 +116,15 @@ export async function handleStallCheckoutCompleted(
         .from("products")
         .update({ stock: Math.max(0, prod.stock - qty) })
         .eq("id", prod.id);
+    }
+  }
+
+  const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+  if (offerId) {
+    try {
+      await markOfferUsed(supabase, offerId);
+    } catch (err) {
+      console.warn("[stall-webhook] markOfferUsed failed:", err);
     }
   }
 

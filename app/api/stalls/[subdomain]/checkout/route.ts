@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { generateBuyerAccessToken } from "@/lib/stalls/money";
 import { isStallBlocked } from "@/lib/stalls/moneyRules";
+import { getAcceptedOfferByToken } from "@/lib/stalls/offers";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import {
   BUYER_PROTECTION_LEGAL_NOTE,
@@ -121,6 +122,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   let hasDigital = false;
   let hasPhysical = false;
+  let acceptedOfferId: string | null = null;
+  const offerWarnings: string[] = [];
   const resolvedLines: Array<{
     productId: string;
     name: string;
@@ -137,7 +140,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     if (!product || product.status !== "active") {
       return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
     }
-    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    let qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
     const maxStock = product.one_of_one ? Math.min(1, Number(product.stock ?? 0)) : Number(product.stock ?? 0);
     if (qty > maxStock) {
       return NextResponse.json({ error: `Only ${maxStock} left of "${product.name}".` }, { status: 400 });
@@ -152,11 +155,29 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       hasPhysical = true;
     }
 
+    let unitMinor = poundsToPence(Number(product.price));
+    if (typeof item.offerToken === "string" && item.offerToken.trim()) {
+      const offer = await getAcceptedOfferByToken(admin, {
+        itemId: product.id,
+        token: item.offerToken.trim(),
+      });
+      const notExpired = offer && new Date(offer.expiresAt).getTime() > Date.now();
+      if (offer && notExpired && offer.pricePence > 0) {
+        unitMinor = Math.round(offer.pricePence);
+        qty = 1; // Accepted offer price applies to quantity 1.
+        acceptedOfferId = offer.offerId;
+      } else {
+        offerWarnings.push(
+          `Your accepted offer for "${product.name}" has expired or is no longer valid — normal item price applied.`
+        );
+      }
+    }
+
     resolvedLines.push({
       productId: product.id,
       name: product.name,
       quantity: qty,
-      unitMinor: poundsToPence(Number(product.price)),
+      unitMinor,
       postageMinor: isDigital ? 0 : poundsToPence(Number(product.postage_price ?? 0)),
       digital: isDigital,
       imageUrl: product.image_url ?? null,
@@ -260,6 +281,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       payout_status: "pending",
       buyer_access_token: buyerAccessToken,
       digital_waiver_accepted_at: hasDigital ? now : null,
+      offer_id: acceptedOfferId,
     })
     .select("id")
     .single();
@@ -347,6 +369,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       buyer_country: buyerCountry,
       buyer_state: buyerState || "",
       is_digital_only: String(hasDigital && !hasPhysical),
+      ...(acceptedOfferId ? { offer_id: acceptedOfferId } : {}),
     },
     success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
     cancel_url: `${origin}/store/${store.subdomain}?checkout=cancelled`,
@@ -378,5 +401,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     sessionId: session.id,
     orderId: order.id,
     buyerAccessToken,
+    ...(offerWarnings.length > 0 ? { warnings: offerWarnings } : {}),
   });
 }

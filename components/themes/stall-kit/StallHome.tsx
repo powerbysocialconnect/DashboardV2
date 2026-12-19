@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { sanitizeHex } from "@/lib/stalls/social";
 import { useStall } from "./StallContext";
+import { StallContactSheet } from "./StallContactSheet";
 import { StallEmbed } from "./StallEmbed";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
@@ -77,6 +78,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
+  const [messaging, setMessaging] = useState(false);
   const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
   const address = `https://${link}`;
 
@@ -275,7 +277,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             <button
               type="button"
               className="pc-stall-btn is-primary"
-              onClick={() => setNotice({ place: "profile", text: "Messages are not open yet, so nothing was sent." })}
+              onClick={() => setMessaging(true)}
             >
               <StallIcon set={icons} name="message" />
               <span>{str(s.messageButtonLabel) || "Message seller"}</span>
@@ -286,6 +288,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             </button>
             {noticeAt("profile")}
           </div>
+          <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />
         </section>
       </div>
     );

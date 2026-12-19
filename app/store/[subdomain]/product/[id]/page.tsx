@@ -18,10 +18,12 @@ import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { STALL_THEME_CODES } from "@/lib/billing/plans";
 import { toStallItem } from "@/lib/stalls/item";
 import { StallItemPage } from "@/components/themes/stall-kit/StallItemPage";
+import { getAcceptedOfferByToken } from "@/lib/stalls/offers";
 import ProductDetailView from "./ProductDetailView";
 
 interface PageProps {
   params: Promise<{ subdomain: string; id: string }>;
+  searchParams?: Promise<{ offer?: string | string[] }>;
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
@@ -165,6 +167,12 @@ export default async function ProductPage(props: PageProps) {
         href: `${prefix}${productPath(p)}`,
       }));
 
+    const offer = (await props.searchParams)?.offer;
+    const accepted =
+      typeof offer === "string"
+        ? await getAcceptedOfferByToken(createAdminClient(), { itemId: product.id, token: offer })
+        : null;
+
     return (
       <ThemeShell
         themeCode={themeCode}
@@ -177,7 +185,15 @@ export default async function ProductPage(props: PageProps) {
         footerPages={footerPages}
         posts={[]}
       >
-        <StallItemPage item={toStallItem(product, names)} moreItems={otherProducts} />
+        <StallItemPage
+          item={toStallItem(product, names)}
+          moreItems={otherProducts}
+          acceptedOffer={
+            accepted && typeof offer === "string"
+              ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer }
+              : null
+          }
+        />
       </ThemeShell>
     );
   }

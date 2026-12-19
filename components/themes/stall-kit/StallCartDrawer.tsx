@@ -23,6 +23,9 @@ export interface StallCartItem {
   oneOfOne?: boolean;
   /** How many the seller has. */
   stock?: number;
+  /** Set when the price is an accepted offer; checkout checks it again on the server. */
+  offerToken?: string;
+  offerExpiresAt?: string;
 }
 
 /** The cart of one stall. Checkout opens with held payments, so the button says so for now. */

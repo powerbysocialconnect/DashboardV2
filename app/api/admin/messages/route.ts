@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
     const { monthStartIso } = getLondonMonthWindow();
     const [{ data: notes }, { data: stores }, { data: profiles }, { data: vfs }] =
       await Promise.all([
-        admin.from("project_notes").select("*").order("created_at", { ascending: false }),
+        admin.from("project_notes").select("*").is("stall_thread_id", null).order("created_at", { ascending: false }),
         admin
           .from("stores")
           .select("id, name, subdomain, owner_id, current_plan_name, contact_email, public_status")

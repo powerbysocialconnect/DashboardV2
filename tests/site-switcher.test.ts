@@ -38,6 +38,7 @@ function query(table: string) {
   const q: any = {
     select: () => q,
     eq: (c: string, v: unknown) => ((rows = rows.filter((r) => r[c] === v)), q),
+    is: (c: string, v: unknown) => ((rows = rows.filter((r) => (r[c] ?? null) === v)), q),
     neq: (c: string, v: unknown) => ((rows = rows.filter((r) => r[c] !== v)), q),
     gte: () => q,
     or: (filter: string) => {

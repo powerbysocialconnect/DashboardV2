@@ -48,7 +48,7 @@ export function offerProblem(amountPence: number, itemPricePence: number): strin
   return null;
 }
 
-export type OfferStatus = "pending" | "accepted" | "declined" | "countered" | "used" | "expired";
+export type OfferStatus = "pending" | "accepted" | "declined" | "countered" | "reserved" | "used" | "expired";
 export interface OfferRow {
   id: string;
   thread_id: string;
@@ -60,10 +60,13 @@ export interface OfferRow {
   created_at: string;
   responded_at: string | null;
 }
-export type OfferState = OfferStatus;
+/** What buyers and sellers see: a reserved offer (checkout started) still reads as accepted. */
+export type OfferState = Exclude<OfferStatus, "reserved">;
 
 export const offerState = (offer: Pick<OfferRow, "status" | "expires_at">, now = Date.now()): OfferState =>
-  (offer.status === "pending" || offer.status === "accepted") && Date.parse(offer.expires_at) <= now
+  offer.status === "reserved"
+    ? "accepted"
+    :  (offer.status === "pending" || offer.status === "accepted") && Date.parse(offer.expires_at) <= now
     ? "expired"
     : offer.status;
 

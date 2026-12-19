@@ -177,7 +177,7 @@ export default async function ProductPage(props: PageProps) {
     const offer = (await props.searchParams)?.offer;
     const accepted =
       typeof offer === "string"
-        ? await getAcceptedOfferByToken(createAdminClient(), { itemId: product.id, token: offer })
+        ? await getAcceptedOfferByToken(createAdminClient(), { storeId: store.id, itemId: product.id, token: offer })
         : null;
 
     return (

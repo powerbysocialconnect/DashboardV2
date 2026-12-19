@@ -26,10 +26,11 @@ CREATE TABLE IF NOT EXISTS public.stall_offers (
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
   amount_pence integer NOT NULL CHECK (amount_pence > 0),
   made_by text NOT NULL CHECK (made_by IN ('buyer', 'seller')),
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined', 'countered', 'used', 'expired')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined', 'countered', 'reserved', 'used', 'expired')),
   expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  responded_at timestamptz
+  responded_at timestamptz,
+  reserved_order_id text
 );
 -- Only one offer can be waiting for an answer in a thread.
 CREATE UNIQUE INDEX IF NOT EXISTS stall_offers_one_pending ON public.stall_offers (thread_id) WHERE status = 'pending';
@@ -70,3 +71,9 @@ ALTER TABLE public.stall_email_optouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stall_reports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.stall_threads, public.stall_offers, public.stall_email_optouts, public.stall_reports FROM anon, authenticated;
 GRANT ALL ON public.stall_threads, public.stall_offers, public.stall_email_optouts, public.stall_reports TO service_role;
+
+-- Already-created tables: let an offer be reserved while its checkout is open (B2 contract).
+ALTER TABLE public.stall_offers ADD COLUMN IF NOT EXISTS reserved_order_id text;
+ALTER TABLE public.stall_offers DROP CONSTRAINT IF EXISTS stall_offers_status_check;
+ALTER TABLE public.stall_offers ADD CONSTRAINT stall_offers_status_check
+  CHECK (status IN ('pending', 'accepted', 'declined', 'countered', 'reserved', 'used', 'expired'));

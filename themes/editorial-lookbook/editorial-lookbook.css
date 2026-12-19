@@ -1,0 +1,1383 @@
+/* Editorial Lookbook: colours and fonts come from the --stall-* settings variables. */
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-main {
+  max-width: none;
+  width: min(calc(100% - 36px), 1248px);
+  padding: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] {
+  font: 400 15px/1.55 var(--stall-body);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] h1,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] h2,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] h3 {
+  font-family: var(--stall-head);
+  font-style: var(--stall-head-style);
+  font-weight: var(--stall-head-weight);
+  color: var(--stall-head-ink);
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mast {
+  height: auto;
+  min-height: 62px;
+  border-bottom: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mast[data-own-bg] {
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mast-brand {
+  font: 400 25px/1.1 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mast-brand > svg:first-child:not(:last-child) {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-demo-pill {
+  border: 0;
+  padding: 0;
+  font: 650 10px/1.3 var(--stall-body);
+  letter-spacing: 0.16em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-cart-trigger {
+  height: 44px;
+  min-width: 44px;
+  border-radius: var(--stall-radius);
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+  color: var(--stall-ink);
+  display: flex;
+  flex-direction: column;
+  padding-top: 27px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-type {
+  position: static;
+  transform: none;
+  order: 1;
+  pointer-events: auto;
+  margin-bottom: 21px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero > img {
+  order: 2;
+  height: calc(var(--stall-hero-h-m) * 1.625);
+  object-position: 73% center;
+  border-radius: var(--stall-radius);
+  background: var(--stall-panel);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-kicker,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-caption,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card-ref,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-tag,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-category-label,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-option-label,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-eyebrow {
+  font: 650 10px/1.3 var(--stall-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-kicker {
+  display: block;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-type strong {
+  font: var(--stall-head-style) var(--stall-head-weight) 55px/1.03 var(--stall-head);
+  letter-spacing: -0.055em;
+  margin: 6px 0 12px;
+  color: var(--stall-head-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-type small {
+  display: block;
+  margin: 0;
+  max-width: 39ch;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-caption {
+  order: 3;
+  margin-top: 8px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-areas: "avatar title" "avatar meta" "bio bio" "contact contact" "links links";
+  column-gap: 11px;
+  row-gap: 0;
+  align-content: start;
+  margin-top: 25px;
+  padding: 16px 0;
+  border-block: 1px solid var(--stall-line);
+  align-items: start;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile[data-own-bg] {
+  padding: 16px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile-main {
+  display: contents;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-avatar {
+  grid-area: avatar;
+  width: 46px;
+  height: 46px;
+  margin: 8px 0 0;
+  border: 0;
+  background: var(--stall-accent);
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-avatar:has(img[src$="folded-label.svg"])::after {
+  content: "";
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  left: 5px;
+  top: 5px;
+  background: var(--stall-buttonink);
+  mask: url("/themes/editorial-lookbook/folded-label.svg") center / contain no-repeat;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-avatar img[src$="folded-label.svg"] {
+  opacity: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-title-row {
+  grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-title-row h1 {
+  flex-basis: 100%;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-status {
+  background: transparent;
+  padding: 0;
+  color: var(--stall-accent);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-status::before {
+  content: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-status[data-open="false"] {
+  background: var(--stall-closed-bg);
+  color: var(--stall-closed-ink);
+  padding: 1px 6px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-trader-badge {
+  border-radius: 0;
+  background: transparent;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-meta {
+  grid-area: meta;
+  margin: 3px 0 0;
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-bio {
+  grid-area: bio;
+  max-width: 44ch;
+  margin-top: 10px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-trader-contact {
+  grid-area: contact;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-social {
+  grid-area: links;
+  justify-self: start;
+  margin: 10px 0 0;
+  gap: 6px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-social[data-shape="square"] .pc-stall-social-link {
+  border-color: var(--stall-line);
+  border-radius: var(--stall-radius);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions {
+  grid-area: links;
+  justify-self: start;
+  margin: 10px 0 0 100px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions .pc-stall-btn.is-primary {
+  flex: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-btn {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 0 10px;
+  border-radius: var(--stall-radius);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions .pc-stall-notice {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-section {
+  margin-top: calc(var(--stall-gap-m) + 22px);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-section:has(.pc-stall-feature-card) > .pc-stall-kicker {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-card img {
+  height: auto;
+  aspect-ratio: 1.7;
+  object-position: center 22%;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy {
+  padding: 20px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy .pc-stall-kicker {
+  display: block;
+  margin: 0;
+  color: var(--stall-ink);
+  font: 650 10px/1.3 var(--stall-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy h2 {
+  font-size: 39px;
+  margin: 7px 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy p {
+  margin-top: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy .pc-stall-btn {
+  margin-top: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy .pc-stall-price-stack {
+  margin-top: 10px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack .pc-stall-price,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy .pc-stall-price-stack .pc-stall-price {
+  font: 400 26px/1.26 var(--stall-head);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack .pc-stall-price-incl {
+  display: block;
+  font-size: 12px;
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack .pc-stall-price-postage {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--stall-ink);
+  margin-top: 4px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack .pc-stall-price-item {
+  font-size: 12px;
+  color: var(--stall-mute);
+  margin-top: 3px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-list-heading {
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-list-heading h2 {
+  font-size: 39px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-catalog-note {
+  margin-top: 4px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-tabs {
+  gap: 3px 12px;
+  margin: 12px 0 15px;
+  border-bottom: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-tabs .pc-stall-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 2px;
+  color: var(--stall-mute);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-tabs .pc-stall-tab.is-active {
+  border-bottom-color: var(--stall-accent);
+  color: var(--stall-ink);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grid {
+  gap: 22px 12px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card .pc-stall-item-pic {
+  aspect-ratio: 4 / 5;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-pic img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  transform: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card:hover .pc-stall-item-pic img {
+  transform: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-pic .pc-stall-alt-photo {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card:focus-visible .pc-stall-alt-photo {
+  opacity: 1;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-tag,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sold {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  border-radius: 0;
+  padding: 5px 6px;
+  font: 650 10px/1.3 var(--stall-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-tag {
+  background: var(--stall-bg);
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sold svg {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card-ref {
+  color: var(--stall-mute);
+  margin: 9px 0 6px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card h3 {
+  margin: 0;
+  font: var(--stall-head-style) var(--stall-head-weight) 23px/1.08 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card-specs {
+  font-size: 13px;
+  color: var(--stall-mute);
+  margin-top: 5px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title qr" "actions actions";
+  gap: 10px;
+  padding: 12px 0;
+  border-block: 1px solid var(--stall-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing[data-own-bg] {
+  padding: 16px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-qr-box {
+  grid-area: qr;
+  width: 123px;
+  height: 123px;
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing > div:nth-child(2) {
+  grid-area: title;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing h2 {
+  font-size: 33px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing h2 svg {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing p {
+  font-size: 12px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-share-actions {
+  grid-area: actions;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-share-actions .pc-stall-btn {
+  flex: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-footer {
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px 0 22px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-footer[data-fill] {
+  padding: 10px 16px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--stall-ink);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-grid {
+  margin-top: 22px;
+  gap: 22px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-slides {
+  gap: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-slides figure,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-slides figure:first-child,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-slides figure:nth-child(2) {
+  flex-basis: 100%;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-slides img {
+  aspect-ratio: 4 / 5;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-photo-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-photo-nav > span {
+  margin: 17px auto 0 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-photo-nav button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--stall-line);
+  border-radius: var(--stall-radius);
+  background: transparent;
+  color: var(--stall-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-photo-nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-photo-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-flip {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-thumbs {
+  display: flex;
+  margin-top: 8px;
+  gap: 5px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-thumbs .pc-stall-thumb {
+  display: block;
+  width: 50px;
+  height: 46px;
+  padding: 2px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-counter,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mobile-note {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-kicker {
+  justify-content: flex-start;
+  margin-bottom: 9px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-category-label {
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details h1 {
+  font-size: 42px;
+  letter-spacing: -0.047em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-description {
+  margin-top: 13px;
+  color: var(--stall-mute);
+  max-width: 48ch;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-box {
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+  padding: 12px 0;
+  background: transparent;
+  border-block: 1px solid var(--stall-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-total {
+  font: 400 36px/1.2 var(--stall-head);
+  letter-spacing: -0.03em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-total .pc-stall-was-price {
+  font-size: 24px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-total-label {
+  color: var(--stall-ink);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-box .pc-stall-price-item {
+  font-size: 13px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-item b {
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-item .pc-stall-was-price {
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-facts {
+  display: block;
+  margin: 15px 0 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-facts div {
+  display: flex;
+  gap: 0;
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-facts dt {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-facts dt::after {
+  content: "\00a0·\00a0";
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-facts dd {
+  font-weight: 400;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-options {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-options label {
+  display: grid;
+  gap: 6px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-options .pc-stall-option-label {
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-options select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--stall-line);
+  border-radius: var(--stall-radius);
+  background: var(--stall-bg);
+  color: var(--stall-ink);
+  font: 400 15px var(--stall-body);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-postage {
+  margin-top: 15px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-postage-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 8px 14px;
+  border: 1px solid var(--stall-accent);
+  background: var(--stall-panel);
+  color: var(--stall-panel-ink);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: var(--stall-radius);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-postage-card b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-postage-dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--stall-accent);
+  background: radial-gradient(circle, var(--stall-accent) 0 4px, transparent 4.5px);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grand-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 12px 0;
+  border-block: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grand-total strong {
+  display: block;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grand-total span {
+  font-size: 12px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grand-total > b {
+  font: 400 36px/1 var(--stall-head);
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-actions .is-primary {
+  grid-column: 1 / -1;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection {
+  border-bottom: 1px solid var(--stall-line);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection summary::-webkit-details-marker {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection summary span {
+  margin-left: auto;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection summary::after {
+  content: "+";
+  font-size: 18px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection[open] summary::after {
+  content: "−";
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection p {
+  padding-bottom: 12px;
+  color: var(--stall-mute);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 28px;
+  border-block: 1px solid var(--stall-line);
+  gap: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  padding: 18px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card:has(img[src$="folded-label.svg"])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  left: 5px;
+  top: 23px;
+  background: var(--stall-buttonink);
+  mask: url("/themes/editorial-lookbook/folded-label.svg") center / contain no-repeat;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-avatar,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-avatar.pc-stall-avatar-letter {
+  width: 46px;
+  height: 46px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] img.pc-stall-seller-avatar[src$="folded-label.svg"] {
+  background: var(--stall-accent);
+  object-position: -100px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card strong {
+  display: block;
+  font: 400 24px/1.1 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card .pc-stall-trader-badge {
+  margin: 0 8px 0 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-open {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--stall-accent);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card a {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 1px solid var(--stall-line);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card a svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-reviews-box {
+  background: transparent;
+  padding: 0 0 16px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-more-grid figure img {
+  aspect-ratio: 4 / 5;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-more-grid figcaption {
+  font: 400 17px/1.15 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer {
+  width: min(465px, 100%);
+  padding: 12px 16px 13px;
+  gap: 0;
+  box-shadow: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer::before {
+  content: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer > * {
+  flex: none;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-header {
+  align-items: flex-start;
+  padding: 0 0 13px;
+  border-bottom: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-header > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-header h1 {
+  font-size: 42px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-eyebrow {
+  margin: 5px 0 0;
+  color: var(--stall-ink);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer .pc-stall-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--stall-radius);
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-seller {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 11px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-seller h2 {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-seller span {
+  font-size: 11px;
+  color: var(--stall-mute);
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-items {
+  display: block;
+  border-bottom: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 9px 0 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item + .pc-stall-drawer-item {
+  border-top: 1px solid var(--stall-line);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item img {
+  width: 62px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item h3 {
+  font: 400 20px/1.15 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--stall-line);
+  border-radius: var(--stall-radius);
+  background: transparent;
+  color: var(--stall-ink);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-stepper button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1.3;
+  max-width: 100px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-price b {
+  font: 400 24px/1.15 var(--stall-head);
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-price span:last-of-type {
+  color: var(--stall-mute);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-price button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--stall-ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer .pc-stall-postage {
+  margin-top: 10px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer .pc-stall-postage-card {
+  min-height: 52px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-totals {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--stall-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-line small {
+  font-size: 11px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-totals .pc-stall-drawer-note {
+  font-size: 11px;
+  padding: 3px 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-line.is-total {
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--stall-line);
+  font: 400 31px/1.2 var(--stall-head);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-line.is-total dd {
+  font: inherit;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-foot {
+  margin-top: 13px;
+  padding: 0;
+  border: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-foot .pc-stall-btn {
+  width: 100%;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] h2,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] h3 {
+  letter-spacing: -0.005em;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile .pc-stall-meta,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile .pc-stall-title-row {
+  margin-bottom: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-footer > div {
+  order: 3;
+  margin-left: auto;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-footer .pc-stall-footer-name {
+  font-size: 12px;
+  color: inherit;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-grid ~ .pc-stall-footer .pc-stall-footer-name {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-thumbs .pc-stall-thumb img {
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-backdrop {
+  background: color-mix(in srgb, var(--stall-ink) 64%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer .pc-stall-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card .pc-stall-seller-open {
+  margin-right: 8px;
+}
+
+@media (max-width: 799px) {
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile .pc-stall-bio {
+  margin-top: 10px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-protection {
+  order: 1;
+  margin-top: 8px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-facts,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-options,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-postage,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-digital-note,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-grand-total,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-item-actions,
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details .pc-stall-notice {
+  order: 2;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer {
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card strong {
+  font-size: 24px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-footer > span:not(.pc-stall-footer-name) {
+  order: 4;
+  flex-basis: 100%;
+}
+}
+
+@media (hover: hover) {
+  .pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-card:hover .pc-stall-alt-photo {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 800px) {
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-mast {
+  min-height: 70px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.63fr) minmax(0, 1.37fr);
+  column-gap: 28px;
+  align-items: center;
+  padding-top: 28px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-type {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-type strong {
+  font-size: clamp(55px, 7.25vw, 109px);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero > img {
+  grid-column: 2;
+  grid-row: 1;
+  height: calc(var(--stall-hero-h) * 1.354);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero > img:only-child {
+  grid-column: 1 / -1;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-hero-caption {
+  grid-column: 2;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-profile {
+  grid-template-columns: 46px minmax(214px, 0.5fr) minmax(0, 1fr) auto auto;
+  grid-template-areas: "avatar title bio social actions" "avatar meta bio social actions" "contact contact contact social actions";
+  column-gap: 11px;
+  margin-top: 28px;
+  padding: 19px 0;
+  align-items: center;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-avatar {
+  margin: 0;
+  align-self: center;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-bio {
+  margin: 0 0 0 11px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-social {
+  grid-area: social;
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions {
+  grid-area: actions;
+  margin: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions .pc-stall-btn {
+  padding: 0 15px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-actions .pc-stall-notice {
+  left: auto;
+  right: 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-section {
+  margin-top: calc(var(--stall-gap) + 17px);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-card {
+  grid-template-columns: 1.25fr 0.75fr;
+  align-items: center;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-card img {
+  aspect-ratio: 1.85;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy {
+  padding: 30px 42px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-feature-copy h2 {
+  font-size: 49px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-stack .pc-stall-price-incl {
+  display: inline;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-list-heading h2 {
+  font-size: 50px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-tabs {
+  gap: 3px 24px;
+  margin: 16px 0 20px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-grid {
+  gap: 22px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-sharing {
+  grid-template-columns: minmax(260px, 1fr) auto minmax(250px, 1fr);
+  grid-template-areas: "title qr actions";
+  align-items: center;
+  gap: 24px;
+  padding: 20px 0;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-share-actions {
+  justify-self: end;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: clamp(32px, 5.9vw, 84px);
+  margin-top: 34px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-thumbs .pc-stall-thumb {
+  width: 74px;
+  height: 59px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-details h1 {
+  font-size: clamp(42px, 4.5vw, 65px);
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-price-box {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-protection {
+  margin-top: 18px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card a {
+  grid-column: auto;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer {
+  padding: 24px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-header h1 {
+  font-size: 50px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item {
+  grid-template-columns: 71px minmax(0, 1fr) auto;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-drawer-item img {
+  width: 71px;
+}
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-seller-card strong {
+  font-size: 36px;
+}
+
+.pc-stall-root[data-stall-theme="editorial-lookbook"] .pc-stall-item-grid ~ .pc-stall-seller-band .pc-stall-seller-card p {
+  margin-top: 0;
+}
+}

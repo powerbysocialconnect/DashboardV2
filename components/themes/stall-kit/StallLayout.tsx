@@ -20,6 +20,17 @@ const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 function sampleCartItems(preset: StallThemePresetOptions): StallCartItem[] {
   const { sample } = preset;
+  if (sample.cartItems) {
+    return sample.cartItems.map((c) => ({
+      id: c.id,
+      name: c.name,
+      pricePounds: c.price,
+      postagePounds: c.postage,
+      image: c.image,
+      meta: c.meta,
+      quantity: 1,
+    }));
+  }
   const second = sample.items[0];
   return [
     {
@@ -54,8 +65,8 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     handle: "pinned",
     title: s.pinnedTitle,
     category: s.pinnedCategory,
-    pricePounds: s.pinnedPrice,
-    wasPounds: null,
+    pricePounds: s.itemPage?.price ?? s.pinnedPrice,
+    wasPounds: s.itemPage?.wasPrice ?? null,
     postagePounds: s.pinnedPostage,
     postageService: s.pinnedPostageService,
     stock: s.pinnedOneOfOne ? 1 : 12,
@@ -63,8 +74,8 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     acceptOffers: true,
     digital: s.pinnedDigital,
     pinned: true,
-    sizes: [],
-    colours: [],
+    sizes: s.itemPage?.sizes ?? [],
+    colours: s.itemPage?.colours ?? [],
     size: s.pinnedSize,
     condition: s.pinnedCondition,
     facts: s.pinnedFacts
@@ -152,6 +163,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     cartMascot: preset.cartMascot,
+    lookbook: preset.lookbook,
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };

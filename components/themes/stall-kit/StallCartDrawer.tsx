@@ -9,6 +9,7 @@ import {
   poundsToPence,
 } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
+import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
 
@@ -32,7 +33,7 @@ export function StallCartDrawer() {
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look, cartMascot } = useStall();
+  const { cart, name: stallName, look, cartMascot, lookbook, stall } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
   const [checkoutNotice, setCheckoutNotice] = useState(false);
@@ -91,7 +92,8 @@ function OpenCartDrawer() {
         <header className="pc-stall-drawer-header">
           <div>
             <p className="pc-stall-drawer-eyebrow">
-              {stallName} · {totalItemCount} {totalItemCount === 1 ? "item" : "items"}
+              {lookbook ? null : <>{stallName} · </>}
+              {totalItemCount} {totalItemCount === 1 ? "item" : "items"}
             </p>
             <h1 id="pc-stall-cart-title">Your cart</h1>
           </div>
@@ -105,7 +107,13 @@ function OpenCartDrawer() {
             title="Close cart"
             onClick={onClose}
           >
-            <StallIcon set={iconSet} name="close" />
+            {lookbook ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              ) : (
+                <StallIcon set={iconSet} name="close" />
+              )}
           </button>
         </header>
 
@@ -122,6 +130,15 @@ function OpenCartDrawer() {
               Keep browsing
             </button>
           </div>
+        ) : lookbook ? (
+          <LookbookCartBody
+            cart={cart}
+            stallName={stallName}
+            business={Boolean(stall?.trader)}
+            totals={totals}
+            checkoutNotice={checkoutNotice}
+            onCheckout={() => setCheckoutNotice(true)}
+          />
         ) : (
           <>
             <section className="pc-stall-drawer-items" aria-label="Items in your cart">

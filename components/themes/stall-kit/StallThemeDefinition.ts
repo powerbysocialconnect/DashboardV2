@@ -265,6 +265,11 @@ export interface StallThemePresetOptions {
   freeOnPlans?: readonly string[];
   /** Optional decorative mascot image rendered in the cart drawer header. */
   cartMascot?: string;
+  /**
+   * Opt-in editorial layout: wordmark masthead, hero kicker and caption, portrait cards with
+   * item details and a second photo, and the lookbook item page and cart. Off for other themes.
+   */
+  lookbook?: boolean;
   /** Starting value of every look setting. Nothing about the look lives in code or CSS. */
   look: {
     headingFont: string;
@@ -303,6 +308,14 @@ export interface StallThemePresetOptions {
     pinnedSize: string;
     pinnedCondition: string;
     pinnedFacts?: Array<{ label: string; value: string }>;
+    /* The fields below are only read by the lookbook layout. */
+    heroKicker?: string;
+    heroCaption?: string;
+    pinnedKicker?: string;
+    catalogNote?: string;
+    /** The example item page, when it differs from the pinned card (for example on sale). */
+    itemPage?: { price: number; wasPrice: number; sizes: string[]; colours: string[] };
+    cartItems?: Array<{ id: string; name: string; price: number; postage: number; image: string; meta: string }>;
     pinnedGallery: string[];
     pinnedOneOfOne: boolean;
     pinnedDigital: boolean;
@@ -323,6 +336,11 @@ export interface StallThemePresetOptions {
       sold: boolean;
       size?: string;
       condition?: string;
+      /** Lookbook layout only. */
+      postage?: number;
+      ref?: string;
+      tag?: string;
+      altImage?: string;
     }>;
     shareUrl: string;
     qrImage: string;
@@ -381,6 +399,12 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
         },
         text("heroTitle", "Banner headline", opts.sample.heroTitle, { isDemo: true, hint: "Leave as it is to use your stall's own name." }),
         text("heroSubtitle", "Banner tagline", opts.sample.heroSubtitle, { isDemo: true }),
+        ...(opts.lookbook
+          ? [
+              text("heroKicker", "Line above the headline", opts.sample.heroKicker ?? "", { isDemo: true, liveValue: "" }),
+              text("heroCaption", "Photo caption", opts.sample.heroCaption ?? "", { isDemo: true, liveValue: "" }),
+            ]
+          : []),
         img("avatarImage", "Profile photo", opts.sample.avatarImage),
         text("stallName", "Stall display name", opts.sample.stallName, { isDemo: true }),
         {
@@ -391,7 +415,10 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
         },
         text("location", "Location", opts.sample.location, { isDemo: true }),
         area("bio", "Short bio", opts.sample.bio, { isDemo: true }),
-        text("messageButtonLabel", "Message button", "Message seller", { isDemo: true, liveValue: "Message seller" }),
+        text("messageButtonLabel", "Message button", opts.lookbook ? "Message" : "Message seller", {
+          isDemo: true,
+          liveValue: opts.lookbook ? "Message" : "Message seller",
+        }),
         text("shareButtonLabel", "Share button", "Share", { isDemo: true, liveValue: "Share" }),
         {
           key: "socialShape",
@@ -432,7 +459,7 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       supportsToggle: true,
       reorderable: true,
       fields: [
-        text("kicker", "Section label", "Pinned item", { isDemo: true, liveValue: "Pinned item" }),
+        text("kicker", "Section label", opts.sample.pinnedKicker ?? "Pinned item", { isDemo: true, liveValue: "Pinned item" }),
         img("image", "Item photo", opts.sample.pinnedImage),
         text("title", "Item title", opts.sample.pinnedTitle, { isSample: true }),
         text("meta", "Item subtitle", opts.sample.pinnedMeta, { isSample: true }),
@@ -444,7 +471,10 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
           min: 0,
           step: 0.01,
         },
-        text("buttonLabel", "Button label", "View item", { isDemo: true, liveValue: "View item" }),
+        text("buttonLabel", "Button label", opts.lookbook ? "See in catalogue" : "View item", {
+          isDemo: true,
+          liveValue: opts.lookbook ? "See in catalogue" : "View item",
+        }),
       ],
     },
     {
@@ -478,6 +508,14 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       reorderable: true,
       fields: [
         text("heading", "Section heading", opts.sample.catalogHeading, { isDemo: true, liveValue: "Items" }),
+        ...(opts.lookbook
+          ? [
+              text("note", "Line under the heading", opts.sample.catalogNote ?? "", {
+                isDemo: true,
+                liveValue: "Postage is set by the seller.",
+              }),
+            ]
+          : []),
         {
           key: "showCategoryTabs",
           label: "Show category tabs",
@@ -501,6 +539,14 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
             { key: "sold", label: "Sold", type: "boolean", defaultValue: false },
             text("size", "Size", ""),
             text("condition", "Condition", ""),
+            ...(opts.lookbook
+              ? [
+                  { key: "postage", label: "Postage (£)", type: "number" as const, defaultValue: opts.sample.pinnedPostage, min: 0, step: 0.01 },
+                  text("ref", "Reference line", ""),
+                  text("tag", "Photo tag", ""),
+                  img("altImage", "Second photo", ""),
+                ]
+              : []),
           ],
         },
       ],

@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
-import { formatCompactGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+import { formatCompactGBP, formatGBP, poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 
 /** Top bar: the stall's name, the cart once it has something in it, and the sample label. */
 export function StallMasthead({ back = false, showSampleBadge = true }: { back?: boolean; showSampleBadge?: boolean }) {
-  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle } = useStall();
+  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook } = useStall();
   const own = sectionStyle("header");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   return (
@@ -20,7 +20,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
     >
       {back ? (
         <a href={homeHref} className="pc-stall-mast-brand">
-          <StallIcon set={look.iconSet} name="back" />
+          {lookbook ? null : <StallIcon set={look.iconSet} name="back" />}
           <span>{name}</span>
         </a>
       ) : (
@@ -41,7 +41,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
             <span>{count}</span>
           </button>
         ) : null}
-        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">Sample stall</span> : null}
+        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">{lookbook ? "Demo stall" : "Sample stall"}</span> : null}
       </div>
     </header>
   );
@@ -49,7 +49,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
 
 /** Report link on the left, our name on the right (Pro can remove it). */
 export function StallFooter({ reportLabel }: { reportLabel: string }) {
-  const { look, hideBranding, isPreview, sectionStyle } = useStall();
+  const { look, hideBranding, isPreview, sectionStyle, lookbook, name } = useStall();
   const own = sectionStyle("footer");
   const [told, setTold] = React.useState(false);
   const ownFill = look.colours.footerBg !== look.colours.background;
@@ -61,6 +61,7 @@ export function StallFooter({ reportLabel }: { reportLabel: string }) {
       data-fill={ownFill || own ? "own" : undefined}
       style={own}
     >
+      {lookbook ? <span className="pc-stall-footer-name">{name}</span> : null}
       <div>
         <button type="button" className="pc-stall-report-link" onClick={() => setTold(true)}>
           <StallIcon set={look.iconSet} name="report" />
@@ -109,6 +110,42 @@ export function StallPrice({
 }) {
   const { allInPence, itemPence } = stallHeadlinePrice(price);
   const wasAllInPence = was && was > price ? stallHeadlinePrice(was).allInPence : null;
+  const { lookbook } = useStall();
+  if (lookbook) {
+    return (
+      <div className="pc-stall-price-stack">
+        <p className="pc-stall-price-headline">
+          <span className="pc-stall-price">{formatGBP(allInPence)}</span>
+          {wasAllInPence ? (
+            <>
+              {" "}
+              <span className="pc-stall-was-price">
+                <span className="sr-only">was </span>
+                {formatGBP(wasAllInPence)}
+              </span>
+            </>
+          ) : null}{" "}
+          <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+        </p>
+        <p className="pc-stall-price-postage">
+          {poundsToPence(postage) > 0 ? "+ " : ""}
+          {stallPostageLabel(postage, digital)}
+        </p>
+        <p className="pc-stall-price-item">
+          Item price {formatGBP(itemPence)}
+          {was && was > price ? (
+            <>
+              {" "}
+              <span className="pc-stall-was-price">
+                <span className="sr-only">item price was </span>
+                {formatGBP(poundsToPence(was))}
+              </span>
+            </>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="pc-stall-price-stack">
       <p>

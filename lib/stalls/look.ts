@@ -171,7 +171,7 @@ const SAFE_FONT = /^[A-Za-z0-9 ,-]{1,60}$/;
 function fontStack(name: string): string {
   const n = SAFE_FONT.test(name) ? name : "system-ui";
   if (n === "system-ui") return "system-ui, sans-serif";
-  const serif = /georgia|garamond|serif|lora|merriweather|gelasio|bodoni|playfair|crimson|times/i.test(n) && !/sans/i.test(n);
+  const serif = /georgia|garamond|serif|lora|merriweather|gelasio|baskerville|bodoni|playfair|crimson|times/i.test(n) && !/sans/i.test(n);
   return `"${n}", ${serif ? "Georgia, serif" : "system-ui, sans-serif"}`;
 }
 

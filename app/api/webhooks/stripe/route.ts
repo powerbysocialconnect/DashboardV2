@@ -4,6 +4,7 @@ import { orderAddressFromSession } from "@/lib/orders/stripeOrderAddress";
 import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
+import { handleStallChargeDispute, handleStallCheckoutCompleted } from "@/lib/stalls/webhooks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveStoreFromStripeEvent } from "@/lib/commerce/resolveStore";
 import { logStoreEvent, logStoreEventOnce } from "@/lib/commerce/logStoreEvent";
@@ -178,6 +179,10 @@ export async function POST(request: NextRequest) {
         await handleChargeRefunded(supabase, event);
         break;
 
+      case "charge.dispute.created":
+        await handleStallChargeDispute(supabase, event.data.object as Stripe.Dispute);
+        break;
+
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
         await handleReviewsAddonSubscriptionChange(supabase, event);
@@ -238,6 +243,11 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // PixeoCommerce Stalls: held-payment checkout (separate charges & transfers)
+  if (await handleStallCheckoutCompleted(supabase, session)) {
+    return;
+  }
 
   // Platform add-on checkout: £10/month Reviews add-on
   if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {

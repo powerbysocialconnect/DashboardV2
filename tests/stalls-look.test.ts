@@ -95,7 +95,14 @@ test("saved looks: bad entries go, long ones are cut, ten at most", () => {
 });
 
 test("the headline price always includes Buyer Protection", () => {
-  assert.deepEqual(stallHeadlinePrice(24), { allInPence: 2570, itemPence: 2400, buyerProtectionPence: 170 });
+  assert.deepEqual(stallHeadlinePrice(24), {
+    currency: "GBP",
+    allInPence: 2570,
+    itemPence: 2400,
+    buyerProtectionPence: 170,
+    formattedAllIn: "£25.70",
+    formattedItem: "£24.00",
+  });
   assert.equal(stallHeadlinePrice(48).allInPence, 5090);
 });
 

@@ -3,7 +3,9 @@
  * handed to the theme as `store.stall`; the plan name itself never reaches the browser.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { currencyForCountry, type StallCurrency } from "./currencies";
 import { getStallPlanLimits } from "./plans";
+import { readStallShippingConfig, type StallShippingConfig } from "./shipping";
 import { buildSocialProfileUrl, sanitizeHex, sanitizeSvgMarkup, type StallSocialConfig } from "./social";
 
 export interface StallContact {
@@ -27,10 +29,16 @@ export interface PublicStallInfo {
   location: string;
   bio: string;
   trader: boolean;
+  traderVerified: boolean;
   contact: StallContact | null;
   socials: { shape: string; items: PublicStallSocial[] } | null;
   maxPinned: number;
   canHideBranding: boolean;
+  subdomain: string;
+  countryCode: string;
+  currency: StallCurrency;
+  checkoutReady: boolean;
+  shipping: StallShippingConfig;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -39,7 +47,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const { data: row } = await admin
     .from("stores")
     .select(
-      "current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config"
+      "subdomain, country, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, stall_shipping_config, stripe_account_id, stripe_payouts_enabled, trader_verified_at"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -79,12 +87,23 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   }
 
   const trader = row.seller_type === "trader";
+  const traderVerified = Boolean(row.trader_verified_at);
+  const shipping = readStallShippingConfig(row.stall_shipping_config, text(row.country) || "GB");
+  const countryCode = shipping.countryCode;
+  const currency = currencyForCountry(countryCode);
+  const checkoutReady = Boolean(
+    row.stall_open !== false &&
+      row.stripe_account_id &&
+      row.stripe_payouts_enabled &&
+      (!trader || traderVerified)
+  );
   const contact = (row.business_contact ?? null) as StallContact | null;
   return {
     open: row.stall_open !== false,
     location: text(row.stall_location),
     bio: text(row.stall_bio),
     trader,
+    traderVerified,
     contact:
       trader && contact
         ? {
@@ -97,5 +116,10 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     socials,
     maxPinned: limits.maxPinnedItems,
     canHideBranding: limits.allowRemoveBranding,
+    subdomain: text(row.subdomain),
+    countryCode,
+    currency,
+    checkoutReady,
+    shipping,
   };
 }

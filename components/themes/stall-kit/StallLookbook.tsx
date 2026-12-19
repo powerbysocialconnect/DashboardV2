@@ -213,14 +213,14 @@ export function LookbookCartBody({
   stallName,
   business,
   totals,
-  checkoutNotice,
+  checkoutMessage,
   onCheckout,
 }: {
   cart: StallCart;
   stallName: string;
   business: boolean;
   totals: StallOrderTotals;
-  checkoutNotice: boolean;
+  checkoutMessage: string;
   onCheckout: () => void;
 }) {
   // Each row carries the protection it adds to the order, so the rows add up to the total exactly
@@ -312,9 +312,9 @@ export function LookbookCartBody({
         </div>
       </dl>
 
-      {checkoutNotice ? (
+      {checkoutMessage ? (
         <p className="pc-stall-drawer-note" role="status">
-          Checkout is not open yet, so nothing was charged. Your cart is kept on this device.
+          {checkoutMessage}
         </p>
       ) : null}
 

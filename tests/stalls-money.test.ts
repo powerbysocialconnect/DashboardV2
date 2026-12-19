@@ -1,0 +1,297 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  currencyForCountry,
+  formatStallMoney,
+  isEuCountry,
+  isLaunchCountryEnabled,
+} from "@/lib/stalls/currencies";
+import {
+  buyerProtectionFormulaLabel,
+  calculateStallOrderTotals,
+  stallHeadlinePrice,
+  stallPostageLabel,
+} from "@/lib/stalls/pricing";
+import {
+  computeCartPostageMinor,
+  getCountryCarriers,
+  getLaunchCountries,
+  isDomesticShippingAllowed,
+  parseStallShippingConfig,
+  TRACKED_AUTO_RELEASE_DAYS,
+  UNTRACKED_AUTO_RELEASE_DAYS,
+  validateSellerShippingOption,
+} from "@/lib/stalls/shipping";
+import { computeStallReleaseAt, isEuWithdrawalEligible, isStallBlocked } from "@/lib/stalls/moneyRules";
+import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "@/lib/stalls/stripePrices";
+
+test("Multi-currency all-in pricing and Buyer Protection work across GBP, USD, and EUR", () => {
+  assert.equal(currencyForCountry("GB"), "GBP");
+  assert.equal(currencyForCountry("US"), "USD");
+  assert.equal(currencyForCountry("DE"), "EUR");
+  assert.equal(currencyForCountry("PL"), "EUR");
+
+  const usdHeadline = stallHeadlinePrice(40, "USD");
+  assert.equal(usdHeadline.buyerProtectionPence, 250); // 5% of $40 ($2.00) + $0.50
+  assert.equal(usdHeadline.allInPence, 4250);
+  assert.equal(usdHeadline.formattedAllIn, "$42.50");
+  assert.equal(buyerProtectionFormulaLabel("USD"), "5% + $0.50 per order");
+  assert.equal(stallPostageLabel(5.5, false, "USD"), "$5.50 postage");
+
+  const eurHeadline = stallHeadlinePrice(24, "EUR");
+  assert.equal(eurHeadline.buyerProtectionPence, 170); // 5% of €24 (€1.20) + €0.50
+  assert.equal(eurHeadline.allInPence, 2570);
+  assert.equal(eurHeadline.formattedAllIn, "€25.70");
+  assert.equal(buyerProtectionFormulaLabel("EUR"), "5% + €0.50 per order");
+
+  // Sale was-price all-in in USD
+  const wasUsd = stallHeadlinePrice(50, "USD");
+  assert.equal(formatStallMoney(wasUsd.allInPence, "USD"), "$53.00");
+
+  // Bundle totals in EUR: 0% seller fee
+  const bundle = calculateStallOrderTotals(
+    [
+      { pricePence: 2000, quantity: 1 },
+      { pricePence: 1000, quantity: 2 },
+    ],
+    499,
+    "EUR"
+  );
+  assert.equal(bundle.itemSubtotalPence, 4000);
+  assert.equal(bundle.buyerProtectionPence, 250);
+  assert.equal(bundle.sellerReceivesPence, 4499);
+  assert.equal(bundle.totalPence, 4749);
+});
+
+test("Launch countries include UK, US, and all 27 EU countries; CA and AU are flagged off", () => {
+  const prev = process.env.STALL_ENABLE_CA_AU;
+  delete process.env.STALL_ENABLE_CA_AU;
+  try {
+    const launch = getLaunchCountries();
+    assert.equal(launch.length, 29); // GB + US + 27 EU
+    assert.equal(isLaunchCountryEnabled("GB"), true);
+    assert.equal(isLaunchCountryEnabled("US"), true);
+    assert.equal(isLaunchCountryEnabled("FR"), true);
+    assert.equal(isEuCountry("FR"), true);
+    assert.equal(isEuCountry("GB"), false);
+    assert.equal(isLaunchCountryEnabled("CA"), false);
+    assert.equal(isLaunchCountryEnabled("AU"), false);
+    assert.equal(getCountryCarriers("CA"), null);
+    assert.ok(getCountryCarriers("US")?.carriers.some((c) => c.name === "USPS"));
+    assert.ok(getCountryCarriers("GB")?.carriers.some((c) => c.name === "Royal Mail"));
+
+    process.env.STALL_ENABLE_CA_AU = "true";
+    assert.equal(isLaunchCountryEnabled("CA"), true);
+    assert.equal(isLaunchCountryEnabled("AU"), true);
+  } finally {
+    if (prev !== undefined) process.env.STALL_ENABLE_CA_AU = prev;
+    else delete process.env.STALL_ENABLE_CA_AU;
+  }
+});
+
+test("Shipping validation enforces domestic-only, soft warning, hard cap 2x, admin overrides, and free-over", () => {
+  assert.equal(isDomesticShippingAllowed("GB", "GB"), true);
+  assert.equal(isDomesticShippingAllowed("GB", "FR"), false);
+  assert.equal(isDomesticShippingAllowed("US", "US"), true);
+
+  // Royal Mail Tracked 48: priceMax = £4.70 (470p), hard cap = £9.40 (940p)
+  const okNormal = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: 420,
+  });
+  assert.equal(okNormal.ok, true);
+  assert.equal(okNormal.warning, undefined);
+
+  const softWarn = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: 600,
+  });
+  assert.equal(softWarn.ok, true);
+  assert.ok(softWarn.warning?.includes("Above typical rate"));
+
+  const hardBlock = validateSellerShippingOption("GB", {
+    carrierName: "Royal Mail",
+    serviceName: "Tracked 48",
+    speed: "Standard",
+    priceMinor: 1000,
+  });
+  assert.equal(hardBlock.ok, false);
+  assert.ok(hardBlock.error?.includes("maximum cap"));
+
+  // Admin override raises hard cap to £12.00
+  const withOverride = validateSellerShippingOption(
+    "GB",
+    {
+      carrierName: "Royal Mail",
+      serviceName: "Tracked 48",
+      speed: "Standard",
+      priceMinor: 1000,
+    },
+    [
+      {
+        countryCode: "GB",
+        carrierName: "Royal Mail",
+        serviceName: "Tracked 48",
+        softCapMinor: 800,
+        hardCapMinor: 1200,
+      },
+    ]
+  );
+  assert.equal(withOverride.ok, true);
+
+  // Full config parse with "Other courier"
+  const parsed = parseStallShippingConfig({
+    countryCode: "US",
+    freeOverMinor: 5000,
+    services: [
+      {
+        carrierName: "Local Bike",
+        serviceName: "Same-city drop",
+        speed: "Standard",
+        tracked: false,
+        priceMinor: 500,
+        isOther: true,
+      },
+    ],
+  });
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.config.currency, "USD");
+    assert.equal(computeCartPostageMinor(parsed.config.services[0], 6000, 5000), 0);
+    assert.equal(computeCartPostageMinor(parsed.config.services[0], 3000, 5000), 500);
+  }
+});
+
+test("Payout release windows and EU 14-day Trader withdrawal eligibility", () => {
+  const base = new Date("2026-12-20T12:00:00.000Z");
+
+  const trackedRelease = computeStallReleaseAt({
+    isDigitalOnly: false,
+    tracked: true,
+    deliveredAt: base,
+  });
+  assert.equal(
+    trackedRelease?.toISOString(),
+    new Date(base.getTime() + TRACKED_AUTO_RELEASE_DAYS * 86400_000).toISOString()
+  );
+
+  const untrackedRelease = computeStallReleaseAt({
+    isDigitalOnly: false,
+    tracked: false,
+    shippedAt: base,
+  });
+  assert.equal(
+    untrackedRelease?.toISOString(),
+    new Date(base.getTime() + UNTRACKED_AUTO_RELEASE_DAYS * 86400_000).toISOString()
+  );
+
+  const digitalRelease = computeStallReleaseAt({
+    isDigitalOnly: true,
+    tracked: false,
+    paidAt: base,
+  });
+  assert.equal(
+    digitalRelease?.toISOString(),
+    new Date(base.getTime() + 2 * 86400_000).toISOString()
+  );
+
+  // EU Trader within 14 days -> eligible
+  assert.equal(
+    isEuWithdrawalEligible({
+      sellerType: "trader",
+      buyerCountry: "DE",
+      isDigitalOnly: false,
+      digitalWaiverAcceptedAt: null,
+      deliveredAt: "2026-12-10T12:00:00.000Z",
+      status: "paid",
+      withdrawalStatus: null,
+      now: base,
+    }),
+    true
+  );
+
+  // Private seller -> not eligible
+  assert.equal(
+    isEuWithdrawalEligible({
+      sellerType: "private",
+      buyerCountry: "DE",
+      isDigitalOnly: false,
+      digitalWaiverAcceptedAt: null,
+      deliveredAt: "2026-12-10T12:00:00.000Z",
+      status: "paid",
+      withdrawalStatus: null,
+      now: base,
+    }),
+    false
+  );
+
+  // Past 14 days -> not eligible
+  assert.equal(
+    isEuWithdrawalEligible({
+      sellerType: "trader",
+      buyerCountry: "FR",
+      isDigitalOnly: false,
+      digitalWaiverAcceptedAt: null,
+      deliveredAt: "2026-12-01T12:00:00.000Z",
+      status: "paid",
+      withdrawalStatus: null,
+      now: base,
+    }),
+    false
+  );
+
+  // Digital with waiver -> not eligible
+  assert.equal(
+    isEuWithdrawalEligible({
+      sellerType: "trader",
+      buyerCountry: "FR",
+      isDigitalOnly: true,
+      digitalWaiverAcceptedAt: "2026-12-19T12:00:00.000Z",
+      deliveredAt: "2026-12-19T12:00:00.000Z",
+      status: "paid",
+      withdrawalStatus: null,
+      now: base,
+    }),
+    false
+  );
+});
+
+test("isStallBlocked detects admin-paused or admin-closed stalls", () => {
+  assert.equal(isStallBlocked(null), false);
+  assert.equal(isStallBlocked({ stall_paused: false, stall_closed_at: null }), false);
+  assert.equal(isStallBlocked({ stall_paused: true, stall_closed_at: null }), true);
+  assert.equal(isStallBlocked({ stall_paused: false, stall_closed_at: "2026-12-19T20:00:00Z" }), true);
+});
+
+test("Stripe price env resolver reads currency-specific env vars and falls back gracefully", () => {
+  const savedPlusUsd = process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
+  const savedPlusGbp = process.env.STRIPE_STALL_PLUS_MONTHLY;
+  const savedThemeEur = process.env.STRIPE_STALL_THEME_299_EUR;
+  try {
+    process.env.STRIPE_STALL_PLUS_MONTHLY = "price_test_gbp";
+    delete process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
+    const fallback = getStallPlanStripePriceId("plus", "USD");
+    assert.equal(fallback.priceId, "price_test_gbp");
+    assert.equal(fallback.fallbackToGbp, true);
+
+    process.env.STRIPE_STALL_PLUS_MONTHLY_USD = "price_test_usd";
+    const exact = getStallPlanStripePriceId("plus", "USD");
+    assert.equal(exact.priceId, "price_test_usd");
+    assert.equal(exact.fallbackToGbp, false);
+
+    delete process.env.STRIPE_STALL_THEME_299_EUR;
+    const missing = getStallThemeStripePriceId("299", "EUR");
+    assert.equal(missing.envVar, "STRIPE_STALL_THEME_299_EUR");
+  } finally {
+    if (savedPlusUsd !== undefined) process.env.STRIPE_STALL_PLUS_MONTHLY_USD = savedPlusUsd;
+    else delete process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
+    if (savedPlusGbp !== undefined) process.env.STRIPE_STALL_PLUS_MONTHLY = savedPlusGbp;
+    else delete process.env.STRIPE_STALL_PLUS_MONTHLY;
+    if (savedThemeEur !== undefined) process.env.STRIPE_STALL_THEME_299_EUR = savedThemeEur;
+    else delete process.env.STRIPE_STALL_THEME_299_EUR;
+  }
+});

@@ -1,18 +1,22 @@
 /**
- * PixeoCommerce Stalls — Stripe Webhook Handlers (Batch 2)
+ * PixeoCommerce Stalls — Stripe Webhook Handlers (Batch 2, Hardened)
  *
- * - checkout.session.completed (metadata.is_stall_order === "true"):
- *   Marks order paid & payout_status = 'held', records Stripe Tax + shipping address + buyer_state,
- *   decrements product stock, and sets release_at = +2 days for digital-only orders.
- * - charge.dispute.created:
- *   Freezes/disputes the order and reverses any already-sent Stripe Transfer so chargebacks
- *   after payout are recovered.
+ * - checkout.session.completed / async_payment_succeeded:
+ *   Only marks paid when session.payment_status === 'paid', atomically claims pending -> paid,
+ *   verifies digital billing country, decrements stock atomically (auto-refunding on oversell),
+ *   and marks accepted offers used.
+ * - checkout.session.expired / async_payment_failed:
+ *   Marks pending stall order expired/failed and releases reserved offers.
+ * - charge.refunded:
+ *   Marks stall order payout_status = 'refunded'.
+ * - Connect account.updated & charge.dispute.{created,closed,funds_withdrawn}:
+ *   Syncs account flags and updates dispute state without ever overwriting 'refunded'.
  */
 
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
-import { computeStallReleaseAt } from "./money";
+import { computeStallReleaseAt, refundStallOrder } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 
 export async function handleStallCheckoutCompleted(
@@ -21,6 +25,11 @@ export async function handleStallCheckoutCompleted(
 ): Promise<boolean> {
   if (session.metadata?.is_stall_order !== "true" || !session.metadata?.order_id) {
     return false;
+  }
+
+  // Should-Fix (b): Only mark paid when Stripe confirms payment_status === 'paid'.
+  if (session.payment_status !== "paid") {
+    return true;
   }
 
   const orderId = session.metadata.order_id;
@@ -36,7 +45,6 @@ export async function handleStallCheckoutCompleted(
     .maybeSingle();
 
   if (!order) return true;
-  if (order.payment_status === "paid") return true;
 
   const now = new Date();
   const isDigitalOnly = session.metadata.is_digital_only === "true";
@@ -50,10 +58,11 @@ export async function handleStallCheckoutCompleted(
     session.collected_information?.shipping_details?.address ??
     session.customer_details?.address ??
     null;
-  const buyerCountry =
-    (shippingAddr?.country || session.metadata.buyer_country || order.buyer_country || "GB")
-      .toUpperCase()
-      .slice(0, 2);
+  const billingCountry = (session.customer_details?.address?.country || "").toUpperCase().slice(0, 2);
+  const claimedCountry = (session.metadata.buyer_country || order.buyer_country || "GB")
+    .toUpperCase()
+    .slice(0, 2);
+  const buyerCountry = (shippingAddr?.country || billingCountry || claimedCountry).toUpperCase().slice(0, 2);
   const buyerState =
     buyerCountry === "US"
       ? (shippingAddr?.state || session.metadata.buyer_state || order.buyer_state || "")
@@ -65,7 +74,8 @@ export async function handleStallCheckoutCompleted(
   const totalMajor =
     typeof session.amount_total === "number" ? session.amount_total / 100 : undefined;
 
-  await supabase
+  // Must-Fix 6: Atomic conditional claim (.eq('payment_status', 'pending')) — continue only if a row comes back.
+  const { data: claimed } = await supabase
     .from("orders")
     .update({
       status: "paid",
@@ -97,29 +107,117 @@ export async function handleStallCheckoutCompleted(
       ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
       updated_at: now.toISOString(),
     })
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .eq("payment_status", "pending")
+    .select("id")
+    .maybeSingle();
 
-  // Decrement stock for purchased items (best-effort atomic clamp at 0).
-  const items = Array.isArray(order.products)
-    ? (order.products as Array<{ product_id?: string; quantity?: number }>)
-    : [];
-  for (const item of items) {
-    if (!item.product_id) continue;
-    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    const { data: prod } = await supabase
-      .from("products")
-      .select("id, stock")
-      .eq("id", item.product_id)
-      .maybeSingle();
-    if (prod && typeof prod.stock === "number") {
-      await supabase
-        .from("products")
-        .update({ stock: Math.max(0, prod.stock - qty) })
-        .eq("id", prod.id);
-    }
+  if (!claimed) {
+    // Already processed by a concurrent webhook delivery.
+    return true;
   }
 
   const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+
+  // Should-Fix (e): For digital-only orders, verify billing country matches claimed country (and is GB at launch).
+  if (isDigitalOnly && (!billingCountry || billingCountry !== claimedCountry || billingCountry !== "GB")) {
+    await refundStallOrder(
+      supabase,
+      orderId,
+      `Automatic refund: billing country (${billingCountry || "unknown"}) does not match eligible country (${claimedCountry})`
+    );
+    if (offerId) {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId,
+      }).catch(() => {});
+    }
+    return true;
+  }
+
+  // Must-Fix 6: Decrement stock atomically per aggregated productId; auto-refund if stock is short (oversell).
+  const items = Array.isArray(order.products)
+    ? (order.products as Array<{ product_id?: string; quantity?: number }>)
+    : [];
+  const qtyByProduct = new Map<string, number>();
+  for (const item of items) {
+    if (!item.product_id) continue;
+    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+    qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + qty);
+  }
+
+  const decremented: Array<{ productId: string; qty: number }> = [];
+  let oversold = false;
+
+  for (const [productId, qty] of qtyByProduct.entries()) {
+    const { data: ok, error: rpcErr } = await supabase.rpc("decrement_product_stock_atomic", {
+      p_product_id: productId,
+      p_qty: qty,
+    });
+    if (!rpcErr) {
+      if (ok === true) {
+        decremented.push({ productId, qty });
+      } else {
+        oversold = true;
+        break;
+      }
+    } else {
+      // Fallback conditional update when RPC isn't yet migrated on a dev instance.
+      const { data: prod } = await supabase
+        .from("products")
+        .select("id, stock")
+        .eq("id", productId)
+        .maybeSingle();
+      if (!prod || typeof prod.stock !== "number" || prod.stock < qty) {
+        oversold = true;
+        break;
+      }
+      const { data: updatedProd } = await supabase
+        .from("products")
+        .update({ stock: prod.stock - qty })
+        .eq("id", productId)
+        .gte("stock", qty)
+        .select("id")
+        .maybeSingle();
+      if (!updatedProd) {
+        oversold = true;
+        break;
+      }
+      decremented.push({ productId, qty });
+    }
+  }
+
+  if (oversold) {
+    // Restore any stock already decremented for earlier lines in this order.
+    for (const d of decremented) {
+      const { data: prod } = await supabase
+        .from("products")
+        .select("stock")
+        .eq("id", d.productId)
+        .maybeSingle();
+      if (prod && typeof prod.stock === "number") {
+        await supabase
+          .from("products")
+          .update({ stock: prod.stock + d.qty })
+          .eq("id", d.productId);
+      }
+    }
+    await refundStallOrder(
+      supabase,
+      orderId,
+      "Automatic 100% refund: item sold out while checkout was completing"
+    );
+    if (offerId) {
+      await releaseReservedOffer(supabase, {
+        offerId,
+        storeId: order.store_id,
+        orderId,
+      }).catch(() => {});
+    }
+    return true;
+  }
+
   if (offerId) {
     try {
       await markOfferUsed(supabase, {
@@ -181,6 +279,71 @@ export async function handleStallCheckoutExpired(
   return true;
 }
 
+/**
+ * Must-Fix 3: When a stall charge is refunded in Stripe, always set payout_status = 'refunded'.
+ */
+export async function handleStallChargeRefunded(
+  supabase: SupabaseClient,
+  charge: Stripe.Charge
+): Promise<boolean> {
+  const paymentIntentId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id ?? null;
+  if (!paymentIntentId) return false;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, is_stall_order, payout_status")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order) return false;
+
+  await supabase
+    .from("orders")
+    .update({
+      payout_status: "refunded",
+      payment_status: "refunded",
+      status: "refunded",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  return true;
+}
+
+/**
+ * Should-Fix (a): Sync Connect Express account flags from account.updated webhook.
+ */
+export async function handleStallConnectAccountUpdated(
+  supabase: SupabaseClient,
+  account: Stripe.Account
+): Promise<boolean> {
+  if (!account.id) return false;
+
+  const { data: store } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("stripe_account_id", account.id)
+    .maybeSingle();
+
+  if (!store) return false;
+
+  await supabase
+    .from("stores")
+    .update({
+      stripe_charges_enabled: Boolean(account.charges_enabled),
+      stripe_payouts_enabled: Boolean(account.payouts_enabled),
+      stripe_details_submitted: Boolean(account.details_submitted),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", store.id);
+
+  return true;
+}
+
 export async function handleStallChargeDispute(
   supabase: SupabaseClient,
   dispute: Stripe.Dispute
@@ -199,6 +362,8 @@ export async function handleStallChargeDispute(
     .maybeSingle();
 
   if (!order) return false;
+  // Should-Fix (a): Never overwrite 'refunded'.
+  if (order.payout_status === "refunded") return true;
 
   let reversalId = order.stripe_transfer_reversal_id ?? null;
   if (order.stripe_transfer_id && !reversalId) {
@@ -223,7 +388,66 @@ export async function handleStallChargeDispute(
       stripe_transfer_reversal_id: reversalId,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", order.id);
+    .eq("id", order.id)
+    .neq("payout_status", "refunded");
 
   return true;
+}
+
+/**
+ * Should-Fix (a): charge.dispute.closed — won -> back to 'held' (eligible for release),
+ * lost -> stays 'disputed'. Never overwrites 'refunded'.
+ */
+export async function handleStallChargeDisputeClosed(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  const paymentIntentId =
+    typeof dispute.payment_intent === "string"
+      ? dispute.payment_intent
+      : dispute.payment_intent?.id ?? null;
+  if (!paymentIntentId) return false;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, is_stall_order, payout_status")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .eq("is_stall_order", true)
+    .maybeSingle();
+
+  if (!order || order.payout_status === "refunded") return Boolean(order);
+
+  if (dispute.status === "won") {
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "held",
+        problem_reported_at: null,
+        problem_reason: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .neq("payout_status", "refunded");
+  } else {
+    await supabase
+      .from("orders")
+      .update({
+        payout_status: "disputed",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .neq("payout_status", "refunded");
+  }
+
+  return true;
+}
+
+/**
+ * Should-Fix (a): charge.dispute.funds_withdrawn — keeps order disputed without overwriting 'refunded'.
+ */
+export async function handleStallChargeDisputeFundsWithdrawn(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  return handleStallChargeDispute(supabase, dispute);
 }

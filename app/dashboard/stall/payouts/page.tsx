@@ -267,8 +267,8 @@ export default function StallPayoutsPage() {
               <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
               <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
               <li>
-                Tracked orders release {TRACKED_AUTO_RELEASE_DAYS} days after delivery (or immediately when the
-                buyer taps &ldquo;All good&rdquo;). Untracked orders release on &ldquo;All good&rdquo; or{" "}
+                Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the
+                expected delivery date. Untracked: paid out on &ldquo;All good&rdquo; or{" "}
                 {UNTRACKED_AUTO_RELEASE_DAYS} days after dispatch.
               </li>
             </ul>

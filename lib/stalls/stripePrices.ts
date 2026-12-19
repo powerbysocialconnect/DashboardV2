@@ -2,7 +2,7 @@
  * PixeoCommerce Stalls — Stripe Price Env Var Resolver (GBP, USD, EUR)
  *
  * Reads Stripe Price IDs strictly from environment variables (never hard-coded).
- * USD and EUR prices may not exist yet; returns null gracefully when unset.
+ * Should-Fix (j): NEVER fall back to GBP when USD or EUR price ID is missing; fail explicitly.
  */
 
 import type { StallCurrency } from "./currencies";
@@ -10,8 +10,8 @@ import type { StallPlanTier } from "./plans";
 
 export type StallThemeTierPrice = "199" | "299" | "499";
 
-/** All live Stall Stripe prices have tax_behavior unspecified; set exclusive tax behaviour in Checkout. */
-export const STALL_STRIPE_TAX_BEHAVIOR = "exclusive" as const;
+/** Buyer Protection & EU consumer prices are shown tax-inclusive. */
+export const STALL_STRIPE_TAX_BEHAVIOR = "inclusive" as const;
 
 export const STALL_PLAN_DISPLAY_PRICES: Record<
   StallCurrency,
@@ -22,34 +22,43 @@ export const STALL_PLAN_DISPLAY_PRICES: Record<
   EUR: { plusMinor: 449, proMinor: 850 },
 };
 
+export interface ResolvedStripePrice {
+  priceId: string | null;
+  envVar: string;
+  currency: StallCurrency;
+  error?: string;
+}
+
 export function getStallPlanStripePriceId(
   tier: Exclude<StallPlanTier, "basic">,
   currency: StallCurrency = "GBP"
-): { priceId: string | null; envVar: string; fallbackToGbp: boolean } {
+): ResolvedStripePrice {
   const base = tier === "plus" ? "STRIPE_STALL_PLUS_MONTHLY" : "STRIPE_STALL_PRO_MONTHLY";
   const envVar = currency === "GBP" ? base : `${base}_${currency}`;
   const exact = process.env[envVar]?.trim() || null;
-  if (exact) return { priceId: exact, envVar, fallbackToGbp: false };
+  if (exact) return { priceId: exact, envVar, currency };
 
-  if (currency !== "GBP") {
-    const gbp = process.env[base]?.trim() || null;
-    return { priceId: gbp, envVar, fallbackToGbp: Boolean(gbp) };
-  }
-  return { priceId: null, envVar, fallbackToGbp: false };
+  return {
+    priceId: null,
+    envVar,
+    currency,
+    error: `Missing Stripe price ID for ${currency} (${envVar}).`,
+  };
 }
 
 export function getStallThemeStripePriceId(
   tier: StallThemeTierPrice,
   currency: StallCurrency = "GBP"
-): { priceId: string | null; envVar: string; fallbackToGbp: boolean } {
+): ResolvedStripePrice {
   const base = `STRIPE_STALL_THEME_${tier}`;
   const envVar = currency === "GBP" ? base : `${base}_${currency}`;
   const exact = process.env[envVar]?.trim() || null;
-  if (exact) return { priceId: exact, envVar, fallbackToGbp: false };
+  if (exact) return { priceId: exact, envVar, currency };
 
-  if (currency !== "GBP") {
-    const gbp = process.env[base]?.trim() || null;
-    return { priceId: gbp, envVar, fallbackToGbp: Boolean(gbp) };
-  }
-  return { priceId: null, envVar, fallbackToGbp: false };
+  return {
+    priceId: null,
+    envVar,
+    currency,
+    error: `Missing Stripe theme price ID for ${currency} (${envVar}).`,
+  };
 }

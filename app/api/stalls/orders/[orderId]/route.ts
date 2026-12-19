@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { isEuWithdrawalEligible, releaseStallOrderPayout } from "@/lib/stalls/money";
+import {
+  isEuWithdrawalEligible,
+  releaseStallOrderPayout,
+  verifyOrderBuyerToken,
+} from "@/lib/stalls/money";
+import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 
 async function lookupPublicStallForOrder(admin: ReturnType<typeof createAdminClient>, orderId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
@@ -19,9 +24,25 @@ async function lookupPublicStallForOrder(admin: ReturnType<typeof createAdminCli
   return store ? { name: store.name, subdomain: store.subdomain } : null;
 }
 
-async function loadBuyerOrder(orderId: string, token: string | null) {
+async function loadBuyerOrder(req: NextRequest, orderId: string, token: string | null) {
   const admin = createAdminClient();
-  if (!token || token.length < 10) {
+  const allowed = await checkStallRateLimit(
+    admin,
+    `order-portal:${extractClientIp(req)}:${orderId}`,
+    30,
+    300
+  );
+  if (!allowed) {
+    return {
+      error: NextResponse.json(
+        { error: "Too many requests. Please wait a moment and try again." },
+        { status: 429 }
+      ),
+    };
+  }
+
+  const tokenOk = await verifyOrderBuyerToken(admin, orderId, token);
+  if (!tokenOk) {
     const stall = await lookupPublicStallForOrder(admin, orderId);
     return {
       error: NextResponse.json(
@@ -30,35 +51,27 @@ async function loadBuyerOrder(orderId: string, token: string | null) {
           code: "invalid_token",
           stall,
         },
-        { status: 403 }
+        { status: token ? 404 : 403 }
       ),
     };
   }
+
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, buyer_access_token"
+      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
     )
     .eq("id", orderId)
     .eq("is_stall_order", true)
     .maybeSingle();
 
-  if (!order || order.buyer_access_token !== token) {
-    let stall: { name: string; subdomain: string } | null = null;
-    if (order?.store_id) {
-      const { data: storeRow } = await admin
-        .from("stores")
-        .select("name, subdomain")
-        .eq("id", order.store_id)
-        .maybeSingle();
-      if (storeRow) stall = { name: storeRow.name, subdomain: storeRow.subdomain };
-    }
+  if (!order) {
     return {
       error: NextResponse.json(
         {
-          error: `This order link has expired or isn't valid. Check your latest email from ${stall?.name || "the stall"}.`,
+          error: "This order link has expired or isn't valid. Check your latest email from the stall.",
           code: "invalid_token",
-          stall,
+          stall: null,
         },
         { status: 404 }
       ),
@@ -81,7 +94,7 @@ async function loadBuyerOrder(orderId: string, token: string | null) {
 export async function GET(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await props.params;
   const token = req.nextUrl.searchParams.get("token");
-  const loaded = await loadBuyerOrder(orderId, token);
+  const loaded = await loadBuyerOrder(req, orderId, token);
   if ("error" in loaded) return loaded.error;
   const { order, store } = loaded;
 
@@ -96,66 +109,70 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
     deliveredAt: order.delivered_at,
     status: order.status,
+    paymentStatus: order.payment_status,
     withdrawalStatus: order.withdrawal_status,
   });
 
-  return NextResponse.json({
-    order: {
-      id: order.id,
-      createdAt: order.created_at,
-      status: order.status,
-      paymentStatus: order.payment_status,
-      fulfillmentStatus: order.fulfillment_status,
-      currency: order.currency || "GBP",
-      total: order.total,
-      subtotal: order.subtotal,
-      shippingCost: order.shipping_cost,
-      taxMinor: order.tax_minor,
-      buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
-      items,
-      trackingNumber: order.tracking_number,
-      shippingCarrier: order.shipping_carrier,
-      shippingServiceName: order.shipping_service_name,
-      shippingSpeed: order.shipping_speed,
-      shippingTracked: order.shipping_tracked,
-      fulfilledAt: order.fulfilled_at,
-      deliveredAt: order.delivered_at,
-      payoutStatus: order.payout_status,
-      releaseAt: order.release_at,
-      buyerConfirmedAt: order.buyer_confirmed_at,
-      problemReportedAt: order.problem_reported_at,
-      problemReason: order.problem_reason,
-      digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
-      digitalDownloadCount: order.digital_download_count,
-      withdrawalRequestedAt: order.withdrawal_requested_at,
-      withdrawalReason: order.withdrawal_reason,
-      withdrawalStatus: order.withdrawal_status,
-      canWithdrawEu,
-      canConfirmAllGood:
-        order.payment_status === "paid" &&
-        order.payout_status === "held" &&
-        !order.problem_reported_at &&
-        !order.withdrawal_requested_at,
-      canReportProblem:
-        order.payment_status === "paid" &&
-        order.payout_status === "held" &&
-        !order.problem_reported_at,
+  return NextResponse.json(
+    {
+      order: {
+        id: order.id,
+        createdAt: order.created_at,
+        status: order.status,
+        paymentStatus: order.payment_status,
+        fulfillmentStatus: order.fulfillment_status,
+        currency: order.currency || "GBP",
+        total: order.total,
+        subtotal: order.subtotal,
+        shippingCost: order.shipping_cost,
+        taxMinor: order.tax_minor,
+        buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
+        items,
+        trackingNumber: order.tracking_number,
+        shippingCarrier: order.shipping_carrier,
+        shippingServiceName: order.shipping_service_name,
+        shippingSpeed: order.shipping_speed,
+        shippingTracked: order.shipping_tracked,
+        fulfilledAt: order.fulfilled_at,
+        deliveredAt: order.delivered_at,
+        payoutStatus: order.payout_status,
+        releaseAt: order.release_at,
+        buyerConfirmedAt: order.buyer_confirmed_at,
+        problemReportedAt: order.problem_reported_at,
+        problemReason: order.problem_reason,
+        digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
+        digitalDownloadCount: order.digital_download_count,
+        withdrawalRequestedAt: order.withdrawal_requested_at,
+        withdrawalReason: order.withdrawal_reason,
+        withdrawalStatus: order.withdrawal_status,
+        canWithdrawEu,
+        canConfirmAllGood:
+          order.payment_status === "paid" &&
+          order.payout_status === "held" &&
+          !order.problem_reported_at &&
+          !order.withdrawal_requested_at,
+        canReportProblem:
+          order.payment_status === "paid" &&
+          order.payout_status === "held" &&
+          !order.problem_reported_at,
+      },
+      stall: store
+        ? {
+            name: store.name,
+            subdomain: store.subdomain,
+            trader: store.seller_type === "trader",
+            contact: store.seller_type === "trader" ? store.business_contact : null,
+          }
+        : null,
     },
-    stall: store
-      ? {
-          name: store.name,
-          subdomain: store.subdomain,
-          trader: store.seller_type === "trader",
-          contact: store.seller_type === "trader" ? store.business_contact : null,
-        }
-      : null,
-  });
+    { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } }
+  );
 }
 
 /**
  * POST /api/stalls/orders/[orderId]
  * Buyer actions: "confirm" (All good -> immediate payout release), "problem" (freezes payout),
- * or "withdrawal" (EU 14-day return right for Trader stalls).
+ * or "withdrawal" (EU 14-day return right for Trader stalls). All require payment_status = 'paid'.
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await props.params;
@@ -165,10 +182,18 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
     reason?: string;
   };
 
-  const loaded = await loadBuyerOrder(orderId, body.token ?? null);
+  const loaded = await loadBuyerOrder(req, orderId, body.token ?? null);
   if ("error" in loaded) return loaded.error;
   const { admin, order, store } = loaded;
   const nowIso = new Date().toISOString();
+
+  // Should-Fix (i): All buyer actions require payment_status = 'paid'.
+  if (order.payment_status !== "paid") {
+    return NextResponse.json(
+      { error: "This action is only available on paid orders." },
+      { status: 400 }
+    );
+  }
 
   if (body.action === "confirm") {
     if (order.payout_status !== "held" || order.problem_reported_at || order.withdrawal_requested_at) {
@@ -202,7 +227,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
         problem_reason: reason,
         updated_at: nowIso,
       })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("payment_status", "paid")
+      .eq("payout_status", "held");
     return NextResponse.json({ ok: true, payoutStatus: "frozen" });
   }
 
@@ -216,6 +243,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
       digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
       deliveredAt: order.delivered_at,
       status: order.status,
+      paymentStatus: order.payment_status,
       withdrawalStatus: order.withdrawal_status,
     });
     if (!eligible) {
@@ -233,7 +261,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
         withdrawal_status: "requested",
         updated_at: nowIso,
       })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("payment_status", "paid");
     return NextResponse.json({ ok: true, withdrawalStatus: "requested" });
   }
 

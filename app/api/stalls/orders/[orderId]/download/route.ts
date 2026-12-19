@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { validateStallDigitalFilePath, verifyOrderBuyerToken } from "@/lib/stalls/money";
+import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 
 /**
  * GET /api/stalls/orders/[orderId]/download?token=...&productId=...
  * Private signed download link for Stall Pro digital items.
- * Requires paid order, matching buyer access token, and recorded 14-day cancellation waiver.
+ * - DB-backed rate limiting
+ * - Constant-time verification of hashed buyer token
+ * - Strict 'stall-digital' bucket and `${store_id}/` prefix validation (rejects `..`)
  */
 export async function GET(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await props.params;
@@ -16,16 +20,31 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
   }
 
   const admin = createAdminClient();
+  const allowed = await checkStallRateLimit(
+    admin,
+    `download:${extractClientIp(req)}:${orderId}`,
+    20,
+    300
+  );
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
+  }
+
+  const tokenOk = await verifyOrderBuyerToken(admin, orderId, token);
+  if (!tokenOk) {
+    return NextResponse.json({ error: "Download link is invalid." }, { status: 404 });
+  }
+
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, payment_status, products, buyer_access_token, digital_waiver_accepted_at, digital_download_count"
+      "id, store_id, payment_status, products, digital_waiver_accepted_at, digital_download_count"
     )
     .eq("id", orderId)
     .eq("is_stall_order", true)
     .maybeSingle();
 
-  if (!order || order.buyer_access_token !== token) {
+  if (!order) {
     return NextResponse.json({ error: "Download link is invalid." }, { status: 404 });
   }
   if (order.payment_status !== "paid") {
@@ -48,8 +67,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
 
   const { data: product } = await admin
     .from("products")
-    .select("id, digital_file_path, digital_file_name")
+    .select("id, store_id, digital_file_path, digital_file_name")
     .eq("id", productId)
+    .eq("store_id", order.store_id)
     .maybeSingle();
 
   if (!product?.digital_file_path) {
@@ -59,15 +79,14 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     );
   }
 
-  // Bucket/path format: "bucket/path/to/file" or default "stall-digital" bucket.
-  const rawPath = product.digital_file_path.replace(/^\/+/, "");
-  const slashIdx = rawPath.indexOf("/");
-  const bucket = slashIdx > 0 ? rawPath.slice(0, slashIdx) : "stall-digital";
-  const objectPath = slashIdx > 0 ? rawPath.slice(slashIdx + 1) : rawPath;
+  const checkedPath = validateStallDigitalFilePath(order.store_id, product.digital_file_path);
+  if (!checkedPath.ok) {
+    return NextResponse.json({ error: "Invalid digital file path." }, { status: 400 });
+  }
 
   const { data: signed, error: signErr } = await admin.storage
-    .from(bucket)
-    .createSignedUrl(objectPath, 60, {
+    .from(checkedPath.bucket)
+    .createSignedUrl(checkedPath.objectPath, 60, {
       download: product.digital_file_name || true,
     });
 

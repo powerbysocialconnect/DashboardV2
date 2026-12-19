@@ -3,8 +3,12 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
-import { generateBuyerAccessToken } from "@/lib/stalls/money";
-import { isStallBlocked } from "@/lib/stalls/moneyRules";
+import {
+  aggregateCheckoutQuantities,
+  generateBuyerAccessToken,
+  isStallBlocked,
+  storeOrderBuyerToken,
+} from "@/lib/stalls/money";
 import {
   getAcceptedOfferByToken,
   releaseReservedOffer,
@@ -18,10 +22,13 @@ import {
   calculateStallOrderTotals,
   poundsToPence,
 } from "@/lib/stalls/pricing";
+import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 import {
   computeCartPostageMinor,
   isDomesticShippingAllowed,
   readStallShippingConfig,
+  resolveShippingCaps,
+  type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
 
 interface CheckoutItemInput {
@@ -35,11 +42,25 @@ interface CheckoutItemInput {
 /**
  * POST /api/stalls/[subdomain]/checkout
  * Separate charges & transfers: buyer pays into PixeoCommerce's platform balance.
- * Payout is held until "All good", 2 days after tracked delivery, or 7 days after untracked dispatch.
+ * Payout is held until "All good", expected delivery + 2 days (tracked), or 7 days after dispatch (untracked).
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await props.params;
   const admin = createAdminClient();
+
+  // Should-Fix (g): DB-backed rate limit on checkout
+  const allowed = await checkStallRateLimit(
+    admin,
+    `checkout:${extractClientIp(req)}:${subdomain.toLowerCase()}`,
+    20,
+    300
+  );
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Please wait a moment and try again." },
+      { status: 429 }
+    );
+  }
 
   const { data: store } = await admin
     .from("stores")
@@ -59,7 +80,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   if (store.stall_open === false) {
     return NextResponse.json({ error: "This stall is currently closed." }, { status: 400 });
   }
-  if (!store.stripe_account_id || !store.stripe_payouts_enabled) {
+  if (!store.stripe_account_id || !store.stripe_payouts_enabled || !store.stripe_charges_enabled) {
     return NextResponse.json(
       { error: "This seller has not finished setting up payouts yet." },
       { status: 400 }
@@ -125,6 +146,24 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   );
   const limits = getStallPlanLimits(store.current_plan_name);
 
+  // Must-Fix 6: Aggregate duplicate productId lines before stock validation.
+  const aggregatedQty = aggregateCheckoutQuantities(
+    rawItems.map((i) => ({
+      productId: i.productId,
+      quantity: i.offerToken ? 1 : Math.max(1, Math.floor(Number(i.quantity || 1))),
+    }))
+  );
+  for (const [pid, totalQty] of aggregatedQty.entries()) {
+    const product = byId.get(pid);
+    if (!product || product.status !== "active") {
+      return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
+    }
+    const maxStock = product.one_of_one ? Math.min(1, Number(product.stock ?? 0)) : Number(product.stock ?? 0);
+    if (totalQty > maxStock) {
+      return NextResponse.json({ error: `Only ${maxStock} left of "${product.name}".` }, { status: 400 });
+    }
+  }
+
   let hasDigital = false;
   let hasPhysical = false;
   let acceptedOffer: { offerId: string; itemId: string } | null = null;
@@ -141,15 +180,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   }> = [];
 
   for (const item of rawItems) {
-    const product = byId.get(item.productId);
-    if (!product || product.status !== "active") {
-      return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
-    }
+    const product = byId.get(item.productId)!;
     let qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    const maxStock = product.one_of_one ? Math.min(1, Number(product.stock ?? 0)) : Number(product.stock ?? 0);
-    if (qty > maxStock) {
-      return NextResponse.json({ error: `Only ${maxStock} left of "${product.name}".` }, { status: 400 });
-    }
     const isDigital = product.item_type === "digital";
     if (isDigital) {
       if (!limits.allowDigitalDownloads) {
@@ -223,7 +255,28 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   const itemSubtotalMinor = resolvedLines.reduce((sum, l) => sum + l.unitMinor * l.quantity, 0);
 
-  let selectedService = hasPhysical
+  // Should-Fix (d): Load admin cap overrides and re-clamp postage (both service & fallback) to hard cap.
+  const { data: capRows } = await admin
+    .from("stall_shipping_cap_overrides")
+    .select("country_code, carrier_name, service_name, soft_cap_minor, hard_cap_minor")
+    .eq("country_code", sellerCountry);
+  const capOverrides: ShippingCapOverride[] = (
+    (capRows ?? []) as Array<{
+      country_code: string;
+      carrier_name: string;
+      service_name: string;
+      soft_cap_minor: number;
+      hard_cap_minor: number;
+    }>
+  ).map((r) => ({
+    countryCode: r.country_code,
+    carrierName: r.carrier_name,
+    serviceName: r.service_name,
+    softCapMinor: r.soft_cap_minor,
+    hardCapMinor: r.hard_cap_minor,
+  }));
+
+  const selectedService = hasPhysical
     ? shippingConfig.services.find((s) => s.id === body.shippingServiceId) ?? shippingConfig.services[0] ?? null
     : null;
 
@@ -234,17 +287,33 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   if (hasPhysical) {
     if (selectedService) {
-      postageMinor = computeCartPostageMinor(
+      const rawPostage = computeCartPostageMinor(
         selectedService,
         itemSubtotalMinor,
         shippingConfig.freeOverMinor
       );
+      const caps = resolveShippingCaps(
+        sellerCountry,
+        selectedService.carrierName,
+        selectedService.serviceName,
+        selectedService.speed,
+        capOverrides
+      );
+      postageMinor = Math.min(rawPostage, caps.hardCapMinor);
       shippingServiceName = `${selectedService.carrierName} — ${selectedService.serviceName}`;
       shippingSpeed = selectedService.speed;
       shippingTracked = selectedService.tracked;
     } else {
-      // Fallback to highest item-level postage when seller has not saved carrier list yet.
-      postageMinor = resolvedLines.reduce((m, l) => Math.max(m, l.postageMinor), 0);
+      // Fallback to highest item-level postage when seller has not saved carrier list yet, clamped to Standard hard cap.
+      const rawFallback = resolvedLines.reduce((m, l) => Math.max(m, l.postageMinor), 0);
+      const fallbackCaps = resolveShippingCaps(
+        sellerCountry,
+        "Other",
+        "Standard domestic postage",
+        "Standard",
+        capOverrides
+      );
+      postageMinor = Math.min(rawFallback, fallbackCaps.hardCapMinor);
       shippingServiceName = "Standard domestic postage";
       shippingSpeed = "Standard";
       shippingTracked = true;
@@ -288,7 +357,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       shipping_speed: shippingSpeed,
       shipping_tracked: shippingTracked,
       payout_status: "pending",
-      buyer_access_token: buyerAccessToken,
+      buyer_access_token: null, // Must-Fix 1: never store plaintext token on orders
       digital_waiver_accepted_at: hasDigital ? now : null,
       offer_id: acceptedOffer?.offerId ?? null,
     })
@@ -300,7 +369,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
   }
 
-  // Atomically reserve the accepted offer (accepted AND expires_at > now -> reserved) before opening Stripe Checkout.
+  // Must-Fix 1: Store sha256 hash of buyer token in service-role-only stall_order_tokens.
+  const tokenStored = await storeOrderBuyerToken(admin, order.id, buyerAccessToken);
+  if (!tokenStored) {
+    await admin.from("orders").delete().eq("id", order.id);
+    return NextResponse.json({ error: "Could not initialize secure order link." }, { status: 500 });
+  }
+
+  // Must-Fix 7: Atomically reserve the accepted offer (accepted AND expires_at > now -> reserved) before Stripe Checkout.
   if (acceptedOffer) {
     const reserved = await reserveAcceptedOffer(admin, {
       offerId: acceptedOffer.offerId,
@@ -330,6 +406,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       price_data: {
         currency: currency.toLowerCase(),
         unit_amount: l.unitMinor,
+        tax_behavior: "inclusive" as const,
         product_data: {
           name: l.name,
           ...(l.meta ? { description: l.meta } : {}),
@@ -344,6 +421,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
             price_data: {
               currency: currency.toLowerCase(),
               unit_amount: totals.postagePence,
+              tax_behavior: "inclusive" as const,
               product_data: {
                 name: shippingServiceName || "Postage",
                 description: shippingTracked ? "Tracked domestic delivery" : "Untracked domestic delivery",
@@ -357,7 +435,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       price_data: {
         currency: currency.toLowerCase(),
         unit_amount: totals.buyerProtectionPence,
-        tax_behavior: "exclusive",
+        // Should-Fix (h): EU VAT on Buyer Protection is INCLUDED in the headline fee; buyer never pays above headline total.
+        tax_behavior: "inclusive" as const,
         product_data: {
           name: "Buyer Protection",
           description: `${buyerProtectionFormulaLabel(currency)}. ${BUYER_PROTECTION_LEGAL_NOTE}`,
@@ -367,13 +446,16 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     },
   ];
 
-  // Stripe Tax for EU VAT (on Buyer Protection & Pro digital downloads) and US state tax when enabled.
+  // Stripe Tax for EU VAT (inclusive on Buyer Protection) and Pro digital downloads.
   const enableStripeTax = isEuCountry(buyerCountry) || hasDigital;
+  const isDigitalOnly = hasDigital && !hasPhysical;
 
   const baseParams: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
     line_items: lineItems,
     ...(body.buyerEmail ? { customer_email: body.buyerEmail.trim() } : {}),
+    // Should-Fix (e): Require billing address on digital orders so webhook can verify billing country.
+    ...(hasDigital ? { billing_address_collection: "required" as const } : {}),
     ...(hasPhysical
       ? {
           shipping_address_collection: {
@@ -384,7 +466,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         }
       : {}),
     payment_intent_data: {
-      transfer_group: `stall_order_${order.id}`,
+      // Must-Fix 4: transfer_group = exact order.id
+      transfer_group: order.id,
       metadata: {
         is_stall_order: "true",
         order_id: order.id,
@@ -400,7 +483,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       seller_payout_minor: String(totals.sellerReceivesPence),
       buyer_country: buyerCountry,
       buyer_state: buyerState || "",
-      is_digital_only: String(hasDigital && !hasPhysical),
+      is_digital_only: String(isDigitalOnly),
       ...(acceptedOffer ? { offer_id: acceptedOffer.offerId, offer_item_id: acceptedOffer.itemId } : {}),
     },
     success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
@@ -414,9 +497,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       ...(enableStripeTax ? { automatic_tax: { enabled: true } } : {}),
     });
   } catch (err) {
-    // Graceful fallback if Stripe Tax is not yet configured on the test Stripe account.
-    if (enableStripeTax) {
-      console.warn("[stall-checkout] Stripe Tax unavailable on test account, retrying without automatic_tax:", err);
+    // Should-Fix (c): Never silently fall back without Stripe Tax in production.
+    if (enableStripeTax && process.env.NODE_ENV !== "production") {
+      console.warn("[stall-checkout] Stripe Tax unavailable in dev/test, retrying without automatic_tax:", err);
       try {
         session = await stripe.checkout.sessions.create(baseParams);
       } catch (retryErr) {
@@ -436,6 +519,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
           storeId: store.id,
           orderId: order.id,
         }).catch(() => {});
+      }
+      if (enableStripeTax) {
+        return NextResponse.json(
+          { error: "Tax calculation is temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
       }
       throw err;
     }

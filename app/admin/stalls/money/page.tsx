@@ -276,9 +276,13 @@ export default function AdminStallsMoneyPage() {
 
       {tab === "tax" ? (
         <section className="pc-sd-card">
-          <h2>US Sales-Tax Running Totals (per state)</h2>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <h2>US Sales-Tax Running Totals (per state)</h2>
+            <span className="pc-sd-badge is-neutral">Tracker only (not charged at checkout)</span>
+          </div>
           <p className="pc-sd-hint">
-            Switch on Stripe Tax per state once stall sales cross the state&apos;s economic nexus threshold.
+            Tracker only (not charged at checkout) for launch. Monitor running US state stall sales against
+            each state&apos;s economic nexus threshold.
           </p>
           <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
             {states.map((st) => (

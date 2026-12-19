@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
-import { computeStallReleaseAt, refundStallOrder } from "@/lib/stalls/money";
+import {
+  computeStallReleaseAt,
+  parseMaxDeliveryDays,
+  refundStallOrder,
+} from "@/lib/stalls/money";
 import { isStallStore } from "@/lib/stalls/plans";
+import { readStallShippingConfig } from "@/lib/stalls/shipping";
 
 async function verifyOwnerOrAdmin(storeId: string) {
   const userClient = await createServerSupabaseClient();
@@ -14,7 +19,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const admin = createAdminClient();
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type")
+    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -30,6 +35,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
 /**
  * GET /api/dashboard/stores/[id]/stall-orders
  * Lists stall orders with held-payout status, tracking, buyer protection, and withdrawal state.
+ * Must-Fix 1: NEVER returns buyer_access_token to sellers.
  */
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
@@ -40,7 +46,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   const { data: orders, error } = await admin
     .from("orders")
     .select(
-      "id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status, buyer_access_token"
+      "id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
     )
     .eq("store_id", store.id)
     .eq("is_stall_order", true)
@@ -53,7 +59,8 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
 
 /**
  * POST /api/dashboard/stores/[id]/stall-orders
- * Seller order actions: ship, delivered, cancel (100% refund incl. Buyer Protection), or handle EU withdrawal.
+ * Seller order actions: ship, cancel (100% refund incl. Buyer Protection), or handle EU withdrawal.
+ * Must-Fix 2: Sellers can NEVER self-declare delivery ("delivered" action removed); every action is state-gated.
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
@@ -63,7 +70,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   const body = (await req.json().catch(() => ({}))) as {
     orderId?: string;
-    action?: "ship" | "delivered" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
+    action?: "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
     trackingNumber?: string;
     carrier?: string;
     reason?: string;
@@ -76,7 +83,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, status, fulfillment_status, shipping_tracked, payout_status, products, withdrawal_status"
+      "id, store_id, is_stall_order, status, payment_status, fulfillment_status, shipping_service_name, shipping_speed, shipping_tracked, payout_status, problem_reported_at, withdrawal_requested_at, withdrawal_status"
     )
     .eq("id", body.orderId)
     .eq("store_id", store.id)
@@ -89,6 +96,19 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const nowIso = now.toISOString();
 
   if (body.action === "ship") {
+    if (
+      order.payment_status !== "paid" ||
+      order.payout_status !== "held" ||
+      order.fulfillment_status !== "unfulfilled" ||
+      order.problem_reported_at ||
+      order.withdrawal_requested_at
+    ) {
+      return NextResponse.json(
+        { error: "Only paid, held, unfulfilled orders with no open issue can be marked shipped." },
+        { status: 400 }
+      );
+    }
+
     const tracking = (body.trackingNumber || "").trim().slice(0, 120);
     if (order.shipping_tracked && !tracking) {
       return NextResponse.json(
@@ -96,11 +116,22 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         { status: 400 }
       );
     }
+
+    // Look up expected max delivery days from seller's saved shipping service (or default by speed).
+    const shippingCfg = readStallShippingConfig(store.stall_shipping_config, store.country || "GB");
+    const matchedSvc = shippingCfg.services.find(
+      (s) => `${s.carrierName} — ${s.serviceName}` === order.shipping_service_name
+    );
+    const expectedMaxDeliveryDays = parseMaxDeliveryDays(matchedSvc?.days, order.shipping_speed);
+
     const releaseAt = computeStallReleaseAt({
       isDigitalOnly: false,
       tracked: Boolean(order.shipping_tracked),
       shippedAt: now,
+      expectedMaxDeliveryDays,
+      speed: order.shipping_speed,
     });
+
     const { error } = await admin
       .from("orders")
       .update({
@@ -108,36 +139,25 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         tracking_number: tracking || null,
         shipping_carrier: (body.carrier || "").trim().slice(0, 80) || null,
         fulfilled_at: nowIso,
-        ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
-        updated_at: nowIso,
-      })
-      .eq("id", order.id);
-
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
-  }
-
-  if (body.action === "delivered") {
-    const releaseAt = computeStallReleaseAt({
-      isDigitalOnly: false,
-      tracked: true,
-      deliveredAt: now,
-    });
-    const { error } = await admin
-      .from("orders")
-      .update({
-        fulfillment_status: "delivered",
-        delivered_at: nowIso,
         release_at: releaseAt?.toISOString() ?? null,
         updated_at: nowIso,
       })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("payment_status", "paid")
+      .eq("payout_status", "held")
+      .eq("fulfillment_status", "unfulfilled");
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
   }
 
   if (body.action === "cancel") {
+    if (order.payment_status !== "paid" || order.payout_status !== "held") {
+      return NextResponse.json(
+        { error: "Only paid orders with held payouts can be cancelled here." },
+        { status: 400 }
+      );
+    }
     const res = await refundStallOrder(
       admin,
       order.id,
@@ -148,15 +168,28 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
 
   if (body.action === "approve_withdrawal") {
+    if (order.payment_status !== "paid" || order.withdrawal_status !== "requested") {
+      return NextResponse.json(
+        { error: "No pending EU withdrawal request to approve on this order." },
+        { status: 400 }
+      );
+    }
     const { error } = await admin
       .from("orders")
       .update({ withdrawal_status: "approved", updated_at: nowIso })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("withdrawal_status", "requested");
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
 
   if (body.action === "refund_withdrawal") {
+    if (order.payment_status !== "paid" || order.withdrawal_status !== "approved") {
+      return NextResponse.json(
+        { error: "Approve the EU withdrawal request before issuing the return refund." },
+        { status: 400 }
+      );
+    }
     const res = await refundStallOrder(admin, order.id, "EU 14-day withdrawal return refunded");
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
     await admin

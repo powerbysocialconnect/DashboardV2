@@ -6,6 +6,9 @@ import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import {
   handleStallChargeDispute,
+  handleStallChargeDisputeClosed,
+  handleStallChargeDisputeFundsWithdrawn,
+  handleStallChargeRefunded,
   handleStallCheckoutCompleted,
   handleStallCheckoutExpired,
 } from "@/lib/stalls/webhooks";
@@ -185,6 +188,14 @@ export async function POST(request: NextRequest) {
 
       case "charge.dispute.created":
         await handleStallChargeDispute(supabase, event.data.object as Stripe.Dispute);
+        break;
+
+      case "charge.dispute.closed":
+        await handleStallChargeDisputeClosed(supabase, event.data.object as Stripe.Dispute);
+        break;
+
+      case "charge.dispute.funds_withdrawn":
+        await handleStallChargeDisputeFundsWithdrawn(supabase, event.data.object as Stripe.Dispute);
         break;
 
       case "customer.subscription.updated":
@@ -768,6 +779,8 @@ async function handleChargeRefunded(
   event: Stripe.Event
 ) {
   const charge = event.data.object as Stripe.Charge;
+  // Must-Fix 3: Ensure stall orders transition payout_status to 'refunded'.
+  await handleStallChargeRefunded(supabase, charge);
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
   if (!resolved) {

@@ -22,9 +22,24 @@ import {
   UNTRACKED_AUTO_RELEASE_DAYS,
   validateSellerShippingOption,
 } from "@/lib/stalls/shipping";
-import { computeStallReleaseAt, isEuWithdrawalEligible, isStallBlocked } from "@/lib/stalls/moneyRules";
+import {
+  aggregateCheckoutQuantities,
+  computeStallReleaseAt,
+  hashBuyerAccessToken,
+  isEuWithdrawalEligible,
+  isStallBlocked,
+  isStorePayoutsFrozen,
+  parseMaxDeliveryDays,
+  STALL_DIGITAL_BUCKET,
+  validateStallDigitalFilePath,
+  verifyBuyerAccessTokenHash,
+} from "@/lib/stalls/moneyRules";
 import { resolveOfferLinePricing } from "@/lib/stalls/offers";
-import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "@/lib/stalls/stripePrices";
+import {
+  getStallPlanStripePriceId,
+  getStallThemeStripePriceId,
+  STALL_STRIPE_TAX_BEHAVIOR,
+} from "@/lib/stalls/stripePrices";
 
 test("Multi-currency all-in pricing and Buyer Protection work across GBP, USD, and EUR", () => {
   assert.equal(currencyForCountry("GB"), "GBP");
@@ -170,14 +185,20 @@ test("Shipping validation enforces domestic-only, soft warning, hard cap 2x, adm
 test("Payout release windows and EU 14-day Trader withdrawal eligibility", () => {
   const base = new Date("2026-12-20T12:00:00.000Z");
 
+  // Must-Fix 2: Tracked release = dispatch + expected max delivery days + 2 days (no seller-declared delivery)
+  assert.equal(parseMaxDeliveryDays("2–3 working days", "Standard"), 3);
+  assert.equal(parseMaxDeliveryDays("1 working day", "Express"), 1);
+  assert.equal(parseMaxDeliveryDays(null, "Standard"), 5);
+
   const trackedRelease = computeStallReleaseAt({
     isDigitalOnly: false,
     tracked: true,
-    deliveredAt: base,
+    shippedAt: base,
+    expectedMaxDeliveryDays: 3,
   });
   assert.equal(
     trackedRelease?.toISOString(),
-    new Date(base.getTime() + TRACKED_AUTO_RELEASE_DAYS * 86400_000).toISOString()
+    new Date(base.getTime() + (3 + TRACKED_AUTO_RELEASE_DAYS) * 86400_000).toISOString()
   );
 
   const untrackedRelease = computeStallReleaseAt({
@@ -259,34 +280,54 @@ test("Payout release windows and EU 14-day Trader withdrawal eligibility", () =>
     }),
     false
   );
+  // Should-Fix (i): Unpaid order -> not eligible for EU withdrawal
+  assert.equal(
+    isEuWithdrawalEligible({
+      sellerType: "trader",
+      buyerCountry: "DE",
+      isDigitalOnly: false,
+      digitalWaiverAcceptedAt: null,
+      deliveredAt: null,
+      status: "pending",
+      paymentStatus: "pending",
+      withdrawalStatus: null,
+      now: base,
+    }),
+    false
+  );
 });
 
-test("isStallBlocked detects admin-paused or admin-closed stalls", () => {
+test("isStallBlocked and isStorePayoutsFrozen detect admin moderation flags", () => {
   assert.equal(isStallBlocked(null), false);
   assert.equal(isStallBlocked({ stall_paused: false, stall_closed_at: null }), false);
   assert.equal(isStallBlocked({ stall_paused: true, stall_closed_at: null }), true);
   assert.equal(isStallBlocked({ stall_paused: false, stall_closed_at: "2026-12-19T20:00:00Z" }), true);
+  assert.equal(isStorePayoutsFrozen(null), false);
+  assert.equal(isStorePayoutsFrozen({ payouts_frozen: false }), false);
+  assert.equal(isStorePayoutsFrozen({ payouts_frozen: true }), true);
 });
 
-test("Stripe price env resolver reads currency-specific env vars and falls back gracefully", () => {
+test("Should-Fix (j): Stripe price env resolver fails when USD or EUR price ID is missing and never falls back to GBP", () => {
   const savedPlusUsd = process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
   const savedPlusGbp = process.env.STRIPE_STALL_PLUS_MONTHLY;
   const savedThemeEur = process.env.STRIPE_STALL_THEME_299_EUR;
   try {
     process.env.STRIPE_STALL_PLUS_MONTHLY = "price_test_gbp";
     delete process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
-    const fallback = getStallPlanStripePriceId("plus", "USD");
-    assert.equal(fallback.priceId, "price_test_gbp");
-    assert.equal(fallback.fallbackToGbp, true);
+    const missingUsd = getStallPlanStripePriceId("plus", "USD");
+    assert.equal(missingUsd.priceId, null);
+    assert.ok(missingUsd.error?.includes("STRIPE_STALL_PLUS_MONTHLY_USD"));
 
     process.env.STRIPE_STALL_PLUS_MONTHLY_USD = "price_test_usd";
     const exact = getStallPlanStripePriceId("plus", "USD");
     assert.equal(exact.priceId, "price_test_usd");
-    assert.equal(exact.fallbackToGbp, false);
+    assert.equal(exact.error, undefined);
 
     delete process.env.STRIPE_STALL_THEME_299_EUR;
     const missing = getStallThemeStripePriceId("299", "EUR");
+    assert.equal(missing.priceId, null);
     assert.equal(missing.envVar, "STRIPE_STALL_THEME_299_EUR");
+    assert.ok(missing.error);
   } finally {
     if (savedPlusUsd !== undefined) process.env.STRIPE_STALL_PLUS_MONTHLY_USD = savedPlusUsd;
     else delete process.env.STRIPE_STALL_PLUS_MONTHLY_USD;
@@ -338,4 +379,53 @@ test("shipping validation allows below-range prices freely, warns 'Higher than u
   });
   assert.equal(blocked.ok, false);
   assert.ok(blocked.error);
+});
+
+test("Must-Fix 1: Buyer access token hashing and timingSafeEqual verification", () => {
+  const raw = "tok_live_secret_buyer_link_123456";
+  const hash = hashBuyerAccessToken(raw);
+  assert.equal(hash.length, 64);
+  assert.equal(verifyBuyerAccessTokenHash(raw, hash), true);
+  assert.equal(verifyBuyerAccessTokenHash("tok_wrong_secret_buyer_link_12345", hash), false);
+  assert.equal(verifyBuyerAccessTokenHash(raw, "not-a-hex-hash"), false);
+});
+
+test("Must-Fix 5: Digital file path validation enforces stall-digital bucket, store prefix, and rejects traversal", () => {
+  const storeId = "11111111-1111-4111-8111-111111111111";
+  const good = validateStallDigitalFilePath(storeId, `${storeId}/zines/issue-1.pdf`);
+  assert.equal(good.ok, true);
+  if (good.ok) {
+    assert.equal(good.bucket, STALL_DIGITAL_BUCKET);
+    assert.equal(good.objectPath, `${storeId}/zines/issue-1.pdf`);
+  }
+
+  assert.equal(validateStallDigitalFilePath(storeId, `${storeId}/../other/secret.pdf`).ok, false);
+  assert.equal(validateStallDigitalFilePath(storeId, `/${storeId}/file.pdf`).ok, false);
+  assert.equal(
+    validateStallDigitalFilePath(storeId, "22222222-2222-4222-8222-222222222222/file.pdf").ok,
+    false
+  );
+  assert.equal(validateStallDigitalFilePath(storeId, `${storeId}\\file.pdf`).ok, false);
+});
+
+test("Must-Fix 6: aggregateCheckoutQuantities merges duplicate productId lines before stock check", () => {
+  const agg = aggregateCheckoutQuantities([
+    { productId: "prod-a", quantity: 1 },
+    { productId: "prod-b", quantity: 2 },
+    { productId: "prod-a", quantity: 2 },
+  ]);
+  assert.equal(agg.get("prod-a"), 3);
+  assert.equal(agg.get("prod-b"), 2);
+});
+
+test("Should-Fix (h): EU buyer total charged equals headline total (VAT inclusive on Buyer Protection)", () => {
+  assert.equal(STALL_STRIPE_TAX_BEHAVIOR, "inclusive");
+  const eurCurrency = currencyForCountry("DE");
+  assert.equal(eurCurrency, "EUR");
+  const headline = stallHeadlinePrice(24, eurCurrency); // €24.00 + €1.20 + €0.50 = €25.70 (2570 cents)
+  const postage = 490;
+  const orderTotals = calculateStallOrderTotals([{ pricePence: 2400, quantity: 1 }], postage, eurCurrency);
+  // With tax_behavior='inclusive' on Buyer Protection and item/postage lines, total charged equals headline + postage (no extra VAT added at checkout).
+  assert.equal(orderTotals.totalPence, headline.allInPence + postage);
+  assert.equal(orderTotals.totalPence, 3060);
 });

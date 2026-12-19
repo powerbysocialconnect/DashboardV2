@@ -69,7 +69,7 @@ export default function StallOrdersPage() {
 
   async function runAction(
     orderId: string,
-    action: "ship" | "delivered" | "cancel" | "approve_withdrawal" | "refund_withdrawal",
+    action: "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal",
     extra: Record<string, unknown> = {}
   ) {
     if (!stall.id) return;
@@ -213,18 +213,6 @@ export default function StallOrdersPage() {
                     </button>
                   ) : null}
 
-                  {o.fulfillment_status === "shipped" && o.payout_status === "held" ? (
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      style={{ minHeight: 44 }}
-                      disabled={busyId === o.id}
-                      onClick={() => void runAction(o.id, "delivered")}
-                    >
-                      Mark delivered
-                    </button>
-                  ) : null}
-
                   {o.withdrawal_status === "requested" ? (
                     <button
                       type="button"
@@ -276,7 +264,7 @@ export default function StallOrdersPage() {
           <div style={{ display: "grid", gap: 12 }}>
             <p className="pc-sd-hint" style={{ margin: 0 }}>
               {shipOrder.shipping_tracked
-                ? "Tracking number is required for tracked services. Payout releases 2 days after delivery."
+                ? "Tracking number is required for tracked services. Payout releases when the buyer confirms, or 2 days after the expected delivery date."
                 : "Untracked service. Payout releases when the buyer taps All good or 7 days after dispatch."}
             </p>
             <label className="pc-sd-field">

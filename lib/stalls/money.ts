@@ -1,30 +1,78 @@
 /**
- * PixeoCommerce Stalls — Server-Side Money Engine (Batch 2)
+ * PixeoCommerce Stalls — Server-Side Money Engine (Batch 2, Hardened)
  *
  * Separate charges and transfers:
  * - Buyer pays into PixeoCommerce's platform balance via Stripe Checkout.
- * - Payout is held until buyer taps "All good", or 2 days after tracked delivery,
- *   or UNTRACKED_AUTO_RELEASE_DAYS (7) after untracked dispatch, or 2 days for digital.
- * - Seller fee is 0%: transfer amount = item subtotal + postage (seller_payout_minor).
- * - Refunds on upheld claims & seller cancellations refund 100% including 100% of Buyer Protection.
- * - Chargebacks after payout reverse the Stripe Transfer (or mark for recovery from next payouts).
+ * - Payout is held until buyer taps "All good", or expected delivery + 2 days for tracked,
+ *   or 7 days after untracked dispatch, or 2 days for digital.
+ * - Atomic claim (`held` -> `releasing`) before transfer, `transfer_group = order.id`,
+ *   existing-transfer check via `stripe.transfers.list`, strict `source_transaction` lookup
+ *   (fail if PaymentIntent lookup fails; never transfer from platform balance), and rollback
+ *   to prior status on Stripe error.
+ * - Buyer order tokens are stored ONLY as sha256 hashes in `stall_order_tokens` (service-role only)
+ *   and verified with `crypto.timingSafeEqual`.
  * - Never call held payouts "escrow".
  */
 
-import crypto from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { normalizeStallCurrency } from "./currencies";
+import {
+  hashBuyerAccessToken,
+  isStorePayoutsFrozen,
+  verifyBuyerAccessTokenHash,
+} from "./moneyRules";
 export {
   addDays,
+  aggregateCheckoutQuantities,
   computeStallReleaseAt,
   DIGITAL_HOLD_DAYS,
   EU_WITHDRAWAL_WINDOW_DAYS,
+  generateBuyerAccessToken,
+  hashBuyerAccessToken,
   isEuWithdrawalEligible,
+  isStallBlocked,
+  isStorePayoutsFrozen,
+  parseMaxDeliveryDays,
+  STALL_DIGITAL_BUCKET,
+  validateStallDigitalFilePath,
+  verifyBuyerAccessTokenHash,
 } from "./moneyRules";
 
-export function generateBuyerAccessToken(): string {
-  return crypto.randomBytes(24).toString("base64url");
+/**
+ * Persist a hashed buyer order token into the service-role-only `stall_order_tokens` table.
+ */
+export async function storeOrderBuyerToken(
+  admin: SupabaseClient,
+  orderId: string,
+  rawToken: string
+): Promise<boolean> {
+  const tokenHash = hashBuyerAccessToken(rawToken);
+  const { error } = await admin
+    .from("stall_order_tokens")
+    .upsert({ order_id: orderId, token_hash: tokenHash }, { onConflict: "order_id" });
+  return !error;
+}
+
+/**
+ * Constant-time verification of a buyer order link token against `stall_order_tokens`.
+ */
+export async function verifyOrderBuyerToken(
+  admin: SupabaseClient,
+  orderId: string,
+  rawToken: string | null | undefined
+): Promise<boolean> {
+  if (!rawToken || rawToken.length < 10) return false;
+  const { data } = await admin
+    .from("stall_order_tokens")
+    .select("token_hash")
+    .eq("order_id", orderId)
+    .maybeSingle();
+
+  if (data?.token_hash) {
+    return verifyBuyerAccessTokenHash(rawToken, data.token_hash);
+  }
+  return false;
 }
 
 export interface PayoutReleaseResult {
@@ -46,7 +94,7 @@ export async function releaseStallOrderPayout(
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, currency, seller_payout_minor, payout_status, stripe_payment_intent_id, stripe_transfer_id, problem_reported_at, withdrawal_requested_at"
+      "id, store_id, is_stall_order, status, payment_status, refund_status, refunded_amount, currency, seller_payout_minor, payout_status, stripe_payment_intent_id, stripe_transfer_id, problem_reported_at, withdrawal_requested_at"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -56,6 +104,20 @@ export async function releaseStallOrderPayout(
   if (order.payout_status === "released" && order.stripe_transfer_id) {
     return { ok: true, transferId: order.stripe_transfer_id, skipped: true };
   }
+
+  // Must-Fix 3: require payment_status = 'paid' with no refund.
+  if (order.payment_status !== "paid") {
+    return { ok: false, error: "Order is not paid." };
+  }
+  if (
+    order.status === "refunded" ||
+    order.refund_status === "refunded" ||
+    order.refund_status === "partial" ||
+    Number(order.refunded_amount || 0) > 0
+  ) {
+    return { ok: false, error: "Refunded orders cannot be paid out." };
+  }
+
   const allowedStatuses = options.allowFromFrozen ? ["held", "frozen"] : ["held"];
   if (!order.payout_status || !allowedStatuses.includes(order.payout_status)) {
     return { ok: false, error: `Order payout cannot be released from status '${order.payout_status}'.` };
@@ -66,12 +128,15 @@ export async function releaseStallOrderPayout(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, stripe_account_id, stripe_payouts_enabled")
+    .select("id, stripe_account_id, stripe_payouts_enabled, payouts_frozen")
     .eq("id", order.store_id)
     .maybeSingle();
 
   if (!store?.stripe_account_id) {
     return { ok: false, error: "Seller has not connected a Stripe Express account." };
+  }
+  if (isStorePayoutsFrozen(store as { payouts_frozen?: boolean | null })) {
+    return { ok: false, error: "Payouts are currently frozen for this stall." };
   }
 
   const amountMinor = Math.max(0, Math.round(Number(order.seller_payout_minor || 0)));
@@ -79,45 +144,99 @@ export async function releaseStallOrderPayout(
     return { ok: false, error: "Seller payout amount is zero." };
   }
 
-  const currency = normalizeStallCurrency(order.currency).toLowerCase();
-  let sourceTransaction: string | undefined;
-  if (order.stripe_payment_intent_id && stripe) {
-    try {
-      const pi = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
-      if (typeof pi.latest_charge === "string") {
-        sourceTransaction = pi.latest_charge;
-      }
-    } catch {
-      // Fall back to standard platform-balance transfer if charge lookup fails in test mode.
-    }
+  // Must-Fix 4: PaymentIntent lookup MUST succeed; never transfer from platform balance.
+  if (!order.stripe_payment_intent_id) {
+    return { ok: false, error: "Order has no Stripe PaymentIntent to source the transfer from." };
   }
 
-  const transfer = await stripe.transfers.create(
-    {
-      amount: amountMinor,
-      currency,
-      destination: store.stripe_account_id,
-      transfer_group: `stall_order_${order.id}`,
-      ...(sourceTransaction ? { source_transaction: sourceTransaction } : {}),
-      metadata: {
-        order_id: order.id,
-        store_id: order.store_id,
-        platform: "PixeoCommerce Stalls",
-      },
-    },
-    { idempotencyKey: `stall_payout_${order.id}` }
-  );
+  let sourceTransaction: string;
+  try {
+    const pi = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
+    const chargeId =
+      typeof pi.latest_charge === "string"
+        ? pi.latest_charge
+        : pi.latest_charge && typeof pi.latest_charge === "object"
+        ? pi.latest_charge.id
+        : null;
+    if (!chargeId) {
+      return { ok: false, error: "Stripe PaymentIntent has no settled charge yet." };
+    }
+    sourceTransaction = chargeId;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "PaymentIntent lookup failed";
+    return { ok: false, error: `Could not verify source charge: ${msg}` };
+  }
 
-  await admin
+  // Must-Fix 4: Claim atomically (held/frozen -> releasing) and check affected row count.
+  const priorStatus = order.payout_status;
+  const { data: claimed, error: claimErr } = await admin
     .from("orders")
     .update({
-      payout_status: "released",
-      stripe_transfer_id: transfer.id,
+      payout_status: "releasing",
       updated_at: new Date().toISOString(),
     })
-    .eq("id", order.id);
+    .eq("id", order.id)
+    .eq("payout_status", priorStatus)
+    .eq("payment_status", "paid")
+    .select("id")
+    .maybeSingle();
 
-  return { ok: true, transferId: transfer.id };
+  if (claimErr || !claimed) {
+    return { ok: false, skipped: true, error: "Payout was already claimed by another request." };
+  }
+
+  const currency = normalizeStallCurrency(order.currency).toLowerCase();
+  const transferGroup = order.id;
+
+  try {
+    // Check if a transfer already exists for this transfer_group before creating a new one.
+    const existingList = await stripe.transfers.list({ transfer_group: transferGroup, limit: 1 });
+    let transferId = existingList.data[0]?.id;
+
+    if (!transferId) {
+      const transfer = await stripe.transfers.create(
+        {
+          amount: amountMinor,
+          currency,
+          destination: store.stripe_account_id,
+          transfer_group: transferGroup,
+          source_transaction: sourceTransaction,
+          metadata: {
+            order_id: order.id,
+            store_id: order.store_id,
+            platform: "PixeoCommerce Stalls",
+          },
+        },
+        { idempotencyKey: `${order.id}payout` }
+      );
+      transferId = transfer.id;
+    }
+
+    await admin
+      .from("orders")
+      .update({
+        payout_status: "released",
+        stripe_transfer_id: transferId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("payout_status", "releasing");
+
+    return { ok: true, transferId };
+  } catch (err) {
+    // Roll back claim to prior status on any Stripe error so it can be retried cleanly.
+    await admin
+      .from("orders")
+      .update({
+        payout_status: priorStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("payout_status", "releasing");
+
+    const msg = err instanceof Error ? err.message : "Stripe transfer failed";
+    return { ok: false, error: msg };
+  }
 }
 
 export interface StallRefundResult {

@@ -3,6 +3,7 @@
  * handed to the theme as `store.stall`; the plan name itself never reaches the browser.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isStallBlocked } from "./moderation";
 import { getStallPlanLimits } from "./plans";
 import { buildSocialProfileUrl, sanitizeHex, sanitizeSvgMarkup, type StallSocialConfig } from "./social";
 
@@ -39,7 +40,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const { data: row } = await admin
     .from("stores")
     .select(
-      "current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config"
+      "current_plan_name, seller_type, business_contact, stall_open, stall_paused, stall_closed_at, stall_location, stall_bio, stall_social_config"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -81,7 +82,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const trader = row.seller_type === "trader";
   const contact = (row.business_contact ?? null) as StallContact | null;
   return {
-    open: row.stall_open !== false,
+    open: row.stall_open !== false && !isStallBlocked(row),
     location: text(row.stall_location),
     bio: text(row.stall_bio),
     trader,

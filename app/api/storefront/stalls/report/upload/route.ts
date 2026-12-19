@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -5,31 +6,14 @@ const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max per photo
 const MAX_UPLOADS_PER_IP_PER_HOUR = 15;
 
-const uploadHits = new Map<string, number[]>();
-
 function getClientIp(request: NextRequest): string {
   const fwd = request.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0].trim();
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-function checkUploadRateLimit(ip: string): boolean {
-  if (ip === "unknown") return true;
-  const now = Date.now();
-  const cutoff = now - 60 * 60 * 1000;
-  const prev = (uploadHits.get(ip) ?? []).filter((ts) => ts > cutoff);
-  if (prev.length >= MAX_UPLOADS_PER_IP_PER_HOUR) {
-    uploadHits.set(ip, prev);
-    return false;
-  }
-  prev.push(now);
-  uploadHits.set(ip, prev);
-  if (uploadHits.size > 500) {
-    for (const [k, v] of uploadHits.entries()) {
-      if (v.every((ts) => ts <= cutoff)) uploadHits.delete(k);
-    }
-  }
-  return true;
+function hashIp(ip: string): string {
+  return createHash("sha256").update(ip).digest("hex").slice(0, 32);
 }
 
 function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
@@ -57,12 +41,7 @@ function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request);
-    if (!checkUploadRateLimit(ip)) {
-      return NextResponse.json(
-        { error: "Too many photo uploads. Please try again later." },
-        { status: 429 }
-      );
-    }
+    const ipHash = hashIp(ip);
 
     const formData = await request.formData();
     const file = formData.get("file");
@@ -89,6 +68,22 @@ export async function POST(request: NextRequest) {
     }
 
     const admin = createAdminClient();
+
+    if (ip !== "unknown") {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { count } = await admin
+        .from("stall_report_uploads")
+        .select("id", { count: "exact", head: true })
+        .eq("ip_hash", ipHash)
+        .gte("created_at", oneHourAgo);
+
+      if ((count ?? 0) >= MAX_UPLOADS_PER_IP_PER_HOUR) {
+        return NextResponse.json(
+          { error: "Too many photo uploads. Please try again later." },
+          { status: 429 }
+        );
+      }
+    }
 
     const { data: store } = await admin
       .from("stores")
@@ -118,6 +113,33 @@ export async function POST(request: NextRequest) {
     if (uploadErr) {
       console.error("[storefront/stalls/report/upload POST]", uploadErr);
       return NextResponse.json({ error: "Could not upload photo." }, { status: 500 });
+    }
+
+    await admin.from("stall_report_uploads").insert({
+      store_id: storeId,
+      ip_hash: ipHash,
+      storage_path: filePath,
+    });
+
+    // Opportunistically prune stale unattached uploads older than 24h
+    const staleCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: staleRows } = await admin
+      .from("stall_report_uploads")
+      .select("id, storage_path")
+      .is("attached_report_id", null)
+      .lt("created_at", staleCutoff)
+      .limit(20);
+
+    if (staleRows && staleRows.length > 0) {
+      const typedStaleRows = staleRows as Array<{ id: string; storage_path: string }>;
+      const stalePaths = typedStaleRows.map((r) => r.storage_path).filter(Boolean);
+      if (stalePaths.length > 0) {
+        await admin.storage.from("store-images").remove(stalePaths).catch(() => {});
+      }
+      await admin
+        .from("stall_report_uploads")
+        .delete()
+        .in("id", typedStaleRows.map((r) => r.id));
     }
 
     const {

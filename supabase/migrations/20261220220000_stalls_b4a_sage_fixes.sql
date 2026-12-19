@@ -1,7 +1,9 @@
 -- PixeoCommerce Stalls — Batch 4a Sage Review Fixes
--- 1. Fix protect_stores_stall_columns(): do not allow owners to clear gifted_by or stall_closed_by to NULL.
+-- 1. Align protect_stores_stall_columns() with B1 tidy (20261219200000_stalls_limits_tidy.sql):
+--    use lower(trim(coalesce(..., ''))) LIKE 'stall%' and allow FK clearing of gifted_by to NULL.
 -- 2. Exclude stall stores from product_reviews owner UPDATE/DELETE policies + add a trigger
 --    so non-admins cannot delete stall reviews or change anything other than setting owner_reply once.
+-- 3. Add stall_report_uploads for DB-backed upload rate limiting and unattached-file cleanup.
 
 CREATE OR REPLACE FUNCTION public.protect_stores_stall_columns() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -13,7 +15,7 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.lane = 'stall' THEN
       NEW.current_plan_name := 'stall-basic';
-    ELSIF lower(coalesce(NEW.current_plan_name, '')) LIKE 'stall-%' THEN
+    ELSIF lower(trim(coalesce(NEW.current_plan_name, ''))) LIKE 'stall%' THEN
       NEW.current_plan_name := NULL;
     END IF;
     NEW.lane := NULL;
@@ -34,12 +36,17 @@ BEGIN
   END IF;
   IF NEW.lane IS DISTINCT FROM OLD.lane THEN RAISE EXCEPTION 'Cannot modify protected store column: lane'; END IF;
   IF NEW.current_plan_name IS DISTINCT FROM OLD.current_plan_name
-     AND (OLD.lane = 'stall' OR lower(coalesce(NEW.current_plan_name, '')) LIKE 'stall-%') THEN
+     AND (
+       OLD.lane = 'stall'
+       OR lower(trim(coalesce(OLD.current_plan_name, ''))) LIKE 'stall%'
+       OR lower(trim(coalesce(NEW.current_plan_name, ''))) LIKE 'stall%'
+     ) THEN
     RAISE EXCEPTION 'Cannot modify protected store column: current_plan_name';
   END IF;
   IF NEW.plan_source IS DISTINCT FROM OLD.plan_source THEN RAISE EXCEPTION 'Cannot modify protected store column: plan_source'; END IF;
   IF NEW.gifted_until IS DISTINCT FROM OLD.gifted_until THEN RAISE EXCEPTION 'Cannot modify protected store column: gifted_until'; END IF;
-  IF NEW.gifted_by IS DISTINCT FROM OLD.gifted_by THEN RAISE EXCEPTION 'Cannot modify protected store column: gifted_by'; END IF;
+  -- The foreign key may clear gifted_by when the admin's profile is removed.
+  IF NEW.gifted_by IS DISTINCT FROM OLD.gifted_by AND NEW.gifted_by IS NOT NULL THEN RAISE EXCEPTION 'Cannot modify protected store column: gifted_by'; END IF;
   IF NEW.gift_note IS DISTINCT FROM OLD.gift_note THEN RAISE EXCEPTION 'Cannot modify protected store column: gift_note'; END IF;
   IF NEW.gift_expiry_warned_at IS DISTINCT FROM OLD.gift_expiry_warned_at THEN RAISE EXCEPTION 'Cannot modify protected store column: gift_expiry_warned_at'; END IF;
   IF NEW.stall_closed_reason IS DISTINCT FROM OLD.stall_closed_reason THEN RAISE EXCEPTION 'Cannot modify protected store column: stall_closed_reason'; END IF;
@@ -67,7 +74,7 @@ CREATE POLICY product_reviews_owner_update
       WHERE s.id = product_reviews.store_id
         AND s.owner_id = auth.uid()
         AND coalesce(s.lane, '') <> 'stall'
-        AND lower(coalesce(s.current_plan_name, '')) NOT LIKE 'stall-%'
+        AND lower(trim(coalesce(s.current_plan_name, ''))) NOT LIKE 'stall%'
     )
   )
   WITH CHECK (
@@ -76,7 +83,7 @@ CREATE POLICY product_reviews_owner_update
       WHERE s.id = product_reviews.store_id
         AND s.owner_id = auth.uid()
         AND coalesce(s.lane, '') <> 'stall'
-        AND lower(coalesce(s.current_plan_name, '')) NOT LIKE 'stall-%'
+        AND lower(trim(coalesce(s.current_plan_name, ''))) NOT LIKE 'stall%'
     )
   );
 
@@ -91,7 +98,7 @@ CREATE POLICY product_reviews_owner_delete
       WHERE s.id = product_reviews.store_id
         AND s.owner_id = auth.uid()
         AND coalesce(s.lane, '') <> 'stall'
-        AND lower(coalesce(s.current_plan_name, '')) NOT LIKE 'stall-%'
+        AND lower(trim(coalesce(s.current_plan_name, ''))) NOT LIKE 'stall%'
     )
   );
 
@@ -111,7 +118,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  SELECT (coalesce(s.lane, '') = 'stall' OR lower(coalesce(s.current_plan_name, '')) LIKE 'stall-%')
+  SELECT (coalesce(s.lane, '') = 'stall' OR lower(trim(coalesce(s.current_plan_name, ''))) LIKE 'stall%')
   INTO v_is_stall
   FROM public.stores s
   WHERE s.id = OLD.store_id;
@@ -150,3 +157,23 @@ CREATE TRIGGER trg_protect_stall_product_reviews
   BEFORE UPDATE OR DELETE ON public.product_reviews
   FOR EACH ROW
   EXECUTE FUNCTION public.protect_stall_product_reviews();
+
+CREATE TABLE IF NOT EXISTS public.stall_report_uploads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
+  ip_hash text NOT NULL,
+  storage_path text NOT NULL UNIQUE,
+  attached_report_id uuid NULL REFERENCES public.stall_reports(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_stall_report_uploads_ip_created
+  ON public.stall_report_uploads (ip_hash, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_stall_report_uploads_unattached_created
+  ON public.stall_report_uploads (created_at)
+  WHERE attached_report_id IS NULL;
+
+ALTER TABLE public.stall_report_uploads ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.stall_report_uploads FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.stall_report_uploads TO service_role;

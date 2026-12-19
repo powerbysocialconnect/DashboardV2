@@ -29,7 +29,7 @@ function cleanStoragePhotoUrls(rawUrls: unknown, rawSingle: unknown, storeId: st
     if (!isAllowedStallAssetUrl(trimmed)) continue;
     try {
       const parsed = new URL(trimmed);
-      if (parsed.pathname.includes(expectedPath)) {
+      if (parsed.pathname.startsWith(expectedPath)) {
         clean.push(parsed.toString());
         if (clean.length >= MAX_REPORT_PHOTOS) break;
       }
@@ -153,9 +153,30 @@ export async function POST(request: NextRequest) {
       .select("id, created_at")
       .single();
 
-    if (error) {
+    if (error || !inserted) {
       console.error("[storefront/stalls/report POST]", error);
       return NextResponse.json({ error: "Could not submit your report. Please try again." }, { status: 500 });
+    }
+
+    if (photoUrls.length > 0) {
+      const storagePaths = photoUrls
+        .map((u) => {
+          try {
+            const prefix = "/storage/v1/object/public/store-images/";
+            const p = new URL(u).pathname;
+            return p.startsWith(prefix) ? p.slice(prefix.length) : null;
+          } catch {
+            return null;
+          }
+        })
+        .filter((p): p is string => Boolean(p));
+      if (storagePaths.length > 0) {
+        await admin
+          .from("stall_report_uploads")
+          .update({ attached_report_id: inserted.id })
+          .eq("store_id", storeId)
+          .in("storage_path", storagePaths);
+      }
     }
 
     await evaluateStallAutoFlag(admin, storeId);

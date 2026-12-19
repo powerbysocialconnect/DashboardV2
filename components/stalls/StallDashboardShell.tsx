@@ -19,13 +19,22 @@ const NAV_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }>
   { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
 ];
 
+const MORE_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }> = [
+  { label: "Orders", href: "/dashboard/stall/orders", icon: "orders" },
+  { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
+  { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
+  { label: "Plan", href: "/dashboard/stall/plan", icon: "plan" },
+  { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
+  { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
+];
+
 function isSelected(href: string, pathname: string) {
   if (href === "/dashboard/stall") return pathname === href;
   if (href === "/dashboard/stall/theme" && pathname.startsWith("/dashboard/theme")) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Frame for every stall screen: a sidebar on computers, one menu sheet on phones. */
+/** Frame for every stall screen: a sidebar on computers, bottom nav + More sheet on phones. */
 export function StallDashboardShell({
   pathname,
   homeHref = "/dashboard/stall",
@@ -55,11 +64,11 @@ export function StallDashboardShell({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
-  const navigation = (
+  const renderNav = (items: Array<{ label: string; href: string; icon: StallDashIconName }>) => (
     <>
       {siteSwitcher ? <div className="pc-sd-switcher">{siteSwitcher}</div> : null}
       <nav className="pc-sd-nav" aria-label="Stall dashboard">
-        {(bare ? [] : NAV_ITEMS).map((item) => {
+        {items.map((item) => {
           const selected = isSelected(item.href, pathname);
           return (
             <Link
@@ -80,7 +89,7 @@ export function StallDashboardShell({
           );
         })}
         {isAdmin ? (
-          <Link href="/admin" className="pc-sd-nav-link">
+          <Link href="/admin" className="pc-sd-nav-link" onClick={closeMenu}>
             <DashIcon name="lock" />
             <span>Admin dashboard</span>
           </Link>
@@ -100,6 +109,14 @@ export function StallDashboardShell({
     </>
   );
 
+  const isHomeActive = pathname === "/dashboard/stall";
+  const isAddActive = pathname === "/dashboard/stall/items/new" || pathname.startsWith("/dashboard/stall/items/new/");
+  const isItemsActive =
+    pathname === "/dashboard/stall/items" ||
+    (pathname.startsWith("/dashboard/stall/items/") && !isAddActive);
+  const isMessagesActive = isSelected("/dashboard/stall/messages", pathname);
+  const isMoreActive = menuOpen || MORE_ITEMS.some((item) => isSelected(item.href, pathname));
+
   const brand = (
     <Link href={homeHref} className="pc-sd-brand">
       PixeoCommerce<b>.</b>
@@ -107,10 +124,10 @@ export function StallDashboardShell({
   );
 
   return (
-    <div className="pc-sd-wrap">
+    <div className={`pc-sd-wrap${bare ? " is-bare" : ""}`}>
       <aside className="pc-sd-sidebar">
         {brand}
-        {navigation}
+        {renderNav(bare ? [] : NAV_ITEMS)}
       </aside>
       <div className="pc-sd-page">
         {topBanner}
@@ -123,16 +140,17 @@ export function StallDashboardShell({
                 <span>View stall</span>
               </a>
             ) : null}
-            <button
-              type="button"
-              className="pc-sd-icon-btn pc-sd-mobile-only"
-              aria-label={unreadMessages > 0 ? `Open menu, ${unreadMessages} unread messages` : "Open menu"}
-              aria-haspopup="dialog"
-              onClick={() => setMenuOpen(true)}
-            >
-              <DashIcon name="menu" />
-              {unreadMessages > 0 ? <i className="pc-sd-dot" /> : null}
-            </button>
+            {bare ? (
+              <button
+                type="button"
+                className="pc-sd-icon-btn pc-sd-mobile-only"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                onClick={() => setMenuOpen(true)}
+              >
+                <DashIcon name="menu" />
+              </button>
+            ) : null}
           </span>
         </header>
         <main id="main-content" className="pc-sd-shell">
@@ -140,8 +158,64 @@ export function StallDashboardShell({
         </main>
       </div>
 
-      <StallSheet open={menuOpen} title="Menu" onClose={closeMenu}>
-        {navigation}
+      {bare ? null : (
+        <nav className="pc-sd-bnav" aria-label="Stall mobile navigation">
+          <Link
+            href="/dashboard/stall"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={`pc-sd-bnav-item${isHomeActive ? " is-active" : ""}`}
+          >
+            <DashIcon name="overview" />
+            <span>Home</span>
+          </Link>
+          <Link
+            href="/dashboard/stall/items"
+            aria-current={isItemsActive ? "page" : undefined}
+            className={`pc-sd-bnav-item${isItemsActive ? " is-active" : ""}`}
+          >
+            <DashIcon name="items" />
+            <span>Items</span>
+          </Link>
+          <Link
+            href="/dashboard/stall/items/new"
+            aria-current={isAddActive ? "page" : undefined}
+            className={`pc-sd-bnav-item pc-sd-bnav-add${isAddActive ? " is-active" : ""}`}
+          >
+            <span className="pc-sd-bnav-add-pill">
+              <DashIcon name="plus" />
+            </span>
+            <span>Add</span>
+          </Link>
+          <Link
+            href="/dashboard/stall/messages"
+            aria-current={isMessagesActive ? "page" : undefined}
+            className={`pc-sd-bnav-item${isMessagesActive ? " is-active" : ""}`}
+          >
+            <span className="pc-sd-bnav-icon">
+              <DashIcon name="messages" />
+              {unreadMessages > 0 ? (
+                <span className="pc-sd-bnav-badge" aria-label={`${unreadMessages} unread`}>
+                  {unreadMessages > 9 ? "9+" : unreadMessages}
+                </span>
+              ) : null}
+            </span>
+            <span>Messages</span>
+          </Link>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            className={`pc-sd-bnav-item${isMoreActive ? " is-active" : ""}`}
+            onClick={() => setMenuOpen(true)}
+          >
+            <DashIcon name="more" />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
+
+      <StallSheet open={menuOpen} title={bare ? "Menu" : "More"} onClose={closeMenu}>
+        {renderNav(bare ? [] : MORE_ITEMS)}
       </StallSheet>
       <SignOutConfirmDialog
         open={confirmSignOut}

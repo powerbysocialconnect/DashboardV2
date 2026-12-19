@@ -306,7 +306,9 @@ export default function DashboardLayout({
             children
           )}
           {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
-            <ProjectChatWidget storeId={store.id} onUnreadChange={setUnreadMessages} />
+            <div className="pc-sd-desktop-chat">
+              <ProjectChatWidget storeId={store.id} onUnreadChange={setUnreadMessages} />
+            </div>
           )}
         </ActiveStallContext.Provider>
       </StallDashboardShell>

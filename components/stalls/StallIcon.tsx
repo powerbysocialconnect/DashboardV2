@@ -20,6 +20,8 @@ export const STALL_DASH_ICONS = {
   copy: "M9 9h11v11H9zM15 9V4H4v11h5",
   logout: "M10 4H5v16h5m4-4 4-4-4-4m4 4H9",
   grip: "M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1",
+  more: "M5 12h.1M12 12h.1M19 12h.1",
+  plan: "M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8-4.2-4.1 5.9-.9z",
 } as const;
 
 export type StallDashIconName = keyof typeof STALL_DASH_ICONS;
@@ -31,7 +33,7 @@ export function DashIcon({ name }: { name: StallDashIconName }) {
         d={STALL_DASH_ICONS[name]}
         fill="none"
         stroke="currentColor"
-        strokeWidth={name === "grip" ? 3.2 : 1.7}
+        strokeWidth={name === "grip" || name === "more" ? 3.2 : 1.7}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

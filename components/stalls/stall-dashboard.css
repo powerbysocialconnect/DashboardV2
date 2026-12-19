@@ -1255,8 +1255,22 @@
   padding: 4px;
 }
 
-@media (max-width: 700px) {
-  .pc-sd-sidebar {
+.pc-sd-bnav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .pc-sd-wrap {
+    --sd-bnav-h: 65px;
+  }
+
+  /* Guarantee >= 16px on every phone input/select/textarea (including embedded Messages) to prevent iOS zoom. */
+  .pc-sd-wrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea) {
+    font-size: 16px;
+  }
+
+  .pc-sd-sidebar,
+  .pc-sd-desktop-chat {
     display: none;
   }
 
@@ -1264,14 +1278,120 @@
     margin-left: 0;
   }
 
-  /* Save buttons stay in reach while the form scrolls. */
-  .pc-sd-savebar {
+  /* Bottom navigation for phones (< 768px) */
+  .pc-sd-bnav {
     position: fixed;
     inset: auto 0 0 0;
-    z-index: 25;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
     background: #ffffff;
     border-top: 1px solid var(--sd-border);
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+  }
+
+  .pc-sd-bnav-item {
+    min-height: 52px;
+    min-width: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--sd-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 620;
+    line-height: 1.15;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    border-radius: 10px;
+  }
+
+  .pc-sd-bnav-item svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .pc-sd-bnav-item.is-active {
+    color: #151413;
+    font-weight: 720;
+  }
+
+  .pc-sd-bnav-item.is-active:not(.pc-sd-bnav-add)::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 2.5px;
+    border-radius: 99px;
+    background: #151413;
+  }
+
+  .pc-sd-bnav-add-pill {
+    width: 34px;
+    height: 30px;
+    border-radius: 99px;
+    background: #151413;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pc-sd-bnav-add.is-active .pc-sd-bnav-add-pill {
+    background: #9d5267;
+  }
+
+  .pc-sd-bnav-add-pill svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pc-sd-bnav-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pc-sd-bnav-badge {
+    position: absolute;
+    top: -5px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: #b3261e;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  /* Save buttons stay in reach above the bottom nav while the form scrolls. */
+  .pc-sd-savebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--sd-bnav-h) + env(safe-area-inset-bottom));
+    z-index: 25;
+    padding: 10px 16px;
+    background: #ffffff;
+    border-top: 1px solid var(--sd-border);
+  }
+
+  .pc-sd-wrap.is-bare .pc-sd-savebar {
+    bottom: 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   }
 
   .pc-sd-savebar > .pc-sd-btn {
@@ -1282,8 +1402,16 @@
     margin-bottom: 8px;
   }
 
-  .pc-sd-shell:has(.pc-sd-savebar) {
-    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  .pc-sd-wrap:not(.is-bare) .pc-sd-shell {
+    padding-bottom: calc(var(--sd-bnav-h) + 28px + env(safe-area-inset-bottom));
+  }
+
+  .pc-sd-wrap:not(.is-bare) .pc-sd-shell:has(.pc-sd-savebar) {
+    padding-bottom: calc(var(--sd-bnav-h) + 120px + env(safe-area-inset-bottom));
+  }
+
+  .pc-sd-wrap.is-bare .pc-sd-shell:has(.pc-sd-savebar) {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
   }
 
   .pc-sd-camera {

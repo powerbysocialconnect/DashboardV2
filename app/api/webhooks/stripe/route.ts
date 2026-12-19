@@ -184,10 +184,18 @@ export async function POST(request: NextRequest) {
         await handleChargeRefunded(supabase, event);
         break;
 
+      case "charge.dispute.created": {
+        // A disputed stall theme payment takes the theme away, like a refund (keyed by the theme's payment intent only).
+        const dispute = event.data.object as Stripe.Dispute;
+        const disputedIntent = typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id;
+        if (disputedIntent) await revokeStallThemePurchase(supabase, disputedIntent);
+        break;
+      }
+
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
         // Stall Plus/Pro subscriptions first; anything else is the reviews add-on.
-        if ((await syncStallSubscription(supabase, event.data.object as Stripe.Subscription)).handled) break;
+        if ((await syncStallSubscription(supabase, event.data.object as Stripe.Subscription, { stripe: stallStripe })).handled) break;
         await handleReviewsAddonSubscriptionChange(supabase, event);
         break;
 

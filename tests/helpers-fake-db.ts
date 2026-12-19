@@ -31,11 +31,18 @@ export function fakeDb(tables: Record<string, Row[]>) {
       const rows = tables[name];
       if (op === "upsert") {
         const keys = String(opts.onConflict ?? "id").split(",");
-        const found = rows.find((r) => keys.every((k) => r[k] === payload[k]));
-        if (found) {
-          if (!opts.ignoreDuplicates) Object.assign(found, payload);
-        } else rows.push({ id: `${name}-${rows.length + 1}`, ...payload });
-        return { data: null, error: null };
+        const inserted: Row[] = [];
+        for (const item of (Array.isArray(payload) ? payload : [payload]) as Row[]) {
+          const found = rows.find((r) => keys.every((k) => r[k] === item[k]));
+          if (found) {
+            if (!opts.ignoreDuplicates) (Object.assign(found, item), inserted.push(found));
+          } else {
+            const row = { id: `${name}-${rows.length + 1}`, ...item };
+            rows.push(row);
+            inserted.push(row);
+          }
+        }
+        return { data: inserted.map((r) => ({ id: r.id })), error: null };
       }
       const hit = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "update") {

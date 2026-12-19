@@ -4,6 +4,7 @@ import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { parseStallPlanParam } from "@/lib/stalls/plans";
 import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import { newStallThemeError } from "@/lib/stalls/newStallTheme";
 
 /** Free stalls one person can open. Stops one account from holding many links. */
 const MAX_STALLS_PER_OWNER = 3;
@@ -65,6 +66,11 @@ export async function POST(request: NextRequest) {
       { error: `You can have up to ${MAX_STALLS_PER_OWNER} stalls on one account.` },
       { status: 403 }
     );
+  }
+  // Same rule as the theme shop: a new stall owns nothing, so only free themes. An admin may pick any.
+  if (!isAdmin) {
+    const themeError = await newStallThemeError(admin, themeCode);
+    if (themeError) return NextResponse.json({ error: themeError, code: "THEME_NOT_OWNED" }, { status: 403 });
   }
   const planName = isAdmin ? `stall-${wantedPlan}` : "stall-basic";
 

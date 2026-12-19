@@ -20,7 +20,9 @@ import { applyPlanDowngrade } from "./downgrade";
 import { getStallPlanTier, isGiftedStall, STALL_PLAN_LIMITS, type StallPlanTier } from "./plans";
 import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "./stripePrices";
 import {
+  mergeStallThemeCatalog,
   resolveStallThemeAccess,
+  type StallThemeCatalogRow,
   type StallThemeOffer,
 } from "./themeShop";
 
@@ -137,6 +139,34 @@ function customerParams(ref: CustomerRef) {
   return ref.email ? { customer_email: ref.email } : {};
 }
 
+/**
+ * Closes the seller's earlier unpaid checkouts of the same kind before a new one opens, so two tabs cannot both
+ * be paid. Stripe cannot filter sessions by metadata, so this looks at open sessions from the last day (they
+ * expire after 24 hours anyway). A failure is logged and never blocks the new checkout: the webhook still
+ * refunds or cancels a double payment.
+ */
+async function expireOpenSessions(stripe: Stripe, match: (s: Stripe.Checkout.Session) => boolean) {
+  try {
+    const since = Math.floor(Date.now() / 1000) - 24 * 3600;
+    let startingAfter: string | undefined;
+    for (let page = 0; page < 5; page++) {
+      const res = await stripe.checkout.sessions.list({
+        status: "open",
+        created: { gte: since },
+        limit: 100,
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      });
+      for (const s of res.data) {
+        if (s.status === "open" && match(s)) await stripe.checkout.sessions.expire(s.id);
+      }
+      if (!res.has_more || res.data.length === 0) break;
+      startingAfter = res.data[res.data.length - 1].id;
+    }
+  } catch (err) {
+    console.error("[stall-billing] could not expire earlier checkouts", err instanceof Error ? err.message : "unknown");
+  }
+}
+
 export async function createThemeCheckout(
   deps: CheckoutDeps,
   input: {
@@ -187,6 +217,10 @@ export async function createThemeCheckout(
     currency,
   };
   const base = `${deps.origin}/dashboard/stall/theme`;
+  await expireOpenSessions(
+    deps.stripe,
+    (s) => s.metadata?.kind === "stall_theme" && s.metadata?.storeId === store.id && s.metadata?.themeCode === code
+  );
   const session = await createWithTax(isEuCountry(country), (extra) =>
     deps.stripe.checkout.sessions.create({
       mode: "payment",
@@ -255,12 +289,16 @@ export async function createPlanCheckout(
       cancel_at_period_end: false,
       metadata: { kind: "stall_plan", storeId: store.id, tier, currency },
     });
-    await syncStallSubscription(deps.admin, updated, { stripe: deps.stripe });
+    await syncStallSubscription(deps.admin, updated, { stripe: deps.stripe, fresh: true });
     return { changed: true, tier };
   }
 
   const metadata = { kind: "stall_plan", storeId: store.id, tier, currency };
   const base = `${deps.origin}/dashboard/stall/plan`;
+  await expireOpenSessions(
+    deps.stripe,
+    (s) => s.metadata?.kind === "stall_plan" && s.metadata?.storeId === store.id
+  );
   const session = await createWithTax(isEuCountry(country), (extra) =>
     deps.stripe.checkout.sessions.create({
       mode: "subscription",
@@ -318,11 +356,17 @@ export function planFromSubscription(
 
 interface SyncDeps {
   stripe?: Stripe;
+  /** The subscription was just read from Stripe, so it is not read again. */
+  fresh?: boolean;
 }
 
 export type SyncOutcome =
   | { handled: false }
-  | { handled: true; action: "applied" | "downgraded" | "kept" | "skipped_gift" | "ignored_stale"; tier?: StallPlanTier };
+  | {
+      handled: true;
+      action: "applied" | "downgraded" | "kept" | "skipped_gift" | "ignored_stale" | "duplicate_cancelled";
+      tier?: StallPlanTier;
+    };
 
 /**
  * Brings one stall in line with its Stripe subscription. Called for subscription created, updated and
@@ -330,9 +374,12 @@ export type SyncOutcome =
  */
 export async function syncStallSubscription(
   admin: Admin,
-  sub: Stripe.Subscription,
-  _deps: SyncDeps = {}
+  eventSub: Stripe.Subscription,
+  deps: SyncDeps = {}
 ): Promise<SyncOutcome> {
+  // Webhook events can arrive late or out of order (an old "active" after "deleted"). Act on what Stripe says
+  // now, not on the event payload.
+  const sub = deps.stripe && !deps.fresh ? await deps.stripe.subscriptions.retrieve(eventSub.id) : eventSub;
   const storeIdFromMeta = sub.metadata?.storeId;
   const isOurs = sub.metadata?.kind === "stall_plan";
 
@@ -361,6 +408,20 @@ export async function syncStallSubscription(
 
   const current = await loadStallSubscription(admin, storeId);
   const ended = ENDED_STATUSES.has(sub.status);
+
+  // A second live subscription for the same stall (two checkouts paid): keep the first, cancel and refund this one.
+  if (current && current.stripe_subscription_id !== sub.id && LIVE_STATUSES.has(sub.status)) {
+    let currentLive = LIVE_STATUSES.has(current.status);
+    if (currentLive && deps.stripe) {
+      const stored = await deps.stripe.subscriptions.retrieve(current.stripe_subscription_id);
+      currentLive = LIVE_STATUSES.has(stored.status);
+    }
+    if (currentLive) {
+      if (!deps.stripe) throw new Error("A duplicate stall subscription needs Stripe to cancel it");
+      await cancelDuplicateSubscription(deps.stripe, sub);
+      return { handled: true, action: "duplicate_cancelled" };
+    }
+  }
 
   // An old subscription ending must not downgrade the stall's newer one.
   if (current && current.stripe_subscription_id !== sub.id && LIVE_STATUSES.has(current.status) && ended) {
@@ -400,6 +461,21 @@ export async function syncStallSubscription(
   return { handled: true, action: "kept" };
 }
 
+async function refundInvoicePayment(stripe: Stripe, invoiceRef: string | Stripe.Invoice | null | undefined) {
+  if (!invoiceRef) return;
+  const invoice = typeof invoiceRef === "string" ? await stripe.invoices.retrieve(invoiceRef) : invoiceRef;
+  const pi = (invoice as unknown as { payment_intent?: string | { id: string } | null }).payment_intent;
+  const intentId = typeof pi === "string" ? pi : pi?.id;
+  if (!intentId) return;
+  await stripe.refunds.create({ payment_intent: intentId, reason: "duplicate" }, { idempotencyKey: `stall-dup-${intentId}` });
+}
+
+async function cancelDuplicateSubscription(stripe: Stripe, sub: Stripe.Subscription) {
+  console.error("[stall-billing] duplicate stall subscription, cancelling and refunding", sub.id);
+  await stripe.subscriptions.cancel(sub.id, { prorate: false, invoice_now: false });
+  await refundInvoicePayment(stripe, sub.latest_invoice as string | Stripe.Invoice | null);
+}
+
 /**
  * A plan change decides what happens to connected domains: dropping to Basic starts the same 14-day grace as
  * a Store (domain keeps working, seller is told), going back to Plus or Pro clears it. Never blocks billing.
@@ -411,6 +487,29 @@ async function syncDomainGrace(storeId: string, planSlug: string, customDomainAl
   } catch (err) {
     console.error("[stall-billing] domain grace check failed", err instanceof Error ? err.message : "unknown");
   }
+}
+
+/**
+ * Plus and Pro include some paid themes (Mochi Cat). They are written down as purchases of 0 so the stall keeps
+ * them after the plan ends, and so the shop can tell a kept theme from one whose purchase was refunded.
+ */
+async function grantIncludedThemes(admin: Admin, storeId: string) {
+  const { data: rows } = await admin.from("stall_theme_catalog").select("theme_code, price_tier, included_in_plus, pro_only");
+  const catalog = mergeStallThemeCatalog((rows ?? []) as StallThemeCatalogRow[]);
+  const included = Object.values(catalog).filter((o) => o.kind === "paid" && o.includedInPlus);
+  if (included.length === 0) return;
+  const { error } = await admin.from("stall_theme_purchases").upsert(
+    included.map((o) => ({
+      store_id: storeId,
+      theme_code: o.code,
+      currency: "GBP",
+      amount_minor: 0,
+      stripe_session_id: `plan_included:${storeId}:${o.code}`,
+      stripe_payment_intent_id: null,
+    })),
+    { onConflict: "store_id,theme_code", ignoreDuplicates: true }
+  );
+  if (error) console.error("[stall-billing] could not record included themes", error.code);
 }
 
 async function setStallPlan(
@@ -433,6 +532,7 @@ async function setStallPlan(
   if (error) throw new Error(`Could not set the stall plan: ${error.code ?? "unknown"}`);
   if (!data || data.length === 0) return { action: "kept", tier: before };
   await syncDomainGrace(store.id, slug, STALL_PLAN_LIMITS[tier].allowCustomDomain);
+  if (tier !== "basic") await grantIncludedThemes(admin, store.id);
   if (rank[tier] < rank[before]) {
     await applyPlanDowngrade(admin, store.id, tier);
     return { action: "downgraded", tier };
@@ -458,25 +558,43 @@ export async function handleStallBillingCheckout(
     const { data: store } = await admin.from("stores").select("id, lane").eq("id", storeId).maybeSingle();
     if (!store || store.lane !== "stall") throw new Error("Stall theme paid for a store that is not a stall");
     const intent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
-    const { error } = await admin.from("stall_theme_purchases").upsert(
-      {
-        store_id: storeId,
-        theme_code: code,
-        currency: (session.currency || session.metadata?.currency || "gbp").toUpperCase(),
-        amount_minor: Math.max(0, Math.round(session.amount_total ?? 0)),
-        stripe_session_id: session.id,
-        stripe_payment_intent_id: intent,
-      },
-      { onConflict: "store_id,theme_code", ignoreDuplicates: true }
-    );
+    const { data: inserted, error } = await admin
+      .from("stall_theme_purchases")
+      .upsert(
+        {
+          store_id: storeId,
+          theme_code: code,
+          currency: (session.currency || session.metadata?.currency || "gbp").toUpperCase(),
+          amount_minor: Math.max(0, Math.round(session.amount_total ?? 0)),
+          stripe_session_id: session.id,
+          stripe_payment_intent_id: intent,
+        },
+        { onConflict: "store_id,theme_code", ignoreDuplicates: true }
+      )
+      .select("id");
     if (error) throw new Error(`Could not save the theme purchase: ${error.code ?? "unknown"}`);
+    if (!inserted || inserted.length === 0) {
+      // The stall already has this theme. The same event again is fine; a different payment is a double
+      // purchase (two open checkouts) and is refunded.
+      const { data: existing } = await admin
+        .from("stall_theme_purchases")
+        .select("stripe_session_id, stripe_payment_intent_id")
+        .eq("store_id", storeId)
+        .eq("theme_code", code)
+        .maybeSingle();
+      const sameSale = existing?.stripe_session_id === session.id || (intent && existing?.stripe_payment_intent_id === intent);
+      if (!sameSale && intent) {
+        console.error("[stall-billing] theme bought twice, refunding the second payment", storeId, code);
+        await deps.stripe.refunds.create({ payment_intent: intent, reason: "duplicate" }, { idempotencyKey: `stall-dup-${intent}` });
+      }
+    }
     return true;
   }
 
   const subId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
   if (!subId) return true;
   const sub = await deps.stripe.subscriptions.retrieve(subId);
-  await syncStallSubscription(admin, sub, deps);
+  await syncStallSubscription(admin, sub, { ...deps, fresh: true });
   return true;
 }
 

@@ -453,6 +453,46 @@
   color: var(--stall-btn-bg);
 }
 
+/* Button pack: Mochi Cat (Pro). Cat ears on every button, on any theme. Shapes come from the
+   chosen button style; the ears take the button's own line colour so they match all styles. */
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn {
+  position: relative;
+  margin-top: 6px;
+  border-radius: 18px;
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::before,
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 11px;
+  background: var(--l);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::before {
+  left: 13px;
+  transform: rotate(-12deg);
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::after {
+  right: 13px;
+  transform: rotate(12deg);
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="outline"] .pc-stall-btn::before,
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="outline"] .pc-stall-btn::after {
+  background: currentColor;
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="text"] .pc-stall-btn::before,
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="text"] .pc-stall-btn::after {
+  display: none;
+}
+
 /* ─── Sections & Pinned Item ────────────────────────────────────────────────── */
 
 .pc-stall-section {

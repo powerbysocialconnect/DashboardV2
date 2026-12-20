@@ -43,7 +43,8 @@ test("the picker table says what is locked and which upgrade unlocks it", () => 
 test("Basic keeps its three free presets and loses everything else", () => {
   for (const style of FREE) assert.equal(keep({ buttonStyle: style }, "stall-basic").buttonStyle, style);
   // Replay Rack's own button is a paid style, so a refused style falls back to the free pill.
-  for (const style of PLUS_ONLY) assert.equal(keep({ buttonStyle: style }, "stall-basic").buttonStyle, "pill", style);
+  for (const style of PLUS_ONLY.filter((x) => x !== "hard-shadow")) assert.equal(keep({ buttonStyle: style }, "stall-basic").buttonStyle, undefined, style);
+  assert.equal(keep({ buttonStyle: "hard-shadow" }, "stall-basic").buttonStyle, "hard-shadow", "the theme's own default is never rewritten");
   assert.equal(keep({ buttonPack: "mochi-cat" }, "stall-basic").buttonPack, undefined);
 });
 
@@ -57,16 +58,16 @@ test("Pro keeps every style and the Mochi Cat pack", () => {
   assert.equal(keep({ buttonPack: "mochi-cat" }, "stall-pro").buttonPack, "mochi-cat");
 });
 
-test("a downgrade falls back to the theme's own button, never a paid style", () => {
-  const proLook = { buttonStyle: "hard-shadow", buttonPack: "mochi-cat" };
+test("a downgrade drops the paid style and shows the theme's own button", () => {
+  const proLook = { buttonStyle: "outline", buttonPack: "mochi-cat" };
   const asPro = resolveStallLook(theme, keep(proLook, "stall-pro"));
-  assert.equal(asPro.buttonStyle, "hard-shadow");
+  assert.equal(asPro.buttonStyle, "outline");
   assert.equal(asPro.attrs["data-stall-btn-pack"], "mochi-cat");
   const asPlus = resolveStallLook(theme, keep(proLook, "stall-plus"));
-  assert.equal(asPlus.buttonStyle, "hard-shadow");
+  assert.equal(asPlus.buttonStyle, "outline");
   assert.equal(asPlus.attrs["data-stall-btn-pack"], undefined);
   const asBasic = resolveStallLook(theme, keep(proLook, "stall-basic"));
-  assert.equal(asBasic.buttonStyle, "pill");
+  assert.equal(asBasic.buttonStyle, "hard-shadow");
   assert.equal(asBasic.buttonPack, "none");
   assert.equal(asBasic.attrs["data-stall-btn-pack"], undefined);
 });
@@ -134,4 +135,18 @@ test("stall settings refuse a Plus icon shape from a Basic stall and accept it f
   assert.notEqual((await call("circle")).status, 403);
   plan = "stall-plus";
   assert.notEqual((await call("outline")).status, 403);
+});
+
+test("the Mochi Cat pack has real button styles behind its attribute", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("components/themes/stall-kit/stall.css", "utf8");
+  assert.match(css, /\[data-stall-btn-pack="mochi-cat"\]\s+\.pc-stall-btn::before/);
+  assert.match(css, /\[data-stall-btn-pack="mochi-cat"\]\s+\.pc-stall-btn::after/);
+});
+
+test("a stall's saved button style is unchanged when its plan allows it", () => {
+  for (const [plan, styles] of [["stall-basic", FREE], ["stall-plus", STALL_BUTTON_STYLE_VALUES], ["stall-pro", STALL_BUTTON_STYLE_VALUES]] as const) {
+    for (const style of styles) assert.equal(keep({ buttonStyle: style }, plan).buttonStyle, style, `${plan} ${style}`);
+  }
+  assert.equal(keep({}, "stall-basic").buttonStyle, undefined, "no saved choice stays no choice");
 });

@@ -43,6 +43,8 @@ function OpenCartDrawer() {
   const { items } = cart;
   const iconSet = look.iconSet;
   const currency = normalizeStallCurrency(stall?.currency);
+  // Admin per-stall switch (absent on branches before it lands: treated as on).
+  const bpOn = (stall as { buyerProtection?: boolean } | null | undefined)?.buyerProtection !== false;
   const services = postage?.services ?? stall?.shipping?.services ?? [];
   const freeOverMinor = postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
 
@@ -299,9 +301,9 @@ function OpenCartDrawer() {
                 );
               })}
             </section>
-            {allInCart ? (
+            {allInCart && bpOn ? (
               <p className="pc-stall-drawer-meta pc-stall-drawer-allin-note">
-                Prices above are item prices. The 50p Buyer Protection fee is charged once per order below.
+                Prices above are item prices. Buyer Protection is {buyerProtectionFormulaLabel(currency)}, added below.
               </p>
             ) : null}
 

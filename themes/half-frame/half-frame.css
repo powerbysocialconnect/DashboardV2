@@ -243,7 +243,7 @@
 .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-profile {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 14px 18px;
   padding: 18px 22px;
   margin-bottom: 18px;
@@ -342,6 +342,7 @@
 .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-actions {
   display: flex;
   align-items: center;
+  align-self: center;
   gap: 8px;
   flex-shrink: 0;
 }
@@ -640,12 +641,54 @@
 @media (max-width: 899px) {
   .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast {
     margin: 0 -16px 14px;
-    padding: 0 16px;
-    gap: 10px;
+    padding: 4px 16px 0;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast-nav {
-    display: none;
+    display: flex;
+    order: 3;
+    width: calc(100% + 32px);
+    margin: 4px -16px 0;
+    padding: 2px 16px;
+    border-top: 1px solid var(--hf-line);
+    background: var(--hf-paper);
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-dropdown {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-trigger,
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-link {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    width: calc(100vw - 32px);
+    max-width: 358px;
+    padding: 6px;
+    background: var(--hf-white);
+    border: 1px solid var(--hf-line);
+    border-radius: 2px;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--hf-ink) 14%, transparent);
+    z-index: 40;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-item {
+    min-height: 44px;
   }
 
   .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero {
@@ -680,6 +723,7 @@
 
   .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-profile {
     grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
     padding: 16px;
     gap: 10px 12px;
   }

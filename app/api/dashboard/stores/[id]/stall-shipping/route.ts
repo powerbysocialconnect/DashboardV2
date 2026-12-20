@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
-import { currencyForCountry } from "@/lib/stalls/currencies";
+import { currencyForCountry, stallCurrencyOf } from "@/lib/stalls/currencies";
 import { isStallStore } from "@/lib/stalls/plans";
 import {
   getCountryCarriers,
@@ -71,9 +71,16 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   const countryCarriers = getCountryCarriers(requestedCountry) ?? getCountryCarriers("GB");
   const overrides = await loadCapOverrides(access.admin, countryCarriers?.countryCode ?? "GB");
 
+  // After the first order the currency is fixed, so only same-currency countries are offered (support can still change it).
+  const isNonOwnerAdmin = Boolean(access.isAdmin && store.owner_id && access.user?.id && store.owner_id !== access.user.id);
+  const countryLocked = !isNonOwnerAdmin && (await stallHasOrders(access.admin, store.id));
+  const lockedCurrency = stallCurrencyOf(store).currency;
+  const launchCountries = getLaunchCountries().filter((c) => !countryLocked || c.currency === lockedCurrency);
+
   return NextResponse.json({
     config,
-    launchCountries: getLaunchCountries(),
+    countryLocked,
+    launchCountries,
     carriers: countryCarriers,
     capOverrides: overrides,
   });

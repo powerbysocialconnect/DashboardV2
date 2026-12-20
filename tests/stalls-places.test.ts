@@ -354,4 +354,33 @@ describe("country lock after the first order", () => {
     storeOnMaybe = false;
     reset();
   });
+  it("the Shipping page only offers same-currency countries once locked", async () => {
+    const get = async () => {
+      const res: any = await shippingRoute.GET(
+        new NextRequest("http://localhost/api/dashboard/stores/s1/stall-shipping"),
+        { params: Promise.resolve({ id: "s1" }) }
+      );
+      return res.json();
+    };
+    reset();
+    storeOnMaybe = true;
+    storeCountry = "FR";
+    let json = await get();
+    assert.equal(json.countryLocked, false);
+    assert.ok(json.launchCountries.some((c: any) => c.currency === "GBP"));
+    orderCount = 1;
+    json = await get();
+    assert.equal(json.countryLocked, true);
+    const codes = json.launchCountries.map((c: any) => c.countryCode);
+    assert.ok(codes.includes("FR") && codes.includes("DE"));
+    assert.ok(json.launchCountries.every((c: any) => c.currency === "EUR"));
+    assert.ok(!codes.includes("GB") && !codes.includes("US"));
+    actor = OTHER_ADMIN;
+    actorIsAdmin = true;
+    json = await get();
+    assert.equal(json.countryLocked, false);
+    assert.ok(json.launchCountries.some((c: any) => c.currency === "GBP"));
+    storeOnMaybe = false;
+    reset();
+  });
 });

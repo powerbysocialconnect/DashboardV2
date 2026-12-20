@@ -1,5 +1,6 @@
 "use client";
 
+import { COUNTRY_LOCKED_MESSAGE } from "@/lib/stalls/countryLock";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallSheet } from "@/components/stalls/StallSheet";
@@ -40,6 +41,7 @@ export default function StallShippingPage() {
 
   const [countries, setCountries] = useState<LaunchCountryOption[]>([]);
   const [countryCode, setCountryCode] = useState("GB");
+  const [countryLocked, setCountryLocked] = useState(false);
   const [currency, setCurrency] = useState<StallCurrency>("GBP");
   const [countryCarriers, setCountryCarriers] = useState<CountryCarrierSpec | null>(null);
   const [capOverrides, setCapOverrides] = useState<ShippingCapOverride[]>([]);
@@ -76,6 +78,7 @@ export default function StallShippingPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Could not load shipping settings.");
         setCountries(data.launchCountries ?? []);
+        setCountryLocked(data.countryLocked === true);
         const activeCountry = targetCountry || data.config?.countryCode || "GB";
         setCountryCode(activeCountry);
         setCurrency(data.carriers?.currency || data.config?.currency || "GBP");
@@ -308,6 +311,8 @@ export default function StallShippingPage() {
             <span>Country</span>
             <select
               value={countryCode}
+              disabled={countryLocked && countries.length <= 1}
+              aria-describedby={countryLocked ? "shipping-country-locked" : undefined}
               onChange={(e) => void loadForCountry(e.target.value)}
               style={{ fontSize: 16, minHeight: 44 }}
             >
@@ -317,6 +322,11 @@ export default function StallShippingPage() {
                 </option>
               ))}
             </select>
+            {countryLocked ? (
+              <span id="shipping-country-locked" className="pc-sd-hint" role="status">
+                {COUNTRY_LOCKED_MESSAGE}
+              </span>
+            ) : null}
           </label>
           <label className="pc-sd-field">
             <span>Free Standard postage over ({sym}) — optional</span>

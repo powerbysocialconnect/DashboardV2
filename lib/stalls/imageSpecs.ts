@@ -273,6 +273,31 @@ export function resolveStallImageSpec(
         },
       };
     }
+    if (themeCode === "foil-pop") {
+      return {
+        ...base,
+        label: "Foil Pop hero photo",
+        recommendedWidth: 1200,
+        recommendedHeight: 1200,
+        minWidth: 580,
+        minHeight: 580,
+        aspectLabel: "1:1 square",
+        targetRatio: 1,
+        minRatio: 0.85,
+        maxRatio: 1.2,
+        cropNote:
+          "Foil Pop shows a square photo: 580 px beside the headline on desktop and full width above it on phones. Keep products inside the central 85%.",
+        cropDiagram: {
+          label: "Hero photo crop",
+          desktopWidth: 580,
+          desktopHeight: 580,
+          mobileWidth: 358,
+          mobileHeight: 358,
+          supportsFocus: true,
+          safeZone: { leftPct: 8, topPct: 8, widthPct: 84, heightPct: 84, label: "Product safe zone" },
+        },
+      };
+    }
     if (themeCode === "rose-reverie") {
       return {
         ...base,
@@ -369,6 +394,72 @@ export function resolveStallImageSpec(
         },
       },
     };
+  }
+
+  // Foil Pop square slots: every photo is shown whole.
+  if (themeCode === "foil-pop" && sec.startsWith("page_background") && key === "image") {
+    return {
+      ...STALL_IMAGE_SPECS.banner,
+      label: "Home page background",
+      recommendedWidth: 1920,
+      recommendedHeight: 1200,
+      minWidth: 1280,
+      minHeight: 800,
+      aspectLabel: "16:10",
+      targetRatio: 1.6,
+      minRatio: 1.4,
+      maxRatio: 1.85,
+      cropNote: "Phones show the central strip about 547 px wide. Keep that strip quiet and put ornament at the sides.",
+      cropDiagram: { label: "Background crop", desktopWidth: 1440, desktopHeight: 900, mobileWidth: 390, mobileHeight: 854, safeZone: { leftPct: 36, topPct: 0, widthPct: 28, heightPct: 100, label: "Phone strip" } },
+    };
+  }
+  if (themeCode === "foil-pop" && sec.startsWith("promo_banner") && key === "image") {
+    return {
+      ...STALL_IMAGE_SPECS.banner,
+      label: "Promo banner",
+      recommendedWidth: 1600,
+      recommendedHeight: 520,
+      minWidth: 1136,
+      minHeight: 370,
+      aspectLabel: "40:13 wide",
+      targetRatio: 1600 / 520,
+      minRatio: 2.0,
+      maxRatio: 4.5,
+      cropNote: "Desktop crops to 1136 × 362 and phones to 358 × 208. Keep the subject inside x 440 to 1160 and y 72 to 448.",
+      cropDiagram: { label: "Banner crop", desktopWidth: 1136, desktopHeight: 362, mobileWidth: 358, mobileHeight: 208, supportsFocus: false, safeZone: { leftPct: 27.5, topPct: 14, widthPct: 45, heightPct: 72, label: "Safe zone" } },
+    };
+  }
+  if (themeCode === "foil-pop") {
+    const foil = (label: string, size: number, frame: string, cropNote: string, inset = 10) => ({
+      ...STALL_IMAGE_SPECS.banner,
+      label,
+      recommendedWidth: size,
+      recommendedHeight: size,
+      minWidth: Math.round(size / 2),
+      minHeight: Math.round(size / 2),
+      aspectLabel: "1:1 square",
+      targetRatio: 1,
+      minRatio: 0.85,
+      maxRatio: 1.2,
+      cropNote,
+      cropDiagram: {
+        label: frame,
+        desktopWidth: 228,
+        desktopHeight: 228,
+        mobileWidth: 174,
+        mobileHeight: 174,
+        safeZone: { leftPct: inset, topPct: inset, widthPct: 100 - inset * 2, heightPct: 100 - inset * 2, label: "Safe zone" },
+      },
+    });
+    if ((sec.startsWith("pinned_item") && key === "secondaryimage") || (sec.startsWith("section_photos") && (key === "firstphoto" || key === "secondphoto"))) {
+      return foil("Foil detail photo", 1200, "Detail crop", "Shown at 228 px square beside the pinned item on desktop. Keep the detail inside the central area.");
+    }
+    if (sec.startsWith("item_page") && key === "secondphoto") {
+      return foil("Demo second item photo", 1200, "Item photo", "Demo only: your own items use their own photos.");
+    }
+    if (key === "logoimage") {
+      return foil("Logo mark", 400, "Logo mark", "Shown at 38 px in the header. Keep the mark inside the central 196 px circle.", 25);
+    }
   }
 
   if (themeCode === "rose-reverie" && sec.startsWith("promo_banner") && key === "image") {

@@ -35,6 +35,10 @@ export type ThemeEditorHelpKey =
   | "section.media_embed"
   | "section.catalog"
   | "section.share_stall"
+  | "section.item_page"
+  | "section.promo_banner"
+  | "section.section_photos"
+  | "section.page_background"
   | "section.latest_posts"
   | "section.cta"
   | "section.about_page"
@@ -377,6 +381,22 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.catalog": {
     title: "Items",
     text: "All your items, with a tab for each of your categories. A category without items stays hidden.",
+  },
+  "section.promo_banner": {
+    title: "Promo banner",
+    text: "A wide photo banner with a heading and a button.",
+  },
+  "section.section_photos": {
+    title: "Two photos",
+    text: "Two square photos side by side, each with a caption.",
+  },
+  "section.page_background": {
+    title: "Home page background",
+    text: "A picture behind the home page. Switch it on to use it.",
+  },
+  "section.item_page": {
+    title: "Item page",
+    text: "The wording and second photo on each item's own page. Prices, options and postage come from the item.",
   },
   "section.share_stall": {
     title: "Share this stall",

@@ -910,6 +910,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "still-kiln": 2,
   "rose-reverie": 2,
   "noir-editorial": 2,
+  "foil-pop": 2,
 };
 
 /**
@@ -991,7 +992,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */
-export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "velvet-blush", "editorial-lookbook", "still-kiln", "rose-reverie", "noir-editorial"]);
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "velvet-blush", "editorial-lookbook", "still-kiln", "rose-reverie", "noir-editorial", "foil-pop"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(

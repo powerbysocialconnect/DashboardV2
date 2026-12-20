@@ -48,6 +48,8 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "rose-reverie": { code: "rose-reverie", kind: "pro_only", priceTier: null, includedInPlus: false },
   // Noir Editorial (Vesper Assembly): Pro-only monochrome eveningwear editorial theme.
   "noir-editorial": { code: "noir-editorial", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // Foil Pop: Pro-only Y2K accessories theme.
+  "foil-pop": { code: "foil-pop", kind: "pro_only", priceTier: null, includedInPlus: false },
 };
 
 /** A row of public.stall_theme_catalog. */

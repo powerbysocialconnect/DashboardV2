@@ -9,7 +9,7 @@ import {
   poundsToPence,
   stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
@@ -41,7 +41,7 @@ export function RoseReverieItemPage({
   categories,
   sellerName,
 }: RoseReverieItemPageProps) {
-  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample } = useStall();
+  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample, isDemo } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -100,6 +100,7 @@ export function RoseReverieItemPage({
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [demoNote, setDemoNote] = useState("");
   const [moreOffset, setMoreOffset] = useState(0);
 
   const headline = stallHeadlinePrice(item.pricePounds, currency, bpEnabled);
@@ -299,7 +300,7 @@ export function RoseReverieItemPage({
                 <button
                   type="button"
                   className="rr-btn rr-btn-outline"
-                  onClick={() => setContactMode("offer")}
+                  onClick={() => (isDemo ? setDemoNote(DEMO_STALL_NOTE) : setContactMode("offer"))}
                 >
                   Make an offer
                 </button>
@@ -307,11 +308,16 @@ export function RoseReverieItemPage({
               <button
                 type="button"
                 className="rr-btn rr-btn-outline"
-                onClick={() => setContactMode("message")}
+                onClick={() => (isDemo ? setDemoNote(DEMO_STALL_NOTE) : setContactMode("message"))}
               >
                 Message seller
               </button>
             </div>
+            {demoNote ? (
+              <p className="rr-inline-note" role="status">
+                {demoNote}
+              </p>
+            ) : null}
           </div>
         </section>
 

@@ -12,5 +12,5 @@ test("cart all-in note: no old 50p-only wording", () => {
 test("cart all-in note: uses the real formula label and is gated on Buyer Protection", () => {
   assert.match(src, /allInCart && bpOn/);
   assert.match(src, /Buyer Protection is \{buyerProtectionFormulaLabel\(currency\)\}/);
-  assert.match(src, /buyerProtection\?: boolean[\s\S]*?!== false/);
+  assert.match(src, /stall\?\.buyerProtection !== false/);
 });

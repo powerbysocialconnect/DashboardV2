@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 
 const PATHS = {
   arrow: "M4 12h15M13 6l6 6-6 6",
@@ -73,8 +73,13 @@ export function FoilPrice({ price, postage, was, digital, large }: { price: numb
 
 /** Copies or shares a link and says what happened. */
 export function useShareLink() {
+  const { isDemo } = useStall();
   const [notice, setNotice] = useState("");
   const copy = async (url: string) => {
+    if (isDemo) {
+      setNotice(DEMO_STALL_NOTE);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url);
       setNotice("Link copied.");
@@ -83,6 +88,10 @@ export function useShareLink() {
     }
   };
   const share = async (title: string, url: string) => {
+    if (isDemo) {
+      setNotice(DEMO_STALL_NOTE);
+      return;
+    }
     if (typeof navigator.share !== "function") return copy(url);
     try {
       await navigator.share({ title, url });

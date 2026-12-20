@@ -72,6 +72,8 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const { sections, subdomain } = useStorefront();
   const isPreview = Boolean(props.isPreview);
   const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  // The public demo pages (/stalls/<theme>) set this to their own path, so links stay on the demo.
+  const demoBase = typeof store.stallDemoBase === "string" && store.stallDemoBase.startsWith("/") ? store.stallDemoBase : null;
   const stall = (store.stall ?? null) as PublicStallInfo | null;
   const { sample } = FOIL_POP_PRESET;
 
@@ -108,7 +110,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     if (view) params.set("pf", view);
     if (id) params.set("item", id);
     const query = params.toString();
-    return `/theme-preview/${FOIL_POP_PRESET.code}${query ? `?${query}` : ""}`;
+    return `${demoBase ?? `/theme-preview/${FOIL_POP_PRESET.code}`}${query ? `?${query}` : ""}`;
   };
   const itemHref = (item: StallItemData) =>
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
@@ -157,6 +159,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     homeHref,
     isPreview,
     isSample,
+    isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     lookbook: false,

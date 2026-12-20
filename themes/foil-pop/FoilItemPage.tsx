@@ -5,7 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
@@ -73,7 +73,7 @@ export function FoilItemPage({
   header: FoilHeaderText;
   text: FoilItemText;
 }) {
-  const { name, location, avatar, homeHref, stall, cart, postage } = useStall();
+  const { name, location, avatar, homeHref, stall, cart, postage, isDemo } = useStall();
   const photos = item.photos.filter(Boolean);
   const [photo, setPhoto] = useState(0);
   // "One size" is not a choice.
@@ -83,7 +83,7 @@ export function FoilItemPage({
   const [colour, setColour] = useState(colours[0] ?? "");
   const [contact, setContact] = useState<ContactMode | null>(null);
   const [reporting, setReporting] = useState(false);
-  const { notice, share } = useShareLink();
+  const { notice, setNotice, share } = useShareLink();
 
   const services = item.digital ? [] : postage?.services ?? [];
   const service = services.find((s) => s.id === postage?.selectedId) ?? services[0] ?? null;
@@ -202,13 +202,13 @@ export function FoilItemPage({
               <span>{sold ? "Sold" : inCart ? "View cart" : text.addLabel}</span>
             </button>
             {stall && item.acceptOffers && !sold ? (
-              <button type="button" className="fp-btn fp-btn-wide" onClick={() => setContact("offer")}>
+              <button type="button" className="fp-btn fp-btn-wide" onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContact("offer"))}>
                 <FoilIcon name="chat" />
                 <span>{text.offerLabel || "Make an offer"}</span>
               </button>
             ) : null}
             <div className="fp-actions">
-              <button type="button" className="fp-btn fp-btn-wide" onClick={() => setContact("message")} aria-label={text.messageLabel ? undefined : "Message seller"}>
+              <button type="button" className="fp-btn fp-btn-wide" onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContact("message"))} aria-label={text.messageLabel ? undefined : "Message seller"}>
                 <FoilIcon name="chat" />
                 <span>{text.messageLabel}</span>
               </button>

@@ -10,7 +10,7 @@ import {
   poundsToPence,
 } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { FoilPostage } from "./FoilItemPage";
 import { FoilAvatar, FoilIcon } from "./FoilParts";
@@ -33,7 +33,7 @@ export function FoilCart({ text }: { text: FoilCartText }) {
 }
 
 function OpenCart({ text }: { text: FoilCartText }) {
-  const { cart, name, avatar, postage, stall, isPreview, isSample } = useStall();
+  const { cart, name, avatar, postage, stall, isPreview, isSample, isDemo } = useStall();
   const { items, setOpen, setQuantity, remove } = cart;
   const currency = normalizeStallCurrency(stall?.currency);
   const bpOn = stall?.buyerProtection !== false;
@@ -90,7 +90,7 @@ function OpenCart({ text }: { text: FoilCartText }) {
   async function checkout() {
     setMessage("");
     if (isPreview || isSample || !stall?.subdomain) {
-      setMessage("This is a sample preview. Checkout opens on live stalls.");
+      setMessage(isDemo ? DEMO_STALL_NOTE : "This is a sample preview. Checkout opens on live stalls.");
       return;
     }
     if (!stall.checkoutReady) {

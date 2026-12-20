@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
@@ -51,7 +51,7 @@ export interface FoilHomeProps {
 const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isDemo, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
   const [contact, setContact] = useState<ContactMode | null>(null);
@@ -227,7 +227,19 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
                 </span>
               );
             })}
-            <button type="button" className="fp-btn" onClick={() => setContact("message")} aria-label={messageLabel ? undefined : "Message seller"}>
+            <button
+              type="button"
+              className="fp-btn"
+              onClick={() => {
+                if (isDemo) {
+                  setNoticeAt("seller");
+                  setNotice(DEMO_STALL_NOTE);
+                } else {
+                  setContact("message");
+                }
+              }}
+              aria-label={messageLabel ? undefined : "Message seller"}
+            >
               <FoilIcon name="chat" />
               <span>{messageLabel}</span>
             </button>

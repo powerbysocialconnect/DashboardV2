@@ -10,7 +10,7 @@ import {
   stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
@@ -51,7 +51,7 @@ export function NoirEditorialItemPage({
   itemsLabel,
   allLabel,
 }: NoirEditorialItemPageProps) {
-  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample } = useStall();
+  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample, isDemo } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -140,6 +140,10 @@ export function NoirEditorialItemPage({
   }
 
   async function handleShare() {
+    if (isDemo) {
+      setShareNote(DEMO_STALL_NOTE);
+      return;
+    }
     const url = typeof window !== "undefined" ? window.location.href : "";
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
@@ -347,7 +351,7 @@ export function NoirEditorialItemPage({
             </button>
 
             <div className="ne-secondary-actions">
-              <button type="button" className="ne-btn ne-btn-outline" onClick={() => setContactMode("message")}>
+              <button type="button" className="ne-btn ne-btn-outline" onClick={() => (isDemo ? setShareNote(DEMO_STALL_NOTE) : setContactMode("message"))}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>

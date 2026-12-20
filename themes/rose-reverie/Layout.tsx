@@ -67,6 +67,8 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
   const { sections, subdomain } = useStorefront();
   const isPreview = Boolean(props.isPreview);
   const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  // The public demo pages (/stalls/<theme>) set this to their own path, so links stay on the demo.
+  const demoBase = typeof store.stallDemoBase === "string" && store.stallDemoBase.startsWith("/") ? store.stallDemoBase : null;
   const stall = (store.stall ?? null) as PublicStallInfo | null;
   const { sample } = ROSE_REVERIE_PRESET;
 
@@ -103,7 +105,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     if (view) params.set("pf", view);
     if (id) params.set("item", id);
     const query = params.toString();
-    return `/theme-preview/${ROSE_REVERIE_PRESET.code}${query ? `?${query}` : ""}`;
+    return `${demoBase ?? `/theme-preview/${ROSE_REVERIE_PRESET.code}`}${query ? `?${query}` : ""}`;
   };
   const itemHref = (item: StallItemData) =>
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
@@ -127,6 +129,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     homeHref: isPreview ? previewHref("") : buildLink("/"),
     isPreview,
     isSample,
+    isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     lookbook: false,

@@ -98,3 +98,20 @@ test("the picker wraps on wide screens, scrolls with arrows on phones and centre
   assert.match(tsx, /el\.scrollLeft = /);
   assert.match(tsx, /Show more themes/);
 });
+
+test("custom stall layouts honour stallDemoBase and guard demo-only actions", () => {
+  for (const dir of ["themes/foil-pop", "themes/noir-editorial", "themes/rose-reverie"]) {
+    const layout = readFileSync(`${dir}/Layout.tsx`, "utf8");
+    assert.match(layout, /store\.stallDemoBase/, `${dir}/Layout.tsx reads stallDemoBase`);
+    assert.match(layout, /isDemo:\s*demoBase !== null/, `${dir}/Layout.tsx sets isDemo`);
+    assert.match(layout, /demoBase \?\? `\/theme-preview\//, `${dir}/Layout.tsx keeps previewHref on demoBase`);
+  }
+  assert.match(readFileSync("themes/foil-pop/FoilCart.tsx", "utf8"), /isDemo \? DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/foil-pop/FoilParts.tsx", "utf8"), /if \(isDemo\)[\s\S]*?DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/foil-pop/FoilHome.tsx", "utf8"), /if \(isDemo\)[\s\S]*?DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/foil-pop/FoilItemPage.tsx", "utf8"), /isDemo \? setNotice\(DEMO_STALL_NOTE\)/);
+  assert.match(readFileSync("themes/noir-editorial/NoirEditorialHome.tsx", "utf8"), /DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/noir-editorial/NoirEditorialItemPage.tsx", "utf8"), /DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/rose-reverie/RoseReverieHome.tsx", "utf8"), /DEMO_STALL_NOTE/);
+  assert.match(readFileSync("themes/rose-reverie/RoseReverieItemPage.tsx", "utf8"), /DEMO_STALL_NOTE/);
+});

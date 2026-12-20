@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
@@ -75,7 +75,7 @@ export function RoseReverieHome({
   itemHref,
   sampleHref,
 }: RoseReverieHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, hideBranding, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -226,6 +226,10 @@ export function RoseReverieHome({
   const shareQr = isSample ? str(shareSec.qrImage) || sample.qrImage : undefined;
 
   async function copyLink(place: string) {
+    if (isDemo) {
+      setNotice({ place, text: DEMO_STALL_NOTE });
+      return;
+    }
     try {
       await navigator.clipboard.writeText(address);
       setNotice({ place, text: "Link copied." });
@@ -235,6 +239,10 @@ export function RoseReverieHome({
   }
 
   async function shareStall() {
+    if (isDemo) {
+      setNotice({ place: "profile", text: DEMO_STALL_NOTE });
+      return;
+    }
     if (typeof navigator.share !== "function") return copyLink("profile");
     try {
       await navigator.share({ title: name, url: address });
@@ -345,7 +353,11 @@ export function RoseReverieHome({
             </svg>
             <span>Instagram</span>
           </a>
-          <button type="button" className="rr-btn rr-btn-outline" onClick={() => setMessaging(true)}>
+          <button
+            type="button"
+            className="rr-btn rr-btn-outline"
+            onClick={() => (isDemo ? setNotice({ place: "profile", text: DEMO_STALL_NOTE }) : setMessaging(true))}
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>

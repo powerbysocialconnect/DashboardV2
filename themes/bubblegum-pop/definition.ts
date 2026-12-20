@@ -11,6 +11,7 @@ export const BUBBLEGUM_POP_PRESET: StallThemePresetOptions = {
   minPlan: "Stall Plus",
   pricePence: 299,
   freeOnPlans: ["stall-plus", "stall-pro"],
+  headerNav: true,
   look: {
     headingFont: "Rockwell",
     bodyFont: "Segoe UI",

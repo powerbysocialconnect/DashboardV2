@@ -166,6 +166,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     cartMascot: preset.cartMascot,
+    headerNav: preset.headerNav,
     lookbook: preset.lookbook,
     postage: preset.lookbook
       ? {

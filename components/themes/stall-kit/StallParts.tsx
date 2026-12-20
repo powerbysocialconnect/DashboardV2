@@ -13,8 +13,16 @@ import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 import { StallReportSheet } from "./StallReportSheet";
 
-/** Top bar: the stall's name, the cart once it has something in it, and the sample label. */
-export function StallMasthead({ back = false, showSampleBadge = true }: { back?: boolean; showSampleBadge?: boolean }) {
+/** Top bar: the stall's name, optional nav, the cart once it has something in it, and the sample label. */
+export function StallMasthead({
+  back = false,
+  showSampleBadge = true,
+  nav,
+}: {
+  back?: boolean;
+  showSampleBadge?: boolean;
+  nav?: React.ReactNode;
+}) {
   const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook } = useStall();
   const own = sectionStyle("header");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -37,6 +45,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
           <span>{name}</span>
         </span>
       )}
+      {nav ? <nav className="pc-stall-mast-nav" aria-label="Stall navigation">{nav}</nav> : null}
       <div className="pc-stall-mast-right">
         {count > 0 ? (
           <button

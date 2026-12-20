@@ -23,6 +23,8 @@ export interface StallContextValue {
   reportLabel: string;
   /** Optional decorative mascot image rendered in the cart drawer header. */
   cartMascot?: string;
+  /** Optional desktop masthead navigation (Items dropdown + Share stall link). */
+  headerNav?: boolean;
   /** The editorial layout, see StallThemePresetOptions.lookbook. */
   lookbook?: boolean;
   /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */

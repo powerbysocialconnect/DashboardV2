@@ -23,6 +23,87 @@
   background: var(--bp-paper);
   border-bottom: 1px solid color-mix(in srgb, var(--bp-ink) 14%, transparent);
   max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  font-family: var(--stall-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bp-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-link:hover {
+  color: var(--bp-berry);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -10px;
+  min-width: 184px;
+  padding: 8px;
+  background: var(--bp-lilac);
+  border: 1.5px solid color-mix(in srgb, var(--bp-ink) 26%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--bp-ink) 16%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: var(--stall-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bp-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item.is-active {
+  background: var(--bp-lemon);
+  color: var(--bp-ink);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand {
@@ -444,10 +525,13 @@
 
 /* Bubble Tag treatment on primary item Add to cart button */
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--bp-lemon);
   color: var(--bp-ink);
   border: 1.5px solid var(--bp-ink);
-  border-radius: 12px 999px 999px 12px;
+  border-radius: 12px 24px 24px 12px;
   padding-right: 22px;
   min-height: 48px;
   font-weight: 800;
@@ -483,10 +567,10 @@
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header::after {
   content: "";
   position: absolute;
-  right: 54px;
-  bottom: -14px;
-  width: 68px;
-  height: 68px;
+  right: 112px;
+  bottom: -22px;
+  width: 64px;
+  height: 64px;
   background: var(--bp-pink);
   mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
   -webkit-mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
@@ -518,7 +602,8 @@
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-totals,
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-foot,
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-bundle-note,
-.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-empty {
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-empty,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer > [aria-label="Postage options"] {
   margin-left: 18px;
   margin-right: 18px;
 }
@@ -570,6 +655,11 @@
     padding: 0 16px;
     margin: 0 -16px 14px;
     min-height: 58px;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-nav {
+    display: none;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand {
@@ -582,35 +672,36 @@
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero > img {
-    width: 52%;
+    width: 48%;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::before {
-    left: 36%;
-    width: 112px;
-    height: 112px;
+    left: 48%;
+    top: 52%;
+    width: 82px;
+    height: 82px;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::after {
-    left: 42%;
-    top: 76%;
-    width: 48px;
-    height: 48px;
+    left: 54%;
+    top: 66%;
+    width: 34px;
+    height: 34px;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type {
     left: 5%;
-    max-width: 44%;
+    max-width: 43%;
     gap: 8px;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type strong {
-    font-size: 36px;
+    font-size: 32px;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type small {
-    font-size: 10px;
-    letter-spacing: 0.1em;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
   }
 
   .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-profile {

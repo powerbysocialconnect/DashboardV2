@@ -268,6 +268,8 @@ export interface StallThemePresetOptions {
   cartMascot?: string;
   /** Optional desktop masthead navigation (Items dropdown + Share stall link). Off for other themes. */
   headerNav?: boolean;
+  /** Optional: show consistent all-in item price (incl. Buyer Protection) per cart row with item price beneath, and sample postage in preview. */
+  allInCart?: boolean;
   /**
    * Opt-in editorial layout: wordmark masthead, hero kicker and caption, portrait cards with
    * item details and a second photo, and the lookbook item page and cart. Off for other themes.

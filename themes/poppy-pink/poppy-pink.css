@@ -1,0 +1,607 @@
+/* ─── Poppy Pink (Paper Poppy) — Stall Theme 02 (FREE tier) ──────────────────
+   All colours, fonts and radii read from --stall-* CSS vars (lib/stalls/look.ts)
+   with explicit cross-platform fallback stacks so Mac/Android match cleanly.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] {
+  --pp-head: "Arial Narrow Bold", "Arial Narrow", "Roboto Condensed", var(--stall-head), system-ui, sans-serif;
+  --pp-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --pp-paper: var(--stall-base);
+  --pp-panel: var(--stall-hero-bg, var(--stall-hero-pink));
+  --pp-soft: var(--stall-feature-bg, var(--stall-surface));
+  --pp-ink: var(--stall-ink);
+  --pp-muted: var(--stall-mute);
+  --pp-accent: var(--stall-btn-bg, var(--stall-accent));
+  --pp-accent-ink: var(--stall-btn-ink, #ffffff);
+  --pp-line: var(--stall-line);
+  font-family: var(--pp-body);
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+}
+
+/* ─── Masthead (header with Items dropdown & Share stall) ──────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast {
+  min-height: 66px;
+  height: auto;
+  padding: 0 24px;
+  margin: 0 -24px 18px;
+  background: var(--pp-paper);
+  border-bottom: 1px solid var(--pp-line);
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast-brand {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--pp-ink);
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast-brand svg {
+  color: var(--pp-accent);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  font-family: var(--pp-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pp-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-link:hover {
+  color: var(--pp-accent);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -8px;
+  min-width: 190px;
+  padding: 6px 7px;
+  background: var(--pp-paper);
+  border: 1px solid var(--pp-accent);
+  border-radius: 3px;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--pp-ink) 12%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--pp-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pp-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-nav-item.is-active {
+  background: var(--pp-panel);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-cart-trigger {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid var(--pp-line);
+  background: var(--pp-paper);
+  color: var(--pp-accent);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-demo-pill {
+  background: var(--pp-soft);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+}
+
+/* ─── Split Hero: photo left + blush panel right ────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero {
+  background: var(--pp-panel);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+  height: 360px;
+  position: relative;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: auto;
+  width: 48%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero-type {
+  left: 52%;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 44%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero-type strong {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-style: normal;
+  font-size: 62px;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: var(--pp-ink);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero-type small {
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--pp-muted);
+}
+
+/* ─── Seller Profile Strip ──────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-profile {
+  margin-top: 18px;
+  padding: 20px 24px;
+  background: var(--pp-paper);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+  gap: 20px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-avatar {
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  border-radius: 4px;
+  border: 0;
+  background: transparent;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-profile h1 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-status {
+  background: var(--pp-soft);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-status::before {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-trader-badge {
+  background: var(--pp-panel);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-social-link {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 1px solid var(--pp-line);
+  background: var(--pp-paper);
+  color: var(--pp-accent);
+}
+
+/* Free Rectangle preset for primary/secondary buttons */
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-btn {
+  border-radius: 4px;
+  font-family: var(--pp-body);
+  font-weight: 700;
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-btn.is-primary {
+  background: var(--pp-accent);
+  color: var(--pp-accent-ink);
+  border-color: var(--pp-accent);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-btn:not(.is-primary) {
+  background: var(--pp-paper);
+  color: var(--pp-accent);
+  border: 1px solid var(--pp-accent);
+}
+
+/* ─── Pinned Item Split Block (text left + photo right) ────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] [data-pc-section="pinned_item"] > .pc-stall-kicker {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-card {
+  background: var(--pp-soft);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-card > img {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 310px;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-copy {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-copy h2 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 38px;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--pp-ink);
+}
+
+/* ─── Browse the stall grid ─────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-list-heading h2 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 38px;
+  letter-spacing: -0.025em;
+  color: var(--pp-ink);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-tab {
+  border-radius: 3px;
+  border: 1px solid var(--pp-line);
+  background: var(--pp-soft);
+  color: var(--pp-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-tab.is-active {
+  background: var(--pp-accent);
+  color: var(--pp-accent-ink);
+  border-color: var(--pp-accent);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-item-pic {
+  border-radius: 2px;
+  border: 1px solid var(--pp-line);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-card h3 {
+  font-family: var(--pp-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pp-ink);
+  margin-top: 10px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-sold {
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+}
+
+/* ─── Share block ───────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-sharing {
+  background: var(--pp-panel);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+  padding: 24px 28px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-sharing h2 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--pp-ink);
+}
+
+/* ─── Footer (real link, high contrast on cream paper) ─────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-footer {
+  border-top: 1px solid var(--pp-line);
+  margin-top: 18px;
+  padding: 18px 0 28px;
+  color: var(--pp-ink);
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-footer a {
+  color: var(--pp-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-report-link {
+  color: var(--pp-accent);
+  font-weight: 600;
+}
+
+/* ─── Item Page ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-details {
+  background: var(--pp-soft);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-details h1 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 36px;
+  letter-spacing: -0.02em;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-price-box {
+  background: var(--pp-paper);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 4px;
+  min-height: 48px;
+}
+
+/* ─── Cart Drawer (consistent all-in prices per row) ───────────────────────── */
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer {
+  background: var(--pp-paper);
+  padding: 0 0 22px;
+  gap: 14px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-header {
+  background: var(--pp-soft);
+  color: var(--pp-ink);
+  border-bottom: 1px solid var(--pp-line);
+  padding: 20px 20px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-header h1 {
+  font-family: var(--pp-head);
+  font-weight: 900;
+  font-size: 30px;
+  color: var(--pp-ink);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-eyebrow {
+  color: var(--pp-muted);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-items,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-totals,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-foot,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-bundle-note,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-empty,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-allin-note,
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer > [aria-label="Postage options"] {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-item {
+  border-color: var(--pp-line);
+  border-radius: 2px;
+  background: var(--pp-paper);
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-item-sub {
+  font-size: 11px;
+  color: var(--pp-muted);
+  font-weight: 500;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-allin-note {
+  font-size: 12px;
+  color: var(--pp-muted);
+  margin-top: -6px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-totals {
+  background: var(--pp-soft);
+  border: 1px solid var(--pp-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  border-radius: 4px;
+  min-height: 48px;
+}
+
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pp-accent);
+}
+
+/* Visible keyboard focus ring separate from hover */
+.pc-stall-root[data-stall-theme="poppy-pink"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+
+/* ─── Mobile (390px) ────────────────────────────────────────────────────────── */
+
+@media (max-width: 650px) {
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast {
+    padding: 0 16px;
+    margin: 0 -16px 14px;
+    min-height: 58px;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-mast-nav {
+    display: none;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero > img {
+    position: static;
+    width: 100%;
+    height: 220px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero-type {
+    position: static;
+    transform: none;
+    max-width: none;
+    padding: 20px 18px 22px;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-hero-type strong {
+    font-size: 38px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-profile {
+    padding: 16px;
+    margin-top: 14px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-card > img {
+    grid-column: 1;
+    grid-row: 1;
+    height: 240px;
+    min-height: 240px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-copy {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-feature-copy h2 {
+    font-size: 28px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-list-heading h2 {
+    font-size: 28px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-sharing {
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-sharing h2 {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-stall-root[data-stall-theme="poppy-pink"] * {
+    transition: none !important;
+  }
+}

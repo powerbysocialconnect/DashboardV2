@@ -167,15 +167,17 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     cartMascot: preset.cartMascot,
     headerNav: preset.headerNav,
+    allInCart: preset.allInCart,
     lookbook: preset.lookbook,
-    postage: preset.lookbook
-      ? {
-          // A real stall only ever shows its own services; the example ones are for the theme demo.
-          services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
-          freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
-          ...postageChoice,
-        }
-      : undefined,
+    postage:
+      preset.lookbook || preset.allInCart
+        ? {
+            // A real stall only ever shows its own services; the example ones are for the theme demo.
+            services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
+            freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
+            ...postageChoice,
+          }
+        : undefined,
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };

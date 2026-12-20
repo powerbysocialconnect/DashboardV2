@@ -30,6 +30,7 @@ export interface StallThemeOffer {
 export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffer>> = {
   "replay-rack": { code: "replay-rack", kind: "starter", priceTier: null, includedInPlus: true },
   "static-fm": { code: "static-fm", kind: "starter", priceTier: null, includedInPlus: true },
+  "poppy-pink": { code: "poppy-pink", kind: "starter", priceTier: null, includedInPlus: true },
   // Mochi Cat: GBP 2.99 one-off on Basic, free on Plus and Pro.
   "mochi-cat": { code: "mochi-cat", kind: "paid", priceTier: "299", includedInPlus: true },
   // Bubblegum Pop: Plus theme (free on Plus and Pro, GBP 2.99 one-off on Basic).

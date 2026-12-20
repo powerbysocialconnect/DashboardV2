@@ -25,6 +25,8 @@ export interface StallContextValue {
   cartMascot?: string;
   /** Optional desktop masthead navigation (Items dropdown + Share stall link). */
   headerNav?: boolean;
+  /** Optional: show consistent all-in item price (incl. Buyer Protection) per cart row. */
+  allInCart?: boolean;
   /** The editorial layout, see StallThemePresetOptions.lookbook. */
   lookbook?: boolean;
   /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */

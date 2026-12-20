@@ -224,6 +224,55 @@ test("photo zoom: focus moves to the close button, Tab stays inside, Escape clos
   await unmount(m);
 });
 
+// ---------- Item page: saved postage choice ----------
+
+function PostageHarness({ saved, cartAdds, selects }: { saved: string; cartAdds: unknown[]; selects: string[] }) {
+  // The saved choice loads after the first render, as useStallPostageChoice does.
+  const [selectedId, setSelectedId] = useState("");
+  useEffect(() => setSelectedId(saved), [saved]);
+  const postage: Postage = {
+    services,
+    freeOverMinor: null,
+    selectedId,
+    select: (id: string) => {
+      selects.push(id);
+      setSelectedId(id);
+    },
+  };
+  return React.createElement(ItemHarness, { postage, cartAdds });
+}
+
+function totalText(container: ParentNode) {
+  return container.querySelector(".rr-postage-total strong")?.textContent ?? "";
+}
+
+function checkedService(container: ParentNode) {
+  const radios = Array.from(container.querySelectorAll<HTMLInputElement>('input[name="rr-postage"]'));
+  return radios.findIndex((r) => r.checked);
+}
+
+test("a saved Express choice shows on the item page with its total", async () => {
+  const m = await mount(React.createElement(PostageHarness, { saved: "exp", cartAdds: [], selects: [] }));
+  await act(async () => {});
+  const expTotal = calculateStallOrderTotals([{ pricePence: poundsToPence(item.pricePounds), quantity: 1 }], services[1].priceMinor, "GBP", true);
+  assert.equal(checkedService(m.container), 1, "Express is the checked option");
+  assert.equal(totalText(m.container), formatStallMoney(expTotal.totalPence, "GBP"), "total uses the Express price");
+  await unmount(m);
+});
+
+test("Add to cart keeps the buyer's saved Express choice", async () => {
+  const cartAdds: unknown[] = [];
+  const selects: string[] = [];
+  const m = await mount(React.createElement(PostageHarness, { saved: "exp", cartAdds, selects }));
+  await act(async () => {});
+  const addButton = byText(m.container, "button", "Add to cart")!;
+  await act(async () => addButton.click());
+  assert.deepEqual(selects, [], "Add to cart does not change the saved choice");
+  assert.equal(checkedService(m.container), 1, "Express stays checked after Add to cart");
+  assert.equal((cartAdds[0] as { postagePounds: number }).postagePounds, 8.95, "the cart line gets the Express price");
+  await unmount(m);
+});
+
 test("with no saved postage services (sample page), the local choice still works", async () => {
   const m = await mount(React.createElement(ItemHarness, { cartAdds: [] }));
   await act(async () => {});

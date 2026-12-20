@@ -114,7 +114,12 @@ export function RoseReverieItemPage({
             },
           ];
 
-  const [selectedServiceId, setSelectedServiceId] = useState(serviceOptions[0].id);
+  // With real stall services, the buyer's saved choice (postage.selectedId) is the only source,
+  // so a choice saved elsewhere shows here. It loads after the first render, so it is never
+  // copied into local state. Sample pages with no services keep a local choice.
+  const hasSavedServices = Boolean(postage?.services && postage.services.length > 0);
+  const [localServiceId, setLocalServiceId] = useState(serviceOptions[0].id);
+  const selectedServiceId = hasSavedServices ? (postage?.selectedId ?? "") : localServiceId;
   const activeService =
     serviceOptions.find((s) => s.id === selectedServiceId) ?? serviceOptions[0];
 
@@ -152,7 +157,7 @@ export function RoseReverieItemPage({
       oneOfOne: item.oneOfOne,
       stock: item.stock,
     });
-    if (postage?.select) postage.select(activeService.id);
+    // Add to cart never changes the postage choice; the buyer's choice is already saved on change.
     cart.setOpen(true);
   }
 
@@ -288,8 +293,8 @@ export function RoseReverieItemPage({
                           name="rr-postage"
                           checked={checked}
                           onChange={() => {
-                            setSelectedServiceId(svc.id);
-                            if (postage?.select) postage.select(svc.id);
+                            if (hasSavedServices && postage) postage.select(svc.id);
+                            else setLocalServiceId(svc.id);
                           }}
                         />
                         <span>{svc.serviceName}</span>

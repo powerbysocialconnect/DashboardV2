@@ -1421,6 +1421,15 @@
   color: var(--stall-ink);
 }
 
+/* Some themes fill the profile badge with a dark colour, so the letter takes the matching ink */
+.pc-stall-root:is([data-stall-theme="half-frame"], [data-stall-theme="kicks-vault"]) .pc-stall-avatar .pc-stall-avatar-letter {
+  color: var(--stall-bg);
+}
+
+.pc-stall-root:is([data-stall-theme="editorial-lookbook"], [data-stall-theme="sneaker-flare"], [data-stall-theme="still-kiln"], [data-stall-theme="velvet-blush"]) .pc-stall-avatar .pc-stall-avatar-letter {
+  color: var(--stall-buttonink);
+}
+
 .pc-stall-photo-empty {
   display: grid;
   place-items: center;

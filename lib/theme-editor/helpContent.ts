@@ -37,6 +37,7 @@ export type ThemeEditorHelpKey =
   | "section.share_stall"
   | "section.item_page"
   | "section.promo_banner"
+  | "section.ticker_strip"
   | "section.section_photos"
   | "section.page_background"
   | "section.latest_posts"
@@ -385,6 +386,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.promo_banner": {
     title: "Promo banner",
     text: "A wide photo banner with a heading and a button.",
+  },
+  "section.ticker_strip": {
+    title: "Ticker strip",
+    text: "A scrolling message bar across the page. Respects reduced motion.",
   },
   "section.section_photos": {
     title: "Two photos",

@@ -232,9 +232,9 @@ if (announcementSection) {
 const headerSection = noirEditorialTheme.editableSections?.find((s) => s.id === "header");
 if (headerSection) {
   headerSection.fields.push(
-    { key: "homeLabel", label: "Home nav label", type: "text", defaultValue: "Stall" },
-    { key: "itemsLabel", label: "Items menu label", type: "text", defaultValue: "Items" },
-    { key: "allLabel", label: "All items label", type: "text", defaultValue: "All items" }
+    { key: "homeLabel", label: "Home nav label", type: "text", defaultValue: "Stall", liveValue: "Stall", isDemo: true },
+    { key: "itemsLabel", label: "Items menu label", type: "text", defaultValue: "Items", liveValue: "Items", isDemo: true },
+    { key: "allLabel", label: "All items label", type: "text", defaultValue: "All items", liveValue: "All items", isDemo: true }
   );
 }
 
@@ -255,7 +255,7 @@ if (profileSection) {
     { key: "heroScript", label: "Hero script line", type: "text", defaultValue: "The late edit", liveValue: "", isDemo: true },
     { key: "heroWatermark", label: "Hero watermark text", type: "text", defaultValue: "VA", liveValue: "", isDemo: true },
     { key: "heroButtonLabel", label: "Hero button label", type: "text", defaultValue: "Browse items", liveValue: "Browse items", isDemo: true },
-    { key: "heroButtonUrl", label: "Hero button link", type: "url", defaultValue: "#ne-catalog" }
+    { key: "heroButtonUrl", label: "Hero button link", type: "url", defaultValue: "" }
   );
 }
 
@@ -285,7 +285,7 @@ if (noirEditorialTheme.editableSections) {
       { key: "scriptLine", label: "Script line", type: "text" as const, defaultValue: "Make it an evening", liveValue: "", isDemo: true },
       { key: "heading", label: "Headline", type: "text" as const, defaultValue: "THE NIGHT IS YOURS.", liveValue: "Browse the stall", isDemo: true },
       { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Browse items", liveValue: "Browse items", isDemo: true },
-      { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#ne-catalog" },
+      { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "" },
       { key: "image", label: "Banner image (1902 × 827)", type: "image" as const, defaultValue: "/themes/noir-editorial/banner/evening-edit.png", helpText: "Recommended 1902 × 827 px (2.3:1). Keep the central area clear for the headline." },
     ],
   };
@@ -301,7 +301,7 @@ if (noirEditorialTheme.editableSections) {
     reorderable: true,
     fields: [
       { key: "text", label: "Ticker text", type: "text" as const, defaultValue: "New drops weekly", liveValue: "Browse all items", isDemo: true },
-      { key: "speedSeconds", label: "Speed (seconds per loop)", type: "text" as const, defaultValue: "24", liveValue: "24" },
+      { key: "speedSeconds", label: "Speed (seconds per loop)", type: "text" as const, defaultValue: "24", liveValue: "24", isDemo: true },
     ],
   };
   const shareIdx = noirEditorialTheme.editableSections.findIndex((s) => s.id === "share_stall");

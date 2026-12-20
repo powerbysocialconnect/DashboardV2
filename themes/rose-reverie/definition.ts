@@ -349,7 +349,7 @@ if (roseReverieTheme.editableSections) {
       { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "", isDemo: true },
       { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "Browse all items", isDemo: true },
       { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Browse items", isDemo: true },
-      { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#rr-catalog" },
+      { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "" },
       {
         key: "image",
         label: "Banner image (1600 × 520)",

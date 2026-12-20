@@ -24,7 +24,8 @@ import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData, ThemeDefinition } from "@/lib/themes/types";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
-import { isStallStore } from "@/lib/stalls/plans";
+import { getStallPlanTier, isStallStore } from "@/lib/stalls/plans";
+import { findStallButtonViolation } from "@/lib/stalls/buttonTiers";
 
 /**
  * Stalls only: keeps what the stall's plan may change and drops the rest, so an API call cannot give
@@ -48,6 +49,32 @@ export function keepWithinStallPlan(
     { tokens: config.tokens, sections: config.sections, sectionOrder: order },
     store?.current_plan_name
   );
+}
+
+/**
+ * Stalls only: a request that asks for a button style or button pack the stall's plan does not include
+ * is refused, not quietly trimmed, so an API call gets a clear answer. Sending the theme's own default
+ * back is not a choice. Other sites pass through.
+ */
+export function stallButtonTierRefusal(
+  store: Parameters<typeof isStallStore>[0],
+  themeDef: ThemeDefinition,
+  tokens: Record<string, unknown> | undefined
+): { ok: false; status: 403; error: string; requiresUpgrade: true; requiredPlan: "Stall Plus" | "Stall Pro" } | null {
+  if (!isStallStore(store) || !tokens) return null;
+  const defaults: Partial<Record<"buttonStyle" | "buttonPack", string>> = {};
+  for (const t of themeDef.editableTokens ?? []) {
+    if ((t.key === "buttonStyle" || t.key === "buttonPack") && typeof t.defaultValue === "string") defaults[t.key] = t.defaultValue;
+  }
+  const violation = findStallButtonViolation(getStallPlanTier(store?.current_plan_name), tokens, defaults);
+  if (!violation) return null;
+  return {
+    ok: false,
+    status: 403,
+    error: violation.message,
+    requiresUpgrade: true,
+    requiredPlan: violation.requiredTier === "pro" ? "Stall Pro" : "Stall Plus",
+  };
 }
 
 const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
@@ -343,6 +370,9 @@ export async function saveStoreThemeEditorPayload(
     }
   }
 
+  const refused = stallButtonTierRefusal(store, themeDef, opts.tokens);
+  if (refused) return refused;
+
   const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
@@ -570,6 +600,9 @@ export async function saveStoreThemeDraftPayload(
       };
     }
   }
+
+  const refused = stallButtonTierRefusal(store, themeDef, opts.tokens);
+  if (refused) return refused;
 
   const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},

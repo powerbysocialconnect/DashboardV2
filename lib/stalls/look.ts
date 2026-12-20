@@ -14,6 +14,7 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { getStallPlanLimits } from "./plans";
+import { STALL_BUTTON_PACKS, type StallButtonPack } from "./buttonTiers";
 import { contrast, isHex, mixHex, normalHex, onColour, luminance } from "./colour";
 
 // ─── Setting keys ───────────────────────────────────────────────────────────
@@ -238,6 +239,8 @@ export interface StallLook {
   colours: StallMainColours & Record<StallDetailColourKey, string>;
   mode: "light" | "dark";
   buttonStyle: StallButtonStyle;
+  /** "mochi-cat" restyles the buttons as cat-style buttons (Pro). */
+  buttonPack: StallButtonPack;
   cardStyle: StallCardStyle;
   iconSet: StallIconSetName;
   pageBackground: (typeof STALL_PAGE_BACKGROUNDS)[number];
@@ -321,6 +324,7 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
   }
 
   const buttonStyle = readOption(themeDef, tokens, "buttonStyle", STALL_BUTTON_STYLES);
+  const buttonPack = readOption(themeDef, tokens, "buttonPack", STALL_BUTTON_PACKS);
   const cardStyle = readOption(themeDef, tokens, "cardStyle", STALL_CARD_STYLES);
   const iconSet = readOption(themeDef, tokens, "iconSet", STALL_ICON_SETS);
   const pageBackground = readOption(themeDef, tokens, "bgStyle", STALL_PAGE_BACKGROUNDS);
@@ -413,6 +417,7 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
     colours: { ...main, ...detail },
     mode: dark ? "dark" : "light",
     buttonStyle,
+    buttonPack,
     cardStyle,
     iconSet,
     pageBackground: pageBackground === "photo" && !photo ? "none" : pageBackground,
@@ -421,6 +426,7 @@ export function resolveStallLook(themeDef: ThemeDefinition, tokens: Values): Sta
     vars,
     attrs: {
       "data-stall-btn": buttonStyle,
+      ...(buttonPack !== "none" ? { "data-stall-btn-pack": buttonPack } : {}),
       "data-stall-card": cardStyle,
       "data-stall-bg-style": pageBackground === "photo" && !photo ? "none" : pageBackground,
       "data-stall-pattern": patternName,
@@ -543,7 +549,7 @@ export function applyStallPlanToConfig<S extends object>(
     const palette = findStallPalette(themeDef, tokens);
     const kept: Values = {};
     for (const key of Object.keys(tokens)) {
-      if (FREE_TOKENS.has(key) || (palette && (STALL_MAIN_COLOUR_KEYS as readonly string[]).includes(key))) {
+      if (FREE_TOKENS.has(key) || key === "buttonStyle" || (palette && (STALL_MAIN_COLOUR_KEYS as readonly string[]).includes(key))) {
         kept[key] = tokens[key];
       }
     }
@@ -555,6 +561,14 @@ export function applyStallPlanToConfig<S extends object>(
       );
     }
     sectionOrder = null;
+  }
+  // Button choices follow the plan on every tier: Basic keeps only its free presets, Plus drops
+  // cat-style buttons, Pro keeps all. A downgrade falls back to the theme's own button.
+  if (typeof tokens.buttonStyle === "string" && !(limits.allowedButtonStyles as readonly string[]).includes(tokens.buttonStyle)) {
+    delete tokens.buttonStyle;
+  }
+  if (typeof tokens.buttonPack === "string" && !(limits.allowedButtonPacks as readonly string[]).includes(tokens.buttonPack)) {
+    delete tokens.buttonPack;
   }
   if (!limits.allowRemoveBranding && sections.footer && "hideBranding" in sections.footer) {
     const footer = { ...sections.footer };

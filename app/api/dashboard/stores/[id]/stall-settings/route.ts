@@ -136,6 +136,9 @@ export async function PATCH(
     const validShapes = new Set(["circle", "square", "plain", "outline"]);
     const shape =
       typeof raw.shape === "string" && validShapes.has(raw.shape) ? raw.shape : "square";
+    if (!(limits.allowedSocialShapes as readonly string[]).includes(shape)) {
+      return NextResponse.json({ error: "That icon shape comes with Stall Plus." }, { status: 403 });
+    }
     const colourMode = raw.colourMode === "all" ? "all" : "per";
     const items = Array.isArray(raw.items)
       ? raw.items

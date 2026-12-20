@@ -163,6 +163,10 @@ function stallTokens(
       ["hard-shadow", "Hard shadow"],
       ["text", "Underlined text"],
     ]),
+    select("buttonPack", "Button pack", "none", [
+      ["none", "None"],
+      ["mochi-cat", "Mochi Cat cat-style buttons"],
+    ]),
     select("cardStyle", "Card style", look.cardStyle, [
       ["rounded", "Rounded, flat"],
       ["square", "Square, flat"],

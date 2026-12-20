@@ -7,6 +7,9 @@
  * - Stall Pro (£7.50):   75 items, 12 photos/item, options + sale price + up to 10 pins, digital downloads
  */
 
+import type { StallButtonPack, StallButtonStyleValue, StallSocialShapeValue } from "./buttonTiers";
+import { allowedStallButtonPacks, allowedStallButtonStyles, allowedStallSocialShapes } from "./buttonTiers";
+
 export type StallPlanTier = "basic" | "plus" | "pro";
 
 export interface StallPlanLimits {
@@ -27,6 +30,11 @@ export interface StallPlanLimits {
   /** Every colour, font, background, spacing, button, card and section setting. Basic picks a palette. */
   allowFullCustomisation: boolean;
   allowRemoveBranding: boolean;
+  /** Button styles this plan may pick. Basic: a few free presets. Plus: more. Pro: all. */
+  allowedButtonStyles: readonly StallButtonStyleValue[];
+  /** Button packs, such as Mochi Cat cat-style buttons (Pro). */
+  allowedButtonPacks: readonly StallButtonPack[];
+  allowedSocialShapes: readonly StallSocialShapeValue[];
   allowCustomDomain: boolean;
 }
 
@@ -49,6 +57,9 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: false,
     allowRemoveBranding: false,
     allowCustomDomain: false,
+    allowedButtonStyles: allowedStallButtonStyles("basic"),
+    allowedButtonPacks: allowedStallButtonPacks("basic"),
+    allowedSocialShapes: allowedStallSocialShapes("basic"),
   },
   plus: {
     tier: "plus",
@@ -68,6 +79,9 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: true,
     allowCustomDomain: true,
+    allowedButtonStyles: allowedStallButtonStyles("plus"),
+    allowedButtonPacks: allowedStallButtonPacks("plus"),
+    allowedSocialShapes: allowedStallSocialShapes("plus"),
   },
   pro: {
     tier: "pro",
@@ -87,6 +101,9 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: true,
     allowCustomDomain: true,
+    allowedButtonStyles: allowedStallButtonStyles("pro"),
+    allowedButtonPacks: allowedStallButtonPacks("pro"),
+    allowedSocialShapes: allowedStallSocialShapes("pro"),
   },
 };
 

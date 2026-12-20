@@ -58,12 +58,18 @@ export function stallTokensForPlan(
   planName: string | null | undefined
 ): { tokens: ThemeTokenDefinition[]; locked: LockedStallControl[] } {
   if (getStallPlanLimits(planName).allowFullCustomisation) return { tokens, locked: [] };
-  const paid = tokens.filter((t) => !isFreeStallToken(t.key));
+  // Basic keeps the button picker (free presets only); the picker shows the rest locked.
+  const isOpen = (key: string) => isFreeStallToken(key) || key === "buttonStyle";
+  const paid = tokens.filter((t) => !isOpen(t.key));
   return {
-    tokens: tokens.filter((t) => isFreeStallToken(t.key)),
+    tokens: tokens.filter((t) => isOpen(t.key)),
     locked: [
       { label: "Every colour, one by one", plan: "Plus" },
-      ...paid.filter((t) => t.type === "font" || t.type === "select").map((t) => ({ label: t.label, plan: "Plus" as const })),
+      ...paid
+        .filter((t) => (t.type === "font" || t.type === "select") && t.key !== "buttonPack")
+        .map((t) => ({ label: t.label, plan: "Plus" as const })),
+      { label: "More button shapes and styles", plan: "Plus" },
+      { label: "Mochi Cat cat-style buttons", plan: "Pro" },
     ],
   };
 }

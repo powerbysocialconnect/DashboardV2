@@ -923,9 +923,9 @@
 
 .ne-thumb img {
   width: 76px;
-  height: 92px;
+  height: 76px;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
   border: 1px solid var(--ne-rule);
   display: block;
 }
@@ -936,16 +936,16 @@
 
 .ne-gallery-stage {
   position: relative;
-  aspect-ratio: 4 / 5;
-  background: var(--ne-hover);
+  aspect-ratio: 1 / 1;
+  background: var(--ne-surface);
   overflow: hidden;
 }
 
 .ne-gallery-stage img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
 }
 
@@ -993,7 +993,8 @@
   font-family: var(--ne-head);
   font-weight: 400;
   font-size: clamp(34px, 3.8vw, 48px);
-  line-height: 1.04;
+  line-height: 1.06;
+  letter-spacing: 0.01em;
 }
 
 .ne-item-lead {
@@ -1007,6 +1008,7 @@
   font-size: 32px;
   font-family: var(--ne-head);
   font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--ne-ink);
 }
 
@@ -1391,7 +1393,7 @@
 
   .ne-thumb img {
     width: 68px;
-    height: 82px;
+    height: 68px;
   }
 
   .ne-more-grid {

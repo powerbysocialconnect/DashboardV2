@@ -44,6 +44,8 @@ export function NoirEditorialItemPage({
   const [photoIdx, setPhotoIdx] = useState(0);
 
   const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["XS", "S", "M", "L"] : ["One size"];
+  const showSizePicker =
+    sizes.length > 1 || (sizes.length === 1 && sizes[0].trim().toLowerCase() !== "one size");
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Black"] : [];
   const [selectedSize, setSelectedSize] = useState(sizes[0]);
   const [selectedColour] = useState(colours[0] ?? "");
@@ -138,7 +140,7 @@ export function NoirEditorialItemPage({
   const thumbLabel = (idx: number) => {
     if (idx === 0) return "Front view";
     if (idx === 1) return "Back view";
-    if (idx === 2) return "Detail";
+    if (idx === 2) return isSample ? "Zip detail" : "Detail";
     return `View ${idx + 1}`;
   };
 
@@ -202,7 +204,7 @@ export function NoirEditorialItemPage({
           </div>
 
           <div className="ne-buy">
-            <span className="ne-eyebrow">{item.category || "Item"}</span>
+            <span className="ne-eyebrow">{isSample ? "Two-piece set" : item.category || "Item"}</span>
             <h1 className="ne-item-title">{item.title}</h1>
             {item.description ? <p className="ne-item-lead">{item.description.slice(0, 140)}</p> : null}
 
@@ -224,7 +226,7 @@ export function NoirEditorialItemPage({
               </div>
             ) : null}
 
-            {sizes.length > 0 ? (
+            {showSizePicker ? (
               <div className="ne-size-group">
                 <span className="ne-field-label">Select size</span>
                 <div className="ne-size-grid">

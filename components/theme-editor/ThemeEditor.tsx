@@ -1569,7 +1569,7 @@ export function ThemeEditor({
                 )
               )}
             </div>
-            <FirstVisitTour />
+            <FirstVisitTour words={w} />
           </section>
 
           {/* Right: settings for the one part you picked */}

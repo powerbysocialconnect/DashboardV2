@@ -28,8 +28,9 @@ const steps = (w: SiteWords) => [
 ] as const;
 
 /** Three-step guided tour on the first visit to the theme editor. Skippable, shown once. */
-export function FirstVisitTour() {
-  const STEPS = steps(useSiteWords());
+export function FirstVisitTour({ words }: { words?: SiteWords } = {}) {
+  const fallbackWords = useSiteWords();
+  const STEPS = steps(words ?? fallbackWords);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   // Hidden while a help video is open. Step and open state are kept, so it returns where it was.

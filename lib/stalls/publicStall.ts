@@ -2,6 +2,7 @@
  * What a buyer may see about a stall beyond the normal public store fields. Read on the server and
  * handed to the theme as `store.stall`; the plan name itself never reaches the browser.
  */
+import { STALL_FREE_SOCIAL_FALLBACK } from "./buttonTiers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currencyForCountry, type StallCurrency } from "./currencies";
 import { isStallBlocked } from "./moderation";
@@ -67,7 +68,10 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     const bySlug = new Map((networks ?? []).map((n) => [n.slug as string, n]));
     const all = config?.colourMode === "all";
     socials = {
-      shape: text(config?.shape) || "square",
+      // A downgraded stall shows a free shape, whatever was saved before.
+      shape: (limits.allowedSocialShapes as readonly string[]).includes(text(config?.shape))
+        ? text(config?.shape)
+        : STALL_FREE_SOCIAL_FALLBACK,
       items: wanted.flatMap((item) => {
         const network = bySlug.get(item.slug);
         const url = network ? buildSocialProfileUrl(network.url_pattern, item.handle) : null;

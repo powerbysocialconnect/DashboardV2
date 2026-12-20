@@ -105,7 +105,7 @@ import { ColorSetPicker } from "./ColorSetPicker";
 import { StallLockedControls, StallLooksPanel, StallSettingsLink } from "./StallPlanEditor";
 import { StallImageGuideProvider, type StallImageGuideContextValue } from "./StallImageSizeGuide";
 import { STALL_PALETTE_RESETS, stallSectionForPlan, stallTokensForPlan } from "@/lib/stalls/editor";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { getStallPlanLimits, getStallPlanTier } from "@/lib/stalls/plans";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
 import { FirstVisitTour } from "./FirstVisitTour";
 import { ThemeHelpTip } from "@/components/theme-editor/ThemeHelpTip";
@@ -285,6 +285,7 @@ export function ThemeEditor({
   const [confirmThemeSwitchOpen, setConfirmThemeSwitchOpen] = useState(false);
   const [themeDef, setThemeDef] = useState<ThemeDefinition | null>(null);
   const [tokens, setTokens] = useState<Record<string, unknown>>({});
+  const [stallPreview, setStallPreview] = useState<Record<string, string> | null>(null);
   const [sections, setSections] = useState<Record<string, Record<string, unknown>>>({});
   const [sectionOrder, setSectionOrder] = useState<string[]>([]);
   const draftsByThemeRef = useRef<Record<string, ThemeDraftSnapshot>>({});
@@ -682,7 +683,12 @@ export function ThemeEditor({
   }, [themeCode, themeDef, subdomain, editorPage, selectedPreviewPage, activeOwnerPage, previewNonce]);
 
   const draftMessage = useMemo(() => {
-    const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(themeDef, tokens, sections);
+    // A locked button choice the owner is only trying: shown in the preview, never saved.
+    const { tokenOverrides, sectionOverrides } = computeDraftPreviewOverrides(
+      themeDef,
+      stallPreview ? { ...tokens, ...stallPreview } : tokens,
+      sections
+    );
     const isDefaultOrder =
       !themeDef || JSON.stringify(sectionOrder) === JSON.stringify(normalizeSectionOrder(themeDef));
     return buildEditorDraftMessage({
@@ -692,7 +698,7 @@ export function ThemeEditor({
       order: isDefaultOrder ? [] : sectionOrder,
       logoUrl: logoUrl.trim(),
     });
-  }, [themeCode, themeDef, tokens, sections, sectionOrder, logoUrl]);
+  }, [themeCode, themeDef, tokens, stallPreview, sections, sectionOrder, logoUrl]);
 
   // Show each edit in the preview straight away, without reloading it.
   useEffect(() => {
@@ -1695,6 +1701,8 @@ export function ThemeEditor({
                     products={products}
                     uploadEndpoint={uploadEndpoint}
                     onChange={updateToken}
+                    stallTier={isStall ? getStallPlanTier(planSlug) : undefined}
+                    onStallPreview={setStallPreview}
                   />
                 )}
                 {openTokens.some((t) => t.type === "color") && (
@@ -2068,6 +2076,8 @@ export function ThemeEditor({
                   products={products}
                   uploadEndpoint={uploadEndpoint}
                   onChange={updateToken}
+                  stallTier={isStall ? getStallPlanTier(planSlug) : undefined}
+                  onStallPreview={setStallPreview}
                 />
                 {openTokens.some((t) => t.type === "color") && (
                   <SingleColoursDisclosure count={openTokens.filter((t) => t.type === "color" && !isButtonToken(t.key)).length}>

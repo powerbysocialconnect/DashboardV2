@@ -522,7 +522,13 @@ function FieldInput({
   pickerLimit = null,
   onCategoryCreated,
   onProductCreated,
+  onSiblingChange,
+  onStallPreview,
 }: {
+  /** Sets another setting from this field (the button picker also sets the button pack). */
+  onSiblingChange?: (key: string, value: unknown) => void;
+  /** Shows a locked button choice in the preview without saving it. */
+  onStallPreview?: (preview: Record<string, string> | null) => void;
   field: ThemeFieldDefinition | ThemeTokenDefinition;
   value: unknown;
   onChange: (val: unknown) => void;
@@ -588,7 +594,23 @@ function FieldInput({
             <StallButtonTierPicker
               value={String(value ?? field.defaultValue ?? "pill")}
               tier={tier}
-              onChange={(next) => onChange(next)}
+              buttonPack={contextValues.buttonPack === "mochi-cat" ? "mochi-cat" : "none"}
+              onChange={(next) => {
+                onChange(next);
+                // Picking a plain style turns a cat-style pack off, so the two never fight.
+                if (contextValues.buttonPack === "mochi-cat") onSiblingChange?.("buttonPack", "none");
+              }}
+              onPackChange={(pack) => onSiblingChange?.("buttonPack", pack)}
+              onPreviewChange={(preview) =>
+                onStallPreview?.(
+                  preview
+                    ? {
+                        ...(preview.style ? { buttonStyle: preview.style } : {}),
+                        ...(preview.pack ? { buttonPack: preview.pack } : {}),
+                      }
+                    : null
+                )
+              }
             />
           );
         }
@@ -1045,7 +1067,12 @@ export function TokenFieldGroup({
   products = [],
   uploadEndpoint,
   singleColumn = false,
+  stallTier,
+  onStallPreview,
 }: {
+  /** A stall's plan tier: opens the button picker for the right plan. */
+  stallTier?: StallPlanTier;
+  onStallPreview?: (preview: Record<string, string> | null) => void;
   tokens: ThemeTokenDefinition[];
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
@@ -1057,7 +1084,10 @@ export function TokenFieldGroup({
 }) {
   return (
     <div className={`grid grid-cols-1 gap-x-6 gap-y-4 ${singleColumn ? "" : "md:grid-cols-2"}`}>
-      {tokens.map((token) => (
+      {tokens
+        // The picker sets the button pack itself, so it has no separate dropdown.
+        .filter((token) => !(stallTier && token.key === "buttonPack"))
+        .map((token) => (
         <div key={token.key} className={`space-y-1.5 ${token.type === "font" ? "md:col-span-2" : ""}`}>
           <Label className="text-sm font-medium">{token.label}</Label>
           {token.helpText && (
@@ -1068,10 +1098,12 @@ export function TokenFieldGroup({
             value={values[token.key] ?? token.defaultValue}
             categories={categories}
             products={products}
-            contextValues={values}
+            contextValues={stallTier ? { ...values, stallPlanTier: stallTier } : values}
             uploadEndpoint={uploadEndpoint}
             sectionId="tokens"
             onChange={(v) => onChange(token.key, v)}
+            onSiblingChange={onChange}
+            onStallPreview={onStallPreview}
           />
         </div>
       ))}

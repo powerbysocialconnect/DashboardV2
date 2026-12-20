@@ -35,7 +35,8 @@ test("a Basic stall keeps a palette, words and hidden sections, and loses every 
     const basic = applyStallPlanToConfig(theme, input, "stall-basic");
     assert.equal(basic.tokens.accent, palette.accent);
     assert.equal(basic.tokens.colorMode, "dark");
-    for (const key of ["headingFont", "buttonStyle", "headingColor"]) assert.equal(basic.tokens[key], undefined, key);
+    for (const key of ["headingFont", "headingColor"]) assert.equal(basic.tokens[key], undefined, key);
+    assert.ok(basic.tokens.buttonStyle === undefined || basic.tokens.buttonStyle === "pill", "a paid button style never survives on Basic");
     assert.deepEqual(basic.sections.catalog, { enabled: false });
     assert.equal(basic.sections.footer.hideBranding, undefined);
     assert.equal(basic.sectionOrder, null);
@@ -73,7 +74,7 @@ test("the editor opens exactly what the save keeps, and shows the rest locked", 
     assert.ok(stallSectionForPlan(footer, "stall-basic").locked.some((l) => l.plan === "Plus"));
     assert.equal(stallSectionForPlan(footer, "stall-plus").locked.length, 0);
     const tokens = stallTokensForPlan(theme.editableTokens ?? [], "stall-basic");
-    assert.deepEqual(tokens.tokens.map((t) => t.key), ["colorMode"]);
+    assert.deepEqual(tokens.tokens.map((t) => t.key).sort(), ["buttonStyle", "colorMode"]);
     assert.ok(tokens.locked.length > 5);
     assert.equal(stallTokensForPlan(theme.editableTokens ?? [], "stall-plus").locked.length, 0);
   }

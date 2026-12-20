@@ -35,6 +35,7 @@ const STANDARD_TOKEN_KEYS = new Set([
   "labelFont",
   "radius",
   "buttonStyle",
+  "buttonPack",
   // Light/Dark switch of themes that ship a second palette (definition.colorModes)
   "colorMode",
   // Legacy v2 keys allowed during migration

@@ -96,7 +96,8 @@ export function StallSocialIconsEditor({
 }) {
   const limits = getStallPlanLimits(planName);
   const canColour = limits.allowSocialIconColours;
-  const canAllShapes = limits.allowSocialIconColours;
+  const allowedShapes = limits.allowedSocialShapes;
+  const canAllShapes = allowedShapes.length === 4;
   const { value: config, setValue, update, dirty, markSaved } = useDraft<StallSocialConfig>(
     `social:${storeId}`,
     initialConfig
@@ -232,7 +233,7 @@ export function StallSocialIconsEditor({
             </div>
             <div className="pc-sd-shapes">
               {SHAPES.map((shape) => {
-                const locked = Boolean(shape.plusOnly && !canAllShapes);
+                const locked = !(allowedShapes as readonly string[]).includes(shape.value);
                 const selected = !locked && config.shape === shape.value;
                 const isPreviewed = locked && previewShape === shape.value;
                 return (

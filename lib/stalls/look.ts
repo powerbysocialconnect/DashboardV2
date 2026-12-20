@@ -14,7 +14,7 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { getStallPlanLimits } from "./plans";
-import { STALL_BUTTON_PACKS, type StallButtonPack } from "./buttonTiers";
+import { STALL_BUTTON_PACKS, STALL_FREE_BUTTON_FALLBACK, type StallButtonPack } from "./buttonTiers";
 import { contrast, isHex, mixHex, normalHex, onColour, luminance } from "./colour";
 
 // ─── Setting keys ───────────────────────────────────────────────────────────
@@ -565,7 +565,9 @@ export function applyStallPlanToConfig<S extends object>(
   // Button choices follow the plan on every tier: Basic keeps only its free presets, Plus drops
   // cat-style buttons, Pro keeps all. A downgrade falls back to the theme's own button.
   if (typeof tokens.buttonStyle === "string" && !(limits.allowedButtonStyles as readonly string[]).includes(tokens.buttonStyle)) {
-    delete tokens.buttonStyle;
+    // Back to the theme's own button when the plan allows it, else a free preset: never a paid style.
+    if ((limits.allowedButtonStyles as readonly string[]).includes(tokenDefault(themeDef, "buttonStyle"))) delete tokens.buttonStyle;
+    else tokens.buttonStyle = STALL_FREE_BUTTON_FALLBACK;
   }
   if (typeof tokens.buttonPack === "string" && !(limits.allowedButtonPacks as readonly string[]).includes(tokens.buttonPack)) {
     delete tokens.buttonPack;

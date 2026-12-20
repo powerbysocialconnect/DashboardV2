@@ -195,7 +195,8 @@ export function AdminDomainsPanel({
       (o) =>
         o.status === "domain_upgrade_needed" ||
         o.status === "purchased_dns_pending" ||
-        o.status === "connecting"
+        o.status === "connecting" ||
+        o.renewal_due === true
     );
   }, [orders, filter]);
 
@@ -205,7 +206,8 @@ export function AdminDomainsPanel({
         (o) =>
           o.status === "domain_upgrade_needed" ||
           o.status === "purchased_dns_pending" ||
-          o.status === "connecting"
+          o.status === "connecting" ||
+          o.renewal_due === true
       ).length,
     [orders]
   );
@@ -409,7 +411,7 @@ export function AdminDomainsPanel({
                       <button
                         type="button"
                         onClick={() => copyContact(ord)}
-                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         aria-label={`Copy registrant contact for ${ord.domain}`}
                       >
                         {copiedId === ord.id ? (

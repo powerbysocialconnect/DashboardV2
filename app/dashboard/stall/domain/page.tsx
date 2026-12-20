@@ -167,7 +167,7 @@ export default function StallDomainPage() {
               <h2>Use your own address</h2>
               <p className="pc-sd-hint">
                 {state.message} Visitors then see your stall at something like{" "}
-                <b>shop.yourname.com</b> instead of {state.defaultAddress}.
+                <b>stall.yourname.com</b> instead of {state.defaultAddress}.
               </p>
               {state.upgradeUrl ? (
                 <Link className="pc-sd-btn is-primary" href={state.upgradeUrl}>
@@ -207,7 +207,7 @@ export default function StallDomainPage() {
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="shop.yourname.com"
+                    placeholder="stall.yourname.com"
                     inputMode="url"
                     autoCapitalize="none"
                     autoCorrect="off"

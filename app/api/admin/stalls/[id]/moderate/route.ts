@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { renderStallModerationNotice } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 
 const VALID_ACTIONS = new Set([
@@ -148,10 +149,18 @@ export async function POST(
         .maybeSingle();
 
       if (owner?.email) {
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+        const rendered = renderStallModerationNotice({
+          stallName: store.name,
+          kind: "warning",
+          reason: warningText,
+          dashboardUrl: `${appUrl}/dashboard/stall`,
+        });
         await sendResendEmail({
           to: owner.email,
-          subject: `Important notice about your stall "${store.name}"`,
-          text: `Hi,\n\nOur moderation team sent a warning regarding your stall "${store.name}":\n\n${warningText}\n\nPlease review your listings to avoid your stall being paused or closed.\n\nPixeoCommerce`,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
         });
       }
     }

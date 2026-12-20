@@ -15,6 +15,7 @@ import {
   renderMerchantAlert,
   renderOrderConfirmation,
   renderRefunded,
+  renderReviewRequest,
   renderShipped,
   renderTrackingUpdated,
   renderWelcome,
@@ -26,6 +27,7 @@ import {
   type RenderedEmail,
 } from "@/lib/email/render";
 import { getThemeByCode } from "@/lib/themes/registry";
+import { isStallStore } from "@/lib/stalls/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
@@ -84,7 +86,7 @@ async function deliver(
 async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
   const { data: store, error } = await admin
     .from("stores")
-    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url, current_plan_name, branding")
+    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url, current_plan_name, branding, lane")
     .eq("id", storeId)
     .maybeSingle();
   if (error) console.warn("[email] store lookup failed:", error.message);
@@ -132,16 +134,18 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
       })
     : null;
 
+  const isStall = isStallStore(store);
   const brand: EmailStoreBrand = {
-    name: store?.name || (store && isSiteModeStore(store) ? "Your website" : "Your store"),
+    name: store?.name || (store && isSiteModeStore(store) ? "Your website" : isStall ? "Your stall" : "Your store"),
     logoUrl: store?.logo_url,
     accent,
     helpEmail: signupEmail || safeEmail(store?.contact_email),
     storefrontUrl,
     policies: policies || [],
     showPlatformBadge: true,
+    isStall,
   };
-  return { brand, ownerId: (store?.owner_id as string | undefined) ?? null };
+  return { brand, ownerId: (store?.owner_id as string | undefined) ?? null, isStall };
 }
 
 /** Splits the Stripe line name ("Tee - Black / M") back into product name and variant. */
@@ -274,7 +278,7 @@ export async function sendNewOrderEmails(opts: {
 }): Promise<void> {
   try {
     const { admin, session, orderId, currency, total } = opts;
-    const [{ brand, ownerId }, items, shipping, payment, orderRow] = await Promise.all([
+    const [{ brand, ownerId, isStall }, items, shipping, payment, orderRow] = await Promise.all([
       loadStoreBrand(admin, opts.storeId),
       toEmailItems(admin, opts.products),
       shippingChoice(opts.stripe, session, opts.stripeAccount),
@@ -342,7 +346,7 @@ export async function sendNewOrderEmails(opts: {
       deliveryMethod: shipping.method,
       customerNote: normalizeOrderNote(session.metadata?.order_note),
       total,
-      dashboardUrl: `${dashboardBase()}/dashboard/orders`,
+      dashboardUrl: `${dashboardBase()}${isStall ? "/dashboard/stall/orders" : "/dashboard/orders"}`,
     });
     if (ownerEmail) {
       sends.push(
@@ -470,22 +474,24 @@ export async function sendStoreReadyWelcomeEmail(opts: {
           getPrimaryStoreOrigin(opts.admin, { id: opts.storeId, subdomain: opts.subdomain as string })
         )
       : null;
-    const isWebsite = await optional("site mode", async () => {
+    const mode = await optional("site mode", async () => {
       const { data } = await opts.admin
         .from("stores")
-        .select("current_plan_name, branding")
+        .select("current_plan_name, branding, lane")
         .eq("id", opts.storeId)
         .maybeSingle();
-      return isSiteModeStore(data);
+      return { isWebsite: isSiteModeStore(data), isStall: isStallStore(data) };
     });
+    const isStall = Boolean(mode?.isStall);
     await deliver(
       "store-ready welcome",
       renderWelcome({
         storeName: opts.storeName,
         firstName: String(profile?.full_name || "").trim().split(/\s+/)[0] || null,
-        dashboardUrl: `${dashboardBase()}/dashboard`,
+        dashboardUrl: `${dashboardBase()}${isStall ? "/dashboard/stall" : "/dashboard"}`,
         storefrontUrl,
-        isWebsite: Boolean(isWebsite),
+        isWebsite: Boolean(mode?.isWebsite),
+        isStall,
       }),
       { to, fromName: "PixeoCommerce", idempotencyKey: `store-welcome/${opts.storeId}/${opts.ownerId}` }
     );
@@ -641,14 +647,6 @@ export async function sendOrderRefundedEmail(opts: {
   }
 }
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 /**
  * Sends a one-time "How was your order?" review-request email after fulfilment
  * when the store has reviews access and the owner has not turned the email off.
@@ -724,32 +722,14 @@ export async function sendOrderReviewRequestEmail(opts: {
       ? `${baseUrl}/product/${encodeURIComponent(productHandle)}#write-review`
       : baseUrl;
 
-    const safeStore = escapeHtml(ctx.brand.name);
-    const safeProd = escapeHtml(productName);
-    const safeUrl = escapeHtml(reviewUrl);
-    const subject = `How was your order from ${ctx.brand.name}?`;
-    const text = [
-      `Thank you for your order (${ctx.orderNumber}) from ${ctx.brand.name}.`,
-      "",
-      `We would love to hear what you think of ${productName}.`,
-      `Leave a review here: ${reviewUrl}`,
-    ].join("\n");
-    const html = `<!doctype html>
-<html>
-  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 32px 20px;">
-    <h1 style="font-size: 20px; margin: 0 0 12px;">How was your order?</h1>
-    <p style="margin: 0 0 16px; color: #374151;">Thank you for ordering from <strong>${safeStore}</strong> (order ${escapeHtml(ctx.orderNumber)}).</p>
-    <p style="margin: 0 0 24px; color: #374151;">If you have a moment, let other shoppers know what you thought of <strong>${safeProd}</strong>.</p>
-    <p style="margin: 0 0 24px;">
-      <a href="${safeUrl}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 6px; font-weight: 600;">Write a review</a>
-    </p>
-    <p style="font-size: 12px; color: #6b7280; margin: 0;">Sent by ${safeStore}.</p>
-  </body>
-</html>`;
-
     await deliver(
       "review-request",
-      { subject, html, text },
+      renderReviewRequest({
+        brand: ctx.brand,
+        orderNumber: ctx.orderNumber,
+        productName,
+        reviewUrl,
+      }),
       {
         to: ctx.to,
         fromName: ctx.brand.name,

@@ -23,6 +23,7 @@ export interface StallItemData {
   facts: Array<{ label: string; value: string }>;
   description: string;
   photos: string[];
+  createdAt?: string;
 }
 
 type Row = Record<string, unknown>;
@@ -61,5 +62,6 @@ export function toStallItem(row: object, categoryNames?: Map<string, string>): S
     facts: [],
     description: htmlToPlainText(text(p.description)),
     photos: photos.length > 0 ? photos : text(p.image_url) ? [text(p.image_url)] : [],
+    ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),
   };
 }

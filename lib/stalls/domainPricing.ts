@@ -1,45 +1,46 @@
 /**
- * What a stall owner pays for a domain. We register domains by hand, so the price has to cover what the registrar
+ * What a stall owner pays for a domain. We register domains by hand, so the price must cover what any registrar
  * charges us, including the renewal (some endings are cheap the first year and dear after). The owner pays the same
- * every year, never less than GBP 15. Billed in GBP.
+ * every year. Billed in GBP.
  *
- * The costs below are estimates of the yearly renewal cost in USD at our registrar, checked 20 Dec 2026. They only
- * set the price shown: +30% and GBP 0.50 on top, rounded up to a whole pound, with the GBP 15 floor. Update them
- * before launch if the registrar's prices have moved. An ending that is not in this list is not sold here: the
- * owner connects a domain they already own.
+ * Source: C:\Users\mulag\OpenBot\Shared\stalls-domain-prices-2026-12-20.md (public list prices, checked 20 Dec 2026,
+ * 1 USD = GBP 0.7815). Cost basis = the HIGHEST renewal across Cloudflare, Namecheap and Porkbun for each ending, so
+ * the price is safe whichever of them we buy at. On top: 20% UK VAT assumed, Stripe fees (2.9% + 30p, worst case)
+ * and a 15% margin. The result is rounded up to a whole pound and never below GBP 15.
+ *
+ * Only the endings below are sold. Any other ending: the owner connects a domain they already own. Refresh the
+ * numbers (and the test that checks no ending sells below cost) when registrar prices move.
  */
 export const STALL_DOMAIN_COST_USD: Record<string, number> = {
-  com: 11.9,
-  net: 13.5,
-  org: 11,
-  info: 25,
-  biz: 22,
-  co: 25,
-  io: 60,
-  me: 20,
-  app: 16,
-  dev: 14,
-  xyz: 14.3,
-  online: 27,
-  site: 30,
-  shop: 38.4,
-  store: 44,
-  uk: 10,
-  "co.uk": 10,
-  "org.uk": 10,
-  "me.uk": 10,
+  com: 19.98, // Namecheap renewal (Cloudflare 11.17, Porkbun 11.81)
+  "co.uk": 9.98, // Namecheap renewal (Cloudflare 5.30, Porkbun 5.66)
+  uk: 9.98, // Namecheap renewal (Cloudflare 5.30, Porkbun 5.66)
+  shop: 48.98, // Namecheap renewal (Cloudflare 30.20, Porkbun 31.41)
+  store: 44.48, // Namecheap renewal (Cloudflare 42.20, Porkbun 43.77)
 };
 
 /** Shown when the owner just types a name. */
-export const STALL_DOMAIN_DEFAULT_TLDS = ["com", "co.uk", "shop", "store", "net", "org"] as const;
+export const STALL_DOMAIN_DEFAULT_TLDS = ["com", "co.uk", "uk", "shop", "store"] as const;
 
 export const STALL_DOMAIN_MIN_MINOR = 1500;
 /** Anything dearer than this a year is a premium name, which is not sold here. */
 export const STALL_DOMAIN_PREMIUM_USD = 80;
 
+const USD_GBP = 0.7815;
+const VAT = 1.2;
+const MARGIN = 1.15;
+const STRIPE_PCT = 0.029;
+const STRIPE_FIXED_GBP = 0.3;
+
 function usdToGbp(): number {
   const n = Number(process.env.STALL_DOMAIN_USD_GBP);
-  return Number.isFinite(n) && n > 0.3 && n < 2 ? n : 0.8;
+  return Number.isFinite(n) && n > 0.3 && n < 2 ? n : USD_GBP;
+}
+
+/** What it costs us in pence to register for a year at the dearest registrar: cost + VAT + Stripe fees (no margin). */
+export function stallDomainCostMinor(costUsd: number): number {
+  const net = costUsd * usdToGbp() * VAT;
+  return Math.ceil(((net + STRIPE_FIXED_GBP) / (1 - STRIPE_PCT)) * 100);
 }
 
 export function isStallDomainTld(tld: string): boolean {
@@ -50,8 +51,13 @@ export function isStallDomainTld(tld: string): boolean {
 export function stallDomainPriceMinor(purchaseUsd: number | null, renewalUsd: number): number | null {
   const cost = Math.max(purchaseUsd ?? 0, renewalUsd);
   if (!Number.isFinite(cost) || cost <= 0 || cost > STALL_DOMAIN_PREMIUM_USD) return null;
-  const pounds = Math.ceil(cost * usdToGbp() * 1.3 + 0.5);
-  return Math.max(STALL_DOMAIN_MIN_MINOR, pounds * 100);
+  const withMargin = costUsd2(cost);
+  return Math.max(STALL_DOMAIN_MIN_MINOR, Math.ceil(withMargin / 100) * 100);
+}
+
+function costUsd2(cost: number): number {
+  const net = cost * usdToGbp() * VAT * MARGIN;
+  return ((net + STRIPE_FIXED_GBP) / (1 - STRIPE_PCT)) * 100;
 }
 
 export function stallDomainTablePriceMinor(tld: string): number | null {

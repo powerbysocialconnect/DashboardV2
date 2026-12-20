@@ -261,6 +261,7 @@ if (announcementSection) {
     if (f.key === "text") {
       f.defaultValue = "Occasionwear from Maia's wardrobe";
       f.liveValue = "Welcome to our stall";
+      f.isDemo = true;
     }
   }
 }
@@ -271,9 +272,11 @@ if (profileSection) {
     if (f.key === "heroTitle") {
       f.defaultValue = "Dressed for\nthe moment.";
       f.liveValue = "The collection";
+      f.isDemo = true;
     } else if (f.key === "heroSubtitle") {
       f.defaultValue = "The occasion edit";
       f.liveValue = "Browse all items";
+      f.isDemo = true;
     }
   }
   profileSection.fields.push(
@@ -283,6 +286,7 @@ if (profileSection) {
       type: "text",
       defaultValue: "Maia",
       liveValue: "",
+      isDemo: true,
     },
     {
       key: "polaroidOneImage",
@@ -304,6 +308,7 @@ if (profileSection) {
       type: "text",
       defaultValue: "Dresses / Tailoring / Accessories",
       liveValue: "",
+      isDemo: true,
     }
   );
 }
@@ -313,6 +318,7 @@ if (catalogSection) {
   for (const f of catalogSection.fields) {
     if (f.key === "heading") {
       f.liveValue = "All items";
+      f.isDemo = true;
     }
   }
 }
@@ -340,9 +346,9 @@ if (roseReverieTheme.editableSections) {
     defaultEnabled: true,
     reorderable: true,
     fields: [
-      { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "" },
-      { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "Browse all items" },
-      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Browse items" },
+      { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "", isDemo: true },
+      { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "Browse all items", isDemo: true },
+      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Browse items", isDemo: true },
       { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#catalog" },
       {
         key: "image",

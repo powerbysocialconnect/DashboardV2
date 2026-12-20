@@ -110,7 +110,10 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
   const cartView = view === "cart" || view === "cart-empty";
-  const startItems = useMemo(() => (view === "cart-empty" ? [] : sampleCartItems()), [view]);
+  const startItems = useMemo(
+    () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
+    [isPreview, view]
+  );
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 

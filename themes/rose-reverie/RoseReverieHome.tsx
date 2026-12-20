@@ -377,7 +377,7 @@ export function RoseReverieHome({
         <div className="rr-section-head">
           <div>
             <span className="rr-eyebrow">Browse items</span>
-            <h2 className="rr-section-title">{catalogHeading}</h2>
+            {catalogHeading ? <h2 className="rr-section-title">{catalogHeading}</h2> : null}
           </div>
           {activeCategory !== "All" || trimmedQuery ? (
             <button

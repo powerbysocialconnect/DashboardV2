@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { STALL_THEME_CODES, THEME_REQUIRED_TIER } from "../lib/billing/plans";
 import { calculateStallOrderTotals, poundsToPence, stallHeadlinePrice } from "../lib/stalls/pricing";
+import { applyDemoFields } from "../lib/themes/demoFields";
 import { theme as roseReverieTheme } from "../themes/rose-reverie/definition";
 
 test("rose-reverie is registered as Pro-only in plans and stall theme codes", () => {
@@ -230,4 +231,27 @@ test("rose-reverie live product route render omits Maia, Occasionwear, Dresses /
     if (origTsx) m._extensions[".tsx"] = origTsx;
     if (origTs) m._extensions[".ts"] = origTs;
   }
+});
+
+test("rose-reverie applyDemoFields swaps every field whose liveValue differs from defaultValue", () => {
+  const checked: string[] = [];
+  for (const section of roseReverieTheme.editableSections ?? []) {
+    for (const field of section.fields) {
+      if (field.type === "repeater") continue;
+      if (field.liveValue === undefined) continue;
+      const defNorm = String(field.defaultValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+      const liveNorm = String(field.liveValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (!defNorm || defNorm === liveNorm) continue;
+
+      const input = { id: section.id, type: section.type, [field.key]: field.defaultValue };
+      const out = applyDemoFields(roseReverieTheme, input, () => false);
+      assert.equal(
+        out[field.key],
+        field.liveValue,
+        `expected ${section.id}.${field.key} to swap "${String(field.defaultValue)}" -> "${String(field.liveValue)}"`
+      );
+      checked.push(`${section.id}.${field.key}`);
+    }
+  }
+  assert.ok(checked.length >= 6, `expected at least 6 swapped fields, got ${checked.length}`);
 });

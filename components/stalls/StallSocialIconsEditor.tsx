@@ -12,12 +12,31 @@ import type { StallSocialConfig, StallSocialNetwork, StallSocialShape } from "@/
 const DEFAULT_BG = "#E8EDFF";
 const DEFAULT_FG = "#183B9C";
 
-const SHAPES: Array<{ value: StallSocialShape; label: string; path: string }> = [
+const SHAPES: Array<{ value: StallSocialShape; label: string; path: string; plusOnly?: boolean }> = [
   { value: "circle", label: "Circle", path: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z" },
   { value: "square", label: "Square", path: "M4 4h16v16H4z" },
-  { value: "plain", label: "Plain", path: "M6 18 18 6M8 7h.1m8 10h.1" },
-  { value: "outline", label: "Outline", path: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zm-3 9h6" },
+  { value: "plain", label: "Plain", path: "M6 18 18 6M8 7h.1m8 10h.1", plusOnly: true },
+  { value: "outline", label: "Outline", path: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zm-3 9h6", plusOnly: true },
 ];
+
+function LockIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="11"
+      height="11"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3.25" y="7" width="9.5" height="6.5" rx="1.6" />
+      <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" />
+    </svg>
+  );
+}
 
 function Logo({ network }: { network?: StallSocialNetwork }) {
   // The markup is cleaned when an admin saves it (sanitizeSvgMarkup).
@@ -77,10 +96,12 @@ export function StallSocialIconsEditor({
 }) {
   const limits = getStallPlanLimits(planName);
   const canColour = limits.allowSocialIconColours;
+  const canAllShapes = limits.allowSocialIconColours;
   const { value: config, setValue, update, dirty, markSaved } = useDraft<StallSocialConfig>(
     `social:${storeId}`,
     initialConfig
   );
+  const [previewShape, setPreviewShape] = useState<StallSocialShape | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -131,7 +152,7 @@ export function StallSocialIconsEditor({
             {stallAvatar ? <img src={stallAvatar} alt="" /> : null}
             <span>{stallName}</span>
           </span>
-          <div className="pc-sd-marks" data-shape={config.shape}>
+          <div className="pc-sd-marks" data-shape={previewShape ?? config.shape}>
             {items.map((item) => {
               const own = canColour && config.colourMode === "per";
               const bg = own ? item.bgColor || DEFAULT_BG : canColour ? allBg : DEFAULT_BG;
@@ -205,30 +226,64 @@ export function StallSocialIconsEditor({
 
         <div className="pc-sd-column">
           <section className="pc-sd-card">
-            <h2>Icon shape</h2>
-            <div className="pc-sd-shapes">
-              {SHAPES.map((shape) => (
-                <button
-                  key={shape.value}
-                  type="button"
-                  className="pc-sd-btn"
-                  aria-pressed={config.shape === shape.value}
-                  onClick={() => update({ shape: shape.value })}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d={shape.path}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>{shape.label}</span>
-                </button>
-              ))}
+            <div className="pc-sd-feature-head">
+              <h2>Icon shape</h2>
+              {canAllShapes ? <span className="pc-sd-badge">Plus / Pro</span> : <span className="pc-sd-badge is-neutral">Basic: 2 free</span>}
             </div>
+            <div className="pc-sd-shapes">
+              {SHAPES.map((shape) => {
+                const locked = Boolean(shape.plusOnly && !canAllShapes);
+                const selected = !locked && config.shape === shape.value;
+                const isPreviewed = locked && previewShape === shape.value;
+                return (
+                  <button
+                    key={shape.value}
+                    type="button"
+                    className={`pc-sd-btn${locked ? " is-shape-locked" : ""}${isPreviewed ? " is-previewing" : ""}`}
+                    aria-pressed={locked ? undefined : selected}
+                    aria-disabled={locked ? "true" : undefined}
+                    onClick={() => {
+                      if (locked) {
+                        setPreviewShape(shape.value);
+                      } else {
+                        setPreviewShape(null);
+                        update({ shape: shape.value });
+                      }
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d={shape.path}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>{shape.label}</span>
+                    {locked ? (
+                      <span className="pc-sd-shape-lock">
+                        <LockIcon />
+                        <span>{isPreviewed ? "Preview" : "Plus"}</span>
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            {previewShape ? (
+              <div className="pc-sd-lock-note" role="status">
+                <span>
+                  Previewing <strong>{SHAPES.find((s) => s.value === previewShape)?.label}</strong> shape (Plus only) — not saved.
+                </span>
+                <button type="button" className="pc-sd-btn is-text" onClick={() => setPreviewShape(null)}>
+                  Reset preview
+                </button>
+              </div>
+            ) : !canAllShapes ? (
+              <p className="pc-sd-hint">Tap Plain or Outline to preview them. Upgrade to Plus to save them on your stall.</p>
+            ) : null}
           </section>
 
           <section className="pc-sd-card">

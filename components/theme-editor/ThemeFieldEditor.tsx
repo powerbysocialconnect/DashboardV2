@@ -23,6 +23,8 @@ import type {
   ThemeSectionDefinition,
 } from "@/lib/themes/types";
 import { ImageUploadField } from "./ImageUploadField";
+import { useStallImageGuide } from "./StallImageSizeGuide";
+import { StallButtonTierPicker, type StallPlanTier } from "./StallButtonTierPicker";
 import { ButtonColourControl } from "./ButtonColourControl";
 import { SectionColourControl } from "./SectionColourControl";
 import { legacySectionColourKeys, readSectionColours, supportsSectionColours } from "@/lib/themes/sectionColours";
@@ -544,6 +546,7 @@ function FieldInput({
   onCategoryCreated?: (category: PickerCategory) => void;
   onProductCreated?: (product: PickerProduct) => void;
 }) {
+  const stallGuide = useStallImageGuide();
   const fieldType = field.type;
   const placeholder =
     "placeholder" in field ? (field as ThemeFieldDefinition).placeholder : undefined;
@@ -578,6 +581,17 @@ function FieldInput({
             ? BUTTON_STYLE_OPTIONS
             : null;
       if (tokenOpts) {
+        if (stallGuide?.enabled && field.key === "buttonStyle") {
+          const tier: StallPlanTier =
+            (contextValues.stallPlanTier as StallPlanTier) ?? "basic";
+          return (
+            <StallButtonTierPicker
+              value={String(value ?? field.defaultValue ?? "pill")}
+              tier={tier}
+              onChange={(next) => onChange(next)}
+            />
+          );
+        }
         const current = String(value ?? field.defaultValue ?? "");
         const allowed = new Set(tokenOpts.map((o) => o.value));
         const safeValue = current && allowed.has(current) ? current : "";

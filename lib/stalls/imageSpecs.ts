@@ -111,7 +111,7 @@ export const STALL_IMAGE_SPECS: Record<StallImageSlotId, StallImageSpec> = {
     formats: "PNG, JPEG, WebP",
     maxFileSize: "25 MB input (auto-resized to 1920 px, max 4 MB uploaded)",
     cropNote:
-      "Covers the whole screen with a soft tint behind your stall. Phones (390 × 844) only show the middle strip, so keep the focal point centred.",
+      "Fills the full-viewport background layer (.pc-stall-bg-photo) behind a 78% surface tint so stall text stays readable. Phones (390 × 844) only show the middle strip, so keep the focal point centred.",
     cropDiagram: {
       label: "Background crop",
       desktopWidth: 1440,

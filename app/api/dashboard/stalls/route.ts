@@ -11,6 +11,44 @@ import { sendStallWelcomeEmail } from "@/lib/stalls/emailTriggers";
 const MAX_STALLS_PER_OWNER = 3;
 
 /**
+ * GET /api/dashboard/stalls
+ * Returns the signed-in owner's current stall count and the existing per-account limit
+ * so stall setup can explain the limit up front without inventing a second rule.
+ */
+export async function GET() {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  const [{ data: profile }, { count: ownStalls, error: countError }] = await Promise.all([
+    admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    admin
+      .from("stores")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .eq("lane", "stall")
+      .neq("public_status", "trashed"),
+  ]);
+  if (countError) {
+    return NextResponse.json({ error: "We could not check your stalls. Please try again." }, { status: 500 });
+  }
+
+  const isAdmin = profile?.is_admin === true;
+  const count = ownStalls ?? 0;
+  return NextResponse.json({
+    count,
+    limit: MAX_STALLS_PER_OWNER,
+    canCreate: isAdmin || count < MAX_STALLS_PER_OWNER,
+    isAdmin,
+  });
+}
+
+/**
  * POST /api/dashboard/stalls
  * Creates a new Stall site on the existing `stores` table (lane = 'stall').
  * Sellers always start on Stall Basic: paid plans come from billing. Only an admin may pick one here.

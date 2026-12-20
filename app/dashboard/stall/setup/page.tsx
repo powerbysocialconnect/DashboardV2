@@ -1,7 +1,9 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Lock } from "lucide-react";
 import { StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallLinkField } from "@/components/stalls/StallLinkField";
 import {
@@ -12,22 +14,25 @@ import {
 import { useDraft } from "@/components/stalls/useDraft";
 import { switchActiveSite } from "@/lib/dashboard/activeStore";
 import { parseStallPlanParam, STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
+import { getStallSetupThemes } from "@/lib/stalls/setupThemes";
 import { normalizeStallSlug } from "@/lib/stalls/slug";
-
-const THEMES = [
-  { code: "replay-rack", name: "Replay Rack", note: "Light and blue. Good for clothes and resellers." },
-  { code: "static-fm", name: "Static FM", note: "Dark and warm. Good for music and merch." },
-] as const;
 
 const EMPTY_FORM = {
   name: "",
   slug: "",
   slugTouched: false,
-  themeCode: THEMES[0].code as (typeof THEMES)[number]["code"],
+  themeCode: "replay-rack",
   sellerType: "private" as StallSellerType,
   contact: EMPTY_BUSINESS_CONTACT,
   location: "",
 };
+
+interface StallQuota {
+  count: number;
+  limit: number;
+  canCreate: boolean;
+  isAdmin: boolean;
+}
 
 function StallSetup() {
   const wanted = parseStallPlanParam(useSearchParams()?.get("plan"));
@@ -36,10 +41,40 @@ function StallSetup() {
   const [slugFree, setSlugFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<StallQuota | null>(null);
   const onAvailable = useCallback((ok: boolean) => setSlugFree(ok), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/dashboard/stalls", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json && typeof json.limit === "number") {
+          setQuota(json as StallQuota);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const themes = useMemo(
+    () => getStallSetupThemes(wanted, { isAdmin: quota?.isAdmin === true }),
+    [wanted, quota?.isAdmin]
+  );
+
+  const selectableCodes = useMemo(
+    () => new Set(themes.filter((t) => t.selectable).map((t) => t.code)),
+    [themes]
+  );
+  const fallbackThemeCode = themes.find((t) => t.selectable)?.code ?? "replay-rack";
+  const effectiveThemeCode = selectableCodes.has(themeCode) ? themeCode : fallbackThemeCode;
+  const atStallLimit = quota !== null && !quota.canCreate;
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
+    if (atStallLimit) return;
     setSaving(true);
     setError(null);
     try {
@@ -49,7 +84,7 @@ function StallSetup() {
         body: JSON.stringify({
           name,
           slug,
-          themeCode,
+          themeCode: effectiveThemeCode,
           plan: wanted ?? "basic",
           sellerType,
           location,
@@ -80,10 +115,18 @@ function StallSetup() {
       <div className="pc-sd-title">
         <h1>Set up your stall</h1>
       </div>
-      {wanted && wanted !== "basic" ? (
+      {atStallLimit ? (
+        <div className="pc-sd-lock-note is-top" role="alert">
+          You can have up to {quota.limit} stalls on one account, and you already have {quota.count}.{" "}
+          <Link href="/dashboard" className="underline underline-offset-2">
+            Back to your dashboard
+          </Link>
+        </div>
+      ) : null}
+      {!atStallLimit && wanted && wanted !== "basic" && !quota?.isAdmin ? (
         <div className="pc-sd-lock-note is-top">
-          You chose {STALL_PLAN_LIMITS[wanted].shortLabel}. Paid plans cannot be bought yet, so your stall starts on
-          Basic for free. You can move up from your dashboard once they open.
+          You chose {STALL_PLAN_LIMITS[wanted].displayName}. Your stall starts on Basic for free, and you can upgrade
+          to {STALL_PLAN_LIMITS[wanted].shortLabel} from your dashboard right after setup.
         </div>
       ) : null}
       <form onSubmit={create} className="pc-sd-columns">
@@ -97,6 +140,7 @@ function StallSetup() {
                   type="text"
                   required
                   maxLength={80}
+                  disabled={atStallLimit}
                   value={name}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -115,6 +159,7 @@ function StallSetup() {
                 <input
                   type="text"
                   maxLength={80}
+                  disabled={atStallLimit}
                   value={location}
                   onChange={(e) => update({ location: e.target.value })}
                   placeholder="Town or area, such as East London, UK"
@@ -132,31 +177,60 @@ function StallSetup() {
         <div className="pc-sd-column">
           <section className="pc-sd-card">
             <h2>Pick a theme</h2>
-            <p className="pc-sd-hint">You can change it later.</p>
+            <p className="pc-sd-hint">
+              {wanted && wanted !== "basic" && !quota?.isAdmin
+                ? `Start with any free starter theme below. ${STALL_PLAN_LIMITS[wanted].shortLabel} themes unlock as soon as you upgrade.`
+                : "You can change it later."}
+            </p>
             <div className="pc-sd-themes" role="radiogroup" aria-label="Theme">
-              {THEMES.map((theme) => (
-                <label
-                  key={theme.code}
-                  className={`pc-sd-theme${themeCode === theme.code ? " is-selected" : ""}`}
-                >
-                  <img src={`/themes/${theme.code}/preview.png`} alt="" />
-                  <span>
-                    <input
-                      type="radio"
-                      name="stall-theme"
-                      checked={themeCode === theme.code}
-                      onChange={() => update({ themeCode: theme.code })}
-                    />
-                    {theme.name}
-                    <small>{theme.note}</small>
-                  </span>
-                </label>
-              ))}
+              {themes.map((theme) =>
+                theme.selectable ? (
+                  <label
+                    key={theme.code}
+                    className={`pc-sd-theme${effectiveThemeCode === theme.code ? " is-selected" : ""}`}
+                  >
+                    <img src={theme.previewSrc} alt={`${theme.name} stall preview`} />
+                    <span>
+                      <input
+                        type="radio"
+                        name="stall-theme"
+                        disabled={atStallLimit}
+                        checked={effectiveThemeCode === theme.code}
+                        onChange={() => update({ themeCode: theme.code })}
+                      />
+                      {theme.name}
+                      <small>{theme.description}</small>
+                    </span>
+                  </label>
+                ) : (
+                  <div
+                    key={theme.code}
+                    className="pc-sd-theme is-locked"
+                    aria-disabled="true"
+                  >
+                    <div className="pc-sd-theme-media">
+                      <img src={theme.previewSrc} alt={`${theme.name} stall preview`} />
+                    </div>
+                    <span>
+                      <span className="pc-sd-theme-locked-tag">
+                        <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Locked</span>
+                      </span>
+                      {theme.name}
+                      <small>{theme.lockedReason ?? theme.description}</small>
+                    </span>
+                  </div>
+                )
+              )}
             </div>
           </section>
           <div className="pc-sd-savebar" data-save-bar>
             <StallMessage message={error ? { ok: false, text: error } : null} />
-            <button type="submit" className="pc-sd-btn is-primary" disabled={saving || !slugFree}>
+            <button
+              type="submit"
+              className="pc-sd-btn is-primary"
+              disabled={saving || !slugFree || atStallLimit}
+            >
               {saving ? "Creating your stall..." : "Create stall"}
             </button>
           </div>

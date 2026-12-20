@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { reloadAfterSignIn } from "@/lib/auth/afterEmailSignIn";
+import { buildOAuthCallbackUrl } from "@/lib/auth/callbackNext";
 import Image from "next/image";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { setAuthNotice, takeAuthNotice } from "@/lib/auth-notice";
@@ -18,7 +19,7 @@ const oauthProviders = {
   },
 } as const;
 
-export function WelcomeAuthCard() {
+export function WelcomeAuthCard({ nextPath }: { nextPath?: string | null } = {}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState<"email" | "google" | "github" | null>(
@@ -39,7 +40,7 @@ export function WelcomeAuthCard() {
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${origin}/auth/callback`,
+        redirectTo: buildOAuthCallbackUrl(origin, nextPath),
       },
     });
     if (oauthError) {

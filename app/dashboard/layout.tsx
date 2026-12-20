@@ -28,6 +28,7 @@ import { isStallPath, stallDashboardRedirect, STALL_SETUP } from "@/lib/stalls/d
 import { isStallStore } from "@/lib/stalls/plans";
 import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
+import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 
 export default function DashboardLayout({
   children,
@@ -103,7 +104,11 @@ export default function DashboardLayout({
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.push("/login");
+        const search =
+          typeof window !== "undefined"
+            ? buildLoginRedirectSearch(window.location.pathname, window.location.search)
+            : "";
+        router.push(`/login${search}`);
         return;
       }
 

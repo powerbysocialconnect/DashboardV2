@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDevLoginEnabled } from "@/lib/dev-login/locks";
 import { DEV_SIGNED_OUT_COOKIE } from "@/lib/dev-login/constants";
 import { decideDevRoute } from "@/lib/dev-login/routing";
+import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -75,6 +76,7 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = buildLoginRedirectSearch(pathname, request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

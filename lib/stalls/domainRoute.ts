@@ -53,14 +53,14 @@ export async function openDomainStore(storeId: string, opts: { requireAllowed: b
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin.from("stores").select(COLUMNS).eq("id", storeId).maybeSingle();
   if (!store) return { error: fail("Not found.", 404) } as const;
-  let lane: DomainLane = domainLaneOf(store);
+  const lane: DomainLane = domainLaneOf(store);
   let gate: StallDomainGate;
   if (lane === "stall") {
     gate = stallDomainGate(store);
   } else {
     const entitlements = await getStoreEntitlements(access.admin, storeId);
-    // The effective plan (admin override first) wins: a plan with no products is a website.
-    if (entitlements.maxProducts === 0) lane = "website";
+    // One source of truth: the lane comes from domainLaneOf (record lane, plan mode, site mode), so search,
+    // buy and the stored order always agree.
     gate = storeDomainGate(entitlements, lane);
   }
   if (opts.requireAllowed && !gate.allowed) return { error: gateResponse(gate) } as const;

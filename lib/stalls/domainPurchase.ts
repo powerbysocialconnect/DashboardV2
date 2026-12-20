@@ -762,10 +762,16 @@ export async function adminDomainAction(
       next = new Date(from.getTime());
       next.setUTCFullYear(next.getUTCFullYear() + 1);
     }
-    await admin
+    // Compare-and-set on the date we read: a double click or retry cannot renew twice.
+    let q = admin
       .from("stall_domain_orders")
       .update({ expires_at: next.toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null, updated_at: nowIso(deps) })
       .eq("id", order.id);
+    q = order.expires_at ? q.eq("expires_at", order.expires_at) : q.is("expires_at", null);
+    const { data: moved } = await q.select("id");
+    if (!moved || moved.length === 0) {
+      throw new DomainPurchaseError("The renewal date changed. Refresh and check it before marking it renewed.", 409, "STALE");
+    }
   } else if (action === "cannot_register") {
     // Only before the domain is on the stall. A live domain is not taken back this way.
     if (!["domain_upgrade_needed", "purchased", "refund_failed", "registering"].includes(order.status)) throw wrong();
@@ -831,22 +837,11 @@ export async function syncStallDomainSubscription(
   }
   const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end
     ?? (sub.items?.data?.[0] as unknown as { current_period_end?: number } | undefined)?.current_period_end;
-  // Only a real renewal (the period end moved on by more than a day) moves the date and re-arms the reminders.
-  // Other subscription changes (card, metadata, past_due) must not wipe the "already reminded" stamps.
-  const newExpires = periodEnd ? periodEnd * 1000 : null;
-  const storedExpires = order.expires_at ? new Date(order.expires_at).getTime() : null;
-  const renewed =
-    keep && newExpires !== null && ["purchased", "connected", "active"].includes(order.status) &&
-    (storedExpires === null || newExpires - storedExpires > 86_400_000);
+  // The registrar date is the only truth for "renewal due": a Stripe payment only records auto_renew. The date
+  // moves when an admin marks the domain renewed (after renewing it at the registrar).
   await admin
     .from("stall_domain_orders")
-    .update({
-      auto_renew: keep,
-      ...(renewed
-        ? { expires_at: new Date(newExpires!).toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null }
-        : {}),
-      updated_at: new Date().toISOString(),
-    })
+    .update({ auto_renew: keep, updated_at: new Date().toISOString() })
     .eq("id", order.id);
   return true;
 }

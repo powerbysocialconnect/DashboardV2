@@ -467,10 +467,10 @@ test("a subscription update that is not a renewal keeps the reminder stamps and 
   assert.equal(row(t, id).expires_at, before);
   assert.ok(row(t, id).renewal_owner_reminded_at);
   assert.equal(await runDomainRenewalReminders(t.db.admin, t.deps), 0);
-  // a real renewal moves the date a year on and re-arms the reminders
+  // Stripe's yearly payment alone does not clear "renewal due": only the registrar date (mark renewed) moves it
   await syncStallDomainSubscription(t.db.admin, sub(sameEnd + 365 * 86400), { stripe: t.fs.stripe, fresh: true });
-  assert.ok(new Date(row(t, id).expires_at!).getTime() > new Date(before!).getTime() + 300 * 86_400_000);
-  assert.equal(row(t, id).renewal_owner_reminded_at, null);
+  assert.equal(row(t, id).expires_at, before);
+  assert.ok(row(t, id).renewal_owner_reminded_at);
 });
 
 test("a reminder that could not be sent is tried again, not lost", async () => {
@@ -526,4 +526,32 @@ test("admin can mark a domain renewed: the date moves on a year and the reminder
   assert.equal(row(t, id).renewal_owner_reminded_at, null);
   assert.equal((await listAdminDomainOrders(t.db.admin)).length, 0);
   await assert.rejects(() => adminDomainAction(t.db.admin, id, "mark_renewed", t.deps, { expiresAt: "2001-01-01" }), /future/);
+});
+
+test("mark renewed twice (double click) moves the date one year only when the date is the one the admin saw", async () => {
+  const t = setup();
+  const id = await liveDue(t);
+  const start = new Date(row(t, id).expires_at!).getTime();
+  const stale = (await listAdminDomainOrders(t.db.admin))[0];
+  await adminDomainAction(t.db.admin, id, "mark_renewed", t.deps);
+  const once = new Date(row(t, id).expires_at!).getTime();
+  assert.ok(once - start > 360 * 86_400_000 && once - start < 370 * 86_400_000);
+  // a second call from the same stale screen: the read is fresh, so simulate the race by changing the date mid-flight
+  const real = row(t, id).expires_at;
+  const origFrom = t.db.admin.from.bind(t.db.admin);
+  let raced = false;
+  (t.db.admin as any).from = (name: string) => {
+    const b: any = origFrom(name);
+    if (name === "stall_domain_orders" && !raced) {
+      const one = b.maybeSingle.bind(b);
+      b.maybeSingle = async () => { const r = await one(); return { ...r, data: r.data ? { ...r.data } : r.data }; }; // a real read is a copy
+      const upd = b.update.bind(b);
+      b.update = (p: any) => { if (!raced && p.expires_at) { raced = true; row(t, id).expires_at = new Date(once + 86_400_000).toISOString(); } return upd(p); };
+    }
+    return b;
+  };
+  await assert.rejects(() => adminDomainAction(t.db.admin, id, "mark_renewed", t.deps), /renewal date changed/);
+  assert.notEqual(real, undefined);
+  assert.equal(new Date(row(t, id).expires_at!).getTime(), once + 86_400_000);
+  void stale;
 });

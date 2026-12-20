@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { validateStallDigitalFilePath, verifyOrderBuyerToken } from "@/lib/stalls/money";
+import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 
 /**
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
   const token = req.nextUrl.searchParams.get("token");
   const productId = req.nextUrl.searchParams.get("productId");
 
-  if (!token || !productId) {
+  if (!productId) {
     return NextResponse.json({ error: "Missing download link parameters." }, { status: 400 });
   }
 
@@ -30,7 +31,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     return NextResponse.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
   }
 
-  const tokenOk = await verifyOrderBuyerToken(admin, orderId, token);
+  const tokenOk =
+    (token && (await verifyOrderBuyerToken(admin, orderId, token))) || (await buyerOwnsOrder(admin, req, orderId));
   if (!tokenOk) {
     return NextResponse.json({ error: "Download link is invalid." }, { status: 404 });
   }

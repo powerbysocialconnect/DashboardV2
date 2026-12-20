@@ -264,11 +264,7 @@ export function FoilItemPage({
       <StallContactSheet
         mode={contact}
         onClose={() => setContact(null)}
-        item={{
-          id: item.id,
-          pricePounds: item.pricePounds,
-          postagePounds,
-        }}
+        item={{ ...item, postagePounds }}
       />
       <StallReportSheet open={reporting} onClose={() => setReporting(false)} productId={item.id} title={text.reportItemLabel || "Report item"} />
     </div>

@@ -4,7 +4,7 @@ import BuyerStallOrderClient from "./BuyerStallOrderClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Your stall order — PixeoCommerce",
+  title: "Your stall order",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

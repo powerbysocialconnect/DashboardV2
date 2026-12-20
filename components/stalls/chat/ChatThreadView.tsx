@@ -38,6 +38,9 @@ function dayLabel(iso: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(d);
 }
 
+const fullDay = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+
 /** The amount box of an offer, with what the buyer would pay shown as they type. */
 export function OfferFields({
   value,
@@ -259,15 +262,104 @@ function OfferCard({
   );
 }
 
+const OFFER_TITLES: Record<ChatOffer["state"], string> = {
+  pending: "Offer sent",
+  accepted: "Offer accepted",
+  declined: "Offer declined",
+  countered: "Offer answered",
+  used: "Bought at this price",
+  expired: "Offer expired",
+};
+
+/** The offer as the buyer account shows it. Same states and same actions as OfferCard. */
+function BuyingOfferCard({
+  offer,
+  chat,
+  busy,
+  canMakeOffer,
+  onAnswer,
+  onNewOffer,
+  buyHref,
+}: {
+  offer: ChatOffer;
+  chat: ChatView;
+  busy: boolean;
+  canMakeOffer: boolean;
+  onAnswer: (answer: "accept" | "decline", offerId: string) => void;
+  onNewOffer: () => void;
+  buyHref: string | null;
+}) {
+  const money = (minor: number) => formatStallMoney(minor, chat.currency);
+  const mine = offer.madeBy === "buyer";
+  const postage = poundsToPence(chat.item?.postagePounds ?? 0);
+  const fee = offer.allInPence - offer.amountPence;
+  const showTotal = Boolean(chat.item) && (offer.state === "accepted" || (offer.state === "pending" && !mine));
+  const extras = [
+    chat.buyerProtection && fee > 0 ? `${money(fee)} Buyer Protection` : "",
+    postage > 0 ? `${money(postage)} postage` : "no postage to pay",
+  ].filter(Boolean);
+
+  const note = {
+    pending: mine ? "We’ll show the seller’s reply here." : `Answer by ${fullTime(offer.expiresAt)}.`,
+    accepted: buyHref
+      ? `Price held until ${fullTime(offer.expiresAt)}.`
+      : chat.item?.sold
+        ? "This item has now sold."
+        : "",
+    declined: "This offer is closed.",
+    countered: mine ? `${chat.stallName} suggested another price.` : "You suggested another price.",
+    used: "You bought this item at this price.",
+    expired: "This offer ran out of time.",
+  }[offer.state];
+
+  return (
+    <article className="pc-chat-offer">
+      <h3>
+        <Tag aria-hidden="true" />
+        {offer.state === "pending" && !mine ? `New price from ${chat.stallName}` : OFFER_TITLES[offer.state]}
+      </h3>
+      <div className="pc-buy-offer-price">
+        <strong>{money(offer.amountPence)}</strong>
+        {showTotal ? <span>{money(offer.allInPence + postage)} total</span> : null}
+      </div>
+      {showTotal ? <p>{extras.join(" + ")}</p> : null}
+      {note ? <p>{note}</p> : null}
+      {offer.canAnswer ? (
+        <div className="pc-chat-offer-actions">
+          <button type="button" className="pc-chat-btn is-primary" disabled={busy} onClick={() => onAnswer("accept", offer.id)}>
+            Accept
+          </button>
+          <button type="button" className="pc-chat-btn" disabled={busy} onClick={() => onAnswer("decline", offer.id)}>
+            Decline
+          </button>
+        </div>
+      ) : null}
+      {offer.state === "accepted" && buyHref ? (
+        <a className="pc-chat-btn is-primary is-wide" href={buyHref}>
+          Buy at this price
+        </a>
+      ) : null}
+      {offer.state === "declined" && canMakeOffer ? (
+        <button type="button" className="pc-chat-btn is-wide" disabled={busy} onClick={onNewOffer}>
+          Make another offer
+        </button>
+      ) : null}
+    </article>
+  );
+}
+
 export function ChatThreadView({
   chat,
   role,
   act,
   buyHref = null,
+  look = "chat",
 }: {
   chat: ChatView;
   role: "buyer" | "seller";
   act: ChatAct;
+  /** "buying" is the buyer account. */
+  look?: "chat" | "buying";
   /** Where the buyer pays an accepted price. */
   buyHref?: string | null;
 }) {
@@ -356,7 +448,7 @@ export function ChatThreadView({
     const dk = dayKey(entry.at);
     if (dk !== lastDay) {
       lastDay = dk;
-      rows.push({ kind: "date", key: `date-${dk}`, label: dayLabel(entry.at) });
+      rows.push({ kind: "date", key: `date-${dk}`, label: look === "buying" ? fullDay(entry.at) : dayLabel(entry.at) });
     }
     if (entry.message) rows.push({ kind: "message", key: entry.message.id, message: entry.message });
     if (entry.offer) rows.push({ kind: "offer", key: entry.offer.id, offer: entry.offer });
@@ -385,20 +477,32 @@ export function ChatThreadView({
               </li>
             ) : (
               <li key={row.key} className="pc-chat-offer-row">
-                <OfferCard
-                  offer={row.offer}
-                  chat={chat}
-                  role={role}
-                  busy={busy}
-                  canMakeOffer={canMakeOffer && row.offer.id === latestOfferId}
-                  buyHref={buyHref}
-                  onAnswer={(answer, offerId) => void run({ action: answer, offerId })}
-                  onCounter={(to) => {
-                    setCounterTo(to);
-                    open("counter");
-                  }}
-                  onNewOffer={() => open("offer")}
-                />
+                {look === "buying" ? (
+                  <BuyingOfferCard
+                    offer={row.offer}
+                    chat={chat}
+                    busy={busy}
+                    canMakeOffer={canMakeOffer && row.offer.id === latestOfferId}
+                    buyHref={buyHref}
+                    onAnswer={(answer, offerId) => void run({ action: answer, offerId })}
+                    onNewOffer={() => open("offer")}
+                  />
+                ) : (
+                  <OfferCard
+                    offer={row.offer}
+                    chat={chat}
+                    role={role}
+                    busy={busy}
+                    canMakeOffer={canMakeOffer && row.offer.id === latestOfferId}
+                    buyHref={buyHref}
+                    onAnswer={(answer, offerId) => void run({ action: answer, offerId })}
+                    onCounter={(to) => {
+                      setCounterTo(to);
+                      open("counter");
+                    }}
+                    onNewOffer={() => open("offer")}
+                  />
+                )}
               </li>
             )
           )}
@@ -420,7 +524,11 @@ export function ChatThreadView({
           </div>
         ) : null}
 
-        {sentNotice ? (
+        {sentNotice && look === "buying" ? (
+          <p role="status" className="pc-buy-sr">
+            Message sent
+          </p>
+        ) : sentNotice ? (
           <div role="status" className="pc-chat-confirm">
             <Check aria-hidden="true" />
             <span>
@@ -444,7 +552,7 @@ export function ChatThreadView({
       <p className="pc-chat-safety">
         <span>Pay only through the stall checkout.</span>
         <button type="button" className="pc-chat-report" onClick={() => open("report")} disabled={reported}>
-          <Flag aria-hidden="true" />
+          {look === "buying" ? null : <Flag aria-hidden="true" />}
           {reported ? "Report sent" : "Report"}
         </button>
       </p>

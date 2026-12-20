@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/products/handle";
 import { chatFailure, emailLimited, ipLimited, readBody, refuse, reply, stallLimited } from "@/lib/stalls/chatHttp";
-import { cleanEmail, cleanMessage, containsLink, parseOfferPence } from "@/lib/stalls/messageRules";
+import { cleanMessage, containsLink, parseOfferPence } from "@/lib/stalls/messageRules";
 import {
   addMessage,
   assertCanOffer,
@@ -13,11 +13,13 @@ import {
   offerFacts,
 } from "@/lib/stalls/messaging";
 import { notifyStall } from "@/lib/stalls/notifyStall";
+import { getStallBuyer } from "@/lib/stalls/buyer";
+import { sameOrigin } from "@/lib/stalls/buyerTokens";
 
 /**
- * A buyer's first message or offer, from a stall or item page. No account is needed.
- * The email address is not proven here, so the private chat link is only ever sent by email, always as a new
- * thread, and the confirmation email repeats nothing the sender typed.
+ * A buyer's first message or offer, from a stall or item page. It needs a signed-in buyer with a proven email;
+ * the account's email is used and any email in the request is ignored. Always a new thread, and the confirmation
+ * email repeats nothing the sender typed.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -27,20 +29,27 @@ export async function POST(request: NextRequest) {
     // Honeypot: a person never sees this field.
     if (body.website) return reply({ ok: true });
 
-    const name = cleanMessage(body.name).replace(/\s+/g, " ").slice(0, 60);
-    const email = cleanEmail(body.email);
+    const typedName = cleanMessage(body.name).replace(/\s+/g, " ").slice(0, 60);
     const message = cleanMessage(body.message);
     const offering = body.offer !== undefined && body.offer !== null && body.offer !== "";
-    if (!name) return refuse("Enter your name.");
-    if (!email) return refuse("Enter a valid email address.");
     if (!offering && !message) return refuse("Write a message first.");
-    if (containsLink(message) || containsLink(name)) {
+    if (containsLink(message) || containsLink(typedName)) {
       return refuse("Links are not allowed in a first message. Please do not include links or web addresses (anything like word.word), then send it again.");
     }
 
-    if (await emailLimited(admin, email, 8)) return refuse("Too many messages from this email address. Please try again later.", 429);
     const stall = await loadChatStall(admin, body);
     if (!stall) return refuse("This stall was not found.", 404);
+    const buyer = sameOrigin(request) ? await getStallBuyer(admin, request, stall.id) : null;
+    if (!buyer) return reply({ error: "Confirm your email to send this.", code: "sign_in" }, 401);
+    const email = buyer.email;
+    const name = typedName || buyer.name.slice(0, 60);
+    if (!name) return reply({ error: "Enter your name.", code: "name" }, 400);
+    if (containsLink(name)) return refuse("Links are not allowed in your name.");
+    // Kept for next time, so a buyer is not asked again. A saved name is never replaced.
+    if (typedName && !buyer.name) {
+      await admin.from("profiles").update({ full_name: typedName }).eq("id", buyer.userId);
+    }
+    if (await emailLimited(admin, email, 8)) return refuse("Too many messages from this email address. Please try again later.", 429);
     if (stall.blocked) return refuse("This stall is not taking messages right now.", 409);
     if (await stallLimited(admin, stall.id, "contact", 120)) {
       return refuse("This stall has had a lot of messages. Please try again in a while.", 429);
@@ -57,7 +66,7 @@ export async function POST(request: NextRequest) {
       await assertCanOffer(admin, stall, item, { email, thread: null }, pence);
     }
 
-    const thread = await createThread(admin, { stall, item, name, email });
+    const thread = await createThread(admin, { stall, item, name, email, buyerUserId: buyer.userId });
     const messageId = message ? await addMessage(admin, thread, "buyer", message) : null;
     const offerId = offering ? await createBuyerOffer(admin, stall, thread, item, pence) : null;
 

@@ -458,11 +458,7 @@ export function NoirEditorialItemPage({
       <StallContactSheet
         mode={contactMode}
         onClose={() => setContactMode(null)}
-        item={{
-          id: item.id,
-          pricePounds: item.pricePounds,
-          postagePounds: activeService.priceMinor / 100,
-        }}
+        item={{ ...item, postagePounds: activeService.priceMinor / 100 }}
       />
       <StallReportSheet
         open={reportOpen}

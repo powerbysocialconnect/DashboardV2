@@ -334,7 +334,7 @@ function OpenCartDrawer() {
                           type="radio"
                           name="stall-shipping-service"
                           checked={selectedService?.id === svc.id}
-                          onChange={() => setSelectedServiceId(svc.id)}
+                          onChange={() => (postage ? postage.select(svc.id) : setSelectedServiceId(svc.id))}
                         />
                         <span>
                           <strong>{svc.carrierName}</strong> · {svc.serviceName}{" "}

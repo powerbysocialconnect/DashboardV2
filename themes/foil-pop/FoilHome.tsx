@@ -356,7 +356,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
                 </a>
               );
             }
-            return c.sample ? (
+            // A live stall's placeholder cards are plain, not buttons, so they do not look tappable.
+            return c.sample && !isLiveEmpty ? (
               <button key={c.key} type="button" className="fp-card" onClick={sampleClick}>
                 {inner}
               </button>

@@ -475,7 +475,10 @@ export function RoseReverieHome({
                     {promoHeading ? <h2 className="rr-promo-title">{promoHeading}</h2> : null}
                     {promoButton ? (
                       <a
-                        href={str(promoSec.buttonUrl) || "#rr-catalog"}
+                        href={(() => {
+                          const raw = str(promoSec.buttonUrl);
+                          return !raw || raw === "#catalog" ? "#rr-catalog" : raw;
+                        })()}
                         className="rr-btn rr-btn-primary"
                       >
                         {promoButton}

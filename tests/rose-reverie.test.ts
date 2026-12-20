@@ -255,3 +255,17 @@ test("rose-reverie applyDemoFields swaps every field whose liveValue differs fro
   }
   assert.ok(checked.length >= 6, `expected at least 6 swapped fields, got ${checked.length}`);
 });
+
+test("rose-reverie promo_banner buttonUrl defaults to #rr-catalog and maps saved #catalog", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const promo = roseReverieTheme.editableSections?.find((s) => s.id === "promo_banner");
+  const buttonUrl = promo?.fields.find((f) => f.key === "buttonUrl");
+  assert.equal(buttonUrl?.defaultValue, "#rr-catalog");
+
+  const homeSrc = fs.readFileSync(
+    path.join(process.cwd(), "themes/rose-reverie/RoseReverieHome.tsx"),
+    "utf8"
+  );
+  assert.ok(homeSrc.includes('raw === "#catalog" ? "#rr-catalog" : raw'));
+});

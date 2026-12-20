@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDomain, listStoreDomains } from "@/lib/domains/service";
 import { domainFail, openDomainStall } from "@/lib/stalls/domainRoute";
-import { STALL_DOMAIN_PURCHASE_AVAILABLE } from "@/lib/stalls/domains";
+import { stallDomainPurchaseOn } from "@/lib/stalls/domains";
+import { listDomainOrderViews } from "@/lib/stalls/domainPurchase";
 
 /** Plan state and the stall's domains. Basic gets the locked state (no domains are shown as editable). */
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -17,7 +18,8 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       gifted: store.plan_source === "admin_gift",
       defaultAddress: `${store.subdomain}.pixeocommerce.com`,
       domains,
-      purchaseAvailable: STALL_DOMAIN_PURCHASE_AVAILABLE,
+      purchaseAvailable: stallDomainPurchaseOn(),
+      orders: gate.allowed ? await listDomainOrderViews(opened.access.admin, store.id) : [],
     });
   } catch (err) {
     return domainFail(err);

@@ -3,12 +3,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type Row = Record<string, any>;
 
 /** A small in-memory Supabase: filters, upsert, update, delete, and the select after a write. */
-export function fakeDb(tables: Record<string, Row[]>) {
+export function fakeDb(
+  tables: Record<string, Row[]>,
+  extra: {
+    /** Return true to make a write fail like a unique index (23505). */
+    conflict?: (table: string, row: Row, others: Row[]) => boolean;
+    users?: Record<string, string>;
+  } = {}
+) {
   const calls: { table: string; op: string; payload?: unknown }[] = [];
   const from = (name: string) => {
     tables[name] ??= [];
     const filters: ((r: Row) => boolean)[] = [];
-    let op: "select" | "update" | "delete" | "upsert" = "select";
+    let op: "select" | "update" | "delete" | "upsert" | "insert" = "select";
     let payload: any;
     let opts: any = {};
     const q: any = {
@@ -21,6 +28,7 @@ export function fakeDb(tables: Record<string, Row[]>) {
       limit: () => q,
       update: (p: Row) => ((op = "update"), (payload = p), q),
       delete: () => ((op = "delete"), q),
+      insert: (p: Row) => ((op = "insert"), (payload = p), q),
       upsert: (p: Row, o: any = {}) => ((op = "upsert"), (payload = p), (opts = o), q),
       maybeSingle: async () => run(true),
       single: async () => run(true),
@@ -29,6 +37,13 @@ export function fakeDb(tables: Record<string, Row[]>) {
     const run = async (single: boolean) => {
       calls.push({ table: name, op, payload });
       const rows = tables[name];
+      if (op === "insert") {
+        const item = payload as Row;
+        if (extra.conflict?.(name, item, rows)) return { data: null, error: { code: "23505" } };
+        const row = { id: `${name}-${rows.length + 1}`, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...item };
+        rows.push(row);
+        return { data: single ? { id: row.id } : [{ id: row.id }], error: null };
+      }
       if (op === "upsert") {
         const keys = String(opts.onConflict ?? "id").split(",");
         const inserted: Row[] = [];
@@ -46,6 +61,8 @@ export function fakeDb(tables: Record<string, Row[]>) {
       }
       const hit = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "update") {
+        const clash = hit.find((r) => extra.conflict?.(name, { ...r, ...payload }, rows.filter((o) => o !== r)));
+        if (clash) return { data: null, error: { code: "23505" } };
         hit.forEach((r) => Object.assign(r, payload));
         return { data: hit.map((r) => ({ id: r.id })), error: null };
       }
@@ -57,5 +74,10 @@ export function fakeDb(tables: Record<string, Row[]>) {
     };
     return q;
   };
-  return { admin: { from } as unknown as SupabaseClient, tables, calls };
+  const auth = {
+    admin: {
+      getUserById: async (id: string) => ({ data: { user: extra.users?.[id] ? { id, email: extra.users[id] } : null }, error: null }),
+    },
+  };
+  return { admin: { from, auth } as unknown as SupabaseClient, tables, calls };
 }

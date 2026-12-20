@@ -3,15 +3,17 @@
  * Vercel project domains, DNS check). This file only adds the stall rules and wording:
  * - the plan gate (Basic is refused, a gifted Plus or Pro is allowed, a closed or paused stall is refused),
  * - the stall upgrade message,
- * - a stub for buying a domain, which is not built yet.
+ * - buying a domain (see domainPurchase.ts).
  */
 import { getStallPlanLimits } from "./plans";
 import { isStallBlocked } from "./moderation";
 
 export const STALL_DOMAIN_UPGRADE_URL = "/dashboard/stall/plan?plan=plus";
 
-/** Buying a domain through PixeoCommerce (about 15 GBP a year) is not built. See docs in the buy route. */
-export const STALL_DOMAIN_PURCHASE_AVAILABLE = false;
+/** Buying a domain through PixeoCommerce: on when payments are set up (an admin registers it by hand). */
+export function stallDomainPurchaseOn(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.STRIPE_SECRET_KEY);
+}
 
 export type StallDomainGate =
   | { allowed: true; tier: "plus" | "pro" }

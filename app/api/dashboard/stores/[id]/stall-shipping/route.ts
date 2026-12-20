@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
+import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
 import { currencyForCountry } from "@/lib/stalls/currencies";
 import { isStallStore } from "@/lib/stalls/plans";
 import {
@@ -100,6 +101,16 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   const parsed = parseStallShippingConfig(raw, overrides);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  // After the first order the currency is fixed. Support (a non-owner admin) can still change it.
+  const isNonOwnerAdmin = Boolean(access.isAdmin && store.owner_id && access.user?.id && store.owner_id !== access.user.id);
+  if (
+    !isNonOwnerAdmin &&
+    countryChangeChangesCurrency(store, parsed.config.countryCode) &&
+    (await stallHasOrders(access.admin, store.id))
+  ) {
+    return NextResponse.json({ error: COUNTRY_LOCKED_MESSAGE }, { status: 409 });
   }
 
   const { error } = await access.admin

@@ -3,6 +3,7 @@ import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
+import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
 import { parseStallCountry } from "@/lib/stalls/places/countries";
 import { currencyForCountry } from "@/lib/stalls/currencies";
 import { cleanSavedStallLooks } from "@/lib/stalls/look";
@@ -46,8 +47,11 @@ export async function GET(
   }
   const limits = getStallPlanLimits(store.current_plan_name);
 
+  const countryLocked = await stallHasOrders(access.admin, storeId);
+
   return NextResponse.json({
     store,
+    countryLocked,
     limits,
     networks: networks ?? [],
   });
@@ -74,7 +78,7 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const { data: current } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact, stall_shipping_config")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact, stall_shipping_config, country")
     .eq("id", storeId)
     .single();
 
@@ -130,6 +134,14 @@ export async function PATCH(
     const country = parseStallCountry(body.country);
     if (!country) {
       return NextResponse.json({ error: "Choose the country your stall is in." }, { status: 400 });
+    }
+    // After the first order the currency is fixed. Support can still change it (non-owner admin).
+    if (
+      !isNonOwnerAdmin &&
+      countryChangeChangesCurrency(current, country) &&
+      (await stallHasOrders(access.admin, storeId))
+    ) {
+      return NextResponse.json({ error: COUNTRY_LOCKED_MESSAGE }, { status: 409 });
     }
     // Postage, carriers and currency are set on the Shipping page. Once that page has saved a
     // country it wins everywhere, so this field must not quietly disagree with it.

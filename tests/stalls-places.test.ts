@@ -4,6 +4,12 @@ import { NextRequest } from "next/server";
 
 const USER = { id: "22222222-2222-4222-8222-222222222222", email: "seller@example.com" };
 let shippingConfig: unknown = {};
+let orderCount = 0;
+let storeOnMaybe = false;
+let storeCountry: string | null = null;
+let actor: { id: string; email: string } = USER;
+let actorIsAdmin = false;
+const OTHER_ADMIN = { id: "33333333-3333-4333-8333-333333333333", email: "support@example.com" };
 const state: { inserted: any; patch: any } = {
   inserted: null,
   patch: null,
@@ -28,21 +34,29 @@ function chain(table: string) {
     },
     upsert: async () => ({ error: null }),
     delete: () => q,
-    maybeSingle: async () => ({ data: table === "profiles" ? { is_admin: false } : null, error: null }),
+    maybeSingle: async () => ({
+      data:
+        table === "profiles"
+          ? { is_admin: false }
+          : table === "stores" && storeOnMaybe
+            ? { id: "s1", owner_id: USER.id, lane: "stall", current_plan_name: "stall-basic", country: storeCountry, currency: "GBP", stall_shipping_config: shippingConfig }
+            : null,
+      error: null,
+    }),
     single: async () => {
       if (table === "stores" && mode === "insert") {
         return { data: { id: "s1", name: "Pop", subdomain: "pop", lane: "stall", current_plan_name: "stall-basic", seller_type: "private" }, error: null };
       }
       if (table === "stores") {
         return {
-          data: { id: "s1", owner_id: USER.id, lane: "stall", branding: {}, current_plan_name: "stall-basic", subdomain: "pop", seller_type: "private", business_contact: null, stall_shipping_config: shippingConfig },
+          data: { id: "s1", owner_id: USER.id, lane: "stall", branding: {}, current_plan_name: "stall-basic", subdomain: "pop", seller_type: "private", business_contact: null, stall_shipping_config: shippingConfig, country: storeCountry },
           error: null,
         };
       }
       return { data: null, error: null };
     },
     then(resolve: (v: unknown) => void) {
-      resolve({ count: 0, data: [], error: null });
+      resolve({ count: table === "orders" ? orderCount : 0, data: [], error: null });
     },
   };
   return q;
@@ -61,8 +75,8 @@ mock.module("@/lib/themes/themeEditorAccess", {
   namedExports: {
     assertStoreOwnerOrAdmin: async () => ({
       admin,
-      user: USER,
-      isAdmin: false,
+      user: actor,
+      isAdmin: actorIsAdmin,
       setupRequest: null,
       logSaved: (res: Response) => res,
     }),
@@ -76,6 +90,7 @@ const { searchPlaces, normalizePlace } = await import("../lib/stalls/places/sear
 const { stallLocationLabel } = await import("../lib/stalls/places/label");
 const placesRoute = await import("../app/api/stalls/places/route");
 const stallsRoute = await import("../app/api/dashboard/stalls/route");
+const shippingRoute = await import("../app/api/dashboard/stores/[id]/stall-shipping/route");
 const settingsRoute = await import("../app/api/dashboard/stores/[id]/stall-settings/route");
 
 const post = (body: unknown) =>
@@ -255,5 +270,88 @@ describe("saving the country", () => {
     assert.equal((await patch({ country: "gb" })).status, 200);
     assert.equal(S.patch?.country, "GB");
     shippingConfig = {};
+  });
+});
+
+describe("country lock after the first order", () => {
+  const LOCKED = "Your country is locked because your stall has orders. Contact support to change it.";
+  const reset = () => {
+    orderCount = 0;
+    storeCountry = null;
+    shippingConfig = {};
+    actor = USER;
+    actorIsAdmin = false;
+    S.patch = null;
+  };
+  it("allows any country change before the first order", async () => {
+    reset();
+    storeCountry = "GB";
+    assert.equal((await patch({ country: "US" })).status, 200);
+    assert.equal(S.patch?.country, "US");
+    assert.equal(S.patch?.currency, "USD");
+  });
+  it("refuses a change that would change the currency once there is an order", async () => {
+    reset();
+    storeCountry = "GB";
+    orderCount = 1;
+    for (const country of ["US", "FR"]) {
+      S.patch = null;
+      const res = await patch({ country });
+      assert.equal(res.status, 409, country);
+      assert.equal((await res.json()).error, LOCKED);
+      assert.equal(S.patch, null);
+    }
+  });
+  it("still allows a change that keeps the same currency", async () => {
+    reset();
+    storeCountry = "FR";
+    orderCount = 3;
+    assert.equal((await patch({ country: "DE" })).status, 200);
+    assert.equal(S.patch?.country, "DE");
+    assert.equal(S.patch?.currency, "EUR");
+    assert.equal((await patch({ country: "fr" })).status, 200);
+  });
+  it("does not block saves that do not send a country", async () => {
+    reset();
+    storeCountry = "GB";
+    orderCount = 2;
+    assert.equal((await patch({ stall_bio: "hello" })).status, 200);
+  });
+  it("lets support (a non-owner admin) change it", async () => {
+    reset();
+    storeCountry = "GB";
+    orderCount = 5;
+    actor = OTHER_ADMIN;
+    actorIsAdmin = true;
+    assert.equal((await patch({ country: "US" })).status, 200);
+    assert.equal(S.patch?.country, "US");
+    reset();
+  });
+  it("locks on the postage country the same way checkout reads it", async () => {
+    reset();
+    storeCountry = "FR";
+    shippingConfig = { countryCode: "GB", services: [] };
+    orderCount = 1;
+    assert.equal((await patch({ country: "FR" })).status, 409);
+    reset();
+  });
+  it("the Shipping page refuses a country change that changes currency after an order", async () => {
+    reset();
+    storeCountry = "GB";
+    orderCount = 1;
+    storeOnMaybe = true;
+    const res: any = await shippingRoute.PATCH(
+      new NextRequest("http://localhost/api/dashboard/stores/s1/stall-shipping", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ countryCode: "US", services: [] }),
+      }),
+      { params: Promise.resolve({ id: "s1" }) }
+    );
+    assert.equal(res.status, 409, JSON.stringify(await res.clone().json().catch(() => null)));
+
+    assert.equal((await res.json()).error, LOCKED);
+    storeOnMaybe = false;
+    reset();
   });
 });

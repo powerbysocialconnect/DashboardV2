@@ -6,6 +6,7 @@ import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls
 import { StallLinkField } from "@/components/stalls/StallLinkField";
 import { StallCountryField } from "@/components/stalls/StallCountryField";
 import { StallPlaceField } from "@/components/stalls/StallPlaceField";
+import { COUNTRY_LOCKED_MESSAGE } from "@/lib/stalls/countryLock";
 import { parseKnownCountry, parseStallCountry } from "@/lib/stalls/places/countries";
 import {
   EMPTY_BUSINESS_CONTACT,
@@ -29,7 +30,7 @@ type StoreSettings = {
   business_contact: Partial<StallBusinessContact> | null;
 };
 
-function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettings }) {
+function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; saved: StoreSettings; countryLocked: boolean }) {
   const [savedLink, setSavedLink] = useState(saved.subdomain ?? "");
   const draft = useDraft(`settings:${stall.id}`, {
     name: saved.name ?? "",
@@ -61,7 +62,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
           ...(linkChanged ? { subdomain: form.subdomain } : {}),
           stall_open: form.open,
           // An older, unsupported country is left as saved until the seller picks a supported one.
-          ...(parseStallCountry(form.country) ? { country: form.country } : {}),
+          ...(!countryLocked && parseStallCountry(form.country) ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
           seller_type: form.sellerType,
@@ -108,6 +109,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
             <StallCountryField
               value={form.country}
               required={false}
+              lockedNote={countryLocked ? COUNTRY_LOCKED_MESSAGE : undefined}
               onChange={(code) => set({ country: code })}
               hint="Postage, carriers and currency are set on the Shipping page."
             />
@@ -172,11 +174,11 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
 
 export default function StallSettingsPage() {
   const stall = useActiveStall();
-  const { data, error, reload } = useStallData<{ store: StoreSettings }>(stall.id, "stall-settings");
+  const { data, error, reload } = useStallData<{ store: StoreSettings; countryLocked?: boolean }>(stall.id, "stall-settings");
   return (
     <>
       <StallPageHead title="Settings" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
-      {data ? <SettingsForm stall={stall} saved={data.store} /> : <StallLoadState error={error} onRetry={reload} />}
+      {data ? <SettingsForm stall={stall} saved={data.store} countryLocked={data.countryLocked === true} /> : <StallLoadState error={error} onRetry={reload} />}
     </>
   );
 }

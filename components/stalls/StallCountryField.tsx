@@ -20,6 +20,7 @@ export function StallCountryField({
   disabled,
   hint,
   required = true,
+  lockedNote,
 }: {
   value: string;
   onChange: (code: string) => void;
@@ -27,6 +28,8 @@ export function StallCountryField({
   hint?: string;
   /** false lets an older stall with no saved country stay empty until the seller chooses. */
   required?: boolean;
+  /** When set, the select is disabled and this note explains why (the country is locked after the first order). */
+  lockedNote?: string;
 }) {
   const options = stallCountryOptions();
   // An older stall may have a country that cannot sell yet: show it, and ask for a supported one.
@@ -37,10 +40,10 @@ export function StallCountryField({
       <select
         id="stall-country"
         required={required}
-        disabled={disabled}
+        disabled={disabled || Boolean(lockedNote)}
         value={value}
         autoComplete="country"
-        aria-describedby={[unsupported ? "stall-country-note" : "", hint ? "stall-country-hint" : ""].filter(Boolean).join(" ") || undefined}
+        aria-describedby={[lockedNote ? "stall-country-locked" : "", unsupported ? "stall-country-note" : "", hint ? "stall-country-hint" : ""].filter(Boolean).join(" ") || undefined}
         onChange={(e) => onChange(e.target.value)}
       >
         {value === "" ? (
@@ -59,7 +62,12 @@ export function StallCountryField({
           </option>
         ))}
       </select>
-      {unsupported ? (
+      {lockedNote ? (
+        <p id="stall-country-locked" className="pc-sd-hint" role="status">
+          {lockedNote}
+        </p>
+      ) : null}
+      {unsupported && !lockedNote ? (
         <p id="stall-country-note" className="pc-sd-hint" role="status">
           Stalls cannot sell from {stallCountryName(value) || value} yet. Pick a supported country to keep going.
         </p>

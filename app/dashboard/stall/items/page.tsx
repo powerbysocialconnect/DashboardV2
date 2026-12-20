@@ -9,7 +9,7 @@ import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 
@@ -66,17 +66,37 @@ function ItemsScreen() {
   function actionsFor(item: StallSavedItem) {
     const draft = item.status !== "active";
     const sold = item.stock <= 0;
-    const list: Array<{ label: string; action: Action; done: string }> = [];
+    const list: Array<{ label: string; action: Action; done: string; disabled?: boolean; note?: string }> = [];
     if (draft && item.item_type !== "digital")
       list.push({ label: "Publish", action: "publish", done: `${item.name} is on your stall.` });
     if (!draft && !sold) list.push({ label: "Mark as sold", action: "sold", done: `${item.name} is marked as sold.` });
     if (sold) list.push({ label: "Put back on sale", action: "available", done: `${item.name} is for sale again.` });
     if (!draft) list.push({ label: "Move to drafts", action: "unpublish", done: `${item.name} is a draft now.` });
-    if (item.pinned) list.push({ label: "Unpin", action: "unpin", done: "Pin removed." });
-    else if (limits.maxPinnedItems > 0)
+    const pinState = getPinActionState({
+      pinned: item.pinned === true,
+      maxPinnedItems: limits.maxPinnedItems,
+      pinnedCount: data?.pinnedCount ?? 0,
+    });
+    if (pinState.kind === "unpin") {
+      list.push({ label: "Unpin", action: "unpin", done: "Pin removed." });
+    } else if (pinState.kind === "can_pin") {
       list.push({ label: "Pin to top of stall", action: "pin", done: `${item.name} is pinned.` });
-    return list;
+    } else if (pinState.kind === "full") {
+      list.push({
+        label: "Pin to top of stall",
+        action: "pin",
+        done: `${item.name} is pinned.`,
+        disabled: true,
+        note: pinState.note,
+      });
+    }
+    return {
+      rows: list,
+      lockedNote: pinState.kind === "locked" ? pinState.note : null,
+    };
   }
+
+  const pinsFull = Boolean(data && limits.maxPinnedItems > 0 && data.pinnedCount >= limits.maxPinnedItems);
 
   return (
     <>
@@ -108,6 +128,13 @@ function ItemsScreen() {
         <div className="pc-sd-column">
           <section className="pc-sd-card">
             <StallItemMeter planName={stall.planName} count={data.itemCount} unlimited={stall.unlimitedItems === true} />
+            {pinsFull ? (
+              <p className="pc-sd-hint" role="status">
+                All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
+              </p>
+            ) : limits.maxPinnedItems <= 0 ? (
+              <p className="pc-sd-hint">Pins come with Plus.</p>
+            ) : null}
           </section>
           {data.items.length === 0 ? (
             <section className="pc-sd-card">
@@ -172,30 +199,49 @@ function ItemsScreen() {
       )}
 
       <StallSheet open={menuFor !== null} title={menuFor?.name ?? "Item"} onClose={() => setMenuFor(null)}>
-        {menuFor ? (
-          <ul className="pc-sd-picker">
-            {actionsFor(menuFor).map((row) => (
-              <li key={row.action}>
-                <button type="button" className="pc-sd-btn" onClick={() => act(menuFor, row.action, row.done)}>
-                  {row.label}
+        {menuFor ? (() => {
+          const menu = actionsFor(menuFor);
+          return (
+            <ul className="pc-sd-picker">
+              {menu.rows.map((row) => (
+                <li key={row.action}>
+                  <button
+                    type="button"
+                    className="pc-sd-btn"
+                    disabled={row.disabled}
+                    aria-describedby={row.note ? "stall-pin-limit-note" : undefined}
+                    onClick={() => act(menuFor, row.action, row.done)}
+                  >
+                    {row.label}
+                  </button>
+                  {row.note ? (
+                    <p id="stall-pin-limit-note" className="pc-sd-hint" role="status">
+                      {row.note}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+              {menu.lockedNote ? (
+                <li>
+                  <p className="pc-sd-hint">{menu.lockedNote}</p>
+                </li>
+              ) : null}
+              <li>
+                <button
+                  type="button"
+                  className="pc-sd-btn is-danger"
+                  onClick={() => {
+                    setDeleting(menuFor);
+                    setMenuFor(null);
+                  }}
+                >
+                  Delete
+                  <DashIcon name="trash" />
                 </button>
               </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                className="pc-sd-btn is-danger"
-                onClick={() => {
-                  setDeleting(menuFor);
-                  setMenuFor(null);
-                }}
-              >
-                Delete
-                <DashIcon name="trash" />
-              </button>
-            </li>
-          </ul>
-        ) : null}
+            </ul>
+          );
+        })() : null}
       </StallSheet>
 
       <StallConfirm

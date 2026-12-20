@@ -10,6 +10,7 @@ import {
 } from "@/lib/stalls/pricing";
 import { isAllowedStallAssetUrl, safeCssUrl } from "@/lib/stalls/look";
 import {
+  getPinActionState,
   getStallPlanLimits,
   shouldShowStallItemNudge,
   validateStallItemForPlan,
@@ -308,3 +309,30 @@ function readQr(m: boolean[][]): string {
   for (let i = 0; i < length; i++) out += String.fromCharCode(parseInt(text.slice(12 + i * 8, 20 + i * 8), 2));
   return out;
 }
+
+test("getPinActionState handles Free locked, Plus/Pro pins-full, can_pin, and unpin", () => {
+  // Pinned item can always be unpinned, even when pins are full or limit is 0.
+  assert.deepEqual(getPinActionState({ pinned: true, maxPinnedItems: 3, pinnedCount: 3 }), { kind: "unpin" });
+  assert.deepEqual(getPinActionState({ pinned: true, maxPinnedItems: 0, pinnedCount: 1 }), { kind: "unpin" });
+
+  // Free (Basic) has 0 pins and gets the subtle Plus hint.
+  assert.deepEqual(getPinActionState({ pinned: false, maxPinnedItems: 0, pinnedCount: 0 }), {
+    kind: "locked",
+    note: "Pins come with Plus.",
+  });
+
+  // Plus with room can still pin.
+  assert.deepEqual(getPinActionState({ pinned: false, maxPinnedItems: 3, pinnedCount: 2 }), { kind: "can_pin" });
+
+  // Plus full disables pinning with a clear note.
+  assert.deepEqual(getPinActionState({ pinned: false, maxPinnedItems: 3, pinnedCount: 3 }), {
+    kind: "full",
+    note: "All 3 pins used. Unpin an item to pin this one.",
+  });
+
+  // Pro full uses the Pro limit in the note.
+  assert.deepEqual(getPinActionState({ pinned: false, maxPinnedItems: 10, pinnedCount: 10 }), {
+    kind: "full",
+    note: "All 10 pins used. Unpin an item to pin this one.",
+  });
+});

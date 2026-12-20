@@ -315,3 +315,28 @@ export function validateStallItemForPlan(
 
   return { ok: true };
 }
+
+export type PinActionState =
+  | { kind: "unpin" }
+  | { kind: "can_pin" }
+  | { kind: "full"; note: string }
+  | { kind: "locked"; note: string };
+
+/** UI state for the "Pin to top of stall" control on a single item. */
+export function getPinActionState(input: {
+  pinned: boolean;
+  maxPinnedItems: number;
+  pinnedCount: number;
+}): PinActionState {
+  if (input.pinned) return { kind: "unpin" };
+  if (input.maxPinnedItems <= 0) {
+    return { kind: "locked", note: "Pins come with Plus." };
+  }
+  if (input.pinnedCount >= input.maxPinnedItems) {
+    return {
+      kind: "full",
+      note: `All ${input.maxPinnedItems} pins used. Unpin an item to pin this one.`,
+    };
+  }
+  return { kind: "can_pin" };
+}

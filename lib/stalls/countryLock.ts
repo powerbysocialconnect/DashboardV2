@@ -1,6 +1,7 @@
 import { currencyForCountry, stallCurrencyOf } from "./currencies";
 
-export const COUNTRY_LOCKED_MESSAGE = "Your country is locked because your stall has orders. Contact support to change it.";
+export const COUNTRY_LOCKED_MESSAGE =
+  "Your country can't be changed now because your stall already has orders. Contact support if you need to change it.";
 
 /** True when moving the stall to `newCountry` would change the currency buyers pay in. */
 export function countryChangeChangesCurrency(

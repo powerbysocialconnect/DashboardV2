@@ -250,7 +250,13 @@ export default function StallShippingPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not save shipping settings.");
+      if (!res.ok) {
+        if (res.status === 409 && data.error === COUNTRY_LOCKED_MESSAGE) {
+          setCountryLocked(true);
+          return;
+        }
+        throw new Error(data.error || "Could not save shipping settings.");
+      }
       setWarnings(data.warnings ?? []);
       setSavedNotice("Shipping settings saved.");
     } catch (e) {

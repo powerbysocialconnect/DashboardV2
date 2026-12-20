@@ -7,7 +7,7 @@ import { StallPhotos } from "@/components/stalls/StallPhotos";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
 import { useDraft } from "@/components/stalls/useDraft";
 import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import {
   calculateSingleItemTotals,
@@ -222,6 +222,11 @@ export function StallAddItemForm({
   const lockedSale = !limits.allowSalePrice;
   const lockedOptions = !limits.allowOptions;
   const lockedPins = limits.maxPinnedItems <= 0;
+  const pinState = getPinActionState({
+    pinned: form.pinned,
+    maxPinnedItems: limits.maxPinnedItems,
+    pinnedCount: pinsUsed,
+  });
   const cannotSave = saving !== null || uploading || atLimit;
 
   return (
@@ -499,7 +504,11 @@ export function StallAddItemForm({
               <label className="pc-sd-toggle">
                 <span>
                   {lockedPins ? "Pinning is locked" : `Up to ${limits.maxPinnedItems} pinned items`}
-                  {lockedPins ? null : <small>{pinsUsed} used by other items</small>}
+                  {lockedPins ? null : (
+                    <small>
+                      {pinState.kind === "full" ? pinState.note : `${pinsUsed} used by other items`}
+                    </small>
+                  )}
                 </span>
                 <input
                   type="checkbox"

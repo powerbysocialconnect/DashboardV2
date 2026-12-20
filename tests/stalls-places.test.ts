@@ -275,7 +275,8 @@ describe("saving the country", () => {
 });
 
 describe("country lock after the first order", () => {
-  const LOCKED = "Your country is locked because your stall has orders. Contact support to change it.";
+  const LOCKED =
+    "Your country can't be changed now because your stall already has orders. Contact support if you need to change it.";
   const reset = () => {
     orderCount = 0;
     storeCountry = null;

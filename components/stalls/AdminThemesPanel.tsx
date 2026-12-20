@@ -106,7 +106,7 @@ function ThemeCard({ theme, onSaved }: { theme: AdminThemeRow; onSaved: (msg: st
                     type="button"
                     aria-pressed={tier === t}
                     onClick={() => setTier(t)}
-                    className={`min-h-[40px] rounded-sm text-sm font-semibold transition-all ${
+                    className={`min-h-[40px] rounded-sm text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                       tier === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >

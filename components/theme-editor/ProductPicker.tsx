@@ -151,7 +151,10 @@ export function ProductPicker({
   uploadEndpoint,
   onProductCreated,
   addProductHref = "/dashboard/products/new",
+  liveWord = "store",
 }: {
+  /** "stall" on a stall theme, "store" otherwise. */
+  liveWord?: "store" | "stall";
   mode?: "single" | "multi";
   products: PickerProduct[];
   selectedIds?: string[];
@@ -323,7 +326,7 @@ export function ProductPicker({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-medium">{PRODUCT_REMOVED_WARNING}</p>
-                <p className="text-[11px] text-amber-900/80">Hidden on your live store until you pick another.</p>
+                <p className="text-[11px] text-amber-900/80">Hidden on your live {liveWord} until you pick another.</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">

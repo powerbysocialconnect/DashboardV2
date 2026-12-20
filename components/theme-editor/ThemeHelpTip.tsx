@@ -18,14 +18,18 @@ import {
 import { getThemeEditorHelp } from "@/lib/theme-editor/helpContent";
 import { getThemeHelpVideo, type ThemeHelpVideo } from "@/lib/theme-editor/helpVideos";
 import { announceHelpVideoState } from "@/lib/theme-editor/helpVideoEvents";
+import { liveSiteWords } from "@/lib/themes/liveSiteWord";
 
 export interface ThemeHelpTipProps {
   tipKey: string;
+  /** The theme being edited; a stall theme says "live stall" in its help text. */
+  themeCode?: string;
   className?: string;
 }
 
-export function ThemeHelpTip({ tipKey, className }: ThemeHelpTipProps) {
-  const content = getThemeEditorHelp(tipKey);
+export function ThemeHelpTip({ tipKey, className, themeCode }: ThemeHelpTipProps) {
+  const raw = getThemeEditorHelp(tipKey);
+  const content = raw && themeCode ? { ...raw, text: liveSiteWords(raw.text, themeCode) } : raw;
   const video = getThemeHelpVideo(tipKey);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);

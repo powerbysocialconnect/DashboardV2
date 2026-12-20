@@ -2,6 +2,7 @@
 
 import { useSiteWords } from "@/components/dashboard/SiteModeContext";
 import React from "react";
+import { liveSiteNoun } from "@/lib/themes/liveSiteWord";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,7 +112,9 @@ function RepeaterField({
   isSampleItem,
   onCategoryCreated,
   onProductCreated,
+  themeCode = "",
 }: {
+  themeCode?: string;
   field: ThemeFieldDefinition;
   items: Record<string, unknown>[];
   onChange: (val: unknown) => void;
@@ -319,6 +322,7 @@ function RepeaterField({
           )}
         </div>
         <FieldInput
+          themeCode={themeCode}
           field={
             isTitleOverrideField && pickedCat && !hasCustomTitle
               ? { ...sub, placeholder: pickedCat.name }
@@ -524,7 +528,9 @@ function FieldInput({
   onProductCreated,
   onSiblingChange,
   onStallPreview,
+  themeCode = "",
 }: {
+  themeCode?: string;
   /** Sets another setting from this field (the button picker also sets the button pack). */
   onSiblingChange?: (key: string, value: unknown) => void;
   /** Shows a locked button choice in the preview without saving it. */
@@ -792,6 +798,7 @@ function FieldInput({
     case "category_pick": {
       return (
         <CategoryPicker
+          liveWord={liveSiteNoun(themeCode)}
           mode="single"
           categories={categories}
           value={typeof value === "string" ? value : ""}
@@ -809,6 +816,7 @@ function FieldInput({
       const maxItems = f.maxItems ?? f.max ?? DEFAULT_CATEGORY_LIST_MAX;
       return (
         <CategoryPicker
+          liveWord={liveSiteNoun(themeCode)}
           mode="multi"
           categories={categories}
           selectedIds={selectedIds}
@@ -825,6 +833,7 @@ function FieldInput({
       const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
       return (
         <ProductPicker
+          liveWord={liveSiteNoun(themeCode)}
           mode="single"
           products={products}
           value={typeof value === "string" ? value : ""}
@@ -844,6 +853,7 @@ function FieldInput({
       const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
       return (
         <ProductPicker
+          liveWord={liveSiteNoun(themeCode)}
           mode="multi"
           products={products}
           selectedIds={selectedIds}
@@ -922,6 +932,7 @@ function FieldInput({
       const items = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
       return (
         <RepeaterField
+          themeCode={themeCode}
           field={f}
           items={items}
           onChange={onChange}
@@ -1356,6 +1367,7 @@ export function SectionFieldGroup({
           <Label className="text-sm font-medium">{field.label}</Label>
           {hintBlock}
           <RepeaterField
+            themeCode={themeCode}
             field={field}
             items={Array.isArray(values[field.key]) ? (values[field.key] as Record<string, unknown>[]) : []}
             onChange={(v) => onChange(field.key, v)}
@@ -1385,6 +1397,7 @@ export function SectionFieldGroup({
         <Label className="text-sm font-medium">{field.label}</Label>
         {hintBlock}
         <FieldInput
+          themeCode={themeCode}
           field={field}
           value={values[field.key] ?? field.defaultValue}
           categories={categories}

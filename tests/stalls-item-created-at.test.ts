@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toStallItem } from "../lib/stalls/item.ts";
+import { toStallItem } from "../lib/stalls/item";
 
 test("toStallItem exposes optional createdAt from created_at", () => {
   const withDate = toStallItem({

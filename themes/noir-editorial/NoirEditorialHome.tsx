@@ -138,6 +138,25 @@ export function NoirEditorialHome({
       : "All items";
   const ownRows = catalogSec.items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
+  const realPinned = items.find((i) => i.pinned) ?? null;
+  const liveTagMap = (() => {
+    const map = new Map<string, string>();
+    const now = Date.now();
+    const fourteenDays = 14 * 24 * 60 * 60 * 1000;
+    const dated = items
+      .filter((i) => i.createdAt && Number.isFinite(Date.parse(i.createdAt)))
+      .sort((a, b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!));
+    const newestTwo = new Set(dated.slice(0, 2).map((i) => i.id));
+    for (const item of items) {
+      if (item.stock <= 0) map.set(item.id, "SOLD");
+      else if (item.stock <= 2) map.set(item.id, "LIMITED");
+      else if (newestTwo.has(item.id)) map.set(item.id, "JUST DROPPED");
+      else if (item.createdAt && Number.isFinite(Date.parse(item.createdAt)) && now - Date.parse(item.createdAt) <= fourteenDays) {
+        map.set(item.id, "NEW IN");
+      }
+    }
+    return map;
+  })();
   const allCards: HomeCard[] = isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
@@ -160,7 +179,7 @@ export function NoirEditorialHome({
         image: item.photos[0] ?? "",
         sold: item.stock <= 0,
         href: itemHref(item),
-        badge: item.stock <= 0 ? "SOLD" : undefined,
+        badge: liveTagMap.get(item.id),
         colour: item.colours[0] ?? undefined,
       }));
 
@@ -172,7 +191,7 @@ export function NoirEditorialHome({
 
   const pinnedSec = sec("pinned_item");
   const pinnedEnabled = pinnedSec.enabled !== false;
-  const realPinned = items.find((i) => i.pinned) ?? null;
+  const pinnedLabel = hasKey(pinnedSec, "label") ? str(pinnedSec.label) : "Pinned item";
   const pinnedItem = isSample
     ? {
         title: pick(pinnedSec.title, sample.pinnedTitle),
@@ -332,7 +351,7 @@ export function NoirEditorialHome({
               <StallPhoto src={pinnedItem.image} alt={pinnedItem.title} />
             </div>
             <div className="ne-pinned-copy">
-              <span className="ne-eyebrow">Pinned item</span>
+              {pinnedLabel ? <span className="ne-eyebrow">{pinnedLabel}</span> : null}
               <h2 className="ne-pinned-title">
                 {renderItalicTail(pinnedItem.title, isSample ? "Zip Set" : undefined)}
               </h2>
@@ -457,21 +476,22 @@ export function NoirEditorialHome({
         switch ("stall_ticker_strip") {
           case "stall_ticker_strip":
             return (
-              <div
+              <button
+                type="button"
                 className={`ne-ticker${tickerPaused ? " is-paused" : ""}`}
                 data-pc-section="ticker_strip"
                 data-editor-section={isPreview ? "ticker_strip" : undefined}
                 style={{ "--ne-ticker-speed": `${tickerSpeed}s` } as React.CSSProperties}
                 onClick={() => setTickerPaused((v) => !v)}
-                role="marquee"
-                aria-label={tickerText}
+                aria-pressed={tickerPaused}
+                aria-label={tickerPaused ? `Resume scrolling banner: ${tickerText}` : `Pause scrolling banner: ${tickerText}`}
               >
                 <div className="ne-ticker-track">
                   {Array.from({ length: 8 }).map((_, i) => (
                     <span key={i}>{tickerText.toUpperCase()}</span>
                   ))}
                 </div>
-              </div>
+              </button>
             );
           default:
             return null;

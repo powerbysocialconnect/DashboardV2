@@ -9,6 +9,9 @@ export interface NoirEditorialHeaderProps {
   onSelectCategory: (category: string) => void;
   onShare?: () => void;
   backHref?: string;
+  homeLabel?: string;
+  itemsLabel?: string;
+  allLabel?: string;
 }
 
 export function NoirEditorialHeader({
@@ -17,33 +20,56 @@ export function NoirEditorialHeader({
   onSelectCategory,
   onShare,
   backHref,
+  homeLabel = "Stall",
+  itemsLabel = "Items",
+  allLabel = "All items",
 }: NoirEditorialHeaderProps) {
   const { name, avatar, homeHref, cart, isPreview, sectionStyle } = useStall();
   const [itemsOpen, setItemsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const mobilePanelRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const mobileItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const ownHeader = sectionStyle("header");
 
   const navCategories = categories;
 
+  function visibleMenuItems(): HTMLButtonElement[] {
+    const isPhone = typeof window !== "undefined" && window.innerWidth <= 960;
+    const pool = isPhone ? mobileItemRefs.current : menuItemRefs.current;
+    return pool.filter((el): el is HTMLButtonElement => Boolean(el && el.offsetParent !== null));
+  }
+
+  function closeAndReturnFocus() {
+    const isPhone = typeof window !== "undefined" && window.innerWidth <= 960;
+    setItemsOpen(false);
+    if (isPhone) mobileTriggerRef.current?.focus();
+    else triggerRef.current?.focus();
+  }
+
   useEffect(() => {
     if (!itemsOpen) return;
-    menuItemRefs.current[0]?.focus();
+    const firstItems = visibleMenuItems();
+    firstItems[0]?.focus();
     function handleOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inDesktop = dropdownRef.current?.contains(target);
+      const inMobile = mobilePanelRef.current?.contains(target);
+      const inMobileBtn = mobileTriggerRef.current?.contains(target);
+      if (!inDesktop && !inMobile && !inMobileBtn) {
         setItemsOpen(false);
       }
     }
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        setItemsOpen(false);
-        triggerRef.current?.focus();
+        closeAndReturnFocus();
         return;
       }
       if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
-        const list = menuItemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el));
+        const list = visibleMenuItems();
         if (!list.length) return;
         e.preventDefault();
         const cur = list.indexOf(document.activeElement as HTMLButtonElement);
@@ -65,8 +91,7 @@ export function NoirEditorialHeader({
 
   function pickCategory(cat: string) {
     onSelectCategory(cat);
-    setItemsOpen(false);
-    triggerRef.current?.focus();
+    closeAndReturnFocus();
     const el = document.getElementById("ne-catalog");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -95,7 +120,7 @@ export function NoirEditorialHeader({
 
         <nav className="ne-nav ne-desktop-only" aria-label="Stall navigation">
           <a href={homeHref} className="ne-nav-link" onClick={() => onSelectCategory("All")}>
-            Stall
+            {homeLabel}
           </a>
           <div className="ne-dropdown" ref={dropdownRef}>
             <button
@@ -115,7 +140,7 @@ export function NoirEditorialHeader({
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={itemsOpen ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} />
               </svg>
-              <span>Items</span>
+              <span>{itemsLabel}</span>
             </button>
             {itemsOpen ? (
               <div className="ne-dropdown-menu" role="menu">
@@ -126,7 +151,7 @@ export function NoirEditorialHeader({
                   className={`ne-dropdown-item${activeCategory === "All" ? " is-active" : ""}`}
                   onClick={() => pickCategory("All")}
                 >
-                  All items
+                  {allLabel}
                 </button>
                 {navCategories.map((cat, idx) => (
                   <button
@@ -144,30 +169,29 @@ export function NoirEditorialHeader({
             ) : null}
           </div>
           <a href={`${homeHref}#ne-catalog`} className="ne-nav-link" onClick={() => onSelectCategory("All")}>
-            All items
+            {allLabel}
           </a>
         </nav>
 
         <div className="ne-header-actions">
-          {!backHref ? (
-            <button
-              type="button"
-              className="ne-icon-btn ne-mobile-only ne-menu-toggle"
-              aria-label={itemsOpen ? "Close menu" : "Open menu"}
-              aria-expanded={itemsOpen}
-              onClick={() => setItemsOpen((v) => !v)}
-            >
-              {itemsOpen ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
-              )}
-            </button>
-          ) : null}
+          <button
+            ref={mobileTriggerRef}
+            type="button"
+            className="ne-icon-btn ne-mobile-only ne-menu-toggle"
+            aria-label={itemsOpen ? "Close menu" : "Open menu"}
+            aria-expanded={itemsOpen}
+            onClick={() => setItemsOpen((v) => !v)}
+          >
+            {itemsOpen ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            )}
+          </button>
 
           {onShare ? (
             <button type="button" className="ne-icon-btn ne-desktop-only" aria-label="Share stall" onClick={onShare}>
@@ -195,21 +219,34 @@ export function NoirEditorialHeader({
         </div>
       </div>
 
-      {itemsOpen && !backHref ? (
-        <div className="ne-mobile-panel ne-mobile-only" role="menu">
+      {itemsOpen ? (
+        <div ref={mobilePanelRef} className="ne-mobile-panel ne-mobile-only" role="menu">
           <div className="ne-mobile-panel-head">
-            <span>Items</span>
-            <button type="button" className="ne-icon-btn" aria-label="Close items menu" onClick={() => setItemsOpen(false)}>
+            <span>{itemsLabel}</span>
+            <button type="button" className="ne-icon-btn" aria-label="Close items menu" onClick={closeAndReturnFocus}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m4 10 4-4 4 4" />
               </svg>
             </button>
           </div>
-          <button type="button" role="menuitem" className={`ne-mobile-item${activeCategory === "All" ? " is-active" : ""}`} onClick={() => pickCategory("All")}>
-            All items
+          <button
+            ref={(el) => { mobileItemRefs.current[0] = el; }}
+            type="button"
+            role="menuitem"
+            className={`ne-mobile-item${activeCategory === "All" ? " is-active" : ""}`}
+            onClick={() => pickCategory("All")}
+          >
+            {allLabel}
           </button>
-          {navCategories.map((cat) => (
-            <button key={cat} type="button" role="menuitem" className="ne-mobile-item" onClick={() => pickCategory(cat)}>
+          {navCategories.map((cat, idx) => (
+            <button
+              key={cat}
+              ref={(el) => { mobileItemRefs.current[idx + 1] = el; }}
+              type="button"
+              role="menuitem"
+              className={`ne-mobile-item${activeCategory === cat ? " is-active" : ""}`}
+              onClick={() => pickCategory(cat)}
+            >
               {cat}
             </button>
           ))}

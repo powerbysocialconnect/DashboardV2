@@ -9,11 +9,20 @@ import {
   poundsToPence,
   stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
+import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
+
+function truncateAtWord(text: string, maxLen: number): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
 
 export interface NoirMoreItem {
   id: string;
@@ -60,7 +69,7 @@ export function NoirEditorialItemPage({
               id: "std-48",
               carrierName: "Royal Mail",
               serviceName: "Standard tracked",
-              speed: "Standard",
+              speed: "Standard" as const,
               tracked: true,
               priceMinor: 349,
               days: "2–3 working days",
@@ -69,7 +78,7 @@ export function NoirEditorialItemPage({
               id: "exp-24",
               carrierName: "DPD",
               serviceName: "Express tracked",
-              speed: "Express",
+              speed: "Express" as const,
               tracked: true,
               priceMinor: 795,
               days: "Next working day",
@@ -80,7 +89,7 @@ export function NoirEditorialItemPage({
               id: "default-postage",
               carrierName: "",
               serviceName: item.postageService || "Standard",
-              speed: "Standard",
+              speed: "Standard" as const,
               tracked: true,
               priceMinor: poundsToPence(item.postagePounds),
               days: "",
@@ -97,9 +106,12 @@ export function NoirEditorialItemPage({
   const [shareNote, setShareNote] = useState("");
 
   const headline = stallHeadlinePrice(item.pricePounds, currency, bpEnabled);
+  const itemSubtotalMinor = poundsToPence(item.pricePounds);
+  const freeOverMinor = postage?.freeOverMinor ?? null;
+  const activePostageMinor = computeCartPostageMinor(activeService, itemSubtotalMinor, freeOverMinor);
   const totals = calculateStallOrderTotals(
-    [{ pricePence: poundsToPence(item.pricePounds), quantity: 1 }],
-    activeService.priceMinor,
+    [{ pricePence: itemSubtotalMinor, quantity: 1 }],
+    activePostageMinor,
     currency,
     bpEnabled
   );
@@ -210,13 +222,15 @@ export function NoirEditorialItemPage({
           <div className="ne-buy">
             <span className="ne-eyebrow">{isSample ? "Two-piece set" : item.category || "Item"}</span>
             <h1 className="ne-item-title">{item.title}</h1>
-            {item.description ? <p className="ne-item-lead">{item.description.slice(0, 140)}</p> : null}
+            {item.description ? <p className="ne-item-lead">{truncateAtWord(item.description, 140)}</p> : null}
 
             <div className="ne-price-block">
               <strong className="ne-item-price-main">{headline.formattedAllIn}</strong>
               {bpEnabled ? <span className="ne-price-note">incl. Buyer Protection</span> : null}
               <span className="ne-price-note">
-                + {formatStallMoney(activeService.priceMinor, currency)} postage
+                {activePostageMinor === 0
+                  ? "Free postage"
+                  : `+ ${formatStallMoney(activePostageMinor, currency)} postage`}
               </span>
               <span className="ne-price-note">{headline.formattedItem} item price</span>
             </div>
@@ -289,7 +303,9 @@ export function NoirEditorialItemPage({
                         <span>{svc.serviceName}</span>
                       </span>
                       <span className="ne-postage-price">
-                        {formatStallMoney(svc.priceMinor, currency)}
+                        {computeCartPostageMinor(svc, itemSubtotalMinor, freeOverMinor) === 0
+                          ? "Free"
+                          : formatStallMoney(computeCartPostageMinor(svc, itemSubtotalMinor, freeOverMinor), currency)}
                       </span>
                     </label>
                   );

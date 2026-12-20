@@ -797,6 +797,10 @@
 /* ─── Ticker Strip ──────────────────────────────────────────────────────────── */
 
 .ne-ticker {
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
   background: var(--ne-ink);
   color: #ffffff;
   overflow: hidden;

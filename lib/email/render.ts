@@ -19,6 +19,8 @@ export interface EmailStoreBrand {
   policies?: { label: string; url: string }[];
   /** "Powered by PixeoCommerce" footer. On unless a plan flag turns it off later. */
   showPlatformBadge?: boolean;
+  /** True for PixeoCommerce Stalls so shared email labels say "stall" instead of "store"/"shop". */
+  isStall?: boolean;
 }
 
 export interface EmailItem {
@@ -295,7 +297,7 @@ function shopCard(brand: EmailStoreBrand, palette: EmailPalette): string {
     (safeLogoUrl(brand.logoUrl) ? `<div><strong>${e(brand.name)}</strong></div>` : "") +
     (help ? `<div style="font-size:13px;">${textLink(help, `mailto:${help}`)}</div>` : "");
   return card(
-    heading("Shop information") +
+    heading(brand.isStall ? "Stall information" : "Shop information") +
       table(
         `<tr><td class="stack" valign="middle" style="padding-right:10px;">${identity}</td>` +
           (help
@@ -394,7 +396,7 @@ const orderMeta = (number: string, date: string | null) =>
 
 const visitStore = (brand: EmailStoreBrand) => {
   const url = safeUrl(brand.storefrontUrl);
-  return url ? { label: "Visit store", url } : null;
+  return url ? { label: brand.isStall ? "Visit stall" : "Visit store", url } : null;
 };
 
 const textBody = (parts: (string | null | false | undefined)[]) =>
@@ -545,7 +547,7 @@ export function renderMerchantAlert(input: MerchantAlertInput): RenderedEmail {
   const { brand, orderNumber } = input;
   const palette = buildPalette(brand.accent);
   const subject = `New order ${orderNumber} · ${brand.name}`;
-  const intro = `${orderNumber} is ready to review in your store dashboard.`;
+  const intro = `${orderNumber} is ready to review in your ${input.brand.isStall ? "stall" : "store"} dashboard.`;
   const total = formatMoney(input.total, input.currency);
   const email = safeEmail(input.customerEmail);
   const dashboard = safeUrl(input.dashboardUrl);
@@ -694,41 +696,57 @@ export interface WelcomeInput {
   storefrontUrl?: string | null;
   /** Site-mode (website plan or Portfolio): say "website" and drop shop steps. */
   isWebsite?: boolean;
+  /** Stall-mode (PixeoCommerce Stalls): say "stall" and show stall setup steps. */
+  isStall?: boolean;
 }
 
 export function renderWelcome(input: WelcomeInput): RenderedEmail {
   // Colours of www.pixeocommerce.com: warm cream, peach and near-black.
   const palette: EmailPalette = { tint: "#F7F3EE", accent: "#F4B6A6", action: "#111111", darkAccent: "#F4B6A6" };
-  const site = input.isWebsite ? "website" : "store";
-  const subject = `Your PixeoCommerce ${site} is ready`;
-  const intro = `Welcome${input.firstName ? `, ${input.firstName}` : ""}. ${input.storeName} is ready to set up in PixeoCommerce.`;
+  const stall = Boolean(input.isStall);
+  const site = stall ? "stall" : input.isWebsite ? "website" : "store";
+  const subject = stall ? `Your PixeoCommerce stall is ready` : `Your PixeoCommerce ${site} is ready`;
+  const intro = stall
+    ? `Welcome${input.firstName ? `, ${input.firstName}` : ""}. ${input.storeName} is ready to set up on PixeoCommerce Stalls.`
+    : `Welcome${input.firstName ? `, ${input.firstName}` : ""}. ${input.storeName} is ready to set up in PixeoCommerce.`;
   const dashboard = safeUrl(input.dashboardUrl);
   const storefront = safeUrl(input.storefrontUrl);
+  const stallSteps: [string, string][] = [
+    ["Add your items", "Upload clear photos, set your price and condition, and publish your first listing."],
+    ["Connect Stripe payouts", "Link your bank details so earnings go straight to you when orders complete."],
+    ["Set your postage", "Add delivery rates or local collection before you start sharing."],
+    ["Share your stall link", "Send buyers straight to your stall or print your stall QR code."],
+  ];
   const allSteps: [string, string, boolean][] = [
     ["Set up your branding", `Add your logo, ${site} colours and contact details.`, true],
     ["Add your first product", "Upload images and set its price and stock.", false],
     ["Connect payments", "Connect Stripe in Settings so you can take orders.", false],
     ["Set up shipping", "Add delivery methods and rates before sharing your store.", false],
   ];
-  // One email for both: websites skip the shop-only steps (products, payments, shipping).
-  const steps: [string, string][] = allSteps
-    .filter(([, , forWebsite]) => !input.isWebsite || forWebsite)
-    .map(([title, detail]) => [title, detail]);
+  // Websites skip shop-only steps; Stalls get their own seller checklist.
+  const steps: [string, string][] = stall
+    ? stallSteps
+    : allSteps
+        .filter(([, , forWebsite]) => !input.isWebsite || forWebsite)
+        .map(([title, detail]) => [title, detail]);
+
+  const visitLabel = stall ? "View your stall" : input.isWebsite ? "View website" : "Visit store";
+  const ctaLabel = stall ? "Open your stall dashboard" : "Open your dashboard";
 
   const html = shell({
     palette,
     subject,
-    preheader: "Your dashboard is ready for setup.",
+    preheader: stall ? "Your stall is ready for your first items." : "Your dashboard is ready for setup.",
     header: `${pixeoLogo(144)}<div class="wordmark" style="margin-top:-20px;font:700 22px/28px ${FONT};color:${palette.action};">PixeoCommerce</div>`,
     headline: `Your ${site} is ready`,
     intro,
-    cta: dashboard ? { label: "Open your dashboard", url: dashboard } : null,
+    cta: dashboard ? { label: ctaLabel, url: dashboard } : null,
     body: card(
       heading("Get started") +
         steps
           .map(([title, detail]) => `<p style="margin:13px 0 0;"><strong>${e(title)}</strong><br><span ${MUTED}">${e(detail)}</span></p>`)
           .join("") +
-        (storefront ? `<p style="margin:16px 0 0;">${input.isWebsite ? "View website" : "Visit store"}: ${textLink(storefront, storefront)}</p>` : "")
+        (storefront ? `<p style="margin:16px 0 0;">${visitLabel}: ${textLink(storefront, storefront)}</p>` : "")
     ),
     footer: `Need help? ${textLink("Contact PixeoCommerce", PIXEO_HELP_URL)}`,
   });
@@ -737,8 +755,8 @@ export function renderWelcome(input: WelcomeInput): RenderedEmail {
     `Your ${site} is ready`,
     intro,
     "",
-    dashboard && `Open your dashboard: ${dashboard}`,
-    storefront && `${input.isWebsite ? "View website" : "Visit store"}: ${storefront}`,
+    dashboard && `${ctaLabel}: ${dashboard}`,
+    storefront && `${visitLabel}: ${storefront}`,
     "",
     "Get started:",
     ...steps.map(([title, detail], i) => `${i + 1}. ${title}: ${detail}`),
@@ -1052,4 +1070,449 @@ export function renderStallEmail(input: StallEmailInput): RenderedEmail {
       `Turn off stall emails: ${input.unsubscribeUrl}`,
     ]),
   };
+}
+
+// ─── Shared PixeoCommerce Stalls platform email helpers ─────────────────────
+
+const PIXEO_PALETTE: EmailPalette = { tint: "#F7F3EE", accent: "#F4B6A6", action: "#111111", darkAccent: "#F4B6A6" };
+
+function pixeoHeader(): string {
+  return `${pixeoLogo(144)}<div class="wordmark" style="margin-top:-20px;font:700 22px/28px ${FONT};color:${PIXEO_PALETTE.action};">PixeoCommerce</div>`;
+}
+
+function factsCard(rows: [string, string][], marginTop = 0): string {
+  const clean = rows.filter(([, value]) => Boolean(value));
+  if (!clean.length) return "";
+  return card(
+    table(
+      clean
+        .map(
+          ([label, value]) =>
+            `<tr><td ${MUTED}padding:5px 10px 5px 0;">${e(label)}</td><td align="right" style="padding:5px 0;font-weight:700;">${e(value)}</td></tr>`
+        )
+        .join("")
+    ),
+    marginTop
+  );
+}
+
+/** Turns a plan code like "stall-plus" or "stall_pro" into "Stall Plus" / "Stall Pro". */
+export function formatStallPlanName(planCode?: string | null): string {
+  const raw = String(planCode || "").trim().toLowerCase();
+  if (!raw) return "Stall";
+  if (raw === "stall-basic" || raw === "stall_basic" || raw === "basic") return "Stall Basic";
+  if (raw === "stall-plus" || raw === "stall_plus" || raw === "plus") return "Stall Plus";
+  if (raw === "stall-pro" || raw === "stall_pro" || raw === "pro") return "Stall Pro";
+  return raw
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function platformEmail(opts: {
+  subject: string;
+  preheader: string;
+  headline: string;
+  intro: string;
+  cta?: { label: string; url: string } | null;
+  facts?: [string, string][];
+  bodyHtml?: string;
+  bodyText?: string[];
+  note?: string | null;
+}): RenderedEmail {
+  const ctaUrl = opts.cta ? safeUrl(opts.cta.url) : null;
+  const cta = ctaUrl && opts.cta ? { label: opts.cta.label, url: ctaUrl } : null;
+  const details = factsCard(opts.facts || []);
+  const extra = opts.bodyHtml ? card(opts.bodyHtml, details ? 12 : 0) : "";
+  const noteHtml = opts.note
+    ? `<p ${MUTED}margin:14px 2px 0;font-size:13px;line-height:20px;">${e(opts.note)}</p>`
+    : "";
+
+  const html = shell({
+    palette: PIXEO_PALETTE,
+    subject: opts.subject,
+    preheader: opts.preheader,
+    header: pixeoHeader(),
+    headline: opts.headline,
+    intro: opts.intro,
+    cta,
+    body: details + extra + noteHtml,
+    footer: `Need help? ${textLink("Contact PixeoCommerce", PIXEO_HELP_URL)}`,
+  });
+
+  const text = textBody([
+    opts.headline,
+    "",
+    opts.intro,
+    ...(opts.facts && opts.facts.length ? ["", ...opts.facts.map(([k, v]) => `${k}: ${v}`)] : []),
+    ...(opts.bodyText && opts.bodyText.length ? ["", ...opts.bodyText] : []),
+    ...(opts.note ? ["", opts.note] : []),
+    ...(cta ? ["", `${cta.label}: ${cta.url}`] : []),
+    "",
+    `Need help? ${PIXEO_HELP_URL}`,
+  ]);
+
+  return { subject: opts.subject, html, text };
+}
+
+// ─── Review request (uses store logo, accent colour & help link) ─────────────
+
+export interface ReviewRequestInput {
+  brand: EmailStoreBrand;
+  orderNumber: string;
+  productName: string;
+  reviewUrl: string;
+}
+
+export function renderReviewRequest(input: ReviewRequestInput): RenderedEmail {
+  const palette = buildPalette(input.brand.accent);
+  const url = safeUrl(input.reviewUrl);
+  const help = safeEmail(input.brand.helpEmail);
+  const subject = `How was your order from ${input.brand.name}?`;
+  const intro = `Thank you for ordering from ${input.brand.name} (order ${input.orderNumber}).`;
+  const body = card(
+    heading("Share your thoughts") +
+      `<p style="margin:8px 0 0;">If you have a moment, let other buyers know what you thought of <strong>${e(input.productName)}</strong>.</p>` +
+      (help
+        ? `<p ${MUTED}margin:14px 0 0;font-size:13px;">Questions about your order? Contact ${textLink(help, `mailto:${help}`)}.</p>`
+        : "")
+  );
+
+  return {
+    subject,
+    html: shell({
+      palette,
+      subject,
+      preheader: `Tell us what you thought of ${input.productName}.`,
+      header: storeHeader(input.brand, palette),
+      headline: "How was your order?",
+      intro,
+      cta: url ? { label: "Write a review", url } : null,
+      body,
+      footer: storeFooter(input.brand),
+    }),
+    text: textBody([
+      "How was your order?",
+      intro,
+      "",
+      `If you have a moment, let other buyers know what you thought of ${input.productName}.`,
+      url ? `Write a review: ${url}` : null,
+      ...storeFooterText(input.brand),
+    ]),
+  };
+}
+
+// ─── Self-serve Stall welcome ───────────────────────────────────────────────
+
+export interface StallWelcomeInput {
+  stallName: string;
+  firstName?: string | null;
+  dashboardUrl: string;
+  stallUrl?: string | null;
+}
+
+export function renderStallWelcome(input: StallWelcomeInput): RenderedEmail {
+  return renderWelcome({
+    storeName: input.stallName,
+    firstName: input.firstName,
+    dashboardUrl: input.dashboardUrl,
+    storefrontUrl: input.stallUrl,
+    isStall: true,
+  });
+}
+
+// ─── Payout released ────────────────────────────────────────────────────────
+
+export interface PayoutReleasedInput {
+  stallName: string;
+  firstName?: string | null;
+  amount: number;
+  currency: string;
+  orderNumber?: string | null;
+  arrivalEstimate?: string | null;
+  payoutsUrl: string;
+}
+
+export function renderPayoutReleased(input: PayoutReleasedInput): RenderedEmail {
+  const money = formatMoney(input.amount, input.currency || "GBP");
+  const facts: [string, string][] = [
+    ["Stall", input.stallName],
+    ["Amount sent", money],
+    ...(input.orderNumber ? [["Order", input.orderNumber] as [string, string]] : []),
+    ...(input.arrivalEstimate ? [["Expected arrival", input.arrivalEstimate] as [string, string]] : []),
+  ];
+  return platformEmail({
+    subject: `Payout sent: ${money} for ${input.stallName}`,
+    preheader: `${money} is on its way to your Stripe account.`,
+    headline: "Your payout is on the way",
+    intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, we have released ${money} to your connected Stripe account for ${input.stallName}.`,
+    cta: { label: "View payouts", url: input.payoutsUrl },
+    facts,
+    note: "Bank arrival times depend on your bank and usually take 1 to 3 working days.",
+  });
+}
+
+// ─── Dispute / chargeback notice ────────────────────────────────────────────
+
+export type DisputeStatus = "opened" | "under_review" | "won" | "lost";
+
+export interface DisputeNoticeInput {
+  stallName: string;
+  firstName?: string | null;
+  status: DisputeStatus;
+  orderNumber: string;
+  amount: number;
+  currency: string;
+  reason?: string | null;
+  dueBy?: string | null;
+  dashboardUrl: string;
+}
+
+export function renderDisputeNotice(input: DisputeNoticeInput): RenderedEmail {
+  const money = formatMoney(input.amount, input.currency || "GBP");
+  const copy: Record<DisputeStatus, { subject: string; headline: string; intro: string; cta: string; note: string }> = {
+    opened: {
+      subject: `Dispute opened on order ${input.orderNumber}`,
+      headline: "Action needed: dispute opened",
+      intro: `A buyer opened a dispute for ${money} on order ${input.orderNumber} from ${input.stallName}.`,
+      cta: "Review dispute",
+      note: "Please send postage proof or helpful details as soon as possible so we can respond before the deadline.",
+    },
+    under_review: {
+      subject: `Dispute under review for order ${input.orderNumber}`,
+      headline: "Dispute under review",
+      intro: `Your evidence for order ${input.orderNumber} (${money}) has been submitted and is being reviewed by the buyer's bank.`,
+      cta: "View dispute",
+      note: "We will email you as soon as the bank shares its decision.",
+    },
+    won: {
+      subject: `Dispute resolved in your favour: ${input.orderNumber}`,
+      headline: "Dispute won",
+      intro: `Good news. The dispute for ${money} on order ${input.orderNumber} was resolved in your favour.`,
+      cta: "View order",
+      note: "Any held funds will follow your normal payout schedule.",
+    },
+    lost: {
+      subject: `Dispute closed for order ${input.orderNumber}`,
+      headline: "Dispute closed",
+      intro: `The buyer's bank decided the dispute for ${money} on order ${input.orderNumber} in the buyer's favour.`,
+      cta: "View order",
+      note: "The disputed amount has been returned to the buyer.",
+    },
+  };
+  const c = copy[input.status];
+  const facts: [string, string][] = [
+    ["Stall", input.stallName],
+    ["Order", input.orderNumber],
+    ["Amount", money],
+    ...(input.reason ? [["Reason", input.reason] as [string, string]] : []),
+    ...(input.dueBy ? [["Respond by", input.dueBy] as [string, string]] : []),
+  ];
+  return platformEmail({
+    subject: c.subject,
+    preheader: c.intro,
+    headline: c.headline,
+    intro: input.firstName ? `Hi ${input.firstName}, ${c.intro}` : c.intro,
+    cta: { label: c.cta, url: input.dashboardUrl },
+    facts,
+    note: c.note,
+  });
+}
+
+// ─── Gift plan emails (granted / 7-day warning / expired) ────────────────────
+
+export interface GiftGrantedInput {
+  stallName: string;
+  firstName?: string | null;
+  planCode?: string | null;
+  endsOn: string;
+  note?: string | null;
+  dashboardUrl: string;
+}
+
+export function renderGiftGranted(input: GiftGrantedInput): RenderedEmail {
+  const planName = formatStallPlanName(input.planCode);
+  return platformEmail({
+    subject: `You have been gifted ${planName} for ${input.stallName}`,
+    preheader: `Enjoy ${planName} free until ${input.endsOn}.`,
+    headline: `Your ${planName} gift is live`,
+    intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, we have unlocked ${planName} on ${input.stallName} free until ${input.endsOn}.`,
+    cta: { label: "Open your stall dashboard", url: input.dashboardUrl },
+    facts: [
+      ["Stall", input.stallName],
+      ["Gifted plan", planName],
+      ["Ends on", input.endsOn],
+    ],
+    bodyHtml: input.note ? `<p style="margin:0;"><strong>Note from PixeoCommerce:</strong><br>${e(input.note)}</p>` : undefined,
+    bodyText: input.note ? [`Note from PixeoCommerce: ${input.note}`] : undefined,
+    note: "We will remind you 7 days before your gifted plan ends. Nothing is charged automatically.",
+  });
+}
+
+export interface GiftExpiringInput {
+  stallName: string;
+  firstName?: string | null;
+  planCode?: string | null;
+  endDate: string;
+  upgradeUrl: string;
+}
+
+export function renderGiftExpiring(input: GiftExpiringInput): RenderedEmail {
+  const planName = formatStallPlanName(input.planCode);
+  return platformEmail({
+    subject: `Your free ${planName} plan ends on ${input.endDate}`,
+    preheader: `${input.stallName} moves back to Stall Basic on ${input.endDate}.`,
+    headline: `Your free ${planName} ends soon`,
+    intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, your free ${planName} plan for ${input.stallName} ends on ${input.endDate}.`,
+    cta: { label: "Upgrade your stall plan", url: input.upgradeUrl },
+    facts: [
+      ["Stall", input.stallName],
+      ["Current plan", planName],
+      ["Ends on", input.endDate],
+      ["Moves to", "Stall Basic (10 items)"],
+    ],
+    note: "Extra items and Plus/Pro features will be hidden, not deleted, so nothing is lost if you upgrade later.",
+  });
+}
+
+export interface GiftExpiredInput {
+  stallName: string;
+  firstName?: string | null;
+  previousPlanCode?: string | null;
+  hiddenItemsCount: number;
+  upgradeUrl: string;
+}
+
+export function renderGiftExpired(input: GiftExpiredInput): RenderedEmail {
+  const prevPlan = formatStallPlanName(input.previousPlanCode);
+  const hiddenLine =
+    input.hiddenItemsCount > 0
+      ? `${input.hiddenItemsCount} ${input.hiddenItemsCount === 1 ? "item was" : "items were"} hidden (not deleted).`
+      : "No active items needed to be hidden.";
+  return platformEmail({
+    subject: `${input.stallName} has moved to Stall Basic`,
+    preheader: `Your free ${prevPlan} gift has ended.`,
+    headline: "Your stall is now on Stall Basic",
+    intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, your free ${prevPlan} plan for ${input.stallName} has ended and your stall has moved back to Stall Basic.`,
+    cta: { label: "View plan options", url: input.upgradeUrl },
+    facts: [
+      ["Stall", input.stallName],
+      ["Previous plan", prevPlan],
+      ["Current plan", "Stall Basic"],
+      ["Hidden items", String(input.hiddenItemsCount)],
+    ],
+    note: `${hiddenLine} Upgrade anytime to bring extra items and Plus/Pro features straight back live.`,
+  });
+}
+
+// ─── Paid Stall plan changed (started / changed / cancelled) ─────────────────
+
+export type StallPlanEvent = "started" | "changed" | "cancelled";
+
+export interface StallPlanChangedInput {
+  stallName: string;
+  firstName?: string | null;
+  event: StallPlanEvent;
+  newPlanCode: string;
+  previousPlanCode?: string | null;
+  priceLabel?: string | null;
+  effectiveDate?: string | null;
+  billingUrl: string;
+}
+
+export function renderStallPlanChanged(input: StallPlanChangedInput): RenderedEmail {
+  const newPlan = formatStallPlanName(input.newPlanCode);
+  const prevPlan = input.previousPlanCode ? formatStallPlanName(input.previousPlanCode) : null;
+  const copy: Record<StallPlanEvent, { subject: string; headline: string; intro: string; note: string }> = {
+    started: {
+      subject: `Welcome to ${newPlan} for ${input.stallName}`,
+      headline: `${newPlan} is active`,
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, your ${newPlan} plan is now active for ${input.stallName}.`,
+      note: "All features included in your plan are unlocked right away in your stall dashboard.",
+    },
+    changed: {
+      subject: `Your plan for ${input.stallName} changed to ${newPlan}`,
+      headline: `Plan updated to ${newPlan}`,
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, your stall ${input.stallName} has changed${prevPlan ? ` from ${prevPlan}` : ""} to ${newPlan}.`,
+      note: "You can review your billing details and invoices anytime in your stall dashboard.",
+    },
+    cancelled: {
+      subject: `${prevPlan || newPlan} cancelled for ${input.stallName}`,
+      headline: "Plan cancellation confirmed",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, your paid plan for ${input.stallName} has been cancelled.`,
+      note: input.effectiveDate
+        ? `Your current features stay active until ${input.effectiveDate}, then your stall moves to Stall Basic.`
+        : "Your stall will move back to Stall Basic. Extra items are hidden, never deleted.",
+    },
+  };
+  const c = copy[input.event];
+  const facts: [string, string][] = [
+    ["Stall", input.stallName],
+    ...(prevPlan ? [["Previous plan", prevPlan] as [string, string]] : []),
+    ["New plan", input.event === "cancelled" ? "Stall Basic" : newPlan],
+    ...(input.priceLabel ? [["Price", input.priceLabel] as [string, string]] : []),
+    ...(input.effectiveDate ? [["Effective date", input.effectiveDate] as [string, string]] : []),
+  ];
+  return platformEmail({
+    subject: c.subject,
+    preheader: c.intro,
+    headline: c.headline,
+    intro: c.intro,
+    cta: { label: "Manage your plan", url: input.billingUrl },
+    facts,
+    note: c.note,
+  });
+}
+
+// ─── Moderation notice (warning / paused / closed / payouts frozen) ──────────
+
+export type StallModerationKind = "warning" | "paused" | "closed" | "payouts_frozen";
+
+export interface StallModerationNoticeInput {
+  stallName: string;
+  firstName?: string | null;
+  kind: StallModerationKind;
+  reason: string;
+  dashboardUrl: string;
+}
+
+export function renderStallModerationNotice(input: StallModerationNoticeInput): RenderedEmail {
+  const copy: Record<StallModerationKind, { subject: string; headline: string; intro: string; note: string }> = {
+    warning: {
+      subject: `Important notice about your stall "${input.stallName}"`,
+      headline: "Moderation warning",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, our moderation team sent a warning regarding your stall ${input.stallName}.`,
+      note: "Please review your listings to avoid your stall being paused or closed.",
+    },
+    paused: {
+      subject: `Your stall "${input.stallName}" has been paused`,
+      headline: "Your stall is paused",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, we have temporarily paused ${input.stallName} while we review an issue.`,
+      note: "Buyers cannot place new orders or send messages while your stall is paused. Reply to PixeoCommerce support if you have questions.",
+    },
+    closed: {
+      subject: `Your stall "${input.stallName}" has been closed`,
+      headline: "Your stall has been closed",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, our team has closed ${input.stallName}.`,
+      note: "If you believe this was a mistake, contact PixeoCommerce support.",
+    },
+    payouts_frozen: {
+      subject: `Payouts paused for "${input.stallName}"`,
+      headline: "Payouts temporarily held",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, payouts for ${input.stallName} have been temporarily held pending a review.`,
+      note: "Please reply via PixeoCommerce support with any requested information so we can resolve this quickly.",
+    },
+  };
+  const c = copy[input.kind];
+  return platformEmail({
+    subject: c.subject,
+    preheader: c.intro,
+    headline: c.headline,
+    intro: c.intro,
+    cta: { label: "Open your stall dashboard", url: input.dashboardUrl },
+    bodyHtml: `<div ${MUTED}font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Details</div><p style="margin:6px 0 0;white-space:pre-wrap;">${e(input.reason)}</p>`,
+    bodyText: [`Details: ${input.reason}`],
+    note: c.note,
+  });
 }

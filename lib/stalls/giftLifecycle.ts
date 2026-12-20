@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { renderGiftExpiring } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 import { STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
 import { drainQueue } from "@/lib/stalls/cronRuns";
@@ -64,20 +65,19 @@ export async function processStallGiftLifecycle(
           month: "long",
           year: "numeric",
         });
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+        const rendered = renderGiftExpiring({
+          stallName: stall.name,
+          firstName: String(owner?.full_name || "").trim().split(/\s+/)[0] || null,
+          planCode: stall.current_plan_name,
+          endDate,
+          upgradeUrl: `${appUrl}/dashboard/stall/plan`,
+        });
         await sendResendEmail({
           to: ownerEmail,
-          subject: `Your free PixeoCommerce Stall plan ends on ${endDate}`,
-          text: [
-            `Hi${owner?.full_name ? ` ${owner.full_name}` : ""},`,
-            "",
-            `Your free ${stall.current_plan_name || "Stall"} plan for "${stall.name}" ends on ${endDate}.`,
-            "",
-            `When it ends, your stall will move back to Stall Basic (10 items). Extra items and Plus/Pro features will be hidden, not deleted, so nothing is lost.`,
-            "",
-            "If you want to keep your extra items and features live, you can upgrade anytime in your Stall dashboard.",
-            "",
-            "PixeoCommerce",
-          ].join("\n"),
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
           idempotencyKey: `stall-gift-warn-${stall.id}-${String(stall.gifted_until).slice(0, 10)}`,
         });
       }

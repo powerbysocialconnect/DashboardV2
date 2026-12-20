@@ -103,6 +103,7 @@ import { StoreLogoLink, logoLabel } from "./StoreLogoLink";
 import { isSitePlanName } from "@/lib/themes/siteMode";
 import { ColorSetPicker } from "./ColorSetPicker";
 import { StallLockedControls, StallLooksPanel, StallSettingsLink } from "./StallPlanEditor";
+import { StallImageGuideProvider, type StallImageGuideContextValue } from "./StallImageSizeGuide";
 import { STALL_PALETTE_RESETS, stallSectionForPlan, stallTokensForPlan } from "@/lib/stalls/editor";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { useUnsavedChangesWarning } from "@/lib/dashboard/useUnsavedChangesWarning";
@@ -570,6 +571,17 @@ export function ThemeEditor({
   // A website plan (no products) or a website-only theme is a website, so the editor says "website".
   const isWebsite = isSitePlanName(planSlug) || Boolean(themeDef?.websiteOnly);
   const isStall = Boolean(themeDef?.stallOnly);
+  const rawBannerFocus = sections?.profile?.bannerFocus;
+  const stallImageGuideValue: StallImageGuideContextValue | null = isStall
+    ? {
+        enabled: true,
+        themeCode: themeDef?.code,
+        bannerFocus:
+          rawBannerFocus === "left" || rawBannerFocus === "center" || rawBannerFocus === "right"
+            ? rawBannerFocus
+            : "center",
+      }
+    : null;
   const w = isStall ? STALL_WORDS : siteWords(isWebsite);
   // A stall's plan decides what can be changed, whoever is editing. The save route checks the same rules.
   const stallFullLook = !isStall || getStallPlanLimits(planSlug).allowFullCustomisation;
@@ -1169,6 +1181,7 @@ export function ThemeEditor({
         : orderedSections.find((s) => s.id === selectedSectionId) ?? null;
 
     return (
+      <StallImageGuideProvider value={stallImageGuideValue}>
       <div
         className={`fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in duration-200 ${isStall ? "pc-stall-editor" : ""}`}
         data-testid="shared-theme-editor"
@@ -1833,10 +1846,12 @@ export function ThemeEditor({
           ))}
         </nav>
       </div>
+      </StallImageGuideProvider>
     );
   }
 
   return (
+    <StallImageGuideProvider value={stallImageGuideValue}>
     <div
       className={
         embedded
@@ -2352,5 +2367,6 @@ export function ThemeEditor({
       )}
       {dialogs}
     </div>
+    </StallImageGuideProvider>
   );
 }

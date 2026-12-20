@@ -21,6 +21,36 @@ import {
   validateClientImageFile,
   type ImageUploadPreset,
 } from "./imageResize";
+import {
+  checkStallImageDimensions,
+  resolveStallImageSpec,
+  type StallBannerFocus,
+  type StallImageSpec,
+  type StallImageWarning,
+} from "@/lib/stalls/imageSpecs";
+import {
+  StallImageSizeGuide,
+  StallImageWarnings,
+  useStallImageGuide,
+} from "./StallImageSizeGuide";
+
+/** Reads natural pixel dimensions of a local File without uploading it. */
+function readFileDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
 
 export interface ImageUploadFieldProps {
   value: string;
@@ -36,6 +66,10 @@ export interface ImageUploadFieldProps {
   compact?: boolean;
   /** True when the value is the theme's built-in sample picture, not an upload */
   isSample?: boolean;
+  /** Optional explicit stall image size spec (auto-resolved inside StallImageGuideProvider). */
+  sizeSpec?: StallImageSpec;
+  /** Current banner focus on phones ("left" | "center" | "right"). */
+  bannerFocus?: StallBannerFocus;
 }
 
 export function ImageUploadField({
@@ -50,21 +84,32 @@ export function ImageUploadField({
   disabled = false,
   compact = false,
   isSample = false,
+  sizeSpec,
+  bannerFocus,
 }: ImageUploadFieldProps) {
   const w = useSiteWords();
+  const stallGuide = useStallImageGuide();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<StallImageWarning[]>([]);
   const [imgError, setImgError] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
 
   const effectivePreset = preset ?? inferImagePreset(fieldKey, sectionId);
+  const effectiveSpec =
+    sizeSpec ??
+    (stallGuide?.enabled
+      ? resolveStallImageSpec(fieldKey, sectionId, stallGuide.themeCode)
+      : null);
+  const effectiveBannerFocus = bannerFocus ?? stallGuide?.bannerFocus ?? "center";
   const hasValue = Boolean(value && value.trim().length > 0);
 
   useEffect(() => {
     setImgError(false);
+    setWarnings([]);
   }, [value]);
 
   async function handleFile(rawFile: File) {
@@ -84,6 +129,14 @@ export function ImageUploadField({
     setUploading(true);
     setUploadingName(rawFile.name);
     try {
+      let fileWarnings: StallImageWarning[] = [];
+      if (effectiveSpec) {
+        const dims = await readFileDimensions(rawFile);
+        if (dims) {
+          fileWarnings = checkStallImageDimensions(dims.width, dims.height, effectiveSpec);
+        }
+      }
+
       const maxWidth = maxWidthForPreset(effectivePreset);
       const processed = await downscaleImageToWebP(rawFile, maxWidth);
 
@@ -109,10 +162,16 @@ export function ImageUploadField({
       if (typeof data.url === "string" && data.url) {
         setImgError(false);
         onChange(data.url);
+        setWarnings(fileWarnings);
         setShowLinkInput(false);
-        toast.success(`Picture added. Click Publish changes to put it on your ${w.site}.`, {
-          position: "bottom-right",
-        });
+        toast.success(
+          stallGuide?.enabled
+            ? "Picture added. Click Publish changes to put it on your stall."
+            : `Picture added. Click Publish changes to put it on your ${w.site}.`,
+          {
+            position: "bottom-right",
+          }
+        );
       } else {
         setError("Upload succeeded but no image URL was returned.");
       }
@@ -206,6 +265,15 @@ export function ImageUploadField({
                 src={value}
                 alt={label}
                 onError={() => setImgError(true)}
+                onLoad={(e) => {
+                  if (!effectiveSpec) return;
+                  const img = e.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    setWarnings(
+                      checkStallImageDimensions(img.naturalWidth, img.naturalHeight, effectiveSpec)
+                    );
+                  }
+                }}
                 className={
                   effectivePreset === "logo"
                     ? "max-h-14 max-w-[220px] object-contain"
@@ -284,6 +352,16 @@ export function ImageUploadField({
           <p className="text-[11px] text-muted-foreground">{maxWidthHint}</p>
         </div>
       )}
+
+      {effectiveSpec && (
+        <StallImageSizeGuide
+          spec={effectiveSpec}
+          bannerFocus={effectiveBannerFocus}
+          compact={compact}
+        />
+      )}
+
+      {warnings.length > 0 && <StallImageWarnings warnings={warnings} />}
 
       {error && (
         <div className="flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-xs text-red-700">

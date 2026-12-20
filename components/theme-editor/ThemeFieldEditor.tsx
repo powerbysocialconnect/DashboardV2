@@ -629,6 +629,15 @@ function FieldInput({
           placeholder={placeholder || "https://… or /uploads/…"}
           compact={compact}
           isSample={Boolean(field.defaultValue) && String(value ?? "") === String(field.defaultValue)}
+          bannerFocus={
+            field.key === "bannerImage" &&
+            contextValues &&
+            (contextValues.bannerFocus === "left" ||
+              contextValues.bannerFocus === "center" ||
+              contextValues.bannerFocus === "right")
+              ? (contextValues.bannerFocus as "left" | "center" | "right")
+              : undefined
+          }
         />
       );
 

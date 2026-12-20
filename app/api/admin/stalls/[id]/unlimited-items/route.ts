@@ -49,7 +49,7 @@ export async function POST(
       return NextResponse.json({ error: "Could not save the unlimited items setting." }, { status: 500 });
     }
 
-    await admin.from("stall_admin_audit_log").insert({
+    const { error: auditError } = await admin.from("stall_admin_audit_log").insert({
       store_id: storeId,
       admin_id: adminUser.id,
       action: enabled ? "unlimited_items_on" : "unlimited_items_off",
@@ -57,6 +57,13 @@ export async function POST(
       new_plan: store.current_plan_name,
       metadata: { previous: store.unlimited_items === true, next: enabled },
     });
+    if (auditError) {
+      console.error("[admin/stalls/unlimited-items audit]", auditError);
+      return NextResponse.json(
+        { error: "Saved, but the audit log entry failed. Check the audit log before relying on it.", saved: true },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       ok: true,

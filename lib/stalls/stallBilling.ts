@@ -58,7 +58,7 @@ const ENDED_STATUSES = new Set(["canceled", "unpaid", "incomplete_expired"]);
 const tierName = (tier: Exclude<StallPlanTier, "basic">) => (tier === "plus" ? "Plus" : "Pro");
 
 /** Plan and theme checkouts for EU sellers carry VAT. Production fails closed if Stripe Tax is not ready. */
-async function createWithTax<T>(
+export async function createWithTax<T>(
   wantTax: boolean,
   create: (extra: { automatic_tax?: { enabled: true } }) => Promise<T>
 ): Promise<T> {
@@ -449,7 +449,7 @@ export async function syncStallSubscription(
   return { handled: true, action: "kept" };
 }
 
-async function refundInvoicePayment(stripe: Stripe, invoiceRef: string | Stripe.Invoice | null | undefined) {
+export async function refundInvoicePayment(stripe: Stripe, invoiceRef: string | Stripe.Invoice | null | undefined) {
   if (!invoiceRef) return;
   const invoice = typeof invoiceRef === "string" ? await stripe.invoices.retrieve(invoiceRef) : invoiceRef;
   const pi = (invoice as unknown as { payment_intent?: string | { id: string } | null }).payment_intent;

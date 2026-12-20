@@ -28,6 +28,13 @@ import {
   revokeStallThemePurchase,
   syncStallSubscription,
 } from "@/lib/stalls/stallBilling";
+import {
+  handleStallDomainCheckout,
+  handleStallDomainCheckoutExpired,
+  syncStallDomainSubscription,
+} from "@/lib/stalls/domainPurchase";
+import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
+import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -212,7 +219,9 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        // Stall Plus/Pro subscriptions first; anything else is the reviews add-on.
+        // Stall domain subscriptions, then Stall Plus/Pro subscriptions;
+        if (await syncStallDomainSubscription(supabase, event.data.object as Stripe.Subscription, { stripe: stallStripe, registrar: await autoRegistrar() })) break;
+        // anything else is the reviews add-on.
         if ((await syncStallSubscription(supabase, event.data.object as Stripe.Subscription, { stripe: stallStripe })).handled) break;
         await handleReviewsAddonSubscriptionChange(supabase, event);
         break;
@@ -272,6 +281,9 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Stall custom domain purchase (lib/stalls/domainPurchase.ts): the order goes to the admin queue
+  if (await handleStallDomainCheckout(supabase, session, await realPurchaseDeps(supabase, "stripe-webhook"))) return;
 
   // PixeoCommerce Stalls: held-payment checkout (separate charges & transfers)
   if (await handleStallCheckoutCompleted(supabase, session)) {
@@ -687,6 +699,9 @@ async function handleCheckoutFailed(
   event: Stripe.Event
 ) {
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Stall custom domain purchase that was never paid
+  if (await handleStallDomainCheckoutExpired(supabase, session)) return;
 
   // PixeoCommerce Stalls: mark pending order expired and release any reserved accepted offer.
   if (await handleStallCheckoutExpired(supabase, session)) {

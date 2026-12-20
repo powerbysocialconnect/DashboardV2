@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stallDomainGate, STALL_DOMAIN_PURCHASE_AVAILABLE, STALL_DOMAIN_UPGRADE_URL } from "@/lib/stalls/domains";
+import { stallDomainGate, stallDomainPurchaseOn, STALL_DOMAIN_UPGRADE_URL } from "@/lib/stalls/domains";
 
 test("Basic stall is refused with the stall wording and an upgrade link", () => {
   for (const plan of ["stall-basic", null, undefined, "unknown"]) {
@@ -28,6 +28,7 @@ test("a closed or paused stall cannot change domains, even on Pro", () => {
   }
 });
 
-test("buying a domain is a stub", () => {
-  assert.equal(STALL_DOMAIN_PURCHASE_AVAILABLE, false);
+test("buying a domain is on only when payments are set up", () => {
+  assert.equal(stallDomainPurchaseOn({}), false);
+  assert.equal(stallDomainPurchaseOn({ STRIPE_SECRET_KEY: "sk_test_x" }), true);
 });

@@ -1,25 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
+import { stripe } from "@/lib/stripe";
 import { openDomainStall } from "@/lib/stalls/domainRoute";
+import { startDomainPurchase } from "@/lib/stalls/domainPurchase";
+import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
+import { stallDomainPurchaseOn } from "@/lib/stalls/domains";
+import { purchaseFail } from "@/lib/stalls/domainPurchaseRoute";
 
 /**
- * STUB: buying a domain through PixeoCommerce (about 15 GBP a year) is not built. It waits for the
- * register-domain review. When it is built it needs, at least:
- *  1. search + price: Vercel domain availability and price (get_domain_availability / get_domain_price),
- *     then our own price in the stall's currency;
- *  2. take payment first: a Stripe checkout (yearly, test mode until launch), with the domain and stall in
- *     the metadata and a webhook that books the domain only after the payment succeeds;
- *  3. register at Vercel (buy_domain) with the buyer's contact details, then connectDomain(..., "admin")
- *     with skipPlanCheckReason so DNS is added to the project and the stall;
- *  4. renewals (yearly), a refund path if registration fails, and a record of who owns the domain;
- *  5. a Plus or Pro check on the server, exactly like the connect route.
- * Until then this answers 501 and the page says it is coming.
+ * Buy a domain for the stall. Plus and Pro only, checked here on the server. This only creates the order and the
+ * Stripe checkout: nothing is registered until the payment succeeds, and then an admin registers it.
  */
-export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const { id } = await props.params;
-  const opened = await openDomainStall(id, { requireAllowed: true });
-  if ("error" in opened) return opened.error;
-  return NextResponse.json(
-    { error: "Buying a domain here is coming soon. For now, connect a domain you already own.", code: "NOT_AVAILABLE" },
-    { status: 501 }
-  );
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await props.params;
+    const opened = await openDomainStall(id, { requireAllowed: true });
+    if ("error" in opened) return opened.error;
+    if (!stallDomainPurchaseOn()) {
+      return NextResponse.json({ error: "Buying a domain is not switched on yet.", code: "NOT_AVAILABLE" }, { status: 501 });
+    }
+    const { access, store } = opened;
+    if (access.isAdmin && access.user.id !== store.owner_id) {
+      return NextResponse.json({ error: "Only the stall owner can buy a domain.", code: "OWNER_ONLY" }, { status: 403 });
+    }
+    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const admin = access.admin;
+    const [{ data: sub }, { data: profile }] = await Promise.all([
+      admin.from("stall_subscriptions").select("stripe_customer_id").eq("store_id", store.id).maybeSingle(),
+      admin.from("profiles").select("stripe_customer_id").eq("id", store.owner_id).maybeSingle(),
+    ]);
+    const out = await startDomainPurchase(
+      { stripe, admin, origin: req.nextUrl.origin, registrar: await autoRegistrar() },
+      {
+        store,
+        userId: store.owner_id,
+        customer: {
+          customerId:
+            (sub as { stripe_customer_id?: string | null } | null)?.stripe_customer_id ??
+            (profile as { stripe_customer_id?: string | null } | null)?.stripe_customer_id ??
+            null,
+          email: access.user.email ?? null,
+        },
+        domain: typeof body?.domain === "string" ? body.domain : "",
+        expectedPriceMinor: Number(body?.expectedPriceMinor),
+        contact: body?.contact,
+        acceptTerms: body?.acceptTerms === true,
+      }
+    );
+    return NextResponse.json(out, { status: 201 });
+  } catch (err) {
+    return purchaseFail(err);
+  }
 }

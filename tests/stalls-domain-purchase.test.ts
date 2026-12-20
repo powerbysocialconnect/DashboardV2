@@ -1,0 +1,389 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  activateIfLive,
+  adminDomainAction,
+  domainOrderView,
+  handleStallDomainCheckout,
+  handleStallDomainCheckoutExpired,
+  listAdminDomainOrders,
+  listDomainOrderViews,
+  resumeDomainOrder,
+  searchDomains,
+  startDomainPurchase,
+  syncStallDomainSubscription,
+  validateContact,
+  type DomainOrderRow,
+  type PurchaseDeps,
+} from "@/lib/stalls/domainPurchase";
+import { mockRegistrar, resetMockRegistrar } from "@/lib/stalls/domainRegistrar";
+import { adminScreenStatus, parseAdminAction } from "@/lib/stalls/domainAdminShape";
+import { parseDomainQuery, stallDomainPriceMinor, stallDomainTablePriceMinor } from "@/lib/stalls/domainPricing";
+import { fakeDb } from "./helpers-fake-db";
+
+const contact = {
+  firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", phone: "+44 7700 900123",
+  address1: "1 High Street", city: "Leeds", state: "West Yorkshire", zip: "LS1 1AA", country: "gb",
+};
+const store = { id: "s1", country: "GB" };
+const free = async () => "available" as const;
+
+function fakeStripe() {
+  const sessions: any[] = [];
+  const refunds: any[] = [];
+  const cancelled: string[] = [];
+  const expired: string[] = [];
+  const state = { refundFails: false };
+  const stripe: any = {
+    checkout: {
+      sessions: {
+        create: async (p: any, o: any) => (sessions.push({ ...p, key: o?.idempotencyKey }), { id: `cs_${sessions.length}`, url: `https://stripe.test/${sessions.length}` }),
+        expire: async (id: string) => void expired.push(id),
+      },
+    },
+    subscriptions: {
+      retrieve: async (id: string) => ({ id, status: "active", cancel_at_period_end: false, metadata: { kind: "stall_domain" }, latest_invoice: "in_1", items: { data: [] } }),
+      cancel: async (id: string) => void cancelled.push(id),
+    },
+    invoices: { retrieve: async () => ({ id: "in_1", payment_intent: "pi_1" }) },
+    refunds: {
+      create: async (p: any, o: any) => {
+        if (state.refundFails) throw new Error("stripe down");
+        refunds.push({ ...p, key: o?.idempotencyKey });
+        return { id: "re_1" };
+      },
+    },
+  };
+  return { stripe, sessions, refunds, cancelled, expired, state };
+}
+
+function setup(rows: Record<string, any[]> = {}) {
+  const db = fakeDb(
+    { stall_domain_orders: [], store_domains: [], stores: [{ id: "s1", name: "Ada Makes", subdomain: "ada" }], ...rows },
+    {
+      users: { u1: "ada@example.com" },
+      conflict: (table, row, others) =>
+        table === "stall_domain_orders" &&
+        ["domain_upgrade_needed", "registering", "purchased", "connected", "active"].includes(row.status) &&
+        others.some((o) => o.domain === row.domain && ["domain_upgrade_needed", "registering", "purchased", "connected", "active"].includes(o.status)),
+    }
+  );
+  const fs = fakeStripe();
+  const connects: string[] = [];
+  const verified: string[] = [];
+  const notified: string[] = [];
+  const deps: PurchaseDeps = {
+    stripe: fs.stripe,
+    connect: async (storeId, domain) => {
+      connects.push(domain);
+      db.tables.store_domains.push(
+        { id: `d-${connects.length}a`, store_id: storeId, domain: `www.${domain}`, verification_status: "pending", ssl_status: "pending", redirect_target: null },
+        { id: `d-${connects.length}b`, store_id: storeId, domain, verification_status: "pending", ssl_status: "pending", redirect_target: `www.${domain}` }
+      );
+    },
+    verify: async (id) => {
+      verified.push(id);
+    },
+    notifyActive: async (o) => void notified.push(o.domain),
+  };
+  return { db, fs, deps, connects, verified, notified };
+}
+
+async function buy(t: ReturnType<typeof setup>, domain = "ada.com", over: Record<string, unknown> = {}) {
+  return startDomainPurchase(
+    { stripe: t.fs.stripe, admin: t.db.admin, origin: "http://localhost:3000", probe: free },
+    { store, userId: "u1", customer: { email: "ada@example.com" }, domain, expectedPriceMinor: stallDomainTablePriceMinor(domain.split(".").slice(1).join("."))!, contact, acceptTerms: true, ...over } as any
+  );
+}
+
+const paidSession = (orderId: string, over: any = {}) =>
+  ({ id: "cs_1", payment_status: "paid", subscription: "sub_1", metadata: { kind: "stall_domain", orderId, storeId: "s1", domain: "ada.com" }, ...over }) as any;
+
+async function paid(t: ReturnType<typeof setup>, domain = "ada.com") {
+  const { orderId } = await buy(t, domain);
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  return orderId;
+}
+const row = (t: ReturnType<typeof setup>, id: string) => t.db.tables.stall_domain_orders.find((r) => r.id === id) as DomainOrderRow;
+
+test("prices: GBP 15 floor, dear renewals priced, premium refused, any listed ending", () => {
+  assert.equal(stallDomainTablePriceMinor("com"), 1500);
+  assert.ok(stallDomainTablePriceMinor("store")! > 1500);
+  assert.equal(stallDomainTablePriceMinor("co.uk"), 1500);
+  assert.equal(stallDomainTablePriceMinor("zzz"), null);
+  assert.equal(stallDomainPriceMinor(2400, 2400), null);
+});
+
+test("parseDomainQuery handles names, endings, co.uk and junk", () => {
+  assert.deepEqual(parseDomainQuery("MyBrand"), { label: "mybrand", tld: null });
+  assert.deepEqual(parseDomainQuery("https://www.mybrand.co.uk/"), { label: "mybrand", tld: "co.uk" });
+  assert.equal(parseDomainQuery("a--b.com"), null);
+  assert.equal(parseDomainQuery(""), null);
+});
+
+test("contact validation: normalises phone and country, reports each bad field", () => {
+  const ok = validateContact(contact);
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.equal(ok.contact.phone, "+447700900123");
+    assert.equal(ok.contact.country, "GB");
+  }
+  const bad = validateContact({ ...contact, email: "nope", phone: "123", firstName: "" });
+  assert.ok(!bad.ok);
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.fields).sort(), ["email", "firstName", "phone"]);
+});
+
+test("search: any listed ending, taken here and unconfirmed are marked, unsupported ending explained", async () => {
+  const t = setup({ store_domains: [{ domain: "www.taken.com", store_id: "x" }] });
+  const out = await searchDomains(t.db.admin, { probe: async (d) => (d.endsWith(".shop") ? "unconfirmed" : "available") }, "taken.co.uk");
+  assert.equal(out.results[0].domain, "taken.co.uk");
+  assert.ok(out.results.some((r) => r.domain === "taken.com" && !r.available && r.unavailableReason === "taken"));
+  const shop = out.results.find((r) => r.tld === "shop")!;
+  assert.ok(shop.available && !shop.availabilityConfirmed && shop.unavailableReason === "unconfirmed");
+  const odd = await searchDomains(t.db.admin, { probe: free }, "mybrand.xyzzy");
+  assert.equal(odd.unsupported.length, 1);
+  assert.match(odd.unsupported[0].message, /connect/);
+});
+
+test("buy: needs terms, valid contact, a listed ending, the shown price, and a free name", async () => {
+  const t = setup();
+  await assert.rejects(buy(t, "ada.com", { acceptTerms: false }), { code: "TERMS_REQUIRED" });
+  await assert.rejects(buy(t, "ada.com", { contact: { ...contact, email: "x" } }), { code: "CONTACT_INVALID" });
+  await assert.rejects(buy(t, "ada.xyzzy", { expectedPriceMinor: 1500 }), { code: "UNSUPPORTED_TLD" });
+  await assert.rejects(buy(t, "ada.com", { expectedPriceMinor: 999 }), { code: "PRICE_CHANGED" });
+  await assert.rejects(
+    startDomainPurchase({ stripe: t.fs.stripe, admin: t.db.admin, origin: "o", probe: async () => "taken" }, { store, userId: "u1", customer: {}, domain: "ada.com", expectedPriceMinor: 1500, contact, acceptTerms: true }),
+    { code: "DOMAIN_UNAVAILABLE" }
+  );
+  assert.equal(t.fs.sessions.length, 0);
+  assert.equal(t.db.tables.stall_domain_orders.length, 0);
+});
+
+test("buy: creates an order and a yearly GBP checkout with the right metadata; a .co.uk works", async () => {
+  const t = setup();
+  const out = await buy(t, "ada.co.uk");
+  assert.match(out.checkoutUrl, /^https:\/\/stripe\.test/);
+  const s = t.fs.sessions[0];
+  assert.equal(s.mode, "subscription");
+  assert.equal(s.line_items[0].price_data.currency, "gbp");
+  assert.equal(s.line_items[0].price_data.unit_amount, 1500);
+  assert.equal(s.line_items[0].price_data.recurring.interval, "year");
+  assert.equal(s.metadata.kind, "stall_domain");
+  assert.equal(s.metadata.orderId, out.orderId);
+  assert.equal(s.key, `stall-domain-order-${out.orderId}`);
+  assert.equal(row(t, out.orderId).status, "awaiting_payment");
+  assert.equal(row(t, out.orderId).registrar, "manual");
+});
+
+test("buy: a second checkout for the same stall closes the first", async () => {
+  const t = setup();
+  const a = await buy(t, "ada.com");
+  const b = await buy(t, "ada.shop");
+  assert.equal(row(t, a.orderId).status, "cancelled");
+  assert.equal(row(t, a.orderId).contact, null);
+  assert.deepEqual(t.fs.expired, ["cs_1"]);
+  assert.equal(row(t, b.orderId).status, "awaiting_payment");
+});
+
+test("payment: the order waits for an admin, nothing is registered or refunded", async () => {
+  const t = setup();
+  const id = await paid(t);
+  assert.equal(row(t, id).status, "domain_upgrade_needed");
+  assert.equal(row(t, id).stripe_subscription_id, "sub_1");
+  assert.equal(t.fs.refunds.length, 0);
+  assert.equal(t.connects.length, 0);
+  const view = await domainOrderView(t.db.admin, row(t, id));
+  assert.equal(view.state, "pending");
+  assert.match(view.message, /registering/);
+  assert.match(view.message, /full refund/);
+});
+
+test("payment webhook twice does the same as once", async () => {
+  const t = setup();
+  const { orderId } = await buy(t);
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  assert.equal(row(t, orderId).status, "domain_upgrade_needed");
+  assert.equal(t.fs.refunds.length, 0);
+});
+
+test("a payment for a cancelled order is refunded; other kinds of checkout are ignored; unpaid is waited for", async () => {
+  const t = setup();
+  const { orderId } = await buy(t);
+  await handleStallDomainCheckoutExpired(t.db.admin, { metadata: { kind: "stall_domain", orderId } } as any);
+  assert.equal(row(t, orderId).status, "cancelled");
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  assert.equal(t.fs.refunds.length, 1);
+  assert.equal(row(t, orderId).status, "cancelled");
+  assert.equal(await handleStallDomainCheckout(t.db.admin, { metadata: { kind: "stall_plan" } } as any, t.deps), false);
+  const u = await buy(t, "other.com");
+  await handleStallDomainCheckout(t.db.admin, paidSession(u.orderId, { payment_status: "unpaid" }), t.deps);
+  assert.equal(row(t, u.orderId).status, "awaiting_payment");
+});
+
+test("two stalls paying for one domain: the second is refunded in full", async () => {
+  const t = setup({ stores: [{ id: "s1" }, { id: "s2" }] });
+  const first = await paid(t, "dup.com");
+  const second = await startDomainPurchase(
+    { stripe: t.fs.stripe, admin: t.db.admin, origin: "o", probe: free },
+    { store: { id: "s2", country: "GB" }, userId: "u2", customer: {}, domain: "dup.com", expectedPriceMinor: 1500, contact, acceptTerms: true }
+  ).catch((e) => e);
+  assert.equal(second.code, "DOMAIN_UNAVAILABLE"); // already caught at the search step
+  // a race: the other order was awaiting payment when this one was created
+  t.db.tables.stall_domain_orders.push({ id: "late", store_id: "s2", user_id: "u2", domain: "dup.com", status: "awaiting_payment", contact, years: 1, price_minor: 1500, currency: "GBP", attempts: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+  await handleStallDomainCheckout(t.db.admin, paidSession("late", { subscription: "sub_2", metadata: { kind: "stall_domain", orderId: "late", storeId: "s2", domain: "dup.com" } }), t.deps);
+  assert.equal(row(t, "late").status, "failed_refunded");
+  assert.equal(row(t, "late").contact, null);
+  assert.equal(t.fs.refunds.length, 1);
+  assert.equal(row(t, first).status, "domain_upgrade_needed");
+});
+
+test("admin queue lists paid orders with stall, owner, domain, amount and contact", async () => {
+  const t = setup();
+  await paid(t);
+  const q = await listAdminDomainOrders(t.db.admin);
+  assert.equal(q.length, 1);
+  assert.equal(q[0].domain, "ada.com");
+  assert.equal(q[0].amountMinor, 1500);
+  assert.equal(q[0].stall.name, "Ada Makes");
+  assert.equal(q[0].ownerEmail, "ada@example.com");
+  assert.equal(q[0].contact?.firstName, "Ada");
+  assert.equal(q[0].status, "domain_upgrade_needed");
+});
+
+test("admin flow: mark purchased, connect, not live yet, then live emails the owner once", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await assert.rejects(adminDomainAction(t.db.admin, id, "connect", t.deps), { code: "INVALID_TRANSITION" });
+  let o = await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps, { note: "bought at registrar" });
+  assert.equal(o.status, "purchased");
+  assert.ok(o.expires_at);
+  await assert.rejects(adminDomainAction(t.db.admin, id, "mark_purchased", t.deps), { code: "INVALID_TRANSITION" });
+  o = await adminDomainAction(t.db.admin, id, "connect", t.deps);
+  assert.equal(o.status, "connected");
+  assert.deepEqual(t.connects, ["ada.com"]);
+  assert.equal(t.notified.length, 0);
+  // DNS starts working
+  for (const d of t.db.tables.store_domains) Object.assign(d, { verification_status: "verified", ssl_status: "active" });
+  o = await adminDomainAction(t.db.admin, id, "check", t.deps);
+  assert.equal(o.status, "active");
+  assert.equal(o.contact, null);
+  assert.deepEqual(t.notified, ["ada.com"]);
+  await activateIfLive(t.db.admin, o, t.deps);
+  await assert.rejects(adminDomainAction(t.db.admin, id, "check", t.deps), { code: "INVALID_TRANSITION" });
+  assert.equal(t.notified.length, 1);
+  assert.equal((await domainOrderView(t.db.admin, o)).state, "active");
+});
+
+test("connecting twice does not add the domain twice", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  await adminDomainAction(t.db.admin, id, "connect", t.deps);
+  await adminDomainAction(t.db.admin, id, "connect", t.deps);
+  assert.equal(t.connects.length, 1);
+});
+
+test("a connect failure keeps the order purchased, with the reason for the admin", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  t.deps.connect = async () => {
+    throw new Error("Vercel said no");
+  };
+  await assert.rejects(adminDomainAction(t.db.admin, id, "connect", t.deps));
+  assert.equal(row(t, id).status, "purchased");
+  assert.match(row(t, id).error_message ?? "", /Vercel said no/);
+});
+
+test("cannot register: full refund once, cancels the yearly subscription, drops the contact, owner sees refunded", async () => {
+  const t = setup();
+  const id = await paid(t);
+  const o = await adminDomainAction(t.db.admin, id, "cannot_register", t.deps, { note: "taken at registrar" });
+  assert.equal(o.status, "failed_refunded");
+  assert.equal(o.contact, null);
+  assert.deepEqual(t.fs.cancelled, ["sub_1"]);
+  assert.equal(t.fs.refunds.length, 1);
+  assert.equal(t.fs.refunds[0].key, `stall-domain-refund-${id}-in_1`);
+  const view = await domainOrderView(t.db.admin, o);
+  assert.equal(view.state, "failed");
+  assert.equal(view.refunded, true);
+  await assert.rejects(adminDomainAction(t.db.admin, id, "cannot_register", t.deps), { code: "INVALID_TRANSITION" });
+  assert.equal(t.fs.refunds.length, 1);
+});
+
+test("cannot register is refused once the domain is on the stall", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  await adminDomainAction(t.db.admin, id, "connect", t.deps);
+  await assert.rejects(adminDomainAction(t.db.admin, id, "cannot_register", t.deps), { code: "INVALID_TRANSITION" });
+  assert.equal(t.fs.refunds.length, 0);
+});
+
+test("a failed refund is shown to the admin and can be retried", async () => {
+  const t = setup();
+  const id = await paid(t);
+  t.fs.state.refundFails = true;
+  await assert.rejects(adminDomainAction(t.db.admin, id, "cannot_register", t.deps), { code: "REFUND_FAILED" });
+  assert.equal(row(t, id).status, "refund_failed");
+  assert.equal((await listAdminDomainOrders(t.db.admin)).length, 1);
+  assert.equal((await domainOrderView(t.db.admin, row(t, id))).detail, "cannot_register");
+  t.fs.state.refundFails = false;
+  const o = await adminDomainAction(t.db.admin, id, "cannot_register", t.deps);
+  assert.equal(o.status, "failed_refunded");
+  assert.equal(t.fs.refunds.length, 1);
+});
+
+test("owner polling nudges a connected domain to live", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  await adminDomainAction(t.db.admin, id, "connect", t.deps);
+  for (const d of t.db.tables.store_domains) Object.assign(d, { verification_status: "verified", ssl_status: "active" });
+  await resumeDomainOrder(t.db.admin, row(t, id), t.deps);
+  assert.equal(row(t, id).status, "active");
+  assert.equal(t.notified.length, 1);
+});
+
+test("owner list hides cancelled checkouts and shows paid ones", async () => {
+  const t = setup();
+  const a = await buy(t, "ada.com");
+  const b = await buy(t, "ada.shop");
+  await handleStallDomainCheckout(t.db.admin, paidSession(b.orderId, { metadata: { kind: "stall_domain", orderId: b.orderId, storeId: "s1", domain: "ada.shop" } }), t.deps);
+  const views = await listDomainOrderViews(t.db.admin, "s1");
+  assert.equal(views.length, 1);
+  assert.equal(views[0].orderId, b.orderId);
+  assert.notEqual(views[0].orderId, a.orderId);
+});
+
+test("cancelling the yearly plan is recorded, renewal stays a manual job", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await syncStallDomainSubscription(t.db.admin, { id: "sub_1", status: "active", cancel_at_period_end: true, metadata: { kind: "stall_domain" }, items: { data: [] } } as any, { stripe: { subscriptions: { retrieve: async (i: string) => ({ id: i, status: "active", cancel_at_period_end: true, metadata: { kind: "stall_domain" }, items: { data: [] } }) } } as any });
+  assert.equal(row(t, id).auto_renew, false);
+  assert.equal(await syncStallDomainSubscription(t.db.admin, { id: "x", metadata: { kind: "stall_plan" } } as any, { stripe: t.fs.stripe }), false);
+});
+
+test("admin screen names map from the stored states and actions", () => {
+  assert.equal(adminScreenStatus("purchased"), "purchased_dns_pending");
+  assert.equal(adminScreenStatus("connected"), "connecting");
+  assert.equal(adminScreenStatus("failed_refunded"), "refunded");
+  assert.equal(parseAdminAction("cannot_register_refund"), "cannot_register");
+  assert.equal(parseAdminAction("connect_vercel"), "connect");
+  assert.equal(parseAdminAction("drop table"), null);
+});
+
+test("automatic path (flag on): mock registrar buys after payment and connects; a refusal stays in the queue", async () => {
+  resetMockRegistrar();
+  const t = setup();
+  t.deps.registrar = mockRegistrar;
+  const id = await paid(t, "auto.com");
+  assert.equal(row(t, id).status, "connected");
+  assert.equal(row(t, id).registrar, "mock");
+  assert.equal(t.fs.refunds.length, 0);
+  const bad = await paid(t, "failbuy.com");
+  assert.equal(row(t, bad).status, "domain_upgrade_needed");
+  assert.equal(row(t, bad).error_code, "REGISTRAR_REFUSED");
+  assert.equal(t.fs.refunds.length, 0);
+});

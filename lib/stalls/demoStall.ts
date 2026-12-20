@@ -18,6 +18,8 @@ export interface DemoThemeOption {
   code: string;
   name: string;
   tier: DemoTier;
+  /** Chip text: a Plus theme is also included on Pro, so it reads "Plus / Pro". */
+  tierLabel: string;
   href: string;
 }
 
@@ -47,13 +49,16 @@ export function isDemoStallTheme(def: ThemeDefinition | undefined | null): def i
 export function listDemoThemes(): DemoThemeOption[] {
   return getAllThemes()
     .filter(isDemoStallTheme)
-    .map((def) => ({ code: def.code, name: def.name, tier: stallThemeTier(def), href: demoHref(def.code) }))
+    .map((def) => ({ code: def.code, name: def.name, tier: stallThemeTier(def), tierLabel: demoTierLabel(stallThemeTier(def)), href: demoHref(def.code) }))
     .sort((a, b) => {
       if (a.code === DEMO_DEFAULT_THEME) return -1;
       if (b.code === DEMO_DEFAULT_THEME) return 1;
       return TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.name.localeCompare(b.name);
     });
 }
+
+/** Chip text for a tier. */
+export const demoTierLabel = (tier: DemoTier) => (tier === "Plus" ? "Plus / Pro" : tier);
 
 export const demoHref = (code: string) => (code === DEMO_DEFAULT_THEME ? DEMO_BASE_PATH : `${DEMO_BASE_PATH}/${code}`);
 

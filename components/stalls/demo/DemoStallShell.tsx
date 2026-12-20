@@ -33,7 +33,7 @@ export function DemoStallShell({
                 data-tier={t.tier.toLowerCase()}
               >
                 <span>{t.name}</span>
-                <span className="pc-demo-chip">{t.tier}</span>
+                <span className="pc-demo-chip">{t.tierLabel}</span>
               </Link>
             </li>
           ))}

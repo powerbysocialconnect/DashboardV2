@@ -68,3 +68,11 @@ test("the demos host is a reserved platform subdomain, not a store lookup", () =
   assert.ok(block);
   assert.match(block[1], /"demos"/);
 });
+
+test("a Plus theme chip reads Plus / Pro; Free and Pro keep their name", () => {
+  const byCode = new Map(listDemoThemes().map((t) => [t.code, t]));
+  assert.equal(byCode.get("mochi-cat")?.tierLabel, "Plus / Pro");
+  for (const t of byCode.values()) {
+    assert.equal(t.tierLabel, t.tier === "Plus" ? "Plus / Pro" : t.tier);
+  }
+});

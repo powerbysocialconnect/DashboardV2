@@ -166,8 +166,10 @@ export default function StallOrdersPage() {
                 </ul>
 
                 <div className="pc-sd-hint" style={{ margin: 0 }}>
-                  You receive <strong>{formatStallMoney(o.seller_payout_minor, cur)}</strong> (0% seller fee) ·
-                  Buyer Protection {formatStallMoney(o.buyer_protection_fee_minor, cur)}
+                  You receive <strong>{formatStallMoney(o.seller_payout_minor, cur)}</strong> (0% seller fee)
+                  {o.buyer_protection_fee_minor > 0
+                    ? ` · Buyer Protection ${formatStallMoney(o.buyer_protection_fee_minor, cur)}`
+                    : ""}
                   {o.shipping_service_name ? ` · ${o.shipping_service_name}` : ""}
                 </div>
 

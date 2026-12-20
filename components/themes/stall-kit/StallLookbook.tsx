@@ -147,6 +147,8 @@ export function LookbookDetails({
 }) {
   const { look, stall, postage } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
+  // Admin switch per stall. Off: headline = item price, no fee wording.
+  const bpOn = stall?.buyerProtection !== false;
   const money = (pence: number) => formatStallMoney(pence, currency);
   const itemMinor = poundsToPence(item.pricePounds);
   const service = item.digital
@@ -157,7 +159,8 @@ export function LookbookDetails({
     service
       ? computeCartPostageMinor(service, itemMinor, postage?.freeOverMinor ?? null) / 100
       : item.postagePounds,
-    currency
+    currency,
+    bpOn
   );
   const onSale = Boolean(item.wasPounds && item.wasPounds > item.pricePounds);
   const sold = item.stock <= 0;
@@ -182,13 +185,14 @@ export function LookbookDetails({
                 {" "}
                 <span className="pc-stall-was-price">
                   <span className="sr-only">Was </span>
-                  {money(stallHeadlinePrice(item.wasPounds ?? 0, currency).allInPence)}
+                  {money(stallHeadlinePrice(item.wasPounds ?? 0, currency, bpOn).allInPence)}
                 </span>
               </>
             ) : null}
           </div>
-          <div className="pc-stall-total-label">incl. Buyer Protection</div>
+          {bpOn ? <div className="pc-stall-total-label">incl. Buyer Protection</div> : null}
         </div>
+        {bpOn ? (
         <p className="pc-stall-price-item">
           Item price{" "}
           {onSale ? (
@@ -199,6 +203,7 @@ export function LookbookDetails({
           ) : null}{" "}
           <b>{money(totals.itemSubtotalPence)}</b>
         </p>
+        ) : null}
       </div>
 
       {facts.length > 0 ? (
@@ -235,7 +240,7 @@ export function LookbookDetails({
       <div className="pc-stall-grand-total" aria-live="polite">
         <div>
           <strong>{item.digital ? "Total" : "Total with selected postage"}</strong>
-          <span>Includes Buyer Protection</span>
+          {bpOn ? <span>Includes Buyer Protection</span> : null}
         </div>
         <b>{money(totals.totalPence)}</b>
       </div>
@@ -269,16 +274,18 @@ export function LookbookDetails({
         </p>
       ) : null}
 
-      <details className="pc-stall-protection">
-        <summary>
-          <b>Buyer Protection</b>
-          <span>What is this?</span>
-        </summary>
-        <p>
-          {money(totals.buyerProtectionPence)} on this item ({buyerProtectionFormulaLabel(currency)}).{" "}
-          {BUYER_PROTECTION_LEGAL_NOTE}
-        </p>
-      </details>
+      {bpOn ? (
+        <details className="pc-stall-protection">
+          <summary>
+            <b>Buyer Protection</b>
+            <span>What is this?</span>
+          </summary>
+          <p>
+            {money(totals.buyerProtectionPence)} on this item ({buyerProtectionFormulaLabel(currency)}).{" "}
+            {BUYER_PROTECTION_LEGAL_NOTE}
+          </p>
+        </details>
+      ) : null}
     </section>
   );
 }
@@ -310,11 +317,12 @@ export function LookbookCartBody({
   checkoutMessage: string;
   onCheckout: () => void;
 }) {
+  const bpOn = useStall().stall?.buyerProtection !== false;
   // Each row carries the protection it adds to the order, so the rows add up to the total exactly
   // and the fixed per-order fee sits on the first row only.
   const linePence = cart.items.map((item) => poundsToPence(item.pricePounds) * item.quantity);
   const protectionUpTo = (count: number) =>
-    calculateBuyerProtectionPence(linePence.slice(0, count).reduce((sum, pence) => sum + pence, 0));
+    calculateBuyerProtectionPence(linePence.slice(0, count).reduce((sum, pence) => sum + pence, 0), bpOn);
   const money = (pence: number) => formatStallMoney(pence, currency);
   const rows = cart.items.map((item, i) => ({
     item,
@@ -361,8 +369,8 @@ export function LookbookCartBody({
             </div>
             <div className="pc-stall-drawer-price">
               <b>{money(allInPence)}</b>
-              <span>incl. Buyer Protection</span>
-              <span>Item price {money(itemPence)}</span>
+              {bpOn ? <span>incl. Buyer Protection</span> : null}
+              {bpOn ? <span>Item price {money(itemPence)}</span> : null}
               <button type="button" aria-label={`Remove ${item.name}`} onClick={() => cart.remove(item.id)}>
                 Remove
               </button>
@@ -397,17 +405,21 @@ export function LookbookCartBody({
           <dt>Item subtotal</dt>
           <dd>{money(totals.itemSubtotalPence)}</dd>
         </div>
-        <div className="pc-stall-drawer-line">
-          <dt>
-            Buyer Protection <small>({buyerProtectionFormulaLabel(currency)})</small>
-          </dt>
-          <dd>{money(totals.buyerProtectionPence)}</dd>
-        </div>
-        <div className="pc-stall-drawer-note">
-          {BUYER_PROTECTION_LEGAL_NOTE}
-          <br />
-          The {buyerProtectionFormulaLabel(currency).split(" + ")[1].replace(" per order", "")} fee is included in the first item&apos;s displayed price.
-        </div>
+        {bpOn ? (
+          <>
+            <div className="pc-stall-drawer-line">
+              <dt>
+                Buyer Protection <small>({buyerProtectionFormulaLabel(currency)})</small>
+              </dt>
+              <dd>{money(totals.buyerProtectionPence)}</dd>
+            </div>
+            <div className="pc-stall-drawer-note">
+              {BUYER_PROTECTION_LEGAL_NOTE}
+              <br />
+              The {buyerProtectionFormulaLabel(currency).split(" + ")[1].replace(" per order", "")} fee is included in the first item&apos;s displayed price.
+            </div>
+          </>
+        ) : null}
         {hasPhysical ? (
           <div className="pc-stall-drawer-line">
             <dt>{stallServiceName(service)}</dt>

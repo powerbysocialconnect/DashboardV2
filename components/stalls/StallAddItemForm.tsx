@@ -129,6 +129,7 @@ export function StallAddItemForm({
   stallName,
   planName,
   unlimitedItems = false,
+  buyerProtection = true,
   existingItemCount,
   existingPinnedCount,
   categories,
@@ -140,6 +141,8 @@ export function StallAddItemForm({
   planName: string | null;
   /** An admin lifted the item cap for this stall. */
   unlimitedItems?: boolean;
+  /** Admin switch for this stall. false: no fee in the buyer preview. */
+  buyerProtection?: boolean;
   existingItemCount: number;
   existingPinnedCount: number;
   categories: string[];
@@ -160,7 +163,7 @@ export function StallAddItemForm({
   const digital = form.itemType === "digital";
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
   const postage = digital ? 0 : readPounds(form.postage);
-  const totals = calculateSingleItemTotals(sellingPrice, postage, currency);
+  const totals = calculateSingleItemTotals(sellingPrice, postage, currency, buyerProtection);
   const receives = poundsToPence(sellingPrice) + poundsToPence(postage);
   const atLimit = !item && !unlimitedItems && existingItemCount >= limits.maxItems;
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
@@ -515,13 +518,13 @@ export function StallAddItemForm({
             {sellingPrice > 0 ? (
               <div className="pc-sd-price-preview">
                 <p>
-                  Buyers see <strong>{formatStallMoney(totals.totalPence, currency)}</strong> incl. postage and Buyer Protection. You
+                  Buyers see <strong>{formatStallMoney(totals.totalPence, currency)}</strong> {buyerProtection ? "incl. postage and Buyer Protection" : "incl. postage"}. You
                   receive <strong>{formatStallMoney(receives, currency)}</strong>
                   {postage > 0 ? " incl. postage" : ""} (0% seller fee).
                 </p>
                 <p>
-                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency).formattedAllIn}</strong> incl. Buyer
-                  Protection, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
+                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency, buyerProtection).formattedAllIn}</strong>
+                  {buyerProtection ? " incl. Buyer Protection" : ""}, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
                 </p>
               </div>
             ) : (

@@ -41,6 +41,8 @@ export interface PublicStallInfo {
   currency: StallCurrency;
   checkoutReady: boolean;
   shipping: StallShippingConfig;
+  /** Admin switch. false means no Buyer Protection fee and no Buyer Protection wording for this stall. */
+  buyerProtection: boolean;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -49,7 +51,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const { data: row } = await admin
     .from("stores")
     .select(
-      "subdomain, country, current_plan_name, seller_type, business_contact, stall_open, stall_paused, stall_closed_at, stall_location, stall_bio, stall_social_config, stall_shipping_config, stripe_account_id, stripe_payouts_enabled, trader_verified_at"
+      "subdomain, country, current_plan_name, seller_type, business_contact, stall_open, stall_paused, stall_closed_at, stall_location, stall_bio, stall_social_config, stall_shipping_config, stripe_account_id, stripe_payouts_enabled, trader_verified_at, buyer_protection_enabled"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -126,5 +128,6 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     currency,
     checkoutReady,
     shipping,
+    buyerProtection: row.buyer_protection_enabled !== false,
   };
 }

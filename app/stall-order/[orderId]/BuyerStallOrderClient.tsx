@@ -142,6 +142,9 @@ export default function BuyerStallOrderPage() {
   const stallInfo = data?.stall ?? fallbackStall;
   const currency = order?.currency ?? "GBP";
   const pill = order ? statusPill(order) : null;
+  // Orders keep the fee they were charged. A stall where Buyer Protection was off charged none, and
+  // its order page makes no protection claim.
+  const hasBp = (order?.buyerProtectionFeeMinor ?? 0) > 0;
 
   return (
     <div className="pc-sd-wrap is-bare" style={{ minHeight: "100dvh", background: "#f7f6f4" }}>
@@ -235,9 +238,11 @@ export default function BuyerStallOrderPage() {
                 </h1>
                 {pill ? <span className={`pc-sd-badge ${pill.tone}`}>{pill.label}</span> : null}
               </div>
-              <p className="pc-sd-hint" style={{ marginTop: 6 }}>
-                {BUYER_PROTECTION_LEGAL_NOTE}
-              </p>
+              {hasBp ? (
+                <p className="pc-sd-hint" style={{ marginTop: 6 }}>
+                  {BUYER_PROTECTION_LEGAL_NOTE}
+                </p>
+              ) : null}
             </div>
 
             {error ? (
@@ -311,12 +316,14 @@ export default function BuyerStallOrderPage() {
                         {formatStallMoney(Math.round(order.shippingCost * 100), currency)}
                       </dd>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
-                      <dt>Buyer Protection</dt>
-                      <dd style={{ margin: 0 }}>
-                        {formatStallMoney(order.buyerProtectionFeeMinor, currency)}
-                      </dd>
-                    </div>
+                    {hasBp ? (
+                      <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
+                        <dt>Buyer Protection</dt>
+                        <dd style={{ margin: 0 }}>
+                          {formatStallMoney(order.buyerProtectionFeeMinor, currency)}
+                        </dd>
+                      </div>
+                    ) : null}
                     {order.taxMinor > 0 ? (
                       <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
                         <dt>Tax</dt>
@@ -381,7 +388,7 @@ export default function BuyerStallOrderPage() {
                 <section className="pc-sd-card" style={{ display: "grid", gap: 12 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <ShieldCheck size={20} aria-hidden="true" />
-                    <h2 style={{ margin: 0 }}>Buyer Protection</h2>
+                    <h2 style={{ margin: 0 }}>{hasBp ? "Buyer Protection" : "Your order"}</h2>
                   </div>
 
                   {order.payoutStatus === "released" ? (
@@ -422,8 +429,9 @@ export default function BuyerStallOrderPage() {
                   ) : (
                     <>
                       <p className="pc-sd-hint" style={{ margin: 0 }}>
-                        Your payment is held safely until your order arrives. Tap &ldquo;All good&rdquo; once
-                        you are happy with it, or report a problem to pause the payout.
+                        {hasBp
+                          ? "Your payment is held safely until your order arrives. Tap “All good” once you are happy with it, or report a problem to pause the payout."
+                          : "Tap “All good” once your order arrives and you are happy with it, or report a problem."}
                       </p>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                         {order.canConfirmAllGood ? (
@@ -471,7 +479,9 @@ export default function BuyerStallOrderPage() {
         <StallSheet open={problemOpen} onClose={() => setProblemOpen(false)} title="Report a problem">
           <div style={{ display: "grid", gap: 12 }}>
             <p className="pc-sd-hint" style={{ margin: 0 }}>
-              Reporting a problem freezes the held payment while our team reviews your claim.
+              {hasBp
+                ? "Reporting a problem freezes the held payment while our team reviews your claim."
+                : "Reporting a problem pauses the seller payout while our team reviews your report."}
             </p>
             <label className="pc-sd-field">
               <span>What happened?</span>

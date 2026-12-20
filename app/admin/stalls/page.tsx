@@ -12,6 +12,7 @@ import {
   Lock,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Unlock,
 } from "lucide-react";
 import { StallSheet } from "@/components/stalls/StallSheet";
@@ -35,6 +36,10 @@ interface AdminStallRow {
   unlimited_items_by?: string | null;
   unlimited_items_by_email?: string | null;
   unlimited_items_at?: string | null;
+  buyer_protection_enabled?: boolean;
+  buyer_protection_by?: string | null;
+  buyer_protection_by_email?: string | null;
+  buyer_protection_at?: string | null;
   stall_open: boolean;
   stall_paused: boolean;
   stall_closed_reason: string | null;
@@ -156,6 +161,10 @@ export default function AdminStallsPage() {
   const [unlimTarget, setUnlimTarget] = useState<AdminStallRow | null>(null);
   const [unlimOn, setUnlimOn] = useState(false);
   const [unlimSaving, setUnlimSaving] = useState(false);
+  // Buyer Protection sheet state (admin switch, default on)
+  const [bpTarget, setBpTarget] = useState<AdminStallRow | null>(null);
+  const [bpOn, setBpOn] = useState(true);
+  const [bpSaving, setBpSaving] = useState(false);
 
   // Moderation sheet state
   const [modTarget, setModTarget] = useState<{
@@ -300,6 +309,40 @@ export default function AdminStallsPage() {
       setError("Network error while saving.");
     } finally {
       setUnlimSaving(false);
+    }
+  }
+
+  function openBuyerProtection(stall: AdminStallRow) {
+    setBpTarget(stall);
+    setBpOn(stall.buyer_protection_enabled !== false);
+  }
+
+  async function submitBuyerProtection() {
+    if (!bpTarget) return;
+    setBpSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${bpTarget.id}/buyer-protection`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: bpOn }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not update Buyer Protection.");
+      } else {
+        setNotice(
+          bpOn
+            ? `Buyer Protection is on for ${bpTarget.name}.`
+            : `Buyer Protection is off for ${bpTarget.name}. New orders carry no Buyer Protection fee.`
+        );
+        setBpTarget(null);
+        await loadData();
+      }
+    } catch {
+      setError("Network error while saving.");
+    } finally {
+      setBpSaving(false);
     }
   }
 
@@ -484,6 +527,12 @@ export default function AdminStallsPage() {
                                   Unlimited items
                                 </span>
                               ) : null}
+                              {s.buyer_protection_enabled === false ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                                  Buyer Protection off
+                                </span>
+                              ) : null}
                             </div>
                             {isGifted && s.gifted_until ? (
                               <div className="text-xs text-slate-500">Ends {formatShortDate(s.gifted_until)}</div>
@@ -541,6 +590,13 @@ export default function AdminStallsPage() {
                                 className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                               >
                                 Unlimited items
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openBuyerProtection(s)}
+                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                Buyer Protection
                               </button>
                               {isClosed ? (
                                 <button
@@ -615,6 +671,12 @@ export default function AdminStallsPage() {
                             Unlimited items
                           </span>
                         ) : null}
+                        {s.buyer_protection_enabled === false ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                            Buyer Protection off
+                          </span>
+                        ) : null}
                         {s.auto_flagged ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
                             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -648,6 +710,13 @@ export default function AdminStallsPage() {
                           className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Unlimited items
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openBuyerProtection(s)}
+                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                        >
+                          Buyer Protection
                         </button>
                         {isClosed ? (
                           <button
@@ -1109,6 +1178,70 @@ export default function AdminStallsPage() {
                 className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {unlimSaving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </StallSheet>
+
+      {/* Buyer Protection sheet */}
+      <StallSheet
+        open={Boolean(bpTarget)}
+        onClose={() => setBpTarget(null)}
+        title={bpTarget ? `Buyer Protection: ${bpTarget.name}` : "Buyer Protection"}
+      >
+        {bpTarget ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              On by default. When off, new orders from this stall carry no Buyer Protection fee, prices show the
+              item price, and buyers see no Buyer Protection wording. Orders already placed keep the fee they paid.
+            </p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={bpOn}
+              onClick={() => setBpOn((v) => !v)}
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <ShieldCheck className="h-5 w-5 text-violet-700" aria-hidden="true" />
+                Buyer Protection
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                  bpOn ? "bg-violet-600" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    bpOn ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </span>
+            </button>
+            <p className="text-xs text-slate-500" data-testid="buyer-protection-meta">
+              {bpTarget.buyer_protection_at
+                ? `Last changed by ${bpTarget.buyer_protection_by_email || "an admin"} on ${formatShortDate(
+                    bpTarget.buyer_protection_at
+                  )}.`
+                : "Not changed yet. Buyer Protection is on for this stall."}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setBpTarget(null)}
+                className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={bpSaving || bpOn === (bpTarget.buyer_protection_enabled !== false)}
+                onClick={submitBuyerProtection}
+                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {bpSaving ? "Saving..." : "Save"}
               </button>
             </div>
           </div>

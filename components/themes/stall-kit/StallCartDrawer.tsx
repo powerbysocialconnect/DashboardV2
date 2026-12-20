@@ -43,8 +43,8 @@ function OpenCartDrawer() {
   const { items } = cart;
   const iconSet = look.iconSet;
   const currency = normalizeStallCurrency(stall?.currency);
-  // Admin per-stall switch (absent on branches before it lands: treated as on).
-  const bpOn = (stall as { buyerProtection?: boolean } | null | undefined)?.buyerProtection !== false;
+  // Admin switch per stall. Off: no fee, no fee row, no Buyer Protection wording.
+  const bpOn = stall?.buyerProtection !== false;
   const services = postage?.services ?? stall?.shipping?.services ?? [];
   const freeOverMinor = postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
 
@@ -115,7 +115,8 @@ function OpenCartDrawer() {
       postagePence: it.digital ? 0 : poundsToPence(it.postagePounds),
     })),
     overridePostage,
-    currency
+    currency,
+    bpOn
   );
 
   async function startCheckout() {
@@ -217,7 +218,9 @@ function OpenCartDrawer() {
             </div>
             <h2>Your cart is empty</h2>
             <p className="pc-stall-drawer-meta">
-              Add items from {stallName} and pay one Buyer Protection fee per order.
+              {bpOn
+                ? `Add items from ${stallName} and pay one Buyer Protection fee per order.`
+                : `Add items from ${stallName} and check out in one go.`}
             </p>
             <button type="button" className="pc-stall-btn is-primary" onClick={onClose}>
               Keep browsing
@@ -387,22 +390,25 @@ function OpenCartDrawer() {
                 <dt>Postage</dt>
                 <dd>{formatStallMoney(totals.postagePence, currency)}</dd>
               </div>
-              <div className="pc-stall-drawer-line">
-                <dt>Buyer Protection</dt>
-                <dd>{formatStallMoney(totals.buyerProtectionPence, currency)}</dd>
-              </div>
+              {bpOn ? (
+                <div className="pc-stall-drawer-line">
+                  <dt>Buyer Protection</dt>
+                  <dd>{formatStallMoney(totals.buyerProtectionPence, currency)}</dd>
+                </div>
+              ) : null}
               <div className="pc-stall-drawer-line is-total">
                 <dt>Total</dt>
                 <dd>{formatStallMoney(totals.totalPence, currency)}</dd>
               </div>
-              <div className="pc-stall-drawer-note">
-                {buyerProtectionFormulaLabel(currency)}. {BUYER_PROTECTION_LEGAL_NOTE}
-              </div>
+              {bpOn ? (
+                <div className="pc-stall-drawer-note">
+                  {buyerProtectionFormulaLabel(currency)}. {BUYER_PROTECTION_LEGAL_NOTE}
+                </div>
+              ) : null}
             </dl>
 
             <p className="pc-stall-bundle-note">
-              <StallIcon set={iconSet} name="info" /> Bundle more from this stall, one fee per
-              order.
+              <StallIcon set={iconSet} name="info" /> {bpOn ? "Bundle more from this stall, one fee per order." : "Bundle more from this stall."}
             </p>
 
             {checkoutMessage ? (

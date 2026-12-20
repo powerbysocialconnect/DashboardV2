@@ -45,6 +45,8 @@ export interface ChatStall {
   blocked: boolean;
   /** The currency buyers pay in, from the seller country (same rule as checkout). */
   currency: StallCurrency;
+  /** Admin switch (stores.buyer_protection_enabled). false: no fee and no Buyer Protection wording. */
+  buyerProtection: boolean;
 }
 
 export interface ChatItem {
@@ -99,6 +101,8 @@ export interface ChatView {
   stallName: string;
   subdomain: string;
   currency: StallCurrency;
+  /** false: this stall has Buyer Protection switched off (no fee, no wording). */
+  buyerProtection: boolean;
   buyerName: string;
   itemTitle: string | null;
   item: ChatItem | null;
@@ -128,6 +132,7 @@ export async function loadChatStall(
     logoUrl: row.logo_url,
     blocked: isStallBlocked(row),
     currency: stallCurrencyOf(row).currency,
+    buyerProtection: row.buyer_protection_enabled !== false,
   };
 }
 
@@ -402,13 +407,18 @@ export async function answerOffer(
 }
 
 /** Price lines for an offer email: the all-in figure is what the buyer pays. */
-export function offerFacts(item: ChatItem, amountPence: number, currency: StallCurrency = "GBP"): [string, string][] {
-  const totals = calculateSingleItemTotals(amountPence / 100, item.postagePounds, currency);
+export function offerFacts(
+  item: ChatItem,
+  amountPence: number,
+  currency: StallCurrency = "GBP",
+  buyerProtection = true
+): [string, string][] {
+  const totals = calculateSingleItemTotals(amountPence / 100, item.postagePounds, currency, buyerProtection);
   const money = (minor: number) => formatStallMoney(minor, currency);
   return [
     ["Item price now", money(poundsToPence(item.pricePounds))],
     ["Offer", money(totals.itemSubtotalPence)],
-    ["Buyer Protection", money(totals.buyerProtectionPence)],
+    ...(buyerProtection ? ([["Buyer Protection", money(totals.buyerProtectionPence)]] as [string, string][]) : []),
     ["Buyer pays, before postage", money(totals.itemSubtotalPence + totals.buyerProtectionPence)],
     ["Postage", money(totals.postagePence)],
   ];
@@ -443,6 +453,7 @@ export async function chatView(
     stallName: stall.name,
     subdomain: stall.subdomain,
     currency: stall.currency,
+    buyerProtection: stall.buyerProtection,
     buyerName: thread.buyer_name,
     itemTitle: item?.title ?? thread.item_title,
     item,
@@ -456,7 +467,7 @@ export async function chatView(
     offers: offers.map((o) => ({
       id: o.id,
       amountPence: o.amount_pence,
-      allInPence: calculateSingleItemTotals(o.amount_pence / 100, 0, stall.currency).totalPence,
+      allInPence: calculateSingleItemTotals(o.amount_pence / 100, 0, stall.currency, stall.buyerProtection).totalPence,
       madeBy: o.made_by,
       state: offerState(o),
       expiresAt: o.expires_at,

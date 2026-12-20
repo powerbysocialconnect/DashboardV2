@@ -30,6 +30,7 @@ function ItemScreen() {
       stallName={stall.name}
       planName={stall.planName}
       unlimitedItems={stall.unlimitedItems === true}
+      buyerProtection={stall.buyerProtection !== false}
       existingItemCount={data.itemCount}
       existingPinnedCount={data.pinnedCount}
       categories={data.categories.map((c) => c.name)}

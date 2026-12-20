@@ -15,6 +15,8 @@ export interface ActiveStall {
   giftedUntil?: string | null;
   /** An admin lifted the item cap for this stall (stores.unlimited_items). */
   unlimitedItems?: boolean;
+  /** Admin switch (stores.buyer_protection_enabled). false: no fee and no Buyer Protection wording. */
+  buyerProtection?: boolean;
   /** The currency buyers pay in (from the seller country); GBP when unknown. */
   currency?: StallCurrency;
   /** Public address, or undefined when the stall has no link yet. */

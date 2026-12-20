@@ -17,8 +17,7 @@ import {
 } from "@/lib/stalls/offers";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import {
-  BUYER_PROTECTION_LEGAL_NOTE,
-  buyerProtectionFormulaLabel,
+  buyerProtectionStripeLines,
   calculateStallOrderTotals,
   poundsToPence,
 } from "@/lib/stalls/pricing";
@@ -321,10 +320,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     }
   }
 
+  const buyerProtectionOn = store.buyer_protection_enabled !== false;
   const totals = calculateStallOrderTotals(
     resolvedLines.map((l) => ({ pricePence: l.unitMinor, quantity: l.quantity })),
     postageMinor,
-    currency
+    currency,
+    // Always read from the database here. A cart built before an admin switched this stall is
+    // simply recomputed with the current setting; client totals are display only.
+    buyerProtectionOn
   );
 
   const buyerAccessToken = generateBuyerAccessToken();
@@ -430,20 +433,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
           },
         ]
       : []),
-    {
-      quantity: 1,
-      price_data: {
-        currency: currency.toLowerCase(),
-        unit_amount: totals.buyerProtectionPence,
-        // Should-Fix (h): EU VAT on Buyer Protection is INCLUDED in the headline fee; buyer never pays above headline total.
-        tax_behavior: "inclusive" as const,
-        product_data: {
-          name: "Buyer Protection",
-          description: `${buyerProtectionFormulaLabel(currency)}. ${BUYER_PROTECTION_LEGAL_NOTE}`,
-          tax_code: "txcd_10000000",
-        },
-      },
-    },
+    // No Buyer Protection line at all on a stall where an admin switched it off.
+    ...buyerProtectionStripeLines(totals.buyerProtectionPence, buyerProtectionOn, currency),
   ];
 
   // Stripe Tax for EU VAT (inclusive on Buyer Protection) and Pro digital downloads.

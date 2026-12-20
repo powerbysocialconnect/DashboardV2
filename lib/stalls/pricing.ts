@@ -60,7 +60,12 @@ export function formatCompactGBP(pence: number): string {
  * Same formula in GBP, USD, and EUR: 5% + 50 minor units per order.
  * Returns 0 when subtotal is 0 or negative.
  */
-export function calculateBuyerProtectionPence(itemSubtotalPence: number): number {
+export function calculateBuyerProtectionPence(
+  itemSubtotalPence: number,
+  /** Admin per-stall switch. When false the fee is 0. Default true. */
+  enabled: boolean = true
+): number {
+  if (enabled === false) return 0;
   const safeSubtotal = Number.isFinite(itemSubtotalPence)
     ? Math.max(0, Math.round(itemSubtotalPence))
     : 0;
@@ -75,7 +80,8 @@ export function calculateBuyerProtectionPence(itemSubtotalPence: number): number
 export function calculateStallOrderTotals(
   items: Array<{ pricePence: number; quantity: number; postagePence?: number }>,
   overridePostagePence?: number,
-  currency: StallCurrency = "GBP"
+  currency: StallCurrency = "GBP",
+  buyerProtectionEnabled: boolean = true
 ): StallOrderTotals {
   const resolvedCurrency = normalizeStallCurrency(currency);
   let itemSubtotalPence = 0;
@@ -95,7 +101,7 @@ export function calculateStallOrderTotals(
       ? Math.max(0, Math.round(overridePostagePence))
       : maxItemPostage;
 
-  const buyerProtectionPence = calculateBuyerProtectionPence(itemSubtotalPence);
+  const buyerProtectionPence = calculateBuyerProtectionPence(itemSubtotalPence, buyerProtectionEnabled);
   const totalPence = itemSubtotalPence + postagePence + buyerProtectionPence;
   const sellerReceivesPence = itemSubtotalPence + postagePence;
 
@@ -125,11 +131,12 @@ export interface StallHeadlinePrice {
  */
 export function stallHeadlinePrice(
   itemPriceMajor: number,
-  currency: StallCurrency = "GBP"
+  currency: StallCurrency = "GBP",
+  buyerProtectionEnabled: boolean = true
 ): StallHeadlinePrice {
   const resolved = normalizeStallCurrency(currency);
   const itemPence = poundsToPence(itemPriceMajor);
-  const buyerProtectionPence = calculateBuyerProtectionPence(itemPence);
+  const buyerProtectionPence = calculateBuyerProtectionPence(itemPence, buyerProtectionEnabled);
   const allInPence = itemPence + buyerProtectionPence;
   return {
     currency: resolved,
@@ -159,7 +166,8 @@ export function stallPostageLabel(
 export function calculateSingleItemTotals(
   itemPriceMajor: number,
   postagePriceMajor: number,
-  currency: StallCurrency = "GBP"
+  currency: StallCurrency = "GBP",
+  buyerProtectionEnabled: boolean = true
 ): StallOrderTotals {
   return calculateStallOrderTotals(
     [
@@ -170,6 +178,36 @@ export function calculateSingleItemTotals(
       },
     ],
     undefined,
-    currency
+    currency,
+    buyerProtectionEnabled
   );
+}
+
+/**
+ * The Buyer Protection line on the Stripe Checkout session. Empty when an admin switched Buyer
+ * Protection off for the stall, or when there is no fee to charge, so Stripe never shows a
+ * Buyer Protection line (or a zero-amount line) for such a stall.
+ */
+export function buyerProtectionStripeLines(
+  feeMinor: number,
+  enabled: boolean,
+  currency: StallCurrency
+) {
+  if (enabled === false || !(feeMinor > 0)) return [];
+  return [
+    {
+      quantity: 1,
+      price_data: {
+        currency: currency.toLowerCase(),
+        unit_amount: feeMinor,
+        // EU VAT on Buyer Protection is INCLUDED in the headline fee; the buyer never pays above the headline total.
+        tax_behavior: "inclusive" as const,
+        product_data: {
+          name: "Buyer Protection",
+          description: `${buyerProtectionFormulaLabel(currency)}. ${BUYER_PROTECTION_LEGAL_NOTE}`,
+          tax_code: "txcd_10000000",
+        },
+      },
+    },
+  ];
 }

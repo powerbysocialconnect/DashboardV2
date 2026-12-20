@@ -103,6 +103,7 @@ export function StallContactSheet({
               itemPence={poundsToPence(item.pricePounds)}
               postagePounds={item.postagePounds}
               currency={normalizeStallCurrency(stall?.currency)}
+              buyerProtection={stall?.buyerProtection !== false}
             />
           ) : null}
           <label className="pc-chat-field">

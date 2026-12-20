@@ -166,8 +166,8 @@ export default function StallPayoutsPage() {
             ) : (
               <>
                 <p className="pc-sd-hint">
-                  Connect your bank through Stripe Express so buyers can check out on your stall and receive
-                  Buyer Protection.
+                  Connect your bank through Stripe Express so buyers can check out on your stall
+                  {stall.buyerProtection !== false ? " and receive Buyer Protection" : ""}.
                 </p>
                 <button
                   type="button"
@@ -265,14 +265,16 @@ export default function StallPayoutsPage() {
             <h2>How held payouts work</h2>
             <ul className="pc-sd-list">
               <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
-              <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
+              {stall.buyerProtection !== false ? (
+                <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
+              ) : null}
               <li>
                 Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the
                 expected delivery date. Untracked: paid out on &ldquo;All good&rdquo; or{" "}
                 {UNTRACKED_AUTO_RELEASE_DAYS} days after dispatch.
               </li>
             </ul>
-            <p className="pc-sd-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p>
+            {stall.buyerProtection !== false ? <p className="pc-sd-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
           </section>
 
           <section className="pc-sd-card">

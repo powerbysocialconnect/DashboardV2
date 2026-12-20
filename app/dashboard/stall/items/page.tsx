@@ -131,8 +131,8 @@ function ItemsScreen() {
                     <div className="pc-sd-item-text">
                       <h2>{item.name}</h2>
                       <p>
-                        <strong>{stallHeadlinePrice(Number(item.price), currency).formattedAllIn}</strong> incl. Buyer
-                        Protection
+                        <strong>{stallHeadlinePrice(Number(item.price), currency, stall.buyerProtection !== false).formattedAllIn}</strong>
+                        {stall.buyerProtection !== false ? " incl. Buyer Protection" : ""}
                       </p>
                       <p className="pc-sd-hint">
                         Your price {formatStallMoney(poundsToPence(Number(item.price)), currency)},{" "}

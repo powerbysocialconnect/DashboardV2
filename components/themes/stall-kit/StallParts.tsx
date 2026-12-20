@@ -148,8 +148,10 @@ export function StallPrice({
   const { stall, lookbook, exactPrices } = useStall();
   const fmt = exactPrices ? formatStallMoney : formatCompactStallMoney;
   const currency = normalizeStallCurrency(stall?.currency);
-  const { allInPence, itemPence } = stallHeadlinePrice(price, currency);
-  const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency).allInPence : null;
+  // Admin switch per stall. Off: the headline is the item price and no fee wording shows.
+  const bpOn = stall?.buyerProtection !== false;
+  const { allInPence, itemPence } = stallHeadlinePrice(price, currency, bpOn);
+  const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency, bpOn).allInPence : null;
     if (lookbook) {
     return (
       <div className="pc-stall-price-stack">
@@ -163,25 +165,32 @@ export function StallPrice({
                 {formatStallMoney(wasAllInPence, currency)}
               </span>
             </>
-          ) : null}{" "}
-          <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+          ) : null}
+          {bpOn ? (
+            <>
+              {" "}
+              <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+            </>
+          ) : null}
         </p>
         <p className="pc-stall-price-postage">
           {poundsToPence(postage) > 0 ? "+ " : ""}
           {stallPostageLabel(postage, digital, currency)}
         </p>
-        <p className="pc-stall-price-item">
-          Item price {formatStallMoney(itemPence, currency)}
-          {was && was > price ? (
-            <>
-              {" "}
-              <span className="pc-stall-was-price">
-                <span className="sr-only">item price was </span>
-                {formatStallMoney(poundsToPence(was), currency)}
-              </span>
-            </>
-          ) : null}
-        </p>
+        {bpOn ? (
+          <p className="pc-stall-price-item">
+            Item price {formatStallMoney(itemPence, currency)}
+            {was && was > price ? (
+              <>
+                {" "}
+                <span className="pc-stall-was-price">
+                  <span className="sr-only">item price was </span>
+                  {formatStallMoney(poundsToPence(was), currency)}
+                </span>
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -197,22 +206,31 @@ export function StallPrice({
               {fmt(wasAllInPence, currency)}
             </span>
           </>
-        ) : null}{" "}
-        <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+        ) : null}
+        {bpOn ? (
+          <>
+            {" "}
+            <span className="pc-stall-price-incl">incl. Buyer Protection</span>
+          </>
+        ) : null}
       </p>
       <p className="pc-stall-price-split">
-        <span>
-          {fmt(itemPence, currency)} item
-          {was && was > price ? (
-            <>
-              {" "}
-              <span className="pc-stall-was-price">
-                <span className="sr-only">item price was </span>
-                {fmt(poundsToPence(was), currency)}
-              </span>
-            </>
-          ) : null}
-        </span>{" "}
+        {bpOn ? (
+          <>
+            <span>
+              {fmt(itemPence, currency)} item
+              {was && was > price ? (
+                <>
+                  {" "}
+                  <span className="pc-stall-was-price">
+                    <span className="sr-only">item price was </span>
+                    {fmt(poundsToPence(was), currency)}
+                  </span>
+                </>
+              ) : null}
+            </span>{" "}
+          </>
+        ) : null}
         <span>+ {stallPostageLabel(postage, digital, currency)}</span>
       </p>
     </div>

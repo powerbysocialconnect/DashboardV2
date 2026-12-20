@@ -38,7 +38,7 @@ export async function runChatAction(
       if (role !== "buyer") throw new ChatError("Only a buyer can make an offer.", 403);
       const pence = parseOfferPence(body.amount);
       const id = await createBuyerOffer(admin, stall, thread, item, pence);
-      await notifyStall(admin, { kind: "offer", to: "seller", stall, thread, facts: offerFacts(item!, pence, stall.currency), eventId: id });
+      await notifyStall(admin, { kind: "offer", to: "seller", stall, thread, facts: offerFacts(item!, pence, stall.currency, stall.buyerProtection), eventId: id });
       return;
     }
     case "accept":
@@ -58,7 +58,7 @@ export async function runChatAction(
         to: other,
         stall,
         thread,
-        facts: item ? offerFacts(item, done.amountPence, stall.currency) : undefined,
+        facts: item ? offerFacts(item, done.amountPence, stall.currency, stall.buyerProtection) : undefined,
         eventId: `${done.offerId}-${kind}`,
       });
       return;

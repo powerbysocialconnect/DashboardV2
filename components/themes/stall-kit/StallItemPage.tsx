@@ -139,10 +139,12 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
 
   const currency = normalizeStallCurrency(stall?.currency);
+  // Admin switch per stall. Off: headline = item price, no fee row, no Buyer Protection wording.
+  const bpOn = stall?.buyerProtection !== false;
   // An accepted offer replaces the item price everywhere on this page and in the cart.
   const pricePounds = acceptedOffer ? acceptedOffer.pricePence / 100 : item.pricePounds;
   const wasPounds = acceptedOffer ? item.pricePounds : item.wasPounds;
-  const totals = calculateSingleItemTotals(pricePounds, item.postagePounds, currency);
+  const totals = calculateSingleItemTotals(pricePounds, item.postagePounds, currency, bpOn);
   const photos = item.photos.length > 0 ? item.photos : [""];
   const facts = [
     ...item.facts,
@@ -273,31 +275,36 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
                   {" "}
                   <span className="pc-stall-was-price">
                     <span className="sr-only">Was </span>
-                    {formatStallMoney(stallHeadlinePrice(wasPounds, currency).allInPence, currency)}
+                    {formatStallMoney(stallHeadlinePrice(wasPounds, currency, bpOn).allInPence, currency)}
                   </span>
                 </>
               ) : null}
             </div>
             <div className="pc-stall-total-label">
-              incl. Buyer Protection <b>+ {stallPostageLabel(item.postagePounds, item.digital, currency)}</b>
+              {bpOn ? "incl. Buyer Protection " : ""}
+              <b>+ {stallPostageLabel(item.postagePounds, item.digital, currency)}</b>
             </div>
-            <div className="pc-stall-price-line">
-              <span>Item price</span>
-              <b>
-                {wasPounds && wasPounds > pricePounds ? (
-                  <span className="pc-stall-was-price">
-                    <span className="sr-only">Item price was </span>
-                    {formatStallMoney(poundsToPence(wasPounds), currency)}
-                  </span>
-                ) : null}{" "}
-                {formatStallMoney(totals.itemSubtotalPence, currency)}
-              </b>
-            </div>
-            <div className="pc-stall-price-line">
-              <span>Buyer Protection</span>
-              <b>{formatStallMoney(totals.buyerProtectionPence, currency)}</b>
-            </div>
-            <small>{buyerProtectionFormulaLabel(currency)}</small>
+            {bpOn ? (
+              <>
+                <div className="pc-stall-price-line">
+                  <span>Item price</span>
+                  <b>
+                    {wasPounds && wasPounds > pricePounds ? (
+                      <span className="pc-stall-was-price">
+                        <span className="sr-only">Item price was </span>
+                        {formatStallMoney(poundsToPence(wasPounds), currency)}
+                      </span>
+                    ) : null}{" "}
+                    {formatStallMoney(totals.itemSubtotalPence, currency)}
+                  </b>
+                </div>
+                <div className="pc-stall-price-line">
+                  <span>Buyer Protection</span>
+                  <b>{formatStallMoney(totals.buyerProtectionPence, currency)}</b>
+                </div>
+                <small>{buyerProtectionFormulaLabel(currency)}</small>
+              </>
+            ) : null}
             <div className="pc-stall-price-line">
               <span>
                 Postage
@@ -309,10 +316,12 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
               <span>Total with postage</span>
               <b>{formatStallMoney(totals.totalPence, currency)}</b>
             </div>
-            <div className="pc-stall-price-tip">
-              <StallIcon set={iconSet} name="info" />
-              <span>{BUYER_PROTECTION_LEGAL_NOTE}</span>
-            </div>
+            {bpOn ? (
+              <div className="pc-stall-price-tip">
+                <StallIcon set={iconSet} name="info" />
+                <span>{BUYER_PROTECTION_LEGAL_NOTE}</span>
+              </div>
+            ) : null}
           </div>
 
           {item.sizes.length > 0 || item.colours.length > 0 ? (

@@ -32,6 +32,8 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "static-fm": { code: "static-fm", kind: "starter", priceTier: null, includedInPlus: true },
   // Mochi Cat: GBP 2.99 one-off on Basic, free on Plus and Pro.
   "mochi-cat": { code: "mochi-cat", kind: "paid", priceTier: "299", includedInPlus: true },
+  // Bubblegum Pop: Plus theme (free on Plus and Pro, GBP 2.99 one-off on Basic).
+  "bubblegum-pop": { code: "bubblegum-pop", kind: "paid", priceTier: "299", includedInPlus: true },
   // Editorial Lookbook: the first Pro-only theme.
   "editorial-lookbook": { code: "editorial-lookbook", kind: "pro_only", priceTier: null, includedInPlus: false },
 };

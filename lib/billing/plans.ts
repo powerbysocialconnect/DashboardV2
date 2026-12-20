@@ -653,7 +653,7 @@ const planDefinitions = {
     maxOrdersPerMonth: null,
     maxStorageMb: 512,
     maxBandwidthGbMonthly: 10,
-    allowedThemes: ["replay-rack", "static-fm", "poppy-pink", "kicks-vault"],
+    allowedThemes: ["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame"],
     customDomain: false,
     includesDomainOnAnnual: false,
     sellable: true,
@@ -899,6 +899,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "static-fm": 0,
   "poppy-pink": 0,
   "kicks-vault": 0,
+  "half-frame": 0,
   // Paid on Basic (£2.99 one-off), free on Plus and Pro.
   "mochi-cat": 1,
   "bubblegum-pop": 1,
@@ -987,7 +988,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */
-export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "mochi-cat", "bubblegum-pop", "sneaker-flare", "editorial-lookbook"]);
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "editorial-lookbook"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(

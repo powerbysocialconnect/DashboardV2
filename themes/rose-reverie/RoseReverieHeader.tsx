@@ -1,0 +1,220 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { useStall } from "@/components/themes/stall-kit/StallContext";
+
+export interface RoseReverieHeaderProps {
+  announcementEnabled: boolean;
+  announcementText: string;
+  categories: string[];
+  activeCategory: string;
+  onSelectCategory: (category: string) => void;
+  onOpenSearch?: () => void;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+}
+
+export function RoseReverieHeader({
+  announcementEnabled,
+  announcementText,
+  categories,
+  activeCategory,
+  onSelectCategory,
+  searchQuery = "",
+  onSearchChange,
+}: RoseReverieHeaderProps) {
+  const { name, homeHref, cart, isPreview, sectionStyle } = useStall();
+  const [browseOpen, setBrowseOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  const ownHeader = sectionStyle("header");
+
+  useEffect(() => {
+    if (!browseOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setBrowseOpen(false);
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setBrowseOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [browseOpen]);
+
+  const navCategories = categories.length > 0 ? categories : ["Dresses", "Tailoring", "Accessories"];
+
+  function pickCategory(cat: string) {
+    onSelectCategory(cat);
+    setBrowseOpen(false);
+    setMenuOpen(false);
+    const el = document.getElementById("rr-catalog");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  return (
+    <div className="rr-chrome">
+      <header
+        className="rr-header"
+        data-pc-section="header"
+        data-editor-section={isPreview ? "header" : undefined}
+        style={ownHeader}
+      >
+        <div className="rr-header-top">
+          <div className="rr-header-left">
+            <button
+              type="button"
+              className="rr-icon-btn rr-mobile-only"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="rr-icon-btn rr-desktop-only"
+              aria-label="Search items"
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m20 20-4.2-4.2" />
+              </svg>
+            </button>
+          </div>
+
+          <a href={homeHref} className="rr-wordmark">
+            {name}
+          </a>
+
+          <div className="rr-header-right">
+            <button
+              type="button"
+              className="rr-cart-btn"
+              onClick={() => cart.setOpen(true)}
+              aria-label={`Open cart, ${count} ${count === 1 ? "item" : "items"}`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 8h12l1 12H5L6 8Z" />
+                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+              </svg>
+              <span className="rr-cart-count">{count}</span>
+            </button>
+          </div>
+        </div>
+
+        <nav className="rr-nav rr-desktop-only" aria-label="Stall navigation">
+          <a href={homeHref} className="rr-nav-link" onClick={() => onSelectCategory("All")}>
+            Home
+          </a>
+          <div className="rr-nav-dropdown" ref={dropdownRef}>
+            <button
+              type="button"
+              className="rr-nav-link rr-nav-trigger"
+              aria-expanded={browseOpen}
+              aria-haspopup="menu"
+              onClick={() => setBrowseOpen((v) => !v)}
+            >
+              <span>Browse</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            {browseOpen ? (
+              <div className="rr-nav-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`rr-nav-item${activeCategory === "All" ? " is-active" : ""}`}
+                  onClick={() => pickCategory("All")}
+                >
+                  New in
+                </button>
+                {navCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="menuitem"
+                    className={`rr-nav-item${activeCategory === cat ? " is-active" : ""}`}
+                    onClick={() => pickCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <a href={`${homeHref}#rr-seller`} className="rr-nav-link">
+            About the stall
+          </a>
+        </nav>
+
+        {searchOpen && onSearchChange ? (
+          <div className="rr-search-bar">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search items in this stall..."
+              aria-label="Search items in this stall"
+              autoFocus
+            />
+            {searchQuery ? (
+              <button type="button" className="rr-search-clear" onClick={() => onSearchChange("")}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {menuOpen ? (
+          <div className="rr-mobile-menu" role="dialog" aria-label="Stall menu">
+            {onSearchChange ? (
+              <div className="rr-mobile-search">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="Search items..."
+                  aria-label="Search items"
+                />
+              </div>
+            ) : null}
+            <a href={homeHref} className="rr-mobile-link" onClick={() => { onSelectCategory("All"); setMenuOpen(false); }}>
+              Home
+            </a>
+            <button type="button" className="rr-mobile-link" onClick={() => pickCategory("All")}>
+              New in
+            </button>
+            {navCategories.map((cat) => (
+              <button key={cat} type="button" className="rr-mobile-link" onClick={() => pickCategory(cat)}>
+                {cat}
+              </button>
+            ))}
+            <a href={`${homeHref}#rr-seller`} className="rr-mobile-link" onClick={() => setMenuOpen(false)}>
+              About the stall
+            </a>
+          </div>
+        ) : null}
+      </header>
+    </div>
+  );
+}

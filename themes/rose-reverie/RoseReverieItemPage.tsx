@@ -1,0 +1,449 @@
+"use client";
+
+import React, { useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import {
+  calculateStallOrderTotals,
+  formatStallMoney,
+  poundsToPence,
+  stallHeadlinePrice,
+} from "@/lib/stalls/pricing";
+import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
+import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
+import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
+import { RoseReverieHeader } from "./RoseReverieHeader";
+
+export interface RoseMoreItem {
+  id: string;
+  title: string;
+  image: string;
+  href: string;
+  price: number;
+  postage: number;
+}
+
+export interface RoseReverieItemPageProps {
+  item: StallItemData;
+  moreItems: RoseMoreItem[];
+  announcementEnabled: boolean;
+  announcementText: string;
+  categories: string[];
+  sellerName: string;
+}
+
+export function RoseReverieItemPage({
+  item,
+  moreItems,
+  announcementEnabled,
+  announcementText,
+  categories,
+  sellerName,
+}: RoseReverieItemPageProps) {
+  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const bpEnabled = stall?.buyerProtection !== false;
+
+  const photos = item.photos.length > 0 ? item.photos : [""];
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  const sizes = item.sizes.length > 0 ? item.sizes : [item.size || "UK 10"];
+  const colours = item.colours.length > 0 ? item.colours : ["Rose pink"];
+  const [selectedSize, setSelectedSize] = useState(sizes[0]);
+  const [selectedColour, setSelectedColour] = useState(colours[0]);
+
+  const serviceOptions =
+    postage?.services && postage.services.length > 0
+      ? postage.services
+      : [
+          {
+            id: "std-48",
+            carrierName: "Royal Mail",
+            serviceName: "Standard",
+            speed: "Standard",
+            tracked: true,
+            priceMinor: 449,
+            days: "2–3 working days",
+          },
+          {
+            id: "exp-24",
+            carrierName: "DPD",
+            serviceName: "Express",
+            speed: "Express",
+            tracked: true,
+            priceMinor: 795,
+            days: "Next working day",
+          },
+        ];
+
+  const [selectedServiceId, setSelectedServiceId] = useState(serviceOptions[0].id);
+  const activeService =
+    serviceOptions.find((s) => s.id === selectedServiceId) ?? serviceOptions[0];
+
+  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [contactMode, setContactMode] = useState<ContactMode | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [moreOffset, setMoreOffset] = useState(0);
+
+  const headline = stallHeadlinePrice(item.pricePounds, currency, bpEnabled);
+  const totals = calculateStallOrderTotals(
+    [{ pricePence: poundsToPence(item.pricePounds), quantity: 1 }],
+    activeService.priceMinor,
+    currency,
+    bpEnabled
+  );
+
+  const postageLabel = activeService.serviceName.toLowerCase();
+  const minPostageMinor = Math.min(...serviceOptions.map((s) => s.priceMinor));
+  const categoryLabel =
+    item.category.toLowerCase() === "dresses" ? "Dresses & sets" : item.category || "Occasionwear";
+
+  function handleAddToCart() {
+    cart.add({
+      id: item.id,
+      name: item.title,
+      pricePounds: item.pricePounds,
+      postagePounds: activeService.priceMinor / 100,
+      image: photos[0] ?? "",
+      meta: `${selectedColour} / ${selectedSize}`,
+      quantity: 1,
+      oneOfOne: item.oneOfOne,
+      stock: item.stock,
+    });
+    if (postage?.select) postage.select(activeService.id);
+    cart.setOpen(true);
+  }
+
+  return (
+    <div className="rr-page rr-item-page">
+      <RoseReverieHeader
+        announcementEnabled={announcementEnabled}
+        announcementText={announcementText}
+        categories={categories}
+        activeCategory={item.category || "All"}
+        onSelectCategory={() => {
+          window.location.href = `${homeHref}#rr-catalog`;
+        }}
+      />
+
+      <main className="rr-item-main">
+        <nav className="rr-breadcrumb" aria-label="Breadcrumb">
+          <a href={homeHref}>{name}</a>
+          <span aria-hidden="true">/</span>
+          <a href={`${homeHref}#rr-catalog`}>Browse</a>
+          <span aria-hidden="true">/</span>
+          <span>{item.title}</span>
+        </nav>
+
+        <section className="rr-item-layout">
+          {/* Gallery */}
+          <div className="rr-gallery">
+            <div className="rr-thumbs" role="tablist" aria-label="Product photos">
+              {photos.map((src, i) => (
+                <button
+                  key={`${src}-${i}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === photoIdx}
+                  className={`rr-thumb${i === photoIdx ? " is-active" : ""}`}
+                  onClick={() => setPhotoIdx(i)}
+                >
+                  <StallPhoto src={src} alt={`${item.title} view ${i + 1}`} />
+                </button>
+              ))}
+            </div>
+
+            <div className="rr-gallery-stage">
+              <StallPhoto src={photos[photoIdx] ?? ""} alt={item.title} />
+              <span className="rr-gallery-counter">
+                {photoIdx + 1} / {photos.length}
+              </span>
+              <button
+                type="button"
+                className="rr-gallery-zoom"
+                aria-label="Zoom photo"
+                onClick={() => setZoomOpen(true)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Purchase Column */}
+          <div className="rr-buy">
+            <span className="rr-eyebrow">{categoryLabel}</span>
+            <h1 className="rr-item-title">{item.title}</h1>
+
+            <div className="rr-price-block rr-item-price-block">
+              <strong className="rr-item-price-main">{headline.formattedAllIn}</strong>
+              {bpEnabled ? <span className="rr-price-note">incl. Buyer Protection</span> : null}
+              <span className="rr-price-note">
+                Postage from {formatStallMoney(minPostageMinor, currency)}
+              </span>
+              <span className="rr-price-note">Item price {headline.formattedItem}</span>
+            </div>
+
+            <hr className="rr-divider" />
+
+            <div className="rr-select-row">
+              <label className="rr-field">
+                <span className="rr-field-label">Size</span>
+                <div className="rr-select-wrap">
+                  <select
+                    value={selectedSize}
+                    onChange={(e) => setSelectedSize(e.target.value)}
+                    aria-label="Size"
+                  >
+                    {sizes.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </label>
+
+              <label className="rr-field">
+                <span className="rr-field-label">Colour</span>
+                <div className="rr-select-wrap rr-select-colour">
+                  <span className="rr-colour-dot" aria-hidden="true" />
+                  <select
+                    value={selectedColour}
+                    onChange={(e) => setSelectedColour(e.target.value)}
+                    aria-label="Colour"
+                  >
+                    {colours.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </label>
+            </div>
+
+            <fieldset className="rr-postage-group">
+              <legend className="rr-field-label">Postage</legend>
+              <div className="rr-postage-list">
+                {serviceOptions.map((svc) => {
+                  const checked = svc.id === activeService.id;
+                  return (
+                    <label
+                      key={svc.id}
+                      className={`rr-postage-option${checked ? " is-selected" : ""}`}
+                    >
+                      <span className="rr-postage-radio-wrap">
+                        <input
+                          type="radio"
+                          name="rr-postage"
+                          checked={checked}
+                          onChange={() => {
+                            setSelectedServiceId(svc.id);
+                            if (postage?.select) postage.select(svc.id);
+                          }}
+                        />
+                        <span>{svc.serviceName}</span>
+                      </span>
+                      <span className="rr-postage-price">
+                        {formatStallMoney(svc.priceMinor, currency)}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="rr-postage-total">
+                <span>Total with {postageLabel} postage</span>
+                <strong>{formatStallMoney(totals.totalPence, currency)}</strong>
+              </div>
+            </fieldset>
+
+            <button
+              type="button"
+              className="rr-btn rr-btn-primary rr-btn-block"
+              onClick={handleAddToCart}
+            >
+              Add to cart
+            </button>
+
+            <div className="rr-secondary-actions">
+              <button
+                type="button"
+                className="rr-btn rr-btn-outline"
+                onClick={() => setContactMode("offer")}
+              >
+                Make an offer
+              </button>
+              <button
+                type="button"
+                className="rr-btn rr-btn-outline"
+                onClick={() => setContactMode("message")}
+              >
+                Message seller
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Delivery & item details accordion */}
+        <section className="rr-accordion">
+          <button
+            type="button"
+            className="rr-accordion-trigger"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((v) => !v)}
+          >
+            <span>Delivery &amp; item details</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              {detailsOpen ? null : <path d="M12 5v14" />}
+            </svg>
+          </button>
+          {detailsOpen ? (
+            <div className="rr-accordion-body">
+              <p>
+                {item.description ||
+                  "Rose pink satin with a draped neckline and gathered waist."}
+              </p>
+              <p className="rr-accordion-meta">
+                {selectedSize} / Standard or express postage
+              </p>
+            </div>
+          ) : null}
+        </section>
+
+        {/* Sold by Maia row */}
+        <section className="rr-sold-by">
+          <div className="rr-sold-by-left">
+            <div className="rr-seller-avatar rr-seller-avatar-sm">
+              {avatar ? (
+                <img src={avatar} alt={sellerName} />
+              ) : (
+                <span>{sellerName.charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+            <div>
+              <strong>Sold by {sellerName}</strong>
+              <p>
+                {stall?.trader ? "Trader seller" : "Individual seller"} ·{" "}
+                {location || "London, UK"}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="rr-report-link"
+            onClick={() => setReportOpen(true)}
+          >
+            Report item
+          </button>
+        </section>
+
+        {/* More from this stall */}
+        {moreItems.length > 0 ? (
+          <section className="rr-more">
+            <div className="rr-more-head">
+              <h2>More from this stall</h2>
+              {moreItems.length > 2 ? (
+                <div className="rr-more-arrows rr-mobile-only">
+                  <button
+                    type="button"
+                    aria-label="Previous items"
+                    onClick={() => setMoreOffset((v) => Math.max(0, v - 1))}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next items"
+                    onClick={() =>
+                      setMoreOffset((v) => Math.min(Math.max(0, moreItems.length - 2), v + 1))
+                    }
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="rr-more-grid">
+              {moreItems.slice(moreOffset, moreOffset + 3).map((m) => {
+                const mh = stallHeadlinePrice(m.price, currency, bpEnabled);
+                return (
+                  <a key={m.id} href={m.href} className="rr-card">
+                    <div className="rr-card-media rr-card-media-wide">
+                      <StallPhoto src={m.image} alt={m.title} />
+                    </div>
+                    <h3 className="rr-card-title">{m.title}</h3>
+                    <div className="rr-price-block">
+                      <strong className="rr-price-main">{mh.formattedAllIn}</strong>
+                      {bpEnabled ? (
+                        <span className="rr-price-note">incl. Buyer Protection</span>
+                      ) : null}
+                      <span className="rr-price-note">
+                        Postage from {formatStallMoney(poundsToPence(m.postage), currency)}
+                      </span>
+                      <span className="rr-price-note">Item price {mh.formattedItem}</span>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+      </main>
+
+      <footer className="rr-footer">
+        <span className="rr-footer-brand">{name}</span>
+        <div className="rr-footer-right">
+          <span>A stall by {sellerName}</span>
+          {!hideBranding ? (
+            <span>
+              Made with{" "}
+              <a href="https://pixeocommerce.com" target="_blank" rel="noopener noreferrer">
+                PixeoCommerce
+              </a>
+            </span>
+          ) : null}
+        </div>
+      </footer>
+
+      {zoomOpen ? (
+        <div className="rr-zoom-backdrop" role="dialog" aria-modal="true" aria-label="Zoomed photo" onClick={() => setZoomOpen(false)}>
+          <div className="rr-zoom-frame" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="rr-zoom-close" aria-label="Close zoom" onClick={() => setZoomOpen(false)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+            <img src={photos[photoIdx] ?? ""} alt={item.title} />
+          </div>
+        </div>
+      ) : null}
+
+      <StallContactSheet
+        mode={contactMode}
+        onClose={() => setContactMode(null)}
+        item={{
+          id: item.id,
+          pricePounds: item.pricePounds,
+          postagePounds: activeService.priceMinor / 100,
+        }}
+      />
+      <StallReportSheet
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        productId={item.id}
+        title="Report item"
+      />
+    </div>
+  );
+}

@@ -252,5 +252,96 @@ if (gridToken) gridToken.defaultValue = "4";
 const cornersToken = roseReverieTheme.editableTokens?.find((t) => t.key === "corners");
 if (cornersToken) cornersToken.defaultValue = "none";
 
+// Rose Reverie editable defaults & promo banner (theme-scoped, zero shared stall-kit edits).
+const announcementSection = roseReverieTheme.editableSections?.find((s) => s.id === "announcement_bar");
+if (announcementSection) {
+  announcementSection.defaultEnabled = true;
+  announcementSection.supportsToggle = true;
+  for (const f of announcementSection.fields) {
+    if (f.key === "text") {
+      f.defaultValue = "Occasionwear from Maia's wardrobe";
+      f.liveValue = "Occasionwear from Maia's wardrobe";
+    }
+  }
+}
+
+const profileSection = roseReverieTheme.editableSections?.find((s) => s.id === "profile");
+if (profileSection) {
+  profileSection.fields.push(
+    {
+      key: "sellerName",
+      label: "Seller name",
+      type: "text",
+      defaultValue: "Maia",
+      liveValue: "Maia",
+    },
+    {
+      key: "polaroidOneImage",
+      label: "Hero polaroid 1",
+      type: "image",
+      defaultValue: "/themes/rose-reverie/hero/campaign-print.webp",
+      helpText: "Small polaroid photo on the hero. Keep focal point centred.",
+    },
+    {
+      key: "polaroidTwoImage",
+      label: "Hero polaroid 2",
+      type: "image",
+      defaultValue: "/themes/rose-reverie/hero/accessory-print.webp",
+      helpText: "Second small polaroid photo on the hero.",
+    },
+    {
+      key: "categoryStrip",
+      label: "Category strip under hero",
+      type: "text",
+      defaultValue: "Dresses / Tailoring / Accessories",
+      liveValue: "Dresses / Tailoring / Accessories",
+    }
+  );
+}
+
+const pinnedSection = roseReverieTheme.editableSections?.find((s) => s.id === "pinned_item");
+if (pinnedSection) {
+  pinnedSection.fields.push({
+    key: "secondaryImage",
+    label: "Second editorial photo (desktop)",
+    type: "image",
+    defaultValue: "/themes/rose-reverie/editorial/staircase.webp",
+    helpText: "Optional portrait beside the pinned item on desktop.",
+  });
+}
+
+if (roseReverieTheme.editableSections) {
+  const promoBannerSection = {
+    id: "promo_banner",
+    type: "stall_promo_banner",
+    zone: "page" as const,
+    pages: ["home" as const],
+    label: "Promo banner",
+    helpTip: { text: "Full-width editorial banner between the pinned item and the share box." },
+    supportsToggle: true,
+    defaultEnabled: true,
+    reorderable: true,
+    fields: [
+      { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "The dressing room" },
+      { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "A little more rose" },
+      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Explore items" },
+      { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#catalog" },
+      {
+        key: "image",
+        label: "Banner image (1600 × 520)",
+        type: "image" as const,
+        defaultValue: "/themes/rose-reverie/banners/dressing-room.webp",
+        helpText: "Recommended 1600 × 520 px (approx. 3:1 wide). Keep faces on the right half on desktop.",
+      },
+    ],
+  };
+  const shareIdx = roseReverieTheme.editableSections.findIndex((s) => s.id === "share_stall");
+  if (shareIdx >= 0) {
+    roseReverieTheme.editableSections.splice(shareIdx, 0, promoBannerSection);
+  } else {
+    roseReverieTheme.editableSections.push(promoBannerSection);
+  }
+}
+
 export const theme = roseReverieTheme;
 export default roseReverieTheme;

@@ -61,3 +61,10 @@ test("demo pages are noindex, need no login and touch no database", () => {
   assert.match(readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8"), /href="\/register"/);
   assert.match(readFileSync("components/stalls/demo/DemoStallView.tsx", "utf8"), /hideBranding: false/);
 });
+
+test("the demos host is a reserved platform subdomain, not a store lookup", () => {
+  const src = readFileSync("proxy.ts", "utf8");
+  const block = src.match(/PLATFORM_RESERVED_SUBDOMAINS = new Set\(\[([\s\S]*?)\]\)/);
+  assert.ok(block);
+  assert.match(block[1], /"demos"/);
+});

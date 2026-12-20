@@ -104,7 +104,7 @@ export default function LoginPage() {
           <>
             <div className="mb-8">
               <h1 id="login-title" className={ui.heading}>
-                Sign in to your store
+                Sign in to your account
               </h1>
               <p className={`mt-3 ${ui.muted}`}>
                 Everything you need to manage your business.
@@ -159,7 +159,7 @@ export default function LoginPage() {
                 Welcome back
               </h1>
               <p className={`mt-3 ${ui.muted}`}>
-                Your store is ready when you are.
+                Your account is ready when you are.
               </p>
             </div>
 

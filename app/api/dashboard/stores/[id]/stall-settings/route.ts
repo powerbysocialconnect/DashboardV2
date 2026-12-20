@@ -3,6 +3,8 @@ import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
+import { parseStallCountry } from "@/lib/stalls/places/countries";
+import { currencyForCountry } from "@/lib/stalls/currencies";
 import { cleanSavedStallLooks } from "@/lib/stalls/look";
 import { sanitizeHex, type StallSocialConfig } from "@/lib/stalls/social";
 import {
@@ -28,7 +30,7 @@ export async function GET(
     access.admin
       .from("stores")
       .select(
-        "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding"
+        "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding, country"
       )
       .eq("id", storeId)
       .single(),
@@ -72,7 +74,7 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const { data: current } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact, stall_shipping_config")
     .eq("id", storeId)
     .single();
 
@@ -123,6 +125,23 @@ export async function PATCH(
   }
   if (typeof body.stall_location === "string") {
     patch.stall_location = body.stall_location.trim().slice(0, 80) || null;
+  }
+  if (body.country !== undefined) {
+    const country = parseStallCountry(body.country);
+    if (!country) {
+      return NextResponse.json({ error: "Choose the country your stall is in." }, { status: 400 });
+    }
+    // Postage, carriers and currency are set on the Shipping page. Once that page has saved a
+    // country it wins everywhere, so this field must not quietly disagree with it.
+    const configured = (current.stall_shipping_config as { countryCode?: unknown } | null)?.countryCode;
+    if (typeof configured === "string" && configured && configured.trim().toUpperCase() !== country) {
+      return NextResponse.json(
+        { error: "Your postage is set up for another country. Change your country on the Shipping page." },
+        { status: 409 }
+      );
+    }
+    patch.country = country;
+    patch.currency = currencyForCountry(country);
   }
   if (typeof body.stall_bio === "string") {
     patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
@@ -222,7 +241,7 @@ export async function PATCH(
     .update(patch)
     .eq("id", storeId)
     .select(
-      "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config"
+      "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, country"
     )
     .single();
 

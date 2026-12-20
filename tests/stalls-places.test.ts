@@ -1,0 +1,241 @@
+import { describe, it, mock } from "node:test";
+import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+
+const USER = { id: "22222222-2222-4222-8222-222222222222", email: "seller@example.com" };
+let shippingConfig: unknown = {};
+const state: { inserted: any; patch: any } = {
+  inserted: null,
+  patch: null,
+};
+
+function chain(table: string) {
+  let mode: "select" | "insert" | "update" = "select";
+  const q: any = {
+    select: () => q,
+    eq: () => q,
+    neq: () => q,
+    in: () => q,
+    insert(row: Record<string, unknown>) {
+      mode = "insert";
+      if (table === "stores") state.inserted = row;
+      return q;
+    },
+    update(row: Record<string, unknown>) {
+      mode = "update";
+      if (table === "stores") state.patch = row;
+      return q;
+    },
+    upsert: async () => ({ error: null }),
+    delete: () => q,
+    maybeSingle: async () => ({ data: table === "profiles" ? { is_admin: false } : null, error: null }),
+    single: async () => {
+      if (table === "stores" && mode === "insert") {
+        return { data: { id: "s1", name: "Pop", subdomain: "pop", lane: "stall", current_plan_name: "stall-basic", seller_type: "private" }, error: null };
+      }
+      if (table === "stores") {
+        return {
+          data: { id: "s1", owner_id: USER.id, lane: "stall", branding: {}, current_plan_name: "stall-basic", subdomain: "pop", seller_type: "private", business_contact: null, stall_shipping_config: shippingConfig },
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    },
+    then(resolve: (v: unknown) => void) {
+      resolve({ count: 0, data: [], error: null });
+    },
+  };
+  return q;
+}
+const admin = { from: (t: string) => chain(t) };
+
+mock.module("@/lib/supabase/server", {
+  namedExports: {
+    createServerSupabaseClient: async () => ({ auth: { getUser: async () => ({ data: { user: USER }, error: null }) } }),
+    createAdminClient: () => admin,
+  },
+});
+mock.module("@/lib/stalls/newStallTheme", { namedExports: { newStallThemeError: async () => null } });
+mock.module("@/lib/stalls/emailTriggers", { namedExports: { sendStallWelcomeEmail: async () => undefined } });
+mock.module("@/lib/themes/themeEditorAccess", {
+  namedExports: {
+    assertStoreOwnerOrAdmin: async () => ({
+      admin,
+      user: USER,
+      isAdmin: false,
+      setupRequest: null,
+      logSaved: (res: Response) => res,
+    }),
+  },
+});
+
+const { parseStallCountry, defaultStallCountry, STALL_COUNTRY_OPTIONS, stallCountryName } = await import(
+  "../lib/stalls/places/countries"
+);
+const { searchPlaces, normalizePlace } = await import("../lib/stalls/places/search");
+const { stallLocationLabel } = await import("../lib/stalls/places/label");
+const placesRoute = await import("../app/api/stalls/places/route");
+const stallsRoute = await import("../app/api/dashboard/stalls/route");
+const settingsRoute = await import("../app/api/dashboard/stores/[id]/stall-settings/route");
+
+const post = (body: unknown) =>
+  stallsRoute.POST(
+    new NextRequest("http://localhost/api/dashboard/stalls", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+const patch = (body: unknown) =>
+  settingsRoute.PATCH(
+    new NextRequest("http://localhost/api/dashboard/stores/s1/stall-settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id: "s1" }) }
+  );
+
+describe("country list and validation", () => {
+  it("accepts a Stripe shipping country in any case and rejects the rest", () => {
+    assert.equal(parseStallCountry("gb"), "GB");
+    assert.equal(parseStallCountry(" FR "), "FR");
+    for (const bad of ["", "XX", "KP", "CU", "UK", "GBR", null, undefined, 44, ["GB"]]) {
+      assert.equal(parseStallCountry(bad), null, String(bad));
+    }
+  });
+  it("lists full names, A to Z, with the United Kingdom present", () => {
+    const names = STALL_COUNTRY_OPTIONS.map((c: { name: string }) => c.name);
+    assert.ok(names.includes("United Kingdom"));
+    assert.deepEqual(names, [...names].sort((a: string, b: string) => a.localeCompare(b, "en")));
+    assert.equal(stallCountryName("GB"), "United Kingdom");
+  });
+  it("defaults from the browser region, else United Kingdom", () => {
+    assert.equal(defaultStallCountry(["fr-FR", "en"]), "FR");
+    assert.equal(defaultStallCountry(["en", "de-DE"]), "DE");
+    assert.equal(defaultStallCountry(["en"]), "GB");
+    assert.equal(defaultStallCountry(["en-KP"]), "GB");
+    assert.equal(defaultStallCountry(undefined), "GB");
+  });
+});
+
+describe("places search ranking", () => {
+  it("needs two letters and a real country", () => {
+    assert.deepEqual(searchPlaces("GB", "l"), []);
+    assert.deepEqual(searchPlaces("GB", "  "), []);
+    assert.deepEqual(searchPlaces("ZZ", "lon"), []);
+    assert.deepEqual(searchPlaces(undefined, "lon"), []);
+  });
+  it("puts prefix matches first, biggest place first, capped at 8", () => {
+    const r = searchPlaces("GB", "lon");
+    assert.ok(r.length > 0 && r.length <= 8);
+    assert.equal(r[0].label, "London, England");
+    assert.ok(r.every((p) => normalizePlace(p.name).startsWith("lon")));
+  });
+  it("ranks an exact name above a bigger prefix match", () => {
+    const r = searchPlaces("GB", "leeds");
+    assert.equal(r[0].name, "Leeds");
+  });
+  it("finds a later word after the prefix matches, and ignores accents", () => {
+    const r = searchPlaces("US", "angeles");
+    assert.ok(r.some((p) => p.name === "Los Angeles"));
+    // A full set of prefix matches fills the list before any later-word match.
+    assert.ok(!searchPlaces("US", "york").some((p) => p.name === "New York City"));
+    assert.ok(searchPlaces("FR", "orleans").some((p) => p.name.startsWith("Orl")));
+  });
+  it("only returns cities of the chosen country", () => {
+    assert.ok(!searchPlaces("FR", "lon").some((p) => p.label === "London, England"));
+  });
+  it("does not blow up on odd input", () => {
+    assert.doesNotThrow(() => searchPlaces("GB", "%%%(( \u0000 " + "x".repeat(500)));
+    assert.deepEqual(searchPlaces("GB", ["lon"] as unknown as string), []);
+  });
+});
+
+describe("GET /api/stalls/places", () => {
+  const get = (qs: string) => placesRoute.GET(new NextRequest(`http://localhost/api/stalls/places?${qs}`));
+  it("returns suggestions", async () => {
+    const res = get("country=GB&q=lon");
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.places[0].label, "London, England");
+  });
+  it("refuses a missing or unknown country", async () => {
+    assert.equal(get("q=lon").status, 400);
+    assert.equal(get("country=XX&q=lon").status, 400);
+  });
+  it("returns an empty list for text that is too short", async () => {
+    const json = await get("country=GB&q=l").json();
+    assert.deepEqual(json.places, []);
+  });
+});
+
+describe("location label on the public stall", () => {
+  it("adds the country when the text does not name it", () => {
+    assert.equal(stallLocationLabel("Camden, London", "GB"), "Camden, London, United Kingdom");
+    assert.equal(stallLocationLabel("Lyon", "FR"), "Lyon, France");
+  });
+  it("leaves text that already names the country", () => {
+    assert.equal(stallLocationLabel("East London, UK", "GB"), "East London, UK");
+    assert.equal(stallLocationLabel("Leeds, England", "GB"), "Leeds, England");
+    assert.equal(stallLocationLabel("Paris, France", "FR"), "Paris, France");
+    assert.equal(stallLocationLabel("Austin, USA", "US"), "Austin, USA");
+  });
+  it("does not match a country name inside another word", () => {
+    assert.equal(stallLocationLabel("Usk", "GB"), "Usk, United Kingdom");
+  });
+  it("shows nothing extra without a country or without a location", () => {
+    assert.equal(stallLocationLabel("Leeds", null), "Leeds");
+    assert.equal(stallLocationLabel("", "GB"), "");
+    assert.equal(stallLocationLabel("Leeds", "XX"), "Leeds");
+  });
+});
+
+const S: any = state;
+describe("saving the country", () => {
+  it("setup refuses a missing or unknown country", async () => {
+    for (const country of [undefined, "", "XX", "KP", "United Kingdom"]) {
+      S.inserted = null;
+      const res = await post({ name: "Pop Parcel", slug: "pop-parcel", country });
+      assert.equal(res.status, 400, String(country));
+      assert.equal(S.inserted, null);
+    }
+  });
+  it("setup saves the code and the matching currency", async () => {
+    for (const [country, currency] of [["gb", "GBP"], ["US", "USD"], ["FR", "EUR"], ["BR", "GBP"]]) {
+      S.inserted = null;
+      const res = await post({ name: "Pop Parcel", slug: "pop-parcel", country, location: "Somewhere" });
+      assert.equal(res.status, 201, country);
+      assert.equal(S.inserted?.country, country.toUpperCase());
+      assert.equal(S.inserted?.currency, currency);
+      assert.equal(S.inserted?.stall_location, "Somewhere");
+    }
+  });
+  it("settings validate the country, and leave it alone when not sent", async () => {
+    S.patch = null;
+    assert.equal((await patch({ country: "XX" })).status, 400);
+    assert.equal((await patch({ country: "" })).status, 400);
+    assert.equal(S.patch, null);
+    await patch({ country: "de", stall_location: "x".repeat(200) });
+    assert.equal(S.patch?.country, "DE");
+    assert.equal((S.patch?.stall_location as string).length, 80);
+    await patch({ stall_bio: "hello" });
+    assert.ok(!("country" in (S.patch ?? {})));
+  });
+  it("settings keep the currency in step with the country", async () => {
+    await patch({ country: "US" });
+    assert.equal(S.patch?.currency, "USD");
+    await patch({ country: "BR" });
+    assert.equal(S.patch?.currency, "GBP");
+  });
+  it("settings refuse a country that disagrees with saved postage", async () => {
+    shippingConfig = { countryCode: "GB", services: [] };
+    S.patch = null;
+    const res = await patch({ country: "FR" });
+    assert.equal(res.status, 409);
+    assert.equal(S.patch, null);
+    assert.equal((await patch({ country: "gb" })).status, 200);
+    assert.equal(S.patch?.country, "GB");
+    shippingConfig = {};
+  });
+});

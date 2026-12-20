@@ -6,6 +6,8 @@ import { parseStallPlanParam } from "@/lib/stalls/plans";
 import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 import { newStallThemeError } from "@/lib/stalls/newStallTheme";
 import { sendStallWelcomeEmail } from "@/lib/stalls/emailTriggers";
+import { parseStallCountry } from "@/lib/stalls/places/countries";
+import { currencyForCountry } from "@/lib/stalls/currencies";
 
 /** Free stalls one person can open. Stops one account from holding many links. */
 const MAX_STALLS_PER_OWNER = 3;
@@ -78,6 +80,10 @@ export async function POST(request: NextRequest) {
   if (!slugCheck.valid) {
     return NextResponse.json({ error: slugCheck.error }, { status: 400 });
   }
+  const country = parseStallCountry(body?.country);
+  if (!country) {
+    return NextResponse.json({ error: "Choose the country your stall is in." }, { status: 400 });
+  }
 
   let businessContact = null;
   if (sellerType === "trader") {
@@ -141,7 +147,9 @@ export async function POST(request: NextRequest) {
       stall_location: String(body?.location || "").trim().slice(0, 80) || null,
       stall_bio: String(body?.bio || "").trim().slice(0, 400) || null,
       branding: { kind: "stall" },
-      currency: "GBP",
+      country,
+      // Same rule as shipping setup: the country sets the currency (GBP unless US or EU).
+      currency: currencyForCountry(country),
       status: "active",
       public_status: "active",
     })

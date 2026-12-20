@@ -2,6 +2,7 @@
  * What a buyer may see about a stall beyond the normal public store fields. Read on the server and
  * handed to the theme as `store.stall`; the plan name itself never reaches the browser.
  */
+import { stallLocationLabel } from "@/lib/stalls/places/label";
 import { STALL_FREE_SOCIAL_FALLBACK } from "./buttonTiers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currencyForCountry, type StallCurrency } from "./currencies";
@@ -107,7 +108,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const contact = (row.business_contact ?? null) as StallContact | null;
   return {
     open: row.stall_open !== false && !isStallBlocked(row),
-    location: text(row.stall_location),
+    location: stallLocationLabel(text(row.stall_location), text(row.country)),
     bio: text(row.stall_bio),
     trader,
     traderVerified,

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallLinkField } from "@/components/stalls/StallLinkField";
+import { StallCountryField } from "@/components/stalls/StallCountryField";
+import { StallPlaceField } from "@/components/stalls/StallPlaceField";
+import { parseStallCountry } from "@/lib/stalls/places/countries";
 import {
   EMPTY_BUSINESS_CONTACT,
   StallSellerTypeFields,
@@ -20,6 +23,7 @@ type StoreSettings = {
   subdomain: string | null;
   stall_open: boolean | null;
   stall_location: string | null;
+  country: string | null;
   stall_bio: string | null;
   seller_type: string | null;
   business_contact: Partial<StallBusinessContact> | null;
@@ -31,6 +35,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
     name: saved.name ?? "",
     subdomain: saved.subdomain ?? "",
     open: saved.stall_open !== false,
+    country: parseStallCountry(saved.country) ?? "",
     location: saved.stall_location ?? "",
     bio: saved.stall_bio ?? "",
     sellerType: (saved.seller_type === "trader" ? "trader" : "private") as StallSellerType,
@@ -55,6 +60,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
           name: form.name,
           ...(linkChanged ? { subdomain: form.subdomain } : {}),
           stall_open: form.open,
+          ...(form.country ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
           seller_type: form.sellerType,
@@ -98,15 +104,19 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
               onChange={(subdomain) => set({ subdomain })}
               onAvailable={onAvailable}
             />
-            <label className="pc-sd-field">
-              <span>Location</span>
-              <input
-                value={form.location}
-                maxLength={80}
-                onChange={(e) => set({ location: e.target.value })}
-                placeholder="Town or area, such as East London, UK"
-              />
-            </label>
+            <StallCountryField
+              value={form.country}
+              required={false}
+              onChange={(code) => set({ country: code })}
+              hint="Postage, carriers and currency are set on the Shipping page."
+            />
+            <StallPlaceField
+              label="Location"
+              value={form.location}
+              country={form.country || "GB"}
+              onChange={(location) => set({ location })}
+              placeholder="Start typing your town or city"
+            />
             <label className="pc-sd-field">
               <span>Short bio</span>
               <textarea value={form.bio} maxLength={400} onChange={(e) => set({ bio: e.target.value })} />

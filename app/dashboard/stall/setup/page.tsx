@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 import { StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallLinkField } from "@/components/stalls/StallLinkField";
+import { StallCountryField, useBrowserCountry } from "@/components/stalls/StallCountryField";
+import { StallPlaceField } from "@/components/stalls/StallPlaceField";
 import {
   EMPTY_BUSINESS_CONTACT,
   StallSellerTypeFields,
@@ -24,6 +26,8 @@ const EMPTY_FORM = {
   themeCode: "replay-rack",
   sellerType: "private" as StallSellerType,
   contact: EMPTY_BUSINESS_CONTACT,
+  /** Empty until the seller picks one; the browser's region is used until then. */
+  country: "",
   location: "",
 };
 
@@ -38,6 +42,8 @@ function StallSetup() {
   const wanted = parseStallPlanParam(useSearchParams()?.get("plan"));
   const { value: form, update, markSaved } = useDraft("setup", EMPTY_FORM);
   const { name, slug, themeCode, sellerType, contact, location } = form;
+  const browserCountry = useBrowserCountry();
+  const country = form.country || browserCountry;
   const [slugFree, setSlugFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +93,7 @@ function StallSetup() {
           themeCode: effectiveThemeCode,
           plan: wanted ?? "basic",
           sellerType,
+          country,
           location,
           businessContact: sellerType === "trader" ? contact : null,
         }),
@@ -154,17 +161,19 @@ function StallSetup() {
                 onChange={(next) => update({ slugTouched: true, slug: next })}
                 onAvailable={onAvailable}
               />
-              <label className="pc-sd-field">
-                <span>Location (optional)</span>
-                <input
-                  type="text"
-                  maxLength={80}
-                  disabled={atStallLimit}
-                  value={location}
-                  onChange={(e) => update({ location: e.target.value })}
-                  placeholder="Town or area, such as East London, UK"
-                />
-              </label>
+              <StallCountryField
+                value={country}
+                disabled={atStallLimit}
+                onChange={(code) => update({ country: code })}
+              />
+              <StallPlaceField
+                label="Location (optional)"
+                value={location}
+                country={country}
+                disabled={atStallLimit}
+                onChange={(next) => update({ location: next })}
+                placeholder="Start typing your town or city"
+              />
             </div>
           </section>
           <StallSellerTypeFields

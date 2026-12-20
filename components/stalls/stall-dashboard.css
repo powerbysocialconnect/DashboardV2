@@ -1112,6 +1112,14 @@
   align-items: start;
 }
 
+.pc-sd-plans:has(.pc-sd-theme-card) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
+.pc-sd-theme-card .pc-sd-feature-head {
+  flex-wrap: wrap;
+}
+
 .pc-sd-plan.is-wanted,
 .pc-sd-theme-card.is-wanted {
   border-color: #171715;

@@ -428,9 +428,9 @@
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-feature-copy .pc-stall-btn.is-primary {
   margin-top: 10px;
   align-self: flex-start;
-  background: var(--vb-rose);
-  color: var(--vb-ink);
-  border: 1px solid var(--vb-ink);
+  background: var(--vb-wine);
+  color: var(--vb-white);
+  border: 1px solid var(--vb-wine);
   border-radius: 10px;
   min-height: 44px;
   padding: 0 22px;
@@ -438,8 +438,8 @@
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-feature-copy .pc-stall-btn.is-primary:hover {
-  background: var(--vb-wine);
-  border-color: var(--vb-wine);
+  background: var(--vb-ink);
+  border-color: var(--vb-ink);
   color: var(--vb-white);
 }
 
@@ -585,7 +585,7 @@
   margin: 0;
   color: var(--vb-blush);
   font-size: 13px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-share-actions {
@@ -673,17 +673,17 @@
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-item-actions .pc-stall-btn.is-primary {
-  background: var(--vb-rose);
-  color: var(--vb-ink);
-  border: 1px solid var(--vb-ink);
+  background: var(--vb-wine);
+  color: var(--vb-white);
+  border: 1px solid var(--vb-wine);
   border-radius: 10px;
   min-height: 46px;
   font-weight: 600;
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-item-actions .pc-stall-btn.is-primary:hover {
-  background: var(--vb-wine);
-  border-color: var(--vb-wine);
+  background: var(--vb-ink);
+  border-color: var(--vb-ink);
   color: var(--vb-white);
 }
 
@@ -747,17 +747,17 @@
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
-  background: var(--vb-rose);
-  color: var(--vb-ink);
-  border: 1px solid var(--vb-ink);
+  background: var(--vb-wine);
+  color: var(--vb-white);
+  border: 1px solid var(--vb-wine);
   border-radius: 10px;
   min-height: 46px;
   font-weight: 600;
 }
 
 .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-drawer-foot .pc-stall-btn.is-primary:hover {
-  background: var(--vb-wine);
-  border-color: var(--vb-wine);
+  background: var(--vb-ink);
+  border-color: var(--vb-ink);
   color: var(--vb-white);
 }
 
@@ -895,19 +895,25 @@
   }
 
   .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-sharing {
-    grid-template-columns: 84px minmax(0, 1fr);
-    padding: 20px;
-    gap: 14px;
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 18px 16px;
+    gap: 12px;
     align-items: center;
   }
 
   .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-qr-box {
-    width: 84px;
-    height: 84px;
+    width: 72px;
+    height: 72px;
   }
 
   .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-sharing h2 {
     font-size: 20px;
+  }
+
+  .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-sharing p {
+    font-size: 11.5px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .pc-stall-root[data-stall-theme="velvet-blush"] .pc-stall-share-actions {

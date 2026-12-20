@@ -195,6 +195,46 @@ export async function POST(
       },
     });
 
+    const noticeKind =
+      action === "pause"
+        ? "paused"
+        : action === "close"
+          ? "closed"
+          : action === "freeze_payouts"
+            ? "payouts_frozen"
+            : null;
+    if (noticeKind) {
+      const { data: owner } = await admin
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", store.owner_id)
+        .maybeSingle();
+      const ownerEmail = owner?.email?.trim();
+      if (ownerEmail) {
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+        const rendered = renderStallModerationNotice({
+          stallName: store.name,
+          firstName: String(owner?.full_name || "").trim().split(/\s+/)[0] || null,
+          kind: noticeKind,
+          reason:
+            reason ||
+            note ||
+            (noticeKind === "paused"
+              ? "Your stall was paused while our team reviews an issue."
+              : noticeKind === "payouts_frozen"
+                ? "Payouts were temporarily paused pending a review."
+                : "Your stall was closed by our moderation team."),
+          dashboardUrl: `${appUrl}/dashboard/stall`,
+        });
+        await sendResendEmail({
+          to: ownerEmail,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+        }).catch((err) => console.error("[admin/stalls/moderate] email failed:", err));
+      }
+    }
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     return domainErrorResponse(err);

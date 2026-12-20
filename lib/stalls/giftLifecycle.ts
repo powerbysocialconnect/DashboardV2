@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { renderGiftExpiring } from "@/lib/email/render";
+import { renderGiftExpired, renderGiftExpiring } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 import { STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
 import { drainQueue } from "@/lib/stalls/cronRuns";
@@ -96,14 +96,14 @@ export async function processStallGiftLifecycle(
   // 2. Expired gifts -> hide disallowed & excess items FIRST, then drop to Basic
   const basicLimit = STALL_PLAN_LIMITS.basic.maxItems;
 
-  type ExpiredRow = { id: string; name: string; current_plan_name: string | null; gifted_until: string };
+  type ExpiredRow = { id: string; name: string; owner_id: string; current_plan_name: string | null; gifted_until: string };
   const expireRun = await drainQueue<ExpiredRow>({
     pageSize: 50,
     deadlineMs,
     fetchPage: async (offset, size) => {
       const { data } = await admin
         .from("stores")
-        .select("id, name, current_plan_name, gifted_until")
+        .select("id, name, owner_id, current_plan_name, gifted_until")
         .eq("lane", "stall")
         .eq("plan_source", "admin_gift")
         .not("gifted_until", "is", null)
@@ -232,6 +232,30 @@ export async function processStallGiftLifecycle(
         reason: "Admin gift end date reached",
         metadata: { hidden_items_count: hideList.length },
       });
+
+      const { data: owner } = await admin
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", stall.owner_id)
+        .maybeSingle();
+      const ownerEmail = owner?.email?.trim();
+      if (ownerEmail) {
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+        const rendered = renderGiftExpired({
+          stallName: stall.name,
+          firstName: String(owner?.full_name || "").trim().split(/\s+/)[0] || null,
+          previousPlanCode: oldPlan,
+          hiddenItemsCount: hideList.length,
+          upgradeUrl: `${appUrl}/dashboard/stall/plan`,
+        });
+        await sendResendEmail({
+          to: ownerEmail,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+          idempotencyKey: `stall-gift-expired-${stall.id}-${String(stall.gifted_until).slice(0, 10)}`,
+        }).catch((err) => console.error("[giftLifecycle] expired email failed:", stall.id, err));
+      }
 
       expiredCount++;
       return true;

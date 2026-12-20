@@ -158,7 +158,7 @@ export function AdminDomainsPanel({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/stalls/domains", { cache: "no-store" });
+      const res = await fetch("/api/admin/stalls/domains?status=all", { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(json.error || "Could not load domain orders.");

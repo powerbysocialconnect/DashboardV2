@@ -3,6 +3,8 @@ import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 import { siteSubscription, type SubscriptionFields } from "@/lib/billing/siteSubscription";
+import { renderGiftGranted } from "@/lib/email/render";
+import { sendResendEmail } from "@/lib/email/resend";
 import type { StallPlanTier } from "@/lib/stalls/plans";
 
 const TIER_TO_SLUG: Record<StallPlanTier, "stall-basic" | "stall-plus" | "stall-pro"> = {
@@ -59,7 +61,7 @@ export async function POST(
 
     const { data: store, error: storeErr } = await admin
       .from("stores")
-      .select("id, lane, owner_id, current_plan_name, plan_source")
+      .select("id, name, lane, owner_id, current_plan_name, plan_source")
       .eq("id", storeId)
       .maybeSingle();
 
@@ -165,6 +167,40 @@ export async function POST(
         ...(activeSubId ? { cancelled_subscription_id: activeSubId } : {}),
       },
     });
+
+    if (tier !== "basic") {
+      const { data: owner } = await admin
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", store.owner_id)
+        .maybeSingle();
+      const ownerEmail = owner?.email?.trim();
+      if (ownerEmail) {
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+        const endsOn = giftedUntilIso
+          ? new Date(giftedUntilIso).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+          : "further notice";
+        const rendered = renderGiftGranted({
+          stallName: store.name,
+          firstName: String(owner?.full_name || "").trim().split(/\s+/)[0] || null,
+          planCode: newPlan,
+          endsOn,
+          note: note || null,
+          dashboardUrl: `${appUrl}/dashboard/stall`,
+        });
+        await sendResendEmail({
+          to: ownerEmail,
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+          idempotencyKey: `stall-gift-granted-${storeId}-${newPlan}-${giftedUntilIso ? giftedUntilIso.slice(0, 10) : "open"}`,
+        }).catch((err) => console.error("[admin/stalls/plan-gift] email failed:", err));
+      }
+    }
 
     return NextResponse.json({
       ok: true,

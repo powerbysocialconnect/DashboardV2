@@ -379,6 +379,7 @@ export async function tokenScopeCheck(
  * Never hits live /buy in mock or automated test mode.
  */
 export const vercelRegistrar = {
+  name: "vercel" as const,
   async check(rawDomain: string): Promise<RegistrarCheckOutput> {
     const support = checkDomainPurchaseSupport(rawDomain);
     if (!support.supported) {

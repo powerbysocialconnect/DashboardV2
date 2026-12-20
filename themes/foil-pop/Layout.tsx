@@ -237,6 +237,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
           postage: i.postagePounds,
           was: i.wasPounds,
           digital: i.digital,
+          sold: i.stock <= 0,
         }));
     }
     const secondPhoto =

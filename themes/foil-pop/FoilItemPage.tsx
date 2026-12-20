@@ -21,6 +21,7 @@ export interface FoilMoreItem {
   price: number;
   postage: number;
   was?: number | null;
+  sold?: boolean;
   digital?: boolean;
 }
 
@@ -249,6 +250,7 @@ export function FoilItemPage({
                   <div>
                     <h3>{m.title}</h3>
                     {m.meta ? <p>{m.meta}</p> : null}
+                    {m.sold ? <span className="fp-tag is-sold fp-more-sold">Sold</span> : null}
                     <FoilPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} />
                   </div>
                 </a>

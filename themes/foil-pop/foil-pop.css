@@ -433,6 +433,7 @@
 .fp-root .fp-more-card > :is(img, .pc-stall-photo-empty) { width: 174px; max-width: 46cqw; height: auto; aspect-ratio: 174 / 168; object-fit: cover; flex: none; }
 .pc-stall-root.fp-root .fp-more h3 { font-size: 20px; }
 .fp-root .fp-more-card p { margin-block: 2px 4px; font-size: 13px; color: var(--stall-mute); }
+.fp-root .fp-more-card .fp-more-sold { position: static; display: inline-block; margin-bottom: 4px; }
 .fp-root .fp-more-card .fp-price-head strong { font-size: 20px; font-weight: 800; }
 
 /* ── Cart drawer ─────────────────────────────────────────────────────── */

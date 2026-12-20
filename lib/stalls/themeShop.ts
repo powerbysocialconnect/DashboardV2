@@ -41,6 +41,8 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "sneaker-flare": { code: "sneaker-flare", kind: "paid", priceTier: "299", includedInPlus: true },
   // Editorial Lookbook: the first Pro-only theme.
   "editorial-lookbook": { code: "editorial-lookbook", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // Still Kiln: Pro-only ceramics stall theme.
+  "still-kiln": { code: "still-kiln", kind: "pro_only", priceTier: null, includedInPlus: false },
 };
 
 /** A row of public.stall_theme_catalog. */

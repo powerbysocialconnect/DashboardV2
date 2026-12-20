@@ -188,7 +188,7 @@ export function StallContactSheet({
               Sending as {buyer.email}.{" "}
               <button type="button" className="pc-chat-btn" onClick={() => void notYou()}>
                 {/* A buyer only exists after a fetch in the browser, so window is there. */}
-                {onStallOwnHost() ? "Sign out on this device" : "Not you?"}
+                {onStallOwnHost() ? "Sign out" : "Not you?"}
               </button>
             </p>
           ) : null}

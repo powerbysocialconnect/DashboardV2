@@ -4,13 +4,15 @@
    ─────────────────────────────────────────────────────────────────────────── */
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] {
+  --bp-head: "Rockwell", "Roboto Slab", Georgia, serif;
+  --bp-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --bp-pink: var(--stall-hero-pink, var(--stall-accent));
   --bp-lilac: var(--stall-hero-lilac, var(--stall-share));
   --bp-lemon: var(--stall-feature-bg, var(--stall-stock-bg));
   --bp-berry: var(--stall-hero-bg, var(--stall-accent));
   --bp-ink: var(--stall-ink);
   --bp-paper: var(--stall-base);
-  font-family: var(--stall-body);
+  font-family: var(--bp-body);
 }
 
 /* ─── Masthead ──────────────────────────────────────────────────────────────── */
@@ -49,7 +51,7 @@
   padding: 0 6px;
   background: transparent;
   border: 0;
-  font-family: var(--stall-body);
+  font-family: var(--bp-body);
   font-size: 14px;
   font-weight: 700;
   color: var(--bp-ink);
@@ -86,7 +88,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  font-family: var(--stall-body);
+  font-family: var(--bp-body);
   font-size: 14px;
   font-weight: 600;
   color: var(--bp-ink);
@@ -107,7 +109,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 20px;
   letter-spacing: -0.025em;
@@ -201,7 +203,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type strong {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-style: normal;
   font-size: 72px;
@@ -299,7 +301,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-profile h1 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 24px;
   line-height: 1.1;
@@ -389,7 +391,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy h2 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 32px;
   line-height: 1.08;
@@ -411,7 +413,7 @@
 /* ─── Browse the stall grid & cards ────────────────────────────────────────── */
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-list-heading h2 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 36px;
   letter-spacing: -0.03em;
@@ -463,7 +465,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing h2 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 30px;
   letter-spacing: -0.025em;
@@ -511,7 +513,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-details h1 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 36px;
   letter-spacing: -0.025em;
@@ -585,7 +587,7 @@
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header h1 {
-  font-family: var(--stall-head);
+  font-family: var(--bp-head);
   font-weight: 900;
   font-size: 32px;
 }

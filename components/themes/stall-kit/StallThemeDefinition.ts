@@ -588,14 +588,14 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       zone: "footer",
       pages: ["home", "product"],
       label: "Footer",
-      helpTip: { text: "Edit the report stall link and PixeoCommerce badge (removable on Stall Pro)." },
+      helpTip: { text: "Edit the report stall link and PixeoCommerce badge (removable on Stall Plus and Pro)." },
       supportsToggle: false,
       reorderable: false,
       fields: [
         text("reportLabel", "Report link text", "Report stall", { isDemo: true, liveValue: "Report stall" }),
         {
           key: "hideBranding",
-          label: "Hide 'Made with PixeoCommerce' (Pro)",
+          label: "Hide 'Made with PixeoCommerce' (Plus & Pro)",
           type: "boolean",
           defaultValue: false,
         },

@@ -29,7 +29,7 @@ export function stallSectionForPlan(
   for (const field of section.fields) {
     if (EXAMPLE_ONLY_FIELDS[section.id]?.includes(field.key)) continue;
     if (section.id === "footer" && field.key === "hideBranding" && !limits.allowRemoveBranding) {
-      locked.push({ label: "Hide “Made with PixeoCommerce”", plan: "Pro" });
+      locked.push({ label: "Hide “Made with PixeoCommerce”", plan: "Plus" });
     } else if (!limits.allowFullCustomisation && isPaidStallField(field)) {
       // One line covers the whole background group; its colours and image follow it.
       if (field.key === "bgKind") locked.push({ label: "Section background: colour, gradient, image or pattern", plan: "Plus" });

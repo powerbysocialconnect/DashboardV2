@@ -66,7 +66,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowSocialIconColours: true,
     allowCustomBackground: true,
     allowFullCustomisation: true,
-    allowRemoveBranding: false,
+    allowRemoveBranding: true,
     allowCustomDomain: true,
   },
   pro: {

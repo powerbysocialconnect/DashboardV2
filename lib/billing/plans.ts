@@ -704,7 +704,7 @@ const planDefinitions = {
       discountCodes: false,
       multipleImages: true,
       sectionEditing: true,
-      removeBranding: false,
+      removeBranding: true,
       checkoutPage: false,
       contactEmailNotify: true,
       reviewsSupport: true,

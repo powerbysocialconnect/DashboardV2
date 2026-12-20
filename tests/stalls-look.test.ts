@@ -43,7 +43,7 @@ test("a Basic stall keeps a palette, words and hidden sections, and loses every 
     const plus = applyStallPlanToConfig(theme, input, "stall-plus");
     assert.equal(plus.tokens.headingFont, "Georgia");
     assert.deepEqual(plus.sectionOrder, input.sectionOrder);
-    assert.equal(plus.sections.footer.hideBranding, undefined, "hiding the footer line is Pro only");
+    assert.equal(plus.sections.footer.hideBranding, true, "Plus can hide the footer line");
     assert.equal(applyStallPlanToConfig(theme, input, "stall-pro").sections.footer.hideBranding, true);
   }
 });
@@ -70,7 +70,8 @@ test("the editor opens exactly what the save keeps, and shows the rest locked", 
       if (section.fields.some((f) => f.key === "bgKind")) assert.ok(basic.locked.length > 0, `${section.id} shows its lock`);
     }
     const footer = theme.editableSections.find((s) => s.id === "footer")!;
-    assert.ok(stallSectionForPlan(footer, "stall-plus").locked.some((l) => l.plan === "Pro"));
+    assert.ok(stallSectionForPlan(footer, "stall-basic").locked.some((l) => l.plan === "Plus"));
+    assert.equal(stallSectionForPlan(footer, "stall-plus").locked.length, 0);
     const tokens = stallTokensForPlan(theme.editableTokens ?? [], "stall-basic");
     assert.deepEqual(tokens.tokens.map((t) => t.key), ["colorMode"]);
     assert.ok(tokens.locked.length > 5);

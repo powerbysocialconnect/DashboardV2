@@ -49,7 +49,9 @@ export function RoseReverieItemPage({
   const [photoIdx, setPhotoIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : [];
+  const rawSizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : [];
+  const onlyOneSize = rawSizes.length === 1 && rawSizes[0].trim().toLowerCase() === "one size";
+  const sizes = onlyOneSize ? [] : rawSizes;
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Rose pink"] : [];
   const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
@@ -113,7 +115,7 @@ export function RoseReverieItemPage({
   const categoryLabel =
     item.category.toLowerCase() === "dresses"
       ? "Dresses & sets"
-      : item.category || (isSample ? "Occasionwear" : "Item");
+      : item.category || (isSample ? "Occasionwear" : "");
 
   function handleAddToCart() {
     if (isSold) return;
@@ -192,7 +194,7 @@ export function RoseReverieItemPage({
 
           {/* Purchase Column */}
           <div className="rr-buy">
-            <span className="rr-eyebrow">{categoryLabel}</span>
+            {categoryLabel ? <span className="rr-eyebrow">{categoryLabel}</span> : null}
             <h1 className="rr-item-title">{item.title}</h1>
 
             <div className="rr-price-block rr-item-price-block">
@@ -329,12 +331,16 @@ export function RoseReverieItemPage({
           </button>
           {detailsOpen ? (
             <div className="rr-accordion-body">
-              <p>
-                {item.description ||
-                  "Rose pink satin with a draped neckline and gathered waist."}
-              </p>
+              {item.description || isSample ? (
+                <p>
+                  {item.description ||
+                    "Rose pink satin with a draped neckline and gathered waist."}
+                </p>
+              ) : null}
               <p className="rr-accordion-meta">
-                {selectedSize} / Standard or express postage
+                {[selectedSize && selectedSize.toLowerCase() !== "one size" ? selectedSize : "", "Standard or express postage"]
+                  .filter(Boolean)
+                  .join(" / ")}
               </p>
             </div>
           ) : null}

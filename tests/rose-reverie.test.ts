@@ -55,3 +55,16 @@ test("rose-reverie totals respect Buyer Protection ON and OFF", () => {
   assert.equal(off.totalPence, 6249);
   assert.equal(stallHeadlinePrice(58, "GBP", false).formattedAllIn, "£58.00");
 });
+
+test("rose-reverie item page hides invented category, One size picker, and sample description on live stalls", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const src = fs.readFileSync(
+    path.join(process.cwd(), "themes/rose-reverie/RoseReverieItemPage.tsx"),
+    "utf8"
+  );
+  assert.ok(src.includes('item.category || (isSample ? "Occasionwear" : "")'));
+  assert.ok(src.includes('{categoryLabel ? <span className="rr-eyebrow">{categoryLabel}</span> : null}'));
+  assert.ok(src.includes('rawSizes[0].trim().toLowerCase() === "one size"'));
+  assert.ok(src.includes("item.description || isSample ?"));
+});

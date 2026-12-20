@@ -295,6 +295,8 @@ export interface StallThemePresetOptions {
     stallName: string;
     heroTitle: string;
     heroSubtitle: string;
+    heroSubline?: string;
+    heroCtaLabel?: string;
     bannerImage: string;
     bannerFocus: "left" | "center" | "right";
     avatarImage: string;
@@ -405,6 +407,12 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
         },
         text("heroTitle", "Banner headline", opts.sample.heroTitle, { isDemo: true, hint: "Leave as it is to use your stall's own name." }),
         text("heroSubtitle", "Banner tagline", opts.sample.heroSubtitle, { isDemo: true }),
+        ...(opts.sample.heroSubline !== undefined
+          ? [text("heroSubline", "Banner description", opts.sample.heroSubline, { isDemo: true, liveValue: "" })]
+          : []),
+        ...(opts.sample.heroCtaLabel !== undefined
+          ? [text("heroCtaLabel", "Banner button label", opts.sample.heroCtaLabel, { isDemo: true, liveValue: "" })]
+          : []),
         ...(opts.lookbook
           ? [
               text("heroKicker", "Line above the headline", opts.sample.heroKicker ?? "", { isDemo: true, liveValue: "" }),

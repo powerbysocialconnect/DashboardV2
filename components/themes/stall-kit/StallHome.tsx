@@ -257,6 +257,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     const { style, ...marks } = shell("profile");
     const heroTitle = balanceTitle(pick(s.heroTitle, sample.heroTitle, stall ? name : ""));
     const subtitle = pick(s.heroSubtitle, sample.heroSubtitle);
+    const heroSubline = str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "");
+    const heroCtaLabel = str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "");
     const bio = pick(s.bio, sample.bio, stall?.bio);
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
     const open = stall?.open !== false && s.isOpen !== false;
@@ -270,11 +272,25 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       <div key="profile" data-pc-section="profile" data-editor-section={marks["data-editor-section"]}>
         <header className="pc-stall-hero" style={heroVars}>
           {banner ? <img src={banner} alt="" /> : null}
-          {heroTitle || subtitle ? (
+          {heroTitle || subtitle || heroSubline || heroCtaLabel ? (
             <div className="pc-stall-hero-type">
               {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
               {heroTitle ? <strong>{heroTitle}</strong> : null}
               {subtitle ? <small>{subtitle}</small> : null}
+              {heroSubline ? <p className="pc-stall-hero-subline">{heroSubline}</p> : null}
+              {heroCtaLabel ? (
+                <a
+                  href="#catalog"
+                  className="pc-stall-btn is-primary pc-stall-hero-cta"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const el = document.querySelector('[data-pc-section="catalog"]');
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {heroCtaLabel}
+                </a>
+              ) : null}
             </div>
           ) : null}
           {lookbook && str(s.heroCaption) ? <p className="pc-stall-hero-caption">{str(s.heroCaption)}</p> : null}

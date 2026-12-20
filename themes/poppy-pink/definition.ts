@@ -132,6 +132,8 @@ export const POPPY_PINK_PRESET: StallThemePresetOptions = {
     stallName: "Paper Poppy",
     heroTitle: "Flowers to keep.",
     heroSubtitle: "DRIED IN YORK",
+    heroSubline: "Dried bunches, pressed stems and handmade cards.",
+    heroCtaLabel: "Browse items",
     bannerImage: "/themes/poppy-pink/poppy-stem.png",
     bannerFocus: "left",
     avatarImage: "/themes/poppy-pink/surfaces/paper-poppy-stamp.svg",

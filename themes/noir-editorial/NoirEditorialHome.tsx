@@ -124,7 +124,7 @@ export function NoirEditorialHome({
   const heroBtnLabel = hasKey(profileSec, "heroButtonLabel")
     ? str(profileSec.heroButtonLabel)
     : isSample
-      ? "Shop now"
+      ? "Browse items"
       : "Browse items";
   const heroBtnUrl = str(profileSec.heroButtonUrl) || "#ne-catalog";
   const bannerImage = str(profileSec.bannerImage) || sample.bannerImage;
@@ -227,7 +227,7 @@ export function NoirEditorialHome({
   const promoButton = hasKey(promoSec, "buttonLabel")
     ? str(promoSec.buttonLabel)
     : isSample
-      ? "Shop now"
+      ? "Browse items"
       : "Browse items";
   const promoUrl = str(promoSec.buttonUrl) || "#ne-catalog";
   const promoImage = str(promoSec.image) || "/themes/noir-editorial/banner/evening-edit.png";

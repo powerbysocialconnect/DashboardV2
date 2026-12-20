@@ -1,10 +1,11 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { parseStallPlanParam, STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
+import { buildStallSetupPath, parseStallThemeParam, resolveRegisterRedirect } from "@/lib/stalls/stallEntry";
 import "@/components/stalls/stall-dashboard.css";
 
 function RegisterForm() {
@@ -12,6 +13,38 @@ function RegisterForm() {
   const router = useRouter();
   const stallPlan = parseStallPlanParam(search?.get("stall") ?? null);
   const planMeta = stallPlan ? STALL_PLAN_LIMITS[stallPlan] : null;
+  const themeCode = parseStallThemeParam(search?.get("theme") ?? null);
+  const setupPath = stallPlan ? buildStallSetupPath(stallPlan, themeCode) : null;
+  const [checking, setChecking] = useState(true);
+
+  // A signed-in user never sees the form: stall intent goes straight to setup, otherwise the login rules apply.
+  useEffect(() => {
+    let cancelled = false;
+    async function check() {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        if (!cancelled) setChecking(false);
+        return;
+      }
+      const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", user.id).single();
+      const destination = resolveRegisterRedirect({
+        signedIn: true,
+        isAdmin: Boolean(profile?.is_admin),
+        plan: stallPlan,
+        theme: themeCode,
+        next: new URLSearchParams(window.location.search).get("next"),
+      });
+      if (destination) router.replace(destination);
+    }
+    check();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,9 +59,7 @@ function RegisterForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const nextPath = stallPlan
-        ? `/dashboard/stall/setup?plan=${stallPlan}`
-        : "/dashboard";
+      const nextPath = setupPath ?? "/dashboard";
       const { data, error: signUpErr } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -63,6 +94,8 @@ function RegisterForm() {
       setLoading(false);
     }
   }
+
+  if (checking) return null;
 
   return (
     <div className="pc-sd-wrap pc-sd-signup">
@@ -158,7 +191,7 @@ function RegisterForm() {
 
           <p className="pc-sd-hint" >
             Already have an account?{" "}
-            <Link href="/login" className="pc-sd-signin">
+            <Link href={setupPath ? `/login?next=${encodeURIComponent(setupPath)}` : "/login"} className="pc-sd-signin">
               Sign in
             </Link>
           </p>

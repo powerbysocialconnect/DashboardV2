@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { DemoThemeOption } from "@/lib/stalls/demoStall";
+import { stallDashboardOrigin, stallRegisterHref } from "@/lib/stalls/stallEntry";
 import "./demo.css";
 
 const icon = {
@@ -54,6 +55,10 @@ export function DemoStallShell({
   }, [open]);
 
   const active = themes.find((t) => t.code === current);
+  // A plain link, not a Next link: the demo is proxied from the dashboard host, so the register page is a full load.
+  const dashboardOrigin = stallDashboardOrigin();
+  const onDashboardHost = typeof window !== "undefined" && window.location.host === new URL(dashboardOrigin).host;
+  const ctaHref = stallRegisterHref({ plan: "basic", theme: current, origin: onDashboardHost ? "" : dashboardOrigin });
   // One column per plan. The list arrives in plan order, so a new theme lands in the right column by itself.
   const groups = [...new Set(themes.map((t) => t.tierLabel))].map((label) => ({
     label,
@@ -133,12 +138,12 @@ export function DemoStallShell({
           <p>
             <strong>Like it?</strong> It&apos;s free, with 0% seller fee.
           </p>
-          <Link href="/register" className="pc-demo-cta-btn">
+          <a href={ctaHref} className="pc-demo-cta-btn">
             <span>Start your free stall</span>
             <svg {...icon}>
               <path d="M4 8h8m-4-4 4 4-4 4" />
             </svg>
-          </Link>
+          </a>
         </div>
       </aside>
     </div>

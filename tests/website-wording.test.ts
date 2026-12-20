@@ -83,8 +83,8 @@ test("gate page: website and store wording, same page", async () => {
 test("send.ts and gate route pass the site's mode", async () => {
   const fs = await import("node:fs");
   const send = fs.readFileSync("lib/email/send.ts", "utf8");
-  assert.match(send, /isWebsite: Boolean\(isWebsite\)/);
-  assert.match(send, /isSiteModeStore\(store\) \? "Your website" : "Your store"/);
+  assert.match(send, /isWebsite: Boolean\(mode\?\.isWebsite\)/);
+  assert.match(send, /isSiteModeStore\(store\) \? "Your website" : isStall \? "Your stall" : "Your store"/);
   const route = fs.readFileSync("app/store-gate/[subdomain]/route.ts", "utf8");
   assert.match(route, /isWebsite: await lookupIsWebsite\(subdomain\)/);
 });

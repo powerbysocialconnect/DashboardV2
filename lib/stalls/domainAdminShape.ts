@@ -60,6 +60,8 @@ export function adminOrderJson(o: AdminDomainOrderRow) {
     error: o.error,
     refunded: o.status === "failed_refunded",
     age_hours: o.ageHours,
+    days_to_expiry: o.daysToExpiry,
+    renewal_due: o.renewalDue,
     expires_at: o.expiresAt,
     auto_renew: o.autoRenew,
     created_at: o.createdAt,

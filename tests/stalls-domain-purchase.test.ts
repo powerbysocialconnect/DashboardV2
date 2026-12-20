@@ -9,6 +9,7 @@ import {
   listAdminDomainOrders,
   listDomainOrderViews,
   resumeDomainOrder,
+  runDomainRenewalReminders,
   searchDomains,
   startDomainPurchase,
   syncStallDomainSubscription,
@@ -396,4 +397,50 @@ test("automatic path (flag on): mock registrar buys after payment and connects; 
   assert.equal(row(t, bad).status, "domain_upgrade_needed");
   assert.equal(row(t, bad).error_code, "REGISTRAR_REFUSED");
   assert.equal(t.fs.refunds.length, 0);
+});
+
+test("admin is alerted once when a paid order reaches the queue", async () => {
+  const t = setup();
+  const alerts: string[] = [];
+  t.deps.alertAdmin = async (kind, o) => void alerts.push(`${kind}:${o.domain}`);
+  const { orderId } = await buy(t);
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  await handleStallDomainCheckout(t.db.admin, paidSession(orderId), t.deps);
+  assert.deepEqual(alerts, ["new_order:ada.com"]);
+  t.deps.alertAdmin = async () => {
+    throw new Error("mail down");
+  };
+  const b = await buy(t, "ada.shop");
+  await handleStallDomainCheckout(t.db.admin, paidSession(b.orderId, { metadata: { kind: "stall_domain", orderId: b.orderId, storeId: "s1", domain: "ada.shop" } }), t.deps);
+  assert.equal(row(t, b.orderId).status, "domain_upgrade_needed");
+});
+
+test("renewals: 30 days before expiry the owner is reminded and the admin alerted, once, no charge, queue badge", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  const now = Date.now();
+  const sent: string[] = [];
+  t.deps.remindOwner = async (o) => void sent.push(`owner:${o.domain}`);
+  t.deps.alertAdmin = async (k, o) => void sent.push(`${k}:${o.domain}`);
+  assert.equal(await runDomainRenewalReminders(t.db.admin, t.deps), 0); // a year away
+  assert.equal((await listAdminDomainOrders(t.db.admin))[0].renewalDue, false);
+  row(t, id).expires_at = new Date(now + 20 * 86_400_000).toISOString();
+  row(t, id).status = "active" as any;
+  assert.equal(await runDomainRenewalReminders(t.db.admin, t.deps), 2);
+  assert.equal(await runDomainRenewalReminders(t.db.admin, t.deps), 0);
+  assert.deepEqual(sent.sort(), ["owner:ada.com", "renewal_due:ada.com"]);
+  const q = await listAdminDomainOrders(t.db.admin);
+  assert.equal(q.length, 1); // a live domain shows in the queue only when renewal is due
+  assert.equal(q[0].renewalDue, true);
+  assert.ok([19, 20].includes(q[0].daysToExpiry!));
+  assert.equal(t.fs.refunds.length, 0);
+});
+
+test("a live domain that is not near expiry stays out of the queue", async () => {
+  const t = setup();
+  const id = await paid(t);
+  await adminDomainAction(t.db.admin, id, "mark_purchased", t.deps);
+  row(t, id).status = "active" as any;
+  assert.equal((await listAdminDomainOrders(t.db.admin)).length, 0);
 });

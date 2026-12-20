@@ -59,6 +59,8 @@ export interface AdminDomainOrderRow {
   contact: AdminDomainContact | null;
   admin_note: string | null;
   refunded: boolean;
+  days_to_expiry?: number | null;
+  renewal_due?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -206,7 +208,8 @@ export function AdminDomainsPanel({
       (o) =>
         o.status === "domain_upgrade_needed" ||
         o.status === "purchased_dns_pending" ||
-        o.status === "connecting"
+        o.status === "connecting" ||
+        o.renewal_due === true
     );
   }, [orders, filter, laneFilter]);
 
@@ -216,7 +219,8 @@ export function AdminDomainsPanel({
         (o) =>
           o.status === "domain_upgrade_needed" ||
           o.status === "purchased_dns_pending" ||
-          o.status === "connecting"
+          o.status === "connecting" ||
+          o.renewal_due === true
       ).length,
     [orders]
   );
@@ -397,6 +401,13 @@ export function AdminDomainsPanel({
                       >
                         {meta.label}
                       </span>
+                      {ord.renewal_due ? (
+                        <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">
+                          {typeof ord.days_to_expiry === "number" && ord.days_to_expiry < 0
+                            ? "Renewal overdue"
+                            : `Renew in ${ord.days_to_expiry ?? "?"} days`}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
                       {ord.stall_name}
@@ -445,7 +456,7 @@ export function AdminDomainsPanel({
                       <button
                         type="button"
                         onClick={() => copyContact(ord)}
-                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         aria-label={`Copy registrant contact for ${ord.domain}`}
                       >
                         {copiedId === ord.id ? (

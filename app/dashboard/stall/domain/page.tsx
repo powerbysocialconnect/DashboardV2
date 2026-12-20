@@ -177,7 +177,7 @@ export default function StallDomainPage() {
               <h2>Use your own address</h2>
               <p className="pc-sd-hint">
                 {state.message} Visitors then see your stall at something like{" "}
-                <b>shop.yourname.com</b> instead of {state.defaultAddress}.
+                <b>stall.yourname.com</b> instead of {state.defaultAddress}.
               </p>
               {state.upgradeUrl ? (
                 <Link className="pc-sd-btn is-primary" href={state.upgradeUrl}>
@@ -196,7 +196,7 @@ export default function StallDomainPage() {
             <section className="pc-sd-card">
               <h2>Connect a domain you own</h2>
               <p className="pc-sd-hint">
-                Type the address you bought, such as shop.yourname.com. We show
+                Type the address you bought, such as stall.yourname.com. We show
                 you the DNS records to add at the company you bought it from.
               </p>
               <form
@@ -218,7 +218,7 @@ export default function StallDomainPage() {
                     ref={connectInputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="shop.yourname.com"
+                    placeholder="stall.yourname.com"
                     inputMode="url"
                     autoCapitalize="none"
                     autoCorrect="off"

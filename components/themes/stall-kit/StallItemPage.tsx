@@ -12,7 +12,7 @@ import {
   stallHeadlinePrice,
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
-import { useStall } from "./StallContext";
+import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { LookbookDetails, LookbookPhotoNav } from "./StallLookbook";
@@ -53,7 +53,7 @@ function Options({ label, values, value, onPick }: { label: string; values: stri
 const EMPTY_REVIEWS: StallItemReview[] = [];
 
 export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY_REVIEWS, acceptedOffer = null }: StallItemPageProps) {
-  const { look, stall, name, location, homeHref, isSample, isPreview, storeId, cart, lookbook } = useStall();
+  const { look, stall, name, location, homeHref, isSample, isPreview, isDemo, storeId, cart, lookbook } = useStall();
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
   const [canReview, setCanReview] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -242,7 +242,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             onColour={setColour}
             onAdd={addToCart}
             notice={notice}
-            onNotice={setNotice}
+            onNotice={(text) => setNotice(isDemo ? DEMO_STALL_NOTE : text)}
           />
         ) : (
         <section className="pc-stall-details">
@@ -333,7 +333,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
               <button
                 type="button"
                 className="pc-stall-btn"
-                onClick={() => setContactMode("offer")}
+                onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContactMode("offer"))}
               >
                 <StallIcon set={iconSet} name="offer" />
                 Make an offer
@@ -342,7 +342,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             <button
               type="button"
               className="pc-stall-btn"
-              onClick={() => setContactMode("message")}
+              onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
             >
               <StallIcon set={iconSet} name="message" />
               Message seller

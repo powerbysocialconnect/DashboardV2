@@ -50,3 +50,11 @@ Applied to `pixeocommerce-test` (`cxxejzrxeqydygwxpalz`):
 - `supabase/migrations/20261219190000_stalls_plans.sql`:
   - `plans`: `stall-basic` (10), `stall-plus` (40), `stall-pro` (75).
   - `stores`: `plan_source` (`'signup'|'stripe'|'admin_gift'`), `gifted_until`, `gifted_by`, plus trigger `protect_stores_stall_columns` and updated `get_effective_access_plan` (ignores stalls so a free stall never masks a paid Store plan).
+
+## 5. Public demo stall (`/stalls`, `/stalls/<theme>`)
+
+Visitors can try a sample stall before signing up. The pages render a registered Stall theme's own `sample` content in preview mode (no login, no database, no stall rows). The theme switcher is built from the registry (`listDemoThemes` in `lib/stalls/demoStall.ts`), so a new Stall theme appears automatically. The chip is Free, Plus or Pro from `freeOnPlans` / `minPlan`.
+
+- The demo store carries `stallDemoBase`; the kit then sets `isDemo` in `StallContext`, keeps links on the demo path, and Checkout, Message seller, Make an offer and Share (and Copy link) only show `DEMO_STALL_NOTE`.
+- Pages are `noindex`. "Made with PixeoCommerce" is always shown. The sticky bar links to `/register`.
+- A new Stall theme needs nothing extra. Run `npm run theme:registry`.
